@@ -697,7 +697,9 @@ build more than 1000000 elements: lower the limit.`). The last is counted
 on the sets before the engine is asked: under `PREG_SPLIT_DELIM_CAPTURE`
 each separator brings the captures up to the highest group that took part
 in it; the count is exact without `PREG_SPLIT_NO_EMPTY` and from below
-under it; a limit caps the separators cut on, and 0 is no limit. A
+under it; a limit caps the pieces PHP keeps, and 0 is no limit (under
+`PREG_SPLIT_NO_EMPTY` an empty piece does not use it up, so the
+separators cut on may be many more than the limit). A
 separator of 400 groups on 10 000 bytes builds four million elements, six
 seconds in the browser's engine, where the page gives a request four. The
 count stops once past the bound, so a refusal costs no more than the

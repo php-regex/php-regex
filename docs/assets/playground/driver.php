@@ -161,9 +161,15 @@ if (!\function_exists('phpregex_playground_run')) {
         }, \E_NOTICE | \E_USER_NOTICE | \E_DEPRECATED | \E_USER_DEPRECATED | \E_WARNING | \E_USER_WARNING);
 
         try {
-            $input = json_decode((string) @file_get_contents($inputFile), true);
+            $request = (string) @file_get_contents($inputFile);
+            $input = json_decode($request, true);
             if (!\is_array($input)) {
                 throw new \InvalidArgumentException('The request is not a JSON object.');
+            }
+            // A JSON object and a JSON array both decode as a PHP array, and "flags" is read as names only when the request wrote an array: an object, {} or keyed 0, 1, … as a list is, reads as no flags named.
+            $typed = json_decode($request);
+            if ($typed instanceof \stdClass && \property_exists($typed, 'flags') && !\is_array($typed->flags)) {
+                unset($input['flags']);
             }
             $payload = phpregex_playground_answer($input);
         } catch (\Throwable $e) {
@@ -1747,8 +1753,10 @@ if (!\function_exists('phpregex_playground_run')) {
      * match's own call, with their captures, so what is counted is what the
      * engine builds: the pieces, and under PREG_SPLIT_DELIM_CAPTURE the
      * captures PHP adds after each separator — up to the highest group that
-     * took part in it, the ones between written empty. A limit of one less
-     * piece caps the separators cut on, 0 being no limit.
+     * took part in it, the ones between written empty. A limit caps the
+     * pieces PHP keeps before the rest of the subject, 0 being no limit:
+     * under PREG_SPLIT_NO_EMPTY an empty piece is not kept and does not use
+     * it up, so the separators cut on may be many more than the limit.
      *
      * Under PREG_SPLIT_NO_EMPTY the empty pieces and the empty captures are
      * not built, and are not counted; a separator that matches nothing makes
@@ -1769,10 +1777,11 @@ if (!\function_exists('phpregex_playground_run')) {
      */
     function phpregex_playground_split_elements(array $sets, int $bits, int $limit, string $subject): int
     {
-        $cut = $limit >= 1 ? \min(\count($sets), $limit - 1) : \count($sets);
         $noEmpty = 0 !== ($bits & \PREG_SPLIT_NO_EMPTY);
         $capture = 0 !== ($bits & \PREG_SPLIT_DELIM_CAPTURE);
-        $elements = $noEmpty ? 0 : $cut + 1;
+        // The pieces PHP may still add before the rest of the subject, -1 for no limit: it counts the pieces it keeps alone, so under PREG_SPLIT_NO_EMPTY an empty piece leaves the limit as it was, and the separators that follow are cut on with their captures.
+        $remaining = $limit >= 1 ? $limit - 1 : -1;
+        $elements = 0;
         $from = 0;
         // The highest group of the pattern, read once: every set comes from the same pattern, its numbers beside its names.
         $highest = 0;
@@ -1781,11 +1790,17 @@ if (!\function_exists('phpregex_playground_run')) {
                 $highest = $group;
             }
         }
-        foreach (\array_slice($sets, 0, $cut) as $set) {
+        foreach ($sets as $set) {
+            if (0 === $remaining) {
+                break;
+            }
             [$match, $at] = $set[0];
-            // The piece before the separator, when it is not empty.
-            if ($noEmpty && $at > $from) {
+            // The piece before the separator, unless it is empty and PREG_SPLIT_NO_EMPTY drops it: only a piece kept uses the limit up.
+            if (!$noEmpty || $at > $from) {
                 $elements++;
+                if ($remaining > 0) {
+                    $remaining--;
+                }
             }
             if ($capture) {
                 // The captures PHP adds after the separator: up to the highest group that took part in it; under PREG_SPLIT_NO_EMPTY the ones that are not empty, counted one by one.
@@ -1814,8 +1829,8 @@ if (!\function_exists('phpregex_playground_run')) {
                 return $elements;
             }
         }
-        // The last piece, when it is not empty.
-        if ($noEmpty && \strlen($subject) > $from) {
+        // The last piece, the rest of the subject, unless it is empty and PREG_SPLIT_NO_EMPTY drops it.
+        if (!$noEmpty || \strlen($subject) > $from) {
             $elements++;
         }
 

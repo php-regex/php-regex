@@ -976,6 +976,36 @@ final class PlaygroundCallTest extends TestCase
     }
 
     /**
+     * Under PREG_SPLIT_NO_EMPTY the limit counts the pieces PHP keeps: an
+     * empty piece does not use it up, and the separators that follow are
+     * cut on, with their captures. Counted as limit - 1 separators, a
+     * separator of 200 captured look-aheads over 10 000 bytes under a limit
+     * of 2 read as 201 elements, and the engine built two million.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_split_under_preg_split_no_empty_is_bounded_past_its_limit_of_pieces(string $driver, string $root): void
+    {
+        $flags = \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY;
+
+        // The engine first: every piece between two separators is empty, so the limit of 2 is never reached.
+        $small = \preg_split('/(?=(a))(?=(a))(?=(a))a/', 'aaaa', 2, $flags);
+        $this->assertSame(\array_fill(0, 12, 'a'), $small);
+        $regex = '/'.\str_repeat('(?=(a))', 200).'a/';
+        $subject = \str_repeat('a', 10000);
+        $large = \preg_split($regex, $subject, 2, $flags);
+        $this->assertIsArray($large);
+        $this->assertCount(2000000, $large);
+        unset($large);
+
+        $within = PlaygroundDriver::call($driver, $root, '/(?=(a))(?=(a))(?=(a))a/', 'aaaa', ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']]);
+        $this->assertNull($within['callError']);
+        $this->assertSame(12, self::callOf($within)['count'], 'Within the bound, the split runs as PHP splits.');
+
+        self::assertRefused($driver, $root, $regex, $subject, ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']], 'The split would build more than 1000000 elements: lower the limit.');
+    }
+
+    /**
      * preg_grep() keeps the lines it read before the engine gave up, and
      * returns them with a PCRE error of its own: the search over the whole
      * text finds nothing and says nothing of it. The call's answer carries
@@ -1028,6 +1058,18 @@ final class PlaygroundCallTest extends TestCase
         $mapped = PlaygroundDriver::call($driver, $root, '/a/', 'aaa', ['function' => 'preg_match', 'flags' => ['one' => 'PREG_OFFSET_CAPTURE']]);
         $this->assertNull($mapped['callError']);
         $this->assertSame(self::DEFAULT_FLAGS['preg_match'], self::callOf($mapped)['flags']);
+
+        // The request is JSON: an object is no list, even empty, even keyed
+        // 0, 1, … as a list is — what the request wrote is read, not the
+        // array PHP decodes both into. An array, even empty, is a list.
+        foreach (['an empty object' => new \stdClass(), 'an object keyed as a list' => (object) ['PREG_OFFSET_CAPTURE']] as $label => $object) {
+            $this->assertNotSame('[]', \json_encode($object), $label.' is written as a JSON object.');
+            $read = PlaygroundDriver::call($driver, $root, '/a/', 'aaa', ['function' => 'preg_match', 'flags' => $object]);
+            $this->assertNull($read['callError'], $label);
+            $this->assertSame(self::DEFAULT_FLAGS['preg_match'], self::callOf($read)['flags'], $label.' reads as the defaults.');
+        }
+        $none = PlaygroundDriver::call($driver, $root, '/a/', 'aaa', ['function' => 'preg_match', 'flags' => []]);
+        $this->assertSame([], self::callOf($none)['flags'], 'An empty array is no flag.');
     }
 
     /**
