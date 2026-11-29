@@ -55,6 +55,24 @@
  * a group named MARK and a (*MARK) leave one MARK key, and preg_grep()
  * returns false on a malformed subject instead of the entries before it.
  *
+ * The requests the page sends on a run, beyond the sample's, are asked of
+ * the default engine too. The call of each of the five preg_* functions is
+ * compared with what PHP itself returns in that engine, never with a copy
+ * of its rules. The paste (extract), the railroad (diagram) and the
+ * comparison (compare) store no answer in docs/_data/playground.json, since
+ * their tabs fill at the first run; what they answer is pinned here as it
+ * was measured on the local PHP, and the engine itself reads each string a
+ * comparison hands over. And on every engine, the page's own row of
+ * preg_grep() under u on a text whose first line is not UTF-8: false on PHP
+ * 8.6, the entries kept before that line on the releases before, pinned.
+ *
+ * The pattern that once made the page cut a run at its 4 seconds — empty
+ * groups by the hundreds in a look-ahead, over a subject at its cap — is
+ * asked on a fresh engine, a visitor's first run: its times are said, and
+ * preg_match_all() under the three flags must answer in the time of the
+ * match's own call, where the driver asks the engine for no call the match
+ * already made.
+ *
  * Usage: bin/playground-check
  */
 
@@ -173,6 +191,63 @@ const VERSION_WITNESSES = {
     grep: ['false', 'Malformed UTF-8 characters, possibly incorrectly encoded'],
   },
 };
+
+// A string as a PHP single-quoted literal: a backslash and a quote escaped,
+// the rest as it stands (a line break included).
+function phpLiteral(text) {
+  return "'" + text.replace(/[\\']/g, '\\$&') + "'";
+}
+
+// The five functions of the page on one pattern and one text, asked of PHP
+// itself in the engine the driver answered on: what each returns as
+// var_export() writes it, and the count the driver answers beside it (false
+// is no count; preg_replace() counts only when it returned a text). The
+// calls are the ones the page makes with no flag chosen: the flags are those
+// of the driver's table for that case.
+function callsSource(regex, subject) {
+  return `<?php
+$pattern = ${phpLiteral(regex)};
+$subject = ${phpLiteral(subject)};
+$count = preg_match($pattern, $subject, $returned, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
+$calls['preg_match'] = [var_export($returned, true), false === $count ? null : $count];
+$count = preg_match_all($pattern, $subject, $returned, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL | PREG_SET_ORDER);
+$calls['preg_match_all'] = [var_export($returned, true), false === $count ? null : $count];
+$count = 0;
+$returned = preg_replace($pattern, '$3/$2/$1', $subject, -1, $count);
+$calls['preg_replace'] = [var_export($returned, true), is_string($returned) ? $count : null];
+$returned = preg_split($pattern, $subject, -1);
+$calls['preg_split'] = [var_export($returned, true), false === $returned ? null : count($returned)];
+$returned = preg_grep($pattern, explode("\\n", $subject));
+$calls['preg_grep'] = [var_export($returned, true), false === $returned ? null : count($returned)];
+echo json_encode($calls);`;
+}
+
+// The page's own row of preg_grep() under u: a text whose first line is not
+// UTF-8. What PHP returns and its error, then what the driver's match
+// answers of the same call: the nature of the return, its count, its dump,
+// the refusal of the call, the engine's warning, the sets the match
+// gathered. Such a text is no string a field can hold, so it reaches the
+// driver's own function, never a request. Pinned by engine: PHP 8.6 returns
+// false, the releases before keep the entries they kept before the malformed
+// line — none here.
+const GREP_MALFORMED_SOURCE = `<?php
+$raw = @preg_grep('/^./u', ["\\xff", 'a']);
+$rawError = preg_last_error_msg();
+$matched = phpregex_playground_match('/^./u', "\\xff\\na", phpregex_playground_call_asked(['function' => 'preg_grep']));
+$call = $matched['call'];
+echo json_encode(['php' => [json_encode($raw), $rawError], 'driver' => null === $call ? null : [$call['returned'], $call['count'], $call['dump'], $matched['callError'], $matched['engineError'], $matched['matches']['count']]]);`;
+const GREP_MALFORMED = {
+  before86: { php: ['[]', 'Malformed UTF-8 characters, possibly incorrectly encoded'], driver: ['array', 0, 'array (\n)', null, null, 0] },
+  '8.6': { php: ['false', 'Malformed UTF-8 characters, possibly incorrectly encoded'], driver: ['false', null, 'false', null, null, 0] },
+};
+
+// The sample's drawing as the local PHP makes it, by sha256 of the railroad
+// (4 026 bytes of SVG, laid out 973 by 140) and of its Mermaid source (701
+// bytes): the engines must draw the same bytes. Measured again when a
+// renderer changes, with Regex::create()->parse($sample) through
+// RailroadSvgRenderer and MermaidRenderer, hashed as UTF-8.
+const SAMPLE_SVG_SHA256 = 'e348371b740d778048ce77c3d9f357c6216f295f24f6fa1b0e2e09cded826626';
+const SAMPLE_MERMAID_SHA256 = 'f6aa4dd9142bd307a5977e2866e0608e36c295307efc140634da6468487b6a5d';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -1027,6 +1102,200 @@ async function main() {
   expect(callout.input !== null && typeof callout.refusal === 'string' && callout.refusal.length > 0 && callout.error === null, `A pattern with an explicit callout is not refused by trace-input: ${JSON.stringify(callout)}.`);
   say(`The trace-input request ${problems.length === beforeTraceInput ? 'parses' : 'does not parse'} the sample (body ${JSON.stringify(sampleBody.body)}, modifiers ${JSON.stringify(sampleBody.modifiers)}, body at 1) ${callout.refusal ? 'and refuses' : 'and does not refuse'} an explicit callout.`);
 
+  // The call the visitor writes: the five functions of the page, each asked
+  // of the driver and of PHP itself in the same engine. PHP says what it
+  // returns as var_export() writes it, and the count the driver answers
+  // beside it: nothing of its rules is copied here. Then what each call
+  // shows beyond its dump.
+  const phpSays = async (regex, subject) => {
+    output = '';
+    await main84.php.run(callsSource(regex, subject));
+    return JSON.parse(output.trim());
+  };
+  const onSample = await phpSays(data.default.regex, data.default.subject);
+  const onLines = await phpSays('/\\n/', data.default.subject);
+  const callRows = [
+    { function: 'preg_match', regex: data.default.regex, said: onSample, shows: (answer) => answer.call.count === 1 && answer.matches.shown === 1 },
+    { function: 'preg_match_all', regex: data.default.regex, said: onSample, shows: (answer) => answer.call.count === data.analyze.matches.count && answer.matches.count === data.analyze.matches.count },
+    { function: 'preg_replace', regex: data.default.regex, fields: { replacement: '$3/$2/$1' }, said: onSample, shows: (answer) => answer.call.returned === 'string' && answer.call.text === '02/11/2026\n19/11/2026\nnot a date' && answer.call.replacedTotal === 2 && answer.call.replaced.length === 2 },
+    { function: 'preg_split', regex: '/\\n/', said: onLines, shows: (answer) => answer.call.piecesTotal === 3 && sameList(answer.call.pieces.map((piece) => piece.text), ['2026-11-02', '2026-11-19', 'not a date']) },
+    { function: 'preg_grep', regex: data.default.regex, said: onSample, shows: (answer) => answer.call.keptTotal === 2 && sameList(answer.call.kept.map((kept) => kept.key), [0, 1]) && answer.call.linesTotal === 3 },
+  ];
+  const beforeCalls = problems.length;
+  for (const row of callRows) {
+    const answer = await ask(main84, Object.assign({ op: 'match', regex: row.regex, subject: data.default.subject, function: row.function }, row.fields || {}));
+    const call = answer.call;
+    if (!expect(answer.fatal === undefined && answer.callError === null && answer.engineError === null && Boolean(call) && call.function === row.function, `The ${row.function} call did not come through: ${JSON.stringify(stripped(answer, ['matches']))}.`)) {
+      continue;
+    }
+    const [dump, count] = row.said[row.function];
+    expect(call.dump === dump && call.count === count, `The ${row.function} call answers ${JSON.stringify([call.count, call.dump])}, PHP in the same engine ${JSON.stringify([count, dump])}.`);
+    expect(row.shows(answer), `The ${row.function} call shows ${JSON.stringify(stripped(call, ['dump']))} and ${JSON.stringify(answer.matches)}.`);
+  }
+  // A flag the function does not take is refused in a sentence: no call,
+  // and the sets answer as with no function asked.
+  const refusedFlag = await ask(main84, { op: 'match', regex: data.default.regex, subject: data.default.subject, function: 'preg_match', flags: ['PREG_SET_ORDER'] });
+  expect(refusedFlag.call === null && refusedFlag.callError === '"PREG_SET_ORDER" is not a flag of preg_match().' && Boolean(refusedFlag.matches) && refusedFlag.matches.count === data.analyze.matches.count, `A flag preg_match() does not take came through as ${JSON.stringify(stripped(refusedFlag, ['matches']))}.`);
+  say(`The five functions ${problems.length === beforeCalls ? 'answer' : 'do not answer'} inside the browser engine as PHP does there (what each returns, and its count), and a flag the function does not take is refused in a sentence.`);
+
+  // The sets say how many occurrences the engine found, whatever the
+  // function then shows of them: under preg_match(), /a/ on "aaa" is found
+  // three times and one set is shown. A check made elsewhere on the page
+  // counts every occurrence, and must not read the number of the sets shown.
+  const firstOnly = await ask(main84, { op: 'match', regex: '/a/', subject: 'aaa', function: 'preg_match' });
+  expect(Boolean(firstOnly.matches) && firstOnly.matches.found === 3 && firstOnly.matches.count === 1 && firstOnly.matches.shown === 1, `Under preg_match() the sets of /a/ on "aaa" say found ${firstOnly.matches && firstOnly.matches.found} and count ${firstOnly.matches && firstOnly.matches.count}: three occurrences are found, one is shown.`);
+
+  // The page gives a request 4 seconds. A pattern of hundreds of empty
+  // groups in a look-ahead, over the ten thousand bytes a subject may weigh,
+  // used to spend them asking the engine again for what the match had
+  // already gathered: preg_match_all() under the three flags of the match's
+  // own call answered a second call, and a split with
+  // PREG_SPLIT_DELIM_CAPTURE was asked three times. Under those three flags
+  // the sets of the match are what preg_match_all() fills and what it
+  // returned is the count, the dump is built from them; the split asks for
+  // two splits and reads its marks as far as the pieces it shows. A
+  // visitor's first run is what is measured: a fresh engine per request, as
+  // a page load is, from the request written to its answer parsed.
+  const lookAhead = (groups) => '/(?=' + '()'.repeat(groups) + ')/';
+  const fullText = 'a'.repeat(10000);
+  const PAGE_CUT_MS = 4000;
+  const beforeHeavy = problems.length;
+
+  // On a small shape, PHP's own words: the dump and the count of a second
+  // preg_match_all() under the three flags, and the first pieces of the
+  // split with their offsets. The shape sits under the dump's two caps, so
+  // PHP's whole var_export() is what the driver answers. The groups of a
+  // separator are its captures: after the piece that precedes it, they are
+  // what it captured.
+  const smallLook = lookAhead(12);
+  // Ten bytes: eleven sets of thirteen elements.
+  const smallText = 'a'.repeat(10);
+  const saidSmall = await phpSays(smallLook, smallText);
+  const reused = await ask(main84, { op: 'match', regex: smallLook, subject: smallText });
+  expect(Boolean(reused.call) && reused.callError === null && reused.call.dump === saidSmall.preg_match_all[0] && reused.call.count === saidSmall.preg_match_all[1] && typeof reused.call.dumpCut === 'boolean', `The sets of the match reused as preg_match_all()'s answer under its three flags differ from a second call in the same engine: ${JSON.stringify(reused.call && [reused.call.count, reused.call.dumpCut])}.`);
+  output = '';
+  await main84.php.run(`<?php $split = preg_split(${phpLiteral(smallLook)}, ${phpLiteral(smallText)}, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_OFFSET_CAPTURE); echo json_encode(array_slice($split, 0, 14));`);
+  let saidPieces = null;
+  try {
+    saidPieces = JSON.parse(output.trim());
+  } catch (error) {
+    expect(false, `PHP printed no pieces for the split of the small look-ahead: ${output.slice(0, 300)}`);
+  }
+  const smallSplit = await ask(main84, { op: 'match', regex: smallLook, subject: smallText, function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] });
+  const splitPieces = smallSplit.call ? smallSplit.call.pieces : [];
+  expect(Boolean(smallSplit.call) && smallSplit.callError === null && smallSplit.call.piecesTotal === 144 && Array.isArray(saidPieces) && saidPieces.length === 14 && saidPieces.every((piece, i) => splitPieces[i] && firstDifference(splitPieces[i], { text: piece[0], offset: piece[1], captured: i >= 1 && i <= 12 }) === null), `The pieces of the split under PREG_SPLIT_DELIM_CAPTURE are not PHP's with their captures told apart: ${JSON.stringify(splitPieces.slice(0, 14))}, PHP in the same engine ${JSON.stringify(saidPieces)}.`);
+
+  // The separators are empty matches at every byte and one past the last:
+  // 10 001 of them, each followed by its groups, empty captures too.
+  const heavyCalls = [
+    { name: 'preg_match_all under its three flags', groups: 400, fields: {}, pieces: 0 },
+    { name: 'preg_split with PREG_SPLIT_DELIM_CAPTURE, 150 groups', groups: 150, fields: { function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] }, pieces: 150 },
+    { name: 'preg_split with PREG_SPLIT_DELIM_CAPTURE, 400 groups', groups: 400, fields: { function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] }, pieces: 400 },
+  ];
+  // The times are said, never judged by a wall clock: a runner's speed is
+  // not the page's. What is judged is a proportion, measured in the same
+  // run: preg_match_all() under the three flags asks the engine for no
+  // call the match already made, so it answers in the time of the match's
+  // own call, which the analysis is here (it gathers the same sets, shows
+  // the same 500, and asks the visitor for nothing; its engine also loads
+  // the library, a few hundred milliseconds). A second engine call made it
+  // a half longer. Measured on this desk: 3 640 ms against 3 460 ms; 5 160 ms
+  // before the sets were reused; the splits at 1 470 and 6 700 ms, where
+  // 4 490 and 14 000 were measured before.
+  const referenceStarted = performance.now();
+  // The analysis needs the library: the engine of the reference carries it.
+  await ask(await engine(data.default.target.php.slice(0, 3), true), { op: 'analyze', regex: lookAhead(400), subject: fullText });
+  const referenceWall = Math.round(performance.now() - referenceStarted);
+  const heavyTimes = [`the analysis, the match's own call: ${referenceWall} ms`];
+  for (const one of heavyCalls) {
+    const fresh = await engine(data.default.target.php.slice(0, 3), false);
+    const started = performance.now();
+    const answer = await ask(fresh, Object.assign({ op: 'match', regex: lookAhead(one.groups), subject: fullText }, one.fields));
+    const wall = Math.round(performance.now() - started);
+    heavyTimes.push(`${one.name}: ${wall} ms`);
+    one.wall = wall;
+    const call = answer.call;
+    const sets = answer.matches ? answer.matches.sets : [];
+    const whole = answer.fatal === undefined && answer.engineError === null && answer.callError === null && Boolean(call) && Boolean(answer.matches) && answer.matches.count === 10001 && answer.matches.shown === 500 && sets.length === 500 && call.dumpCut === true;
+    const said = 0 === one.pieces
+      ? call.function === 'preg_match_all' && call.returned === 'array' && call.count === 10001 && call.dump.length === 20000 && sameList(call.flags, ['PREG_OFFSET_CAPTURE', 'PREG_UNMATCHED_AS_NULL', 'PREG_SET_ORDER']) && Boolean(sets[499]) && Object.keys(sets[499]).length === one.groups + 1 && sameList(sets[499]['0'], ['', 499, 499]) && sameList(sets[499][String(one.groups)], ['', 499, 499])
+      : call.function === 'preg_split' && call.returned === 'array' && call.count === 10001 * (one.pieces + 1) + 1 && call.piecesTotal === call.count && call.piecesShown === 500 && call.pieces.length === 500 && firstDifference(call.pieces[0], { text: '', offset: 0, captured: false }) === null && firstDifference(call.pieces[1], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces + 1], { text: 'a', offset: 0, captured: false }) === null && firstDifference(call.pieces[one.pieces + 2], { text: '', offset: 1, captured: true }) === null && firstDifference(call.pieces[499], { text: '', offset: Math.floor(499 / (one.pieces + 1)), captured: true }) === null;
+    expect(whole && said, `${one.name} over 10 000 bytes does not answer as it should on a fresh engine: ${JSON.stringify(stripped(answer, ['matches', 'call'])).slice(0, 200)} ${JSON.stringify(call ? { function: call.function, returned: call.returned, count: call.count, piecesTotal: call.piecesTotal, piecesShown: call.piecesShown } : null)}.`);
+  }
+  const [matchAll] = heavyCalls;
+  expect(matchAll.wall <= referenceWall * 1.3 + 200, `preg_match_all() under the three flags took ${matchAll.wall} ms where the analysis took ${referenceWall} ms on a fresh engine: the engine seems asked again for what the match gathered.`);
+  say(`On a fresh engine, a visitor's first run of 400 empty groups in a look-ahead over 10 000 bytes answers in ${heavyTimes.join(', ')} (the page gives a request ${PAGE_CUT_MS} ms); ${problems.length === beforeHeavy ? 'the sets of the match are' : 'the sets of the match are not'} preg_match_all()'s own answer under its three flags, and the pieces of a split are PHP's.`);
+
+  // The paste, the diagram and the comparison: their tabs fill at the first
+  // run, so the sample stores no answer of theirs. What they answer is
+  // pinned as it was measured on the local PHP, and the engine itself reads
+  // each string a comparison hands over: its own side finds it, the other
+  // does not.
+  const beforeNewTools = problems.length;
+  const pasted = await ask(main84, { op: 'extract', code: "preg_match('/^a-b+/', $x);\npreg_replace('/^[A-Z]{2}\\\\d{3}$/i', '', $s);" });
+  expect(pasted.extract && sameList(pasted.extract.patterns, ['/^a-b+/', '/^[A-Z]{2}\\d{3}$/i']) && pasted.error === null, `A pasted snippet read ${JSON.stringify(pasted.extract)}.`);
+  const attributed = await ask(main84, { op: 'extract', code: '#[Assert\\Regex("/^\\\\d+$/")]' });
+  expect(attributed.extract && sameList(attributed.extract.patterns, ['/^\\d+$/']) && attributed.error === null, `An attribute pasted without its import read ${JSON.stringify(attributed.extract)}.`);
+  // The import the paste assumes is written where it binds: after a leading
+  // namespace statement, and right after the code's first opening tag — what
+  // stands before that tag is not read as code. The spelling with a leading
+  // backslash is never tried again.
+  const inAClass = await ask(main84, { op: 'extract', code: "<?php\n\nnamespace App\\Entity;\n\nclass User\n{\n    #[Assert\\Regex('/x/')]\n    private string $name;\n}\n" });
+  expect(inAClass.extract && sameList(inAClass.extract.patterns, ['/x/']) && inAClass.error === null, `A class pasted without its use lines read ${JSON.stringify(inAClass.extract)}.`);
+  const afterHtml = await ask(main84, { op: 'extract', code: "<p>preg_match('/a/', $s)</p><?php\n#[Assert\\Regex('/x/')]\n" });
+  expect(afterHtml.extract && sameList(afterHtml.extract.patterns, ['/x/']) && afterHtml.error === null, `HTML before the tag read ${JSON.stringify(afterHtml.extract)}.`);
+  const qualified = await ask(main84, { op: 'extract', code: '#[\\Assert\\Regex("/^\\\\d+$/")]' });
+  expect(qualified.extract && sameList(qualified.extract.patterns, []) && qualified.error === null, `The spelling with a leading backslash read ${JSON.stringify(qualified.extract)}.`);
+  const pastTheCap = await ask(main84, { op: 'extract', code: 'x'.repeat(20001) });
+  expect(pastTheCap.extract === null && Boolean(pastTheCap.error) && pastTheCap.error.message === 'The pasted code is over 20000 bytes.', `A code past the cap answered ${JSON.stringify(stripped(pastTheCap, ['protocol', 'notices']))}.`);
+
+  const drawn = await ask(main84, { op: 'diagram', regex: data.default.regex });
+  const svg = drawn.diagram ? drawn.diagram.svg : '';
+  expect(drawn.diagram && svg.startsWith('<?xml') && svg.includes('<svg') && drawn.diagram.mermaid.startsWith('graph TD;') && drawn.error === null, `The sample has no drawing: ${JSON.stringify(drawn.error || stripped(drawn.diagram, ['svg', 'mermaid']))}.`);
+  // Measured on the local PHP: the sample's railroad is 4 026 bytes, laid out 973 by 140; its Mermaid source, 701 bytes.
+  expect(Buffer.byteLength(svg) === 4026 && Boolean(drawn.diagram) && Buffer.byteLength(drawn.diagram.mermaid) === 701 && svg.includes('width="973" height="140"'), `The sample's railroad weighs ${Buffer.byteLength(svg)} bytes and its Mermaid source ${drawn.diagram ? Buffer.byteLength(drawn.diagram.mermaid) : 0}; the local PHP draws 4026 (973 by 140) and 701.`);
+  // And the same bytes as the local PHP's, down to their digest.
+  const svgDigest = sha256(Buffer.from(svg, 'utf8'));
+  const mermaidDigest = drawn.diagram ? sha256(Buffer.from(drawn.diagram.mermaid, 'utf8')) : 'none';
+  expect(svgDigest === SAMPLE_SVG_SHA256 && mermaidDigest === SAMPLE_MERMAID_SHA256, `The sample's drawing is not the local PHP's byte for byte: sha256 ${svgDigest.slice(0, 16)}… for the railroad and ${mermaidDigest.slice(0, 16)}… for the Mermaid source, pinned ${SAMPLE_SVG_SHA256.slice(0, 16)}… and ${SAMPLE_MERMAID_SHA256.slice(0, 16)}….`);
+  const undrawable = await ask(main84, { op: 'diagram', regex: '/(?<d>\\d{4})-(/' });
+  expect(undrawable.diagram === null && Boolean(undrawable.error) && undrawable.error.source === 'parse' && undrawable.error.position === 13, `A tree the tolerant read recovered is drawn, or its fault is not reported: ${JSON.stringify(stripped(undrawable, ['timing', 'notices'])).slice(0, 300)}.`);
+  // A pattern that parses and does not compile is not drawn either.
+  const uncompilable = await ask(main84, { op: 'diagram', regex: '/a{2,1}/' });
+  expect(uncompilable.diagram === null && Boolean(uncompilable.error) && uncompilable.error.source === 'validate' && uncompilable.error.position === 5, `A quantifier range the engine does not compile is drawn, or validate() refusal is not reported: ${JSON.stringify(stripped(uncompilable, ['timing', 'notices'])).slice(0, 300)}.`);
+
+  const pairs = [
+    { left: '/^[a-z]+\\d{2}$/', right: '/^[a-z][a-z]*[0-9][0-9]$/', compared: { verdict: 'equivalent', leftOnly: null, rightOnly: null, leftOnlyEscaped: null, rightOnlyEscaped: null, leftOnlyPrintable: false, rightOnlyPrintable: false } },
+    { left: '/^[a-z]+\\d{2}$/', right: '/^[a-z]+\\d{3}$/', compared: { verdict: 'different', leftOnly: 'a00', rightOnly: 'a000', leftOnlyEscaped: '"a00"', rightOnlyEscaped: '"a000"', leftOnlyPrintable: true, rightOnlyPrintable: true } },
+    // The way preg_match() searches, where a whole-text comparison would call these two the same: the string only the second finds is no text a field can hold.
+    { left: '/^\\d+$/', right: '/\\d+/', compared: { verdict: 'different', leftOnly: null, rightOnly: '\u00000', leftOnlyEscaped: null, rightOnlyEscaped: '"\\x000"', leftOnlyPrintable: false, rightOnlyPrintable: false } },
+  ];
+  const comparedIn = [];
+  for (const pair of pairs) {
+    const answer = await ask(main84, { op: 'compare', left: pair.left, right: pair.right });
+    comparedIn.push(`${pair.compared.verdict} in ${answer.timing.compareMs} ms`);
+    const difference = answer.compare ? firstDifference(answer.compare, pair.compared) : `no verdict: ${JSON.stringify(stripped(answer, ['timing', 'notices']))}`;
+    expect(answer.compare && difference === null && answer.refusal === null && answer.error === null, `${pair.left} against ${pair.right} answers ${JSON.stringify(stripped(answer, ['timing', 'notices']))}, measured ${JSON.stringify(pair.compared)}.`);
+    for (const side of ['left', 'right']) {
+      const example = pair.compared[`${side}Only`];
+      if (example === null) {
+        continue;
+      }
+      const own = await ask(main84, { op: 'check', regex: pair[side], subjects: [example] });
+      const other = await ask(main84, { op: 'check', regex: pair[side === 'left' ? 'right' : 'left'], subjects: [example] });
+      expect(own.checks[0].matched === 1 && other.checks[0].matched === 0, `On ${JSON.stringify(example)} the ${side} pattern answers ${JSON.stringify(own.checks[0].matched)}, the other ${JSON.stringify(other.checks[0].matched)}.`);
+    }
+  }
+  // What the solver refuses — a construction outside what the automata read,
+  // a budget spent — and a pattern at fault, named by its side.
+  const unsupported = await ask(main84, { op: 'compare', left: '/^(a)\\1$/', right: '/^aa$/' });
+  expect(unsupported.compare === null && unsupported.error === null && Boolean(unsupported.refusal) && unsupported.refusal.side === null && unsupported.refusal.kind === 'unsupported' && unsupported.refusal.phase === null && unsupported.refusal.limit === null && unsupported.refusal.message === 'Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.', `A backreference is not refused as outside the model: ${JSON.stringify(stripped(unsupported, ['timing', 'notices']))}.`);
+  const spent = await ask(main84, { op: 'compare', left: '/^(a|b){2000}a$/', right: '/^(a|b)*$/' });
+  expect(spent.compare === null && spent.error === null && Boolean(spent.refusal) && spent.refusal.kind === 'limit' && spent.refusal.phase === 'nfa construction' && spent.refusal.limit === 5000, `A budget spent is not answered as one: ${JSON.stringify(stripped(spent, ['timing', 'notices']))}.`);
+  const atFault = await ask(main84, { op: 'compare', left: '/a/', right: '/(?<d>\\d{4})-(/' });
+  expect(atFault.compare === null && atFault.refusal === null && Boolean(atFault.error) && atFault.error.side === 'right' && atFault.error.position === 13, `A pattern at fault is not named by its side: ${JSON.stringify(stripped(atFault, ['timing', 'notices']))}.`);
+  say(`The paste, the diagram and the comparison ${problems.length === beforeNewTools ? 'answer' : 'do not answer'} inside the browser engine as measured on the local PHP (the sample drawn in ${drawn.timing.diagramMs} ms; compared ${comparedIn.join(', ')}).`);
+
   // The oldest engine: the library does not run there, the match does.
   const php80 = await engine('8.0', false);
   const matched = await ask(php80, { op: 'match', regex: data.default.regex, subject: data.default.subject });
@@ -1094,6 +1363,7 @@ async function main() {
     byRegex.get(one.regex).push(one);
   });
   const instances = new Map([[php84.split('.').slice(0, 2).join('.'), main84], [matched.engine.php.split('.').slice(0, 2).join('.'), php80]]);
+  const greps = [];
   for (const version of Object.keys(table)) {
     const row = table[version];
     const short = version.split('.').slice(0, 2).join('.');
@@ -1150,6 +1420,21 @@ async function main() {
     }
     say(`Probe on PHP ${version} (pcre2-${row.pcre2}): ${words.join(', ')} — ${agreed ? 'the engine agrees' : 'the engine disagrees'}.`);
 
+    // The page's own row of preg_grep() under u, on a text no field can
+    // hold: PHP's answer on this engine, and the driver's.
+    output = '';
+    await instance.php.run(GREP_MALFORMED_SOURCE);
+    let grepped = null;
+    try {
+      grepped = JSON.parse(output.trim());
+    } catch (error) {
+      expect(false, `PHP ${version} printed no preg_grep() answer: ${output.slice(0, 300)}`);
+    }
+    const grepPin = GREP_MALFORMED[short] || GREP_MALFORMED.before86;
+    const grepDifference = grepped ? firstDifference(grepped, grepPin) : 'no answer';
+    expect(Boolean(grepped) && grepDifference === null, `preg_grep() under u on a malformed subject on PHP ${version}: the engine answers ${JSON.stringify(grepped)}, pinned ${JSON.stringify(grepPin)} at ${grepDifference}.`);
+    greps.push(`PHP ${short} ${grepped ? grepped.php[0] : 'no answer'}`);
+
     // The answers that tell 8.6.0 from 8.5.2, asked of both.
     if (version in VERSION_WITNESSES) {
       output = '';
@@ -1171,6 +1456,7 @@ async function main() {
     }
   }
   Object.keys(VERSION_WITNESSES).forEach((version) => expect(version in table, `The witnesses name PHP ${version}, which the options table has no row for.`));
+  say(`preg_grep() under u on a text whose first line is not UTF-8 returns, by engine: ${greps.join(', ')}.`);
 
   fs.rmSync(dir, { recursive: true, force: true });
 

@@ -42,6 +42,8 @@ final class PlaygroundLayoutTest extends TestCase
         'transpile' => 'Translate',
         'samples' => 'Samples',
         'format' => 'Format',
+        'diagram' => 'Diagram',
+        'compare' => 'Compare',
         'trace' => 'Step through',
     ];
 
@@ -64,7 +66,7 @@ final class PlaygroundLayoutTest extends TestCase
     }
 
     #[Test]
-    public function test_the_seven_tabs_come_in_order(): void
+    public function test_the_nine_tabs_come_in_order(): void
     {
         $xpath = self::include();
         $tabs = $xpath->query('//*[@role="tab"]');
@@ -490,9 +492,23 @@ final class PlaygroundLayoutTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
 
-        $this->assertStringContainsString("var TABS = ['tree', 'diagnostics', 'redos', 'transpile', 'samples', 'format', 'trace'];", $script);
+        $this->assertStringContainsString("var TABS = ['tree', 'diagnostics', 'redos', 'transpile', 'samples', 'format', 'diagram', 'compare', 'trace'];", $script);
+        $this->assertStringContainsString("var TOOLS = ['redos', 'transpile', 'samples', 'format', 'diagram', 'compare', 'trace'];", $script, 'Diagram and Compare ask the engine, as the tabs before them do.');
         $this->assertStringContainsString("var activeTool = 'tree';", $script, 'A first visit opens on the tree.');
         $this->assertStringContainsString("'playground-tool'", $script, 'The chosen tab is remembered under the key it always had.');
+
+        // Every tab is named by its label: a closed tab a failure names is
+        // named by it too.
+        $this->assertSame(1, preg_match('/var TAB_LABELS = \{([^}]*)\};/', $script, $labels));
+        preg_match_all('/(\w+): \x27([^\x27]*)\x27/', $labels[1], $pairs, \PREG_SET_ORDER);
+        $said = [];
+        foreach ($pairs as $pair) {
+            $said[$pair[1]] = $pair[2];
+        }
+        ksort($said);
+        $expected = self::TABS;
+        ksort($expected);
+        $this->assertSame($expected, $said, 'TAB_LABELS names the nine tabs.');
     }
 
     #[Test]
@@ -785,8 +801,21 @@ final class PlaygroundLayoutTest extends TestCase
         // An analysis carries match sets of its own: the same guard holds.
         $rendered = self::between($script, 'function render(payload, request, prerendered) {', "\n  }\n");
         $this->assertSame(1, preg_match('/if \(fieldsRead\(request\)\) \{\s*renderSubjectMarks\(payload, request\.subject\);\s*\}/', $rendered), 'A late analysis does not draw the marks back either.');
+        // The pattern, the text and the PHP version still say what was
+        // asked; the function and its flags, the replacement, the limit and
+        // the second pattern are read there too — the call panel's and the
+        // compare tab's tests hold them.
         $read = self::between($script, 'function fieldsRead(request) {', "\n  }\n");
-        $this->assertStringContainsString('return el.pattern.value === request.regex && el.subject.value === request.subject && request.version === chosen;', $read, 'The fields, and the PHP version, still say what was asked.');
+        $after = -1;
+        foreach (['el.pattern.value === request.regex', 'el.subject.value === request.subject', 'request.version === chosen'] as $said) {
+            $found = strpos($read, $said);
+            $this->assertNotFalse($found, 'The fields, and the PHP version, still say what was asked.');
+            $this->assertGreaterThan($after, $found, 'In the order they always were.');
+            $after = $found;
+        }
+        // And as one conjunction: the rest of the conditions is one more
+        // "and" onto it, never a condition of its own.
+        $this->assertSame(1, preg_match('/el\.pattern\.value === request\.regex\s*&&\s*el\.subject\.value === request\.subject\s*&&\s*request\.version === chosen/', $read), 'The three still hold together, or the answer has nothing to draw.');
         // Another PHP version is another answer: the marks go at once.
         $version = self::between($script, "el.version.addEventListener('change', function () {", "\n  });\n");
         $this->assertSame(1, preg_match('/dropSubjectMarks\(\);\s*analyzeNow\(\);/', $version), 'A version change drops the old marks before it asks.');
@@ -804,13 +833,23 @@ final class PlaygroundLayoutTest extends TestCase
     public function test_the_deep_link_still_runs_on_boot_and_nothing_downloads_before_a_gesture(): void
     {
         $script = self::source(self::SCRIPT);
+        $paint = self::between($script, '// --- first paint ---', '})();');
 
-        $this->assertSame(1, preg_match("/if \\(fromHash\\) \\{[^}]*setState\\('Loading…', 'busy'\\);[^}]*analyzeNow\\(\\);\\n  \\}/", $script), 'A link with a pattern runs it at once, and the pill says the engine is coming.');
-        $this->assertSame(3, substr_count($script, 'new Worker('), 'Three places create a worker: the engine, the step trace, and the check of a translation in this browser.');
+        // A link may now be compressed: it is read to its end before the
+        // page decides anything, and a link with a pattern still runs at
+        // once.
+        $this->assertTrue(self::waitsForTheLink($script, $paint), 'The link of the address is read to its end — it may be compressed — before anything is decided.');
+        $this->assertStringNotContainsString('var fromHash = readHash();', $paint, 'The read is no longer taken for a value at hand.');
+        $this->assertSame(1, preg_match('/^([ ]*)if \(fromHash\) \{\n(?:(?!\n\1\}).)*setState\(\x27Loading…\x27, \x27busy\x27\);(?:(?!\n\1\}).)*analyzeNow\(\);/ms', $paint), 'A link with a pattern runs it at once, and the pill says the engine is coming.');
+
+        $this->assertSame(4, substr_count($script, 'new Worker('), 'Four places create a worker: the engine, the step trace, the check of a translation in this browser, and the comparison of two patterns.');
         $this->assertSame(1, preg_match('/var url = URL\.createObjectURL\(new Blob\(\[PARITY_WORKER\][^;]*;\s*var worker;\s*try \{\s*worker = new Worker\(url\);/', $script), 'The third is built from the page\'s own text: it downloads nothing.');
         $this->assertSame(1, preg_match('/function traceWorkerCreate\(\) \{\s*try \{\s*var created = new Worker\(/', $script));
         $this->assertSame(1, preg_match_all('/(?<!function )traceWorkerCreate\(\)/', $script), 'The trace worker is asked for by the first trace job only.');
         $this->assertSame(1, preg_match('/function traceSend\(job\) \{(?:(?!\n  function ).)*traceWorkerCreate\(\)/s', $script));
+        $this->assertSame(1, preg_match('/function compareWorkerCreate\(\) \{\s*try \{\s*var created = new Worker\(/', $script));
+        $this->assertSame(1, preg_match_all('/(?<!function )compareWorkerCreate\(\)/', $script), 'The engine of the comparison is asked for by the first comparison only.');
+        $this->assertSame(1, preg_match('/function sendCompare\(request\) \{(?:(?!\n  function ).)*compareWorkerCreate\(\)/s', $script));
         $this->assertSame(1, preg_match('/function createWorker\(\) \{\s*try \{\s*var created = new Worker\(/', $script));
         $this->assertSame(1, preg_match_all('/(?<!function )createWorker\(\)/', $script), 'Asked for by the first request only.');
         $this->assertSame(1, preg_match('/function send\(request\) \{(?:(?!\n  function ).)*createWorker\(\)/s', $script));
@@ -947,6 +986,23 @@ final class PlaygroundLayoutTest extends TestCase
         $this->assertStringNotContainsString("'export'", $script, 'No tool, no label, no seeded answer of the export op on the page.');
         $this->assertStringNotContainsString('exportSubjects', $script);
         $this->assertStringContainsString('if (storedTool && TABS.indexOf(storedTool) !== -1) {', $script, 'A stored tab the strip no longer holds opens on the tree.');
+    }
+
+    /**
+     * Whether a piece of the script waits for the read of the link of the
+     * address: on the call itself, or on the name the reading was kept
+     * under.
+     */
+    private static function waitsForTheLink(string $script, string $code): bool
+    {
+        $waited = ['readHash\(\)\s*\.then\(', 'await readHash\(\)'];
+        preg_match_all('/(\w+) = readHash\(\);/', $script, $readings);
+        foreach ($readings[1] as $reading) {
+            $waited[] = preg_quote($reading, '/').'\.then\(';
+            $waited[] = 'await '.preg_quote($reading, '/');
+        }
+
+        return 1 === preg_match('/(?:'.implode('|', $waited).')/', $code);
     }
 
     private static function include(): \DOMXPath

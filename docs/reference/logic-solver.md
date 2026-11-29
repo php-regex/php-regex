@@ -85,7 +85,7 @@ Result:
   PASS Patterns are mathematically equivalent.
 ```
 
-**Equivalence** asks "do these patterns accept the exact same set of strings?"
+**Equivalence** asks "do these patterns accept the exact same set of strings?" `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
 
 ## Use Case 4: Rewrites that Keep $matches (The "Match Equivalence" Problem)
 

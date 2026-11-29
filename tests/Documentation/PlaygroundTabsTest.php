@@ -51,7 +51,7 @@ final class PlaygroundTabsTest extends TestCase
         $xpath = new \DOMXPath($document);
         $tabs = $xpath->query('//*[@role="tab"]');
         $this->assertNotFalse($tabs);
-        $this->assertSame(7, $tabs->length);
+        $this->assertSame(9, $tabs->length, 'Tree, Diagnostics, ReDoS, Translate, Samples, Format, Diagram, Compare, Step through.');
         foreach ($tabs as $tab) {
             $this->assertInstanceOf(\DOMElement::class, $tab);
             $icon = $xpath->query('./*[1][self::svg][contains(@class, "pg-tab-icon")][@aria-hidden="true"]', $tab);
@@ -252,11 +252,28 @@ final class PlaygroundTabsTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
 
-        $check = self::between($script, 'function checkInBrowser(panel, result) {', "\n  }\n");
+        $check = self::withoutComments(self::between($script, 'function checkInBrowser(panel, result) {', "\n  }\n"));
         $this->assertStringContainsString("new Blob([PARITY_WORKER], { type: 'text/javascript' })", $check, 'A worker of its own: the page never runs the pattern on its main thread.');
         $this->assertStringContainsString('worker.terminate();', $check);
         $this->assertStringContainsString('PARITY_TIMEOUT_MS', $check, 'A pattern that backtracks in JavaScript too is stopped, and said.');
         $this->assertStringContainsString('current.payload.matches', $check, 'Compared with what PHP found on the same text.');
+        // …with the occurrences PHP found, the count the driver keeps apart
+        // under `found` — for the function the visitor chose returns another
+        // count: one match under preg_match(), pieces under preg_split() —
+        // and never with that one, but where the key is missing.
+        $this->assertStringContainsString('matches.found', $check, 'The occurrences PHP found are read under their own key.');
+        preg_match_all('/(\w+)\s*=\s*[^\n;]*matches\.found/', $check, $kept);
+        $found = array_values(array_unique($kept[1] ?? []));
+        preg_match_all('/answer\.count\s*[!=]==?\s*([^;)]*)|\b(\w+)\s*[!=]==?\s*answer\.count/', $check, $compared, \PREG_SET_ORDER);
+        $this->assertNotSame([], $compared, 'The count of JavaScript is compared with a count of PHP.');
+        foreach ($compared as $comparison) {
+            $ofPhp = trim('' !== ($comparison[1] ?? '') ? $comparison[1] : ($comparison[2] ?? ''));
+            if (1 === preg_match('/^\d/', $ofPhp)) {
+                // Compared with a number written there — one, for the singular.
+                continue;
+            }
+            $this->assertTrue(1 === preg_match('/matches\.found/', $ofPhp) || \in_array($ofPhp, $found, true), 'Compared with the occurrences PHP found, never with what the function returned: a cap of 500 sets beside 1401 occurrences is no difference.');
+        }
         $this->assertStringContainsString('URL.revokeObjectURL(', $check);
         $this->assertStringContainsString('subject.matchAll(', $script, 'Every match, as preg_match_all walks them.');
 
@@ -319,6 +336,115 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertStringContainsString('el.pattern.value = result.pattern;', $format);
         $this->assertStringContainsString("el.pattern.dispatchEvent(new Event('input', { bubbles: true }));", $format, 'An edit of the field like any other: the address and the counts follow.');
         $this->assertStringContainsString('if (result.changed) {', $format, 'Offered only when there is something to use.');
+    }
+
+    /**
+     * A text of the script without its comments: what a reader is told in
+     * a comment is not what the page does. Strings and literals of
+     * expressions are left as they are — a quote inside a literal is no
+     * string —, and so are the lines: a text reads the same without its
+     * comments.
+     */
+    private static function withoutComments(string $code): string
+    {
+        $out = '';
+        $length = \strlen($code);
+        $last = '';
+        for ($i = 0; $i < $length; $i++) {
+            $character = $code[$i];
+            $next = $i + 1 < $length ? $code[$i + 1] : '';
+            if ("'" === $character || '"' === $character || '`' === $character) {
+                $end = self::pastString($code, $i, $character);
+            } elseif ('/' === $character && '/' === $next) {
+                $end = strpos($code, "\n", $i);
+                if (false === $end) {
+                    break;
+                }
+                $i = $end - 1;
+
+                continue;
+            } elseif ('/' === $character && '*' === $next) {
+                $end = strpos($code, '*/', $i + 2);
+                if (false === $end) {
+                    break;
+                }
+                $out .= str_repeat("\n", substr_count($code, "\n", $i, $end + 2 - $i));
+                $i = $end + 1;
+
+                continue;
+            } elseif ('/' === $character && self::opensLiteral($last, $out)) {
+                $end = self::pastLiteral($code, $i);
+            } else {
+                $out .= $character;
+                if (' ' !== $character && "\t" !== $character && "\n" !== $character && "\r" !== $character) {
+                    $last = $character;
+                }
+
+                continue;
+            }
+            // A string or a literal, copied whole.
+            $out .= substr($code, $i, $end - $i);
+            $i = $end - 1;
+            $last = $character;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Where a string that opens at a position ends: after its closing
+     * quote — an escaped one is no close.
+     */
+    private static function pastString(string $code, int $at, string $quote): int
+    {
+        $length = \strlen($code);
+        for ($i = $at + 1; $i < $length; $i++) {
+            if ('\\' === $code[$i]) {
+                $i++;
+            } elseif ($quote === $code[$i]) {
+                return $i + 1;
+            }
+        }
+
+        return $length;
+    }
+
+    /**
+     * Where a literal of an expression that opens at a position ends:
+     * after its closing slash — one inside a class of characters, or an
+     * escaped one, is no close.
+     */
+    private static function pastLiteral(string $code, int $at): int
+    {
+        $length = \strlen($code);
+        $class = false;
+        for ($i = $at + 1; $i < $length; $i++) {
+            if ('\\' === $code[$i]) {
+                $i++;
+            } elseif ('[' === $code[$i]) {
+                $class = true;
+            } elseif (']' === $code[$i]) {
+                $class = false;
+            } elseif ('/' === $code[$i] && !$class) {
+                return $i + 1;
+            }
+        }
+
+        return $length;
+    }
+
+    /**
+     * Whether a slash after what was written opens a literal of an
+     * expression rather than a division: after what an operand follows, or
+     * after a word an operand follows.
+     */
+    private static function opensLiteral(string $last, string $written): bool
+    {
+        if ('' === $last || str_contains('([{:;,=!?&|+-*%^~<>', $last)) {
+            return true;
+        }
+
+        return 1 === preg_match('/\b(?:return|typeof|case|in|of|instanceof|new|delete|void|do|else|yield)\s*$/', substr($written, -24));
     }
 
     private static function between(string $haystack, string $from, string $to): string

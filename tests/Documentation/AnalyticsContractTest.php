@@ -54,6 +54,10 @@ final class AnalyticsContractTest extends TestCase
         'install_copied' => ['package'],
         'github_clicked' => ['kind'],
         'view_search_results' => ['search_term'],
+        'function_changed' => ['function'],
+        'code_pasted' => ['shape'],
+        'diagram_downloaded' => ['format'],
+        'compare_run' => ['verdict'],
     ];
 
     #[Test]

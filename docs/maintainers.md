@@ -606,11 +606,13 @@ holds the bundle's shape, runs the bundled driver against the bundled
 library, and fails when the driver in the tree differs from the bundled
 one.
 
-The driver answers eleven requests, each one JSON in, one JSON document out:
+The driver answers fourteen requests, each one JSON in, one JSON document out:
 `analyze`, `match`, `lint` and `describe` feed the syntax tree, the
 diagnostics and the matches, the first three tabs of the results panel;
-`format`, `redos`, `transpile`, `samples`, `check` and `export` feed its
-tool tabs; `trace-input` hands the step trace the pattern body,
+`format`, `diagram`, `compare`, `redos`, `transpile`, `samples`, `check`
+and `export` feed its tool tabs; `extract` reads the patterns of the PHP
+code pasted into the pattern field;
+`trace-input` hands the step trace the pattern body,
 its modifiers and the body's offsets as the library's delimiter rules read
 them, with the subject cut at the trace's own cap (1 000 bytes, on a
 character boundary), and refuses a pattern with an explicit callout.
@@ -627,6 +629,189 @@ library raised while answering, each once, collected instead of printed
 line when it has nothing else to say, once per run, so what the engine
 raised is never hidden; the sample stored in `_data/playground.json` holds
 none, and `bin/playground-check` prints the ones the browser engine raised.
+
+`match` also runs the call the visitor wrote, beside the internal call that
+gathers the sets. Four request keys, all optional: `function`
+(`preg_match`, `preg_match_all`, `preg_replace`, `preg_split` or
+`preg_grep`; absent or unknown reads as `preg_match_all`, the behavior of
+no function asked), `flags` (a list of `PREG_*` names: absent, the defaults
+of the table below; an empty list, no flag), `replacement` (a string,
+2 000 bytes at most) and `limit` (an integer; absent or not an integer reads
+as -1, so does anything below -1). The table is what PHP accepts, the engine
+reading flags as one mask:
+
+| function | flags it takes | when `flags` is absent |
+|---|---|---|
+| `preg_match` | `PREG_OFFSET_CAPTURE`, `PREG_UNMATCHED_AS_NULL` | both |
+| `preg_match_all` | the two, `PREG_PATTERN_ORDER`, `PREG_SET_ORDER` | the two and `PREG_SET_ORDER` |
+| `preg_replace` | none | none |
+| `preg_split` | `PREG_SPLIT_NO_EMPTY`, `PREG_SPLIT_DELIM_CAPTURE`, `PREG_SPLIT_OFFSET_CAPTURE` | none |
+| `preg_grep` | `PREG_GREP_INVERT` | none |
+
+A name the function does not take is refused: `callError` says
+`"PREG_SET_ORDER" is not a flag of preg_match().` (the name between double
+quotes), `call` is `null` and `matches` answers as with no function asked.
+What the table lets through and the engine still refuses (two order flags at
+once on `preg_match_all`) is caught as a `ValueError` and lands in
+`callError` with the engine's own words. The sets keep their shape and
+follow the function once its call answered: the first alone for
+`preg_match`, whose `count` is then 0 or 1; as before for `preg_match_all`
+and `preg_replace`; the separators for `preg_split`, one set for each
+separator `preg_split()` cut on; and the sets of before for `preg_grep`,
+which the page does not use to mark the text. The separators are the
+occurrences of the internal call that the engine's own loop went through,
+read on the kept pieces with their offsets: under `PREG_SPLIT_NO_EMPTY` a
+dropped empty piece does not count toward the limit, so more than
+`limit - 1` separators can be cut on. The sets keep their shape whatever
+flags were chosen, so the marks of the page keep theirs.
+
+What PHP returned stands in `call`: the `function` that ran, the `flags`
+as applied, `returned` (the nature of what `dump` shows: `array`,
+`string`, `false` or `null`), `count` (what `preg_match` and
+`preg_match_all` return, the `$count` of `preg_replace`, the number of
+pieces or of elements kept; `null` when PHP returned `false` or `null`)
+and `dump`, a `var_export()` of what PHP returned (`$matches` for the two
+search functions) cut at 100 elements per array level and 20 000 bytes
+(`dumpCut` says whether it was cut). Then the lists of the function, each
+500 elements shown at most with its `…Shown` and `…Total` counts: `text`
+and `replaced` for `preg_replace` (the resulting text, then the replaced
+spans), `pieces` for `preg_split` (the pieces and their offsets), `kept`
+for `preg_grep` (the elements kept, with their keys) and `lines` (each
+line of the text). Offsets are bytes, each beside its index in UTF-16
+units, as the captures always were.
+
+A refusal is a sentence in `callError`, never a `fatal`: a flag refused, a
+replacement over 2 000 bytes, or a result that would pass 1 000 000 bytes.
+The last is bounded before `preg_replace` is asked, from the sets the
+internal call already gathered: for each occurrence the limit lets the
+replacement touch, what it writes (the literal bytes of the replacement,
+and each reference as many times as it is written, for the bytes of the
+capture it names), over the bytes of the subject the occurrences leave in
+place; the sum is the size of the result, and a result of exactly
+1 000 000 bytes is answered. The text returned is measured the same way.
+`preg_grep` receives `explode("\n", $subject)` with nothing removed, so a
+text that ends with a newline has a last, empty line, as in PHP. And the
+visitor's call runs under the capture of PHP's warnings the sets already
+run under: a warning fills `engineError` with its text, without the frame
+of the function, and leaves `call` at `null`, so `preg_replace('/foo/g', …)`
+answers `Unknown modifier 'g'` and not the "Internal error" of
+`preg_last_error_msg()`. The caps have not moved: pattern 2 000 bytes,
+subject 10 000 bytes, 500 sets.
+
+`extract` takes `{code}` and answers `extract`: `{patterns}`, the patterns
+of the code with their delimiters and modifiers, in the order of the code,
+and `error` past 20 000 bytes (`The pasted code is over 20000 bytes.`).
+Each pattern comes with every byte that is not valid UTF-8 written `\xHH`
+again: a literal between double quotes decodes `\x80` to the byte itself,
+the envelope would substitute it, and the field must hold what the code
+means. PCRE reads `\xHH` as that byte wherever it reads the bare byte as
+a character. The spelling is byte by byte, and differs from the bare byte
+in three places: under `u`, where the bare byte does not compile and `\xA0`
+is U+00A0; right after a backslash that escapes it; and inside `\Q…\E`.
+It reads through `Regex::patternsIn()`, the facade's method over
+`SourcePatterns::read()`, the door the linter package opens on the reading
+`regex lint` makes: a source that opens PHP nowhere is read as a snippet,
+its opening tag assumed. The playground adds one tolerance of its own, for
+an attribute pasted alone: when nothing was read and the code holds
+`#[Assert\Regex`, the driver reads it once more with
+`use Symfony\Component\Validator\Constraints as Assert;` written where it
+binds: right after the code's first opening tag (a code without one gets
+it), and after a leading `namespace …;` statement when there is one; what
+stands before the tag is never read as code. The spelling
+`#[\Assert\Regex` is read by nothing, so it is not tried again.
+
+`diagram` takes `{regex, target?}` and answers `diagram`: `{svg, mermaid}`,
+`error` and `timing.diagramMs`. Its guard is `analyze`'s: a pattern the
+tolerant parse finds at fault or that `validate()` refuses gives `error`
+and `diagram: null`, and a recovered tree is not drawn
+(`/(?<d>\d{4})-(/` parses with a defect, `/a{2,1}/` parses without
+compiling). The SVG is `RailroadSvgRenderer` on the parsed tree, the
+Mermaid source the same tree through `MermaidRenderer`. The request has no
+cap of its own: the heaviest drawing a pattern of 2 000 bytes produces
+(`a*` repeated 999 times) is 525 454 bytes of SVG and 103 210 of Mermaid,
+so the cap of the pattern is the bound.
+
+`compare` takes `{left, right, target?}` and answers `compare`: `verdict`
+(`equivalent` or `different`), `leftOnly` and `rightOnly` (a string only
+that pattern finds, `null` when there is none), the same in
+`leftOnlyEscaped` and `rightOnlyEscaped` (double-quoted: a byte outside
+0x20-0x7E as `\xHH`, a backslash as `\\`, a double quote as `\"`),
+`leftOnlyPrintable` and `rightOnlyPrintable` (whether the text field can
+hold the string: valid UTF-8, no byte under 0x20 but 09 and 0A; `false`
+when the string is `null`), then `timing.compareMs`. It asks
+`LanguageSolver::equivalent()` with `MatchMode::Partial`, the way
+`preg_match()` searches, where `regex compare` compares whole strings
+(`MatchMode::Full`), with the library's default budgets (5 000 NFA states,
+10 000 DFA states, a million transitions). Each pattern is held to the cap
+of 2 000 bytes, then to `validate()`: the first refused gives `error`,
+with `side`. A `ComplexityException` gives `refusal`: `kind: 'limit'` with
+the `phase` and the `limit` when `isLimitReached()` is true, else
+`kind: 'unsupported'` with the message that names the construct. Any
+other `Throwable` gives `error` too: `compare` never answers `fatal`. A
+`target` that names another PCRE2 release than the engine's is refused
+before anything is computed: `kind: 'engine'`, and the message names both
+releases. A comparison is judged with the character tables of the engine
+that runs it (`\w` under `u` reads one way on PCRE2 10.44 and another on
+10.35), so PHP 8.0, shown on the 8.4 engine, is told that nothing was
+compared.
+
+The comparison does not run in the main engine. The Compare tab has a
+second one, created by `compareWorkerCreate()` at the first comparison
+only, from the same worker script and for the chosen PHP version (for PHP
+8.0, the analysing engine, as for every tool of the library, and the
+comparison is then refused: its tables are not the ones shown): a
+visitor who never compares loads one engine. A request there waits 30
+seconds and is not replayed, and a response that arrives after the fields
+changed is dropped, so a slow comparison holds no run; the engine is
+stopped and created again when the PHP version changes. The library has
+no time budget of its own: the page's delay is the only bound.
+
+The driver may still name only public classes, and stays in PHP 8.0
+syntax. The new requests bring six names to the list the test holds:
+`RailroadSvgRenderer`, `MermaidRenderer`, `LanguageSolver`,
+`SolverOptions`, `MatchMode` and `ComplexityException`.
+
+The sandbox state has one builder, for the address bar and for the
+address a visitor copies or shares from the sandbox. A finding has its
+own address, `findingUrl()`: `/findings/<repository>/#<id>`, which
+carries none of the keys below, its card holding the finding's pattern and
+text. The sandbox state holds eight keys: `pattern`, `subject` and `php`, as before, and
+`function`, `flags` (the names, comma-joined), `replacement`, `limit` and
+`with`, the second pattern of the Compare tab. The page reads it in two
+forms. The readable form is the one the documentation's links are written
+in: `#`, then the keys as `URLSearchParams` spells them, the empty ones
+left out. Past 800 characters the page writes the compressed form
+instead: `#c=`, then the base64url, unpadded, of the `deflate-raw` stream
+of `CompressionStream` over the UTF-8 of a JSON `{v: 2, …}` holding the
+same keys. The two carry the same state, and a link is read `c=` first,
+through `DecompressionStream`. A browser without `CompressionStream`
+writes the readable form whatever the length; one without
+`DecompressionStream` cannot open a compressed link: the page falls back
+to its default settings and the status line says "This link could not be
+read here." A compressed link is written from the state cut at the caps of
+its fields, so it never inflates past the 128 000 bytes the reader stops
+at: the largest state a page holds weighs 96 000 as a link writes it, each
+of its bytes six in the JSON when it is a control character, and a crafted
+one of 13 676 characters inflates to 10 MB (measured). The link is handed
+to the decompressor in pieces of a kilobyte: handed whole, Chrome inflates
+all of it before the first piece comes back and the cap bounds the reading
+alone — a link of 1.9 MB put the heap at 1 459 MB, and under 50 MB since
+(measured). Whatever a link brings is cut at its cap before it enters a
+field, the pattern, the replacement and the second pattern as the subject
+is (2 000 bytes each, 10 000 for the text), with the sentence that says
+so; a limit is kept as the field keeps one, a safe integer of -1 or more
+written in decimal digits. The address is
+computed ahead at each run: the click on "Copy link" or "Share" reads the
+string already there, since Safari forgets the click at the first
+`await`. While a keystroke waits for its run the string is the previous
+run's, and the click builds the readable form of the fields at once. An
+old link opens the page as before, `function` reading as
+`preg_match_all`. Nothing is written before the link of the address has
+been read, `readHash()` being asynchronous now and `fromHash` awaiting it
+before the first run; a later writing carries a sequence number and only
+the last one applies, and the guard that keeps a finding's page from
+writing a pattern into its address is read again once the compression is
+done.
 
 What the suite cannot see is the browser engine itself: the extensions it
 lacks, the way it runs a request. `bin/playground-check` runs the bundle

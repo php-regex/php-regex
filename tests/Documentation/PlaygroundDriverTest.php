@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use PHPRegex\Automata\Exception\ComplexityException;
+use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Automata\Options\MatchMode;
+use PHPRegex\Automata\Options\SolverOptions;
+use PHPRegex\Explain\MermaidRenderer;
+use PHPRegex\Explain\RailroadSvgRenderer;
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Generator\TestCaseGenerator;
@@ -671,6 +677,13 @@ final class PlaygroundDriverTest extends TestCase
             SampleGenerator::class,
             TestCaseGenerator::class,
             TranspileOptions::class,
+            // The diagram and the comparison of the page, under the same rule.
+            RailroadSvgRenderer::class,
+            MermaidRenderer::class,
+            LanguageSolver::class,
+            SolverOptions::class,
+            MatchMode::class,
+            ComplexityException::class,
             // Named in the text of the test the driver writes for a visitor
             // to paste; never loaded by the driver, never in the bundle.
             RegexAssertions::class,
@@ -692,6 +705,26 @@ final class PlaygroundDriverTest extends TestCase
 
         exec(sprintf('%s -n -l %s 2>&1', escapeshellarg(\PHP_BINARY), escapeshellarg(PlaygroundDriver::TREE_DRIVER)), $lines, $exit);
         $this->assertSame(0, $exit, implode("\n", $lines));
+    }
+
+    #[Test]
+    public function test_the_driver_imports_what_the_new_requests_need(): void
+    {
+        $source = (string) file_get_contents(PlaygroundDriver::TREE_DRIVER);
+
+        // The whitelist above admits these six names: a request that needs
+        // one imports it, by its name, as the driver imports everything.
+        preg_match_all('/^use ([\w\\\\]+);$/m', $source, $uses);
+        foreach ([
+            RailroadSvgRenderer::class,
+            MermaidRenderer::class,
+            LanguageSolver::class,
+            SolverOptions::class,
+            MatchMode::class,
+            ComplexityException::class,
+        ] as $class) {
+            $this->assertContains($class, $uses[1], $class.' is imported.');
+        }
     }
 
     /**

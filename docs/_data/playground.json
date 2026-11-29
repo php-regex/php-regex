@@ -322,6 +322,7 @@
         "engineError": null,
         "matches": {
             "count": 2,
+            "found": 2,
             "error": "No error",
             "shown": 2,
             "cap": 500,

@@ -857,14 +857,25 @@ final class PlaygroundToolsTest extends TestCase
             ['op' => 'transpile', 'regex' => $regex, 'dialect' => 'js'],
             ['op' => 'samples', 'regex' => $regex],
             ['op' => 'export', 'regex' => $regex, 'subjects' => ['a']],
+            ['op' => 'diagram', 'regex' => $regex],
+            ['op' => 'compare', 'left' => $regex, 'right' => '/a/'],
+            ['op' => 'compare', 'left' => '/a/', 'right' => $regex],
         ] as $input) {
             $payload = PlaygroundDriver::ask($driver, $root, $input);
             $this->assertArrayNotHasKey('fatal', $payload, $input['op']);
             $error = $payload['error'];
             $this->assertIsArray($error, $input['op']);
             $this->assertIsString($error['message']);
-            $this->assertStringContainsString('2000', (string) $error['message'], $input['op']);
+            // The pattern's cap, and not the code's (20 000 bytes).
+            $this->assertMatchesRegularExpression('/2000(?!0)/', (string) $error['message'], $input['op']);
         }
+        // extract judges no pattern: a code over its own cap is refused by its sentence.
+        $code = PlaygroundDriver::ask($driver, $root, ['op' => 'extract', 'code' => "<?php preg_match('/".str_repeat('a', 20000)."/', \$x);"]);
+        $this->assertArrayNotHasKey('fatal', $code);
+        $this->assertNull($code['extract']);
+        $codeError = $code['error'];
+        $this->assertIsArray($codeError);
+        $this->assertSame('The pasted code is over 20000 bytes.', $codeError['message'] ?? null);
         $redos = PlaygroundDriver::ask($driver, $root, ['op' => 'redos', 'regex' => $regex]);
         $this->assertArrayNotHasKey('fatal', $redos);
         $verdict = $redos['redos'];
@@ -891,6 +902,13 @@ final class PlaygroundToolsTest extends TestCase
             ['op' => 'check', 'regex' => '/a/'],
             ['op' => 'export', 'regex' => '/a/', 'subjects' => ['a']],
             ['op' => 'export', 'regex' => '/a/', 'subjects' => 'a'],
+            ['op' => 'extract', 'code' => "preg_match('/a/', \$x);"],
+            ['op' => 'extract', 'code' => 'No pattern in this sentence.'],
+            ['op' => 'diagram', 'regex' => '/a/'],
+            ['op' => 'diagram', 'regex' => '/(/'],
+            ['op' => 'compare', 'left' => '/a/', 'right' => '/a/'],
+            ['op' => 'compare', 'left' => '/a/', 'right' => '/(/'],
+            ['op' => 'compare', 'left' => '/(a)\1/', 'right' => '/aa/'],
         ] as $input) {
             $run = PlaygroundDriver::run($driver, $root, $input);
             $label = json_encode($input, \JSON_THROW_ON_ERROR);

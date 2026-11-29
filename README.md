@@ -30,6 +30,7 @@ This architecture allows for advanced static analysis:
 Built for robust regex tooling in PHP projects.
 
 Try it before installing anything: the [playground on php-regex.com](https://php-regex.com/) runs the real PHP and PCRE2 in your browser, in the PHP version you pick, with PHPRegex explaining, linting and dissecting the pattern as you type.
+It also runs the five `preg_*` functions with their flags, draws the pattern as a railroad diagram (Mermaid source, SVG and PNG), compares two patterns, and takes the pattern of a PHP call you paste into it.
 
 The documentation lives at [php-regex.com](https://php-regex.com): a
 [regex tutorial](https://php-regex.com/tutorial/), a guide for every

@@ -29,7 +29,7 @@ namespace PHPRegex\Tests\Support;
  * @phpstan-type Delimited array{delimiter: string, flags: string, bodyStart: int, bodyEnd: int}
  * @phpstan-type Node array{type: string, start: int, end: int}
  * @phpstan-type Capture array{string, int, int}
- * @phpstan-type Matches array{count: int, error: string, shown: int, cap: int, names: array<int, string>, sets: list<array<int, Capture>>, marks: list<?string>}
+ * @phpstan-type Matches array{count: int, found: int|null, error: string, shown: int, cap: int, names: array<int, string>, sets: list<array<int, Capture>>, marks: list<?string>}
  * @phpstan-type Fault array{source: string, class: ?string, message: string, position: ?int, code: ?string, hint: ?string}
  * @phpstan-type Finding array{id: string, message: string, offset: ?int, end: ?int, severity: string, hint: ?string}
  * @phpstan-type Token list{int, int, string}
@@ -48,6 +48,10 @@ namespace PHPRegex\Tests\Support;
  * @phpstan-type Check array{matched: ?int, error: ?string, groups: array<int|string, array{string, int}|null>|null}
  * @phpstan-type Checks array{protocol: int, notices: list<string>, engine: Engine, checks: list<Check>, timing: array{checkMs: float}}
  * @phpstan-type Export array{protocol: int, notices: list<string>, export: array{method: string, class: string, assertions: int, linear: bool, refused: int}|null, error: Fault|null, timing: array{exportMs: float}}
+ * @phpstan-type Call array{protocol: int, notices: list<string>, engine: Engine, input: Input, engineError: ?string, matches: Matches|null, call: array{function: string, flags: list<string>, returned: string, count: int|null, dump: string, dumpCut: bool, text: string|null, replaced: list<array{string, int, int}>|null, replacedShown: int|null, replacedTotal: int|null, pieces: list<array{text: string, offset: int, captured: bool}>|null, piecesShown: int|null, piecesTotal: int|null, kept: list<array{key: int, text: string}>|null, keptShown: int|null, keptTotal: int|null, lines: list<array{start: int, end: int, unit: int, kept: bool}>|null, linesShown: int|null, linesTotal: int|null}|null, callError: ?string, timing: array{matchMs: float}}
+ * @phpstan-type Extract array{protocol: int, notices: list<string>, extract: array{patterns: list<string>}|null, error: Fault|null}
+ * @phpstan-type Diagram array{protocol: int, notices: list<string>, diagram: array{svg: string, mermaid: string}|null, error: Fault|null, timing: array{diagramMs: float}}
+ * @phpstan-type Compare array{protocol: int, notices: list<string>, compare: array{verdict: string, leftOnly: ?string, rightOnly: ?string, leftOnlyEscaped: ?string, rightOnlyEscaped: ?string, leftOnlyPrintable: bool, rightOnlyPrintable: bool}|null, refusal: array{side: null, kind: string, message: string, phase: ?string, limit: ?int}|null, error: array{source: string, class: ?string, message: string, position: ?int, code: ?string, hint: ?string, side: string|null}|null, timing: array{compareMs: float}}
  */
 final class PlaygroundDriver
 {
@@ -203,6 +207,23 @@ final class PlaygroundDriver
     }
 
     /**
+     * The match op with the visitor's call asked for: the function, its
+     * flags, the replacement and the limit are the request's extra fields.
+     *
+     * @param array<string, mixed> $fields
+     * @param list<string>         $ini
+     *
+     * @return Call
+     */
+    public static function call(string $driver, string $root, string $regex, string $subject, array $fields = [], array $ini = []): array
+    {
+        /** @var Call $answer */
+        $answer = self::ask($driver, $root, ['op' => 'match', 'regex' => $regex, 'subject' => $subject] + $fields, $ini);
+
+        return $answer;
+    }
+
+    /**
      * @param Target|null $target
      *
      * @return Lint
@@ -255,6 +276,51 @@ final class PlaygroundDriver
         }
 
         return self::ask($driver, $root, $input, $ini);
+    }
+
+    /**
+     * @return Extract
+     */
+    public static function extract(string $driver, string $root, string $code): array
+    {
+        /** @var Extract $answer */
+        $answer = self::ask($driver, $root, ['op' => 'extract', 'code' => $code]);
+
+        return $answer;
+    }
+
+    /**
+     * @param Target|null $target
+     *
+     * @return Diagram
+     */
+    public static function diagram(string $driver, string $root, string $regex, ?array $target = null): array
+    {
+        $input = ['op' => 'diagram', 'regex' => $regex];
+        if (null !== $target) {
+            $input['target'] = $target;
+        }
+        /** @var Diagram $answer */
+        $answer = self::ask($driver, $root, $input);
+
+        return $answer;
+    }
+
+    /**
+     * @param Target|null $target
+     *
+     * @return Compare
+     */
+    public static function compare(string $driver, string $root, string $left, string $right, ?array $target = null): array
+    {
+        $input = ['op' => 'compare', 'left' => $left, 'right' => $right];
+        if (null !== $target) {
+            $input['target'] = $target;
+        }
+        /** @var Compare $answer */
+        $answer = self::ask($driver, $root, $input);
+
+        return $answer;
     }
 
     /**

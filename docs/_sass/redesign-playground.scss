@@ -219,7 +219,8 @@
   font-size: .75rem;
 }
 
-.pg-patternbar .pg-version {
+.pg-patternbar .pg-version,
+.pg-patternbar .pg-function {
   @include select-control;
   min-height: 2.25rem;
   padding-block: .3rem;
@@ -227,11 +228,13 @@
   font-size: .8125rem;
 }
 
-.pg-patternbar .pg-version:hover {
+.pg-patternbar .pg-version:hover,
+.pg-patternbar .pg-function:hover {
   @include select-control-hover;
 }
 
-.pg-patternbar .pg-version:focus-visible {
+.pg-patternbar .pg-version:focus-visible,
+.pg-patternbar .pg-function:focus-visible {
   @include select-control-focus;
 }
 
@@ -265,6 +268,65 @@
 
 .pg-state {
   min-height: 2.25rem;
+}
+
+/* The call of the pattern: a row under the toolbar's, at its end. The chips
+   sit on the flags' own track and stand up from it the same way when
+   pressed; the two fields are the tool's controls, small, their label in
+   the label voice and what is said of them after. */
+
+.pg-call-controls {
+  gap: .5rem .75rem;
+}
+
+.pg-call-flags {
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--wash-strong);
+}
+
+.pg-call-flag {
+  min-height: 1.75rem;
+  padding-inline: .6rem;
+  border: 0;
+  border-radius: 5px;
+  font-size: .75rem;
+}
+
+.pg-call-flag:hover {
+  background: var(--wash-strong);
+}
+
+.pg-call-flag[aria-pressed="true"] {
+  font-weight: 650;
+  background: var(--pg-surface);
+  box-shadow: var(--pg-lift), 0 0 0 1px var(--line-soft);
+}
+
+.pg-call-label {
+  @include pg-label;
+}
+
+.pg-call-field .pg-input {
+  min-height: 2rem;
+  padding: .25rem .6rem;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--pg-surface);
+  box-shadow: inset 0 0 0 1px var(--line-mid);
+  color: var(--ink);
+  font-size: .8125rem;
+  transition: box-shadow .15s ease;
+}
+
+.pg-call-field .pg-input:focus-visible {
+  @include select-control-focus;
+}
+
+.pg-call-hint {
+  font-size: .75rem;
+  color: var(--mute);
 }
 
 /* ---- Examples: pills under the toolbar ------------------------------------ */
@@ -403,6 +465,44 @@
   font-size: .75rem;
   font-weight: 500;
   color: var(--mute);
+}
+
+/* What the call returned: a card under the text's, its wells the tool's
+   own — the code in a quiet wash, ringed by the hairline. */
+
+.pg-call {
+  gap: .625rem;
+  padding: 1rem 1.125rem;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--pg-surface);
+  box-shadow: inset 0 0 0 1px var(--line-soft), var(--shadow-1);
+}
+
+.pg-call-dump,
+.pg-call-text,
+.pg-call-pieces,
+.pg-call-kept {
+  padding: .625rem .8rem;
+  border-radius: var(--radius-m);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  font-size: .8125rem;
+}
+
+.pg-call-title {
+  font-size: .875rem;
+}
+
+.pg-call-aside,
+.pg-call-more,
+.pg-call-note {
+  font-size: .75rem;
+  color: var(--mute);
+}
+
+.pg-call-error {
+  font-size: .8125rem;
 }
 
 /* The answers card. */
@@ -582,6 +682,50 @@
   @include select-control-focus;
 }
 
+/* A drawing of the pattern: its box ringed by the hairline, as the card's
+   wells are — the drawing itself is light in both themes, and shown as it
+   was drawn; the disclosure of its source reads as the one under the text
+   field, small and in the quiet ink. */
+
+.pg-diagram-box {
+  border: 0;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+.pg-diagram-source > summary {
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--mute);
+}
+
+/* The second pattern of the Compare tab: a control of the tool, as the
+   width of a layout is — on the card's white, ringed by the hairline —
+   that takes lines, in the code's face; its label in the label voice, its
+   count in the quiet ink. The verdict reads a size up. */
+
+.pg-compare-ask .pg-input {
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--pg-surface);
+  box-shadow: inset 0 0 0 1px var(--line-mid);
+  color: var(--ink);
+  font-size: .8125rem;
+  transition: box-shadow .15s ease;
+}
+
+.pg-compare-ask .pg-input:focus-visible {
+  @include select-control-focus;
+}
+
+.pg-compare-verdict {
+  font-size: 1rem;
+}
+
+.pg-compare-example {
+  background: var(--wash);
+}
+
 /* ---- A finding, in the text's place ----------------------------------------
  * The card the linter's verdict opens is a card like its neighbour: the
  * surface, the ring, the code in a well, and its one action in the ink. */
@@ -696,12 +840,18 @@
   }
 
   .pg-patternbar .pg-version,
+  .pg-patternbar .pg-function,
   .pg-patternbar .pg-run,
   .pg-state {
     min-height: 2.75rem;
   }
 
   .pg-flags {
+    min-height: 2.75rem;
+  }
+
+  /* The chips of the call are a thumb's target too. */
+  .pg-call-flag {
     min-height: 2.75rem;
   }
 

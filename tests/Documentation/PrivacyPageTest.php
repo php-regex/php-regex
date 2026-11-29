@@ -71,6 +71,76 @@ final class PrivacyPageTest extends TestCase
         $this->assertStringContainsString('An automated browser is not measured', $page, 'The page says who is not measured.');
     }
 
+    #[Test]
+    public function test_the_four_gestures_of_the_new_tools_are_named_with_their_details(): void
+    {
+        $page = (string) file_get_contents(self::PAGE);
+
+        foreach (['function_changed' => 'function', 'code_pasted' => 'shape', 'diagram_downloaded' => 'format', 'compare_run' => 'verdict'] as $event => $detail) {
+            $this->assertSame(1, preg_match('/\x60'.$event.'\x60[^\n]*\x60'.$detail.'\x60/', $page), $event.' is named, with its '.$detail.' on the same line.');
+        }
+    }
+
+    #[Test]
+    public function test_the_page_says_what_a_paste_downloads_and_what_a_compressed_link_carries(): void
+    {
+        $page = (string) file_get_contents(self::PAGE);
+
+        // The paragraph of the downloads: a PHP call pasted into the
+        // pattern field loads the engine as a run does.
+        $downloads = strpos($page, 'The playground downloads PHP');
+        $this->assertNotFalse($downloads, 'The page still says what the engine costs.');
+        $this->assertTrue(self::says(substr($page, $downloads), ['/\bpast(?:e|es|ed|ing)\b/i', '/pattern field/']), 'The downloads say that a paste of PHP code into the pattern field loads the engine too.');
+
+        // And a sentence on the links: a compressed one carries what a
+        // readable one does.
+        $this->assertTrue(self::says($page, ['/\bcompressed\b/i', '/\bsame\b/i', '/\blink\b/']), 'A sentence says that a compressed link carries what a readable one does.');
+    }
+
+    /**
+     * What the page says of a gesture is what the page does. A comparison
+     * is measured by a gesture alone — one that runs the pattern (Run, a
+     * setting changed, an example, a pasted call, a link opened) or swaps
+     * the two patterns —, while a second pattern is written: never by a
+     * keystroke, and never by « Use in the field », which empties the
+     * second pattern. And a long link is compressed where the address bar
+     * writes it: one copied before any run, or as a keystroke waits for
+     * its own, is written readable, whatever its length.
+     */
+    #[Test]
+    public function test_the_page_says_when_a_comparison_is_measured_and_where_a_link_is_compressed(): void
+    {
+        $page = (string) file_get_contents(self::PAGE);
+
+        $this->assertSame(1, preg_match('/\x60compare_run\x60[^\n]*\bRun\b/', $page), 'The line of the comparison names the gesture that measures it.');
+        $this->assertSame(1, preg_match('/\x60compare_run\x60[^\n]*\bkeystroke\b/', $page), 'And says that a keystroke asks none of the measure.');
+        $this->assertDoesNotMatchRegularExpression('/\x60compare_run\x60[^\n]*(?:Use in the field|moved by a button)/', $page, 'And names no gesture the page never counts: « Use in the field » empties the second pattern, and nothing is compared.');
+        $this->assertTrue(self::says($page, ['/\bcompressed\b/i', '/address bar/i']), 'A sentence says where a long link is compressed.');
+    }
+
+    /**
+     * Whether one sentence of a text matches every pattern: the words are
+     * said together, in one sentence.
+     *
+     * @param list<string> $patterns
+     */
+    private static function says(string $text, array $patterns): bool
+    {
+        $sentences = preg_split('/(?<=[.!?])\s+/', $text);
+        self::assertNotFalse($sentences);
+        foreach ($sentences as $sentence) {
+            $all = true;
+            foreach ($patterns as $pattern) {
+                $all = $all && 1 === preg_match($pattern, $sentence);
+            }
+            if ($all) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function between(string $text, string $from, string $to): string
     {
         $start = strpos($text, $from);

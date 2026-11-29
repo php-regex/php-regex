@@ -51,9 +51,62 @@ final class PlaygroundTakeAwayTest extends TestCase
 
         $this->assertStringContainsString('phpString(el.subject.value)', $snippet, 'The text is the one in the field.');
         $this->assertStringContainsString('phpString(el.pattern.value)', $snippet, 'The pattern is the one in the field.');
-        $this->assertStringContainsString('preg_match_all(', $snippet, 'Every match, as the field underlines them.');
+        $this->assertStringContainsString('preg_match_all(', $snippet, 'The default branch keeps preg_match_all(): every match, as the field underlines them.');
         $this->assertStringContainsString('preg_last_error_msg()', $snippet, 'A failed match says why.');
         $this->assertStringContainsString("copyText(phpSnippet(), 'the PHP code', el.textField);", $script);
+    }
+
+    /**
+     * The snippet follows the function chosen in the pattern row, and is
+     * a script for each: what PHP returns is compared as PHP documents it
+     * — false for the four functions that return it, null for
+     * preg_replace() — the flags are written by their names, and the limit
+     * only when the field holds one.
+     */
+    #[Test]
+    public function test_the_php_runs_the_function_chosen_with_its_flags_and_its_limit(): void
+    {
+        $snippet = self::between(self::source(self::SCRIPT), 'function phpSnippet() {', "\n  }\n");
+
+        $this->assertMatchesRegularExpression('/callState\(\)|\.function\b|\x27function\x27/', $snippet, 'The snippet follows the function chosen in the pattern row.');
+        // preg_match() and preg_match_all() fill $matches on the way: their
+        // call stands inside the comparison.
+        foreach (['preg_match', 'preg_match_all'] as $function) {
+            $this->assertStringContainsString("'if (false === ".$function."('", $snippet, $function.'() returns false: the snippet compares it.');
+        }
+        // The three others return their answer: the call is kept in a
+        // variable first, and the variable is what is compared.
+        $this->assertStringContainsString('\'$result = preg_replace(\'', $snippet);
+        $this->assertStringContainsString('\'if (null === $result) {\'', $snippet, 'preg_replace() returns null: the snippet compares it.');
+        $this->assertStringContainsString('\'$pieces = preg_split(\'', $snippet);
+        $this->assertStringContainsString('\'if (false === $pieces) {\'', $snippet, 'preg_split() returns false: the snippet compares it.');
+        $this->assertStringContainsString('\'$kept = preg_grep(\'', $snippet);
+        $this->assertStringContainsString('\'if (false === $kept) {\'', $snippet, 'preg_grep() returns false: the snippet compares it.');
+        // The snippet writes PHP: `explode("\n", $subject)`, the backslash
+        // escaped once more or not, as the string of the script spells it.
+        $this->assertMatchesRegularExpression('/explode\(([["\x27])\\\\{1,2}n\1, \$subject\)/', $snippet, 'preg_grep() reads the lines of the text, as the page does.');
+        // The flags by their names, joined for the call — how is PHP's.
+        $this->assertMatchesRegularExpression('/\bflags\b[^;\n]{0,24}\.join\(/', $snippet, 'The flags are written by their names.');
+        $this->assertStringContainsString('replacement', $snippet, 'And the replacement where it has its place.');
+        // The limit only when the field holds one: an `if` of the script —
+        // at the start of a line, never the PHP it writes — or a
+        // conditional on it; no quote between the two.
+        $this->assertMatchesRegularExpression('/^(?:[ ]*)(?:\} else )?if \([^\n]*\blimit\b[^\n]*\) \{$|\blimit\b[^\n;\x27"]*\?/m', $snippet, 'The limit only when the field holds one.');
+        // Where each has its place is the driver's table: the replacement
+        // is preg_replace()'s alone, the limit preg_replace()'s and
+        // preg_split()'s.
+        foreach (explode("\n", $snippet) as $line) {
+            $code = trim($line);
+            if ('' === $code || str_starts_with($code, '//')) {
+                continue;
+            }
+            if (preg_match('/\breplacement\b/', $code)) {
+                $this->assertDoesNotMatchRegularExpression('/preg_(?:match|match_all|split|grep)\(/', $code, 'The replacement is written for preg_replace() alone.');
+            }
+            if (preg_match('/\blimit\b/', $code)) {
+                $this->assertDoesNotMatchRegularExpression('/preg_(?:match|match_all|grep)\(/', $code, 'The limit is written for preg_replace() and preg_split() alone.');
+            }
+        }
     }
 
     /**
