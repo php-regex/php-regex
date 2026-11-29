@@ -684,6 +684,43 @@ final class PlaygroundCallPanelTest extends TestCase
         }
     }
 
+    /**
+     * The two orders of preg_match_all() are one choice. PREG_SET_ORDER is
+     * ticked from the first visit, and a click on PREG_PATTERN_ORDER ticked
+     * both: PHP refuses them together, and « Copy as PHP » wrote the same
+     * call. Ticking one order leaves the other; neither ticked is PHP's own
+     * default, the pattern order.
+     */
+    #[Test]
+    public function test_ticking_one_order_of_preg_match_all_leaves_the_other(): void
+    {
+        // The engine first: each order alone runs, both together are refused.
+        $this->assertSame(2, preg_match_all('/a/', 'aa', $byPattern, \PREG_PATTERN_ORDER));
+        $this->assertSame([['a', 'a']], $byPattern);
+        $this->assertSame(2, preg_match_all('/a/', 'aa', $bySet, \PREG_SET_ORDER));
+        $this->assertSame([['a'], ['a']], $bySet);
+        $this->assertSame(2, preg_match_all('/a/', 'aa', $byDefault));
+        $this->assertSame($byPattern, $byDefault, 'Neither order ticked is the pattern order.');
+        $refused = null;
+
+        try {
+            self::matchAllUnder(\PREG_PATTERN_ORDER | \PREG_SET_ORDER);
+        } catch (\ValueError $e) {
+            $refused = $e->getMessage();
+        }
+        $this->assertSame('preg_match_all(): Argument #4 ($flags) must be a PREG_* constant', $refused);
+
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        // Each order names the other as the flag it leaves.
+        $this->assertSame(1, preg_match('/var ([\w$]+) = \{ PREG_PATTERN_ORDER: \x27PREG_SET_ORDER\x27, PREG_SET_ORDER: \x27PREG_PATTERN_ORDER\x27 \};/', $script, $table), 'The two orders are declared as leaving each other.');
+        $exclusive = preg_quote($table[1], '/');
+
+        // …and the chip that ticks one leaves the other, after its own flag turned.
+        $toggle = self::between($script, 'function toggleCallFlag(flag) {', "\n  }\n");
+        $this->assertMatchesRegularExpression('/pressed\[flag\] = pressed\[flag\] !== true;\s*if \(pressed\[flag\] && '.$exclusive.'\[flag\]\) \{\s*pressed\['.$exclusive.'\[flag\]\] = false;\s*\}/', $toggle, 'Ticking an order leaves the other; unticking one leaves both unticked.');
+    }
+
     #[Test]
     public function test_the_request_key_and_the_fields_read_follow_the_call(): void
     {
@@ -705,6 +742,15 @@ final class PlaygroundCallPanelTest extends TestCase
             }
             $this->assertTrue($compared, 'The fields are read for '.$field.' too: an answer that moved under it is not drawn.');
         }
+    }
+
+    /**
+     * preg_match_all() of /a/ on "aa" under a mask the analysis does not
+     * fold: the engine's own answer to two orders at once.
+     */
+    private static function matchAllUnder(int $flags): int|false
+    {
+        return preg_match_all('/a/', 'aa', $matches, $flags);
     }
 
     /**

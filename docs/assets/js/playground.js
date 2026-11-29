@@ -729,11 +729,20 @@
     }
   }
 
+  // The two orders of preg_match_all() are one choice: PHP refuses them
+  // together with a ValueError, and PREG_SET_ORDER is ticked from the
+  // first visit, so a click on the other ticked both. Ticking one order
+  // leaves the other; neither ticked is PHP's default, the pattern order.
+  var CALL_EXCLUSIVE = { PREG_PATTERN_ORDER: 'PREG_SET_ORDER', PREG_SET_ORDER: 'PREG_PATTERN_ORDER' };
+
   // A chip of the call ticks its flag for the function chosen, and the run
   // follows: the dump is the function's answer under the flags ticked for it.
   function toggleCallFlag(flag) {
     var pressed = callFlags[el.callFunction.value];
     pressed[flag] = pressed[flag] !== true;
+    if (pressed[flag] && CALL_EXCLUSIVE[flag]) {
+      pressed[CALL_EXCLUSIVE[flag]] = false;
+    }
     syncCallControls();
     pageTouched = true;
     dropSubjectMarks();
