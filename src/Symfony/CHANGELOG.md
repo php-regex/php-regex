@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The reading of the security configuration says why a `port` or
+   `methods` read from the environment stops it on Symfony 8.2, where the
+   security bundle reads such a value when the container is compiled
+   instead of refusing it: the value is the one of the machine that
+   compiles, which the analysis never reads.
  * `regex:routes` leaves out the pairs of a route whose requirement PCRE2
    refuses to compile, as `\d{2,1}`, and reads the other routes, as it did
    for a route the solver could not read: the route was compared as if its
