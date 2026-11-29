@@ -18,3 +18,6 @@ CHANGELOG
    keeps one line per construct and sends the terminal no escape sequence.
  * `ConsoleHighlighter` spells a control character, a hidden character or an
    invalid byte of a token as an escape before colouring it.
+ * The Mermaid source of a control escape `\cX`, a script run `(*sr:…)` and a
+   version condition `(?(VERSION…))` is a whole drawing: each has its node,
+   where the edge went nowhere.
