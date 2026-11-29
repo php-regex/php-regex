@@ -1,5 +1,6 @@
 {
     "repo": "dompdf/dompdf",
+    "github": "dompdf/dompdf",
     "sha": "0b4d9ef5c0083929068b43d2ae8e4f908a6458b8",
     "target": {
         "php": "7.3",

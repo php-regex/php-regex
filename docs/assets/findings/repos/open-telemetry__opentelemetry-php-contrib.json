@@ -1,5 +1,6 @@
 {
     "repo": "open-telemetry/opentelemetry-php-contrib",
+    "github": "open-telemetry/opentelemetry-php-contrib",
     "sha": "b60285bac786bfcb006914e0ede3034e90b23384",
     "target": {
         "php": "8.1",

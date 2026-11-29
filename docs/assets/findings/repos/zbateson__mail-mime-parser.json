@@ -1,5 +1,6 @@
 {
     "repo": "zbateson/mail-mime-parser",
+    "github": "zbateson/mail-mime-parser",
     "sha": "19fe2c11fd257856bc8042bf056eab2525fdb34e",
     "target": {
         "php": "8.1",

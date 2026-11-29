@@ -1,5 +1,6 @@
 {
     "repo": "pestphp/pest",
+    "github": "pestphp/pest",
     "sha": "5b2293f67adcf1b2320b33f521b94a692d18f360",
     "target": {
         "php": "8.3",

@@ -1,5 +1,6 @@
 {
     "repo": "salesagility/SuiteCRM",
+    "github": "salesagility/SuiteCRM",
     "sha": "48c583a2fec123df12c573890ba6af908b4d21cd",
     "target": {
         "php": "8.1",

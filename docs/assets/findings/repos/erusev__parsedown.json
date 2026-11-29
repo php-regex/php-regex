@@ -1,5 +1,6 @@
 {
     "repo": "erusev/parsedown",
+    "github": "erusev/parsedown",
     "sha": "4e433a8d57078645b55d21fd12c887d3ba6ca01e",
     "target": {
         "php": "7.3",

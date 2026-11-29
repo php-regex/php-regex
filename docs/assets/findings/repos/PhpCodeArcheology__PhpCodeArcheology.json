@@ -1,5 +1,6 @@
 {
     "repo": "PhpCodeArcheology/PhpCodeArcheology",
+    "github": "PhpCodeArcheology/PhpCodeArcheology",
     "sha": "0d2484fdfaa2ac81c5c3355b1a54d7498fba28b1",
     "target": {
         "php": "8.2",

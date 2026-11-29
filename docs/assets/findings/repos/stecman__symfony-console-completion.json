@@ -1,5 +1,6 @@
 {
     "repo": "stecman/symfony-console-completion",
+    "github": "stecman/symfony-console-completion",
     "sha": "84c3adb6c7b75a74779e6bbb77dadc904d812679",
     "target": {
         "php": "8.1",

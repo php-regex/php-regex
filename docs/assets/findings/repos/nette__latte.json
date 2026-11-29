@@ -1,5 +1,6 @@
 {
     "repo": "nette/latte",
+    "github": "nette/latte",
     "sha": "5403b1366b445ef2c6d8a65e23dce984e6c68745",
     "target": {
         "php": "8.2",

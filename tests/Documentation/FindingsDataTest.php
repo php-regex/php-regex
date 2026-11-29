@@ -103,10 +103,21 @@ final class FindingsDataTest extends TestCase
     #[Test]
     public function test_each_finding_is_a_fail_or_a_warn_pinned_to_its_commit(): void
     {
+        $corpus = json_decode((string) file_get_contents(\dirname(self::DOCS).'/corpus.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($corpus);
+        $this->assertIsArray($corpus['repositories'] ?? null);
+        $clonedFrom = [];
+        foreach ($corpus['repositories'] as $name => $row) {
+            if (\is_array($row) && \is_string($row['url'] ?? null) && 1 === preg_match('~^https://github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?$~', $row['url'], $named)) {
+                $clonedFrom[$name] = $named[1];
+            }
+        }
         foreach (self::index()['repos'] as $repo) {
             $file = self::repo($repo['slug']);
             $this->assertSame($repo['repo'], $file['repo']);
             $this->assertSame($repo['sha'], $file['sha']);
+            // The permalink names the repository the clone was taken from, which the Composer name is not always.
+            $this->assertSame($clonedFrom[$repo['repo']] ?? $repo['repo'], $file['github'], $repo['repo'].': the repository corpus.json clones.');
             $this->assertCount($repo['findings'], $file['findings']);
             $ids = array_column($file['findings'], 'id');
             $this->assertSame(array_values(array_unique($ids)), $ids, $repo['repo'].': one id per finding.');
@@ -123,7 +134,7 @@ final class FindingsDataTest extends TestCase
                 }
                 $this->assertSame($finding['issues'][0]['level'], $finding['level'], 'The worst issue leads.');
                 $fail += 'fail' === $finding['level'] ? 1 : 0;
-                $this->assertStringStartsWith('https://github.com/'.$repo['repo'].'/blob/'.$repo['sha'].'/', $finding['permalink']);
+                $this->assertStringStartsWith('https://github.com/'.$file['github'].'/blob/'.$repo['sha'].'/', $finding['permalink']);
                 $numbers = array_column($finding['snippet'], 'number');
                 $this->assertNotEmpty($numbers, 'Every finding shows its line.');
                 $this->assertLessThanOrEqual(7, \count($numbers), 'A citation, not a copy.');

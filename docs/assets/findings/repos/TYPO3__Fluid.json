@@ -1,5 +1,6 @@
 {
     "repo": "TYPO3/Fluid",
+    "github": "TYPO3/Fluid",
     "sha": "11306865fb39b87b62c86a617e62fe1a4aa1ead2",
     "target": {
         "php": "8.2",

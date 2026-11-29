@@ -1,5 +1,6 @@
 {
     "repo": "modelcontextprotocol/php-sdk",
+    "github": "modelcontextprotocol/php-sdk",
     "sha": "1c7f8c4d78fcfe8d0056c82d9a80001c32d81338",
     "target": {
         "php": "8.2",

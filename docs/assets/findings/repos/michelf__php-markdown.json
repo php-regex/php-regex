@@ -1,5 +1,6 @@
 {
     "repo": "michelf/php-markdown",
+    "github": "michelf/php-markdown",
     "sha": "98b12b84b11c3fe488015b11e3b84bd1aaa7d719",
     "target": {
         "php": "7.4",

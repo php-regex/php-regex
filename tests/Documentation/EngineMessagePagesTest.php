@@ -19,6 +19,7 @@ use PHPRegex\Tests\Support\FrontMatter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -73,7 +74,11 @@ final class EngineMessagePagesTest extends TestCase
             }
         }
 
-        $answer = self::engineAnswer($engine['pattern'], $engine['subject'], $engine['setting']);
+        // A JIT page is asked of a fresh PHP: the JIT of a long process may
+        // have used up its memory, and PHP then runs without it to the end.
+        $answer = str_starts_with($slug, 'jit-')
+            ? self::freshEngineAnswer($engine['pattern'], $engine['subject'], $engine['setting'])
+            : self::engineAnswer($engine['pattern'], $engine['subject'], $engine['setting']);
         if ('goes on' === $engine['outcome']) {
             $this->assertIsInt($answer['returned'], $slug.': the call goes on, the JIT of the build is what failed.');
         } else {
@@ -81,6 +86,17 @@ final class EngineMessagePagesTest extends TestCase
         }
 
         $printed = 'warning' === $engine['from'] ? $answer['warning'] : $answer['lastError'];
+        $allocation = self::messageOf('allocation-of-jit-memory-failed');
+        if (str_starts_with($slug, 'jit-') && ($allocation === $printed || !self::jitRuns())) {
+            // A JIT that cannot allocate the executable memory a pattern
+            // needs says so in the message of its own page, the words of
+            // that failure since PHP 7.3.11 (both pages say it); a build
+            // whose JIT can allocate none runs without it, and the
+            // interpreter answers the pattern in its words, none of the JIT's.
+            $this->assertContains($printed, ['', $allocation, 'Internal error'], $slug.': where the JIT has no memory, the engine prints none of its messages.');
+
+            return;
+        }
         if ('' === $printed && null !== $engine['source']) {
             // The build at hand takes the pattern without a word: the sources said them.
 
@@ -171,10 +187,14 @@ final class EngineMessagePagesTest extends TestCase
      * An example that shows what PHP prints shows what PHP prints: the
      * comment under the call carries the warning the engine gives for the
      * pattern of that call. The offset is the engine's to give: a release
-     * counts it from another place.
+     * counts it from another place. The examples show what the release the
+     * pages document prints, PHP 8.4 and later; the wordings of the releases
+     * before stand in the front matter, which the next test reads on every
+     * engine.
      */
     #[Test]
     #[DataProvider('provideMessagePages')]
+    #[RequiresPhp('>= 8.4.0')]
     public function test_an_example_that_shows_a_message_shows_what_php_prints(string $slug): void
     {
         $engine = $this->engine($slug);
@@ -265,6 +285,85 @@ final class EngineMessagePagesTest extends TestCase
                 $this->assertFileExists(self::PAGES.$file, $slug.': "'.$href.'" goes to a page that exists.');
             }
         }
+    }
+
+    /**
+     * What a fresh PHP answers the call of a page: engineAnswer(), asked of
+     * another process, so that what this one went through changes nothing.
+     *
+     * @return array{returned: int|false, warning: string, lastError: string}
+     */
+    private static function freshEngineAnswer(string $pattern, string $subject, ?string $setting): array
+    {
+        $code = \sprintf(
+            '<?php %s $w = ""; set_error_handler(static function (int $n, string $m) use (&$w): bool { $w = $m; return true; }); $r = preg_match(%s, %s); $e = preg_last_error_msg(); restore_error_handler(); echo json_encode([$r, $w, $e]);',
+            null === $setting ? '' : \sprintf('ini_set(%s, %s);', var_export(explode('=', $setting, 2)[0], true), var_export(explode('=', $setting, 2)[1] ?? '', true)),
+            var_export($pattern, true),
+            var_export($subject, true),
+        );
+        $file = tempnam(sys_get_temp_dir(), 'phpregex-engine-');
+        self::assertIsString($file);
+        file_put_contents($file, $code);
+
+        try {
+            $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            self::assertIsResource($process);
+            $out = (string) stream_get_contents($pipes[1]);
+            stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+        } finally {
+            unlink($file);
+        }
+        $answer = json_decode($out, true);
+        self::assertIsArray($answer, 'A fresh PHP answers the call: '.$out);
+        [$returned, $warning, $lastError] = $answer;
+        self::assertTrue(\is_int($returned) || false === $returned);
+        self::assertIsString($warning);
+        self::assertIsString($lastError);
+
+        return [
+            'returned' => $returned,
+            'warning' => (string) preg_replace('/ in \S+ on line \d+$/', '', (string) preg_replace('/^preg_match\(\): /', '', $warning)),
+            'lastError' => $lastError,
+        ];
+    }
+
+    /**
+     * Whether the JIT of this build runs: a fresh PHP compiles a pattern
+     * under it and says nothing. Where the JIT cannot allocate executable
+     * memory (a container that forbids it, some Windows builds), PHP warns
+     * once and runs without it for the rest of the process, so the answer is
+     * asked of another one.
+     */
+    private static function jitRuns(): bool
+    {
+        if (!\defined('PCRE_JIT_SUPPORT') || true !== \constant('PCRE_JIT_SUPPORT')) {
+            return false;
+        }
+        $code = 'preg_match("/a+b/", "aab"); $e = error_get_last(); echo null === $e ? "runs" : $e["message"];';
+        $process = proc_open([\PHP_BINARY, '-n', '-d', 'pcre.jit=1', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $out = (string) stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        return 'runs' === $out;
+    }
+
+    /**
+     * The message a page documents, from its front matter.
+     */
+    private static function messageOf(string $slug): string
+    {
+        $engine = FrontMatter::of(self::PAGES.$slug.'.md')['engine'] ?? null;
+        self::assertIsArray($engine);
+        self::assertIsString($engine['message'] ?? null);
+
+        return $engine['message'];
     }
 
     /**

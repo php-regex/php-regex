@@ -1,5 +1,6 @@
 {
     "repo": "smalot/pdfparser",
+    "github": "smalot/pdfparser",
     "sha": "7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38",
     "target": {
         "php": "7.3",

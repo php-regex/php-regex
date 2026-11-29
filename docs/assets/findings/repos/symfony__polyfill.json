@@ -1,5 +1,6 @@
 {
     "repo": "symfony/polyfill",
+    "github": "symfony/polyfill",
     "sha": "353930214a86f620e50c4d86578a13f2ca819fc2",
     "target": {
         "php": "7.3",

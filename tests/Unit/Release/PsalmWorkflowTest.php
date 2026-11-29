@@ -25,6 +25,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class PsalmWorkflowTest extends TestCase
 {
+    /**
+     * The Psalm 7 releases the tests run on (test_the_tests_stay_below_psalm_7_23()).
+     */
+    private const BELOW_7_23 = '>=7.0 <7.23';
+
     #[Test]
     public function test_psalm_job_runs_the_plugin_tests_on_the_floor_and_the_newest_of_each_major(): void
     {
@@ -40,10 +45,35 @@ final class PsalmWorkflowTest extends TestCase
         $majors = explode('|', $constraint);
         $this->assertCount(2, $majors, 'The plugin admits Psalm 6 and 7: '.$constraint);
         foreach ($majors as $major) {
-            $this->assertStringContainsString("- { psalm: 'newest ".substr($major, 1, strcspn($major, '.', 1))."', constraint: '".$major."' }", $job);
+            // The newest Psalm 7 the tests run on is the one below 7.23 (test_the_tests_stay_below_psalm_7_23()).
+            $newest = '^7.0' === $major ? self::BELOW_7_23 : $major;
+            $this->assertStringContainsString("- { psalm: 'newest ".substr($major, 1, strcspn($major, '.', 1))."', constraint: '".$newest."' }", $job);
         }
         $this->assertStringContainsString('composer update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies', $job);
         $this->assertStringContainsString('tools/phpunit/vendor/bin/phpunit tests/Integration/Bridge/Psalm', $job);
+    }
+
+    /**
+     * Psalm 7.23 drops the false branch of a condition whose call asserts
+     * a shape where it is true and the empty array where it is false: in
+     * the OR group of the else, the negation of the shape became « not an
+     * array », which fails on an array and marks the reconciliation failed,
+     * and the merge after the if keeps the true branch alone. The plugin
+     * cannot write that group itself; its tests run below 7.23, where the
+     * merge holds, and the plugin still admits every Psalm 7.
+     */
+    #[Test]
+    public function test_the_tests_stay_below_psalm_7_23(): void
+    {
+        $tools = json_decode((string) file_get_contents(self::root().'/tools/phpunit/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($tools);
+        $this->assertIsArray($tools['require-dev'] ?? null);
+        $this->assertSame('^6.19|'.self::BELOW_7_23, $tools['require-dev']['vimeo/psalm'] ?? null);
+
+        $manifest = json_decode((string) file_get_contents(self::root().'/src/Psalm/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($manifest);
+        $this->assertIsArray($manifest['require'] ?? null);
+        $this->assertSame('^6.19|^7.0', $manifest['require']['vimeo/psalm'] ?? null, 'The plugin admits every Psalm 7.');
     }
 
     /**

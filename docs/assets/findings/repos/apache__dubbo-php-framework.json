@@ -1,5 +1,6 @@
 {
     "repo": "apache/dubbo-php-framework",
+    "github": "apache/dubbo-php-framework",
     "sha": "1e3a5041f3b13983b8a65032c948e323d8d75b65",
     "target": {
         "php": "8.1",

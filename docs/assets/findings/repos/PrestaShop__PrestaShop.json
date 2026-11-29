@@ -1,5 +1,6 @@
 {
     "repo": "PrestaShop/PrestaShop",
+    "github": "PrestaShop/PrestaShop",
     "sha": "10f52f090621f9d0bc23c223106457a9b94dc406",
     "target": {
         "php": "8.1",

@@ -133,7 +133,9 @@ foreach ($judged as $slug => [$part, $repo]) {
         'pcre' => (string) $report['target']['pcre'],
         'source' => targetSource((string) ($report['target']['source'] ?? '')),
     ];
-    $findings = findings($repo, $corpus, $clone, $sha, $target, $report['results']);
+    // The repository on GitHub the clone was taken from, which the Composer name is not always: phpunit/phpunit is cloned from sebastianbergmann/phpunit, and its commit is not found under the Composer name.
+    $github = github($clone, $repo);
+    $findings = findings($github, $corpus, $clone, $sha, $target, $report['results']);
     if ([] === $findings) {
         continue;
     }
@@ -159,7 +161,7 @@ foreach ($judged as $slug => [$part, $repo]) {
         'warn' => \count($findings) - $fail,
         'rules' => array_keys($rules),
     ];
-    $files[siteSlug($repo)] = ['repo' => $repo, 'sha' => $sha, 'target' => $target, 'findings' => $findings];
+    $files[siteSlug($repo)] = ['repo' => $repo, 'github' => $github, 'sha' => $sha, 'target' => $target, 'findings' => $findings];
     $owners[$owner] = owner($owner, $out, $offline);
 }
 ksort($owners, \SORT_STRING);
@@ -261,7 +263,7 @@ function repositoryOf(string $slug, string $corpus): ?string
  *
  * @return list<array<string, mixed>>
  */
-function findings(string $repo, string $corpus, string $clone, string $sha, array $target, array $results): array
+function findings(string $github, string $corpus, string $clone, string $sha, array $target, array $results): array
 {
     $root = (string) realpath($clone);
     $findings = [];
@@ -345,7 +347,7 @@ function findings(string $repo, string $corpus, string $clone, string $sha, arra
             'rewrite' => $rewrite,
             'witness' => $witness['shown'] ?? null,
             'subject' => $witness['raw'] ?? '',
-        ] + snippet($repo, $sha, $sources[$path], $file, $line, (int) ($result['column'] ?? 0), $pattern, $target, $analysis);
+        ] + snippet($github, $sha, $sources[$path], $file, $line, (int) ($result['column'] ?? 0), $pattern, $target, $analysis);
     }
     usort($findings, static fn (array $a, array $b): int => [$a['file'], $a['line'], $a['column'], $a['pattern']] <=> [$b['file'], $b['line'], $b['column'], $b['pattern']]);
 
@@ -430,7 +432,7 @@ function witness(string $pattern, array $analysis): ?array
  *
  * @return array{permalink: string, snippet: list<array{number: int, focus: bool, runs: list<array{string, string}>}>}
  */
-function snippet(string $repo, string $sha, array $source, string $file, int $line, int $column, string $pattern, array $target, ?array $analysis): array
+function snippet(string $github, string $sha, array $source, string $file, int $line, int $column, string $pattern, array $target, ?array $analysis): array
 {
     $lines = $source['lines'];
     $first = max(1, $line - CONTEXT);
@@ -448,7 +450,7 @@ function snippet(string $repo, string $sha, array $source, string $file, int $li
     }
 
     return [
-        'permalink' => \sprintf('https://github.com/%s/blob/%s/%s#L%d-L%d', $repo, $sha, implode('/', array_map('rawurlencode', explode('/', $file))), $first, $last),
+        'permalink' => \sprintf('https://github.com/%s/blob/%s/%s#L%d-L%d', $github, $sha, implode('/', array_map('rawurlencode', explode('/', $file))), $first, $last),
         'snippet' => $snippet,
     ];
 }
@@ -985,6 +987,21 @@ function ruleFindings(array $repos, array $files, array $rulePages): array
     }
 
     return $rules;
+}
+
+/**
+ * The repository on GitHub a clone was taken from, "owner/name", read from
+ * the URL of its origin; the Composer name when the origin is none on
+ * GitHub, or when the clone has none.
+ */
+function github(string $clone, string $repo): string
+{
+    $origin = git($clone, 'config', '--default', '', '--get', 'remote.origin.url');
+    if (1 === preg_match('~^(?:https://github\.com/|git@github\.com:)([\w.-]+/[\w.-]+?)(?:\.git)?/?$~', $origin, $named)) {
+        return $named[1];
+    }
+
+    return $repo;
 }
 
 function git(string $dir, string ...$arguments): string

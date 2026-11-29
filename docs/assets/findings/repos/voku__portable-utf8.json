@@ -1,5 +1,6 @@
 {
     "repo": "voku/portable-utf8",
+    "github": "voku/portable-utf8",
     "sha": "28cb685c22cd829aba819406295c0763204c5c09",
     "target": {
         "php": "7.3",

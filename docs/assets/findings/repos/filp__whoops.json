@@ -1,5 +1,6 @@
 {
     "repo": "filp/whoops",
+    "github": "filp/whoops",
     "sha": "d5480d53f10069dc4620a39f87e38e8945d47322",
     "target": {
         "php": "7.3",

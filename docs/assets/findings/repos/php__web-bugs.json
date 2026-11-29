@@ -1,5 +1,6 @@
 {
     "repo": "php/web-bugs",
+    "github": "php/web-bugs",
     "sha": "7e7c600ec07c4c2b258dc5800844ba78c0e237c6",
     "target": {
         "php": "8.2",

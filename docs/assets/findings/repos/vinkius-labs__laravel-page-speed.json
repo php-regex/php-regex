@@ -1,5 +1,6 @@
 {
     "repo": "vinkius-labs/laravel-page-speed",
+    "github": "vinkius-labs/laravel-page-speed",
     "sha": "fd51fccead9e8c7550e7030ecec79e75a3b2dc77",
     "target": {
         "php": "8.2",

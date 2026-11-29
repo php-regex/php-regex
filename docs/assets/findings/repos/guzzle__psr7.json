@@ -1,5 +1,6 @@
 {
     "repo": "guzzle/psr7",
+    "github": "guzzle/psr7",
     "sha": "6a66fbd4e7a7cc67e8103b6c7fcebd9bd187e5a3",
     "target": {
         "php": "7.4",

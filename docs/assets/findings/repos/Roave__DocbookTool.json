@@ -1,5 +1,6 @@
 {
     "repo": "Roave/DocbookTool",
+    "github": "Roave/DocbookTool",
     "sha": "6def805472f901054c70f541868226248d7e52b8",
     "target": {
         "php": "8.3.3",

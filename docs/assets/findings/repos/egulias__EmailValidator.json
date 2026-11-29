@@ -1,5 +1,6 @@
 {
     "repo": "egulias/EmailValidator",
+    "github": "egulias/EmailValidator",
     "sha": "9bef884e12278a7b89b64adbfb9379c021d3c102",
     "target": {
         "php": "8.1",

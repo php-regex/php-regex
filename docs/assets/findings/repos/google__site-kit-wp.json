@@ -1,5 +1,6 @@
 {
     "repo": "google/site-kit-wp",
+    "github": "google/site-kit-wp",
     "sha": "e17815841a75da3cd77e59e6e7e634ad963d3102",
     "target": {
         "php": "7.4.33",

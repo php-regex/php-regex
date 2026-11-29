@@ -1,5 +1,6 @@
 {
     "repo": "opis/json-schema",
+    "github": "opis/json-schema",
     "sha": "fa37275e1604aee00d2868a22c432302e4455751",
     "target": {
         "php": "7.4",

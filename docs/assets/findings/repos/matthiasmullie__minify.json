@@ -1,5 +1,6 @@
 {
     "repo": "matthiasmullie/minify",
+    "github": "matthiasmullie/minify",
     "sha": "6108268a7f1e01072880a7ac6613e5be891a5a4b",
     "target": {
         "php": "7.3",

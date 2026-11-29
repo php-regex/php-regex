@@ -1,5 +1,6 @@
 {
     "repo": "exakat/exakat",
+    "github": "exakat/exakat",
     "sha": "3892cfbcc2112576689539b55526c0a01af6d244",
     "target": {
         "php": "7.3",

@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/html-to-markdown",
+    "github": "thephpleague/html-to-markdown",
     "sha": "4ed9b2258a481d690152c180e97a90738a216c6d",
     "target": {
         "php": "7.3",

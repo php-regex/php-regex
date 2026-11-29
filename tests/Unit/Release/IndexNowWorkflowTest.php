@@ -13,17 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Release;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
  * IndexNow is how a site tells Bing, DuckDuckGo, Yahoo and the other
  * engines of the protocol that its pages changed, without waiting for
- * their crawlers. The proof the site owns the key is a file that holds
- * the key, served at the root under the key's name. The run waits for the
+ * their crawlers. The proof the site owns the key is a file that holds the
+ * key, served at the root under the key's name. The run waits for the
  * pages the push changed to be served, then sends every page of the
  * sitemap: the engines fetch what they do not know yet.
  */
+#[Group('documentation')]
 final class IndexNowWorkflowTest extends TestCase
 {
     private const ROOT = __DIR__.'/../../..';
@@ -40,7 +42,9 @@ final class IndexNowWorkflowTest extends TestCase
 
         $workflow = (string) file_get_contents(self::WORKFLOW);
         // The run finds the file by the shape of its name, so that a new key is a new file and nothing else.
-        $this->assertStringContainsString("grep -E '/[a-f0-9]{32}\.txt$'", $workflow, 'The run reads the key from the file the site serves.');
+        $this->assertStringContainsString('for file in docs/*.txt; do', $workflow, 'The run reads the key from the file the site serves.');
+        $this->assertStringContainsString('[[ "$file" =~ /[a-f0-9]{32}\.txt$ ]]', $workflow);
+        $this->assertStringNotContainsString('ls docs', $workflow, 'A glob, never the output of ls: a file name is read whole.');
         $this->assertStringContainsString('https://api.indexnow.org/indexnow', $workflow);
         $this->assertStringContainsString('https://php-regex.com/sitemap.xml', $workflow, 'Every page of the sitemap is sent.');
         $this->assertStringContainsString('php-regex.com', $workflow);

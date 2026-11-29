@@ -1,5 +1,6 @@
 {
     "repo": "CarbonPHP/carbon",
+    "github": "CarbonPHP/carbon",
     "sha": "4c5056ed90f65291e5bb2c0b5842cb3cdb093422",
     "target": {
         "php": "8.1",

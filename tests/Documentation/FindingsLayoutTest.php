@@ -538,8 +538,9 @@ final class FindingsLayoutTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
 
-        $this->assertSame(1, preg_match('/function track\(name, params\) \{\s*if \(typeof window\.gtag === \'function\'\) \{\s*window\.gtag\(\'event\', name, params \|\| \{\}\);/', $script), 'One way to the analytics, silent when they are absent.');
-        $this->assertSame(1, substr_count($script, 'window.gtag('), 'No other call reaches the analytics.');
+        $this->assertSame(1, preg_match('/function track\(name, params\) \{\s*if \(typeof window\.phpregexTrack === \x27function\x27\) \{\s*window\.phpregexTrack\(name, params\);/', $script), 'One way to the analytics, silent when they are absent: the helper of the head, which alone speaks to the tag.');
+        $this->assertSame(1, substr_count($script, 'window.phpregexTrack('), 'No other call reaches that helper.');
+        $this->assertSame(0, substr_count($script, 'window.gtag('), 'And no gesture reaches the tag around it.');
         preg_match_all("/track\\('([a-z_]+)'(.*)\\);/", $script, $calls, \PREG_SET_ORDER);
         $names = array_values(array_unique(array_column($calls, 1)));
         sort($names);
@@ -586,11 +587,29 @@ final class FindingsLayoutTest extends TestCase
         return $classes;
     }
 
+    /**
+     * The include as the home renders it, read as HTML. The home passes the
+     * include no parameter: a condition on one of them, written within a
+     * line as the ones inside a tag are, is false there, so the text of an
+     * "if" goes, its "else" stays, and the text of an "unless" stays. Read raw,
+     * the tags sat inside the tags of the HTML: libxml 2.9 read
+     * « hidden{% » as the attribute hidden, and the HTML5 tokenizer of
+     * libxml 2.14 reads it as an attribute of that whole name.
+     */
     private static function include(): \DOMXPath
     {
+        $home = (string) preg_replace(
+            [
+                '/\{%-?\s*if include\.\w+\s*-?%\}[^\n]*?\{%-?\s*else\s*-?%\}([^\n]*?)\{%-?\s*endif\s*-?%\}/',
+                '/\{%-?\s*if include\.\w+\s*-?%\}[^\n]*?\{%-?\s*endif\s*-?%\}/',
+                '/\{%-?\s*unless include\.\w+\s*-?%\}([^\n]*?)\{%-?\s*endunless\s*-?%\}/',
+            ],
+            ['$1', '', '$1'],
+            self::source(self::INCLUDE),
+        );
         $document = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
-        $document->loadHTML('<?xml encoding="UTF-8"?><body>'.self::source(self::INCLUDE).'</body>', \LIBXML_NOERROR | \LIBXML_NOWARNING);
+        $document->loadHTML('<?xml encoding="UTF-8"?><body>'.$home.'</body>', \LIBXML_NOERROR | \LIBXML_NOWARNING);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 

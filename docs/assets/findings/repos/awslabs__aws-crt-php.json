@@ -1,5 +1,6 @@
 {
     "repo": "awslabs/aws-crt-php",
+    "github": "awslabs/aws-crt-php",
     "sha": "26c3a6e246a901f023740971c12fd7c5b6954d51",
     "target": {
         "php": "7.3",

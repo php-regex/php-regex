@@ -1,5 +1,6 @@
 {
     "repo": "cycle/database",
+    "github": "cycle/database",
     "sha": "9b1699d89230d83e5a6bae01ec14c812cdff2927",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "voku/email-check",
+    "github": "voku/email-check",
     "sha": "222ae2de9d7b41ac5e503ca468185e6d07dec2c0",
     "target": {
         "php": "7.3",

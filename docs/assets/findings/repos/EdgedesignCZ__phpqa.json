@@ -1,5 +1,6 @@
 {
     "repo": "EdgedesignCZ/phpqa",
+    "github": "EdgedesignCZ/phpqa",
     "sha": "37021e7a2803720588d2673ea4b29acc7879a7bf",
     "target": {
         "php": "7.3",

@@ -1,5 +1,6 @@
 {
     "repo": "mpdf/mpdf",
+    "github": "mpdf/mpdf",
     "sha": "9ee7834e427542ba1bcc10cbc1a34fe9f39c8d3c",
     "target": {
         "php": "7.3",

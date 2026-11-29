@@ -1,5 +1,6 @@
 {
     "repo": "mockery/mockery",
+    "github": "mockery/mockery",
     "sha": "6929d5dd1de3dfb23dddaec7599168884e16ab3d",
     "target": {
         "php": "7.12.99",

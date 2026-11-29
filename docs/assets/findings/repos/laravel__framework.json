@@ -1,5 +1,6 @@
 {
     "repo": "laravel/framework",
+    "github": "laravel/framework",
     "sha": "7dc9081d8ed54fadd5b21d4b37f5ac926c154b07",
     "target": {
         "php": "8.2",

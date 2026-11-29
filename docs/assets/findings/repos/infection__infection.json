@@ -1,5 +1,6 @@
 {
     "repo": "infection/infection",
+    "github": "infection/infection",
     "sha": "6e6f63b66d1aef0cf817b2414284ded881bc8ab1",
     "target": {
         "php": "8.3",

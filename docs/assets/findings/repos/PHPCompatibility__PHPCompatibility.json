@@ -1,5 +1,6 @@
 {
     "repo": "PHPCompatibility/PHPCompatibility",
+    "github": "PHPCompatibility/PHPCompatibility",
     "sha": "dae7dd229b0b2955f5776199497f24985e3c95ad",
     "target": {
         "php": "7.3",

@@ -1,5 +1,6 @@
 {
     "repo": "greenlion/php-sql-parser",
+    "github": "greenlion/php-sql-parser",
     "sha": "06940325e48c24dd8fce0a80251210e28e436599",
     "target": {
         "php": "7.3",

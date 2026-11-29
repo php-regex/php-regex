@@ -1,5 +1,6 @@
 {
     "repo": "troelskn/phpweaver",
+    "github": "troelskn/phpweaver",
     "sha": "cd5566b58774d5e37a30a3e33a4c89d2d6a8d7e5",
     "target": {
         "php": "7.4",

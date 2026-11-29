@@ -1,5 +1,6 @@
 {
     "repo": "protonemedia/laravel-splade",
+    "github": "protonemedia/laravel-splade",
     "sha": "266f3293e39575e55f68f7e435afa77aa4e42b37",
     "target": {
         "php": "8.2",

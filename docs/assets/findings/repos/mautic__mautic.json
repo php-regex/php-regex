@@ -1,5 +1,6 @@
 {
     "repo": "mautic/mautic",
+    "github": "mautic/mautic",
     "sha": "e062ab859be228969574d750f305db6a9c466f08",
     "target": {
         "php": "8.2",

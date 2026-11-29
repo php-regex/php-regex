@@ -1,5 +1,6 @@
 {
     "repo": "laminas/laminas-validator",
+    "github": "laminas/laminas-validator",
     "sha": "98fb22b3965c322f5087856dcc4a702c3e3b0b70",
     "target": {
         "php": "8.2.99",

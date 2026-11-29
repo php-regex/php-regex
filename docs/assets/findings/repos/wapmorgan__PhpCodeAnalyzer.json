@@ -1,5 +1,6 @@
 {
     "repo": "wapmorgan/PhpCodeAnalyzer",
+    "github": "wapmorgan/PhpCodeAnalyzer",
     "sha": "ab86f2879cd9d364e928890d55c75f5ec0ea2f5a",
     "target": {
         "php": "8.1",

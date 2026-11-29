@@ -1,5 +1,6 @@
 {
     "repo": "livewire/livewire",
+    "github": "livewire/livewire",
     "sha": "0b8f03c9b7f51c7267613eb0be6bad245c27ce2c",
     "target": {
         "php": "8.1",

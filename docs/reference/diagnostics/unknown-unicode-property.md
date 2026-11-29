@@ -8,6 +8,8 @@ quick_fix: "Name a property PCRE2 knows, under the u modifier"
 quick_fix_order: 10
 engine:
   message: "Compilation failed: unknown property after \\P or \\p at offset 7"
+  also:
+    - "Compilation failed: unknown property name after \\P or \\p at offset 7"
   pattern: "/\\p{Foo}/u"
 codes:
   - regex.unicode.property_invalid
@@ -23,6 +25,8 @@ preg_match('/\p{Foo}/u', $value);
 ```
 
 `\p{…}` matches a character by a Unicode property, as `\p{L}` matches a letter. The name between the braces has to be one of the properties PCRE2 knows. `Foo` is none, and the compilation stops at the `}`: offset 7, counted from the opening delimiter.
+
+PCRE2 10.39, the release PHP 8.1 bundles, words it `unknown property name after \P or \p`.
 
 ## Why PHP prints it
 

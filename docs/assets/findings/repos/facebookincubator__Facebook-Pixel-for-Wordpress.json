@@ -1,5 +1,6 @@
 {
     "repo": "facebookincubator/Facebook-Pixel-for-Wordpress",
+    "github": "facebookincubator/Facebook-Pixel-for-Wordpress",
     "sha": "2e912cf1278108e3ed6d96f2a7357340f79a6487",
     "target": {
         "php": "7.4",

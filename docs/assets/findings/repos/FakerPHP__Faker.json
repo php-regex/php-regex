@@ -1,5 +1,6 @@
 {
     "repo": "FakerPHP/Faker",
+    "github": "FakerPHP/Faker",
     "sha": "a2d21df4ce57f2cafb3703065a32c7b017a75574",
     "target": {
         "php": "7.4",

@@ -1,5 +1,6 @@
 {
     "repo": "craftcms/cms",
+    "github": "craftcms/cms",
     "sha": "7ced5d7a352b63a09ef46f81d7083d4b20573883",
     "target": {
         "php": "8.2",

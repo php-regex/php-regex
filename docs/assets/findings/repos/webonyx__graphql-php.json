@@ -1,5 +1,6 @@
 {
     "repo": "webonyx/graphql-php",
+    "github": "webonyx/graphql-php",
     "sha": "f7e30ebc71573dce321abdb43a2551f38b69c0e4",
     "target": {
         "php": "7.4",

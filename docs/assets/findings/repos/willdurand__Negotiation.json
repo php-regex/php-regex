@@ -1,5 +1,6 @@
 {
     "repo": "willdurand/Negotiation",
+    "github": "willdurand/Negotiation",
     "sha": "68e9ea0553ef6e2ee8db5c1d98829f111e623ec2",
     "target": {
         "php": "7.3",

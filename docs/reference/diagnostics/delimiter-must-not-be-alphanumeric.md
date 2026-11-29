@@ -8,6 +8,9 @@ quick_fix: "Wrap the pattern in a pair of delimiters"
 quick_fix_order: 2
 engine:
   message: "Delimiter must not be alphanumeric, backslash, or NUL byte"
+  also:
+    - "Delimiter must not be alphanumeric, backslash, or NUL"
+    - "Delimiter must not be alphanumeric or backslash"
   pattern: "foo/i"
 codes:
   - regex.delimiter.invalid
@@ -22,6 +25,8 @@ preg_match('foo/i', $value);
 ```
 
 The pattern has no delimiters. PHP takes the first character of the string as the opening one, whatever it is, and refuses four kinds of character. Here it is `f`. The call returns `false` and nothing is compiled.
+
+PHP 8.4 and later print these words. PHP 8.2 and 8.3 end the message on `or NUL`, and PHP 8.1 prints `Delimiter must not be alphanumeric or backslash`, though it refuses a NUL byte too.
 
 ## Why PHP prints it
 

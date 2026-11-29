@@ -1,5 +1,6 @@
 {
     "repo": "PHPOffice/PhpSpreadsheet",
+    "github": "PHPOffice/PhpSpreadsheet",
     "sha": "fe2bcf7a7b318884be4c94deee538739a3994e02",
     "target": {
         "php": "8.2.99",

@@ -244,7 +244,9 @@ jobs:
           - { psalm: 'newest 6', constraint: '^6.19' }
           - { psalm: '7.10', constraint: '7.10.*' }
           - { psalm: '7.12', constraint: '7.12.*' }
-          - { psalm: 'newest 7', constraint: '^7.0' }
+          # Psalm 7.23 drops the false branch of a preg_match() condition
+          # after the if (PsalmWorkflowTest): the newest 7 below it.
+          - { psalm: 'newest 7', constraint: '>=7.0 <7.23' }
 
     steps:
       - name: Checkout Code

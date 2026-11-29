@@ -1,5 +1,6 @@
 {
     "repo": "jsonrainbow/json-schema",
+    "github": "jsonrainbow/json-schema",
     "sha": "3b942fb9b4d1003f19d601a3d2b2d327b896050b",
     "target": {
         "php": "7.3",

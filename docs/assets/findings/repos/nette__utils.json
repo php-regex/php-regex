@@ -1,5 +1,6 @@
 {
     "repo": "nette/utils",
+    "github": "nette/utils",
     "sha": "a3f9e75b5f669d6fa509343d14b450a66212c7a6",
     "target": {
         "php": "8.2",

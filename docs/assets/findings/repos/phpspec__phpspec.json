@@ -1,5 +1,6 @@
 {
     "repo": "phpspec/phpspec",
+    "github": "phpspec/phpspec",
     "sha": "6653d98c99ef1ed0eb135318572572dc8ea74339",
     "target": {
         "php": "8.2",

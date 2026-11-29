@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/flysystem",
+    "github": "thephpleague/flysystem",
     "sha": "12930254888f54a48ea9d8ac04c2f73a0e3b09f1",
     "target": {
         "php": "8.0.2",

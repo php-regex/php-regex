@@ -1,5 +1,6 @@
 {
     "repo": "bolt/core",
+    "github": "bolt/core",
     "sha": "19ed188f259079fe64d47b445c6c519779f3294a",
     "target": {
         "php": "8.2",

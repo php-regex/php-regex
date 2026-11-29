@@ -1,5 +1,6 @@
 {
     "repo": "PHPCSStandards/PHP_CodeSniffer",
+    "github": "PHPCSStandards/PHP_CodeSniffer",
     "sha": "33e18a1ac5b17ecbef9643049239ddb2698484e9",
     "target": {
         "php": "7.3",

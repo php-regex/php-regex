@@ -923,8 +923,11 @@ which the linter does not verify; without it, neither run lists them.
 - `docs/assets/findings/repos/<vendor>__<repo>.json`: its findings, each
   with the linter's words and rule links, the optimizer's rewrite when it
   printed one, the code around it at the clone's commit, and for a proven
-  ReDoS the witness and the length at which the replay gave up; fetched
-  when the repository opens;
+  ReDoS the witness and the length at which the replay gave up, and the
+  repository on GitHub its clone was taken from (`github`, which the
+  Composer name is not always: `phpunit/phpunit` is
+  `sebastianbergmann/phpunit`), which the permalinks name; fetched when
+  the repository opens;
 - `docs/_findings/<vendor>__<repo>.md`: its page, `/findings/<vendor>/<repo>/`
   (in the site's file names a dot of the repository's name is spelled `~`:
   `scrivo/highlight.php` is `scrivo__highlight~php`);

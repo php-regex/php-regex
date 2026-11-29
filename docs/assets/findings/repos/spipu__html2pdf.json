@@ -1,5 +1,6 @@
 {
     "repo": "spipu/html2pdf",
+    "github": "spipu/html2pdf",
     "sha": "98416dd8eadd3b966f41430b841d3e4dd6eadc6f",
     "target": {
         "php": "7.3",

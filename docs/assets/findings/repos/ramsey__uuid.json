@@ -1,5 +1,6 @@
 {
     "repo": "ramsey/uuid",
+    "github": "ramsey/uuid",
     "sha": "7a16331da5bbcade32198a18b25f937f2cf3c4b1",
     "target": {
         "php": "8.0",

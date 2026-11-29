@@ -1,5 +1,6 @@
 {
     "repo": "aws/aws-sdk-php",
+    "github": "aws/aws-sdk-php",
     "sha": "3376270d16bcaa5dd9eaddb9bd72929e6d2040ce",
     "target": {
         "php": "8.2",

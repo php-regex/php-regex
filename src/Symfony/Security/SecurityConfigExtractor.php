@@ -464,15 +464,17 @@ final class SecurityConfigExtractor
         $allowIf = null === $rule['allowIf'] ? null : $resolve($rule['allowIf'])[0];
 
         // SecurityExtension builds the port matcher, and upper-cases the
-        // methods, when the container is compiled: from the environment, a
-        // port is no integer and the methods lose the value, and the
-        // application does not boot (Symfony 6.4, 7.4 and 8.1).
+        // methods, when the container is compiled. Before Symfony 8.2 a
+        // value from the environment is refused there and the application
+        // does not boot (6.4, 7.4 and 8.1); from 8.2 on it is read there,
+        // from the environment of the machine that compiles. Either way the
+        // value is the compiling machine's, which the analysis never reads.
         $where = \sprintf('access_control rule %d (%s)', $index, '' === $file ? 'security configuration' : $file.':'.$line);
         if (\in_array('port', $fromEnvironment, true)) {
-            throw new SecurityConfigException(\sprintf('The security configuration is invalid: the port of %s, "%s", is read from the environment, which the security bundle refuses: it builds the port matcher when the container is compiled, from an integer only.', $where, $port));
+            throw new SecurityConfigException(\sprintf('The security configuration cannot be read: the port of %s, "%s", is read from the environment when the container is compiled: the security bundle builds the port matcher there, from the value of the machine that compiles, which the analysis does not read.', $where, $port));
         }
         if (\in_array('methods', $fromEnvironment, true)) {
-            throw new SecurityConfigException(\sprintf('The security configuration is invalid: the methods of %s, "%s", are read from the environment, which the security bundle refuses: it upper-cases them when the container is compiled, which loses the environment value.', $where, implode(', ', $methods)));
+            throw new SecurityConfigException(\sprintf('The security configuration cannot be read: the methods of %s, "%s", are read from the environment when the container is compiled: the security bundle upper-cases them there, from the value of the machine that compiles, which the analysis does not read.', $where, implode(', ', $methods)));
         }
 
         return [

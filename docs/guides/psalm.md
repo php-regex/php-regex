@@ -207,6 +207,15 @@ anchored at both ends from which Psalm itself learns which characters the
 subject holds, as `/^(\d+)$/D`, also leaves `$matches` with Psalm's type
 rather than `[]` on 7.11 and later.
 
+Psalm 7.23 and later drop the false branch of such a condition once the if
+is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
+shape alone, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and
+earlier give `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`: in each branch the
+type is right, and the merge keeps the true one. The same holds for any
+function that asserts a shape where it returns true and the empty array
+where it returns false, so it is Psalm's to change, and the plugin's tests
+run on Psalm 7.22 until then.
+
 ### The subject of `preg_match()`
 
 Where `preg_match()` returned 1, a `string` subject is narrowed: to

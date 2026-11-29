@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/glide",
+    "github": "thephpleague/glide",
     "sha": "fd76cb70463ec5b1f6df4d2f635b18c0f08b566f",
     "target": {
         "php": "8.3",

@@ -1,5 +1,6 @@
 {
     "repo": "WordPress/wordpress-develop",
+    "github": "WordPress/wordpress-develop",
     "sha": "174722c6a764c29f2db4d8a424b042497646c63e",
     "target": {
         "php": "7.4",

@@ -56,7 +56,12 @@ jobs:
 
       - name: Tell IndexNow every page of the site
         run: |
-          key_file=$(ls docs/*.txt | grep -E '/[a-f0-9]{32}\.txt$')
+          key_file=
+          for file in docs/*.txt; do
+            if [[ "$file" =~ /[a-f0-9]{32}\.txt$ ]]; then
+              key_file=$file
+            fi
+          done
           key=$(cat "$key_file")
           urls=$(curl -fsS https://php-regex.com/sitemap.xml | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g' | jq -R . | jq -s .)
           echo "$(echo "$urls" | jq length) pages"

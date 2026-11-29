@@ -1,5 +1,6 @@
 {
     "repo": "smarty-php/smarty",
+    "github": "smarty-php/smarty",
     "sha": "0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
     "target": {
         "php": "7.3",

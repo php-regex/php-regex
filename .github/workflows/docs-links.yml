@@ -39,7 +39,7 @@ jobs:
       - name: Check every external link
         run: |
           python3 - <<'PY'
-          import glob, os, re, subprocess, sys
+          import glob, os, re, subprocess, sys, time
           from concurrent.futures import ThreadPoolExecutor
           from urllib.parse import unquote, urlsplit
 
@@ -54,7 +54,7 @@ jobs:
           own_host = urlsplit(site).netloc
 
           # Hosts that answer 403/429 to scripts but serve browsers fine.
-          tolerated = ('www.npmjs.com', 'docs.sonarsource.com', 'github.com')
+          tolerated = ('www.npmjs.com', 'docs.sonarsource.com', 'github.com', 'help.x.com')
 
           def built(path):
               path = unquote(path).lstrip('/')
@@ -80,6 +80,15 @@ jobs:
           ordered = sorted(urls)
           with ThreadPoolExecutor(max_workers=16) as pool:
               statuses = list(pool.map(status_of, ordered))
+
+          # A host asked sixteen links at a time answers a burst with
+          # nothing for a few, never the same ones (github.com, for the
+          # thousand files the findings cite): those are asked once more,
+          # one at a time, after the others.
+          unanswered = [index for index, status in enumerate(statuses) if status in ('', '000')]
+          for index in unanswered:
+              time.sleep(1)
+              statuses[index] = status_of(ordered[index])
 
           dead = []
           for url, status in zip(ordered, statuses):

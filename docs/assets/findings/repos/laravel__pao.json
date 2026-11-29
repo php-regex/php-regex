@@ -1,5 +1,6 @@
 {
     "repo": "laravel/pao",
+    "github": "laravel/pao",
     "sha": "1266f9ccd0f97105983e9d88ffcedb844b8d4898",
     "target": {
         "php": "8.3",

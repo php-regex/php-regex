@@ -1,5 +1,6 @@
 {
     "repo": "CuyZ/Valinor",
+    "github": "CuyZ/Valinor",
     "sha": "473ba512c859a4441e382ca279778a67a302971d",
     "target": {
         "php": "8.2",

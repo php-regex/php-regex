@@ -1,5 +1,6 @@
 {
     "repo": "laravel/prompts",
+    "github": "laravel/prompts",
     "sha": "3e8b0249c94f5eecd8970976a59ab021868b9335",
     "target": {
         "php": "8.1",

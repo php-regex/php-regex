@@ -1,5 +1,6 @@
 {
     "repo": "canyongbs/aidingapp",
+    "github": "canyongbs/aidingapp",
     "sha": "0dc4daaf00c0deda56bfbdd1825ae17f12670f0a",
     "target": {
         "php": "8.4",

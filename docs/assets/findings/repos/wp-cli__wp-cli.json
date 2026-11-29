@@ -1,5 +1,6 @@
 {
     "repo": "wp-cli/wp-cli",
+    "github": "wp-cli/wp-cli",
     "sha": "dc9df327f59e3b633a5bffae7165b111feedebab",
     "target": {
         "php": "7.3",

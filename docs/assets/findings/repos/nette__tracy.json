@@ -1,5 +1,6 @@
 {
     "repo": "nette/tracy",
+    "github": "nette/tracy",
     "sha": "d46e9e972563d8f56fd2dff9917442228bc28b46",
     "target": {
         "php": "8.2",

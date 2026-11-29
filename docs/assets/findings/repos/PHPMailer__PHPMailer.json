@@ -1,5 +1,6 @@
 {
     "repo": "PHPMailer/PHPMailer",
+    "github": "PHPMailer/PHPMailer",
     "sha": "a3689ab9ab48ea3089e8392fdf24cbfccbd5067d",
     "target": {
         "php": "7.3",

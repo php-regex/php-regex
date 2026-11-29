@@ -1,5 +1,6 @@
 {
     "repo": "drupal/drupal",
+    "github": "drupal/drupal",
     "sha": "5c016bfacce7ff1d1ac750d8da4e1d8d2fa2fd7d",
     "target": {
         "php": "8.5",

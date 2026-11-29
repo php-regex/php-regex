@@ -1,5 +1,6 @@
 {
     "repo": "voku/simple_html_dom",
+    "github": "voku/simple_html_dom",
     "sha": "df4996a76bd1b935f0d85b2cfc6889bf93f691b0",
     "target": {
         "php": "7.3",

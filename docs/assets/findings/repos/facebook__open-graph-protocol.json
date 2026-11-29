@@ -1,5 +1,6 @@
 {
     "repo": "facebook/open-graph-protocol",
+    "github": "facebook/open-graph-protocol",
     "sha": "718f79b0806ec0270d19d6943a01fa733fe9b898",
     "target": {
         "php": "8.1",

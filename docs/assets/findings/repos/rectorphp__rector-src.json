@@ -1,5 +1,6 @@
 {
     "repo": "rectorphp/rector-src",
+    "github": "rectorphp/rector-src",
     "sha": "bdf29877956ad65b7dff54079aea3466c204deb4",
     "target": {
         "php": "8.4",

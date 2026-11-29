@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-type Line array{number: int, focus: bool, runs: list<array{string, string}>}
  * @phpstan-type Witness array{prefix: string, pump: string, suffix: string, n: int, length: int|null, pcre: string, limit: int}
  * @phpstan-type Finding array{id: string, file: string, line: int, column: int, pattern: string, source: string|null, location: string|null, level: string, issues: list<Issue>, rewrite: array{optimized: string, changes: list<string>}|null, witness: Witness|null, subject: string, permalink: string, snippet: list<Line>}
- * @phpstan-type RepoFile array{repo: string, sha: string, target: Target, findings: list<Finding>}
+ * @phpstan-type RepoFile array{repo: string, github: string, sha: string, target: Target, findings: list<Finding>}
  */
 #[Group('documentation')]
 final class FindingsReportTest extends TestCase
@@ -208,6 +208,24 @@ final class FindingsReportTest extends TestCase
         $classes = implode(' ', array_column($finding['snippet'][3]['runs'], 1));
         $this->assertStringContainsString('pg-snippet-pattern', $classes);
         $this->assertStringContainsString('pg-tok-', $classes, 'The literal speaks the token colors of the pattern field.');
+    }
+
+    /**
+     * The Composer name of a project is not always its repository on
+     * GitHub: phpunit/phpunit is cloned from sebastianbergmann/phpunit, and
+     * the commit of the clone is not found under the Composer name. The
+     * permalink names the repository the clone was taken from.
+     */
+    #[Test]
+    public function test_the_permalink_names_the_repository_the_clone_was_taken_from(): void
+    {
+        shell_exec('git -C '.escapeshellarg($this->dir.'/corpus/acme/tool').' remote add origin https://github.com/acme-labs/acme-tool.git 2>&1');
+        $this->report();
+
+        $finding = $this->finding('/^(a+)+$/');
+        $this->assertSame(\sprintf('https://github.com/acme-labs/acme-tool/blob/%s/src/Check.php#L3-L9', $this->head('acme/tool')), $finding['permalink']);
+        $this->assertSame('acme-labs/acme-tool', $this->repoFile()['github'], 'The repository on GitHub is said beside the Composer name.');
+        $this->assertSame('acme/tool', $this->repoFile()['repo'], 'The page keeps the Composer name.');
     }
 
     #[Test]
@@ -695,7 +713,9 @@ final class FindingsReportTest extends TestCase
 
         $sha = $this->head('acme/tool');
         $this->assertStringContainsString('<div class="pg-finding-head"><a class="pg-finding-avatar" href="https://github.com/acme"><img src="/assets/findings/avatars/acme.png" alt="acme on GitHub" width="24" height="24"></a><span class="pg-finding-repo">acme/tool</span><a class="pg-snippet-permalink" href="https://github.com/acme/tool/blob/'.$sha.'/src/Check.php#L3-L9">View on GitHub at '.substr($sha, 0, 7).'</a></div>', (string) $card);
-        $this->assertStringContainsString('<p class="pg-finding-target"><span class="visually-hidden">Judged for </span><span class="pg-finding-engine">PHP 8.1</span><span class="pg-finding-engine">PCRE2 10.39</span><span class="pg-finding-asof">code as of '.date('Y-m-d').'</span></p>', (string) $card, 'A fallback of the PHP version is the pipeline\'s business, not the visitor\'s.');
+        // The PCRE2 a target is judged for is the linter's to read: the one PHP 8.1 bundles, or the running one where PHP 8.1 runs the pipeline.
+        $pcre = $this->repoFile()['target']['pcre'];
+        $this->assertStringContainsString('<p class="pg-finding-target"><span class="visually-hidden">Judged for </span><span class="pg-finding-engine">PHP 8.1</span><span class="pg-finding-engine">PCRE2 '.$pcre.'</span><span class="pg-finding-asof">code as of '.date('Y-m-d').'</span></p>', (string) $card, 'A fallback of the PHP version is the pipeline\'s business, not the visitor\'s.');
         $this->assertStringContainsString('<p class="pg-snippet-file">src/Check.php:6 · preg_match()</p>', (string) $card);
         $this->assertStringContainsString('<pre class="pg-snippet" aria-label="The code at the clone\'s commit"><span class="pg-snippet-line"><span class="pg-snippet-number">3</span>// Größe: a comment with multibyte letters, kept as it is.</span>', (string) $card, 'A line of the code, its number, in the page\'s own words for the commit.');
         $this->assertStringContainsString('<span class="pg-snippet-line is-focus"><span class="pg-snippet-number">6</span>    return 1 === preg_match(<span class="pg-snippet-pattern pg-snippet-quote">&#039;</span><span class="pg-snippet-pattern pg-tok-meta">/</span>', (string) $card, 'The line of the finding, its literal in the colors of the field.');

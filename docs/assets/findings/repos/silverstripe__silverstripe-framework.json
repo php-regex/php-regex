@@ -1,5 +1,6 @@
 {
     "repo": "silverstripe/silverstripe-framework",
+    "github": "silverstripe/silverstripe-framework",
     "sha": "be9d7726f95bb51a446b9f795a9a5cbb099dd769",
     "target": {
         "php": "8.3",

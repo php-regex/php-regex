@@ -1,5 +1,6 @@
 {
     "repo": "espocrm/espocrm",
+    "github": "espocrm/espocrm",
     "sha": "837278edb203d14dc0dd6e05e14a74ef905741b8",
     "target": {
         "php": "8.4",

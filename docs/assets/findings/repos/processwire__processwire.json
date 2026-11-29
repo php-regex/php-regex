@@ -1,5 +1,6 @@
 {
     "repo": "processwire/processwire",
+    "github": "processwire/processwire",
     "sha": "95f47665dfb09635880336195b302948f471b576",
     "target": {
         "php": "7.3",

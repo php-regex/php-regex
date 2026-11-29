@@ -1,5 +1,6 @@
 {
     "repo": "shipmonk-rnd/composer-dependency-analyser",
+    "github": "shipmonk-rnd/composer-dependency-analyser",
     "sha": "93876a3adeb5b040ef28a6f79a1e07309b9ec21c",
     "target": {
         "php": "8.1",
