@@ -347,7 +347,9 @@ final class PlaygroundTabsTest extends TestCase
             $this->assertStringContainsString($drawn, $version[2], $drawn.' is drawn for the version chosen alone.');
         }
         // …and nothing of it before: an answer of another version changes nothing.
-        $this->assertStringNotContainsString('current.payload.', substr($match, 0, strpos($match, 'if (request.version === chosen) {')));
+        $asked = strpos($match, 'if (request.version === chosen) {');
+        $this->assertIsInt($asked);
+        $this->assertStringNotContainsString('current.payload.', substr($match, 0, $asked));
     }
 
     // --- Samples -------------------------------------------------------------

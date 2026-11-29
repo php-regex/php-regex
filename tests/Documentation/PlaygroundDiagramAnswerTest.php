@@ -70,7 +70,7 @@ final class PlaygroundDiagramAnswerTest extends TestCase
     public function test_diagram_draws_a_valid_pattern_and_refuses_an_invalid_or_a_recovered_one(string $driver, string $root): void
     {
         // The engine first: the pattern compiles, and matches.
-        $this->assertSame(1, \preg_match(self::VALID, '2026-11-28'), 'The valid pattern compiles on this engine, and matches.');
+        $this->assertSame(1, \preg_match(self::VALID, 'abc12'), 'The valid pattern compiles on this engine, and matches.');
 
         $payload = self::diagram($driver, $root, self::VALID);
         $this->assertSame(3, $payload['protocol']);
@@ -84,7 +84,8 @@ final class PlaygroundDiagramAnswerTest extends TestCase
 
         foreach (self::provideRefusedDrawings() as $label => $row) {
             // …as the engine refuses it: a compile error, caught by the handler.
-            \set_error_handler(static function (int $severity, string $message): bool { return true; });
+            \set_error_handler(static fn (int $severity, string $message): bool => true);
+
             try {
                 $compiled = 1 === \preg_match($row['pattern'], '');
             } finally {
@@ -155,7 +156,7 @@ final class PlaygroundDiagramAnswerTest extends TestCase
             // …and the escape is a node of it, the target of an edge: a source
             // of "graph TD;" alone would go through the check above.
             $this->assertSame(1, preg_match('/node(\d+)\["ControlChar: '.preg_quote($escape, '/').'"\]/', $payload['diagram']['mermaid'], $node), $regex.': the Mermaid source declares the node of the escape.');
-            $this->assertStringContainsString('--> node'.$node[1]."\n", $payload['diagram']['mermaid'], $regex.': and an edge goes to it.');
+            $this->assertMatchesRegularExpression('/--> node'.$node[1].'$/m', $payload['diagram']['mermaid'], $regex.': and an edge goes to it.');
         }
     }
 

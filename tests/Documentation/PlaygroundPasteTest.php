@@ -487,7 +487,7 @@ final class PlaygroundPasteTest extends TestCase
         // …from zero at each paste: the same code pasted again after it failed
         // twice is a gesture of its own, replayed once as the first was.
         $reading = self::withoutComments(self::between($script, 'function readPaste(pasted) {', "\n  }\n"));
-        $this->assertMatchesRegularExpression('/delete failures\[requestKey\(\{[^}]*type: \'extract\', code: pasted, version: chosen\}\)\];/', $reading, 'A paste starts with a fresh retry budget.');
+        $this->assertMatchesRegularExpression('/delete failures\[requestKey\(\{\s*type: \'extract\', code: pasted, version: chosen\s*\}\)\];/', $reading, 'A paste starts with a fresh retry budget.');
     }
 
     /**

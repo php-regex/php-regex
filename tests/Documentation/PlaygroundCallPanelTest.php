@@ -361,7 +361,7 @@ final class PlaygroundCallPanelTest extends TestCase
         $fallback = self::between($diagnostics, 'payload.call ||', ';');
         $this->assertMatchesRegularExpression('/\.value\b/', $fallback, 'The function of a run without its call is the one the field names.');
         $this->assertStringNotContainsString("'preg_match_all'", $fallback, 'Not one written in the sentence.');
-        $this->assertStringContainsString("did not run", $diagnostics, 'And the call that did not run is said not to have.');
+        $this->assertStringContainsString('did not run', $diagnostics, 'And the call that did not run is said not to have.');
     }
 
     /**
@@ -387,7 +387,7 @@ final class PlaygroundCallPanelTest extends TestCase
 
         // A call that was not asked did not run; one that returned nothing
         // says what it returned, read from the call's count and return.
-        $this->assertStringContainsString("did not run: ", $sentence);
+        $this->assertStringContainsString('did not run: ', $sentence);
         $this->assertMatchesRegularExpression('/\.count === null\) \{[^}]*[\w$]+\.returned === \x27null\x27 \? \x27returned NULL\x27 : \x27returned false\x27/', $sentence, '« returned false » is said of a call that returned nothing alone, under its count.');
         $this->assertStringContainsString("'() did not run: '", $sentence);
         // …and one that answered says so: the error is the search's own.

@@ -128,6 +128,7 @@ final class PlaygroundTakeAwayTest extends TestCase
 
         $reported = static function (string $regex, array $lines) use ($condition): bool {
             $before = \ini_set('pcre.backtrack_limit', '1000');
+
             try {
                 $kept = preg_grep($regex, $lines);
 
@@ -140,6 +141,7 @@ final class PlaygroundTakeAwayTest extends TestCase
         // The engine first: a partial list with an error, an empty list without one.
         $lines = ['ok', \str_repeat('a', 40).'!', 'ok'];
         $limit = \ini_set('pcre.backtrack_limit', '1000');
+
         try {
             $kept = preg_grep('/\A(?:ok|(a+)+)\z/', $lines);
             $error = preg_last_error();

@@ -38,6 +38,12 @@ final class PlaygroundExtractAnswerTest extends TestCase
     private const OVER_THE_CAP = 'The pasted code is over 20000 bytes.';
 
     /**
+     * What the answer says of a pattern whose spelled bytes read as code
+     * points under u.
+     */
+    private const NOTICE_UNDER_U = 'A pattern holds bytes the page writes \\xHH: under u they read as code points, where the bytes of the code do not compile.';
+
+    /**
      * @return iterable<string, array{driver: string, root: string}>
      */
     public static function provideDrivers(): iterable
@@ -154,12 +160,6 @@ final class PlaygroundExtractAnswerTest extends TestCase
     }
 
     /**
-     * What the answer says of a pattern whose spelled bytes read as code
-     * points under u.
-     */
-    private const NOTICE_UNDER_U = 'A pattern holds bytes the page writes \\xHH: under u they read as code points, where the bytes of the code do not compile.';
-
-    /**
      * The spelling changes what a pattern means under u: the bare byte of
      * the code does not compile there, where "\xA0" reads as the code
      * point. Such a pattern is handed over all the same, and the answer
@@ -178,8 +178,9 @@ final class PlaygroundExtractAnswerTest extends TestCase
 
             return true;
         });
+
         try {
-            $this->assertFalse(\preg_match("/\xA0/u", "\xA0"));
+            $this->assertFalse(self::engineMatch("/\xA0/u", "\xA0"));
             $this->assertSame(1, \preg_match('/\xA0/u', "\u{00A0}"));
         } finally {
             \restore_error_handler();
@@ -208,5 +209,14 @@ final class PlaygroundExtractAnswerTest extends TestCase
         self::assertArrayNotHasKey('fatal', $answer, (string) ($answer['fatal'] ?? 'The driver answered a fatal.'));
 
         return $answer;
+    }
+
+    /**
+     * What the engine answers for a pattern written to fail to compile: the
+     * pattern reaches preg_match() as a string the analysis does not fold.
+     */
+    private static function engineMatch(string $regex, string $subject): int|false
+    {
+        return \preg_match($regex, $subject);
     }
 }

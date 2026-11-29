@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * The "call" of an answer whose visitor's call ran: the keys of the call,
  * none nullable but the lists.
  *
- * @phpstan-type VisitorCall array{function: string, flags: list<string>, returned: string, count: int|null, dump: string, dumpCut: bool, text: string|null, replaced: list<array{string, int, int}>|null, replacedShown: int|null, replacedTotal: int|null, pieces: list<array{text: string, offset: int, captured: bool}>|null, piecesShown: int|null, piecesTotal: int|null, kept: list<array{key: int, text: string}>|null, keptShown: int|null, keptTotal: int|null, lines: list<array{start: int, end: int, unit: int, kept: bool}>|null, linesShown: int|null, linesTotal: int|null}
+ * @phpstan-type VisitorCall array{function: string, flags: list<string>, returned: string, count: int|null, dump: string, dumpCut: bool, error: ?string, spelled: bool, text: string|null, replaced: list<array{string, int, int}>|null, replacedShown: int|null, replacedTotal: int|null, pieces: list<array{text: string, offset: int, captured: bool}>|null, piecesShown: int|null, piecesTotal: int|null, kept: list<array{key: int, text: string}>|null, keptShown: int|null, keptTotal: int|null, lines: list<array{start: int, end: int, unit: int, kept: bool}>|null, linesShown: int|null, linesTotal: int|null}
  *
  * The other keys of a request, as it sends them: no key is forced, and a
  * limit that is no integer is one of them on purpose.
@@ -898,7 +898,9 @@ final class PlaygroundCallTest extends TestCase
         // request's flags and limit, with where each element starts.
         $bits = 0;
         foreach ($flags as $flag) {
-            $bits |= \constant($flag);
+            $bit = \constant($flag);
+            $this->assertIsInt($bit);
+            $bits |= $bit;
         }
         $engine = \preg_split($regex, $subject, $limit, $bits | \PREG_SPLIT_OFFSET_CAPTURE);
         $this->assertIsArray($engine);
@@ -909,6 +911,7 @@ final class PlaygroundCallTest extends TestCase
         $call = self::callOf($payload);
         $this->assertSame(\count($engine), $call['count'], 'The count is what the engine split.');
         // …the pieces are the engine's, where it put them.
+        $this->assertIsArray($call['pieces']);
         foreach ($call['pieces'] as $piece) {
             $this->assertContains([$piece['text'], $piece['offset']], $engine, 'A piece the driver shows is one the engine split, at its offset.');
         }
@@ -951,9 +954,15 @@ final class PlaygroundCallTest extends TestCase
         // The engine first: what the bound refuses is what it would build.
         // A limit caps the separators cut on, not the elements; under
         // PREG_SPLIT_NO_EMPTY every empty capture and piece is left out.
-        $this->assertCount(10000 * 99 + 10001, \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE));
-        $this->assertCount(4 * 99 + 5, \preg_split($regex, $subject, 5, \PREG_SPLIT_DELIM_CAPTURE));
-        $this->assertCount(0, \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY));
+        $whole = \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE);
+        $capped = \preg_split($regex, $subject, 5, \PREG_SPLIT_DELIM_CAPTURE);
+        $none = \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY);
+        $this->assertIsArray($whole);
+        $this->assertIsArray($capped);
+        $this->assertIsArray($none);
+        $this->assertCount(10000 * 99 + 10001, $whole);
+        $this->assertCount(4 * 99 + 5, $capped);
+        $this->assertCount(0, $none);
 
         self::assertRefused($driver, $root, $regex, $subject, ['function' => 'preg_split', 'flags' => ['PREG_SPLIT_DELIM_CAPTURE']], 'The split would build more than 1000000 elements: lower the limit.');
 
@@ -981,7 +990,11 @@ final class PlaygroundCallTest extends TestCase
 
         // The engine first, under the limit the request runs under: a partial
         // array, and the error read right after it.
-        [$engine, $error] = self::underIni(['pcre.backtrack_limit=1000'], static function () use ($lines): array { $kept = \preg_grep('/\A(?:ok|(a+)+)\z/', $lines); return [$kept, \preg_last_error_msg()]; });
+        [$engine, $error] = self::underIni(['pcre.backtrack_limit=1000'], static function () use ($lines): array {
+            $kept = \preg_grep('/\A(?:ok|(a+)+)\z/', $lines);
+
+            return [$kept, \preg_last_error_msg()];
+        });
         $this->assertSame([0 => 'ok'], $engine, 'The first line kept, the third never read.');
         $this->assertSame('Backtrack limit exhausted', $error);
 
@@ -1043,6 +1056,7 @@ final class PlaygroundCallTest extends TestCase
         $this->assertNull($call['replacedTotal']);
 
         $pieces = self::callOf(PlaygroundDriver::call($driver, $root, '/\xC3/', 'é', ['function' => 'preg_split']));
+        $this->assertIsArray($pieces['pieces']);
         $this->assertSame(['', '\\xA9'], \array_map(static fn (array $piece): string => $piece['text'], $pieces['pieces']));
         $this->assertSame([0, 1], \array_map(static fn (array $piece): int => $piece['offset'], $pieces['pieces']), 'The offsets are the ones of the text, which is UTF-8.');
         $this->assertTrue($pieces['spelled'], 'And the answer says that a piece is spelled.');
@@ -1073,10 +1087,11 @@ final class PlaygroundCallTest extends TestCase
 
             return true;
         });
+
         try {
             $this->assertSame(1, \preg_match('/a|(?=b\K)/', 'ab', $matches));
             $this->assertFalse(\preg_match_all('/a|(?=b\K)/', 'ab', $all, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL));
-            $this->assertFalse(\preg_match('/a{2,1}/', 'ab'));
+            $this->assertFalse(self::engineMatch('/a{2,1}/', 'ab'));
         } finally {
             \restore_error_handler();
         }
@@ -1121,6 +1136,7 @@ final class PlaygroundCallTest extends TestCase
 
         // The engine first, under the limit the request runs under.
         $before = \ini_set('pcre.backtrack_limit', '100000');
+
         try {
             $this->assertFalse(\preg_match_all($regex, $subject, $ignored), 'The search over the whole text gives up.');
             $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, \preg_last_error());
@@ -1147,6 +1163,7 @@ final class PlaygroundCallTest extends TestCase
         $call = self::callOf($replaced);
         $this->assertSame(2, $call['count']);
         $this->assertSame('X X ok '.\str_repeat('a', 40).'c', $call['text']);
+        $this->assertIsArray($call['replaced']);
         $this->assertCount(2, $call['replaced'], 'And located in the text PHP returned.');
     }
 
@@ -1162,10 +1179,10 @@ final class PlaygroundCallTest extends TestCase
     public function test_a_match_that_cuts_a_character_says_how_many_units_it_takes(string $driver, string $root): void
     {
         // The engine first: five matches of one byte each, two of them halves of a character.
-        $this->assertSame(5, \preg_match_all('/./', "é à", $engine, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE));
+        $this->assertSame(5, \preg_match_all('/./', 'é à', $engine, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE));
         $this->assertSame([["\xC3", 0], ["\xA9", 1], [' ', 2], ["\xC3", 3], ["\xA0", 4]], \array_map(static fn (array $set): array => $set[0], $engine));
 
-        $sets = self::matchesOf(PlaygroundDriver::call($driver, $root, '/./', "é à"))['sets'];
+        $sets = self::matchesOf(PlaygroundDriver::call($driver, $root, '/./', 'é à'))['sets'];
         $this->assertSame(['\\xC3', '\\xA9', ' ', '\\xC3', '\\xA0'], \array_map(static fn (array $set): string => $set['0'][0], $sets));
         $this->assertSame([[0, 0, 1], [1, 0, 1], [2, 1], [3, 2, 1], [4, 2, 1]], \array_map(static fn (array $set): array => \array_slice($set['0'], 1), $sets), 'Each half of a character underlines its character: the units the match takes come with it, fourth.');
         // A match of whole characters carries no such count: its text says it.
@@ -1210,6 +1227,15 @@ final class PlaygroundCallTest extends TestCase
         $this->assertNotNull($payload['matches'], 'The match itself ran: its sets are answered.');
 
         return $payload;
+    }
+
+    /**
+     * What the engine answers for a pattern written to fail to compile: the
+     * pattern reaches preg_match() as a string the analysis does not fold.
+     */
+    private static function engineMatch(string $regex, string $subject): int|false
+    {
+        return \preg_match($regex, $subject);
     }
 
     /**
