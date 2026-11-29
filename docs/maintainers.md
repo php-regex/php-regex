@@ -699,7 +699,9 @@ each separator brings the captures up to the highest group that took part
 in it; the count is exact without `PREG_SPLIT_NO_EMPTY` and from below
 under it; a limit caps the separators cut on, and 0 is no limit. A
 separator of 400 groups on 10 000 bytes builds four million elements, six
-seconds in the browser's engine, where the page gives a request four.
+seconds in the browser's engine, where the page gives a request four. The
+count stops once past the bound, so a refusal costs no more than the
+search that gathered the sets.
 The last is bounded before `preg_replace` is asked, from the sets the
 internal call already gathered: for each occurrence the limit lets the
 replacement touch, what it writes (the literal bytes of the replacement,

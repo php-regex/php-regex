@@ -1186,11 +1186,13 @@ async function main() {
   expect(Boolean(smallSplit.call) && smallSplit.callError === null && smallSplit.call.piecesTotal === 144 && Array.isArray(saidPieces) && saidPieces.length === 14 && saidPieces.every((piece, i) => splitPieces[i] && firstDifference(splitPieces[i], { text: piece[0], offset: piece[1], captured: i >= 1 && i <= 12 }) === null), `The pieces of the split under PREG_SPLIT_DELIM_CAPTURE are not PHP's with their captures told apart: ${JSON.stringify(splitPieces.slice(0, 14))}, PHP in the same engine ${JSON.stringify(saidPieces)}.`);
 
   // The separators are empty matches at every byte and one past the last:
-  // 10 001 of them, each followed by its groups, empty captures too.
+  // 10 001 of them, each followed by its groups, empty captures too. A
+  // split of 98 groups builds 990 100 elements, the most the driver lets
+  // the engine build; one of 99 groups would pass 1 000 000, and is
+  // refused before the engine is asked.
   const heavyCalls = [
     { name: 'preg_match_all under its three flags', groups: 400, fields: {}, pieces: 0 },
-    { name: 'preg_split with PREG_SPLIT_DELIM_CAPTURE, 150 groups', groups: 150, fields: { function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] }, pieces: 150 },
-    { name: 'preg_split with PREG_SPLIT_DELIM_CAPTURE, 400 groups', groups: 400, fields: { function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] }, pieces: 400 },
+    { name: 'preg_split with PREG_SPLIT_DELIM_CAPTURE, 98 groups', groups: 98, fields: { function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] }, pieces: 98 },
   ];
   // The times are said, never judged by a wall clock: a runner's speed is
   // not the page's. What is judged is a proportion, measured in the same
@@ -1200,9 +1202,7 @@ async function main() {
   // the same 500, and asks the visitor for nothing). Both are timed from
   // the same point, their engine made: its load is no work of the page's
   // request. A second engine call made it a half longer. Measured on this
-  // desk: 3 640 ms against 3 460 ms; 5 160 ms before the sets were reused;
-  // the splits at 1 470 and 6 700 ms, where 4 490 and 14 000 were measured
-  // before.
+  // desk: 3 640 ms against 3 460 ms; 5 160 ms before the sets were reused.
   // The analysis needs the library: the engine of the reference carries it.
   const referenceEngine = await engine(data.default.target.php.slice(0, 3), true);
   const referenceStarted = performance.now();
@@ -1226,8 +1226,26 @@ async function main() {
       : call.function === 'preg_split' && call.returned === 'array' && call.count === 10001 * (one.pieces + 1) + 1 && call.piecesTotal === call.count && call.piecesShown === 500 && call.pieces.length === 500 && firstDifference(call.pieces[0], { text: '', offset: 0, captured: false }) === null && firstDifference(call.pieces[1], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces + 1], { text: 'a', offset: 0, captured: false }) === null && firstDifference(call.pieces[one.pieces + 2], { text: '', offset: 1, captured: true }) === null && firstDifference(call.pieces[499], { text: '', offset: Math.floor(499 / (one.pieces + 1)), captured: true }) === null;
     expect(whole && said, `${one.name} over 10 000 bytes does not answer as it should on a fresh engine: ${JSON.stringify(stripped(answer, ['matches', 'call'])).slice(0, 200)} ${JSON.stringify(call ? { function: call.function, returned: call.returned, count: call.count, piecesTotal: call.piecesTotal, piecesShown: call.piecesShown } : null)}.`);
   }
+  // A split that would build more than the bound is refused in a
+  // sentence, before the engine builds it: four million elements of 400
+  // groups were six seconds of the browser's engine. The sets of the
+  // match still answer.
+  {
+    const fresh = await engine(data.default.target.php.slice(0, 3), false);
+    const started = performance.now();
+    const refused = await ask(fresh, { op: 'match', regex: lookAhead(400), subject: fullText, function: 'preg_split', flags: ['PREG_SPLIT_DELIM_CAPTURE'] });
+    const wall = Math.round(performance.now() - started);
+    heavyTimes.push(`preg_split with PREG_SPLIT_DELIM_CAPTURE, 400 groups, refused: ${wall} ms`);
+    expect(refused.fatal === undefined && refused.engineError === null && refused.call === null && refused.callError === 'The split would build more than 1000000 elements: lower the limit.' && Boolean(refused.matches) && refused.matches.count === 10001, `The split of 400 groups over 10 000 bytes is not refused before the engine builds it: ${JSON.stringify(stripped(refused, ['matches', 'call'])).slice(0, 200)}.`);
+    heavyCalls.refusedWall = wall;
+  }
   const [matchAll] = heavyCalls;
   expect(matchAll.wall <= referenceWall * 1.3 + 200, `preg_match_all() under the three flags took ${matchAll.wall} ms where the analysis took ${referenceWall} ms on a fresh engine: the engine seems asked again for what the match gathered.`);
+  // The refusal is the match's own search and a count that stops at the
+  // bound: it answers in the time of the analysis, the same proportion as
+  // preg_match_all() under the three flags. A count of every capture of
+  // every separator took 11 642 ms against 3 831 (measured).
+  expect(heavyCalls.refusedWall <= referenceWall * 1.3 + 200, `The split of 400 groups was refused in ${heavyCalls.refusedWall} ms where the analysis took ${referenceWall} ms on a fresh engine: the count does not stop at the bound.`);
   say(`On a fresh engine, a visitor's first run of 400 empty groups in a look-ahead over 10 000 bytes answers in ${heavyTimes.join(', ')} (the page gives a request ${PAGE_CUT_MS} ms); ${problems.length === beforeHeavy ? 'the sets of the match are' : 'the sets of the match are not'} preg_match_all()'s own answer under its three flags, and the pieces of a split are PHP's.`);
 
   // The paste, the diagram and the comparison: their tabs fill at the first

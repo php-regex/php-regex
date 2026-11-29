@@ -1757,6 +1757,14 @@ if (!\function_exists('phpregex_playground_run')) {
      * what is certain, never more than the engine builds, and the bound
      * refuses nothing that would have fitted.
      *
+     * The count is exact up to the bound and stops once past it: what is
+     * asked is whether the split fits, and a separator of 400 groups over
+     * 10 000 bytes holds four million captures to walk — eight seconds of
+     * the browser's engine for an answer known after a quarter of them.
+     * Without PREG_SPLIT_NO_EMPTY the highest group that took part is
+     * looked for from the last one down: every group of a separator
+     * usually took part, and the walk stops at the first.
+     *
      * @param array<int, array<int|string, mixed>> $sets
      */
     function phpregex_playground_split_elements(array $sets, int $bits, int $limit, string $subject): int
@@ -1766,6 +1774,13 @@ if (!\function_exists('phpregex_playground_run')) {
         $capture = 0 !== ($bits & \PREG_SPLIT_DELIM_CAPTURE);
         $elements = $noEmpty ? 0 : $cut + 1;
         $from = 0;
+        // The highest group of the pattern, read once: every set comes from the same pattern, its numbers beside its names.
+        $highest = 0;
+        foreach (\array_keys($sets[0] ?? []) as $group) {
+            if (\is_int($group) && $group > $highest) {
+                $highest = $group;
+            }
+        }
         foreach (\array_slice($sets, 0, $cut) as $set) {
             [$match, $at] = $set[0];
             // The piece before the separator, when it is not empty.
@@ -1775,15 +1790,29 @@ if (!\function_exists('phpregex_playground_run')) {
             if ($capture) {
                 // The captures PHP adds after the separator: up to the highest group that took part in it; under PREG_SPLIT_NO_EMPTY the ones that are not empty, counted one by one.
                 $last = 0;
-                foreach ($set as $group => $taken) {
-                    // The names sit beside the numbers.
-                    if (\is_int($group) && $group > 0 && null !== $taken[0] && (!$noEmpty || '' !== $taken[0])) {
-                        $last = $noEmpty ? $last + 1 : $group;
+                if ($noEmpty) {
+                    foreach ($set as $group => $taken) {
+                        // The names sit beside the numbers.
+                        if (\is_int($group) && $group > 0 && null !== $taken[0] && '' !== $taken[0]) {
+                            $last++;
+                        }
+                    }
+                } else {
+                    for ($group = $highest; $group > 0; $group--) {
+                        if (isset($set[$group]) && null !== $set[$group][0]) {
+                            $last = $group;
+
+                            break;
+                        }
                     }
                 }
                 $elements += $last;
             }
             $from = $at + \strlen($match);
+            // Past the bound, the split is refused whatever follows: the rest is not walked.
+            if ($elements > PHPREGEX_PLAYGROUND_SPLIT_ELEMENTS) {
+                return $elements;
+            }
         }
         // The last piece, when it is not empty.
         if ($noEmpty && \strlen($subject) > $from) {
