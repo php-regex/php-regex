@@ -42,7 +42,9 @@ final class IndexNowWorkflowTest extends TestCase
 
         $workflow = (string) file_get_contents(self::WORKFLOW);
         // The run finds the file by the shape of its name, so that a new key is a new file and nothing else.
-        $this->assertStringContainsString("grep -E '/[a-f0-9]{32}\.txt$'", $workflow, 'The run reads the key from the file the site serves.');
+        $this->assertStringContainsString('for file in docs/*.txt; do', $workflow, 'The run reads the key from the file the site serves.');
+        $this->assertStringContainsString('[[ "$file" =~ /[a-f0-9]{32}\.txt$ ]]', $workflow);
+        $this->assertStringNotContainsString('ls docs', $workflow, 'A glob, never the output of ls: a file name is read whole.');
         $this->assertStringContainsString('https://api.indexnow.org/indexnow', $workflow);
         $this->assertStringContainsString('https://php-regex.com/sitemap.xml', $workflow, 'Every page of the sitemap is sent.');
         $this->assertStringContainsString('php-regex.com', $workflow);
