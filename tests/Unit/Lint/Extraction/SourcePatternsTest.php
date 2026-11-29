@@ -162,13 +162,34 @@ final class SourcePatternsTest extends TestCase
     }
 
     /**
-     * read() on a source, in a PHP of its own under the given memory_limit.
+     * The tokens are counted by a regex of the library's own, which runs
+     * under PHP's default limits whatever the caller set: under a
+     * backtrack limit of 1 the count gave up at once, read no token, and
+     * let through the dense source the budget refuses.
+     */
+    #[Test]
+    public function test_the_tokens_are_counted_whatever_backtrack_limit_the_caller_set(): void
+    {
+        // The engine first: under that limit the scan of the tokens gives up before the first.
+        $scan = \sprintf('$n = 0; $r = preg_replace_callback(%s, static function (array $m) use (&$n): string { ++$n; return $m[0]; }, " a a"); echo json_encode([null === $r, $n, preg_last_error_msg()]);', \var_export('/\w+|\s+|[^\w\s]/', true));
+        [, $engine] = self::inPhp(['-d', 'pcre.jit=0', '-d', 'pcre.backtrack_limit=1'], $scan);
+        $this->assertSame('[true,0,"Backtrack limit exhausted"]', $engine);
+
+        [$exit, $out, $err] = self::readsUnder('128M', '"<?php ".str_repeat(" a", 250000)." preg_match(\'/a/\', \$s);"', ['pcre.jit=0', 'pcre.backtrack_limit=1']);
+        $this->assertSame(0, $exit, 'No fatal error: '.$err);
+        $this->assertSame('[]', $out, 'The dense source is refused under the caller\'s limit too.');
+    }
+
+    /**
+     * read() on a source, in a PHP of its own under the given memory_limit
+     * and settings.
      *
-     * @param string $source a PHP expression: the source
+     * @param string       $source a PHP expression: the source
+     * @param list<string> $ini    extra settings, as "name=value"
      *
      * @return array{int, string, string} the exit code, the standard output, the standard error
      */
-    private static function readsUnder(string $memory, string $source): array
+    private static function readsUnder(string $memory, string $source, array $ini = []): array
     {
         $code = \sprintf(
             'require %s; echo json_encode(%s::read(%s));',
@@ -176,7 +197,25 @@ final class SourcePatternsTest extends TestCase
             SourcePatterns::class,
             $source,
         );
-        $process = \proc_open([\PHP_BINARY, '-d', 'memory_limit='.$memory, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $settings = ['-d', 'memory_limit='.$memory];
+        foreach ($ini as $setting) {
+            $settings[] = '-d';
+            $settings[] = $setting;
+        }
+
+        return self::inPhp($settings, $code);
+    }
+
+    /**
+     * PHP code in a PHP of its own, under the given settings.
+     *
+     * @param list<string> $settings the arguments before -r: "-d", "name=value", …
+     *
+     * @return array{int, string, string} the exit code, the standard output, the standard error
+     */
+    private static function inPhp(array $settings, string $code): array
+    {
+        $process = \proc_open([\PHP_BINARY, ...$settings, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         \assert(\is_resource($process));
         $out = (string) \stream_get_contents($pipes[1]);
         $err = (string) \stream_get_contents($pipes[2]);

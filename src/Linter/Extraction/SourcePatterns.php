@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Extraction;
 
+use PHPRegex\Parser\Engine\LibraryPcre;
+
 /**
  * The regex patterns a PHP source hands to the functions the linter reads:
  * delimiters and modifiers included, in the order they are written.
@@ -77,14 +79,11 @@ final class SourcePatterns
      */
     private static function affordsTokens(string $source): bool
     {
+        // The library's own regex, under PHP's default limits whatever the caller set: under a backtrack limit of 1 the count gave up at once, read no token, and let through the source it exists to refuse. Each token is counted, none is kept.
         $tokens = 0;
-        preg_replace_callback('/\w+|\s+|[^\w\s]/', static function (array $match) use (&$tokens): string {
-            $tokens++;
+        LibraryPcre::replace('/\w+|\s+|[^\w\s]/', '', $source, -1, $tokens);
 
-            return $match[0];
-        }, $source);
-
-        return MemoryBudget::allowsSize($tokens, self::TOKEN_COST);
+        return MemoryBudget::allowsSize(\is_int($tokens) ? $tokens : 0, self::TOKEN_COST);
     }
 
     /**
