@@ -54,12 +54,6 @@ final class PsalmWorkflowTest extends TestCase
     }
 
     /**
-     * Psalm 7.10 is the last release that reads the assertions the plugin
-     * sets on a preg_match() call, 7.12 one that reads them only from the
-     * cache the plugin writes: each way stays tested whatever the newest
-     * Psalm 7 does.
-     */
-    /**
      * Psalm 7.23 drops the false branch of a condition whose call asserts
      * a shape where it is true and the empty array where it is false: in
      * the OR group of the else, the negation of the shape became « not an
@@ -82,6 +76,12 @@ final class PsalmWorkflowTest extends TestCase
         $this->assertSame('^6.19|^7.0', $manifest['require']['vimeo/psalm'] ?? null, 'The plugin admits every Psalm 7.');
     }
 
+    /**
+     * Psalm 7.10 is the last release that reads the assertions the plugin
+     * sets on a preg_match() call, 7.12 one that reads them only from the
+     * cache the plugin writes: each way stays tested whatever the newest
+     * Psalm 7 does.
+     */
     #[Test]
     public function test_psalm_job_runs_the_plugin_tests_on_either_side_of_psalm_7_11(): void
     {
