@@ -148,7 +148,8 @@ final class PlaygroundTakeAwayTest extends TestCase
         } finally {
             \ini_set('pcre.backtrack_limit', (string) $limit);
         }
-        $this->assertSame([0 => 'ok'], $kept);
+        // Before PHP 8.6, the lines read before the engine gave up; from 8.6 on, false: the check reports both.
+        $this->assertSame(\PHP_VERSION_ID >= 80600 ? false : [0 => 'ok'], $kept);
         $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
         $this->assertTrue($reported('/\A(?:ok|(a+)+)\z/', $lines), 'A list the engine gave up on the way is reported, not printed as a whole one.');

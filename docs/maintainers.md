@@ -680,9 +680,10 @@ for `preg_grep` (the elements kept, with their keys) and `lines` (each
 line of the text). The spans of `replaced` and the lines carry their byte
 offset beside its index in UTF-16 units, as the captures do; a piece
 carries its byte offset alone, which places it in the text. Two keys more
-stand in `call`: `error`, the PCRE error of the call itself when PHP
-returned all the same — `preg_grep()` keeps the lines it read before the
-engine gave up, and returns them with it —, `null` otherwise; and
+stand in `call`: `error`, the PCRE error of the call itself — before
+PHP 8.6 `preg_grep()` keeps the lines it read before the engine gave up,
+and returns them with it; from 8.6 on it returns `false` —, `null` when
+the call went through; and
 `spelled`, whether the result holds a byte that is no UTF-8, one half of
 a character a match without `u` cut in two. Such a byte is written `\xHH`
 on the way to the page in every string of an answer, never substituted,

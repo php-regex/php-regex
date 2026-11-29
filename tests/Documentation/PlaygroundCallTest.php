@@ -1045,10 +1045,10 @@ final class PlaygroundCallTest extends TestCase
 
     /**
      * preg_grep() keeps the lines it read before the engine gave up, and
-     * returns them with a PCRE error of its own: the search over the whole
-     * text finds nothing and says nothing of it. The call's answer carries
-     * that error beside PHP's array, so a partial list is never read as a
-     * whole one.
+     * returns them with a PCRE error of its own (before PHP 8.6, which
+     * returns false instead): the search over the whole text finds nothing
+     * and says nothing of it. The call's answer carries that error beside
+     * what PHP returned, so a partial list is never read as a whole one.
      */
     #[Test]
     #[DataProvider('provideDrivers')]
@@ -1063,7 +1063,6 @@ final class PlaygroundCallTest extends TestCase
 
             return [$kept, \preg_last_error_msg()];
         });
-        $this->assertSame([0 => 'ok'], $engine, 'The first line kept, the third never read.');
         $this->assertSame('Backtrack limit exhausted', $error);
 
         $payload = PlaygroundDriver::call($driver, $root, '/\A(?:ok|(a+)+)\z/', \implode("\n", $lines), ['function' => 'preg_grep'], ['pcre.backtrack_limit=1000']);
@@ -1071,8 +1070,16 @@ final class PlaygroundCallTest extends TestCase
         $this->assertNull($payload['callError']);
         $this->assertNull($payload['engineError'], 'The search over the whole text found nothing wrong: it found nothing.');
         $call = self::callOf($payload);
-        $this->assertSame(1, $call['count']);
-        $this->assertSame([['key' => 0, 'text' => 'ok']], $call['kept']);
+        if (false === $engine) {
+            // From PHP 8.6 on, preg_grep() returns false where the engine gave up: no list, partial or not.
+            $this->assertSame('false', $call['returned']);
+            $this->assertNull($call['count']);
+            $this->assertNull($call['kept']);
+        } else {
+            $this->assertSame([0 => 'ok'], $engine, 'The first line kept, the third never read.');
+            $this->assertSame(1, $call['count']);
+            $this->assertSame([['key' => 0, 'text' => 'ok']], $call['kept']);
+        }
         $this->assertSame('Backtrack limit exhausted', $call['error'], 'The error is the call\'s own, read right after it.');
 
         // A grep that read every line carries no error, empty or not.
