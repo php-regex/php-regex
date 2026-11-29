@@ -237,7 +237,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
 
                 // Where it returned a count of 1 or more, no list is empty.
                 $matched = CallTypes::matchesType($parser, $pattern, $verdict, $function, $arguments, $nodeTypes, $codebase, true);
-                if (null !== $matched && $matched->isSingle()) {
+                if (null !== $matched && 1 === \count($matched->getAtomicTypes())) {
                     CallAssertions::assertOnResult($source, $call, [CallAssertions::assertion($call, $matches, $matched->getSingleAtomic())], []);
                 }
             }
@@ -254,7 +254,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         // $matches would lose its [] where nothing matched. A call that types
         // $matches leaves its subject as it is.
         $self = $event->getContext()->self;
-        if (null !== $type && null !== $matches && $type->isSingle()) {
+        if (null !== $type && null !== $matches && 1 === \count($type->getAtomicTypes())) {
             CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [CallAssertions::assertion($call, $matches, Type::getEmptyArrayAtomic())]);
 
             return;
@@ -311,7 +311,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         }
 
         $type = CallTypes::matchesType($parser, $pattern, $verdict, 'preg_match', $arguments, $nodeTypes, $codebase);
-        if (null !== $type && $type->isSingle()) {
+        if (null !== $type && 1 === \count($type->getAtomicTypes())) {
             CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], []);
         }
     }
