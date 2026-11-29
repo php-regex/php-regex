@@ -182,14 +182,25 @@ final class PlaygroundExtractAnswerTest extends TestCase
         try {
             $this->assertFalse(self::engineMatch("/\xA0/u", "\xA0"));
             $this->assertSame(1, \preg_match('/\xA0/u', "\u{00A0}"));
+            // The same byte past leading whitespace, and between brackets.
+            foreach ([" /\xA0/u", "<\xA0>u"] as $bare) {
+                $this->assertFalse(self::engineMatch($bare, "\xA0"), \bin2hex($bare).' does not compile under u.');
+            }
         } finally {
             \restore_error_handler();
         }
-        $this->assertCount(1, $warnings);
+        $this->assertCount(3, $warnings);
 
         $underU = self::extract($driver, $root, '<?php preg_match("/\\xA0/u", $s);');
         $this->assertSame(['patterns' => ['/\\xA0/u']], $underU['extract'], 'The pattern is handed over as the code wrote its escapes.');
         $this->assertContains(self::NOTICE_UNDER_U, $underU['notices'], 'And the answer says that it reads differently under u.');
+
+        // u is read where PHP reads it: after leading whitespace, which PHP
+        // skips, and after a closing delimiter that pairs with the opening
+        // one; both bare forms are refused under u, above.
+        foreach (['<?php preg_match(" /\\xA0/u", $s);', '<?php preg_match("<\\xA0>u", $s);'] as $code) {
+            $this->assertContains(self::NOTICE_UNDER_U, self::extract($driver, $root, $code)['notices'], $code);
+        }
 
         // A pattern whose bytes are UTF-8 once decoded, one without u, and
         // one whose spelling is the code's own: nothing to say.

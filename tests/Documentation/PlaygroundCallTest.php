@@ -1006,6 +1006,44 @@ final class PlaygroundCallTest extends TestCase
     }
 
     /**
+     * The search over the whole text may give up where the split does not
+     * go: under a limit the split stops at its first kept piece, and the
+     * rest of the text is no separator to find. The count read from the
+     * sets was skipped then, and the engine built the split whole: the
+     * separators are walked one by one instead, as far as the bound.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_split_is_bounded_when_the_search_over_the_whole_text_gave_up(string $driver, string $root): void
+    {
+        $ini = ['pcre.jit=0', 'pcre.backtrack_limit=100000'];
+        $regex = '/'.\str_repeat('(?=(a))', 200).'a|(?:b+b+)+c/';
+        $subject = \str_repeat('a', 5001).'xa'.\str_repeat('b', 30);
+
+        // The engine first: the search gives up on the b, the split never reads them.
+        [$searched, $searchError, $split] = self::underIni($ini, static function () use ($regex, $subject): array {
+            $searched = @\preg_match_all($regex, $subject, $all, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+            $searchError = \preg_last_error_msg();
+            $split = \preg_split($regex, $subject, 2, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY);
+
+            return [$searched, $searchError, \is_array($split) ? \count($split) : $split];
+        });
+        $this->assertFalse($searched);
+        $this->assertSame('Backtrack limit exhausted', $searchError);
+        $this->assertSame(1000402, $split, 'Past the bound: 5 002 separators of 200 captures, and two pieces.');
+
+        $payload = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']], $ini);
+        $this->assertArrayNotHasKey('fatal', $payload);
+        $this->assertSame('The split would build more than 1000000 elements: lower the limit.', self::callErrorOf($payload));
+        self::assertNoCall($payload);
+
+        // …and within the bound, the split still runs: two separators fewer.
+        $within = PlaygroundDriver::call($driver, $root, $regex, \str_repeat('a', 4000).'xa'.\str_repeat('b', 30), ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']], $ini);
+        $this->assertNull($within['callError']);
+        $this->assertSame(4001 * 200 + 2, self::callOf($within)['count']);
+    }
+
+    /**
      * preg_grep() keeps the lines it read before the engine gave up, and
      * returns them with a PCRE error of its own: the search over the whole
      * text finds nothing and says nothing of it. The call's answer carries
