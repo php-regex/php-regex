@@ -69,6 +69,9 @@ final class PlaygroundDiagramAnswerTest extends TestCase
     #[DataProvider('provideDrivers')]
     public function test_diagram_draws_a_valid_pattern_and_refuses_an_invalid_or_a_recovered_one(string $driver, string $root): void
     {
+        // The engine first: the pattern compiles, and matches.
+        $this->assertSame(1, \preg_match(self::VALID, '2026-11-28'), 'The valid pattern compiles on this engine, and matches.');
+
         $payload = self::diagram($driver, $root, self::VALID);
         $this->assertSame(3, $payload['protocol']);
         $this->assertNull($payload['error']);
@@ -80,6 +83,14 @@ final class PlaygroundDiagramAnswerTest extends TestCase
         $this->assertSame(self::drawn(self::VALID), $payload['diagram'], 'The drawing is the renderers\' own, of the tree the library reads.');
 
         foreach (self::provideRefusedDrawings() as $label => $row) {
+            // …as the engine refuses it: a compile error, caught by the handler.
+            \set_error_handler(static function (int $severity, string $message): bool { return true; });
+            try {
+                $compiled = 1 === \preg_match($row['pattern'], '');
+            } finally {
+                \restore_error_handler();
+            }
+            $this->assertFalse($compiled, $label.': the engine refuses the pattern too.');
             $refused = self::diagram($driver, $root, $row['pattern']);
             $this->assertNull($refused['diagram'], $label.': nothing is guessed of a pattern the engine refuses.');
             $error = $refused['error'];
@@ -109,6 +120,8 @@ final class PlaygroundDiagramAnswerTest extends TestCase
         $regex = '/'.str_repeat('a*', 999).'/';
         $this->assertSame(2000, \strlen($regex), 'The pattern cap itself.');
 
+        $this->assertSame(1, \preg_match($regex, 'aaa'), 'The engine compiles the heaviest pattern, and it matches.');
+
         $payload = self::diagram($driver, $root, $regex);
         $this->assertNull($payload['error'], 'Under the cap, however heavy: drawn.');
         $this->assertNotNull($payload['diagram']);
@@ -129,13 +142,20 @@ final class PlaygroundDiagramAnswerTest extends TestCase
     #[DataProvider('provideDrivers')]
     public function test_the_mermaid_source_of_a_control_escape_is_a_whole_drawing(string $driver, string $root): void
     {
-        // Each pattern with the escape it writes, as the SVG draws it.
-        foreach ([['/\c[/', '\c['], ['/a\c[b/', '\c['], ['/(\cA)+x/', '\cA'], ['/[\cA]/', '\cA']] as [$regex, $escape]) {
+        // Each pattern with the escape it writes, as the SVG draws it, and
+        // the text it matches: \c[ is ESC, \cA is 0x01.
+        foreach ([['/\c[/', '\c[', "\x1b"], ['/a\c[b/', '\c[', "a\x1bb"], ['/(\cA)+x/', '\cA', "\x01x"], ['/[\cA]/', '\cA', "\x01"]] as [$regex, $escape, $text]) {
+            // The engine first: the escape compiles, and is that character.
+            $this->assertSame(1, \preg_match($regex, $text), $regex.' is the character '.$escape.' stands for on this engine.');
             $payload = self::diagram($driver, $root, $regex);
             $this->assertNull($payload['error'], $regex);
             $this->assertIsArray($payload['diagram'], $regex);
             $this->assertSame(1, preg_match('/<text[^>]*>[^<]*'.preg_quote($escape, '/').'/s', $payload['diagram']['svg']), $regex.': the SVG draws the escape.');
             $this->assertSame(0, preg_match('/-->(?:\|[^|]*\|)?\s*(?:\n|$)/', $payload['diagram']['mermaid']), $regex.': every edge of the Mermaid source goes somewhere.');
+            // …and the escape is a node of it, the target of an edge: a source
+            // of "graph TD;" alone would go through the check above.
+            $this->assertSame(1, preg_match('/node(\d+)\["ControlChar: '.preg_quote($escape, '/').'"\]/', $payload['diagram']['mermaid'], $node), $regex.': the Mermaid source declares the node of the escape.');
+            $this->assertStringContainsString('--> node'.$node[1]."\n", $payload['diagram']['mermaid'], $regex.': and an edge goes to it.');
         }
     }
 

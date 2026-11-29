@@ -144,11 +144,24 @@ final class PlaygroundDiagramTest extends TestCase
             $inside = $inside || str_contains($statement, 'Math.min(');
         }
         $this->assertTrue($inside, 'And the bound of a side is one of the bounds of the scale.');
-        $this->assertMatchesRegularExpression('/Math\.max\(1, /', $scale, 'And never under one.');
+        // …and under one when a side asks for it. The heaviest drawing a
+        // pattern under the cap makes is 85 986 pixels wide (measured): at
+        // the scale of one its PNG is a canvas no browser draws, and the
+        // visitor was left with the SVG alone. The drawing shrinks to its
+        // ceiling; the SVG download keeps it whole.
+        $this->assertStringNotContainsString('Math.max(1', $scale, 'No floor of one: a drawing wider than a side shrinks to it.');
 
         $png = self::actions(self::between($script, 'function renderDiagram(panel, payload, announceResult) {', "\n  }\n"), "'Download PNG',");
         $this->assertNotSame([], $png, 'Download PNG is a button of its own.');
-        $this->assertStringContainsString('diagramScale(', self::flow($script, $png[0]), 'The PNG is drawn at that scale.');
+        $drawing = self::flow($script, $png[0]);
+        $this->assertStringContainsString('diagramScale(', $drawing, 'The PNG is drawn at that scale.');
+        // The canvas is sized by the floor of each side, a pixel at least:
+        // rounding up made 5 288 × 3 173 of a 5 000 × 3 000 drawing —
+        // 16 778 824 pixels, over the ceiling —, and a browser that
+        // enforces it returns no image.
+        foreach (['width', 'height'] as $side) {
+            $this->assertSame(1, preg_match('/canvas\.'.$side.' = Math\.max\(1, Math\.floor\('.$side.' \* ([\w$]+)\)\);/', $drawing), 'The '.$side.' of the canvas is rounded down, a pixel at least.');
+        }
     }
 
     /**

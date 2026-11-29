@@ -80,11 +80,12 @@ final class PlaygroundLinksTest extends TestCase
 
         $this->assertStringContainsString('URLSearchParams', self::flow($script, $plain), 'The readable form is the one the page always wrote, and the documentation\'s links are written in.');
         $this->assertStringNotContainsString('HASH_PREFIX', $plain, 'Under no marker: a readable link opens in every browser.');
-        $carries = str_contains($plain, 'Object.keys(');
+        // Every key, each on its own: a form that wrote one of them alone
+        // would pass a check by any one of them.
+        $plain = self::withoutComments($plain);
         foreach (self::KEYS as $key) {
-            $carries = $carries || str_contains($plain, "'".$key."'");
+            $this->assertSame(1, preg_match('/\x27'.$key.'\x27|state\.'.$key.'\b/', $plain), 'The key '.$key.' is written by the readable form.');
         }
-        $this->assertTrue($carries, 'The eight keys travel.');
         // However the page words it — a comparison with the empty string,
         // or a value taken for what it holds — an empty key is left out.
         $empty = '/ [!=]==? [\'"]{2}|[\'"]{2} [!=]==?|if \((?:!)?[\w.$\[\]]+\) \{|&&\s*params\.set\(/';
@@ -108,6 +109,12 @@ final class PlaygroundLinksTest extends TestCase
         $converted = str_contains($flow, 'btoa(') && 1 === preg_match('/\.replace\([^\n]*[+=\/][^\n]*\)/', $flow);
         $this->assertTrue($alphabet || $converted, 'as base64url: the alphabet A-Za-z0-9-_, and no padding.');
         $this->assertStringContainsString('HASH_PREFIX', $compressed, 'All of it under the marker.');
+        // …the whole state: the function that cuts it at the caps names each
+        // key of a link, each on its own.
+        $cut = self::withoutComments(self::between($script, 'function cutLink(state) {', "\n  }\n"));
+        foreach (self::KEYS as $key) {
+            $this->assertMatchesRegularExpression('/\b'.$key.':/', $cut, 'The key '.$key.' travels in the compressed form.');
+        }
     }
 
     #[Test]
@@ -184,29 +191,91 @@ final class PlaygroundLinksTest extends TestCase
     }
 
     /**
-     * A keystroke waits for its run, and until the run is asked the address
-     * kept ready is the previous run's: a copy in that moment would give
-     * the state before the keystroke. While a keystroke waits, the address
-     * is built again from the fields as they stand — the readable form,
-     * which takes no time and loses no gesture.
+     * An address is kept for the state it was built for, and for no other.
+     * The fields move on while it stands: a keystroke waits for its run, a
+     * run is asked and its address is still being compressed. A click in
+     * either moment copied the previous state (measured): the address kept
+     * is compared with the fields as they stand, and the readable form —
+     * which takes no time and loses no gesture — is built again when they
+     * differ. Where the bar is written, the state the hash was built for
+     * is what the address is kept for.
      */
     #[Test]
-    public function test_a_copy_while_a_keystroke_waits_for_its_run_reads_the_fields(): void
+    public function test_the_address_kept_is_kept_for_the_state_it_was_built_for(): void
     {
-        $script = self::source(self::SCRIPT);
-        $script = self::withoutComments($script);
+        $script = self::withoutComments(self::source(self::SCRIPT));
 
-        // The wait itself: the timer the fields arm, and that stands armed
-        // until the run is asked.
-        $this->assertSame(1, preg_match('/function schedule\(\) \{\s*window\.clearTimeout\(([\w$]+)\);\s*\1 = window\.setTimeout\(/', $script, $armed), 'The fields arm a timer for the run.');
-        $waiting = preg_quote($armed[1], '/');
-        $this->assertMatchesRegularExpression('/function analyzeNow\(typed\) \{\s*window\.clearTimeout\('.$waiting.'\);\s*'.$waiting.' = null;/', $script, 'And the run disarms it: nothing waits once it is asked.');
-
-        // …read where the address is: the one kept is given back unless a
-        // keystroke waits, as it is when none was kept yet.
         $copy = self::between($script, 'function sandboxAddress() {', "\n  }\n");
-        $this->assertSame(1, preg_match('/if \(([\w$]+) === null \|\| '.$waiting.' !== null\) \{/', $copy, $kept), 'The address is built again while a keystroke waits for its run.');
-        $this->assertMatchesRegularExpression('/\{[^}]*'.preg_quote($kept[1], '/').' = [^\n]*linkPlain\(linkState\(\)\)/', $copy, 'From the fields as they stand, in the form that takes no time.');
+        $this->assertSame(1, preg_match('/var ([\w$]+) = JSON\.stringify\(linkState\(\)\);\s*if \(([\w$]+) === null \|\| ([\w$]+) !== \1\) \{/', $copy, $kept), 'The address kept is given back only for the state of the fields as they stand.');
+        $kept = [null, $kept[2], $kept[3]];
+        $this->assertMatchesRegularExpression('/\{[^}]*'.preg_quote($kept[1], '/').'\s*=[^\n]*linkPlain\(linkState\(\)\)/', $copy, 'Else the readable form of the fields is built at once.');
+        $this->assertMatchesRegularExpression('/\{[^}]*'.preg_quote($kept[2], '/').'\s*= state;/', $copy, 'And kept for that state.');
+
+        $bar = self::between($script, 'function writeHash(request) {', "\n  }\n");
+        $this->assertSame(1, preg_match('/\n\s*var ([\w$]+) = linkState\(\);\n/', $bar, $state), 'The bar is built from the fields as they stand at that moment.');
+        $this->assertStringContainsString('linkHash('.$state[1].')', $bar);
+        $this->assertMatchesRegularExpression('/'.preg_quote($kept[2], '/').'\s*= JSON\.stringify\('.$state[1].'\);/', $bar, 'The state the hash was built for is what its address is kept for.');
+    }
+
+    /**
+     * The writer of a link cuts a field at its cap, and the page that opens
+     * the link cannot know it: its reader warns only of what the link itself
+     * brings over. So it is said as the link leaves: the copy names the
+     * fields the link cut, judged by what the writer leaves of them.
+     */
+    #[Test]
+    public function test_the_copy_says_when_the_link_leaves_part_of_a_field(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        // The sentence: what the writer leaves of each field, beside the field.
+        $notices = [];
+        foreach (self::functions($script) as $function) {
+            if (str_contains($function['body'], 'cutLink(') && 1 === preg_match('/\[[\w$]+\[\d\]\]\s*!==\s*[\w$]+\[[\w$]+\[\d\]\]/', $function['body'])) {
+                $notices[] = $function['name'];
+            }
+        }
+        $this->assertNotEmpty($notices, 'A function of the page says what a link cuts.');
+        $notice = '(?:'.implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $notices)).')';
+
+        // …and the copy reads it: « Copied: the link, the replacement was cut. »
+        $this->assertSame(1, preg_match('/\bel\.linkCopy\.addEventListener\(\x27click\x27, function \(\) \{\n((?:(?!\n[ ]*\}\);).)*)\n[ ]*\}\);/s', $script, $click), 'The click of « Copy link ».');
+        $this->assertMatchesRegularExpression('/copyText\(sandboxAddress\(\), [\w$]+ \? \x27the link, \x27 \+ [\w$]+ : \x27the link\x27,/', self::withoutComments($click[1]), 'The copy names the cut, and only then.');
+        $this->assertMatchesRegularExpression('/^\s*var [\w$]+ = '.$notice.'\(\);$/m', self::withoutComments($click[1]), 'Read from the sentence of the cuts.');
+    }
+
+    /**
+     * A compressed link takes time to open. An edit made before it finished
+     * was replaced by the linked pattern, and the linked pattern ran over
+     * it: the restoration of a link goes to an untouched page alone, and an
+     * edit supersedes it.
+     */
+    #[Test]
+    public function test_an_edit_made_before_the_link_finished_opening_is_kept(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        $opened = self::between($script, 'linkRead.then(function (fromHash) {', "\n    });\n");
+        $this->assertSame(1, preg_match('/if \(fromHash && !([\w$]+)\) \{/', $opened, $touched), 'The link restores the page only when no gesture came yet.');
+        // …and the name is what a gesture of the visitor sets.
+        $this->assertMatchesRegularExpression('/^\s*'.preg_quote($touched[1], '/').' = true;/m', $script);
+    }
+
+    /**
+     * A field is cut at the cap of its bytes, on the boundary of a
+     * character: the lead byte of a character that does not fit is left
+     * out with its continuation bytes, and a character that ends exactly at
+     * the cap stands — a literal U+FFFD too, which stripping a decoded
+     * character by its value removed (the first 2 000 bytes of 1 997 ASCII
+     * bytes, a U+FFFD and an x end with a whole U+FFFD).
+     */
+    #[Test]
+    public function test_a_link_cuts_a_field_at_the_boundary_of_a_character(): void
+    {
+        $cut = self::between(self::withoutComments(self::source(self::SCRIPT)), 'function cutAt(value, cap) {', "\n  }\n");
+
+        $this->assertDoesNotMatchRegularExpression('/replace\([^;]*uFFFD/', $cut, 'No decoded character is stripped by its value.');
+        $this->assertMatchesRegularExpression('/0x80\b/', $cut, 'The cut walks back over the continuation bytes of a character cut short.');
     }
 
     /**
@@ -425,7 +494,8 @@ final class PlaygroundLinksTest extends TestCase
             // says a cut —, not declared alone.
             $body = self::withoutComments($function['body']);
             $set = false;
-            preg_match_all('/(?<![\w$.])cut\\s*=\\s*([^;\\n]*)/', $body, $given);
+            // Given by an assignment, or returned by the function that judged the length.
+            preg_match_all('/(?<![\w$.])cut\\s*[=:]\\s*([^;\\n,}]*)/', $body, $given);
             foreach ($given[1] as $value) {
                 $set = $set || !str_starts_with(trim($value), 'false');
             }

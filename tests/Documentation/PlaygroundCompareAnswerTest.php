@@ -69,7 +69,16 @@ final class PlaygroundCompareAnswerTest extends TestCase
         $this->assertNull($same['compare']['rightOnlyEscaped']);
         $this->assertIsFloat($same['timing']['compareMs']);
 
+        // The engine first, on a sample — agreement there is no proof of
+        // equivalence, but a disagreement would end it.
+        $other = '/^[a-z][a-z]*[0-9][0-9]$/';
+        foreach (['a00', 'zz99', 'ab12', 'x0', '', 'a123', 'A00', 'a0'] as $text) {
+            $this->assertSame(1 === preg_match(self::TWO_DIGITS, $text), 1 === preg_match($other, $text), 'On '.json_encode($text).', the two writings agree.');
+        }
+
         $threeDigits = '/^[a-z]+\d{3}$/';
+        self::assertTheEngineSeparates(self::TWO_DIGITS, $threeDigits, 'a00', 'left', 'two digits against three');
+        self::assertTheEngineSeparates(self::TWO_DIGITS, $threeDigits, 'a000', 'right', 'two digits against three');
         $differ = self::compare($driver, $root, self::TWO_DIGITS, $threeDigits);
         $this->assertNull($differ['error']);
         $this->assertNull($differ['refusal']);
@@ -84,8 +93,6 @@ final class PlaygroundCompareAnswerTest extends TestCase
             'rightOnlyPrintable' => true,
         ], $differ['compare']);
         $this->assertIsFloat($differ['timing']['compareMs']);
-        self::assertTheEngineSeparates(self::TWO_DIGITS, $threeDigits, 'a00', 'left', 'two digits against three');
-        self::assertTheEngineSeparates(self::TWO_DIGITS, $threeDigits, 'a000', 'right', 'two digits against three');
     }
 
     #[Test]
@@ -100,6 +107,14 @@ final class PlaygroundCompareAnswerTest extends TestCase
         $this->assertSame('ab', $second[0]);
 
         foreach (self::comparedPairs() as $label => $row) {
+            // The engine first: each string the row expects on a side separates the pair there.
+            foreach (['left', 'right'] as $side) {
+                $example = $row['compared'][$side.'Only'] ?? null;
+                if (\is_string($example)) {
+                    self::assertTheEngineSeparates($row['left'], $row['right'], $example, $side, $label);
+                }
+            }
+
             $payload = self::compare($driver, $root, $row['left'], $row['right']);
             $this->assertNull($payload['error'], $label);
             $this->assertNull($payload['refusal'], $label);
@@ -107,12 +122,6 @@ final class PlaygroundCompareAnswerTest extends TestCase
             $this->assertSame($row['compared'], array_intersect_key($payload['compare'], $row['compared']), $label);
             $this->assertIsFloat($payload['timing']['compareMs'], $label);
 
-            foreach (['left', 'right'] as $side) {
-                $example = $row['compared'][$side.'Only'] ?? null;
-                if (\is_string($example)) {
-                    self::assertTheEngineSeparates($row['left'], $row['right'], $example, $side, $label);
-                }
-            }
         }
     }
 

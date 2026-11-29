@@ -103,6 +103,13 @@ final class PlaygroundExtractAnswerTest extends TestCase
             // Bytes that are UTF-8 once decoded stay as they are.
             ['<?php preg_match("/caf\\xC3\\xA9/", $s);', "/caf\xC3\xA9/", '/café/', ['café' => 1, 'cafe' => 0]],
         ] as [$code, $codePattern, $handedExpected, $probes]) {
+            // The engine first: what the code's pattern answers on the probe texts.
+            $engine = [];
+            foreach ($probes as $text => $expected) {
+                $engine[\bin2hex((string) $text)] = preg_match($codePattern, (string) $text);
+                $this->assertSame($expected, $engine[\bin2hex((string) $text)], 'The oracle itself, on '.\bin2hex((string) $text).'.');
+            }
+
             $answer = self::extract($driver, $root, $code);
             $this->assertArrayNotHasKey('fatal', $answer, (string) ($answer['fatal'] ?? ''));
             $this->assertIsArray($answer['extract']);
@@ -113,8 +120,7 @@ final class PlaygroundExtractAnswerTest extends TestCase
             // The oracle: on the same texts, the pattern handed over answers as the code's does.
             foreach ($probes as $text => $expected) {
                 $text = (string) $text;
-                $this->assertSame($expected, preg_match($codePattern, $text), 'The oracle itself.');
-                $this->assertSame($expected, preg_match($handed, $text), 'On the text '.bin2hex($text).', the pattern handed over means something else than the pasted one.');
+                $this->assertSame($engine[\bin2hex($text)], preg_match($handed, $text), 'On the text '.bin2hex($text).', the pattern handed over means something else than the pasted one.');
             }
         }
     }
@@ -145,6 +151,50 @@ final class PlaygroundExtractAnswerTest extends TestCase
         $error = $refused['error'];
         $this->assertIsArray($error);
         $this->assertSame(self::OVER_THE_CAP, $error['message']);
+    }
+
+    /**
+     * What the answer says of a pattern whose spelled bytes read as code
+     * points under u.
+     */
+    private const NOTICE_UNDER_U = 'A pattern holds bytes the page writes \\xHH: under u they read as code points, where the bytes of the code do not compile.';
+
+    /**
+     * The spelling changes what a pattern means under u: the bare byte of
+     * the code does not compile there, where "\xA0" reads as the code
+     * point. Such a pattern is handed over all the same, and the answer
+     * says it with a notice: the visitor learns that the pattern of the page
+     * is not the one of the code. A pattern that needed no spelling, or
+     * that carries no u, brings none.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_pattern_whose_spelled_bytes_read_differently_under_u_brings_a_notice(string $driver, string $root): void
+    {
+        // The engine first: the bare byte does not compile under u, the code point matches.
+        $warnings = [];
+        \set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            $this->assertFalse(\preg_match("/\xA0/u", "\xA0"));
+            $this->assertSame(1, \preg_match('/\xA0/u', "\u{00A0}"));
+        } finally {
+            \restore_error_handler();
+        }
+        $this->assertCount(1, $warnings);
+
+        $underU = self::extract($driver, $root, '<?php preg_match("/\\xA0/u", $s);');
+        $this->assertSame(['patterns' => ['/\\xA0/u']], $underU['extract'], 'The pattern is handed over as the code wrote its escapes.');
+        $this->assertContains(self::NOTICE_UNDER_U, $underU['notices'], 'And the answer says that it reads differently under u.');
+
+        // A pattern whose bytes are UTF-8 once decoded, one without u, and
+        // one whose spelling is the code's own: nothing to say.
+        foreach (['<?php preg_match("/caf\\xC3\\xA9/u", $s);', '<?php preg_match("/\\xA0/", $s);', "<?php preg_match('/\\\\xA0/u', \$s);"] as $code) {
+            $this->assertSame([], self::extract($driver, $root, $code)['notices'], $code);
+        }
     }
 
     /**

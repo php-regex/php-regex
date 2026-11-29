@@ -677,11 +677,29 @@ search functions) cut at 100 elements per array level and 20 000 bytes
 and `replaced` for `preg_replace` (the resulting text, then the replaced
 spans), `pieces` for `preg_split` (the pieces and their offsets), `kept`
 for `preg_grep` (the elements kept, with their keys) and `lines` (each
-line of the text). Offsets are bytes, each beside its index in UTF-16
-units, as the captures always were.
+line of the text). The spans of `replaced` and the lines carry their byte
+offset beside its index in UTF-16 units, as the captures do; a piece
+carries its byte offset alone, which places it in the text. Two keys more
+stand in `call`: `error`, the PCRE error of the call itself when PHP
+returned all the same — `preg_grep()` keeps the lines it read before the
+engine gave up, and returns them with it —, `null` otherwise; and
+`spelled`, whether the result holds a byte that is no UTF-8, one half of
+a character a match without `u` cut in two. Such a byte is written `\xHH`
+on the way to the page in every string of an answer, never substituted,
+and nothing is located in a text so spelled: the page says both. A
+capture that cut a character says, fourth in its set, how many units its
+match takes in the field, and the page sizes the mark by it.
 
 A refusal is a sentence in `callError`, never a `fatal`: a flag refused, a
-replacement over 2 000 bytes, or a result that would pass 1 000 000 bytes.
+replacement over 2 000 bytes, a result that would pass 1 000 000 bytes, or
+a split that would build more than 1 000 000 elements (`The split would
+build more than 1000000 elements: lower the limit.`). The last is counted
+on the sets before the engine is asked: under `PREG_SPLIT_DELIM_CAPTURE`
+each separator brings the captures up to the highest group that took part
+in it; the count is exact without `PREG_SPLIT_NO_EMPTY` and from below
+under it; a limit caps the separators cut on, and 0 is no limit. A
+separator of 400 groups on 10 000 bytes builds four million elements, six
+seconds in the browser's engine, where the page gives a request four.
 The last is bounded before `preg_replace` is asked, from the sets the
 internal call already gathered: for each occurrence the limit lets the
 replacement touch, what it writes (the literal bytes of the replacement,
@@ -690,13 +708,23 @@ capture it names), over the bytes of the subject the occurrences leave in
 place; the sum is the size of the result, and a result of exactly
 1 000 000 bytes is answered. The text returned is measured the same way.
 `preg_grep` receives `explode("\n", $subject)` with nothing removed, so a
-text that ends with a newline has a last, empty line, as in PHP. And the
-visitor's call runs under the capture of PHP's warnings the sets already
-run under: a warning fills `engineError` with its text, without the frame
-of the function, and leaves `call` at `null`, so `preg_replace('/foo/g', …)`
-answers `Unknown modifier 'g'` and not the "Internal error" of
-`preg_last_error_msg()`. The caps have not moved: pattern 2 000 bytes,
-subject 10 000 bytes, 500 sets.
+text that ends with a newline has a last, empty line, as in PHP. A `flags` that is no
+list — a map, as JSON gives an object — means the defaults, as an absent
+key does. And the visitor's call runs under the capture of PHP's warnings
+the sets already run under: a warning of a pattern that does not compile
+(`preg_last_error()` says internal error, whatever words PHP warns with)
+fills `engineError` with its text, without the frame of the function, and
+leaves `call` at `null`, so `preg_replace('/foo/g', …)` answers `Unknown
+modifier 'g'` and not the "Internal error" of `preg_last_error_msg()`. A
+search that fails on its way, the pattern having compiled
+(`/a|(?=b\K)/` on `ab`: a reversed second match, `Get subpatterns list
+failed`), is a warning with no error of the engine: the call is asked all
+the same and answered beside `engineError`, `matches` at `null`. And when
+the engine gives up on the search after it found occurrences, the
+occurrences the call acted on are kept for the marks, `found` staying
+`null`: the first for `preg_match()`, those a limit lets `preg_replace()`
+touch, each gathered from where the last ended. The caps have not moved:
+pattern 2 000 bytes, subject 10 000 bytes, 500 sets.
 
 `extract` takes `{code}` and answers `extract`: `{patterns}`, the patterns
 of the code with their delimiters and modifiers, in the order of the code,
@@ -708,6 +736,9 @@ means. PCRE reads `\xHH` as that byte wherever it reads the bare byte as
 a character. The spelling is byte by byte, and differs from the bare byte
 in three places: under `u`, where the bare byte does not compile and `\xA0`
 is U+00A0; right after a backslash that escapes it; and inside `\Q…\E`.
+When a pattern whose bytes were spelled carries `u`, the answer says so
+under `notices`: there the pattern of the page reads as the code point,
+where the bytes of the code do not compile.
 It reads through `Regex::patternsIn()`, the facade's method over
 `SourcePatterns::read()`, the door the linter package opens on the reading
 `regex lint` makes: a source that opens PHP nowhere is read as a snippet,
@@ -766,6 +797,20 @@ changed is dropped, so a slow comparison holds no run; the engine is
 stopped and created again when the PHP version changes. The library has
 no time budget of its own: the page's delay is the only bound.
 
+Over the driver's answers, the page holds a few rules of its own. A PHP
+call pasted in the pattern field is read with the line endings of the
+field — the clipboard keeps those of the file, and a CRLF file was never
+« the pasted text » —, and each paste starts with a fresh retry budget.
+The diagnostics of a run the engine gave up on say what became of the
+call: that it did not run, what it returned, or that it answered while
+the search over the whole text gave up. The count beside the text follows
+the call when the search answers no sets. A match of the translation that
+was compared only in part says how many were compared. « Use in the field »
+acts only while the second field still holds the compared pattern, the
+answer of another PHP version draws nothing, the replacement is a field of
+several lines sized by its text, and the PNG of a drawing wider or taller
+than 32 767 pixels shrinks to that side, each side rounded down.
+
 The driver may still name only public classes, and stays in PHP 8.0
 syntax. The new requests bring six names to the list the test holds:
 `RailroadSvgRenderer`, `MermaidRenderer`, `LanguageSolver`,
@@ -803,9 +848,13 @@ so; a limit is kept as the field keeps one, a safe integer of -1 or more
 written in decimal digits. The address is
 computed ahead at each run: the click on "Copy link" or "Share" reads the
 string already there, since Safari forgets the click at the first
-`await`. While a keystroke waits for its run the string is the previous
-run's, and the click builds the readable form of the fields at once. An
-old link opens the page as before, `function` reading as
+`await`. The address is kept for the state it was built for: when the
+fields say another state — a keystroke waits for its run, or a run is
+asked and its address is still being compressed —, the click builds the
+readable form of the fields at once. The copy names the fields the writer
+cut, and a field is cut on the boundary of a character. A link restores
+an untouched page alone: an edit made before a compressed link finished
+opening is kept. An old link opens the page as before, `function` reading as
 `preg_match_all`. Nothing is written before the link of the address has
 been read, `readHash()` being asynchronous now and `fromHash` awaiting it
 before the first run; a later writing carries a sequence number and only

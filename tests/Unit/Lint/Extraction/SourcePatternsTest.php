@@ -60,6 +60,8 @@ final class SourcePatternsTest extends TestCase
         yield 'an empty text' => ['source' => '', 'expected' => []];
         yield 'a <? inside a pattern that opens nothing' => ['source' => "preg_match('/^<?/', \$x);", 'expected' => ['/^<?/']];
         yield 'a tag that opens nothing: "<?php;" is HTML, so the text is a snippet' => ['source' => "<?php;preg_match('/a/', \$s);", 'expected' => ['/a/']];
+        yield 'a variable of the top level of the file, read once another call came between its two: not read, the rule of the linter' => ['source' => "<?php \$date = '/^\d+\$/';\n\$email = '/^a\$/';\nif (!preg_match(\$date, \$a)) {\n}\nif (!preg_match(\$email, \$b)) {\n}\n", 'expected' => ['/^\d+$/']];
+        yield 'the same two variables inside a function: both are read' => ['source' => "<?php function f(\$a, \$b) {\n    \$date = '/^\d+\$/';\n    \$email = '/^a\$/';\n    if (!preg_match(\$date, \$a)) {\n    }\n    if (!preg_match(\$email, \$b)) {\n    }\n}\n", 'expected' => ['/^\d+$/', '/^a$/']];
     }
 
     /**
@@ -102,5 +104,84 @@ final class SourcePatternsTest extends TestCase
         foreach ([...self::provideSources(), ...self::provideSourcesThatOpenPhpLater()] as $source) {
             $this->assertSame(SourcePatterns::read($source['source']), Regex::create()->patternsIn($source['source']), $source['source']);
         }
+    }
+
+    /**
+     * A source too large for memory_limit is refused by the extraction's
+     * budget, never read: read() answers no pattern. The opening tag the
+     * door adds to a snippet is not added first, as a copy of the whole
+     * source: a fatal error cannot be caught, and it would take the worker
+     * down with every result of its run. Asked in a PHP of its own, under a
+     * memory_limit the source alone nearly fills: 20 MB under 32M, where
+     * the copy is the second 20 MB.
+     */
+    #[Test]
+    public function test_a_source_too_large_for_memory_is_refused_not_fatal(): void
+    {
+        [$exit, $out, $err] = self::readsUnder('32M', 'str_repeat("x", 20 * 1024 * 1024)');
+
+        $this->assertSame(0, $exit, 'No fatal error: '.$err);
+        $this->assertSame('', $err);
+        $this->assertSame('[]', $out, 'A source the budget refuses reads as no pattern.');
+    }
+
+    /**
+     * A source the budget refuses is one the tag would have fit: the refusal
+     * is the extraction's, told by its budget, not a size of the door's own.
+     */
+    #[Test]
+    public function test_a_source_the_memory_budget_refuses_reads_as_no_pattern(): void
+    {
+        [$exit, $out] = self::readsUnder('16M', 'str_repeat("x", 1024 * 1024)');
+
+        $this->assertSame(0, $exit);
+        $this->assertSame('[]', $out);
+    }
+
+    /**
+     * The budget of the extraction judges a source by its size — 60 bytes of
+     * memory a byte —, and the tokenizer builds an array per token: a dense
+     * source that budget lets through exhausts memory_limit, a fatal error
+     * no caller catches (measured on PHP 8.4: 500 KB of " a" under 128M,
+     * 266 bytes of memory a byte). The door asks first for what the
+     * tokenizer will build, and answers no pattern where memory_limit does
+     * not afford it; the same source is read where it does.
+     */
+    #[Test]
+    public function test_a_dense_source_the_tokenizer_could_not_afford_is_refused_not_fatal(): void
+    {
+        $dense = '"<?php ".str_repeat(" a", 250000)." preg_match(\'/a/\', \$s);"';
+
+        [$exit, $out, $err] = self::readsUnder('128M', $dense);
+        $this->assertSame(0, $exit, 'No fatal error: '.$err);
+        $this->assertSame('[]', $out, 'Not read where memory_limit does not afford its tokens.');
+
+        [$exit, $out] = self::readsUnder('2G', $dense);
+        $this->assertSame(0, $exit);
+        $this->assertSame('["\/a\/"]', $out, 'And read where it does.');
+    }
+
+    /**
+     * read() on a source, in a PHP of its own under the given memory_limit.
+     *
+     * @param string $source a PHP expression: the source
+     *
+     * @return array{int, string, string} the exit code, the standard output, the standard error
+     */
+    private static function readsUnder(string $memory, string $source): array
+    {
+        $code = \sprintf(
+            'require %s; echo json_encode(%s::read(%s));',
+            \var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true),
+            SourcePatterns::class,
+            $source,
+        );
+        $process = \proc_open([\PHP_BINARY, '-d', 'memory_limit='.$memory, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        \assert(\is_resource($process));
+        $out = (string) \stream_get_contents($pipes[1]);
+        $err = (string) \stream_get_contents($pipes[2]);
+        $exit = \proc_close($process);
+
+        return [$exit, $out, $err];
     }
 }

@@ -1197,14 +1197,16 @@ async function main() {
   // run: preg_match_all() under the three flags asks the engine for no
   // call the match already made, so it answers in the time of the match's
   // own call, which the analysis is here (it gathers the same sets, shows
-  // the same 500, and asks the visitor for nothing; its engine also loads
-  // the library, a few hundred milliseconds). A second engine call made it
-  // a half longer. Measured on this desk: 3 640 ms against 3 460 ms; 5 160 ms
-  // before the sets were reused; the splits at 1 470 and 6 700 ms, where
-  // 4 490 and 14 000 were measured before.
-  const referenceStarted = performance.now();
+  // the same 500, and asks the visitor for nothing). Both are timed from
+  // the same point, their engine made: its load is no work of the page's
+  // request. A second engine call made it a half longer. Measured on this
+  // desk: 3 640 ms against 3 460 ms; 5 160 ms before the sets were reused;
+  // the splits at 1 470 and 6 700 ms, where 4 490 and 14 000 were measured
+  // before.
   // The analysis needs the library: the engine of the reference carries it.
-  await ask(await engine(data.default.target.php.slice(0, 3), true), { op: 'analyze', regex: lookAhead(400), subject: fullText });
+  const referenceEngine = await engine(data.default.target.php.slice(0, 3), true);
+  const referenceStarted = performance.now();
+  await ask(referenceEngine, { op: 'analyze', regex: lookAhead(400), subject: fullText });
   const referenceWall = Math.round(performance.now() - referenceStarted);
   const heavyTimes = [`the analysis, the match's own call: ${referenceWall} ms`];
   for (const one of heavyCalls) {
@@ -1217,7 +1219,9 @@ async function main() {
     const call = answer.call;
     const sets = answer.matches ? answer.matches.sets : [];
     const whole = answer.fatal === undefined && answer.engineError === null && answer.callError === null && Boolean(call) && Boolean(answer.matches) && answer.matches.count === 10001 && answer.matches.shown === 500 && sets.length === 500 && call.dumpCut === true;
-    const said = 0 === one.pieces
+    // Read only of a whole answer: a refused or failed call has none of
+    // what is compared here, and the message below says which case failed.
+    const said = !whole ? false : 0 === one.pieces
       ? call.function === 'preg_match_all' && call.returned === 'array' && call.count === 10001 && call.dump.length === 20000 && sameList(call.flags, ['PREG_OFFSET_CAPTURE', 'PREG_UNMATCHED_AS_NULL', 'PREG_SET_ORDER']) && Boolean(sets[499]) && Object.keys(sets[499]).length === one.groups + 1 && sameList(sets[499]['0'], ['', 499, 499]) && sameList(sets[499][String(one.groups)], ['', 499, 499])
       : call.function === 'preg_split' && call.returned === 'array' && call.count === 10001 * (one.pieces + 1) + 1 && call.piecesTotal === call.count && call.piecesShown === 500 && call.pieces.length === 500 && firstDifference(call.pieces[0], { text: '', offset: 0, captured: false }) === null && firstDifference(call.pieces[1], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces], { text: '', offset: 0, captured: true }) === null && firstDifference(call.pieces[one.pieces + 1], { text: 'a', offset: 0, captured: false }) === null && firstDifference(call.pieces[one.pieces + 2], { text: '', offset: 1, captured: true }) === null && firstDifference(call.pieces[499], { text: '', offset: Math.floor(499 / (one.pieces + 1)), captured: true }) === null;
     expect(whole && said, `${one.name} over 10 000 bytes does not answer as it should on a fresh engine: ${JSON.stringify(stripped(answer, ['matches', 'call'])).slice(0, 200)} ${JSON.stringify(call ? { function: call.function, returned: call.returned, count: call.count, piecesTotal: call.piecesTotal, piecesShown: call.piecesShown } : null)}.`);

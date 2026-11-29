@@ -106,6 +106,10 @@ if (!\function_exists('phpregex_playground_run')) {
     if (!\defined('PHPREGEX_PLAYGROUND_RESULT_CAP')) {
         \define('PHPREGEX_PLAYGROUND_RESULT_CAP', 1000000);
     }
+    if (!\defined('PHPREGEX_PLAYGROUND_SPLIT_ELEMENTS')) {
+        // Elements preg_split() may build — the pieces, and the separators with their captures under PREG_SPLIT_DELIM_CAPTURE.
+        \define('PHPREGEX_PLAYGROUND_SPLIT_ELEMENTS', 1000000);
+    }
     if (!\defined('PHPREGEX_PLAYGROUND_DUMP_CAP')) {
         \define('PHPREGEX_PLAYGROUND_DUMP_CAP', 20000);
     }
@@ -170,7 +174,8 @@ if (!\function_exists('phpregex_playground_run')) {
         } finally {
             restore_error_handler();
         }
-        $payload['notices'] = $notices;
+        // A request may add a notice of its own to the engine's, under the same key.
+        $payload['notices'] = \array_merge($notices, \is_array($payload['notices'] ?? null) ? $payload['notices'] : []);
 
         // The tree nests one level per group: a pattern under the cap can go
         // past json_encode's default depth of 512, never past this one. An
@@ -179,7 +184,16 @@ if (!\function_exists('phpregex_playground_run')) {
         try {
             // A timing of exactly 16.0 ms (a Windows clock tick) stays a float
             // on the page's side.
-            $json = json_encode($payload, \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION, 8192);
+            $flags = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION;
+            $json = json_encode($payload, $flags, 8192);
+            if (false === $json && \JSON_ERROR_UTF8 === json_last_error()) {
+                // A string of the answer holds a byte that is no UTF-8: half
+                // of a character a call without u cut. json_encode() would
+                // substitute it, and the page would show a character PHP
+                // never wrote. Every such byte is spelled "\xHH" instead, as
+                // a pattern's are (phpregex_playground_spelled()).
+                $json = json_encode(phpregex_playground_lossless($payload), $flags | \JSON_INVALID_UTF8_SUBSTITUTE, 8192);
+            }
         } catch (\Throwable $e) {
             $json = false;
             $payload = ['protocol' => PHPREGEX_PLAYGROUND_PROTOCOL, 'fatal' => 'The answer could not be written: '.phpregex_playground_short_class($e).': '.$e->getMessage()];
@@ -400,7 +414,18 @@ if (!\function_exists('phpregex_playground_run')) {
         if ([] === $patterns && false !== \strpos($code, '#[Assert\Regex')) {
             $patterns = $library->patternsIn(phpregex_playground_importing_assert($code));
         }
-        $answer['extract'] = ['patterns' => array_map('phpregex_playground_spelled', $patterns)];
+        $spelled = \array_map('phpregex_playground_spelled', $patterns);
+        $answer['extract'] = ['patterns' => $spelled];
+        // The spelling reads as the bytes of the code everywhere but under
+        // u: there the bytes of the code do not compile, and the spelling
+        // is the code point. Said, so the visitor knows that the pattern of
+        // the page is not the one of the code.
+        foreach ($patterns as $at => $pattern) {
+            if ($spelled[$at] !== $pattern && phpregex_playground_under_u($pattern)) {
+                $answer['notices'][] = 'A pattern holds bytes the page writes \xHH: under u they read as code points, where the bytes of the code do not compile.';
+                break;
+            }
+        }
 
         return $answer;
     }
@@ -444,6 +469,62 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         return $spelled;
+    }
+
+    /**
+     * An answer with every string spelled as phpregex_playground_spelled()
+     * spells a pattern: called when the answer holds a byte that is no
+     * UTF-8, and then over arrays and plain objects, at every level. A
+     * string that needs nothing, and any other value, stand as they are;
+     * an array or an object whose strings all stand is left where it is,
+     * not written back over itself.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    function phpregex_playground_lossless($value)
+    {
+        if (\is_string($value)) {
+            return phpregex_playground_spelled($value);
+        }
+        if (\is_array($value)) {
+            foreach ($value as $key => $item) {
+                $spelled = phpregex_playground_lossless($item);
+                if ($spelled !== $item) {
+                    $value[$key] = $spelled;
+                }
+            }
+
+            return $value;
+        }
+        if ($value instanceof \stdClass) {
+            foreach (\get_object_vars($value) as $key => $item) {
+                $spelled = phpregex_playground_lossless($item);
+                if ($spelled !== $item) {
+                    $value->{$key} = $spelled;
+                }
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Whether a delimited pattern carries the modifier u, read where PHP
+     * reads it: after the closing delimiter, which is the opening one's own
+     * or the one that pairs with it. A string that is not delimited in
+     * either way carries none.
+     */
+    function phpregex_playground_under_u(string $pattern): bool
+    {
+        foreach (['/^([^\w\s\\\\])(.*)\1([a-zA-Z]*)$/s', '/^([\(\[\{])(.*)[\)\]\}]([a-zA-Z]*)$/s'] as $shape) {
+            if (1 === preg_match($shape, $pattern, $parts) && false !== \strpos($parts[3], 'u')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -861,6 +942,12 @@ if (!\function_exists('phpregex_playground_run')) {
      * the three flags of this call is not asked of the engine again: it is
      * this call.
      *
+     * When only the search over the whole text fails on the way — a reversed
+     * match it cannot list —, the call is asked all the same, the pattern
+     * having compiled: "engineError" then says why the search could not
+     * finish, "matches" is null, and "call" is what PHP returned to the
+     * visitor. A pattern that does not compile is asked for nothing.
+     *
      * In "matches", "found" is how many occurrences the engine found, before
      * the function narrows "count" to the sets it shows: 3 for /a/ on "aaa"
      * under preg_match() as under preg_match_all(), where "count" says 1 and
@@ -878,6 +965,7 @@ if (!\function_exists('phpregex_playground_run')) {
         $call = null;
         $callError = $asked['error'] ?? null;
         $cut = null;
+        $actedOn = [];
         $warning = null;
         $unitOf = phpregex_playground_unit_of($subject);
 
@@ -889,31 +977,43 @@ if (!\function_exists('phpregex_playground_run')) {
 
         try {
             $count = preg_match_all($regex, $subject, $sets, PHPREGEX_PLAYGROUND_SET_FLAGS);
-            // Read before anything else calls preg_*: the next call resets it.
+            // Read before anything else calls preg_*: the next call resets them.
             $error = preg_last_error_msg();
+            $code = preg_last_error();
 
             // The call the visitor wrote, once the pattern compiled and
             // nothing refuses it on paper: its flags are the function's, and
-            // its replacement is under its cap.
-            if (null !== $asked && null === $warning && null === $callError) {
-                [$call, $callError, $cut] = phpregex_playground_call($asked, $regex, $subject, $sets, $unitOf, $count);
+            // its replacement is under its cap. The engine tells a pattern
+            // that does not compile — it sets its internal error, whatever
+            // words it warns with — from a search that fails on the way, a
+            // reversed match it cannot list: the two are two calls, and
+            // preg_match() answers the first match and is done. Asked for
+            // the call all the same in that case: what PHP returns to the
+            // visitor is theirs to see. The sets of a search that failed
+            // are not handed over.
+            if (null !== $asked && null === $callError && (null === $warning || \PREG_NO_ERROR === $code)) {
+                [$call, $callError, $cut, $actedOn] = phpregex_playground_call($asked, $regex, $subject, false === $count ? [] : $sets, $unitOf, $count);
             }
         } finally {
             restore_error_handler();
         }
 
         if (null !== $warning) {
-            return ['engineError' => phpregex_playground_engine_message($warning), 'matches' => null, 'call' => null, 'callError' => null, 'ms' => round((hrtime(true) - $started) / 1e6, 2)];
+            // The call's answer stands beside the reason when it ran: what
+            // PHP returned to the visitor is theirs to see.
+            return ['engineError' => phpregex_playground_engine_message($warning), 'matches' => null, 'call' => $call, 'callError' => $call === null ? null : $callError, 'ms' => round((hrtime(true) - $started) / 1e6, 2)];
         }
 
         // A run the engine gave up on (a limit hit) has no sets worth showing:
         // whatever was collected before the limit would read as the answer.
+        // The occurrences the visitor's own call acted on and answered with
+        // are PHP's answer: they come for the marks, and for the count.
         if (false === $count) {
-            $sets = [];
+            $sets = $actedOn;
         }
         // What the engine found stands whatever the function shows of it; a run it gave up on says null.
         $found = false === $count ? null : $count;
-        $total = false === $count ? 0 : $count;
+        $total = false === $count ? \count($sets) : $count;
 
         // The sets follow the function whose call answered.
         if (null !== $asked && null !== $call) {
@@ -940,7 +1040,18 @@ if (!\function_exists('phpregex_playground_run')) {
                 if (null === $text || -1 === $offset) {
                     continue;
                 }
-                $sparse[(string) $key] = [$text, $offset, $unitOf[$offset]];
+                $located = [$text, $offset, $unitOf[$offset]];
+                if (1 !== preg_match('//u', $text)) {
+                    // A capture that cuts a character in two is spelled
+                    // "\xHH" on its way to the page, four units where
+                    // PHP's byte was one: the units its match takes in the
+                    // field come fourth. A match that ends inside a
+                    // character underlines the character.
+                    $end = $offset + \strlen($text);
+                    $inside = $end < \count($unitOf) - 1 && $unitOf[$end] === $unitOf[$end - 1];
+                    $located[] = $unitOf[$end] - $unitOf[$offset] + ($inside ? 1 : 0);
+                }
+                $sparse[(string) $key] = $located;
             }
             $shown[] = (object) $sparse;
         }
@@ -993,8 +1104,8 @@ if (!\function_exists('phpregex_playground_run')) {
         $error = null;
         $names = [];
         $given = $input['flags'] ?? null;
-        if (!\is_array($given)) {
-            // No "flags" key: the defaults of the table.
+        if (!\is_array($given) || \array_values($given) !== $given) {
+            // No "flags" key, or one that is no list — a map, as JSON gives an object: the defaults of the table.
             $names = $table[$function]['default'];
         } else {
             // A list, empty or not: the names it holds, and no other.
@@ -1127,7 +1238,7 @@ if (!\function_exists('phpregex_playground_run')) {
      * @param list<int>                                                                                 $unitOf the UTF-16 index of every byte offset of the subject
      * @param int|false                                                                                  $count  what the match's own call returned
      *
-     * @return array{0: array<string, mixed>|null, 1: string|null, 2: int|null} the call, the sentence of the refusal, and how many separators preg_split() cut on
+     * @return array{0: array<string, mixed>|null, 1: string|null, 2: int|null, 3: array<int, array<int|string, mixed>>} the call, the sentence of the refusal, how many separators preg_split() cut on, and the occurrences the call acted on when only the search over the whole text gave up
      */
     function phpregex_playground_call(array $asked, string $regex, string $subject, array $sets, array $unitOf, int|false $count): array
     {
@@ -1135,15 +1246,21 @@ if (!\function_exists('phpregex_playground_run')) {
         $bits = $asked['bits'];
         $cut = null;
         $read = null;
+        // The occurrences the call acted on, when only the search over the whole text gave up: they come back for the marks.
+        $actedOn = [];
 
         if ('preg_replace' === $function) {
             $over = \sprintf('The replacement would produce more than %d bytes: lower the limit.', PHPREGEX_PLAYGROUND_RESULT_CAP);
             $read = phpregex_playground_replacement_read($asked['replacement']);
             if (null === $read) {
                 // PHP read the replacement into nothing: what it would write cannot be bounded, and it is not asked.
-                return [null, $over, null];
+                return [null, $over, null, []];
             }
             $touched = $asked['limit'] < 0 ? $sets : \array_slice($sets, 0, $asked['limit']);
+            if (false === $count && $asked['limit'] > 0) {
+                // The search over the whole text gave up: the occurrences a limit stops at are gathered here, for the bound and for the marks.
+                $touched = phpregex_playground_first_sets($regex, $subject, $asked['limit']);
+            }
             // The result weighs the subject, and for each occurrence touched, what stands in place of its match: the bytes the match took out are not in it any more.
             $bound = \strlen($subject);
             foreach ($touched as $set) {
@@ -1156,7 +1273,7 @@ if (!\function_exists('phpregex_playground_run')) {
                 }
             }
             if ($bound > PHPREGEX_PLAYGROUND_RESULT_CAP) {
-                return [null, $over, null];
+                return [null, $over, null, []];
             }
         }
 
@@ -1165,6 +1282,10 @@ if (!\function_exists('phpregex_playground_run')) {
                 case 'preg_match':
                     $returned = \preg_match($regex, $subject, $matches, $bits);
                     $call = phpregex_playground_call_answer($asked, $matches, false === $returned ? null : $returned);
+                    // The search over the whole text gave up, and the first occurrence was found all the same: its set comes for the mark.
+                    if (false === $count && 1 === $returned) {
+                        $actedOn = phpregex_playground_first_sets($regex, $subject, 1);
+                    }
 
                     break;
 
@@ -1185,17 +1306,29 @@ if (!\function_exists('phpregex_playground_run')) {
                     $text = \preg_replace($regex, $asked['replacement'], $subject, $asked['limit'], $replaced);
                     // The text PHP returned is measured all the same: a second net under the bound.
                     if (\is_string($text) && \strlen($text) > PHPREGEX_PLAYGROUND_RESULT_CAP) {
-                        return [null, $over, null];
+                        return [null, $over, null, []];
                     }
                     $call = phpregex_playground_call_answer($asked, $text, \is_string($text) ? $replaced : null);
                     if (\is_string($text)) {
                         $call['text'] = $text;
-                        $call = \array_replace($call, phpregex_playground_replaced($read, $subject, $sets, $replaced, $text) ?? []);
+                        if (1 === preg_match('//u', $text)) {
+                            $call = \array_replace($call, phpregex_playground_replaced($read, $subject, $touched, $replaced, $text) ?? []);
+                        if (false === $count) {
+                            $actedOn = \array_slice($touched, 0, $replaced);
+                        }
+                        } else {
+                            // A text that is not UTF-8 — a character a match without u cut in two — is spelled "\xHH" on its way to the page, and is no longer PHP's text: the offsets located in it would not be the page's. Nothing is located in it.
+                            $call['spelled'] = true;
+                        }
                     }
 
                     break;
 
                 case 'preg_split':
+                    // Bounded before the engine builds it (phpregex_playground_split_elements()): what it would build is counted here, on the sets, and refused past the cap. The engine's split of a separator with many groups builds millions of elements in seconds, and the page gives a request four.
+                    if (false !== $count && phpregex_playground_split_elements($sets, $bits, $asked['limit'], $subject) > PHPREGEX_PLAYGROUND_SPLIT_ELEMENTS) {
+                        return [null, \sprintf('The split would build more than %d elements: lower the limit.', PHPREGEX_PLAYGROUND_SPLIT_ELEMENTS), null, []];
+                    }
                     // The pieces with their offsets, PREG_SPLIT_OFFSET_CAPTURE asked for or not: they say where each stands in the subject.
                     $located = \preg_split($regex, $subject, $asked['limit'], $bits | \PREG_SPLIT_OFFSET_CAPTURE);
                     // What PHP returns as the request spells the flags: the pieces as they came under PREG_SPLIT_OFFSET_CAPTURE, else their texts alone — the engine wraps each piece as [text, offset] under the flag and writes the same text without it. The dump reads the first hundred elements of a list (phpregex_playground_dump()), so the texts of no more are taken off.
@@ -1209,7 +1342,10 @@ if (!\function_exists('phpregex_playground_run')) {
                     $cut = false === $kept ? 0 : phpregex_playground_cut_on($kept, $sets, $subject, $bits, $asked['limit']);
                     $call = phpregex_playground_call_answer($asked, $returned, false === $returned ? null : \count($located));
                     if (false !== $returned) {
-                        $call = \array_replace($call, phpregex_playground_pieces($located, $bits, $sets, $subject, $cut));
+                        $pieces = phpregex_playground_pieces($located, $bits, $sets, $subject, $cut);
+                        $call['spelled'] = $pieces['spelled'];
+                        unset($pieces['spelled']);
+                        $call = \array_replace($call, $pieces);
                     }
 
                     break;
@@ -1218,17 +1354,20 @@ if (!\function_exists('phpregex_playground_run')) {
                     // preg_grep(): the lines of the text, as explode() cuts them. A text ending with a newline has a last, empty line.
                     $lines = \explode("\n", $subject);
                     $returned = \preg_grep($regex, $lines, $bits);
+                    // Read before anything else calls preg_*: the engine may give up on the way and return the lines it kept until then, with an error. The list is not whole then, and "error" says so.
+                    $grepError = \PREG_NO_ERROR === preg_last_error() ? null : preg_last_error_msg();
                     $call = phpregex_playground_call_answer($asked, $returned, false === $returned ? null : \count($returned));
                     if (false !== $returned) {
                         $call = \array_replace($call, phpregex_playground_grep($returned, $lines, $unitOf));
                     }
+                    $call['error'] = $grepError;
             }
         } catch (\ValueError $e) {
             // What the table lets through and the engine refuses: two order flags on preg_match_all(). The engine's own words.
-            return [null, $e->getMessage(), null];
+            return [null, $e->getMessage(), null, []];
         }
 
-        return [$call, null, $cut];
+        return [$call, null, $cut, $actedOn];
     }
 
     /**
@@ -1239,7 +1378,11 @@ if (!\function_exists('phpregex_playground_run')) {
      * function answered with, null once PHP returned false or null.
      *
      * The lists stay null here: the function that owns one fills it, and only
-     * when PHP answered.
+     * when PHP answered. "error" is the PCRE error of the call itself when
+     * PHP returned all the same — the lines preg_grep() kept before the
+     * engine gave up —, and "spelled" says that the result holds a byte
+     * that is no UTF-8 — a character the pattern cut in two —, spelled
+     * on the way to the page; in a text so spelled nothing is located.
      *
      * @param array{function: string, flags: list<string>, bits: int, replacement: string, limit: int, error: ?string} $asked
      * @param mixed    $dumped what PHP returned, or the matches it filled
@@ -1258,6 +1401,8 @@ if (!\function_exists('phpregex_playground_run')) {
             'count' => $count,
             'dump' => $dump,
             'dumpCut' => $cut,
+            'error' => null,
+            'spelled' => false,
             'text' => null,
             'replaced' => null,
             'replacedShown' => null,
@@ -1568,6 +1713,87 @@ if (!\function_exists('phpregex_playground_run')) {
     }
 
     /**
+     * The first occurrences of a pattern in a text, as sets of the match's
+     * own call (phpregex_playground_match()), at most $howMany of them and
+     * five hundred: what a limit lets a call act on, gathered when the
+     * search over the whole text gave up and holds none. Each is asked of
+     * the engine from where the last ended, an empty match stepping over
+     * the character it stands in, as the engine steps; the first that is
+     * not found ends the gathering.
+     *
+     * @return array<int, array<int|string, mixed>>
+     */
+    function phpregex_playground_first_sets(string $regex, string $subject, int $howMany): array
+    {
+        $sets = [];
+        $length = \strlen($subject);
+        $at = 0;
+        while (\count($sets) < \min($howMany, PHPREGEX_PLAYGROUND_SETS_CAP) && $at <= $length) {
+            $found = preg_match($regex, $subject, $set, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, $at);
+            if (1 !== $found) {
+                break;
+            }
+            $sets[] = $set;
+            $next = $set[0][1] + \strlen($set[0][0]);
+            $at = $next > $set[0][1] ? $next : $next + phpregex_playground_width($subject, $next, $length);
+        }
+
+        return $sets;
+    }
+
+    /**
+     * What preg_split() will build for this request, in elements, counted
+     * before the engine builds any. The separators are the sets of the
+     * match's own call, with their captures, so what is counted is what the
+     * engine builds: the pieces, and under PREG_SPLIT_DELIM_CAPTURE the
+     * captures PHP adds after each separator — up to the highest group that
+     * took part in it, the ones between written empty. A limit of one less
+     * piece caps the separators cut on, 0 being no limit.
+     *
+     * Under PREG_SPLIT_NO_EMPTY the empty pieces and the empty captures are
+     * not built, and are not counted; a separator that matches nothing makes
+     * PHP fold a character into its piece, so the pieces counted there are
+     * the ones that stand between two separators: what is counted is then
+     * what is certain, never more than the engine builds, and the bound
+     * refuses nothing that would have fitted.
+     *
+     * @param array<int, array<int|string, mixed>> $sets
+     */
+    function phpregex_playground_split_elements(array $sets, int $bits, int $limit, string $subject): int
+    {
+        $cut = $limit >= 1 ? \min(\count($sets), $limit - 1) : \count($sets);
+        $noEmpty = 0 !== ($bits & \PREG_SPLIT_NO_EMPTY);
+        $capture = 0 !== ($bits & \PREG_SPLIT_DELIM_CAPTURE);
+        $elements = $noEmpty ? 0 : $cut + 1;
+        $from = 0;
+        foreach (\array_slice($sets, 0, $cut) as $set) {
+            [$match, $at] = $set[0];
+            // The piece before the separator, when it is not empty.
+            if ($noEmpty && $at > $from) {
+                $elements++;
+            }
+            if ($capture) {
+                // The captures PHP adds after the separator: up to the highest group that took part in it; under PREG_SPLIT_NO_EMPTY the ones that are not empty, counted one by one.
+                $last = 0;
+                foreach ($set as $group => $taken) {
+                    // The names sit beside the numbers.
+                    if (\is_int($group) && $group > 0 && null !== $taken[0] && (!$noEmpty || '' !== $taken[0])) {
+                        $last = $noEmpty ? $last + 1 : $group;
+                    }
+                }
+                $elements += $last;
+            }
+            $from = $at + \strlen($match);
+        }
+        // The last piece, when it is not empty.
+        if ($noEmpty && \strlen($subject) > $from) {
+            $elements++;
+        }
+
+        return $elements;
+    }
+
+    /**
      * The pieces of a split as PHP gives them with their offsets: the text of
      * each, the byte of the subject it starts at, and whether it is one of
      * the captures of a separator, which PREG_SPLIT_DELIM_CAPTURE asks for;
@@ -1587,7 +1813,11 @@ if (!\function_exists('phpregex_playground_run')) {
      * @param list<array{string, int}>             $split what preg_split() returned with PREG_SPLIT_OFFSET_CAPTURE
      * @param array<int, array<int|string, mixed>> $sets
      *
-     * @return array{pieces: list<array{text: string, offset: int, captured: bool}>, piecesShown: int, piecesTotal: int}
+     * A piece that holds a byte that is no UTF-8 — a character the split
+     * cut in two — comes spelled on the way to the page: "spelled" says
+     * that one of the pieces shown does.
+     *
+     * @return array{pieces: list<array{text: string, offset: int, captured: bool}>, piecesShown: int, piecesTotal: int, spelled: bool}
      */
     function phpregex_playground_pieces(array $split, int $bits, array $sets, string $subject, int $cut): array
     {
@@ -1632,11 +1862,13 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         $shown = [];
+        $spelled = false;
         for ($at = 0; $at < $end; $at++) {
+            $spelled = $spelled || 1 !== preg_match('//u', $split[$at][0]);
             $shown[] = ['text' => $split[$at][0], 'offset' => $split[$at][1], 'captured' => $isCapture[$at]];
         }
 
-        return ['pieces' => $shown, 'piecesShown' => \count($shown), 'piecesTotal' => $total];
+        return ['pieces' => $shown, 'piecesShown' => \count($shown), 'piecesTotal' => $total, 'spelled' => $spelled];
     }
 
     /**

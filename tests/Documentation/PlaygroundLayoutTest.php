@@ -816,6 +816,13 @@ final class PlaygroundLayoutTest extends TestCase
         // And as one conjunction: the rest of the conditions is one more
         // "and" onto it, never a condition of its own.
         $this->assertSame(1, preg_match('/el\.pattern\.value === request\.regex\s*&&\s*el\.subject\.value === request\.subject\s*&&\s*request\.version === chosen/', $read), 'The three still hold together, or the answer has nothing to draw.');
+        // …and by "and" alone: outside the parentheses of the optional keys,
+        // no "or" lets an answer through on one field agreeing.
+        $this->assertSame(1, preg_match('/\n\s*return ([^;]+);/', $read, $back), 'The guard returns its conditions.');
+        // The innermost parentheses go first, the ones around them next.
+        $outside = (string) preg_replace('/\([^()]*\)/', '', $back[1]);
+        $outside = (string) preg_replace('/\([^()]*\)/', '', $outside);
+        $this->assertStringNotContainsString('||', $outside, 'No "or" at the top level of the guard.');
         // Another PHP version is another answer: the marks go at once.
         $version = self::between($script, "el.version.addEventListener('change', function () {", "\n  });\n");
         $this->assertSame(1, preg_match('/dropSubjectMarks\(\);\s*analyzeNow\(\);/', $version), 'A version change drops the old marks before it asks.');
@@ -840,7 +847,8 @@ final class PlaygroundLayoutTest extends TestCase
         // once.
         $this->assertTrue(self::waitsForTheLink($script, $paint), 'The link of the address is read to its end — it may be compressed — before anything is decided.');
         $this->assertStringNotContainsString('var fromHash = readHash();', $paint, 'The read is no longer taken for a value at hand.');
-        $this->assertSame(1, preg_match('/^([ ]*)if \(fromHash\) \{\n(?:(?!\n\1\}).)*setState\(\x27Loading…\x27, \x27busy\x27\);(?:(?!\n\1\}).)*analyzeNow\(\);/ms', $paint), 'A link with a pattern runs it at once, and the pill says the engine is coming.');
+        // …to an untouched page: an edit made while a compressed link was still opening is kept, not replaced by the linked pattern.
+        $this->assertSame(1, preg_match('/^([ ]*)if \(fromHash && ![\w$]+\) \{\n(?:(?!\n\1\}).)*setState\(\x27Loading…\x27, \x27busy\x27\);(?:(?!\n\1\}).)*analyzeNow\(\);/ms', $paint), 'A link with a pattern runs it at once, and the pill says the engine is coming.');
 
         $this->assertSame(4, substr_count($script, 'new Worker('), 'Four places create a worker: the engine, the step trace, the check of a translation in this browser, and the comparison of two patterns.');
         $this->assertSame(1, preg_match('/var url = URL\.createObjectURL\(new Blob\(\[PARITY_WORKER\][^;]*;\s*var worker;\s*try \{\s*worker = new Worker\(url\);/', $script), 'The third is built from the page\'s own text: it downloads nothing.');

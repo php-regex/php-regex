@@ -101,9 +101,21 @@ final class PlaygroundCallPanelTest extends TestCase
     {
         $xpath = self::include();
 
-        $this->assertSame(1, self::nodes($xpath, '//input[@id="pg-replacement"]'), 'One field for the replacement.');
+        // A field of several lines: a replacement may hold line breaks, as
+        // PHP reads them, and an input strips them — pasted, or brought by
+        // a link —, so the worker and "Copy as PHP" received one without
+        // them (found on the real page).
+        $this->assertSame(1, self::nodes($xpath, '//textarea[@id="pg-replacement"]'), 'One field for the replacement, of several lines.');
+        $this->assertSame(0, self::nodes($xpath, '//input[@id="pg-replacement"]'), 'Never an input: it strips the line breaks of a replacement.');
+        $this->assertSame(1, self::nodes($xpath, '//textarea[@id="pg-replacement"][@rows="1"]'), 'One line tall when empty, as the limit is.');
         $this->assertSame(1, self::nodes($xpath, '//label[@for="pg-replacement"]'), 'Named for a voice.');
-        $this->assertSame(1, self::nodes($xpath, '//*'.self::has('pg-flags').'/following::input[@id="pg-replacement"]'), 'It stands under the row of the pattern\'s flags.');
+        $this->assertSame(1, self::nodes($xpath, '//*'.self::has('pg-flags').'/following::*[@id="pg-replacement"]'), 'It stands under the row of the pattern\'s flags.');
+        // …and it grows with its lines, as the pattern and the text do.
+        $sized = false;
+        foreach (self::names(self::source(self::SCRIPT), 'pg-replacement') as $name) {
+            $sized = $sized || 1 === preg_match('/autosize\((?:[\w$]+\.)*'.$name.'\)/', self::source(self::SCRIPT));
+        }
+        $this->assertTrue($sized, 'The field is sized by its text: its lines are shown, never scrolled away.');
 
         $this->assertSame(1, self::nodes($xpath, '//input[@id="pg-limit"]'), 'One field for the limit.');
         $this->assertSame(1, self::nodes($xpath, '//label[@for="pg-limit"]'), 'Named for a voice.');
@@ -331,12 +343,15 @@ final class PlaygroundCallPanelTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
         $diagnostics = self::withoutComments(self::between($script, 'function renderErrors(payload) {', "\n  }\n"));
+        $this->assertStringContainsString("'pg-diag-message', gaveUpSentence(payload)));", $diagnostics, 'The diagnostics say what became of the call, in a function of its own.');
+        $diagnostics = self::withoutComments(self::between($script, 'function gaveUpSentence(payload) {', "\n  }\n"));
 
         // No function is written in the sentence: the page runs five.
         $this->assertStringNotContainsString("'preg_match_all() returned false: '", $diagnostics, 'The sentence is not written for preg_match_all() alone.');
         // The sentence is built from the call the driver answered: its
         // function, what it returned, and the engine's own words.
-        $this->assertMatchesRegularExpression('/\x27pg-diag-message\x27, [\w$]+\.function \+ \x27\(\) \x27 \+ [\w$]+ \+ \x27: \x27 \+ payload\.matches\.error \+ \x27\.\x27\)/', $diagnostics, 'It names the function of the run, what it returned, then the engine\'s words.');
+        $this->assertMatchesRegularExpression('/[\w$]+\.function \+ \x27\(\) \x27/', $diagnostics, 'It names the function of the run.');
+        $this->assertMatchesRegularExpression('/[\w$]+\.matches\.error \+ \x27\.\x27/', $diagnostics, 'Then the engine\'s words.');
         $this->assertStringContainsString('.returned', $diagnostics, 'What came back is read from the call: the driver measured it, as the function and the PHP version return it.');
         // A call the driver did not answer — it refused it, and the block
         // says why — loses the run's function with it: measured, under
@@ -346,7 +361,104 @@ final class PlaygroundCallPanelTest extends TestCase
         $fallback = self::between($diagnostics, 'payload.call ||', ';');
         $this->assertMatchesRegularExpression('/\.value\b/', $fallback, 'The function of a run without its call is the one the field names.');
         $this->assertStringNotContainsString("'preg_match_all'", $fallback, 'Not one written in the sentence.');
-        $this->assertStringContainsString("'did not run'", $diagnostics, 'And the call that did not run is said not to have.');
+        $this->assertStringContainsString("did not run", $diagnostics, 'And the call that did not run is said not to have.');
+    }
+
+    /**
+     * The engine may give up on the search over the whole text after it
+     * found occurrences, while the visitor's call answers with what it
+     * acted on. The diagnostics then said « preg_match() returned false »
+     * over a block that showed the match (found on the real page): the
+     * sentence says what became of the call, and that the search gave up.
+     */
+    #[Test]
+    public function test_the_diagnostics_say_what_became_of_the_call_when_the_engine_gave_up(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        $said = [];
+        foreach (self::declared($script) as $function) {
+            if (\str_contains($function['body'], 'matches.error') && \str_contains($function['body'], "'() did not run: '") && \str_contains($function['body'], "'; the search over the whole text gave up: '")) {
+                $said[] = $function['body'];
+            }
+        }
+        $this->assertCount(1, $said, 'One function of the page words what became of a run the engine gave up on.');
+        $sentence = $said[0];
+
+        // A call that was not asked did not run; one that returned nothing
+        // says what it returned, read from the call's count and return.
+        $this->assertStringContainsString("did not run: ", $sentence);
+        $this->assertMatchesRegularExpression('/\.count === null\) \{[^}]*[\w$]+\.returned === \x27null\x27 \? \x27returned NULL\x27 : \x27returned false\x27/', $sentence, '« returned false » is said of a call that returned nothing alone, under its count.');
+        $this->assertStringContainsString("'() did not run: '", $sentence);
+        // …and one that answered says so: the error is the search's own.
+        $this->assertStringContainsString("'; the search over the whole text gave up: '", $sentence);
+    }
+
+    /**
+     * preg_grep() returns the lines it kept before the engine gave up,
+     * with a PCRE error (measured): the search over the whole text says
+     * nothing of it, and the page read the partial list as whole. The
+     * block says the engine gave up on the way, the summary says the list
+     * is not whole, and the status line carries the engine's word.
+     */
+    #[Test]
+    public function test_the_block_says_when_the_engine_gave_up_on_the_way_of_a_grep(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+        $flow = self::flow($script, self::between($script, 'function renderCall(payload) {', "\n  }\n"));
+
+        // The engine's word is the call's own where the search over the whole text has none.
+        $this->assertMatchesRegularExpression('/typeof ([\w$]+)\.error === \x27string\x27 \? \1\.error : null/', $flow, 'What the status line says is read from the call\'s error too.');
+        $kept = self::between($script, 'function renderKept(call) {', "\n  }\n");
+        $this->assertMatchesRegularExpression('/if \(call\.error\) \{/', $kept, 'Said under the list.');
+        $this->assertStringContainsString("'pg-call-note'", $kept);
+        $this->assertStringContainsString('then the engine gave up', $flow, 'And in the count of the lines kept.');
+    }
+
+    /**
+     * A result may hold a byte that is no UTF-8 — a character a match
+     * without u cut in two —: it comes spelled "\xHH". The block says it,
+     * so the spelling is not taken for PHP's text.
+     */
+    #[Test]
+    public function test_the_block_says_when_the_result_holds_a_byte_that_is_no_utf8(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+        foreach (['function renderReplaced(call) {', 'function renderPieces(call) {'] as $head) {
+            $renderer = self::between($script, $head, "\n  }\n");
+            $this->assertMatchesRegularExpression('/if \(call\.spelled\) \{/', $renderer, $head.' says it.');
+            $this->assertStringContainsString("'pg-call-note'", $renderer);
+        }
+    }
+
+    /**
+     * A mark is sized by the text of its set — and the text of a set that
+     * cut a character is spelled, four units where PHP's byte was one:
+     * sized so, one match underlined half the text (found on the real
+     * page). The driver says how many units such a match takes, fourth in
+     * its set, and the mark is sized by it.
+     */
+    #[Test]
+    public function test_a_mark_is_sized_by_what_the_driver_says_a_cut_character_takes(): void
+    {
+        $marks = self::withoutComments(self::between(self::source(self::SCRIPT), 'function renderSubjectMarks(payload, subject) {', "\n  }\n"));
+
+        $this->assertSame(1, preg_match('/end: ([\w$]+)\[2\] \+ \(\1\.length > 3 \? \1\[3\] : \1\[0\]\.length\)/', $marks), 'The units the driver gives come fourth, and size the mark when they are there.');
+    }
+
+    /**
+     * A search over the whole text that failed on its way answers no sets,
+     * and the visitor's call is answered all the same: the count beside the
+     * text is the call's then — « 1 match » under preg_match() —, never «
+     * PHP could not complete the match » over a block that shows the match.
+     */
+    #[Test]
+    public function test_the_count_follows_the_call_when_the_search_answers_nothing(): void
+    {
+        $marks = self::withoutComments(self::between(self::source(self::SCRIPT), 'function renderSubjectMarks(payload, subject) {', "\n  }\n"));
+
+        $this->assertMatchesRegularExpression('/if \(!([\w$]+) && ([\w$]+)\.engineError && \2\.call && typeof \2\.call\.count === \x27number\x27\) \{/', $marks, 'A call answered beside a search that answered nothing is counted.');
+        $this->assertStringContainsString("'PHP could not complete the match'", $marks, 'And only a call that answered nothing leaves the sentence.');
     }
 
     #[Test]
@@ -419,7 +531,8 @@ final class PlaygroundCallPanelTest extends TestCase
                 $shut = strpos($bare, "\n".str_repeat(' ', $indent).'}', $opens);
                 $block = false === $shut ? '' : substr($bare, $opens, $shut - $opens);
                 $condition = substr($exit[0], $head - $exit[1] + 1, -2);
-                $guarded = $guarded || ($exit[1] < $reached && 1 === preg_match(self::isMissing($list), $condition) && 1 === preg_match('/^\s*return\b/m', $block));
+                // …and the exit is the first line of the block, at its own depth: a return nested under another condition lets null through when that condition fails.
+                $guarded = $guarded || ($exit[1] < $reached && 1 === preg_match(self::isMissing($list), $condition) && 1 === preg_match('/^'.str_repeat(' ', $indent + 2).'return;$/m', $block));
             }
             $this->assertTrue($guarded, $list.' is tested against null before what would throw in '.$function.', and nothing null goes past the test.');
         }

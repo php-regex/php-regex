@@ -894,13 +894,283 @@ final class PlaygroundCallTest extends TestCase
     #[DataProvider('provideSplitsAndTheirCutsOnDrivers')]
     public function test_preg_split_marks_the_separators_php_cut_on(string $driver, string $root, string $regex, string $subject, int $limit, array $flags, array $cuts): void
     {
+        // The engine first: what it splits on this runtime, under the
+        // request's flags and limit, with where each element starts.
+        $bits = 0;
+        foreach ($flags as $flag) {
+            $bits |= \constant($flag);
+        }
+        $engine = \preg_split($regex, $subject, $limit, $bits | \PREG_SPLIT_OFFSET_CAPTURE);
+        $this->assertIsArray($engine);
+
         $payload = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_split', 'limit' => $limit, 'flags' => $flags]);
 
         $this->assertNull($payload['callError']);
+        $call = self::callOf($payload);
+        $this->assertSame(\count($engine), $call['count'], 'The count is what the engine split.');
+        // …the pieces are the engine's, where it put them.
+        foreach ($call['pieces'] as $piece) {
+            $this->assertContains([$piece['text'], $piece['offset']], $engine, 'A piece the driver shows is one the engine split, at its offset.');
+        }
+        // …and every separator marked is one the engine cut on: an
+        // element of its result starts there, or a piece ends there —
+        // the one before the separator, unless PREG_SPLIT_NO_EMPTY dropped it empty at the start.
+        $starts = [];
+        $ends = [0];
+        foreach ($engine as $element) {
+            $starts[] = $element[1];
+            $ends[] = $element[1] + \strlen($element[0]);
+        }
         $sets = self::matchesOf($payload)['sets'];
         $this->assertIsArray($sets);
         $this->assertSame($cuts, array_map(static fn (array $set): int => $set['0'][1], $sets), 'The marked separators are the ones PHP cut on.');
         $this->assertSame(\count($cuts), self::matchesOf($payload)['count']);
+        foreach ($cuts as $cut) {
+            $this->assertTrue(\in_array($cut, $starts, true) || \in_array($cut, $ends, true), 'The separator at '.$cut.' is one the engine cut on.');
+        }
+    }
+
+    /**
+     * A split is bounded before the engine builds it. Under
+     * PREG_SPLIT_DELIM_CAPTURE every separator brings itself and its
+     * captures into the result: a separator of 99 empty groups makes a
+     * million and one elements of a text of 10 000 commas, and the
+     * 400-group one of bin/playground-check four millions — six seconds in
+     * the browser's engine, where the page gives a request four. The bound
+     * is what the engine would build exactly, so nothing within it is
+     * refused: a limit caps the result, and PREG_SPLIT_NO_EMPTY drops every
+     * empty capture.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_split_that_would_build_too_many_elements_is_refused_before_the_engine_builds_them(string $driver, string $root): void
+    {
+        $regex = '/,'.\str_repeat('()', 99).'/';
+        $subject = \str_repeat(',', 10000);
+
+        // The engine first: what the bound refuses is what it would build.
+        // A limit caps the separators cut on, not the elements; under
+        // PREG_SPLIT_NO_EMPTY every empty capture and piece is left out.
+        $this->assertCount(10000 * 99 + 10001, \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE));
+        $this->assertCount(4 * 99 + 5, \preg_split($regex, $subject, 5, \PREG_SPLIT_DELIM_CAPTURE));
+        $this->assertCount(0, \preg_split($regex, $subject, -1, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY));
+
+        self::assertRefused($driver, $root, $regex, $subject, ['function' => 'preg_split', 'flags' => ['PREG_SPLIT_DELIM_CAPTURE']], 'The split would build more than 1000000 elements: lower the limit.');
+
+        $limited = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_split', 'flags' => ['PREG_SPLIT_DELIM_CAPTURE'], 'limit' => 5]);
+        $this->assertNull($limited['callError'], 'A limit caps the separators cut on.');
+        $this->assertSame(4 * 99 + 5, self::callOf($limited)['count']);
+
+        $noEmpty = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_split', 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']]);
+        $this->assertNull($noEmpty['callError'], 'The empty captures PREG_SPLIT_NO_EMPTY leaves out are not counted.');
+        $this->assertSame(0, self::callOf($noEmpty)['count']);
+    }
+
+    /**
+     * preg_grep() keeps the lines it read before the engine gave up, and
+     * returns them with a PCRE error of its own: the search over the whole
+     * text finds nothing and says nothing of it. The call's answer carries
+     * that error beside PHP's array, so a partial list is never read as a
+     * whole one.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_the_pcre_error_of_a_grep_that_returned_a_partial_list_is_answered_with_its_array(string $driver, string $root): void
+    {
+        $lines = ['ok', \str_repeat('a', 40).'!', 'ok'];
+
+        // The engine first, under the limit the request runs under: a partial
+        // array, and the error read right after it.
+        [$engine, $error] = self::underIni(['pcre.backtrack_limit=1000'], static function () use ($lines): array { $kept = \preg_grep('/\A(?:ok|(a+)+)\z/', $lines); return [$kept, \preg_last_error_msg()]; });
+        $this->assertSame([0 => 'ok'], $engine, 'The first line kept, the third never read.');
+        $this->assertSame('Backtrack limit exhausted', $error);
+
+        $payload = PlaygroundDriver::call($driver, $root, '/\A(?:ok|(a+)+)\z/', \implode("\n", $lines), ['function' => 'preg_grep'], ['pcre.backtrack_limit=1000']);
+
+        $this->assertNull($payload['callError']);
+        $this->assertNull($payload['engineError'], 'The search over the whole text found nothing wrong: it found nothing.');
+        $call = self::callOf($payload);
+        $this->assertSame(1, $call['count']);
+        $this->assertSame([['key' => 0, 'text' => 'ok']], $call['kept']);
+        $this->assertSame('Backtrack limit exhausted', $call['error'], 'The error is the call\'s own, read right after it.');
+
+        // A grep that read every line carries no error, empty or not.
+        foreach (['/ok/', '/nothing/'] as $regex) {
+            $whole = self::callOf(PlaygroundDriver::call($driver, $root, $regex, "ok\nok", ['function' => 'preg_grep']));
+            $this->assertNull($whole['error'], $regex);
+        }
+    }
+
+    /**
+     * The flags of a request are a list, or the key is left out: a map —
+     * what JSON makes of an object — is no list, and reads as no flags
+     * named, the defaults of the function.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_flags_that_are_no_list_read_as_no_flags_named(string $driver, string $root): void
+    {
+        self::assertRefused($driver, $root, '/a/', 'aaa', ['function' => 'preg_match', 'flags' => ['PREG_SET_ORDER']], '"PREG_SET_ORDER" is not a flag of preg_match().');
+
+        $mapped = PlaygroundDriver::call($driver, $root, '/a/', 'aaa', ['function' => 'preg_match', 'flags' => ['one' => 'PREG_OFFSET_CAPTURE']]);
+        $this->assertNull($mapped['callError']);
+        $this->assertSame(self::DEFAULT_FLAGS['preg_match'], self::callOf($mapped)['flags']);
+    }
+
+    /**
+     * A call without u may cut a character in two, and PHP returns a byte
+     * that is no UTF-8: the JSON envelope substitutes such a byte with
+     * U+FFFD, and the page would show a character PHP never wrote. In every
+     * string of an answer such a byte is spelled "\xHH", as a pattern's are;
+     * a text so spelled is not PHP's text any more, so nothing is located
+     * in it. What is valid UTF-8 stands as it is.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_byte_of_an_answer_that_is_no_utf8_is_spelled_never_substituted(string $driver, string $root): void
+    {
+        // The engine first: half a character is left, and a split cuts one.
+        $this->assertSame("\xA9", \preg_replace('/^./', '', 'é'));
+        $this->assertSame([0 => '', 1 => "\xA9"], \preg_split('/\xC3/', 'é'));
+
+        $replaced = PlaygroundDriver::call($driver, $root, '/^./', 'é', ['function' => 'preg_replace', 'replacement' => '']);
+        $this->assertNull($replaced['callError']);
+        $call = self::callOf($replaced);
+        $this->assertSame('\\xA9', $call['text'], 'The byte is spelled, as PHP\'s own escape writes it.');
+        $this->assertSame("'\\xA9'", $call['dump']);
+        $this->assertTrue($call['spelled']);
+        $this->assertNull($call['replaced'], 'Nothing is located in a text that is not PHP\'s bytes.');
+        $this->assertNull($call['replacedTotal']);
+
+        $pieces = self::callOf(PlaygroundDriver::call($driver, $root, '/\xC3/', 'é', ['function' => 'preg_split']));
+        $this->assertSame(['', '\\xA9'], \array_map(static fn (array $piece): string => $piece['text'], $pieces['pieces']));
+        $this->assertSame([0, 1], \array_map(static fn (array $piece): int => $piece['offset'], $pieces['pieces']), 'The offsets are the ones of the text, which is UTF-8.');
+        $this->assertTrue($pieces['spelled'], 'And the answer says that a piece is spelled.');
+
+        $whole = self::callOf(PlaygroundDriver::call($driver, $root, '/é/', 'é', ['function' => 'preg_replace', 'replacement' => 'à']));
+        $this->assertFalse($whole['spelled'], 'A result that is UTF-8 stands as PHP wrote it.');
+        $this->assertSame('à', $whole['text']);
+        $this->assertIsArray($whole['replaced']);
+    }
+
+    /**
+     * The search over the whole text and the visitor's call are two calls.
+     * The second match of /a|(?=b\K)/ is a reversed one, which
+     * preg_match_all() cannot list; preg_match() answers the first and is
+     * done. A pattern that compiled is asked for the call all the same: the
+     * page shows what PHP returned to the visitor, and why the search over
+     * the whole text could not finish. A pattern that does not compile
+     * fails both alike, and the call is not asked.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_the_call_is_answered_when_only_the_search_over_the_whole_text_fails(string $driver, string $root): void
+    {
+        // The engine first: what each call returns, and the warning it prints.
+        $warnings = [];
+        \set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            $this->assertSame(1, \preg_match('/a|(?=b\K)/', 'ab', $matches));
+            $this->assertFalse(\preg_match_all('/a|(?=b\K)/', 'ab', $all, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL));
+            $this->assertFalse(\preg_match('/a{2,1}/', 'ab'));
+        } finally {
+            \restore_error_handler();
+        }
+        $this->assertSame(['a'], $matches);
+        $this->assertCount(2, $warnings);
+        $this->assertStringContainsString('Get subpatterns list failed', $warnings[0]);
+        $this->assertStringContainsString('Compilation failed', $warnings[1]);
+
+        $payload = PlaygroundDriver::call($driver, $root, '/a|(?=b\K)/', 'ab', ['function' => 'preg_match']);
+
+        $this->assertNull($payload['callError']);
+        $this->assertStringContainsString('Get subpatterns list failed', (string) $payload['engineError'], 'The search over the whole text says why it could not finish.');
+        $this->assertNull($payload['matches'], 'And answers no sets.');
+        $call = self::callOf($payload);
+        $this->assertSame('preg_match', $call['function']);
+        $this->assertSame(1, $call['count'], 'What PHP returned to the call.');
+        // The matches of the two functions of search are dumped as an array, as ever.
+        $this->assertSame('array', $call['returned']);
+        $this->assertStringContainsString("'a'", $call['dump']);
+
+        $notCompiled = PlaygroundDriver::call($driver, $root, '/a{2,1}/', 'ab', ['function' => 'preg_match']);
+        self::assertNoCall($notCompiled);
+        $this->assertStringContainsString('Compilation failed', (string) $notCompiled['engineError']);
+    }
+
+    /**
+     * The search over the whole text may give up after it found
+     * occurrences — a backtrack limit hit on a later one —, while the
+     * visitor's call answers with the first: preg_match() finds its match,
+     * and preg_replace() under a limit replaces the occurrences before the
+     * hard one. The page then read « No match » and marked nothing (found
+     * on the real page): the occurrences the call acted on are kept for the
+     * marks, as PHP answered them, and the search still says it gave up.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_the_occurrences_the_call_acted_on_are_kept_when_only_the_search_gave_up(string $driver, string $root): void
+    {
+        $regex = '/\b(?:ok|((a+)+b))\b/';
+        $subject = 'ok ok ok '.\str_repeat('a', 40).'c';
+        $ini = 'pcre.backtrack_limit=100000';
+
+        // The engine first, under the limit the request runs under.
+        $before = \ini_set('pcre.backtrack_limit', '100000');
+        try {
+            $this->assertFalse(\preg_match_all($regex, $subject, $ignored), 'The search over the whole text gives up.');
+            $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, \preg_last_error());
+            $this->assertSame(1, \preg_match($regex, $subject, $first, \PREG_OFFSET_CAPTURE), 'The first occurrence is found all the same.');
+            $this->assertSame(['ok', 0], $first[0]);
+            $this->assertSame('X X ok '.\str_repeat('a', 40).'c', \preg_replace($regex, 'X', $subject, 2, $replaced), 'And a limit stops the replacement before the hard occurrence.');
+            $this->assertSame(2, $replaced);
+        } finally {
+            \ini_set('pcre.backtrack_limit', (string) $before);
+        }
+
+        $match = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_match'], [$ini]);
+        $matches = self::matchesOf($match);
+        $this->assertNull($matches['found'], 'The search over the whole text still says it found nothing worth saying.');
+        $this->assertSame('Backtrack limit exhausted', $matches['error']);
+        $this->assertSame(1, $matches['count'], 'And the count follows the call: one match, marked.');
+        $this->assertSame([[['ok', 0, 0]]], $matches['sets']);
+        $this->assertSame(1, self::callOf($match)['count']);
+
+        $replaced = PlaygroundDriver::call($driver, $root, $regex, $subject, ['function' => 'preg_replace', 'replacement' => 'X', 'limit' => 2], [$ini]);
+        $matches = self::matchesOf($replaced);
+        $this->assertNull($matches['found']);
+        $this->assertSame(2, $matches['count'], 'The two occurrences replaced are the ones marked.');
+        $call = self::callOf($replaced);
+        $this->assertSame(2, $call['count']);
+        $this->assertSame('X X ok '.\str_repeat('a', 40).'c', $call['text']);
+        $this->assertCount(2, $call['replaced'], 'And located in the text PHP returned.');
+    }
+
+    /**
+     * A match without u may cut a character in two. Its text is spelled
+     * "\xHH" on the way to the page — four units where PHP's byte was one
+     * —, and a mark sized on the spelled text underlined half the text
+     * (found on the real page). Such a set says how many units its match
+     * takes in the field: the character it cuts, whole.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_a_match_that_cuts_a_character_says_how_many_units_it_takes(string $driver, string $root): void
+    {
+        // The engine first: five matches of one byte each, two of them halves of a character.
+        $this->assertSame(5, \preg_match_all('/./', "é à", $engine, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE));
+        $this->assertSame([["\xC3", 0], ["\xA9", 1], [' ', 2], ["\xC3", 3], ["\xA0", 4]], \array_map(static fn (array $set): array => $set[0], $engine));
+
+        $sets = self::matchesOf(PlaygroundDriver::call($driver, $root, '/./', "é à"))['sets'];
+        $this->assertSame(['\\xC3', '\\xA9', ' ', '\\xC3', '\\xA0'], \array_map(static fn (array $set): string => $set['0'][0], $sets));
+        $this->assertSame([[0, 0, 1], [1, 0, 1], [2, 1], [3, 2, 1], [4, 2, 1]], \array_map(static fn (array $set): array => \array_slice($set['0'], 1), $sets), 'Each half of a character underlines its character: the units the match takes come with it, fourth.');
+        // A match of whole characters carries no such count: its text says it.
+        $whole = self::matchesOf(PlaygroundDriver::call($driver, $root, '/./', 'ab'))['sets'];
+        $this->assertSame([['a', 0, 0], ['b', 1, 1]], \array_map(static fn (array $set): array => $set['0'], $whole));
     }
 
     /**

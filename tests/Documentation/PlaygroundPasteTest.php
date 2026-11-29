@@ -201,7 +201,8 @@ final class PlaygroundPasteTest extends TestCase
         $this->assertNotSame('', $answer, 'The page reads the driver\'s answer to the paste.');
         // The field is compared with the text that was pasted, to hold it
         // still or to have moved — either way the comparison is made.
-        $this->assertSame(1, preg_match('/el\.pattern\.value (?:===|!==) ([\w.]+)/', $answer, $guard), 'The field must still hold exactly the text that was pasted.');
+        $this->assertSame(1, preg_match('/el\.pattern\.value !== ([\w.]+)/', $answer, $guard), 'The field must still hold exactly the text that was pasted: an edit since the paste is the case the reading stands down for.');
+        $this->assertStringContainsString('if (!paste || paste.text !== request.code || el.pattern.value !== '.$guard[1].') {', $answer, 'Inverted, the guard would replace an unchanged field and leave an edited one: the direction is pinned.');
         $this->assertStringContainsString('patterns[0]', $answer, 'The first pattern the driver read takes the field.');
         $checked = strpos($answer, $guard[0]);
         $taken = strpos($answer, 'el.pattern.value = ');
@@ -308,6 +309,64 @@ final class PlaygroundPasteTest extends TestCase
         $this->assertMatchesRegularExpression('/^\s*var '.preg_quote($kept[1], '/')." = '';/m", self::withoutComments($script), 'Nothing is kept for the line before a paste.');
         $this->assertMatchesRegularExpression('/^\s*'.preg_quote($kept[1], '/').' = sentence;/m', self::withoutComments(self::between($script, 'function sayPaste(sentence) {', "\n  }\n")), 'The sentence of a paste is kept for the line.');
         $this->assertMatchesRegularExpression('/^\s*'.preg_quote($kept[1], '/')." = '';/m", $announcing, 'And dropped once said.');
+    }
+
+    /**
+     * The write that puts a message on the live line waits 50 ms after the
+     * line was cleared, and its handle was kept by none: an announcement
+     * asked in that interval — a paste, whose sentence is kept for the line
+     * — could not cancel it, and the stale write read the sentence kept for
+     * the next one, joined it to the earlier message, and dropped it. Both
+     * timers are cancelled by the next announcement.
+     */
+    #[Test]
+    public function test_both_waits_of_an_announcement_are_cancelled_by_the_next_one(): void
+    {
+        $announcing = self::withoutComments(self::between(self::source(self::SCRIPT), 'function announce(message) {', "\n  }\n"));
+
+        $this->assertGreaterThanOrEqual(2, substr_count($announcing, 'window.clearTimeout('), 'Two waits are cancelled: the one before the line is cleared, the one before it is written.');
+        $this->assertSame(1, preg_match('/window\.clearTimeout\(announceTimer\);\s*window\.clearTimeout\(([\w$]+)\);/', $announcing, $write), 'The second is the write itself.');
+        $this->assertMatchesRegularExpression('/'.$write[1].'\s*=\s*window\.setTimeout\(function \(\) \{\s*el\.live\.textContent = pasteSaid/', $announcing, 'And it is the handle of the write that is kept.');
+    }
+
+    /**
+     * The sentence a paste keeps for the live line goes with its notice.
+     * The field was edited past the paste before the line was idle to say
+     * it: the notice went, the sentence stayed, and the count of the edit
+     * that followed was said as read from the pasted code. The notice going
+     * drops the sentence not said yet.
+     */
+    #[Test]
+    public function test_the_sentence_of_a_paste_goes_with_its_notice(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        $announcing = self::between($script, 'function announce(message) {', "\n  }\n");
+        $this->assertSame(1, preg_match('/el\.live\.textContent = ([\w$]+) && message !== \1 \?/', $announcing, $kept), 'The sentence kept for the line.');
+        $hiding = self::between($script, 'function hidePaste() {', "\n  }\n");
+        $this->assertMatchesRegularExpression('/^\s*'.preg_quote($kept[1], '/')." = '';/m", $hiding, 'Is dropped when the notice of the paste goes.');
+    }
+
+    /**
+     * The clipboard keeps the line endings of the code copied — a file
+     * written on Windows ends its lines with CRLF —, and the field exposes
+     * LF alone. The paste was kept and asked for with the clipboard's
+     * endings: the field then never held « the pasted text », the reading
+     * was dropped on arrival, and the first pattern never took the field.
+     * The text of the clipboard is read with the field's endings before it
+     * is kept, asked for or compared.
+     */
+    #[Test]
+    public function test_the_pasted_text_is_read_with_the_line_endings_of_the_field(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        $pasting = self::between($script, 'function onPatternPaste(event) {', "\n  }\n");
+        $normalised = '.replace(/\r\n?/g, \'\n\')';
+        $this->assertSame(1, substr_count($pasting, $normalised), 'A carriage return, alone or before a line feed, is read as the field reads it: a line feed.');
+        // …before the text is judged and kept.
+        $this->assertLessThan(strpos($pasting, 'PASTE_CODE.test('), strpos($pasting, $normalised), 'Normalised before it is judged to be code.');
+        $this->assertLessThan(strpos($pasting, 'readPaste('), strpos($pasting, $normalised), 'And before it is asked for.');
     }
 
     #[Test]
@@ -425,6 +484,10 @@ final class PlaygroundPasteTest extends TestCase
         $this->assertMatchesRegularExpression('/\x27code\x27|request\.code\b/', $key, 'The key of a request reads the code it asked the engine to read.');
         $fail = self::withoutComments(self::between($script, 'function fail(request, reason) {', "\n  }\n"));
         $this->assertMatchesRegularExpression('/var key = requestKey\(request\);\s*failures\[key\] = \(failures\[key\] \|\| 0\) \+ 1;/', $fail, 'And the failures are counted under that key.');
+        // …from zero at each paste: the same code pasted again after it failed
+        // twice is a gesture of its own, replayed once as the first was.
+        $reading = self::withoutComments(self::between($script, 'function readPaste(pasted) {', "\n  }\n"));
+        $this->assertMatchesRegularExpression('/delete failures\[requestKey\(\{[^}]*type: \'extract\', code: pasted, version: chosen\}\)\];/', $reading, 'A paste starts with a fresh retry budget.');
     }
 
     /**

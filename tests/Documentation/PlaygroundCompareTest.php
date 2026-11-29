@@ -153,6 +153,9 @@ final class PlaygroundCompareTest extends TestCase
 
         $handler = self::between($script, 'function onCompareMessage(event) {', "\n  }\n");
         $this->assertStringContainsString('fieldsRead(', self::flow($script, $handler), 'An answer is drawn only while the fields still say what was compared.');
+        // …and decided where the answer is kept: the guard's result is the
+        // branch itself, kept when the fields still ask, dropped otherwise.
+        $this->assertSame(1, preg_match('/if \(compareStillAsked\(([\w$]+)\.request\)\) \{\s*compareKept\(\1, message\.payload\);\s*\} else \{\s*compareDropped\(\);\s*\}/', self::withoutComments($handler)), 'A stale comparison is dropped, a current one kept: the guard decides the branch.');
         $this->assertMatchesRegularExpression('/setStatus\(\x27Comparing…\x27/', $script, 'While it is waited for, the status line says so.');
     }
 
@@ -207,6 +210,12 @@ final class PlaygroundCompareTest extends TestCase
                 && self::lets($condition, $found[0][1], \strlen($found[0][0])) !== $else) {
                 $guarded[] = [$from, $to];
             }
+        }
+
+        // …and that test is the flag alone: no disjunction lets a « Try it »
+        // through for an example the field cannot hold.
+        foreach (['leftOnlyPrintable', 'rightOnlyPrintable'] as $flag) {
+            $this->assertSame(1, preg_match('/if \(compared\.'.$flag.'\) \{/', self::withoutComments($render)), 'The test that lets « Try it » through is '.$flag.' alone.');
         }
 
         Assert::assertNotFalse(preg_match_all('/\x27Try it\x27/', $render, $tries, \PREG_OFFSET_CAPTURE));
@@ -265,6 +274,31 @@ final class PlaygroundCompareTest extends TestCase
         }
         $block = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), self::names($script, 'pg-call')));
         $this->assertMatchesRegularExpression('/\bel\.(?:'.$block.')\.hidden = true\b|clear\(el\.(?:'.$block.')\)/', self::withoutComments(self::between($script, 'function dropSubjectMarks() {', "\n  }\n")), 'And what drops them empties the block of the call, or hides it.');
+    }
+
+    /**
+     * « Use in the field » moves the second pattern into the pattern field
+     * and takes into the text the string the comparison found for it. The
+     * answer stays under the second pattern until the shared debounce
+     * redraws the tab: a second pattern typed in that window was moved
+     * with the string of the one before it (found on the real page). The
+     * button acts only while the second field still holds the pattern its
+     * answer was computed for.
+     */
+    #[Test]
+    public function test_use_in_the_field_acts_only_while_the_second_field_still_holds_the_compared_pattern(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+        $render = self::drawn($script);
+
+        // The pattern the answer was computed for comes with it: the second pattern of the request.
+        $this->assertSame(1, preg_match('/function renderCompare\(panel, payload, announceResult, ([\w$]+)\) \{/', $script, $compared), 'renderCompare() is told the second pattern its answer was computed for.');
+        $this->assertMatchesRegularExpression('/renderCompare\([\w$]+, [\w$.]+, [\w$]+, [\w$.]+\.request\.with\);/', $script, 'And it is given the second pattern of the request that answered.');
+
+        // The button acts only while the second field still says it.
+        $uses = self::actions($render, "'Use in the field',");
+        $this->assertNotSame([], $uses, '« Use in the field » is a button.');
+        $this->assertMatchesRegularExpression('/^\s*if \(el\.compareWith\.value !== '.preg_quote($compared[1], '/').'\) \{\s*return;\s*\}/', $uses[0], 'It does nothing once the second pattern was edited: the answer on screen is another pair\'s.');
     }
 
     #[Test]
@@ -726,7 +760,7 @@ final class PlaygroundCompareTest extends TestCase
      */
     private static function drawn(string $script): string
     {
-        $whole = self::between($script, 'function renderCompare(panel, payload, announceResult) {', "\n  }\n");
+        $whole = self::between($script, 'function renderCompare(panel, payload, announceResult, comparedWith) {', "\n  }\n");
         $head = strpos($whole, "\n");
         Assert::assertNotFalse($head);
         $body = substr($whole, $head + 1);

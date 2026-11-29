@@ -385,12 +385,17 @@
   // next message the line says carries it, the paste's before what answers
   // it; said once, it is dropped.
   var pasteSaid = '';
+  // The write that follows the clearing of the line, kept as the wait
+  // before it is: an announcement asked in those 50 ms could not cancel
+  // it, and the stale write read the sentence kept for the next one.
+  var announceWrite = null;
 
   function announce(message) {
     window.clearTimeout(announceTimer);
+    window.clearTimeout(announceWrite);
     announceTimer = window.setTimeout(function () {
       el.live.textContent = '';
-      window.setTimeout(function () {
+      announceWrite = window.setTimeout(function () {
         el.live.textContent = pasteSaid && message !== pasteSaid ? pasteSaid + ' ' + message : message;
         pasteSaid = '';
       }, 50);
@@ -507,7 +512,12 @@
       area.style.height = 'auto';
       area.style.height = area.scrollHeight + 'px';
     }
+    // The mirror is the pattern's or the text's: a field without one —
+    // the replacement — has a label before it, which is no mirror.
     var mirror = area.previousElementSibling;
+    if (mirror && !mirror.classList.contains('pg-mirror')) {
+      mirror = null;
+    }
     if (mirror) {
       mirror.style.height = filled ? '' : area.style.height;
       mirror.scrollTop = area.scrollTop;
@@ -710,6 +720,13 @@
     el.limit.hidden = fn !== 'preg_replace' && fn !== 'preg_split';
     el.limitField.hidden = el.limit.hidden;
     counter(el.replacement, el.replacementCount, REPLACEMENT_CAP);
+    // A replacement may hold line breaks: the field is one of several
+    // lines, as tall as its text — an input stripped them (found on
+    // the real page). Sized once it is shown: a hidden field has no
+    // height to read.
+    if (!el.replacement.hidden) {
+      autosize(el.replacement);
+    }
   }
 
   // A chip of the call ticks its flag for the function chosen, and the run
@@ -1074,30 +1091,33 @@
       setState('Ready', 'ok');
     } else if (request.type === 'match') {
       if (current && current.regex === request.regex && current.subject === request.subject) {
-        matchFor = requestKey(request);
-        current.payload.analysisEngine = current.payload.analysisEngine || current.payload.engine;
-        current.payload.engine = payload.engine || current.payload.engine;
-        current.payload.engineError = payload.engineError;
-        current.payload.matches = payload.matches;
-        current.payload.call = payload.call;
-        current.payload.callError = payload.callError;
-        current.payload.input = payload.input || current.payload.input;
-        renderCaption(current.payload, false);
-        // A keystroke or another PHP version since the request dropped the
-        // marks: the answer to the old input is kept, not drawn; the new
-        // input's answer draws.
-        if (fieldsRead(request)) {
-          renderSubjectMarks(current.payload, request.subject);
-        }
-        // What the call returned is drawn under the same guard: it answered
-        // the function, the flags, the replacement and the limit asked for.
-        if (fieldsRead(request)) {
-          renderCall(current.payload);
-        }
-        renderErrors(current.payload);
-        renderTreeError(current.payload);
-        if (lastLint) {
-          renderLint(lastLint);
+        // The version chosen since the request was asked draws nothing of
+        // it, not its diagnostics: the run of that version answers next.
+        if (request.version === chosen) {
+          matchFor = requestKey(request);
+          current.payload.analysisEngine = current.payload.analysisEngine || current.payload.engine;
+          current.payload.engine = payload.engine || current.payload.engine;
+          current.payload.engineError = payload.engineError;
+          current.payload.matches = payload.matches;
+          current.payload.call = payload.call;
+          current.payload.callError = payload.callError;
+          current.payload.input = payload.input || current.payload.input;
+          renderCaption(current.payload, false);
+          // A keystroke since the request dropped the marks: the answer to
+          // the old input is kept, not drawn; the new input's answer draws.
+          if (fieldsRead(request)) {
+            renderSubjectMarks(current.payload, request.subject);
+          }
+          // What the call returned is drawn under the same guard: it answered
+          // the function, the flags, the replacement and the limit asked for.
+          if (fieldsRead(request)) {
+            renderCall(current.payload);
+          }
+          renderErrors(current.payload);
+          renderTreeError(current.payload);
+          if (lastLint) {
+            renderLint(lastLint);
+          }
         }
         // An open JavaScript translation drawn while the match was on its
         // way skipped its check: it is drawn again, and checked, with these
@@ -1147,9 +1167,6 @@
   // gesture alone, never on the typeahead path.
   function analyzeNow(typed) {
     window.clearTimeout(debounce);
-    // Nothing waits for a run once it is asked: « Copy link » reads there
-    // whether the address kept is behind the fields.
-    debounce = null;
     stopStroll();
     // The mirror holds the last answer's pattern: when the field says
     // another one — an example, a link, a keystroke — the field reads in
@@ -1189,8 +1206,16 @@
   // any paste does: nothing here holds it back, and nothing here writes the
   // field. Code that may carry a pattern goes to the engine; on a cold page
   // that request starts the engine, as a run does.
+  //
+  // The clipboard keeps the line endings of the code copied — a file
+  // written on Windows ends its lines with CRLF —, and the field exposes
+  // LF alone. Kept as the clipboard gives it, the paste was never « the
+  // text of the field »: the reading was dropped on its arrival, and the
+  // first pattern never took the field (found on the real page). The text
+  // is read with the field's endings before it is kept, asked for or
+  // compared.
   function onPatternPaste(event) {
-    var pasted = event.clipboardData ? event.clipboardData.getData('text') : '';
+    var pasted = event.clipboardData ? event.clipboardData.getData('text').replace(/\r\n?/g, '\n') : '';
     var isCode = PASTE_CODE.test(pasted) && byteLength(pasted) <= PASTE_CAP;
     // Whatever the paste before left is over: the field is about to say
     // another text.
@@ -1203,8 +1228,11 @@
   // The patterns of a pasted code, asked of the engine: at once when it is
   // free; else when the request in flight has answered — drain() sends it
   // before the rest, for its answer decides what the pattern field holds.
+  // A paste is a gesture of its own: it starts with a fresh retry budget,
+  // where the same code had failed twice before and was given up.
   function readPaste(pasted) {
     paste = { text: pasted, patterns: [] };
+    delete failures[requestKey({ type: 'extract', code: pasted, version: chosen })];
     if (inflight) {
       pasteWaiting = pasted;
       return;
@@ -1284,10 +1312,13 @@
   }
 
   // The line of the paste goes, with what made it: the field no longer
-  // holds what the paste put there.
+  // holds what the paste put there. The sentence kept for the live line
+  // goes with it, when it was not said yet: the next count is the edit's,
+  // and is not said as read from the pasted code.
   function hidePaste() {
     paste = null;
     el.pasteNotice.hidden = true;
+    pasteSaid = '';
   }
 
   // The line stands while the field holds what the paste put there — the
@@ -1638,7 +1669,8 @@
       matches.sets.forEach(function (set, i) {
         var whole = set['0'];
         if (whole && !grep && i < replaced) {
-          ranges.push({ start: whole[2], end: whole[2] + whole[0].length, className: fn === 'preg_split' ? 'pg-mark-separator' : 'pg-mark-match' + (i % 2 ? ' is-alt' : ''), index: i });
+          // The length is the text's, in units — but the text of a match that cut a character is spelled, four units where PHP's byte was one: the driver says how many units such a match takes, fourth.
+          ranges.push({ start: whole[2], end: whole[2] + (whole.length > 3 ? whole[3] : whole[0].length), className: fn === 'preg_split' ? 'pg-mark-separator' : 'pg-mark-match' + (i % 2 ? ' is-alt' : ''), index: i });
           el.subjectMatches.appendChild(matchItem(set, i, subject, names, verbMarks[i]));
         }
       });
@@ -1656,8 +1688,16 @@
     // PHP's warning leaves no match: a pattern refused at compile time, or
     // a match it could not finish (/(?=a\K)/ on "a"). The line says so
     // beside the field once the live line has spoken; the engine's words
-    // are in the diagnostics, where the pattern field's tint points.
-    el.matchSummary.textContent = done ? matchSummary(matches) : (!matches && payload.engineError ? 'PHP could not complete the match' : '');
+    // are in the diagnostics, where the pattern field's tint points. The
+    // call of the visitor may have answered all the same — the search over
+    // the whole text failed on its way, and preg_match() found the first
+    // match and was done (measured): the count is the call's then, never
+    // the sentence over a block that shows the match.
+    if (!matches && payload.engineError && payload.call && typeof payload.call.count === 'number') {
+      el.matchSummary.textContent = callSummary(payload.call, { count: payload.call.count, shown: 1, sets: [] });
+    } else {
+      el.matchSummary.textContent = done ? matchSummary(matches) : (!matches && payload.engineError ? 'PHP could not complete the match' : '');
+    }
     el.matchDetails.hidden = !el.subjectMatches.firstChild;
     clear(el.subjectMirror);
     el.subjectMirror.appendChild(markRanges(subject, ranges));
@@ -1769,6 +1809,10 @@
         line = call.count + ' of ' + call.linesTotal + (call.linesTotal === 1 ? ' line' : ' lines') + ' kept';
         if (call.linesShown < call.linesTotal) {
           line += ', the first ' + call.linesShown + ' marked';
+        }
+        if (call.error) {
+          // The lines kept are the ones read before the engine gave up: the list is not whole.
+          line += ', then the engine gave up';
         }
         break;
       default:
@@ -1900,20 +1944,32 @@
     // block shows « NULL », « false » or an empty array, which says what
     // came back, not what made it. preg_grep() returns an empty array where
     // the others return nothing, so the engine's own word is read: it found
-    // no occurrence worth saying. Kept for the line's idle moments, as a
-    // link's warning is: the answers that follow the match write over the
-    // line.
-    gaveUp = matches && !matches.pending && matches.error && matches.error !== 'No error' && (call.count === null || matches.found === null) ? matches.error : null;
-    if (matches && !matches.pending && typeof call.count === 'number') {
+    // no occurrence worth saying. The call may have given up on its own,
+    // where the search over the whole text says nothing: preg_grep() keeps
+    // the lines it read before it gave up, and returns them with an error.
+    // Kept for the line's idle moments, as a link's warning is: the answers
+    // that follow the match write over the line.
+    var searched = !!(matches && !matches.pending && matches.error && matches.error !== 'No error' && (call.count === null || matches.found === null));
+    gaveUp = searched ? matches.error : (typeof call.error === 'string' ? call.error : null);
+    if ((matches === null || (matches && !matches.pending)) && typeof call.count === 'number') {
       // The live line counted the marks a moment ago: the function's own
-      // words are said now.
-      var said = callSummary(call, matches);
+      // words are said now. A search that answered no sets leaves the call
+      // to say its count alone.
+      var said = callSummary(call, matches || { count: call.count, shown: 1, sets: [] });
       announce(said);
       if (call.function === 'preg_replace' || call.function === 'preg_split' || call.function === 'preg_grep') {
         // A count of the marks is not what these three did.
         el.matchSummary.textContent = said;
       }
     }
+  }
+
+  // What a result holds when a match without u cut a character in two: a
+  // byte that is no UTF-8, which the page shows spelled "\xHH" — PHP's
+  // own spelling of the byte —, for the character the engine would put in
+  // its place is one PHP never wrote. Said under the result.
+  function spelledNote() {
+    return 'A byte of this result is not UTF-8: a character the pattern cut in two. It is written \\xHH, as PHP spells a byte.';
   }
 
   // What preg_replace() returned: its text, the part each replacement
@@ -1930,6 +1986,9 @@
     if (call.text === null) {
       // The dump above says what PHP returned.
       return;
+    }
+    if (call.spelled) {
+      el.call.appendChild(text('p', 'pg-call-note', spelledNote()));
     }
     var ranges = [];
     (call.replaced || []).forEach(function (span, i) {
@@ -1957,6 +2016,9 @@
       // above says what it returned; nothing is drawn of what it did not.
       return;
     }
+    if (call.spelled) {
+      el.call.appendChild(text('p', 'pg-call-note', spelledNote()));
+    }
     var list = text('ol', 'pg-call-pieces');
     list.tabIndex = 0;
     list.setAttribute('aria-label', 'The pieces preg_split() returned, in order');
@@ -1983,6 +2045,9 @@
       // PHP gave up on the search of the lines: it returned false and kept
       // no element. The dump above says what it returned.
       return;
+    }
+    if (call.error) {
+      el.call.appendChild(text('p', 'pg-call-note', 'The engine gave up on the way: these are the lines it read before, and it read no other.'));
     }
     var list = text('ol', 'pg-call-kept');
     list.tabIndex = 0;
@@ -2147,6 +2212,34 @@
     return block;
   }
 
+  // What became of a run the engine gave up on, in words: the function
+  // the visitor chose — the page runs five —, and what its call returned.
+  // A call the driver refused never ran; the function is then the field's.
+  // One that returned nothing says what it returned, read from its count
+  // and its return — the two of search return false, and what the three
+  // others came back with is the driver's own measure —. One that answered
+  // says so, and the error is then the search's own: it gave up after
+  // occurrences were found, and preg_match() found the first, or
+  // preg_replace() under a limit replaced the ones before the hard one
+  // (measured on the page: « returned false » was said over a block that
+  // showed the match).
+  function gaveUpSentence(payload) {
+    var call = payload.call || { function: el.callFunction.value };
+    if (!payload.call) {
+      return call.function + '() did not run: ' + payload.matches.error + '.';
+    }
+    if (call.count === null) {
+      return call.function + '() ' + (call.returned === 'null' ? 'returned NULL' : 'returned false') + ': ' + payload.matches.error + '.';
+    }
+    // The call answered: the engine's word is its own where it has one — a
+    // grep that stopped reading the lines —, and the search's otherwise.
+    if (call.function === 'preg_grep' && typeof call.error === 'string') {
+      return call.function + '() kept ' + call.count + ' lines, then gave up: ' + call.error + '.';
+    }
+    var what = call.function === 'preg_match' ? (call.count === 1 ? ' found its match' : ' found no match') : (call.function === 'preg_replace' ? ' returned its text' : ' returned its pieces');
+    return call.function + '()' + what + '; the search over the whole text gave up: ' + payload.matches.error + '.';
+  }
+
   function renderErrors(payload) {
     // The field the visitor typed into says it first: the pattern is wrong,
     // to the eye by its tint, to a screen reader by its state and the
@@ -2191,23 +2284,10 @@
       el.diagnostics.appendChild(engine);
     }
     if (payload.matches && payload.matches.error && payload.matches.error !== 'No error' && !payload.matches.pending) {
-      // In the words of the function the visitor chose — the page runs
-      // five —, and of what it returned. The two of search return false;
-      // what the three others came back with is the driver's own measure:
-      // NULL, false or an empty array, as the function and the PHP version
-      // return it. A call the driver refused — the block says why — never
-      // ran: the function is then the field's, and the sentence says so.
-      var call = payload.call || { function: el.callFunction.value };
-      var back = call.returned === 'null' ? 'returned NULL' : (call.returned === 'array' ? (call.count === 0 ? 'returned an empty array' : 'returned an array') : 'returned false');
-      if (!payload.call) {
-        back = 'did not run';
-      } else if (call.function === 'preg_match' || call.function === 'preg_match_all') {
-        back = 'returned false';
-      }
       var limit = text('li', 'pg-diag is-engine');
       var head3 = text('p', 'pg-diag-head');
       head3.appendChild(text('span', 'pg-diag-badge', 'PHP says'));
-      head3.appendChild(text('span', 'pg-diag-message', call.function + '() ' + back + ': ' + payload.matches.error + '.'));
+      head3.appendChild(text('span', 'pg-diag-message', gaveUpSentence(payload)));
       limit.appendChild(head3);
       el.diagnostics.appendChild(limit);
     }
@@ -3336,7 +3416,12 @@
         }
       }
       if (differs === -1 && answer.count === found) {
-        finish('is-same', found === 0 ? 'Checked in this browser: JavaScript finds no match either, as PHP.' : 'Checked in this browser: JavaScript finds the same ' + (found === 1 ? 'match' : found + ' matches') + ' as PHP.');
+        // The matches compared are the ones PHP kept — one under
+        // preg_match(), five hundred at most —, and the engine found
+        // more: said, for the translation was checked against the first
+        // alone (measured on the page: « the same 3 matches » after one).
+        var first = php.length < found;
+        finish('is-same', found === 0 ? 'Checked in this browser: JavaScript finds no match either, as PHP.' : first ? 'Checked in this browser: JavaScript finds the same ' + (php.length === 1 ? 'first match' : 'first ' + php.length + ' matches') + ' as PHP, of ' + found + ' found: ' + callState().function + '() keeps ' + php.length + ' here.' : 'Checked in this browser: JavaScript finds the same ' + (found === 1 ? 'match' : found + ' matches') + ' as PHP.');
       } else if (differs !== -1) {
         finish('is-different', 'Checked in this browser: match #' + (differs + 1) + ' differs \u2014 JavaScript finds ' + JSON.stringify(answer.values[differs]) + ', PHP ' + JSON.stringify(php[differs]) + '.');
       } else {
@@ -3521,12 +3606,13 @@
   // The scale of the PNG: the drawing twice at most, and a canvas of
   // 16 777 216 pixels at most — the ceiling of Safari on iOS —, no side of
   // it over 32 767 pixels — the ceiling of a canvas in Firefox, which a
-  // tall drawing passes under an area that fits —; never under one, for a
-  // small drawing is not shrunk for a ceiling it is far below. A drawing
-  // taller than that side is left to the browser's refusal: it shrinks for
-  // no ceiling.
+  // tall drawing passes under an area that fits. A small drawing is not
+  // shrunk for a ceiling it is far below; a drawing wider or taller than
+  // that side shrinks to it — the widest a pattern under the cap makes is
+  // 85 986 pixels (measured), a canvas no browser draws at the scale of
+  // one —, and the SVG download keeps it whole.
   function diagramScale(width, height) {
-    return Math.max(1, Math.min(2, Math.sqrt(16777216 / (width * height)), 32767 / width, 32767 / height));
+    return Math.min(2, Math.sqrt(16777216 / (width * height)), 32767 / width, 32767 / height);
   }
 
   // The drawing as a PNG: the image of the drawing on a canvas at the
@@ -3545,8 +3631,11 @@
           return;
         }
         var scale = diagramScale(width, height);
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
+        // Each side rounded down, a pixel at least: rounding up made
+        // 5 288 × 3 173 of a 5 000 × 3 000 drawing, 16 778 824 pixels, over
+        // the ceiling, and a browser that enforces it returns no image.
+        canvas.width = Math.max(1, Math.floor(width * scale));
+        canvas.height = Math.max(1, Math.floor(height * scale));
         try {
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
           canvas.toBlob(function (blob) {
@@ -3939,7 +4028,7 @@
       // Asked again by a Run, a pair given up waits like any other.
       answer.appendChild(text('p', 'pg-tool-hint', COMPARING));
     } else if (held && held.key === key && !held.gaveUp) {
-      renderCompare(answer, held.payload, announceResult);
+      renderCompare(answer, held.payload, announceResult, held.request.with);
       return;
     } else if (held && held.key === key) {
       answer.appendChild(text('p', 'pg-tool-line is-warn', held.gaveUp));
@@ -3962,7 +4051,7 @@
   // pattern to the first's place, with its own string as the text where the
   // text field can hold it. Under both verdicts stands what was not
   // compared: captures, and the alternative that wins a match.
-  function renderCompare(panel, payload, announceResult) {
+  function renderCompare(panel, payload, announceResult, comparedWith) {
     if (payload.error) {
       var sentence = 'Not compared: ';
       if (payload.error.side === 'left') {
@@ -4018,6 +4107,11 @@
       otherWords.appendChild(text('code', 'pg-compare-example', compared.rightOnlyEscaped));
       other.appendChild(otherWords);
       var useIt = toolButton('Use in the field', function () {
+        if (el.compareWith.value !== comparedWith) {
+          // The second pattern was edited since the answer was drawn:
+          // its example belongs to another pair.
+          return;
+        }
         var moved = el.compareWith.value;
         el.compareWith.value = '';
         el.pattern.value = moved;
@@ -6842,24 +6936,50 @@
   // it is a path that pastes nowhere. The cluster is hidden while a finding
   // is shown: a finding's address carries no pattern.
   var sandboxLink = null;
+  // The state that address was built for, as a link reads it. An address
+  // is kept for the state it was built for and for no other: the fields
+  // move on while it stands — a keystroke waits for its run, a run is
+  // asked and its address is still being compressed —, and an address of
+  // another state was copied in both moments (measured).
+  var sandboxState = '';
 
   // A string that is there, never a promise: the click on « Copy link » or
   // « Share » must reach the clipboard, or the share sheet, before the
   // browser turns away — Safari forgets the gesture of the visitor at the
-  // first await, and a compressed link takes time. Before any run kept one
-  // — the page just opened on its sample —, and while a keystroke waits
-  // for its run, the address kept being the previous run's, the readable
-  // form of what is on screen is built at once: it needs no stream and no
-  // time.
+  // first await, and a compressed link takes time. Before any run kept
+  // one — the page just opened on its sample —, and whenever the fields
+  // say another state than the one the address was kept for, the
+  // readable form of what is on screen is built at once: it needs no
+  // stream and no time.
   function sandboxAddress() {
-    if (sandboxLink === null || debounce !== null) {
+    var state = JSON.stringify(linkState());
+    if (sandboxLink === null || sandboxState !== state) {
       sandboxLink = window.location.origin + window.location.pathname + '#' + linkPlain(linkState());
+      sandboxState = state;
     }
     return sandboxLink;
   }
 
+  // What a link leaves of fields over their caps, when the visitor takes
+  // the link away: the writer cuts a field at its cap, and the page that
+  // opens the link cannot know it — its reader warns of what the link
+  // itself brings over alone. The fields the writer leaves something of
+  // are named, beside the copy.
+  function linkCutNotice() {
+    var state = linkState();
+    var cut = cutLink(state);
+    var said = [];
+    [['pattern', 'the pattern'], ['subject', 'the text'], ['replacement', 'the replacement'], ['with', 'the second pattern']].forEach(function (field) {
+      if (cut[field[0]] !== state[field[0]]) {
+        said.push(field[1] + ' was cut');
+      }
+    });
+    return said.join(', ');
+  }
+
   el.linkCopy.addEventListener('click', function () {
-    copyText(sandboxAddress(), 'the link', el.textField);
+    var cut = linkCutNotice();
+    copyText(sandboxAddress(), cut ? 'the link, ' + cut : 'the link', el.textField);
   });
 
   // The pattern and the text as PHP source: a single-quoted literal reads
@@ -6919,11 +7039,13 @@
           + 'if (false === $pieces) {' + refused
           + 'print_r($pieces);\n';
       default:
-        // preg_grep() reads the lines of the text, as the page hands them to it.
+        // preg_grep() reads the lines of the text, as the page hands them to
+        // it. Its PCRE error is read right after the call: the engine may
+        // give up on the way and return the lines it kept until then.
         return opening
           + '$lines = explode("\\n", $subject);\n'
           + '$kept = preg_grep(' + pattern + ', $lines' + (flags ? ', ' + flags : '') + ');\n\n'
-          + 'if (false === $kept) {' + refused
+          + 'if (false === $kept || PREG_NO_ERROR !== preg_last_error()) {' + refused
           + 'print_r($kept);\n';
     }
   }
@@ -7212,8 +7334,20 @@
   // second pattern, as the engine would refuse it. Whether it was cut comes
   // along, for the page warns of it.
   function cutAt(value, cap) {
-    var cut = byteLength(value) > cap;
-    return { value: cut ? new TextDecoder().decode(encoder.encode(value).slice(0, cap)).replace(/\uFFFD$/, '') : value, cut: cut };
+    var bytes = encoder.encode(value);
+    if (bytes.length <= cap) {
+      return { value: value, cut: false };
+    }
+    // The cut falls on the boundary of a character: the lead byte of a
+    // character that does not fit is left out with its continuation
+    // bytes. A character that ends exactly at the cap stands — a literal
+    // U+FFFD too, which stripping a decoded character by its value took
+    // away.
+    var end = cap;
+    while (end > 0 && (bytes[end] & 0xC0) === 0x80) {
+      end -= 1;
+    }
+    return { value: new TextDecoder().decode(bytes.subarray(0, end)), cut: true };
   }
 
   // The state of a link as it is written: every field cut at the cap of
@@ -7302,7 +7436,8 @@
     // What the fields say at that moment, not what the request asked for:
     // the request waits in the queue while the visitor goes on typing.
     var order = ++linkOrder;
-    var hash = linkHash(linkState());
+    var state = linkState();
+    var hash = linkHash(state);
     // Nothing is written before the link that opened the page is read to
     // its end: the first write would erase it.
     linkRead.then(function () {
@@ -7318,6 +7453,7 @@
       // Kept ready before the bar is written: « Copy link » and « Share »
       // read it, and never a state older than the bar's.
       sandboxLink = window.location.origin + window.location.pathname + '#' + after;
+      sandboxState = JSON.stringify(state);
       try {
         window.history.replaceState(null, '', '#' + after);
       } catch (error) {/* a browser that refuses keeps the URL as it is */}
@@ -7784,7 +7920,10 @@
     // Only a link is waited for: with no link in the address, the page
     // paints now.
     linkRead.then(function (fromHash) {
-      if (fromHash) {
+      // A compressed link takes time to open. An edit made before it
+      // finished was replaced by the linked pattern, which then ran over
+      // it: the link restores an untouched page alone.
+      if (fromHash && !pageTouched) {
         el.pattern.value = fromHash.regex;
         el.subject.value = fromHash.subject;
         chosen = fromHash.version;

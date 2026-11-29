@@ -5492,8 +5492,11 @@ body.search-open {
   border-radius: var(--radius-s);
 }
 #pg-replacement {
+  display: block;
   width: 16rem;
   max-width: 100%;
+  overflow: hidden;
+  resize: none;
 }
 #pg-limit {
   width: 6rem;

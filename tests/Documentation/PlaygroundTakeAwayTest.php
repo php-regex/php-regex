@@ -81,7 +81,10 @@ final class PlaygroundTakeAwayTest extends TestCase
         $this->assertStringContainsString('\'$pieces = preg_split(\'', $snippet);
         $this->assertStringContainsString('\'if (false === $pieces) {\'', $snippet, 'preg_split() returns false: the snippet compares it.');
         $this->assertStringContainsString('\'$kept = preg_grep(\'', $snippet);
-        $this->assertStringContainsString('\'if (false === $kept) {\'', $snippet, 'preg_grep() returns false: the snippet compares it.');
+        // preg_grep() returns the lines it kept before the engine gave up,
+        // with a PCRE error: the script reads it right after the call, or
+        // would print a partial list as a whole one.
+        $this->assertStringContainsString('\'if (false === $kept || PREG_NO_ERROR !== preg_last_error()) {\'', $snippet, 'preg_grep() is compared with its return and with the error read right after it.');
         // The snippet writes PHP: `explode("\n", $subject)`, the backslash
         // escaped once more or not, as the string of the script spells it.
         $this->assertMatchesRegularExpression('/explode\(([["\x27])\\\\{1,2}n\1, \$subject\)/', $snippet, 'preg_grep() reads the lines of the text, as the page does.');
@@ -107,6 +110,48 @@ final class PlaygroundTakeAwayTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression('/preg_(?:match|match_all|grep)\(/', $code, 'The limit is written for preg_replace() and preg_split() alone.');
             }
         }
+    }
+
+    /**
+     * The check the copied script makes of a grep, played as PHP runs it.
+     * The engine keeps the lines it read before it gave up and returns
+     * them with an error (measured on it, under a backtrack limit): the
+     * script must report that list, and must accept an empty one when
+     * nothing went wrong.
+     */
+    #[Test]
+    public function test_the_php_copied_for_a_grep_reports_a_partial_list_and_keeps_an_empty_one(): void
+    {
+        $snippet = self::between(self::source(self::SCRIPT), 'function phpSnippet() {', "\n  }\n");
+        $this->assertSame(1, preg_match('/if \((false === \$kept[^{]*)\) \{/', $snippet, $guard), 'The check the script makes of the grep.');
+        $condition = $guard[1];
+
+        $reported = static function (string $regex, array $lines) use ($condition): bool {
+            $before = \ini_set('pcre.backtrack_limit', '1000');
+            try {
+                $kept = preg_grep($regex, $lines);
+
+                return (bool) eval('return ('.$condition.');');
+            } finally {
+                \ini_set('pcre.backtrack_limit', (string) $before);
+            }
+        };
+
+        // The engine first: a partial list with an error, an empty list without one.
+        $lines = ['ok', \str_repeat('a', 40).'!', 'ok'];
+        $limit = \ini_set('pcre.backtrack_limit', '1000');
+        try {
+            $kept = preg_grep('/\A(?:ok|(a+)+)\z/', $lines);
+            $error = preg_last_error();
+        } finally {
+            \ini_set('pcre.backtrack_limit', (string) $limit);
+        }
+        $this->assertSame([0 => 'ok'], $kept);
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
+
+        $this->assertTrue($reported('/\A(?:ok|(a+)+)\z/', $lines), 'A list the engine gave up on the way is reported, not printed as a whole one.');
+        $this->assertFalse($reported('/nothing/', ['a', 'b']), 'An empty list with no error is a result.');
+        $this->assertFalse($reported('/^a/', ['a', 'b']), 'A list with no error is a result.');
     }
 
     /**

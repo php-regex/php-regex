@@ -306,6 +306,50 @@ final class PlaygroundTabsTest extends TestCase
         $this->assertSame(1, preg_match("/if \\(activeTool === 'transpile' && toolSettings\\.transpile\\.target === 'js' && fieldsRead\\(request\\)\\) \\{\\s*renderTool\\('transpile', false\\);/", $match), 'The open JavaScript translation is drawn again, and checked, with the matches that just came, while the fields still hold their input.');
     }
 
+    /**
+     * The translation is checked against the matches PHP kept, not against
+     * every one it found: preg_match() keeps one set, and the page shows
+     * five hundred at most. With /./ on "abc" under preg_match() the
+     * verdict said « JavaScript finds the same 3 matches » after comparing
+     * the first alone (found on the real page). When fewer matches were
+     * compared than the engine found, the verdict says how many it compared.
+     */
+    #[Test]
+    public function test_the_browser_check_says_when_it_compared_the_first_matches_only(): void
+    {
+        $check = self::withoutComments(self::between(self::source(self::SCRIPT), 'function checkInBrowser(panel, result) {', "\n  }\n"));
+
+        $this->assertSame(1, preg_match('/if \(differs === -1 && answer\.count === found\) \{(.*?)\n\s*\} else if \(differs !== -1\) \{/s', $check, $same), 'The branch of a same count.');
+        // Whether every match found was compared: the matches kept against the ones found.
+        $this->assertSame(1, preg_match('/([\w$]+)\.length < ([\w$]+)\b/', $same[1], $fewer), 'The matches kept are held against the ones found.');
+        $this->assertSame(1, preg_match('/([\w$]+)\s*=\s*matches\.sets\.map\(/', $check, $kept), 'The matches PHP kept.');
+        $this->assertSame($kept[1], $fewer[1], 'The matches PHP kept are what was compared.');
+        // …and the verdict of that case says it: the first matches, of those found.
+        $this->assertMatchesRegularExpression('/\x27first \x27/', $same[1]);
+        $this->assertStringContainsString("+ found + ' found", $same[1]);
+    }
+
+    /**
+     * The PHP version was changed while a match was on its way. The marks
+     * and the block were held back — they answered the fields alone —, but
+     * the diagnostics of the old version were drawn under the version
+     * chosen since (found on the real page). Nothing of that answer is
+     * drawn: the run of the version chosen answers next.
+     */
+    #[Test]
+    public function test_nothing_of_a_match_asked_for_another_php_version_is_drawn(): void
+    {
+        $match = self::between(self::source(self::SCRIPT), "} else if (request.type === 'match') {", "} else if (request.type === 'lint') {");
+
+        // The version is asked first, alone: what follows is the whole drawing of the answer.
+        $this->assertSame(1, preg_match('/\n(\s*)if \(request\.version === chosen\) \{\n(.*?)\n\1\}/s', $match, $version), 'The version the answer was asked for is the version chosen.');
+        foreach (['current.payload.matches = payload.matches;', 'renderSubjectMarks(current.payload, request.subject);', 'renderCall(current.payload);', 'renderErrors(current.payload);', 'renderTreeError(current.payload);'] as $drawn) {
+            $this->assertStringContainsString($drawn, $version[2], $drawn.' is drawn for the version chosen alone.');
+        }
+        // …and nothing of it before: an answer of another version changes nothing.
+        $this->assertStringNotContainsString('current.payload.', substr($match, 0, strpos($match, 'if (request.version === chosen) {')));
+    }
+
     // --- Samples -------------------------------------------------------------
 
     #[Test]
