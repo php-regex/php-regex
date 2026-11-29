@@ -242,6 +242,13 @@ final class PlaygroundLinksTest extends TestCase
         $this->assertSame(1, preg_match('/\bel\.linkCopy\.addEventListener\(\x27click\x27, function \(\) \{\n((?:(?!\n[ ]*\}\);).)*)\n[ ]*\}\);/s', $script, $click), 'The click of « Copy link ».');
         $this->assertMatchesRegularExpression('/copyText\(sandboxAddress\(\), [\w$]+ \? \x27the link, \x27 \+ [\w$]+ : \x27the link\x27,/', self::withoutComments($click[1]), 'The copy names the cut, and only then.');
         $this->assertMatchesRegularExpression('/^\s*var [\w$]+ = '.$notice.'\(\);$/m', self::withoutComments($click[1]), 'Read from the sentence of the cuts.');
+        // The share sheet sends the same link: the cut is said there too,
+        // before the sheet opens, in the same words.
+        $this->assertSame(1, preg_match('/\bel\.linkNative\.addEventListener\(\x27click\x27, function \(\) \{\n((?:(?!\n[ ]*\}\);).)*)\n[ ]*\}\);/s', $script, $share), 'The click of the share button.');
+        $shared = self::withoutComments($share[1]);
+        $this->assertSame(1, preg_match('/^\s*var ([\w$]+) = '.$notice.'\(\);$/m', $shared, $said), 'The share reads the sentence of the cuts.');
+        $this->assertMatchesRegularExpression('/if \('.$said[1].'\) \{\s*announce\(\x27Sharing the link, \x27 \+ '.$said[1].' \+ \x27\.\x27\);\s*setStatus\(\x27Sharing the link, \x27 \+ '.$said[1].' \+ \x27\.\x27, \x27warn\x27\);\s*\}/', $shared, 'And says it before the sheet opens.');
+        $this->assertLessThan(strpos($shared, 'navigator.share('), strpos($shared, 'announce('));
     }
 
     /**
@@ -259,6 +266,13 @@ final class PlaygroundLinksTest extends TestCase
         $this->assertSame(1, preg_match('/if \(fromHash && !([\w$]+)\) \{/', $opened, $touched), 'The link restores the page only when no gesture came yet.');
         // …and the name is what a gesture of the visitor sets.
         $this->assertMatchesRegularExpression('/^\s*'.preg_quote($touched[1], '/').' = true;/m', $script);
+        // The other way out of the link paints the sample, which writes the
+        // pattern and the text: it paints an untouched page alone too, and
+        // an edit made while the link was opening is the page's.
+        $this->assertSame(1, preg_match('/\} else if \(!'.preg_quote($touched[1], '/').'\) \{\s*paintSample\(\);\s*\}\s*$/', $opened), 'The sample does not paint over an edit either.');
+        $this->assertSame(1, substr_count($opened, 'paintSample('), 'And it is painted nowhere else on the way out of the link.');
+        $sample = self::between($script, 'function paintSample() {', "\n  }\n");
+        $this->assertStringContainsString('el.pattern.value = sample.default.regex;', $sample, 'Painting the sample writes the fields: what the guard keeps an edit from.');
     }
 
     /**

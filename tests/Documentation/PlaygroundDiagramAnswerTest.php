@@ -87,11 +87,11 @@ final class PlaygroundDiagramAnswerTest extends TestCase
             \set_error_handler(static fn (int $severity, string $message): bool => true);
 
             try {
-                $compiled = 1 === \preg_match($row['pattern'], '');
+                $compiled = \preg_match($row['pattern'], '');
             } finally {
                 \restore_error_handler();
             }
-            $this->assertFalse($compiled, $label.': the engine refuses the pattern too.');
+            $this->assertFalse($compiled, $label.': the engine refuses the pattern too, not only finds no match.');
             $refused = self::diagram($driver, $root, $row['pattern']);
             $this->assertNull($refused['diagram'], $label.': nothing is guessed of a pattern the engine refuses.');
             $error = $refused['error'];

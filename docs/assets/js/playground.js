@@ -7077,6 +7077,13 @@
   if (typeof navigator.share === 'function') {
     el.linkNative.hidden = false;
     el.linkNative.addEventListener('click', function () {
+      // The sheet sends the link « Copy link » copies: what the writer cut
+      // is said the same way, before the sheet opens.
+      var cut = linkCutNotice();
+      if (cut) {
+        announce('Sharing the link, ' + cut + '.');
+        setStatus('Sharing the link, ' + cut + '.', 'warn');
+      }
       navigator.share({ title: document.title, url: sandboxAddress() }).catch(function () {/* the visitor closed the sheet */});
     });
   }
@@ -7956,9 +7963,11 @@
         el.diagnostics.appendChild(text('li', 'pg-diag is-empty', 'Loading…'));
         setState('Loading…', 'busy');
         analyzeNow();
-      } else {
+      } else if (!pageTouched) {
         // A link this browser could not read: the page's own state, under
-        // the sentence the status line says.
+        // the sentence the status line says. Painting the sample writes
+        // the pattern and the text: an edit made while the link was
+        // opening is the page's, and its own run answers it.
         paintSample();
       }
     });
