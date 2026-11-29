@@ -664,11 +664,29 @@ final class FindingsLayoutTest extends TestCase
         return $bodies;
     }
 
+    /**
+     * The include as the home renders it, read as HTML. The home passes the
+     * include no parameter: a condition on one of them, written within a
+     * line as the ones inside a tag are, is false there, so the text of an
+     * "if" goes, its "else" stays, and the text of an "unless" stays. Read raw,
+     * the tags sat inside the tags of the HTML: libxml 2.9 read
+     * « hidden{% » as the attribute hidden, and the HTML5 tokenizer of
+     * libxml 2.14 reads it as an attribute of that whole name.
+     */
     private static function include(): \DOMXPath
     {
+        $home = (string) preg_replace(
+            [
+                '/\{%-?\s*if include\.\w+\s*-?%\}[^\n]*?\{%-?\s*else\s*-?%\}([^\n]*?)\{%-?\s*endif\s*-?%\}/',
+                '/\{%-?\s*if include\.\w+\s*-?%\}[^\n]*?\{%-?\s*endif\s*-?%\}/',
+                '/\{%-?\s*unless include\.\w+\s*-?%\}([^\n]*?)\{%-?\s*endunless\s*-?%\}/',
+            ],
+            ['$1', '', '$1'],
+            self::source(self::INCLUDE),
+        );
         $document = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
-        $document->loadHTML('<?xml encoding="UTF-8"?><body>'.self::source(self::INCLUDE).'</body>', \LIBXML_NOERROR | \LIBXML_NOWARNING);
+        $document->loadHTML('<?xml encoding="UTF-8"?><body>'.$home.'</body>', \LIBXML_NOERROR | \LIBXML_NOWARNING);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
