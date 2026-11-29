@@ -70,6 +70,23 @@ final class DocsLinksWorkflowTest extends TestCase
         $this->assertMatchesRegularExpression("~^  schedule:\n    - cron: '~m", $workflow);
     }
 
+    /**
+     * The findings pages cite a thousand files on github.com, asked sixteen
+     * at a time: GitHub answers a burst with nothing for a few, never the
+     * same ones (21 and 26 of 1255 on two runs). A link that answered
+     * nothing is asked once more after the others, one at a time, and only
+     * a link that answers nothing then, or answers that it is gone, is dead.
+     */
+    #[Test]
+    public function test_a_link_that_answered_nothing_is_asked_again_one_at_a_time(): void
+    {
+        $workflow = self::workflow();
+
+        $this->assertStringContainsString("unanswered = [index for index, status in enumerate(statuses) if status in ('', '000')]", $workflow);
+        $this->assertMatchesRegularExpression('~for index in unanswered:\n\s+time\.sleep\(\d+\)\n\s+statuses\[index\] = status_of\(ordered\[index\]\)~', $workflow, 'Once more, one at a time, after a pause.');
+        $this->assertLessThan(strpos($workflow, 'dead = []'), strpos($workflow, 'for index in unanswered:'), 'Before a link is said dead.');
+    }
+
     private static function workflow(): string
     {
         return (string) file_get_contents(self::root().'/.github/workflows/docs-links.yml');

@@ -39,7 +39,7 @@ jobs:
       - name: Check every external link
         run: |
           python3 - <<'PY'
-          import glob, os, re, subprocess, sys
+          import glob, os, re, subprocess, sys, time
           from concurrent.futures import ThreadPoolExecutor
           from urllib.parse import unquote, urlsplit
 
@@ -80,6 +80,15 @@ jobs:
           ordered = sorted(urls)
           with ThreadPoolExecutor(max_workers=16) as pool:
               statuses = list(pool.map(status_of, ordered))
+
+          # A host asked sixteen links at a time answers a burst with
+          # nothing for a few, never the same ones (github.com, for the
+          # thousand files the findings cite): those are asked once more,
+          # one at a time, after the others.
+          unanswered = [index for index, status in enumerate(statuses) if status in ('', '000')]
+          for index in unanswered:
+              time.sleep(1)
+              statuses[index] = status_of(ordered[index])
 
           dead = []
           for url, status in zip(ordered, statuses):
