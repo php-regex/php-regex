@@ -54,7 +54,7 @@ jobs:
           own_host = urlsplit(site).netloc
 
           # Hosts that answer 403/429 to scripts but serve browsers fine.
-          tolerated = ('www.npmjs.com', 'docs.sonarsource.com', 'github.com')
+          tolerated = ('www.npmjs.com', 'docs.sonarsource.com', 'github.com', 'help.x.com')
 
           def built(path):
               path = unquote(path).lstrip('/')
