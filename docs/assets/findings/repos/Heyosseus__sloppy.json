@@ -1,5 +1,6 @@
 {
     "repo": "Heyosseus/sloppy",
+    "github": "Heyosseus/sloppy",
     "sha": "07bb67c9e2462b8660077fca95d17530039847b8",
     "target": {
         "php": "8.3",

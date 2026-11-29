@@ -1,5 +1,6 @@
 {
     "repo": "phpmyadmin/phpmyadmin",
+    "github": "phpmyadmin/phpmyadmin",
     "sha": "0f0b3ea0d152e0b7d8ee61990d1c0899c02c504e",
     "target": {
         "php": "8.2.99",

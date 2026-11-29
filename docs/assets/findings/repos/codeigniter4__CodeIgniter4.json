@@ -1,5 +1,6 @@
 {
     "repo": "codeigniter4/CodeIgniter4",
+    "github": "codeigniter4/CodeIgniter4",
     "sha": "418fe84687ddc4a13bfd6c236ba63ab01a4ccf47",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "MyIntervals/PHP-CSS-Parser",
+    "github": "MyIntervals/PHP-CSS-Parser",
     "sha": "a02268d5b747e9dc91a00bc3e9055792a61e8818",
     "target": {
         "php": "7.3",

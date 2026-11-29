@@ -1,5 +1,6 @@
 {
     "repo": "s9e/TextFormatter",
+    "github": "s9e/TextFormatter",
     "sha": "c3ac3530bb59b9589ba56aed87b7c03874598db8",
     "target": {
         "php": "8.1",

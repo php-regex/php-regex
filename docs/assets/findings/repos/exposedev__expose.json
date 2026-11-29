@@ -1,5 +1,6 @@
 {
     "repo": "exposedev/expose",
+    "github": "exposedev/expose",
     "sha": "d364f8d921f7072c20b782f92d9f919b5513adb2",
     "target": {
         "php": "8.2",

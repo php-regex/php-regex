@@ -1,5 +1,6 @@
 {
     "repo": "shopware/shopware",
+    "github": "shopware/shopware",
     "sha": "ec8b7141762457f03741e59f85cb1eeb852b062d",
     "target": {
         "php": "8.2",

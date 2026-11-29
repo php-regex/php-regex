@@ -1,5 +1,6 @@
 {
     "repo": "grokability/snipe-it",
+    "github": "grokability/snipe-it",
     "sha": "8986cbdbffb9ac7b5a50a75efb0442f236336e95",
     "target": {
         "php": "8.2",

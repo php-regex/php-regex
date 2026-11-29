@@ -1,5 +1,6 @@
 {
     "repo": "bobthecow/psysh",
+    "github": "bobthecow/psysh",
     "sha": "64b18aa0d5f8bc14087b030f0f92cd76892f8dc3",
     "target": {
         "php": "7.4",

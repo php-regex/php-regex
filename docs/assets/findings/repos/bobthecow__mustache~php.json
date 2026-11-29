@@ -1,5 +1,6 @@
 {
     "repo": "bobthecow/mustache.php",
+    "github": "bobthecow/mustache.php",
     "sha": "c33d74b6dc5b83b6cecd23583b4085d1f4e25332",
     "target": {
         "php": "7.3",

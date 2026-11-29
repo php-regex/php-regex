@@ -1,5 +1,6 @@
 {
     "repo": "twigphp/Twig",
+    "github": "twigphp/Twig",
     "sha": "6a8d31536b457344adba05a6f07aa5d10b3929a9",
     "target": {
         "php": "8.1",

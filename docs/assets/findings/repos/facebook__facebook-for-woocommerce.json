@@ -1,5 +1,6 @@
 {
     "repo": "facebook/facebook-for-woocommerce",
+    "github": "facebook/facebook-for-woocommerce",
     "sha": "90e91405e9c563703ac9fccfeac9062c1aaaf1d9",
     "target": {
         "php": "7.4",

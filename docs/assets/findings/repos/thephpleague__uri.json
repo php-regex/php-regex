@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/uri",
+    "github": "thephpleague/uri",
     "sha": "1a5420b3ca6be11607539de564680836c964ac31",
     "target": {
         "php": "8.1",

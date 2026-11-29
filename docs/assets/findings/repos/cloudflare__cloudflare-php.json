@@ -1,5 +1,6 @@
 {
     "repo": "cloudflare/cloudflare-php",
+    "github": "cloudflare/cloudflare-php",
     "sha": "e571eedcb7bb6fde417fdc1439dd78338c59e231",
     "target": {
         "php": "8.1",

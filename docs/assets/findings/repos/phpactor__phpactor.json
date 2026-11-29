@@ -1,5 +1,6 @@
 {
     "repo": "phpactor/phpactor",
+    "github": "phpactor/phpactor",
     "sha": "1b1941c52a2cedd7f2128982452cce2904d06924",
     "target": {
         "php": "8.2",

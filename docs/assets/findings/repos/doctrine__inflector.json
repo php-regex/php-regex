@@ -1,5 +1,6 @@
 {
     "repo": "doctrine/inflector",
+    "github": "doctrine/inflector",
     "sha": "bf4ac6e67f83a9d63f2bf57eeef2060ba7c6ef7f",
     "target": {
         "php": "7.3",

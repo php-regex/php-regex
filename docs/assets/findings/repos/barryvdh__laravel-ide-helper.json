@@ -1,5 +1,6 @@
 {
     "repo": "barryvdh/laravel-ide-helper",
+    "github": "barryvdh/laravel-ide-helper",
     "sha": "66f7ec11122bcb009aba7c2fea31faf5cee46634",
     "target": {
         "php": "8.2",

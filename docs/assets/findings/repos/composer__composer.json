@@ -1,5 +1,6 @@
 {
     "repo": "composer/composer",
+    "github": "composer/composer",
     "sha": "a52d230b3a1224b5f2f2f587022cbe4bdb72d1aa",
     "target": {
         "php": "7.3",

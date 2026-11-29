@@ -1,5 +1,6 @@
 {
     "repo": "nunomaduro/termwind",
+    "github": "nunomaduro/termwind",
     "sha": "9b85ae4d802403bfc004ea633ce542bc262ee5c3",
     "target": {
         "php": "8.2",

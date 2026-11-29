@@ -1,5 +1,6 @@
 {
     "repo": "Respect/Validation",
+    "github": "Respect/Validation",
     "sha": "10f7787d752576bedc80a654d66d17879a5e73d2",
     "target": {
         "php": "8.5",

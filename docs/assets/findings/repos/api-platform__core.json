@@ -1,5 +1,6 @@
 {
     "repo": "api-platform/core",
+    "github": "api-platform/core",
     "sha": "2d692a6f89e1c339213c82b9d92e2a20321d6887",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "laminas/laminas-code",
+    "github": "laminas/laminas-code",
     "sha": "d1ec5de6a87971446cfcc2acbc340c65ca56cee3",
     "target": {
         "php": "8.2.99",

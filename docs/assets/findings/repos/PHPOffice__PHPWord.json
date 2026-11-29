@@ -1,5 +1,6 @@
 {
     "repo": "PHPOffice/PHPWord",
+    "github": "PHPOffice/PHPWord",
     "sha": "63339365b9b0c9e3d99b16e8107fc9779c3e0d21",
     "target": {
         "php": "7.3",

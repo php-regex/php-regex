@@ -1,5 +1,6 @@
 {
     "repo": "PHP-FFMpeg/PHP-FFMpeg",
+    "github": "PHP-FFMpeg/PHP-FFMpeg",
     "sha": "e0c44467b2a67c739f9dce2500ec8096e8f622db",
     "target": {
         "php": "8.0",

@@ -1,5 +1,6 @@
 {
     "repo": "wikimedia/mediawiki",
+    "github": "wikimedia/mediawiki",
     "sha": "f0fe6cd265a8e507b5765484bbe4910d2a88c024",
     "target": {
         "php": "8.3",

@@ -1,5 +1,6 @@
 {
     "repo": "nikic/PHP-Parser",
+    "github": "nikic/PHP-Parser",
     "sha": "629652bf65b156ccfd9efdab721a18a265dc0cde",
     "target": {
         "php": "7.4",

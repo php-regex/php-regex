@@ -1,5 +1,6 @@
 {
     "repo": "phan/phan",
+    "github": "phan/phan",
     "sha": "bbc99b79d08239c35b5ba095e1e0d632ac98c96d",
     "target": {
         "php": "8.1",

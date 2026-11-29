@@ -1,5 +1,6 @@
 {
     "repo": "facebook/facebook-php-business-sdk",
+    "github": "facebook/facebook-php-business-sdk",
     "sha": "a71a3c8ff4d262a67c8c8dffecd35199049e0bb8",
     "target": {
         "php": "8.0",

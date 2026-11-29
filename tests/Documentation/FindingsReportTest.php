@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-type Line array{number: int, focus: bool, runs: list<array{string, string}>}
  * @phpstan-type Witness array{prefix: string, pump: string, suffix: string, n: int, length: int|null, pcre: string, limit: int}
  * @phpstan-type Finding array{id: string, file: string, line: int, column: int, pattern: string, source: string|null, location: string|null, level: string, issues: list<Issue>, rewrite: array{optimized: string, changes: list<string>}|null, witness: Witness|null, subject: string, permalink: string, snippet: list<Line>}
- * @phpstan-type RepoFile array{repo: string, sha: string, target: Target, findings: list<Finding>}
+ * @phpstan-type RepoFile array{repo: string, github: string, sha: string, target: Target, findings: list<Finding>}
  */
 #[Group('documentation')]
 final class FindingsReportTest extends TestCase
@@ -208,6 +208,24 @@ final class FindingsReportTest extends TestCase
         $classes = implode(' ', array_column($finding['snippet'][3]['runs'], 1));
         $this->assertStringContainsString('pg-snippet-pattern', $classes);
         $this->assertStringContainsString('pg-tok-', $classes, 'The literal speaks the token colors of the pattern field.');
+    }
+
+    /**
+     * The Composer name of a project is not always its repository on
+     * GitHub: phpunit/phpunit is cloned from sebastianbergmann/phpunit, and
+     * the commit of the clone is not found under the Composer name. The
+     * permalink names the repository the clone was taken from.
+     */
+    #[Test]
+    public function test_the_permalink_names_the_repository_the_clone_was_taken_from(): void
+    {
+        shell_exec('git -C '.escapeshellarg($this->dir.'/corpus/acme/tool').' remote add origin https://github.com/acme-labs/acme-tool.git 2>&1');
+        $this->report();
+
+        $finding = $this->finding('/^(a+)+$/');
+        $this->assertSame(\sprintf('https://github.com/acme-labs/acme-tool/blob/%s/src/Check.php#L3-L9', $this->head('acme/tool')), $finding['permalink']);
+        $this->assertSame('acme-labs/acme-tool', $this->repoFile()['github'], 'The repository on GitHub is said beside the Composer name.');
+        $this->assertSame('acme/tool', $this->repoFile()['repo'], 'The page keeps the Composer name.');
     }
 
     #[Test]

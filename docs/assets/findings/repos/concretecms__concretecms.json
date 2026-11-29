@@ -1,5 +1,6 @@
 {
     "repo": "concretecms/concretecms",
+    "github": "concretecms/concretecms",
     "sha": "8e7713fcbd55d2120555788efcc27cad9bd811f0",
     "target": {
         "php": "7.3",

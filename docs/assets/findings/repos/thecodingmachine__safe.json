@@ -1,5 +1,6 @@
 {
     "repo": "thecodingmachine/safe",
+    "github": "thecodingmachine/safe",
     "sha": "3ac56348fcbaadf7547057320e2795c41e6e0c6d",
     "target": {
         "php": "8.1",

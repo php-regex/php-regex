@@ -1,5 +1,6 @@
 {
     "repo": "phpmetrics/PhpMetrics",
+    "github": "phpmetrics/PhpMetrics",
     "sha": "3ba04e7526257ac2edc1547309e883e1cf8bcbc9",
     "target": {
         "php": "8.1",

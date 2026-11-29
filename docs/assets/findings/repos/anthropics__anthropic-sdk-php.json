@@ -1,5 +1,6 @@
 {
     "repo": "anthropics/anthropic-sdk-php",
+    "github": "anthropics/anthropic-sdk-php",
     "sha": "3d6435c006ee980a08e16b1e654d2e9269cc7402",
     "target": {
         "php": "8.3",

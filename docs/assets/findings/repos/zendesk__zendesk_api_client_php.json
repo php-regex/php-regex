@@ -1,5 +1,6 @@
 {
     "repo": "zendesk/zendesk_api_client_php",
+    "github": "zendesk/zendesk_api_client_php",
     "sha": "707e238eb5e1fdf32195f5df050c022c57e563b9",
     "target": {
         "php": "8.2",

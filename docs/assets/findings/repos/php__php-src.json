@@ -1,5 +1,6 @@
 {
     "repo": "php/php-src",
+    "github": "php/php-src",
     "sha": "43a7692443aae0fc962ee32788c8a2580390eedf",
     "target": {
         "php": "8.1",

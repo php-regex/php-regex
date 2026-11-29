@@ -1,5 +1,6 @@
 {
     "repo": "cakephp/cakephp",
+    "github": "cakephp/cakephp",
     "sha": "5c11b5e2c081a309712c8bf32a1a3e9837d55a85",
     "target": {
         "php": "8.2",

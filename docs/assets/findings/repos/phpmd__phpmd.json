@@ -1,5 +1,6 @@
 {
     "repo": "phpmd/phpmd",
+    "github": "phpmd/phpmd",
     "sha": "9fd3a1d6b608ab92f973bc6ada9212e501bf9282",
     "target": {
         "php": "8.1",

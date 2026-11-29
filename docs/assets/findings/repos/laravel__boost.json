@@ -1,5 +1,6 @@
 {
     "repo": "laravel/boost",
+    "github": "laravel/boost",
     "sha": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
     "target": {
         "php": "8.2",

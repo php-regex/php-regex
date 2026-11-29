@@ -1,5 +1,6 @@
 {
     "repo": "Yoast/wordpress-seo",
+    "github": "Yoast/wordpress-seo",
     "sha": "495e35ac44e4fe74bc3891f6821cfc7d7fa738db",
     "target": {
         "php": "7.4",

@@ -1,5 +1,6 @@
 {
     "repo": "Sylius/Sylius",
+    "github": "Sylius/Sylius",
     "sha": "099e93e951988b2de8019ba3f87d3730ae298222",
     "target": {
         "php": "8.2",

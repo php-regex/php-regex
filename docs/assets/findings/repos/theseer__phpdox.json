@@ -1,5 +1,6 @@
 {
     "repo": "theseer/phpdox",
+    "github": "theseer/phpdox",
     "sha": "1aa70b1451932d97b389a359895a2f45ea994997",
     "target": {
         "php": "7.3",

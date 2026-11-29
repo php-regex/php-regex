@@ -1,5 +1,6 @@
 {
     "repo": "shipmonk-rnd/dead-code-detector",
+    "github": "shipmonk-rnd/dead-code-detector",
     "sha": "5340633573d09709c96bf8e428ce74239a4a4269",
     "target": {
         "php": "8.1",

@@ -1,5 +1,6 @@
 {
     "repo": "Tencent/Biny",
+    "github": "Tencent/Biny",
     "sha": "f3de12d5def7d4212cd1921c015a8e9b2d14e2c9",
     "target": {
         "php": "8.1",

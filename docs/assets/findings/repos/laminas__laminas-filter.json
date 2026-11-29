@@ -1,5 +1,6 @@
 {
     "repo": "laminas/laminas-filter",
+    "github": "laminas/laminas-filter",
     "sha": "ff520fb3a87611da8ddccec5c2fd9ba83e94fa02",
     "target": {
         "php": "8.3.99",

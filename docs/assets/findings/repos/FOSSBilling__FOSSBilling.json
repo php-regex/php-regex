@@ -1,5 +1,6 @@
 {
     "repo": "FOSSBilling/FOSSBilling",
+    "github": "FOSSBilling/FOSSBilling",
     "sha": "b92fbd3b8e6571db99192f7fd2339eb6082b0e73",
     "target": {
         "php": "8.3",

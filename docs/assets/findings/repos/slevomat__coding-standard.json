@@ -1,5 +1,6 @@
 {
     "repo": "slevomat/coding-standard",
+    "github": "slevomat/coding-standard",
     "sha": "a64969ebd9c2224ad55a1fc920b7a5fd5430f191",
     "target": {
         "php": "7.4",

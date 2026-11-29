@@ -1,5 +1,6 @@
 {
     "repo": "sabre-io/dav",
+    "github": "sabre-io/dav",
     "sha": "be1d58d6bce7ca33313b02909f9088c93c35db02",
     "target": {
         "php": "7.4",

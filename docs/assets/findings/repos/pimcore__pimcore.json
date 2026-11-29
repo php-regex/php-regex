@@ -1,5 +1,6 @@
 {
     "repo": "pimcore/pimcore",
+    "github": "pimcore/pimcore",
     "sha": "fa8345952d5b2281443e0e611ab20b0dbbbe19c6",
     "target": {
         "php": "8.4",

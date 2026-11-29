@@ -1,5 +1,6 @@
 {
     "repo": "tubalmartin/YUI-CSS-compressor-PHP-port",
+    "github": "tubalmartin/YUI-CSS-compressor-PHP-port",
     "sha": "3cbf557f4079d83a06f9c3ff9b957c022d7805cf",
     "target": {
         "php": "7.3",

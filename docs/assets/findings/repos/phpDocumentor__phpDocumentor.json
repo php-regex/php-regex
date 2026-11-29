@@ -1,5 +1,6 @@
 {
     "repo": "phpDocumentor/phpDocumentor",
+    "github": "phpDocumentor/phpDocumentor",
     "sha": "c6600d8aa7adf55e1374133052b4f4c162b36075",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "getgrav/grav",
+    "github": "getgrav/grav",
     "sha": "190ad5899be4ff4d999bb4b146c25eb12e9428f8",
     "target": {
         "php": "8.3",

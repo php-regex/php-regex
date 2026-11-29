@@ -1,5 +1,6 @@
 {
     "repo": "jbowens/jBBCode",
+    "github": "jbowens/jBBCode",
     "sha": "d9a132e7886a11cf997e3ec025a41bdf97899704",
     "target": {
         "php": "7.3",

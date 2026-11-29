@@ -1,5 +1,6 @@
 {
     "repo": "larastan/larastan",
+    "github": "larastan/larastan",
     "sha": "3b2e33e8f43bf29c2d2c2214e9494c07d3483a47",
     "target": {
         "php": "8.2",

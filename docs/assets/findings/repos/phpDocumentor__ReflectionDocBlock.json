@@ -1,5 +1,6 @@
 {
     "repo": "phpDocumentor/ReflectionDocBlock",
+    "github": "phpDocumentor/ReflectionDocBlock",
     "sha": "4c7c7b1561dd86fc1937439b5f2a9e11ddc1e254",
     "target": {
         "php": "7.4",

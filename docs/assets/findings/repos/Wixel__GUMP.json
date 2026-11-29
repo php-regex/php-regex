@@ -1,5 +1,6 @@
 {
     "repo": "Wixel/GUMP",
+    "github": "Wixel/GUMP",
     "sha": "a54df210589c814c6c4f1d2d9f2de9ab79abd5eb",
     "target": {
         "php": "7.3",

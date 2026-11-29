@@ -1,5 +1,6 @@
 {
     "repo": "phplrt/phplrt",
+    "github": "phplrt/phplrt",
     "sha": "6fe59ff63385147701afb09267e0639483ea554c",
     "target": {
         "php": "8.2",

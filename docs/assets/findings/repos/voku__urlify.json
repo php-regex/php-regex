@@ -1,5 +1,6 @@
 {
     "repo": "voku/urlify",
+    "github": "voku/urlify",
     "sha": "55d9fcea4b673499c0941ea8deeef52251a8ad1c",
     "target": {
         "php": "7.3",

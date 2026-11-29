@@ -1,5 +1,6 @@
 {
     "repo": "livewire/blaze",
+    "github": "livewire/blaze",
     "sha": "fb1292cf60a36c9cac3faec7ece64083419b60a6",
     "target": {
         "php": "8.1",

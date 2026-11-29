@@ -1,5 +1,6 @@
 {
     "repo": "10up/ElasticPress",
+    "github": "10up/ElasticPress",
     "sha": "08fb0f5adcb29c1bac24620293a2755d74508b30",
     "target": {
         "php": "7.4",

@@ -1,5 +1,6 @@
 {
     "repo": "Codeception/Codeception",
+    "github": "Codeception/Codeception",
     "sha": "87a32e4f3a97fd10bb527adc881b66ffd3df8998",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "schmittjoh/serializer",
+    "github": "schmittjoh/serializer",
     "sha": "59702642cefd49323ebe1cc17049afed8e80348e",
     "target": {
         "php": "7.4",

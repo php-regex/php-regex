@@ -1,5 +1,6 @@
 {
     "repo": "sabre-io/vobject",
+    "github": "sabre-io/vobject",
     "sha": "5e2f338811916c03927398bb24e527989de63194",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "Alexia/php7mar",
+    "github": "Alexia/php7mar",
     "sha": "9c3e0850542f332d10668ce94dd59fb0edcef475",
     "target": {
         "php": "7.3",

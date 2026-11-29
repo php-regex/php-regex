@@ -1,5 +1,6 @@
 {
     "repo": "composer/satis",
+    "github": "composer/satis",
     "sha": "2168a9bc73fab45296d621fd115a2644078ed91d",
     "target": {
         "php": "8.4",

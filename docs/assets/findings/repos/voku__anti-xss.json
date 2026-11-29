@@ -1,5 +1,6 @@
 {
     "repo": "voku/anti-xss",
+    "github": "voku/anti-xss",
     "sha": "50c82fd627da92c634bca97e235af71286ecd664",
     "target": {
         "php": "7.3",

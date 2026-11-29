@@ -1,5 +1,6 @@
 {
     "repo": "symfony/ai",
+    "github": "symfony/ai",
     "sha": "8f5f85343cf3527a1dcfe8401a157ec6cc88c194",
     "target": {
         "php": "8.1",

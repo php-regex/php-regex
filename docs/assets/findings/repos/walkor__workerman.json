@@ -1,5 +1,6 @@
 {
     "repo": "walkor/workerman",
+    "github": "walkor/workerman",
     "sha": "d526fce11128c62d424b1d9728e5251ad48c538a",
     "target": {
         "php": "8.1",

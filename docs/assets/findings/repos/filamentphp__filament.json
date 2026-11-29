@@ -1,5 +1,6 @@
 {
     "repo": "filamentphp/filament",
+    "github": "filamentphp/filament",
     "sha": "bcd177c3b65753a90a5ba8988b48b7ba6687dc26",
     "target": {
         "php": "8.2",

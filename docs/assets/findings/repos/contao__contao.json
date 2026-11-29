@@ -1,5 +1,6 @@
 {
     "repo": "contao/contao",
+    "github": "contao/contao",
     "sha": "6350f36e0f8b06453285d165be117d78a30d7a12",
     "target": {
         "php": "8.4",

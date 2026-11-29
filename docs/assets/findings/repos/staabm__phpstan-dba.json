@@ -1,5 +1,6 @@
 {
     "repo": "staabm/phpstan-dba",
+    "github": "staabm/phpstan-dba",
     "sha": "685070e71e7e459bc14b335d9b393ba17febca7b",
     "target": {
         "php": "7.4",

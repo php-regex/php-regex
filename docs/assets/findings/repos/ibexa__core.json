@@ -1,5 +1,6 @@
 {
     "repo": "ibexa/core",
+    "github": "ibexa/core",
     "sha": "31fc3287398e6fb48aace4483819f437cd65bd46",
     "target": {
         "php": "8.5",

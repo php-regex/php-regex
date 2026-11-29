@@ -1,5 +1,6 @@
 {
     "repo": "akaunting/akaunting",
+    "github": "akaunting/akaunting",
     "sha": "c03ef234001746fce391fc292d1257f361f18e87",
     "target": {
         "php": "8.2",

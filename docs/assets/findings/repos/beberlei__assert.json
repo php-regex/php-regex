@@ -1,5 +1,6 @@
 {
     "repo": "beberlei/assert",
+    "github": "beberlei/assert",
     "sha": "ce7c21d7e29c52b448a75f7704f61363eea89baa",
     "target": {
         "php": "7.3",

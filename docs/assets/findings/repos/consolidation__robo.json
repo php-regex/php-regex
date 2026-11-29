@@ -1,5 +1,6 @@
 {
     "repo": "consolidation/robo",
+    "github": "consolidation/robo",
     "sha": "3a51c1dcb39ebfbebcc8f46dc7710ec6d0358500",
     "target": {
         "php": "8.2.18",
