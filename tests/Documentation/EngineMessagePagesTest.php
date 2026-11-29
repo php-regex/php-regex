@@ -74,7 +74,11 @@ final class EngineMessagePagesTest extends TestCase
             }
         }
 
-        $answer = self::engineAnswer($engine['pattern'], $engine['subject'], $engine['setting']);
+        // A JIT page is asked of a fresh PHP: the JIT of a long process may
+        // have used up its memory, and PHP then runs without it to the end.
+        $answer = str_starts_with($slug, 'jit-')
+            ? self::freshEngineAnswer($engine['pattern'], $engine['subject'], $engine['setting'])
+            : self::engineAnswer($engine['pattern'], $engine['subject'], $engine['setting']);
         if ('goes on' === $engine['outcome']) {
             $this->assertIsInt($answer['returned'], $slug.': the call goes on, the JIT of the build is what failed.');
         } else {
@@ -278,6 +282,49 @@ final class EngineMessagePagesTest extends TestCase
                 $this->assertFileExists(self::PAGES.$file, $slug.': "'.$href.'" goes to a page that exists.');
             }
         }
+    }
+
+    /**
+     * What a fresh PHP answers the call of a page: engineAnswer(), asked of
+     * another process, so that what this one went through changes nothing.
+     *
+     * @return array{returned: int|false, warning: string, lastError: string}
+     */
+    private static function freshEngineAnswer(string $pattern, string $subject, ?string $setting): array
+    {
+        $code = \sprintf(
+            '<?php %s $w = ""; set_error_handler(static function (int $n, string $m) use (&$w): bool { $w = $m; return true; }); $r = preg_match(%s, %s); $e = preg_last_error_msg(); restore_error_handler(); echo json_encode([$r, $w, $e]);',
+            null === $setting ? '' : \sprintf('ini_set(%s, %s);', var_export(explode('=', $setting, 2)[0], true), var_export(explode('=', $setting, 2)[1] ?? '', true)),
+            var_export($pattern, true),
+            var_export($subject, true),
+        );
+        $file = tempnam(sys_get_temp_dir(), 'phpregex-engine-');
+        self::assertIsString($file);
+        file_put_contents($file, $code);
+
+        try {
+            $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', $file], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            self::assertIsResource($process);
+            $out = (string) stream_get_contents($pipes[1]);
+            stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+        } finally {
+            unlink($file);
+        }
+        $answer = json_decode($out, true);
+        self::assertIsArray($answer, 'A fresh PHP answers the call: '.$out);
+        [$returned, $warning, $lastError] = $answer;
+        self::assertTrue(\is_int($returned) || false === $returned);
+        self::assertIsString($warning);
+        self::assertIsString($lastError);
+
+        return [
+            'returned' => $returned,
+            'warning' => (string) preg_replace('/ in \S+ on line \d+$/', '', (string) preg_replace('/^preg_match\(\): /', '', $warning)),
+            'lastError' => $lastError,
+        ];
     }
 
     /**
