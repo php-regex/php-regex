@@ -19,6 +19,7 @@ use PHPRegex\Tests\Support\FrontMatter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -81,6 +82,14 @@ final class EngineMessagePagesTest extends TestCase
         }
 
         $printed = 'warning' === $engine['from'] ? $answer['warning'] : $answer['lastError'];
+        if (str_starts_with($slug, 'jit-') && !self::jitRuns()) {
+            // A build whose JIT cannot allocate its memory runs without it:
+            // PHP says so once, the message of its own page, and the
+            // interpreter answers the pattern in its words, none of the JIT's.
+            $this->assertContains($printed, ['', self::messageOf('allocation-of-jit-memory-failed'), 'Internal error'], $slug.': without a JIT, the engine prints none of its messages.');
+
+            return;
+        }
         if ('' === $printed && null !== $engine['source']) {
             // The build at hand takes the pattern without a word: the sources said them.
 
@@ -171,10 +180,14 @@ final class EngineMessagePagesTest extends TestCase
      * An example that shows what PHP prints shows what PHP prints: the
      * comment under the call carries the warning the engine gives for the
      * pattern of that call. The offset is the engine's to give: a release
-     * counts it from another place.
+     * counts it from another place. The examples show what the release the
+     * pages document prints, PHP 8.4 and later; the wordings of the releases
+     * before stand in the front matter, which the next test reads on every
+     * engine.
      */
     #[Test]
     #[DataProvider('provideMessagePages')]
+    #[RequiresPhp('>= 8.4.0')]
     public function test_an_example_that_shows_a_message_shows_what_php_prints(string $slug): void
     {
         $engine = $this->engine($slug);
@@ -265,6 +278,42 @@ final class EngineMessagePagesTest extends TestCase
                 $this->assertFileExists(self::PAGES.$file, $slug.': "'.$href.'" goes to a page that exists.');
             }
         }
+    }
+
+    /**
+     * Whether the JIT of this build runs: a fresh PHP compiles a pattern
+     * under it and says nothing. Where the JIT cannot allocate executable
+     * memory (a container that forbids it, some Windows builds), PHP warns
+     * once and runs without it for the rest of the process, so the answer is
+     * asked of another one.
+     */
+    private static function jitRuns(): bool
+    {
+        if (!\defined('PCRE_JIT_SUPPORT') || true !== \constant('PCRE_JIT_SUPPORT')) {
+            return false;
+        }
+        $code = 'preg_match("/a+b/", "aab"); $e = error_get_last(); echo null === $e ? "runs" : $e["message"];';
+        $process = proc_open([\PHP_BINARY, '-n', '-d', 'pcre.jit=1', '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $out = (string) stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        return 'runs' === $out;
+    }
+
+    /**
+     * The message a page documents, from its front matter.
+     */
+    private static function messageOf(string $slug): string
+    {
+        $engine = FrontMatter::of(self::PAGES.$slug.'.md')['engine'] ?? null;
+        self::assertIsArray($engine);
+        self::assertIsString($engine['message'] ?? null);
+
+        return $engine['message'];
     }
 
     /**
