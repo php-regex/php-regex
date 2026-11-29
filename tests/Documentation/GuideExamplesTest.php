@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Documentation;
 use PHPRegex\Tests\Support\DocumentationPages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -48,8 +49,13 @@ final class GuideExamplesTest extends TestCase
      */
     private const STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\/[ \t]?(?P<expected>.*)$/';
 
+    /**
+     * The pages show what the release they document prints, PHP 8.4 and
+     * later; what the releases before print is said in the text around.
+     */
     #[Test]
     #[DataProvider('provideFences')]
+    #[RequiresPhp('>= 8.4.0')]
     public function test_a_fence_runs_and_prints_what_its_comments_say(string $page, int $line, string $code): void
     {
         [$exit, $stdout, $stderr] = self::runProgram(self::instrumented($code));
