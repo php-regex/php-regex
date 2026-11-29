@@ -102,8 +102,13 @@ final class PlaygroundDriver
         ));
 
         // The local php.ini stays: a PHP that loads mbstring from conf.d
-        // would have none under -n. Only a prepend file is set aside.
-        $command = [\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'error_reporting=E_ALL'];
+        // would have none under -n. Only a prepend file is set aside. The
+        // page runs the driver on a 32-bit PHP under memory_limit=128M,
+        // where an array takes about half of what it takes on the 64-bit
+        // PHP of the tests: the 128M of a machine's php.ini is no measure of
+        // the page, and the driver runs without a limit unless a test sets
+        // one (a later -d wins).
+        $command = [\PHP_BINARY, '-d', 'auto_prepend_file=', '-d', 'display_errors=stderr', '-d', 'error_reporting=E_ALL', '-d', 'memory_limit=-1'];
         foreach ($ini as $setting) {
             $command[] = '-d';
             $command[] = $setting;
