@@ -1240,7 +1240,7 @@
   // A paste is a gesture of its own: it starts with a fresh retry budget,
   // where the same code had failed twice before and was given up.
   function readPaste(pasted) {
-    paste = { text: pasted, patterns: [] };
+    paste = { text: pasted, patterns: [], notes: [] };
     delete failures[requestKey({ type: 'extract', code: pasted, version: chosen })];
     if (inflight) {
       pasteWaiting = pasted;
@@ -1258,6 +1258,14 @@
     }
     var patterns = payload.extract && Array.isArray(payload.extract.patterns) ? payload.extract.patterns : [];
     paste.patterns = patterns;
+    // What the reading says of the patterns it read — a byte the code
+    // wrote bare reads as a code point under u once spelled \xHH — is said
+    // in the line of the reading: the run's notices are cleared by the
+    // analysis that follows, and the line stands while the field holds
+    // what the paste put there.
+    paste.notes = Array.isArray(payload.notices) ? payload.notices.filter(function (notice) {
+      return typeof notice === 'string' && notice !== '';
+    }) : [];
     el.pasteUndo.hidden = true;
     clear(el.pasteChips);
     if (!patterns.length) {
@@ -1316,7 +1324,11 @@
 
   // The line of a reading: its sentence, and the way back to the code.
   function showPasteRead() {
-    sayPaste('Pattern read from the pasted PHP code.');
+    var said = 'Pattern read from the pasted PHP code.';
+    if (paste && paste.notes.length) {
+      said += ' ' + paste.notes.join(' ');
+    }
+    sayPaste(said);
     el.pasteUndo.hidden = false;
   }
 

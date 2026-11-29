@@ -819,10 +819,17 @@ final class PlaygroundLayoutTest extends TestCase
         // …and by "and" alone: outside the parentheses of the optional keys,
         // no "or" lets an answer through on one field agreeing.
         $this->assertSame(1, preg_match('/\n\s*return ([^;]+);/', $read, $back), 'The guard returns its conditions.');
-        // The innermost parentheses go first, the ones around them next.
-        $outside = (string) preg_replace('/\([^()]*\)/', '', $back[1]);
-        $outside = (string) preg_replace('/\([^()]*\)/', '', $outside);
-        $this->assertStringNotContainsString('||', $outside, 'No "or" at the top level of the guard.');
+        // Each term of the top-level conjunction is a comparison alone, or
+        // an optional key: « (request.key === undefined || comparison) »,
+        // the comparison itself without "or" or "and". A parenthesis that
+        // hides a disjunction of its own is no such term.
+        $terms = self::conjuncts($back[1]);
+        $this->assertGreaterThanOrEqual(3, \count($terms), 'The guard is a conjunction.');
+        foreach ($terms as $term) {
+            $plain = !str_contains($term, '||') && !str_contains($term, '(');
+            $optional = 1 === preg_match('/^\(request\.\w+ === undefined \|\| (?:(?!\|\||&&)[^()]|\((?:[^()]|\([^()]*\))*\))+\)$/', $term);
+            $this->assertTrue($plain || $optional, 'A term of the guard lets no answer through on one field agreeing: '.$term);
+        }
         // Another PHP version is another answer: the marks go at once.
         $version = self::between($script, "el.version.addEventListener('change', function () {", "\n  });\n");
         $this->assertSame(1, preg_match('/dropSubjectMarks\(\);\s*analyzeNow\(\);/', $version), 'A version change drops the old marks before it asks.');
@@ -1059,5 +1066,37 @@ final class PlaygroundLayoutTest extends TestCase
     private static function source(string $path): string
     {
         return (string) file_get_contents($path);
+    }
+
+    /**
+     * The terms of a JavaScript expression joined by "&&" at the top level,
+     * outside every parenthesis, each trimmed.
+     *
+     * @return list<string>
+     */
+    private static function conjuncts(string $expression): array
+    {
+        $terms = [];
+        $depth = 0;
+        $term = '';
+        $length = \strlen($expression);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $expression[$i];
+            if ('(' === $char) {
+                $depth++;
+            } elseif (')' === $char) {
+                $depth--;
+            } elseif (0 === $depth && '&&' === substr($expression, $i, 2)) {
+                $terms[] = trim($term);
+                $term = '';
+                $i++;
+
+                continue;
+            }
+            $term .= $char;
+        }
+        $terms[] = trim($term);
+
+        return $terms;
     }
 }

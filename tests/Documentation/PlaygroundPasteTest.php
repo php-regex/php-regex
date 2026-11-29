@@ -330,6 +330,32 @@ final class PlaygroundPasteTest extends TestCase
     }
 
     /**
+     * The reading of a paste may say something of the patterns it read: a
+     * byte the code wrote bare reads as a code point under u once spelled
+     * \xHH, and the answer says so under "notices". Taken by the run's
+     * notices alone, it was written over by the sentence of the reading,
+     * its announcement cancelled, and the analysis that followed cleared
+     * it: the visitor never saw it. It is said in the line of the reading,
+     * which stands while the field holds what the paste put there.
+     */
+    #[Test]
+    public function test_what_the_reading_of_a_paste_notes_is_said_in_its_line(): void
+    {
+        $script = self::withoutComments(self::source(self::SCRIPT));
+
+        // The notes of the answer are kept with the paste…
+        $reading = self::between($script, 'function onPasteRead(payload, request) {', "\n  }\n");
+        $this->assertSame(1, preg_match('/paste\.notes = Array\.isArray\(payload\.notices\) \? payload\.notices\.filter\(/', $reading), 'The notices of the reading are kept with the paste.');
+        $this->assertLessThan(strpos($reading, 'showPasteRead();'), strpos($reading, 'paste.notes = '), 'Before its line is written.');
+        // …and its line says them after its own sentence, each time it is written.
+        $line = self::between($script, 'function showPasteRead() {', "\n  }\n");
+        $this->assertMatchesRegularExpression('/\x27Pattern read from the pasted PHP code\.\x27[^;]*;\s*if \(paste && paste\.notes\.length\) \{\s*([\w$]+) \+= \x27 \x27 \+ paste\.notes\.join\(\x27 \x27\);\s*\}\s*sayPaste\(\1\);/', $line, 'The line of the reading carries what the reading noted.');
+        // A new paste starts with no note of the one before.
+        $paste = self::between($script, 'function readPaste(pasted) {', "\n  }\n");
+        $this->assertStringContainsString('paste = { text: pasted, patterns: [], notes: [] };', $paste);
+    }
+
+    /**
      * The sentence a paste keeps for the live line goes with its notice.
      * The field was edited past the paste before the line was idle to say
      * it: the notice went, the sentence stayed, and the count of the edit
@@ -488,6 +514,13 @@ final class PlaygroundPasteTest extends TestCase
         // twice is a gesture of its own, replayed once as the first was.
         $reading = self::withoutComments(self::between($script, 'function readPaste(pasted) {', "\n  }\n"));
         $this->assertMatchesRegularExpression('/delete failures\[requestKey\(\{\s*type: \'extract\', code: pasted, version: chosen\s*\}\)\];/', $reading, 'A paste starts with a fresh retry budget.');
+        // The count cleared is the one the request of this paste is counted
+        // under: the request sent is the same object, field for field, so
+        // its first failure is the first of a fresh count and is replayed.
+        $this->assertSame(1, preg_match('/delete failures\[requestKey\((\{[^}]*\})\)\];/', $reading, $cleared));
+        $this->assertSame(1, preg_match_all('/\bsend\((\{[^}]*\})\);/', $reading, $sent));
+        $this->assertSame([$cleared[1]], \array_unique($sent[1]), 'The request sent is the one whose count was cleared.');
+        $this->assertLessThan(strpos($reading, 'send('), strpos($reading, 'delete failures['), 'And the count is cleared before it is sent.');
     }
 
     /**
