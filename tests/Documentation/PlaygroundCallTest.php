@@ -1154,12 +1154,15 @@ final class PlaygroundCallTest extends TestCase
      * done. A pattern that compiled is asked for the call all the same: the
      * page shows what PHP returned to the visitor, and why the search over
      * the whole text could not finish. A pattern that does not compile
-     * fails both alike, and the call is not asked.
+     * fails both alike, and the call is not asked — and from PCRE2 10.45 on,
+     * \K in a look-ahead is one: the engine says which case it is.
      */
     #[Test]
     #[DataProvider('provideDrivers')]
     public function test_the_call_is_answered_when_only_the_search_over_the_whole_text_fails(string $driver, string $root): void
     {
+        $reversed = '/a|(?=b\K)/';
+
         // The engine first: what each call returns, and the warning it prints.
         $warnings = [];
         \set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
@@ -1169,28 +1172,38 @@ final class PlaygroundCallTest extends TestCase
         });
 
         try {
-            $this->assertSame(1, \preg_match('/a|(?=b\K)/', 'ab', $matches));
-            $this->assertFalse(\preg_match_all('/a|(?=b\K)/', 'ab', $all, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL));
+            $found = self::engineMatch($reversed, 'ab');
+            $listed = self::engineMatchAll($reversed, 'ab');
             $this->assertFalse(self::engineMatch('/a{2,1}/', 'ab'));
         } finally {
             \restore_error_handler();
         }
-        $this->assertSame(['a'], $matches);
-        $this->assertCount(2, $warnings);
-        $this->assertStringContainsString('Get subpatterns list failed', $warnings[0]);
-        $this->assertStringContainsString('Compilation failed', $warnings[1]);
-
-        $payload = PlaygroundDriver::call($driver, $root, '/a|(?=b\K)/', 'ab', ['function' => 'preg_match']);
-
+        $payload = PlaygroundDriver::call($driver, $root, $reversed, 'ab', ['function' => 'preg_match']);
         $this->assertNull($payload['callError']);
-        $this->assertStringContainsString('Get subpatterns list failed', (string) $payload['engineError'], 'The search over the whole text says why it could not finish.');
-        $this->assertNull($payload['matches'], 'And answers no sets.');
-        $call = self::callOf($payload);
-        $this->assertSame('preg_match', $call['function']);
-        $this->assertSame(1, $call['count'], 'What PHP returned to the call.');
-        // The matches of the two functions of search are dumped as an array, as ever.
-        $this->assertSame('array', $call['returned']);
-        $this->assertStringContainsString("'a'", $call['dump']);
+
+        if (false === $found) {
+            // \K is not allowed in a look-ahead on this engine: the pattern does not compile, and fails both alike.
+            $this->assertFalse($listed);
+            $this->assertCount(3, $warnings);
+            $this->assertStringContainsString('\K is not allowed in lookarounds', $warnings[0]);
+            self::assertNoCall($payload);
+            $this->assertStringContainsString('\K is not allowed in lookarounds', (string) $payload['engineError']);
+        } else {
+            $this->assertSame(1, $found);
+            $this->assertFalse($listed);
+            $this->assertCount(2, $warnings);
+            $this->assertStringContainsString('Get subpatterns list failed', $warnings[0]);
+            $this->assertStringContainsString('Compilation failed', $warnings[1]);
+
+            $this->assertStringContainsString('Get subpatterns list failed', (string) $payload['engineError'], 'The search over the whole text says why it could not finish.');
+            $this->assertNull($payload['matches'], 'And answers no sets.');
+            $call = self::callOf($payload);
+            $this->assertSame('preg_match', $call['function']);
+            $this->assertSame(1, $call['count'], 'What PHP returned to the call.');
+            // The matches of the two functions of search are dumped as an array, as ever.
+            $this->assertSame('array', $call['returned']);
+            $this->assertStringContainsString("'a'", $call['dump']);
+        }
 
         $notCompiled = PlaygroundDriver::call($driver, $root, '/a{2,1}/', 'ab', ['function' => 'preg_match']);
         self::assertNoCall($notCompiled);
@@ -1316,6 +1329,15 @@ final class PlaygroundCallTest extends TestCase
     private static function engineMatch(string $regex, string $subject): int|false
     {
         return \preg_match($regex, $subject);
+    }
+
+    /**
+     * What preg_match_all() answers under the three flags of the match's own
+     * call, for a pattern the analysis must not compile with its own engine.
+     */
+    private static function engineMatchAll(string $regex, string $subject): int|false
+    {
+        return \preg_match_all($regex, $subject, $all, \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
     }
 
     /**

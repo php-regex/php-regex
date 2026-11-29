@@ -724,8 +724,9 @@ fills `engineError` with its text, without the frame of the function, and
 leaves `call` at `null`, so `preg_replace('/foo/g', …)` answers `Unknown
 modifier 'g'` and not the "Internal error" of `preg_last_error_msg()`. A
 search that fails on its way, the pattern having compiled
-(`/a|(?=b\K)/` on `ab`: a reversed second match, `Get subpatterns list
-failed`), is a warning with no error of the engine: the call is asked all
+(`/a|(?=b\K)/` on `ab` up to PCRE2 10.44: a reversed second match, `Get
+subpatterns list failed`; from 10.45 on, `\K` in a look-ahead does not
+compile), is a warning with no error of the engine: the call is asked all
 the same and answered beside `engineError`, `matches` at `null`. And when
 the engine gives up on the search after it found occurrences, the
 occurrences the call acted on are kept for the marks, `found` staying
