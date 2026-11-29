@@ -56,6 +56,20 @@ final class FacadeSurfaceTest extends TestCase
     }
 
     #[Test]
+    public function test_patterns_in_takes_only_the_source_and_is_public(): void
+    {
+        $patternsIn = new \ReflectionMethod(Regex::class, 'patternsIn');
+
+        $this->assertTrue($patternsIn->isPublic());
+        $this->assertFalse($patternsIn->isStatic());
+        $this->assertSame(1, $patternsIn->getNumberOfParameters());
+        $this->assertSame('string', (string) $patternsIn->getParameters()[0]->getType());
+        // Named arguments make the name public: the facade calls what is read a PHP source.
+        $this->assertSame('source', $patternsIn->getParameters()[0]->getName());
+        $this->assertSame('array', (string) $patternsIn->getReturnType());
+    }
+
+    #[Test]
     public function test_the_cache_seed_is_internal_to_the_parser(): void
     {
         $this->assertFalse((new \ReflectionClass(Regex::class))->hasMethod('cacheSeed'));

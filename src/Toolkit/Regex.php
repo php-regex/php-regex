@@ -19,6 +19,7 @@ use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Linter\Extraction\SourcePatterns;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Optimizer\OptimizationResult;
@@ -502,6 +503,19 @@ final class Regex
     public function tokenize(string $regex): array
     {
         return $this->parser->tokenize($regex);
+    }
+
+    /**
+     * The regex patterns a PHP source hands to the functions the library reads:
+     * delimiters and modifiers included, in the order they are written.
+     *
+     * @param string $source PHP code; a snippet may omit its opening tag
+     *
+     * @return list<string>
+     */
+    public function patternsIn(string $source): array
+    {
+        return SourcePatterns::read($source);
     }
 
     /**

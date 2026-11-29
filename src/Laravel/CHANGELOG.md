@@ -179,3 +179,5 @@ CHANGELOG
    list that is no string is ignored with a warning naming its type.
  * A `functions` spec the lint cannot read is ignored with a warning,
    `Malformed pattern function "x#a", ignored.`
+ * The `Regex` facade lists `patternsIn(string $source)` among its
+   `@method` lines, as the facade of the toolkit has it.

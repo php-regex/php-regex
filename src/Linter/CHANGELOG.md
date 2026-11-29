@@ -909,3 +909,8 @@ CHANGELOG
  * The target of the JSON report names where each of its parts came from:
    `source` the PHP's alone, `pcre_source` the PCRE2 release's and
    `locale_source` the locale's, `null` when nothing named them.
+ * `SourcePatterns::read(string $source)` is the public door on the regex
+   patterns a PHP source hands to the functions the linter reads,
+   delimiters and modifiers included, in the order they are written. A
+   snippet may omit its opening tag; a bare literal, an interpolated
+   string and an attribute whose alias is not imported are not patterns.
