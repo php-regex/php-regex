@@ -79,11 +79,11 @@ final class SourcePatterns
      */
     private static function affordsTokens(string $source): bool
     {
-        // The library's own regex, under PHP's default limits whatever the caller set: under a backtrack limit of 1 the count gave up at once, read no token, and let through the source it exists to refuse. Each token is counted, none is kept.
-        $tokens = 0;
-        LibraryPcre::replace('/\w+|\s+|[^\w\s]/', '', $source, -1, $tokens);
+        // The library's own regex, under PHP's default limits whatever the caller set: under a backtrack limit of 1 the count gave up at once, read no token, and let through the source it exists to refuse. Each token is counted, none is kept; a count that is none is no room.
+        $tokens = null;
+        LibraryPcre::replace('/\w+|\s+|[^\w\s]/', '', $source, \PHP_INT_MAX, $tokens);
 
-        return MemoryBudget::allowsSize(\is_int($tokens) ? $tokens : 0, self::TOKEN_COST);
+        return \is_int($tokens) && MemoryBudget::allowsSize($tokens, self::TOKEN_COST);
     }
 
     /**
@@ -113,8 +113,8 @@ final class SourcePatterns
         }
         $offset = 0;
         while (false !== ($at = strpos($source, '<?', $offset))) {
-            $offset = $at + 2;
-            $token = token_get_all(substr($source, $at, 6))[0] ?? null;
+            $offset = $at + \strlen('<?');
+            $token = token_get_all(substr($source, $at, \strlen("<?php\n")))[0] ?? null;
 
             if (\is_array($token) && (\T_OPEN_TAG === $token[0] || \T_OPEN_TAG_WITH_ECHO === $token[0])) {
                 return $source;

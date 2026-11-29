@@ -58,7 +58,6 @@ final class SourcePatternsTest extends TestCase
         yield 'a bare literal is not a pattern' => ['source' => "<?php \$re = '/^a-b+/';", 'expected' => []];
         yield 'a text without PHP' => ['source' => '<p>hello</p>', 'expected' => []];
         yield 'an empty text' => ['source' => '', 'expected' => []];
-        yield 'a <? inside a pattern that opens nothing' => ['source' => "preg_match('/^<?/', \$x);", 'expected' => ['/^<?/']];
         yield 'a tag that opens nothing: "<?php;" is HTML, so the text is a snippet' => ['source' => "<?php;preg_match('/a/', \$s);", 'expected' => ['/a/']];
         yield 'a variable of the top level of the file, read once another call came between its two: not read, the rule of the linter' => ['source' => "<?php \$date = '/^\d+\$/';\n\$email = '/^a\$/';\nif (!preg_match(\$date, \$a)) {\n}\nif (!preg_match(\$email, \$b)) {\n}\n", 'expected' => ['/^\d+$/']];
         yield 'the same two variables inside a function: both are read' => ['source' => "<?php function f(\$a, \$b) {\n    \$date = '/^\d+\$/';\n    \$email = '/^a\$/';\n    if (!preg_match(\$date, \$a)) {\n    }\n    if (!preg_match(\$email, \$b)) {\n    }\n}\n", 'expected' => ['/^\d+$/', '/^a$/']];
@@ -72,6 +71,32 @@ final class SourcePatternsTest extends TestCase
     public function test_a_source_is_read_as_the_extraction_layer_reads_it(string $source, array $expected): void
     {
         $this->assertSame($expected, SourcePatterns::read($source));
+    }
+
+    /**
+     * Whether `<?` opens PHP is short_open_tag's to say. Off, the setting of
+     * php.ini-development and -production, a `<?` inside a pattern is text,
+     * and the snippet is read with `<?php` assumed. On, the default of a PHP
+     * without a php.ini (the Docker images, the PHP of the playground's
+     * page), it is a tag, as PHP itself would read the file: the code
+     * stands after it, and holds no pattern. Each setting is asked of a PHP
+     * of its own, the tokenizer first.
+     */
+    #[Test]
+    public function test_a_short_tag_inside_a_pattern_is_read_as_short_open_tag_reads_it(): void
+    {
+        $code = \sprintf(
+            'require %s; echo json_encode([\T_OPEN_TAG === (token_get_all("<?/")[0][0] ?? null), %s::read(%s)]);',
+            \var_export(\dirname(__DIR__, 4).'/vendor/autoload.php', true),
+            SourcePatterns::class,
+            \var_export("preg_match('/^<?/', \$x);", true),
+        );
+
+        [, $off] = self::inPhp(['-d', 'short_open_tag=0'], $code);
+        $this->assertSame('[false,["\/^<?\/"]]', $off, 'Off: the <? is text, and the snippet gets the tag.');
+
+        [, $on] = self::inPhp(['-d', 'short_open_tag=1'], $code);
+        $this->assertSame('[true,[]]', $on, 'On: the <? is the tag, and what follows holds no pattern.');
     }
 
     /**
@@ -159,6 +184,35 @@ final class SourcePatternsTest extends TestCase
         [$exit, $out] = self::readsUnder('2G', $dense);
         $this->assertSame(0, $exit);
         $this->assertSame('["\/a\/"]', $out, 'And read where it does.');
+    }
+
+    /**
+     * The count of the tokens refuses a dense source in the process that
+     * reads it: under a memory_limit that leaves room for the bytes of the
+     * source, the extraction's own budget, and not for 600 bytes a token,
+     * no pattern is read. The tokens chosen cost the engine and the
+     * extraction 144 bytes each (measured), under half the room left, so a
+     * reading that went on would read the pattern, never take the process
+     * down. Where memory_limit affords the tokens, the same source is read.
+     */
+    #[Test]
+    public function test_a_source_too_dense_for_its_tokens_is_refused_in_the_process_that_reads_it(): void
+    {
+        $source = '<?php '.str_repeat('f(1);', 20000)." preg_match('/a/', \$s);";
+        $this->assertGreaterThanOrEqual(100000, \count(token_get_all($source)), 'The engine reads a hundred thousand tokens at least.');
+
+        $limit = (string) ini_get('memory_limit');
+        // 300 bytes a token: the bytes of the source fit (60 a byte), the count of its tokens does not.
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 100000 * 300));
+
+        try {
+            $refused = SourcePatterns::read($source);
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+
+        $this->assertSame([], $refused, 'Too dense for memory_limit: no pattern.');
+        $this->assertSame(['/a/'], SourcePatterns::read($source), 'Read where memory_limit affords it.');
     }
 
     /**
