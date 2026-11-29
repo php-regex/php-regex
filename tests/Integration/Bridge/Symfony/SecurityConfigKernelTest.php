@@ -281,7 +281,11 @@ final class SecurityConfigKernelTest extends TestCase
             'config/packages/security.yaml' => "security:\n    firewalls:\n        main:\n            pattern: ^/\n            stateless: '%env(bool:PHPREGEX_TEST_STATELESS)%'\n"
                 ."    access_control:\n        - { path: '%env(PHPREGEX_TEST_ADMIN_PATH)%', host: '%admin_host%', ips: ['%env(PHPREGEX_TEST_ADMIN_IP)%'], roles: '%env(PHPREGEX_TEST_ADMIN_ROLE)%' }\n",
         ]);
-        $saved = self::setEnvironment(['PHPREGEX_TEST_ADMIN_PATH' => '^/back-office']);
+        // The typed firewall option is read when the container is compiled
+        // from Symfony 8.2 on, from the environment of the machine that
+        // compiles: the application boots where it is set. The analysis
+        // still reads none, the path set here included.
+        $saved = self::setEnvironment(['PHPREGEX_TEST_ADMIN_PATH' => '^/back-office', 'PHPREGEX_TEST_STATELESS' => 'true']);
 
         try {
             $kernel = new SecurityConfigKernel($project);
@@ -304,12 +308,14 @@ final class SecurityConfigKernelTest extends TestCase
     }
 
     /**
-     * The security bundle refuses a port or methods read from the
-     * environment: SecurityExtension hands the port to the matcher it builds
-     * when the container is compiled, which takes an integer only, and
-     * upper-cases the methods there, which loses the environment value. The
-     * application does not boot, and the analysis stops as it does on any
-     * configuration the bundle refuses, naming the field and the rule.
+     * A port or methods read from the environment are read when the
+     * container is compiled: SecurityExtension hands the port to the
+     * matcher it builds there and upper-cases the methods there. Before
+     * Symfony 8.2 a value from the environment is refused and the
+     * application does not boot; from 8.2 on the value is the one of the
+     * machine that compiles, and the application boots only where it is
+     * set. The analysis reads no environment, and stops, naming the field
+     * and the rule.
      *
      * @param \Closure(\Throwable): bool $refusal what the kernel throws when it boots
      */
@@ -324,11 +330,29 @@ final class SecurityConfigKernelTest extends TestCase
         $saved = self::setEnvironment(['PHPREGEX_TEST_PORT' => '8080', 'PHPREGEX_TEST_METHOD' => 'POST']);
 
         try {
+            // The kernel first. Before Symfony 8.2 the bundle refuses the
+            // value; from 8.2 on it reads it when the container is compiled,
+            // from the environment of the machine that compiles: the kernel
+            // boots where the variable is set, and not where it is not.
             try {
                 (new SecurityConfigKernel($project))->boot();
-                $this->fail('The kernel booted.');
+                $booted = true;
             } catch (\Throwable $e) {
+                $booted = false;
                 $this->assertTrue($refusal($e), $e::class.': '.$e->getMessage());
+            }
+            if ($booted) {
+                // Another environment, so another cache: the container just compiled holds the value.
+                unset($_ENV['PHPREGEX_TEST_PORT'], $_SERVER['PHPREGEX_TEST_PORT'], $_ENV['PHPREGEX_TEST_METHOD'], $_SERVER['PHPREGEX_TEST_METHOD']);
+
+                try {
+                    (new SecurityConfigKernel($project, 'unset'))->boot();
+                    $this->fail('The kernel booted without the variable.');
+                } catch (\Throwable $e) {
+                    $this->assertStringContainsString('must be known when the container is compiled', $e->getMessage());
+                } finally {
+                    self::setEnvironment(['PHPREGEX_TEST_PORT' => '8080', 'PHPREGEX_TEST_METHOD' => 'POST']);
+                }
             }
 
             $status = (new CommandTester(self::securityCommand(new SecurityConfigKernel($project))))->execute([]);
@@ -348,7 +372,7 @@ final class SecurityConfigKernelTest extends TestCase
      */
     public static function provideFieldsTheBundleRefusesFromTheEnvironment(): iterable
     {
-        $port = 'The security configuration is invalid: the port of access_control rule 2 (%s), "%%env(int:PHPREGEX_TEST_PORT)%%", is read from the environment, which the security bundle refuses: it builds the port matcher when the container is compiled, from an integer only.';
+        $port = 'The security configuration cannot be read: the port of access_control rule 2 (%s), "%%env(int:PHPREGEX_TEST_PORT)%%", is read from the environment when the container is compiled: the security bundle builds the port matcher there, from the value of the machine that compiles, which the analysis does not read.';
         $portRefused = static fn (\Throwable $e): bool => $e instanceof \TypeError && str_contains($e->getMessage(), '$port');
 
         yield 'a port' => ['rule' => "{ path: ^/admin, port: '%env(int:PHPREGEX_TEST_PORT)%', roles: ROLE_ADMIN }", 'refusal' => $portRefused, 'message' => $port];
@@ -356,7 +380,7 @@ final class SecurityConfigKernelTest extends TestCase
         yield 'methods' => [
             'rule' => "{ path: ^/admin, methods: ['%env(PHPREGEX_TEST_METHOD)%'], roles: ROLE_ADMIN }",
             'refusal' => static fn (\Throwable $e): bool => str_contains($e->getMessage(), '"PHPREGEX_TEST_METHOD" are never used'),
-            'message' => 'The security configuration is invalid: the methods of access_control rule 2 (%s), "%%env(PHPREGEX_TEST_METHOD)%%", are read from the environment, which the security bundle refuses: it upper-cases them when the container is compiled, which loses the environment value.',
+            'message' => 'The security configuration cannot be read: the methods of access_control rule 2 (%s), "%%env(PHPREGEX_TEST_METHOD)%%", are read from the environment when the container is compiled: the security bundle upper-cases them there, from the value of the machine that compiles, which the analysis does not read.',
         ];
     }
 

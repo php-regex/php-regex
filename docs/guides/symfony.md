@@ -853,9 +853,11 @@ through a parameter, compare as holding one host, and
 `'%env(trim:ADMIN_HOST)%'` is another value, as is an attribute written
 `'%%env(FORMAT)%%'`, the text itself. A firewall whose pattern holds
 an `%env()%` value is skipped. A `port` or `methods` read
-from the environment is refused, as the security bundle refuses them: it
-builds the port matcher, and upper-cases the methods, when the container is
-compiled, and the application does not boot.
+from the environment is refused: the security bundle builds the port
+matcher, and upper-cases the methods, when the container is compiled, from
+the environment of the machine that compiles, which the analysis never
+reads. Before Symfony 8.2 the bundle refuses such a value and the
+application does not boot; from 8.2 on it boots where the variable is set.
 Each finding names the file and the line its value is written on, or
 `security configuration` when no `security.*` file under `config/` writes it.
 A rule with no path, host, `route`, `request_matcher` or `allow_if`, such as

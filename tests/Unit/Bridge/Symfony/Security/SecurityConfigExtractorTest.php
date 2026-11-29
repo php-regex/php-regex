@@ -546,9 +546,12 @@ final class SecurityConfigExtractorTest extends TestCase
     }
 
     /**
-     * The security bundle refuses a port or methods read from the
-     * environment, from whatever file (SecurityConfigKernelTest boots an
-     * application on it): the reading stops, naming the field and the rule.
+     * A port or methods read from the environment are read when the
+     * container is compiled, from the environment of the machine that
+     * compiles, which the analysis never reads; before Symfony 8.2 the
+     * bundle refuses them there (SecurityConfigKernelTest boots an
+     * application on it). From whatever file, the reading stops, naming the
+     * field and the rule.
      */
     #[Test]
     #[DataProvider('provideFieldsTheBundleRefusesFromTheEnvironment')]
@@ -567,8 +570,8 @@ final class SecurityConfigExtractorTest extends TestCase
      */
     public static function provideFieldsTheBundleRefusesFromTheEnvironment(): iterable
     {
-        $port = 'The security configuration is invalid: the port of access_control rule 1 (%s), "%%env(int:ADMIN_PORT)%%", is read from the environment, which the security bundle refuses: it builds the port matcher when the container is compiled, from an integer only.';
-        $methods = 'The security configuration is invalid: the methods of access_control rule 1 (%s), "%s", are read from the environment, which the security bundle refuses: it upper-cases them when the container is compiled, which loses the environment value.';
+        $port = 'The security configuration cannot be read: the port of access_control rule 1 (%s), "%%env(int:ADMIN_PORT)%%", is read from the environment when the container is compiled: the security bundle builds the port matcher there, from the value of the machine that compiles, which the analysis does not read.';
+        $methods = 'The security configuration cannot be read: the methods of access_control rule 1 (%s), "%s", are read from the environment when the container is compiled: the security bundle upper-cases them there, from the value of the machine that compiles, which the analysis does not read.';
 
         yield 'a port' => ['rule' => "{ path: ^/admin, port: '%env(int:ADMIN_PORT)%' }", 'message' => $port];
         yield 'a port held by a parameter' => ['rule' => "{ path: ^/admin, port: '%admin_port%' }", 'message' => $port];
