@@ -1037,10 +1037,13 @@ final class PlaygroundCallTest extends TestCase
         $this->assertSame('The split would build more than 1000000 elements: lower the limit.', self::callErrorOf($payload));
         self::assertNoCall($payload);
 
-        // …and within the bound, the split still runs: two separators fewer.
-        $within = PlaygroundDriver::call($driver, $root, $regex, \str_repeat('a', 4000).'xa'.\str_repeat('b', 30), ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']], $ini);
+        // …and within the bound, the split still runs, as the engine splits it.
+        $short = \str_repeat('a', 400).'xa'.\str_repeat('b', 30);
+        $native = self::underIni($ini, static fn (): int|false => \is_array($split = \preg_split($regex, $short, 2, \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY)) ? \count($split) : false);
+        $this->assertSame(401 * 200 + 2, $native);
+        $within = PlaygroundDriver::call($driver, $root, $regex, $short, ['function' => 'preg_split', 'limit' => 2, 'flags' => ['PREG_SPLIT_DELIM_CAPTURE', 'PREG_SPLIT_NO_EMPTY']], $ini);
         $this->assertNull($within['callError']);
-        $this->assertSame(4001 * 200 + 2, self::callOf($within)['count']);
+        $this->assertSame($native, self::callOf($within)['count']);
     }
 
     /**
