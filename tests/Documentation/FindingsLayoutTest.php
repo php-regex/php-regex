@@ -538,8 +538,9 @@ final class FindingsLayoutTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
 
-        $this->assertSame(1, preg_match('/function track\(name, params\) \{\s*if \(typeof window\.gtag === \'function\'\) \{\s*window\.gtag\(\'event\', name, params \|\| \{\}\);/', $script), 'One way to the analytics, silent when they are absent.');
-        $this->assertSame(1, substr_count($script, 'window.gtag('), 'No other call reaches the analytics.');
+        $this->assertSame(1, preg_match('/function track\(name, params\) \{\s*if \(typeof window\.phpregexTrack === \x27function\x27\) \{\s*window\.phpregexTrack\(name, params\);/', $script), 'One way to the analytics, silent when they are absent: the helper of the head, which alone speaks to the tag.');
+        $this->assertSame(1, substr_count($script, 'window.phpregexTrack('), 'No other call reaches that helper.');
+        $this->assertSame(0, substr_count($script, 'window.gtag('), 'And no gesture reaches the tag around it.');
         preg_match_all("/track\\('([a-z_]+)'(.*)\\);/", $script, $calls, \PREG_SET_ORDER);
         $names = array_values(array_unique(array_column($calls, 1)));
         sort($names);
