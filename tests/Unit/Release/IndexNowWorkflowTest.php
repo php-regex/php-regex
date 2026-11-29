@@ -13,17 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Release;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
  * IndexNow is how a site tells Bing, DuckDuckGo, Yahoo and the other
  * engines of the protocol that its pages changed, without waiting for
- * their crawlers. The proof the site owns the key is a file that holds
- * the key, served at the root under the key's name. The run waits for the
+ * their crawlers. The proof the site owns the key is a file that holds the
+ * key, served at the root under the key's name. The run waits for the
  * pages the push changed to be served, then sends every page of the
  * sitemap: the engines fetch what they do not know yet.
  */
+#[Group('documentation')]
 final class IndexNowWorkflowTest extends TestCase
 {
     private const ROOT = __DIR__.'/../../..';
