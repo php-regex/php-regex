@@ -1,5 +1,6 @@
 {
     "repo": "OskarStark/doctor-rst",
+    "github": "OskarStark/doctor-rst",
     "sha": "5b30bd9bfa348ebd5108ee45024d3c915290391b",
     "target": {
         "php": "8.5",

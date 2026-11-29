@@ -1,5 +1,6 @@
 {
     "repo": "invoiceninja/invoiceninja",
+    "github": "invoiceninja/invoiceninja",
     "sha": "15ea35ea63f367eba33c04b7acd9ab1227853537",
     "target": {
         "php": "8.2",

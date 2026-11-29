@@ -1,5 +1,6 @@
 {
     "repo": "php/doc-base",
+    "github": "php/doc-base",
     "sha": "ff79f59808477c12215d2ba934cbfc4396094dfa",
     "target": {
         "php": "8.1",

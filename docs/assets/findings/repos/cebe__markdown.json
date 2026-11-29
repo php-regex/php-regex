@@ -1,5 +1,6 @@
 {
     "repo": "cebe/markdown",
+    "github": "cebe/markdown",
     "sha": "2b2461bed9e15305486319ee552bafca75d1cdaa",
     "target": {
         "php": "7.3",

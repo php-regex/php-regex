@@ -1,5 +1,6 @@
 {
     "repo": "owncloud/core",
+    "github": "owncloud/core",
     "sha": "cc614bf702cc43aac35f8a11c1451efd85b29680",
     "target": {
         "php": "8.3",

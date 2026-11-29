@@ -1,5 +1,6 @@
 {
     "repo": "parsecsv/parsecsv-for-php",
+    "github": "parsecsv/parsecsv-for-php",
     "sha": "6c0e74c89e2087ee96c94e1cb4c4e9b34df363a2",
     "target": {
         "php": "7.3",

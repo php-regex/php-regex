@@ -1,5 +1,6 @@
 {
     "repo": "elementor/elementor",
+    "github": "elementor/elementor",
     "sha": "78616c1e01d0d20724f8644f8ef55b3aa327ec22",
     "target": {
         "php": "7.4",

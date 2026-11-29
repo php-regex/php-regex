@@ -1,5 +1,6 @@
 {
     "repo": "vimeo/psalm",
+    "github": "vimeo/psalm",
     "sha": "7fcf2a074d1f14f0a795c2094ee3e55df1c40b65",
     "target": {
         "php": "8.1.31",

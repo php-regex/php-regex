@@ -1,5 +1,6 @@
 {
     "repo": "doctrine/dbal",
+    "github": "doctrine/dbal",
     "sha": "733584dee0675bb8f436205eb48f05c17308f839",
     "target": {
         "php": "8.2",

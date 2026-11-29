@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/geotools",
+    "github": "thephpleague/geotools",
     "sha": "6aebc99f7b7dc8b928f815fa1db0217720def3ee",
     "target": {
         "php": "7.3",

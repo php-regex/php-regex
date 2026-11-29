@@ -1,5 +1,6 @@
 {
     "repo": "HubSpot/hubspot-api-php",
+    "github": "HubSpot/hubspot-api-php",
     "sha": "bf2a661f3843ae86f4972a17202d369d971061f7",
     "target": {
         "php": "8.1",

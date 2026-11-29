@@ -1,5 +1,6 @@
 {
     "repo": "woocommerce/woocommerce",
+    "github": "woocommerce/woocommerce",
     "sha": "d769a1302f5e6784f1c23dafb7413768d7a7a65c",
     "target": {
         "php": "8.1",

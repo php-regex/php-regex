@@ -1,5 +1,6 @@
 {
     "repo": "roundcube/roundcubemail",
+    "github": "roundcube/roundcubemail",
     "sha": "b8f1e741f9836e7588aecfb7c155352654244228",
     "target": {
         "php": "8.1",

@@ -1,5 +1,6 @@
 {
     "repo": "WordPress/Requests",
+    "github": "WordPress/Requests",
     "sha": "73b08a8b3e3b2fb44aeff58bb0bce46f8ad71e4f",
     "target": {
         "php": "7.3",

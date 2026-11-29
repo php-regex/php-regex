@@ -1,5 +1,6 @@
 {
     "repo": "nextcloud/server",
+    "github": "nextcloud/server",
     "sha": "0e4cdc51e6114ef9c5557bc5a0c2a9c42e35d1f5",
     "target": {
         "php": "8.3",

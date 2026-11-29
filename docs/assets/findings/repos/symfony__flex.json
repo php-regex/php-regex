@@ -1,5 +1,6 @@
 {
     "repo": "symfony/flex",
+    "github": "symfony/flex",
     "sha": "3d37e8597c2290c095433b4260563986f857a274",
     "target": {
         "php": "8.1",

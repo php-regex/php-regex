@@ -1,5 +1,6 @@
 {
     "repo": "hyperf/hyperf",
+    "github": "hyperf/hyperf",
     "sha": "d89356856d90102276223062083b9d26bb1324b5",
     "target": {
         "php": "8.2",

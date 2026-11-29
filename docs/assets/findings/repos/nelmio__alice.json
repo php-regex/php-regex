@@ -1,5 +1,6 @@
 {
     "repo": "nelmio/alice",
+    "github": "nelmio/alice",
     "sha": "4946ebb7ef82983c44818b200ab03f4dd38cd064",
     "target": {
         "php": "8.2",

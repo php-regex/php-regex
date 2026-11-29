@@ -1,5 +1,6 @@
 {
     "repo": "TYPO3/typo3",
+    "github": "TYPO3/typo3",
     "sha": "c296d81713c3e45e5347f0bc5f510877df785b00",
     "target": {
         "php": "8.5",

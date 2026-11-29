@@ -1,5 +1,6 @@
 {
     "repo": "symfony/ux",
+    "github": "symfony/ux",
     "sha": "16f53045effeb55f1468be2c55dbc850796e2238",
     "target": {
         "php": "8.1",

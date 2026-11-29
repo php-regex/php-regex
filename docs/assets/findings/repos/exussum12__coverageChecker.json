@@ -1,5 +1,6 @@
 {
     "repo": "exussum12/coverageChecker",
+    "github": "exussum12/coverageChecker",
     "sha": "0a0350772ca3077d18e87118ffb1d9338b10c63c",
     "target": {
         "php": "8.1",

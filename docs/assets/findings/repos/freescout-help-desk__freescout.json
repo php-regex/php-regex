@@ -1,5 +1,6 @@
 {
     "repo": "freescout-help-desk/freescout",
+    "github": "freescout-help-desk/freescout",
     "sha": "aef194057f860e882e5699f043612e1bcedfa71e",
     "target": {
         "php": "7.3",

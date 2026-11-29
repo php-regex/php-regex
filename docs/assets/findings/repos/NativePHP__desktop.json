@@ -1,5 +1,6 @@
 {
     "repo": "NativePHP/desktop",
+    "github": "NativePHP/desktop",
     "sha": "a77314ccd0b2a2cbfc7e08d55d8cccaa9629ca03",
     "target": {
         "php": "8.3",

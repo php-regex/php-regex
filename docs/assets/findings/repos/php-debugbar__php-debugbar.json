@@ -1,5 +1,6 @@
 {
     "repo": "php-debugbar/php-debugbar",
+    "github": "php-debugbar/php-debugbar",
     "sha": "89c9564bbaec0a341b984e54ed5c1492009cab6e",
     "target": {
         "php": "8.2",

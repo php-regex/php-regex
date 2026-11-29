@@ -1,5 +1,6 @@
 {
     "repo": "phpmyadmin/sql-parser",
+    "github": "phpmyadmin/sql-parser",
     "sha": "bd435f566f1924bf9f6a08a6fd0fe9248ba617db",
     "target": {
         "php": "8.2",

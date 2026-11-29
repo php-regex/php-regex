@@ -1,5 +1,6 @@
 {
     "repo": "laravel/pint",
+    "github": "laravel/pint",
     "sha": "1cf8e0320bed4b3c6e51df92039a5636c3887728",
     "target": {
         "php": "8.3",

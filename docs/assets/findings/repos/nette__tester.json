@@ -1,5 +1,6 @@
 {
     "repo": "nette/tester",
+    "github": "nette/tester",
     "sha": "a1d7d757fdc1c42ba3f9f3795ecac957a2c45a22",
     "target": {
         "php": "8.1",

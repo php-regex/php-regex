@@ -1,5 +1,6 @@
 {
     "repo": "scrivo/highlight.php",
+    "github": "scrivo/highlight.php",
     "sha": "d1c6b0956a2b0d3efc137e4d8c5bf5c5e220bac1",
     "target": {
         "php": "7.3",

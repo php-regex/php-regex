@@ -1,5 +1,6 @@
 {
     "repo": "minkphp/Mink",
+    "github": "minkphp/Mink",
     "sha": "24c0b771b01ace2820a0b2f67243ded7596a4cf6",
     "target": {
         "php": "7.3",

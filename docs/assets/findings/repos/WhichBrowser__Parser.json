@@ -1,5 +1,6 @@
 {
     "repo": "WhichBrowser/Parser",
+    "github": "WhichBrowser/Parser",
     "sha": "581d614d686bfbec3529ad60562a5213ac5d8d72",
     "target": {
         "php": "7.3",

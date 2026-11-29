@@ -1,5 +1,6 @@
 {
     "repo": "jolicode/castor",
+    "github": "jolicode/castor",
     "sha": "9da54fc08a7719cb1dfd0867005797c6ebc9a282",
     "target": {
         "php": "8.4.1",

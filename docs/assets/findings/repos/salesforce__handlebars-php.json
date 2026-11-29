@@ -1,5 +1,6 @@
 {
     "repo": "salesforce/handlebars-php",
+    "github": "salesforce/handlebars-php",
     "sha": "0dd1690a5c1fdb785f5d77e4010a240f9eb9d7d7",
     "target": {
         "php": "7.3",

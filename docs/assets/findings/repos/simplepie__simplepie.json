@@ -1,5 +1,6 @@
 {
     "repo": "simplepie/simplepie",
+    "github": "simplepie/simplepie",
     "sha": "631a17f873fb915cb002f3baeaad2401532e5b59",
     "target": {
         "php": "7.4",

@@ -1,5 +1,6 @@
 {
     "repo": "thephpleague/commonmark",
+    "github": "thephpleague/commonmark",
     "sha": "5e9529359d76fa6811dc988671d3ac85bdc3e215",
     "target": {
         "php": "7.4",

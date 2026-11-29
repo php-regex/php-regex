@@ -1,5 +1,6 @@
 {
     "repo": "laravel/valet",
+    "github": "laravel/valet",
     "sha": "e493a6a52213f420ff3536859fb850bc7cefd204",
     "target": {
         "php": "8.0",

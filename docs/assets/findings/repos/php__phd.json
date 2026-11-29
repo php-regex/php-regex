@@ -1,5 +1,6 @@
 {
     "repo": "php/phd",
+    "github": "php/phd",
     "sha": "fe7013fdd4571eb739d5e0a9e71d724bad182723",
     "target": {
         "php": "8.1",

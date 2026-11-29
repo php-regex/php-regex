@@ -1,5 +1,6 @@
 {
     "repo": "php-debugger/php-debugger",
+    "github": "php-debugger/php-debugger",
     "sha": "0031eaa060b6482c6bfcae0685d57814fb4f9604",
     "target": {
         "php": "8.2",

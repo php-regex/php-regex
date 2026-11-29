@@ -1,5 +1,6 @@
 {
     "repo": "WordPress/WordPress-Coding-Standards",
+    "github": "WordPress/WordPress-Coding-Standards",
     "sha": "2e453c5a47b02bf249ca88de45faaa5e27de77bb",
     "target": {
         "php": "7.3",

@@ -1,5 +1,6 @@
 {
     "repo": "cartalyst/stripe",
+    "github": "cartalyst/stripe",
     "sha": "ad1b78d697dcb2f322c5b126b55550bb84e64db8",
     "target": {
         "php": "7.3",

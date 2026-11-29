@@ -1,5 +1,6 @@
 {
     "repo": "moodle/moodle",
+    "github": "moodle/moodle",
     "sha": "7e0fe783245b41a8c3f6b0a81f210bce7975e581",
     "target": {
         "php": "8.3",

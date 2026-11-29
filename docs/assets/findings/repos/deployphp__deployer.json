@@ -1,5 +1,6 @@
 {
     "repo": "deployphp/deployer",
+    "github": "deployphp/deployer",
     "sha": "c08d1367d8f1688e5ee66ba5c3821a12743125f4",
     "target": {
         "php": "8.3",

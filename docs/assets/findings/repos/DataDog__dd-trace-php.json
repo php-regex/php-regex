@@ -1,5 +1,6 @@
 {
     "repo": "DataDog/dd-trace-php",
+    "github": "DataDog/dd-trace-php",
     "sha": "480d82a676c7dd8c69349974dff1de90c03773af",
     "target": {
         "php": "7.3",

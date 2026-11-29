@@ -1,5 +1,6 @@
 {
     "repo": "phpbb/phpbb",
+    "github": "phpbb/phpbb",
     "sha": "394ee33c35107b64f765e81cf91a5074302176ab",
     "target": {
         "php": "8.1",

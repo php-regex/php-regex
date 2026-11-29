@@ -1,5 +1,6 @@
 {
     "repo": "mustangostang/spyc",
+    "github": "mustangostang/spyc",
     "sha": "daf9fa4ef675519386b4f556c9d5ab5f9c14055a",
     "target": {
         "php": "7.3",

@@ -1,5 +1,6 @@
 {
     "repo": "statamic/cms",
+    "github": "statamic/cms",
     "sha": "37db9920e3d3ebd440195f8a915157516e8e9ffb",
     "target": {
         "php": "8.1",

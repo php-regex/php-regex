@@ -1,5 +1,6 @@
 {
     "repo": "Humbug/php-scoper",
+    "github": "Humbug/php-scoper",
     "sha": "ea4413e085d58718437c4df3a5bf45cea455db73",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "getsentry/sentry-laravel",
+    "github": "getsentry/sentry-laravel",
     "sha": "a12f638826a4d09131b63d15ac6bc8e08b29b724",
     "target": {
         "php": "7.3",

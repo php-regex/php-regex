@@ -1,5 +1,6 @@
 {
     "repo": "matomo-org/matomo",
+    "github": "matomo-org/matomo",
     "sha": "e39ae2a4b331d2a3784bac7486564fd6f6520976",
     "target": {
         "php": "8.1",

@@ -1,5 +1,6 @@
 {
     "repo": "phpstan/phpstan-src",
+    "github": "phpstan/phpstan-src",
     "sha": "63e920271510e721d5631cd7d49f959e75489787",
     "target": {
         "php": "8.2.99",

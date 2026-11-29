@@ -1,5 +1,6 @@
 {
     "repo": "reactphp/http",
+    "github": "reactphp/http",
     "sha": "1fd99183fd3508f47a29f630bccc0505c2b9d11a",
     "target": {
         "php": "7.3",

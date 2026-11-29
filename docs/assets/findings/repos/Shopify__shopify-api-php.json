@@ -1,5 +1,6 @@
 {
     "repo": "Shopify/shopify-api-php",
+    "github": "Shopify/shopify-api-php",
     "sha": "3c6a324dfd351cdfc43a6c7b2ef7e330c8c23634",
     "target": {
         "php": "8.1",

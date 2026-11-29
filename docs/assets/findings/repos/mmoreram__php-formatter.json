@@ -1,5 +1,6 @@
 {
     "repo": "mmoreram/php-formatter",
+    "github": "mmoreram/php-formatter",
     "sha": "1fa3d9a3e1c67654f3fe2511bd28fa7c33b59d7e",
     "target": {
         "php": "7.3",

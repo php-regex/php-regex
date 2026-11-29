@@ -1,5 +1,6 @@
 {
     "repo": "spiral/framework",
+    "github": "spiral/framework",
     "sha": "e674d66eb48a2a6563dc2b6d5aa4e9c4ebeebc29",
     "target": {
         "php": "8.2",

@@ -1,5 +1,6 @@
 {
     "repo": "phpseclib/phpseclib",
+    "github": "phpseclib/phpseclib",
     "sha": "60b7111d284ebe5405c3548398975962d06a4372",
     "target": {
         "php": "8.1",

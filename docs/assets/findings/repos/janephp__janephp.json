@@ -1,5 +1,6 @@
 {
     "repo": "janephp/janephp",
+    "github": "janephp/janephp",
     "sha": "70eb17666a77bce8551a0b928719b5b3698294fa",
     "target": {
         "php": "8.3",

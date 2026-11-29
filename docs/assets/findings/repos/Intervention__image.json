@@ -1,5 +1,6 @@
 {
     "repo": "Intervention/image",
+    "github": "Intervention/image",
     "sha": "7d8ef63ee95368f5ca13636b5d32acf4b48ca2db",
     "target": {
         "php": "8.3",

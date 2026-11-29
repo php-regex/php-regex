@@ -1,5 +1,6 @@
 {
     "repo": "theseer/tokenizer",
+    "github": "theseer/tokenizer",
     "sha": "52a7b89c4aa776e5dfbb1ae05d29495d55dbea6e",
     "target": {
         "php": "8.1",

@@ -1,5 +1,6 @@
 {
     "repo": "twigstan/twigstan",
+    "github": "twigstan/twigstan",
     "sha": "d17fcc6fdbe7c006f90f33f1e5d73ee27ce684b4",
     "target": {
         "php": "8.3",

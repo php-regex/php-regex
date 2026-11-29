@@ -1,5 +1,6 @@
 {
     "repo": "joomla/joomla-cms",
+    "github": "joomla/joomla-cms",
     "sha": "7980d1dce269642110a7170a793818ebaf69e008",
     "target": {
         "php": "8.1",

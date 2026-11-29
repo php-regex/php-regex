@@ -1,5 +1,6 @@
 {
     "repo": "browscap/browscap-php",
+    "github": "browscap/browscap-php",
     "sha": "b12c9351f2c5aeefeb7b4b3da38341fc44bb3d16",
     "target": {
         "php": "8.1",

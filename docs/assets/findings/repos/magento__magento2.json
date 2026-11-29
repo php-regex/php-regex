@@ -1,5 +1,6 @@
 {
     "repo": "magento/magento2",
+    "github": "magento/magento2",
     "sha": "9b6e66a85527966527bacb7ee2ef143bd97cc0ef",
     "target": {
         "php": "8.3",

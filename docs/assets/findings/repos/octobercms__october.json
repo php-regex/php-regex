@@ -1,5 +1,6 @@
 {
     "repo": "octobercms/october",
+    "github": "octobercms/october",
     "sha": "acb18c037ef6c1470e6d2132b9a4d3695a7be6b5",
     "target": {
         "php": "8.2",

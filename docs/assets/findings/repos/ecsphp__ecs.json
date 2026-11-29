@@ -1,5 +1,6 @@
 {
     "repo": "ecsphp/ecs",
+    "github": "ecsphp/ecs",
     "sha": "c912ef9ad7a16b4ee594044079207fe7e85a7f0d",
     "target": {
         "php": "7.3",

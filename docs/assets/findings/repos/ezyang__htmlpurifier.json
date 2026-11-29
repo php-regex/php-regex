@@ -1,5 +1,6 @@
 {
     "repo": "ezyang/htmlpurifier",
+    "github": "ezyang/htmlpurifier",
     "sha": "4a7c7b82544c5afe5d36b87807c15ce277190495",
     "target": {
         "php": "7.3",

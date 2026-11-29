@@ -1,5 +1,6 @@
 {
     "repo": "elastic/apm-agent-php",
+    "github": "elastic/apm-agent-php",
     "sha": "6e74f39bb8265c70cc248ea56f94f758fda0ccb8",
     "target": {
         "php": "7.3",

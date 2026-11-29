@@ -1,5 +1,6 @@
 {
     "repo": "bcit-ci/CodeIgniter",
+    "github": "bcit-ci/CodeIgniter",
     "sha": "3658d731eaabe6117298a105ffb5b9dd59e190ce",
     "target": {
         "php": "7.3",

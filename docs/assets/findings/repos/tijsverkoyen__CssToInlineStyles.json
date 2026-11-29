@@ -1,5 +1,6 @@
 {
     "repo": "tijsverkoyen/CssToInlineStyles",
+    "github": "tijsverkoyen/CssToInlineStyles",
     "sha": "a0aef6022b3d84b8c72855ded8581458d82d5013",
     "target": {
         "php": "7.4",

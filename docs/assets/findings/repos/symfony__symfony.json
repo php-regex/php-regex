@@ -1,5 +1,6 @@
 {
     "repo": "symfony/symfony",
+    "github": "symfony/symfony",
     "sha": "a120f2797b94b52e8089dff79a12cb658d2015ae",
     "target": {
         "php": "8.4.1",

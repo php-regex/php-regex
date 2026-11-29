@@ -1,5 +1,6 @@
 {
     "repo": "fruitcake/laravel-debugbar",
+    "github": "fruitcake/laravel-debugbar",
     "sha": "033b34a6448990decb74c8689f4c9be750ea0957",
     "target": {
         "php": "8.2",

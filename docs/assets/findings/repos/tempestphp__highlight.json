@@ -1,5 +1,6 @@
 {
     "repo": "tempestphp/highlight",
+    "github": "tempestphp/highlight",
     "sha": "fca3aa7803709df398e287361fab9fc7e59dcff6",
     "target": {
         "php": "8.4",

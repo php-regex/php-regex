@@ -1,5 +1,6 @@
 {
     "repo": "flarum/framework",
+    "github": "flarum/framework",
     "sha": "6af8ed965f732dd47426125af3216d68a84b078b",
     "target": {
         "php": "8.3",

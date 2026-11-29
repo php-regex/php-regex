@@ -1,5 +1,6 @@
 {
     "repo": "symfony/maker-bundle",
+    "github": "symfony/maker-bundle",
     "sha": "713997f03b6b948fceb08a3811b96cf307ce0bd8",
     "target": {
         "php": "8.2",

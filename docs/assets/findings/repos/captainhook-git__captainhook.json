@@ -1,5 +1,6 @@
 {
     "repo": "captainhook-git/captainhook",
+    "github": "captainhook-git/captainhook",
     "sha": "b321c1cb28dc90f4f66eca3ed1d1cd0f9ef6e703",
     "target": {
         "php": "8.0",

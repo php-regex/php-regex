@@ -1,5 +1,6 @@
 {
     "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
+    "github": "PHP-CS-Fixer/PHP-CS-Fixer",
     "sha": "81f2254af444362710f5a2e781689b4d848ebd2d",
     "target": {
         "php": "7.4",

@@ -1,5 +1,6 @@
 {
     "repo": "yiisoft/yii",
+    "github": "yiisoft/yii",
     "sha": "1214d6d2d0b558ef987bef76c292be778b46d922",
     "target": {
         "php": "7.3",
