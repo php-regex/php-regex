@@ -86,11 +86,14 @@ final class EngineMessagePagesTest extends TestCase
         }
 
         $printed = 'warning' === $engine['from'] ? $answer['warning'] : $answer['lastError'];
-        if (str_starts_with($slug, 'jit-') && !self::jitRuns()) {
-            // A build whose JIT cannot allocate its memory runs without it:
-            // PHP says so once, the message of its own page, and the
+        $allocation = self::messageOf('allocation-of-jit-memory-failed');
+        if (str_starts_with($slug, 'jit-') && ($allocation === $printed || !self::jitRuns())) {
+            // A JIT that cannot allocate the executable memory a pattern
+            // needs says so in the message of its own page, the words of
+            // that failure since PHP 7.3.11 (both pages say it); a build
+            // whose JIT can allocate none runs without it, and the
             // interpreter answers the pattern in its words, none of the JIT's.
-            $this->assertContains($printed, ['', self::messageOf('allocation-of-jit-memory-failed'), 'Internal error'], $slug.': without a JIT, the engine prints none of its messages.');
+            $this->assertContains($printed, ['', $allocation, 'Internal error'], $slug.': where the JIT has no memory, the engine prints none of its messages.');
 
             return;
         }
