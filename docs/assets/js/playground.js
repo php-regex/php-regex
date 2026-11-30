@@ -171,6 +171,10 @@
     call: root.querySelector('.pg-call'),
     callTitle: root.querySelector('#pg-call-title'),
     callDump: root.querySelector('#pg-call-dump'),
+    callHead: root.querySelector('.pg-call-head'),
+    callViews: root.querySelector('.pg-call-views'),
+    callViewOptions: root.querySelectorAll('.pg-call-view'),
+    callGrid: root.querySelector('#pg-call-grid'),
     findingNotice: root.querySelector('.pg-finding-notice'),
     findingAvatar: root.querySelector('.pg-finding-avatar'),
     findingRepo: root.querySelector('.pg-finding-repo'),
@@ -1936,7 +1940,10 @@
     el.callTitle.textContent = 'What ' + fn + '() returns';
     el.callDump.hidden = !call;
     el.callDump.textContent = call ? call.dump : '';
-    el.call.appendChild(el.callTitle);
+    el.callViews.hidden = true;
+    el.callGrid.hidden = true;
+    el.call.appendChild(el.callHead);
+    el.call.appendChild(el.callGrid);
     el.call.appendChild(el.callDump);
     if (refused) {
       // The sets in the text are those of no function asked: its count stands.
@@ -1944,6 +1951,7 @@
       announce(fn + '() did not run: ' + refused);
       return;
     }
+    renderCallViews(call);
     if (call.dumpCut) {
       el.call.appendChild(text('p', 'pg-call-note', 'The dump was cut to what a page can show.'));
     }
@@ -1984,6 +1992,431 @@
       }
     }
   }
+
+  // --- the two views of what the call returned -----------------------------
+
+  // The dump read back into a value, so it can be drawn: var_export()'s
+  // grammar is small — arrays, single-quoted strings (a NUL byte is written
+  // between them as "\0"), integers, floats, NULL, true, false. A dump the
+  // reader does not take whole — cut at the cap, or a shape it does not
+  // know — comes back null, and the dump stands as the driver printed it.
+  function parseExport(source) {
+    var at = 0;
+    function fail() {
+      throw new Error('not a dump');
+    }
+    function space() {
+      while (at < source.length && /\s/.test(source.charAt(at))) {
+        at++;
+      }
+    }
+    function piece() {
+      if (source.substr(at, 4) === '"\\0"') {
+        at += 4;
+        return '\0';
+      }
+      if (source.charAt(at) !== '\'') {
+        fail();
+      }
+      at++;
+      var out = '';
+      while (at < source.length) {
+        var c = source.charAt(at);
+        if (c === '\\' && (source.charAt(at + 1) === '\\' || source.charAt(at + 1) === '\'')) {
+          out += source.charAt(at + 1);
+          at += 2;
+        } else if (c === '\'') {
+          at++;
+          return out;
+        } else {
+          out += c;
+          at++;
+        }
+      }
+      return fail();
+    }
+    function string() {
+      var out = piece();
+      for (;;) {
+        var back = at;
+        space();
+        if (source.charAt(at) !== '.') {
+          at = back;
+          return out;
+        }
+        at++;
+        space();
+        out += piece();
+      }
+    }
+    function value() {
+      space();
+      var c = source.charAt(at);
+      if (c === '\'' || c === '"') {
+        return { type: 'string', value: string() };
+      }
+      if (source.substr(at, 5) === 'array') {
+        at += 5;
+        space();
+        if (source.charAt(at) !== '(') {
+          fail();
+        }
+        at++;
+        var items = [];
+        for (;;) {
+          space();
+          if (source.charAt(at) === ')') {
+            at++;
+            return { type: 'array', items: items };
+          }
+          var key = value();
+          if (key.type !== 'int' && key.type !== 'string') {
+            fail();
+          }
+          space();
+          if (source.substr(at, 2) !== '=>') {
+            fail();
+          }
+          at += 2;
+          var item = value();
+          space();
+          if (source.charAt(at) === ',') {
+            at++;
+          } else if (source.charAt(at) !== ')') {
+            fail();
+          }
+          items.push({ key: key, value: item });
+        }
+      }
+      var word = /^(?:NULL|true|false|NAN|-?INF|-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)/.exec(source.substr(at, 64));
+      if (!word) {
+        fail();
+      }
+      at += word[0].length;
+      if (word[0] === 'NULL') {
+        return { type: 'null' };
+      }
+      if (word[0] === 'true' || word[0] === 'false') {
+        return { type: 'bool', value: word[0] };
+      }
+      return { type: /^-?\d+$/.test(word[0]) ? 'int' : 'float', value: word[0] };
+    }
+    try {
+      var root = value();
+      space();
+      return at === source.length ? root : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // A scalar as PHP code: a string in single quotes, or in double quotes
+  // when it holds a NUL byte, so the byte is seen; null in lower case, as
+  // PHP code is written today.
+  function phpLiteral(node) {
+    if (node.type === 'string') {
+      if (node.value.indexOf('\0') !== -1) {
+        return '"' + node.value.replace(/[\\"$]/g, '\\$&').replace(/\0/g, '\\0') + '"';
+      }
+      return '\'' + node.value.replace(/[\\']/g, '\\$&') + '\'';
+    }
+    return node.type === 'null' ? 'null' : String(node.value);
+  }
+
+  // The array on one line, or null when it nests deeper than one array of
+  // scalars: those are written one element a line.
+  function phpFlat(node, depth) {
+    if (node.type !== 'array') {
+      return phpLiteral(node);
+    }
+    if (depth > 1) {
+      return null;
+    }
+    var parts = [];
+    for (var i = 0; i < node.items.length; i++) {
+      var flat = phpFlat(node.items[i].value, depth + 1);
+      if (flat === null) {
+        return null;
+      }
+      parts.push(phpLiteral(node.items[i].key) + ' => ' + flat);
+    }
+    return '[' + parts.join(', ') + ']';
+  }
+
+  // The value as PHP code in the short syntax, each token in its role: an
+  // array that fits a line is written on one, the others one element a
+  // line. The keys stay, as var_export() writes them: they are what the
+  // visitor's code reads.
+  function phpTokens(node, indent, out) {
+    if (node.type !== 'array') {
+      out.push([node.type === 'string' ? 'pg-php-str' : (node.type === 'int' || node.type === 'float' ? 'pg-php-num' : 'pg-php-const'), phpLiteral(node)]);
+      return;
+    }
+    if (!node.items.length) {
+      out.push(['pg-php-punct', '[]']);
+      return;
+    }
+    var flat = phpFlat(node, 0);
+    var inline = flat !== null && indent.length + flat.length <= 76;
+    out.push(['pg-php-punct', '[']);
+    node.items.forEach(function (item, i) {
+      if (!inline) {
+        out.push([null, '\n' + indent + '    ']);
+      } else if (i) {
+        out.push([null, ' ']);
+      }
+      out.push([item.key.type === 'string' ? 'pg-php-key' : 'pg-php-num', phpLiteral(item.key)]);
+      out.push(['pg-php-punct', ' => ']);
+      phpTokens(item.value, indent + '    ', out);
+      if (!inline || i < node.items.length - 1) {
+        out.push(['pg-php-punct', ',']);
+      }
+    });
+    if (!inline) {
+      out.push([null, '\n' + indent]);
+    }
+    out.push(['pg-php-punct', ']']);
+  }
+
+  function phpCode(node) {
+    var tokens = [];
+    phpTokens(node, '', tokens);
+    var fragment = document.createDocumentFragment();
+    tokens.forEach(function (token) {
+      fragment.appendChild(token[0] ? text('span', token[0], token[1]) : document.createTextNode(token[1]));
+    });
+    return fragment;
+  }
+
+  function keyId(key) {
+    return key.type + ':' + key.value;
+  }
+
+  function keyCode(key) {
+    return '[' + phpLiteral(key) + ']';
+  }
+
+  // The matches of the two functions of search as a table: a row per
+  // match, a column per group, whatever order the flags asked of PHP —
+  // under PREG_PATTERN_ORDER the table is read across, and each cell says
+  // where PHP put it. A named group is one column under its number and its
+  // name: PHP returns it under both keys, the same value twice. Null when
+  // the value is not the matches of a search, or holds none.
+  function matchTable(call, root) {
+    if ((call.function !== 'preg_match' && call.function !== 'preg_match_all') || !root || root.type !== 'array' || !root.items.length) {
+      return null;
+    }
+    var flags = call.flags || [];
+    var offsets = flags.indexOf('PREG_OFFSET_CAPTURE') !== -1;
+    var bySet = flags.indexOf('PREG_SET_ORDER') !== -1;
+    var rows = [];
+    if (call.function === 'preg_match') {
+      rows.push({ key: null, items: root.items });
+    } else if (bySet) {
+      for (var i = 0; i < root.items.length; i++) {
+        if (root.items[i].value.type !== 'array') {
+          return null;
+        }
+        rows.push({ key: root.items[i].key, items: root.items[i].value.items });
+      }
+    } else {
+      var seen = {};
+      for (var g = 0; g < root.items.length; g++) {
+        var group = root.items[g];
+        if (group.value.type !== 'array') {
+          return null;
+        }
+        group.value.items.forEach(function (match) {
+          var id = keyId(match.key);
+          if (!seen[id]) {
+            seen[id] = { key: match.key, items: [] };
+            rows.push(seen[id]);
+          }
+          seen[id].items.push({ key: group.key, value: match.value });
+        });
+      }
+    }
+    if (!rows.length) {
+      return null;
+    }
+    // The columns, in the order PHP wrote the keys; a row may stop short,
+    // where PHP left the groups after the last one that took part out.
+    var columns = [];
+    var known = {};
+    rows.forEach(function (row) {
+      row.cells = {};
+      row.items.forEach(function (item) {
+        var id = keyId(item.key);
+        row.cells[id] = item.value;
+        if (!known[id]) {
+          known[id] = true;
+          columns.push({ keys: [item.key] });
+        }
+      });
+    });
+    var merged = [];
+    for (var c = 0; c < columns.length; c++) {
+      var name = columns[c].keys[0];
+      var next = columns[c + 1];
+      if (name.type === 'string' && next && next.keys[0].type === 'int' && rows.every(function (row) {
+        var a = row.cells[keyId(name)];
+        var b = row.cells[keyId(next.keys[0])];
+        return (!a && !b) || (a && b && phpFlat(a, 1) === phpFlat(b, 1));
+      })) {
+        merged.push({ keys: [next.keys[0], name], number: next.keys[0], name: name });
+        c++;
+      } else {
+        merged.push({ keys: [name], number: name.type === 'int' ? name : null, name: name.type === 'string' ? name : null });
+      }
+    }
+    var table = text('table', 'pg-call-table');
+    var head = text('tr');
+    if (call.function === 'preg_match_all') {
+      head.appendChild(text('th', 'pg-call-corner', '#'));
+    }
+    merged.forEach(function (column) {
+      var th = text('th', 'pg-call-group');
+      th.scope = 'col';
+      if (column.number) {
+        th.appendChild(text('span', 'pg-call-group-n', column.number.value));
+      }
+      if (column.name) {
+        th.appendChild(text('span', 'pg-call-group-name', column.name.value));
+      } else if (column.number && column.number.value === '0') {
+        th.appendChild(text('span', 'pg-call-group-whole', 'match'));
+      }
+      head.appendChild(th);
+    });
+    var thead = text('thead');
+    thead.appendChild(head);
+    table.appendChild(thead);
+    var body = text('tbody');
+    rows.forEach(function (row, index) {
+      var tr = text('tr', 'pg-call-row');
+      if (row.key) {
+        var label = text('th', 'pg-call-row-n', row.key.value);
+        label.scope = 'row';
+        tr.appendChild(label);
+      }
+      merged.forEach(function (column) {
+        var td = text('td', 'pg-call-cell');
+        var node = row.cells[keyId(column.keys[0])];
+        td.title = column.keys.map(function (key) {
+          if (!row.key) {
+            return '$matches' + keyCode(key);
+          }
+          return '$matches' + (bySet ? keyCode(row.key) + keyCode(key) : keyCode(key) + keyCode(row.key));
+        }).join('  ·  ');
+        td.appendChild(matchCell(node, offsets));
+        tr.appendChild(td);
+      });
+      tr.addEventListener('mouseenter', function () {
+        lightMatch(index, true);
+      });
+      tr.addEventListener('mouseleave', function () {
+        lightMatch(index, false);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    return table;
+  }
+
+  // A cell: what the group caught, in the mono voice; "empty" where it
+  // caught nothing and null where PHP said null, told apart, for they are
+  // what PREG_UNMATCHED_AS_NULL changes; the byte it starts at beside it
+  // under PREG_OFFSET_CAPTURE, -1 for a group that took no part; a dash
+  // where the key is not in the array at all.
+  function matchCell(node, offsets) {
+    var cell = document.createDocumentFragment();
+    if (!node) {
+      cell.appendChild(text('span', 'pg-call-absent', '—'));
+      return cell;
+    }
+    var at = null;
+    if (offsets && node.type === 'array' && node.items.length === 2 && node.items[1].value.type === 'int') {
+      at = node.items[1].value.value;
+      node = node.items[0].value;
+    }
+    if (node.type === 'null') {
+      cell.appendChild(text('span', 'pg-call-null', 'null'));
+    } else if (node.type === 'string' && node.value === '') {
+      cell.appendChild(text('span', 'pg-call-empty', 'empty'));
+    } else if (node.type === 'string') {
+      cell.appendChild(text('code', 'pg-call-caught', node.value.replace(/\0/g, '\\0')));
+    } else {
+      cell.appendChild(text('code', 'pg-call-caught', phpFlat(node, 0) || ''));
+    }
+    if (at !== null) {
+      cell.appendChild(text('span', 'pg-call-at' + (at === '-1' ? ' is-unset' : ''), '@' + at));
+    }
+    return cell;
+  }
+
+  // Table or PHP: the choice is remembered once PHP is chosen, and
+  // forgotten when the table is chosen back. Only the two functions of
+  // search have a table; the others show the code, under what they drew.
+  var CALL_VIEW_STORAGE_KEY = 'playground-call-view';
+  var callView = 'table';
+  try {
+    if (localStorage.getItem(CALL_VIEW_STORAGE_KEY) === 'php') {
+      callView = 'php';
+    }
+  } catch (error) {/* the choice simply does not persist */}
+
+  function renderCallViews(call) {
+    var value = parseExport(call.dump);
+    if (value) {
+      clear(el.callDump);
+      el.callDump.appendChild(phpCode(value));
+    }
+    clear(el.callGrid);
+    var table = matchTable(call, value);
+    if (table) {
+      el.callGrid.appendChild(table);
+    }
+    el.callViews.hidden = !table;
+    showCallView(table ? callView : 'php', false);
+  }
+
+  function showCallView(view, focus) {
+    var tabled = !el.callViews.hidden;
+    Array.prototype.forEach.call(el.callViewOptions, function (option) {
+      var on = option.getAttribute('data-call-view') === view;
+      option.setAttribute('aria-checked', on ? 'true' : 'false');
+      option.tabIndex = on ? 0 : -1;
+      if (on && focus) {
+        option.focus();
+      }
+    });
+    el.callGrid.hidden = !tabled || view !== 'table';
+    el.callDump.hidden = tabled && view === 'table';
+  }
+
+  function chooseCallView(view, focus) {
+    callView = view === 'php' ? 'php' : 'table';
+    showCallView(callView, focus);
+    try {
+      if (callView === 'php') {
+        localStorage.setItem(CALL_VIEW_STORAGE_KEY, 'php');
+      } else {
+        localStorage.removeItem(CALL_VIEW_STORAGE_KEY);
+      }
+    } catch (error) {/* the choice simply does not persist */}
+  }
+
+  Array.prototype.forEach.call(el.callViewOptions, function (option) {
+    option.addEventListener('click', function () {
+      chooseCallView(option.getAttribute('data-call-view'), false);
+    });
+    option.addEventListener('keydown', function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(event.key) === -1) {
+        return;
+      }
+      event.preventDefault();
+      chooseCallView(callView === 'table' ? 'php' : 'table', true);
+    });
+  });
 
   // What a result holds when a match without u cut a character in two: a
   // byte that is no UTF-8, which the page shows spelled "\xHH" — PHP's
