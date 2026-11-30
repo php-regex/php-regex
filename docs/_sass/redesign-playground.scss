@@ -505,6 +505,184 @@
   font-size: .8125rem;
 }
 
+/* The head of the block: the title, and on its right the two views of
+   the matches — the table, or the code PHP returned. */
+.pg-call-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  min-height: 2.125rem;
+}
+
+.pg-call-views[hidden],
+.pg-call-grid[hidden],
+.pg-call-dump[hidden] {
+  display: none;
+}
+
+/* The code PHP returned, each token in its role. */
+.pg-call-dump {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.pg-php-key { color: var(--tk-key); }
+.pg-php-str { color: var(--tk-str); }
+.pg-php-num { color: var(--tk-num); }
+.pg-php-const { color: var(--tk-num); font-style: italic; }
+.pg-php-punct { color: var(--mute); }
+
+/* The matches as a table: a row per match, a column per group. The well
+   is the dump's; it scrolls both ways inside the same cap. */
+.pg-call-grid {
+  max-height: 16rem;
+  overflow: auto;
+  border-radius: var(--radius-m);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pg-call-grid:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.pg-call-table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .8125rem;
+}
+
+/* The page's tables draw their rules under each row; this one draws
+   them over, from the second row on. */
+.pg-call-table th,
+.pg-call-table td {
+  border: 0;
+}
+
+.pg-call-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .5rem .8rem .45rem;
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: bottom;
+  background: var(--pg-surface);
+  box-shadow: inset 0 -1px 0 var(--line-soft);
+}
+
+.pg-call-group-n,
+.pg-call-corner {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  color: var(--mute);
+}
+
+.pg-call-group-name,
+.pg-call-group-whole {
+  margin-left: .4rem;
+  padding: .05rem .4rem;
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  border-radius: var(--radius-pill);
+}
+
+/* A name is the visitor's own word: in the accent, as the pattern draws
+   a named group. */
+.pg-call-group-name {
+  color: var(--amber);
+  background: var(--amber-tint);
+  box-shadow: inset 0 0 0 1px var(--amber-ring);
+}
+
+.pg-call-group-whole {
+  color: var(--mute);
+  background: var(--wash-strong);
+}
+
+.pg-call-table tbody td,
+.pg-call-table tbody th {
+  padding: .4rem .8rem;
+  vertical-align: baseline;
+  border-top: 1px solid var(--line-soft);
+}
+
+.pg-call-table tbody tr:first-child td,
+.pg-call-table tbody tr:first-child th {
+  border-top: 0;
+}
+
+.pg-call-row-n {
+  width: 1%;
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--mute);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* The row under the pointer lights its match in the text, and itself. */
+.pg-call-row:hover td,
+.pg-call-row:hover th {
+  background: var(--amber-tint);
+}
+.pg-call-row:hover .pg-call-row-n {
+  color: var(--amber);
+}
+
+.pg-call-cell {
+  font-family: var(--font-mono);
+}
+
+.pg-call-caught {
+  padding: .1rem .35rem;
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--pg-surface);
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+/* null and the empty string are two answers, not one: what
+   PREG_UNMATCHED_AS_NULL changes. */
+.pg-call-null,
+.pg-call-empty,
+.pg-call-absent {
+  font-size: .75rem;
+  color: var(--mute);
+}
+.pg-call-null {
+  font-family: var(--font-mono);
+  font-style: italic;
+  color: var(--tk-num);
+}
+.pg-call-empty {
+  font-style: italic;
+}
+
+.pg-call-at {
+  margin-left: .45rem;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  color: var(--mute);
+}
+.pg-call-at.is-unset {
+  opacity: .7;
+}
+
 /* The answers card. */
 .pg-results {
   border: 0;

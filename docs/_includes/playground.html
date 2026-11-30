@@ -283,7 +283,14 @@
         engine answered one. The dump is a stop of the keyboard, named by
         the title of the block.{% endcomment -%}
       <div class="pg-call" hidden>
-        <p class="pg-call-title" id="pg-call-title"></p>
+        <div class="pg-call-head">
+          <p class="pg-call-title" id="pg-call-title"></p>
+          <div class="pg-voice pg-call-views" role="radiogroup" aria-label="How the result is shown" hidden>
+            <button type="button" class="pg-voice-option pg-call-view" role="radio" aria-checked="true" data-call-view="table">Table</button>
+            <button type="button" class="pg-voice-option pg-call-view" role="radio" aria-checked="false" tabindex="-1" data-call-view="php">PHP</button>
+          </div>
+        </div>
+        <div class="pg-call-grid" id="pg-call-grid" tabindex="0" aria-labelledby="pg-call-title" hidden></div>
         <pre class="pg-call-dump" id="pg-call-dump" tabindex="0" aria-labelledby="pg-call-title"></pre>
       </div>
       <p class="pg-finding-left" hidden><span class="pg-finding-left-text"></span> <button type="button" class="pg-finding-back">Back to the finding</button></p>
