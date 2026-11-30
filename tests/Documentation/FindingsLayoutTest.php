@@ -34,7 +34,7 @@ final class FindingsLayoutTest extends TestCase
     private const SCRIPT = PlaygroundDriver::ROOT.'/docs/assets/js/playground.js';
     private const STYLESHEET = PlaygroundDriver::ROOT.'/docs/assets/css/main.scss';
 
-    private const EVENTS = ['run', 'example_loaded', 'finding_opened', 'share_clicked', 'voice_toggled', 'version_changed'];
+    private const EVENTS = ['run', 'example_loaded', 'finding_opened', 'share_clicked', 'voice_toggled', 'version_changed', 'function_changed', 'code_pasted', 'diagram_downloaded', 'compare_run'];
 
     #[Test]
     public function test_the_quick_row_holds_the_patterns_and_the_projects_door(): void
@@ -453,8 +453,37 @@ final class FindingsLayoutTest extends TestCase
     {
         $script = self::source(self::SCRIPT);
 
+        // A link that shows one pattern under another's card cannot be
+        // built, not even before the finding arrives. The link may now be
+        // compressed, which takes time: the guard is read again once the
+        // compression is over, before the address is written — the page may
+        // have become a finding's meanwhile.
         $write = self::between($script, 'function writeHash(request) {', "\n  }\n");
-        $this->assertStringContainsString("if (activeFinding || window.location.pathname.indexOf('/findings/') === 0) {\n      return;\n    }", $write, 'A link that shows one pattern under another\'s card cannot be built, not even before the finding arrives.');
+        $guards = self::guards($script, $write);
+        $this->assertNotSame([], $guards, 'A link that shows one pattern under another\'s card cannot be built, not even before the finding arrives.');
+        $work = \strlen($write);
+        foreach (['.then(', 'await ', 'replaceState(', 'linkState(', 'linkPlain(', 'linkCompressed('] as $step) {
+            $at = strpos($write, $step);
+            if (false !== $at) {
+                $work = min($work, $at);
+            }
+        }
+        $this->assertLessThan($work, min($guards), 'The guard is read before anything is built or written.');
+        $late = false;
+        foreach ([$write, ...self::callees($script, $write)] as $body) {
+            $asynchronous = strpos($body, '.then(');
+            if (false === $asynchronous) {
+                $asynchronous = strpos($body, 'await ');
+            }
+            $written = strpos($body, 'replaceState(');
+            if (false === $asynchronous || false === $written) {
+                continue;
+            }
+            foreach (self::guards($script, $body) as $guard) {
+                $late = $late || ($asynchronous < $guard && $guard < $written);
+            }
+        }
+        $this->assertTrue($late, 'And read again once the compression is over, before the address is written.');
         $open = self::between($script, 'function openRepoPage(name) {', "\n  }\n");
         $this->assertLessThan(strpos($open, 'loadIndex()'), strpos($open, "var wanted = window.location.hash.replace(/^#/, '');"), 'The finding the link names is read before anything can rewrite the address.');
         $this->assertStringContainsString('if (pageTouched) {', $open, 'What the visitor typed while the findings loaded is never overwritten.');
@@ -473,7 +502,9 @@ final class FindingsLayoutTest extends TestCase
         $this->assertStringNotContainsString('pageTouched', $toggle, 'A door a page opened is not a gesture.');
         $this->assertStringContainsString("findingsDoor: root.querySelector('.pg-findings-browse > summary')", $script);
         $this->assertStringContainsString("' is not in the latest run; '", $open, 'A link to a finding gone says so.');
-        $this->assertSame(1, preg_match("/if \\(pageRepo && readHash\\(\\)\\) \\{\\s*window\\.location\\.replace\\('\\/' \\+ window\\.location\\.hash\\);/", $script), 'A findings page reached with a pattern hash sends it home.');
+        // Readable or compressed, and before anything is awaited: the
+        // redirect is the page's first act.
+        $this->assertSame(1, preg_match("/if \\(pageRepo && hashCarriesPattern\\(\\)\\) \\{\\s*window\\.location\\.replace\\('\\/' \\+ window\\.location\\.hash\\);/", $script), 'A findings page reached with a pattern link sends it home.');
         $this->assertSame(1, preg_match("/function findingUrl\\(repo, finding\\) \\{\\s*return window\\.location\\.origin \\+ '\\/findings\\/' \\+ repo\\.repo \\+ '\\/#' \\+ finding\\.id;/", $script), 'A finding shares as its repository\'s page and its id.');
     }
 
@@ -585,6 +616,52 @@ final class FindingsLayoutTest extends TestCase
         }
 
         return $classes;
+    }
+
+    /**
+     * Where a piece of the script leaves a finding's page alone: the guard
+     * it has always read — in words, or through a function of its own that
+     * holds the words — each followed by its return.
+     *
+     * @return list<int>
+     */
+    private static function guards(string $script, string $code): array
+    {
+        $words = "activeFinding || window.location.pathname.indexOf('/findings/') === 0";
+        $read = [preg_quote($words, '/')];
+        preg_match_all('/^  function (\w+)\([^)]*\) \{\n((?:(.*?)\n)??)  \}\n/ms', $script, $declared, \PREG_SET_ORDER);
+        foreach ($declared as $function) {
+            // A function that writes an address is no guard of its own.
+            if (str_contains($function[2], $words) && !str_contains($function[2], 'replaceState(')) {
+                $read[] = '\b'.preg_quote($function[1], '/').'\(\)';
+            }
+        }
+        preg_match_all('/(?:'.implode('|', $read).')\) \{\s*return;/', $code, $found, \PREG_OFFSET_CAPTURE);
+
+        $positions = [];
+        foreach ($found[0] as $guard) {
+            $positions[] = $guard[1];
+        }
+
+        return $positions;
+    }
+
+    /**
+     * The bodies of the functions a piece of the script calls by name.
+     *
+     * @return list<string>
+     */
+    private static function callees(string $script, string $code): array
+    {
+        $bodies = [];
+        preg_match_all('/\b([A-Za-z_$][\w$]*)\(/', $code, $calls);
+        foreach (array_unique($calls[1]) as $name) {
+            if (1 === preg_match('/^  (?:async )?function '.preg_quote($name, '/').'\([^)]*\) \{\n((?:(.*?)\n)??)  \}\n/ms', $script, $function)) {
+                $bodies[] = $function[1];
+            }
+        }
+
+        return $bodies;
     }
 
     /**

@@ -285,7 +285,17 @@ async function match(message) {
   try {
     const matcher = await playground(message.version, message.bundleUrl, id);
     self.postMessage({ id: id, type: 'ready' });
-    const payload = await ask(matcher, { op: 'match', regex: message.regex, subject: message.subject });
+    // The call the visitor wrote rides with the pattern and the text: the
+    // function, the flags ticked for it, the replacement and the limit,
+    // each as the page sends it. Absent, the driver runs preg_match_all()
+    // as it always did.
+    const input = { op: 'match', regex: message.regex, subject: message.subject };
+    for (const key of ['function', 'flags', 'replacement', 'limit']) {
+      if (message[key] !== undefined) {
+        input[key] = message[key];
+      }
+    }
+    const payload = await ask(matcher, input);
     self.postMessage({ id: id, type: 'result', payload: payload, manifest: bundle ? bundle.manifest : null });
   } catch (error) {
     self.postMessage({ id: id, type: 'fatal', message: String((error && error.message) || error) });
@@ -348,6 +358,19 @@ self.onmessage = async (event) => {
     case 'samples':
       await analysisRequest(message, { op: 'samples', regex: message.regex });
       return;
+    // The drawing of a pattern: the library draws it on the analysing
+    // engine, judged for the engine the page shows.
+    case 'diagram':
+      await analysisRequest(message, { op: 'diagram', regex: message.regex });
+      return;
+    // Two patterns against each other: the library compares them on the
+    // analysing engine, judged for the engine the page shows — on PHP 8.0,
+    // where the library does not run, the target is named as for every
+    // other tool, and the driver refuses a comparison for an engine other
+    // than the one that answers.
+    case 'compare':
+      await analysisRequest(message, { op: 'compare', left: message.left, right: message.right });
+      return;
     case 'export':
       await analysisRequest(message, { op: 'export', regex: message.regex, subjects: message.subjects, checks: message.checks });
       return;
@@ -359,6 +382,12 @@ self.onmessage = async (event) => {
     // trace itself never comes through here.
     case 'trace-input':
       await analysisRequest(message, { op: 'trace-input', regex: message.regex, subject: message.subject });
+      return;
+    // The patterns of a PHP call pasted in the pattern field: the library
+    // reads them by tokens on the analysing engine, as it reads a pattern.
+    // The code rides in the input file, never in PHP source.
+    case 'extract':
+      await analysisRequest(message, { op: 'extract', code: message.code });
       return;
   }
 };

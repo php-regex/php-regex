@@ -131,6 +131,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `new SampleGenerator(int $maxRepetition = 3, ?int $seed = null, ?RegexParser $parser = null)` takes the seed and the parser `generate(string $regex)` reads with; `setSeed()` and `resetSeed()` stay, and each sample drawn on a seeded instance starts again from the seed. `new TestCaseGenerator(?RegexParser $parser = null)` draws with that parser the samples its heuristics miss.
 - `new Optimizer()` and `new Transpiler()` without a parser read with `RegexParser::create()`.
 - `new CompatibilityChecker($parser)` and `RangeDiff::between($from, $to, $parser)` judge every target with that parser's locale, recursion depth and limits.
+- `Regex::patternsIn(string $source)` lists the regex patterns a PHP source hands to the functions the library reads, delimiters and modifiers included, in the order they are written; a snippet may omit its opening tag. `SourcePatterns::read()` is the same reading in `regex-linter` alone.
 
 - `RegexParser`, the class that reads and judges a pattern (`parse()`, `parseTolerant()`, `validate()`, `tokenize()`, the cache, the target); `Regex::parser()` gives the facade's one, `Regex::parseTolerant()` replaces the `$tolerant` flag.
 - `pcre_version`, `locale` and `php_version: "runtime"` (also `--pcre-version`, `--locale`, `--php-version=runtime`); `PcreTarget`, `Regex::target()`, `withTarget()`, `PcreTarget::bundledWith()`, `judgedWith()` and `phpVersionBoundaries()`.

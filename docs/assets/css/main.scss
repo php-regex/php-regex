@@ -5275,6 +5275,10 @@ body.search-open {
     flex: 1;
     justify-content: center;
   }
+
+  .pg-patternbar .pg-call-controls {
+    justify-content: flex-start;
+  }
 }
 /* The door to the rarer five: an ellipsis in the strip, which counts the
    pressed flags it hides, so a flag behind it is never a secret. */
@@ -5371,10 +5375,12 @@ body.search-open {
   font-weight: 400;
   color: var(--ink-soft);
 }
-/* The version reads as one of the tool's own controls: the platform's
-   select, the page's ink and paper, its border at the hairline weight
-   until a hand or the keyboard claims it. */
-.pg-patternbar .pg-version {
+/* The version and the function read as two of the tool's own controls:
+   the platform's select, the page's ink and paper, its border at the
+   hairline weight until a hand or the keyboard claims it. The function is
+   written in the code's own face: it is a name the visitor writes. */
+.pg-patternbar .pg-version,
+.pg-patternbar .pg-function {
   min-height: 1.9rem;
   padding: .25rem .5rem;
   font-family: var(--font-mono);
@@ -5387,12 +5393,121 @@ body.search-open {
   cursor: pointer;
 }
 .pg-patternbar .pg-version:hover,
-.pg-patternbar .pg-version:focus-visible {
+.pg-patternbar .pg-version:focus-visible,
+.pg-patternbar .pg-function:hover,
+.pg-patternbar .pg-function:focus-visible {
   border-color: var(--amber);
 }
-.pg-patternbar .pg-version:focus-visible {
+.pg-patternbar .pg-version:focus-visible,
+.pg-patternbar .pg-function:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 1px;
+}
+/* The call of the pattern: a row under the pattern's own, at the controls'
+   end — the flags PHP gives the chosen function as chips, then the
+   replacement and the limit, each for the functions that take it. A chip
+   is the flags' own recipe in words: released, ink-soft on nothing;
+   pressed, the accent as a tint and a border, a border so a forced palette
+   still tells pressed from released. What the stylesheet gives a display
+   says its own `hidden`. */
+.pg-call-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .4rem .5rem;
+  min-width: 0;
+}
+.pg-call-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  background: var(--code-bg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-s);
+}
+.pg-call-flags[hidden] {
+  display: none;
+}
+.pg-call-flag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.7rem;
+  padding: 0 .4rem;
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: color .12s ease, background-color .12s ease, border-color .12s ease;
+}
+.pg-call-flag[hidden] {
+  display: none;
+}
+.pg-call-flag:hover {
+  color: var(--ink);
+  background: var(--paper);
+}
+.pg-call-flag:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.pg-call-flag[aria-pressed="true"] {
+  color: var(--amber);
+  font-weight: 600;
+  background: var(--amber-tint);
+  border-color: var(--amber);
+}
+/* The replacement and the limit: a label, the field, then what is said of
+   it — its bytes, its hint — after it. */
+.pg-call-field {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+.pg-call-field[hidden] {
+  display: none;
+}
+.pg-call-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.pg-call-field .pg-input {
+  box-sizing: border-box;
+  min-height: 1.9rem;
+  padding: .25rem .5rem;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  line-height: 1.2;
+  color: var(--code-ink);
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-s);
+}
+#pg-replacement {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  overflow: hidden;
+  resize: none;
+}
+#pg-limit {
+  width: 6rem;
+}
+.pg-call-field .pg-input:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.pg-call-hint {
+  font-size: .72rem;
+  color: var(--ink-soft);
 }
 .pg-patternbar .pg-run {
   display: inline-flex;
@@ -5753,8 +5868,13 @@ body.search-open {
     max-height: none;
   }
   /* The mirror follows the input down: an opened list of matches takes
-     its height from the field, never from under it. */
-  .pg-editor-subject .pg-mirror {
+     its height from the field, never from under it. Written as the
+     input's rule is, with the field's own class in front: the floor the
+     field keeps from the first paint comes later in the sheet, covers the
+     mirror too, and at equal weight won — the mirror then stood its full
+     floor while the field above it gave its height to what answers under
+     it, and painted over it. */
+  .pg-field-text .pg-editor-subject .pg-mirror {
     min-height: 0;
   }
   .pg-results > .pg-tabs {
@@ -5897,6 +6017,150 @@ body.search-open {
   color: var(--ink);
 }
 
+/* What the call returned: a block under the text field, in the panel's own
+   voice — a title naming the function, PHP's dump in a well, then what the
+   function produced in a well of its own: the text of a replacement with
+   the part each replacement wrote marked, the pieces of a split and the
+   lines a grep kept as lists, each element between quotes. The wells
+   scroll inside a cap: a dump may hold twenty thousand bytes, a text a
+   million. A refusal is the block's alone, in the danger tone. */
+.pg-call {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  padding: .75rem .85rem .85rem;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-m);
+}
+.pg-call[hidden] {
+  display: none;
+}
+.pg-call-title {
+  margin: 0;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pg-call-dump,
+.pg-call-text,
+.pg-call-pieces,
+.pg-call-kept {
+  box-sizing: border-box;
+  max-height: 14rem;
+  margin: 0;
+  padding: .55rem .7rem;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code-bg);
+  border-radius: var(--radius-s);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+/* What a replacement wrote, over the text it returned: the mark of a
+   match, for it is where the pattern matched. */
+.pg-call-text .pg-mark-replaced {
+  color: inherit;
+  background: var(--mark-match);
+  box-shadow: inset 0 -2px 0 var(--amber);
+}
+.pg-call-pieces,
+.pg-call-kept {
+  display: grid;
+  gap: .15rem;
+  padding-left: 2.1rem;
+}
+/* The keys PHP gave the elements are their numbers: the list's own would
+   count from one beside a list that counts from zero. */
+.pg-call-kept {
+  padding-left: .7rem;
+  list-style: none;
+}
+/* A piece a group of the separator captured is not a piece of the text:
+   said apart, and in the accent. */
+.pg-call-piece.is-captured .pg-call-value {
+  color: var(--amber);
+}
+.pg-call-key {
+  color: var(--ink-soft);
+}
+.pg-call-aside,
+.pg-call-more,
+.pg-call-note {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--ink-soft);
+}
+.pg-call-error {
+  margin: 0;
+  font-size: .82rem;
+  color: var(--danger);
+}
+/* The line of a paste: what the engine read of the code pasted in the
+   pattern field, the way back to that code, and a chip per pattern when
+   the code holds several. A line, not a card: it takes no room until a
+   paste is read. Undo is a word of the line that acts, in the link's
+   colour. The chips are the tools' own, cut shorter: a pattern can be two
+   thousand bytes long, and the line holds the whole of it in its tip. */
+.pg-paste-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .5rem;
+  margin: 0;
+  font-size: .8rem;
+  color: var(--ink-soft);
+}
+.pg-paste-notice[hidden],
+.pg-paste-undo[hidden] {
+  display: none;
+}
+.pg-paste-undo {
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--amber-deep);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pg-paste-undo:hover,
+.pg-paste-undo:focus-visible {
+  color: var(--amber);
+}
+.pg-paste-undo:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.pg-paste-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  max-width: 100%;
+}
+.pg-paste-count {
+  font-size: .8rem;
+  color: var(--ink-soft);
+}
+.pg-tool-chip.pg-paste-chip {
+  max-width: 22rem;
+}
+/* A thumb meets Undo too: its target grows out of the line, to the 44px a
+   touch expects, while the line stays where it is. */
+@media (max-width: 639px) {
+  .pg-paste-undo {
+    margin: -.875rem -.625rem;
+    padding: .875rem .625rem;
+  }
+}
+
 /* The editor: a textarea over a mirror that paints the marks. The two share
    every metric that moves a glyph (font, size, line height, padding,
    wrapping), so a mark lands under the character it names. */
@@ -6027,6 +6291,19 @@ body.search-open {
 .pg-mirror .pg-mark-lint {
   box-shadow: inset 0 -2px 0 var(--line);
   text-decoration: underline dotted var(--line);
+}
+/* The separators of a split are what the function took out, not what it
+   found: struck through, in the tint of every other match. The line is the
+   line token's own colour, for the mirror's ink is transparent. */
+.pg-mirror .pg-mark-separator {
+  background: var(--mark-match-alt);
+  text-decoration: line-through solid var(--line);
+}
+/* The lines a grep kept are read whole: a wash over the line, a bar of the
+   accent where it starts — the mark of a kept thing, not of a match. */
+.pg-mirror .pg-mark-kept {
+  background: var(--mark-match);
+  box-shadow: inset 2px 0 0 var(--amber);
 }
 /* The node the pointer is on, lit the way the tree's own pattern lights
    it: a tint and a line under it. A box would be drawn round each piece
@@ -7333,6 +7610,134 @@ body.search-open {
   background: var(--paper);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-s);
+}
+/* The Diagram tab: the drawing of the pattern, a document of its own
+   behind an image — light in both themes, for it is shown as it was drawn,
+   framed — in a box that scrolls sideways, a drawing of a long pattern
+   being wider than any panel; a tall one scrolls with the answers, as the
+   tree does. The source of the same drawing folds under the buttons.
+   Every color is a token the themes already carry. */
+.pg-diagram-box {
+  max-width: 100%;
+  margin: 0 0 .6rem;
+  overflow-x: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-s);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pg-diagram {
+  display: block;
+  max-width: none;
+}
+.pg-diagram-source > summary {
+  width: max-content;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.pg-diagram-source > summary:hover {
+  color: var(--ink);
+}
+.pg-diagram-source[open] > summary {
+  margin-bottom: .4rem;
+}
+/* The box of a drawing fades on the edge where more of it waits, as the
+   strip of tabs and the row of examples do: a trackpad's scrollbar says
+   nothing until it is dragged, and a drawing is wider than any panel. The
+   script sets the classes only where the box scrolls. */
+.pg-diagram-box.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent);
+}
+.pg-diagram-box.has-more-left {
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to left, black calc(100% - 2rem), transparent);
+}
+.pg-diagram-box.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent);
+}
+
+/* The Compare tab: the second pattern in a field of the panel's own head —
+   the code's face, as the first pattern's, a label a voice and an eye both
+   read, and the count of its bytes after the label, as the text's is. A
+   long pattern scrolls inside the field: it grows to a few lines and no
+   further. Under it the verdict, a bar of the state's color at its side —
+   the green of what holds, the accent of what differs — then a line per
+   string one alone finds, the string in the mono voice, and what acts on
+   it at the end of the row; the caveat in the quiet ink; the swap under
+   all. Every color is a token the themes already carry. */
+.pg-compare-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .3rem .75rem;
+  align-items: baseline;
+  margin: 0 0 .85rem;
+}
+.pg-compare-ask .pg-input {
+  display: block;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  max-height: 11rem;
+  margin: 0;
+  padding: .45rem .65rem;
+  overflow: auto;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: .85rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  color: var(--code-ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  caret-color: var(--amber);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pg-compare-ask .pg-input::placeholder {
+  color: var(--ink-soft);
+  opacity: .75;
+}
+.pg-compare-ask .pg-input:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.pg-compare-verdict {
+  margin: 0 0 .7rem;
+  padding: .1rem 0 .1rem .7rem;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  border-left: 3px solid var(--amber);
+}
+.pg-compare-verdict.is-same {
+  border-left-color: var(--ok);
+}
+/* A string one alone finds: between the quotes the engine spelled it in,
+   on the code's wash, so an escaped byte and an empty string still read as
+   a string. */
+.pg-compare-example {
+  padding: .05rem .3rem;
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  color: var(--ink);
+  background: var(--code-bg);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.pg-compare-caveat {
+  margin-top: .1rem;
+  font-size: .78rem;
 }
 
 /* Step through: a debugger over the match as PCRE2 ran it, in the dialect

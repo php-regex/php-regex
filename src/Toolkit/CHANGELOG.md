@@ -23,3 +23,7 @@ CHANGELOG
  * `Regex::transpile()` takes a `PHPRegex\Transpiler\Dialect` case or its
    name in its `$dialect` argument (1.x `$target`), and reads it before the
    pattern: a name no dialect answers to throws `InvalidRegexOptionException`.
+ * `Regex::patternsIn(string $source)` lists the regex patterns a PHP
+   source hands to the functions the library reads, delimiters and
+   modifiers included, in the order they are written; a snippet may omit
+   its opening tag.

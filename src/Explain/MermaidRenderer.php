@@ -25,6 +25,7 @@ use PHPRegex\Parser\Node\CharTypeNode;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
@@ -37,9 +38,11 @@ use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Node\VersionConditionNode;
 
 /**
  * Generates a Mermaid.js flowchart to visualize the regex structure.
@@ -249,6 +252,36 @@ final class MermaidRenderer extends AbstractNodeVisitor
         $nodeId = $this->nextNodeId();
         $label = $node->type->label().': '.$node->originalRepresentation;
         $this->lines[] = \sprintf('    %s["%s"]', $nodeId, $this->escape($label));
+
+        return $nodeId;
+    }
+
+    #[\Override]
+    public function visitControlChar(ControlCharNode $node): string
+    {
+        $nodeId = $this->nextNodeId();
+        $this->lines[] = \sprintf('    %s["ControlChar: \\c%s"]', $nodeId, $this->escape($node->char));
+
+        return $nodeId;
+    }
+
+    #[\Override]
+    public function visitScriptRun(ScriptRunNode $node): string
+    {
+        $nodeId = $this->nextNodeId();
+        // What the script run holds is written in the label, as the railroad
+        // and the ASCII tree draw it.
+        $this->lines[] = \sprintf('    %s["ScriptRun: %s"]', $nodeId, $this->escape($node->script));
+
+        return $nodeId;
+    }
+
+    #[\Override]
+    public function visitVersionCondition(VersionConditionNode $node): string
+    {
+        $nodeId = $this->nextNodeId();
+        $label = $node->operator.' '.$node->version;
+        $this->lines[] = \sprintf('    %s["VersionCondition: %s"]', $nodeId, $this->escape($label));
 
         return $nodeId;
     }

@@ -790,6 +790,33 @@ echo $result->confidence->value;                // 'medium' (LiteralConfidence::
 
 ---
 
+### patternsIn(string $source): list<string>
+
+Reads the regex patterns a PHP source hands to the functions the library reads: the `preg_*` functions, `RegexIterator`, `filter_var()` with `FILTER_VALIDATE_REGEXP`, and the wrapper libraries the lint's default presets cover ([extraction coverage](extraction-coverage.md)). It is the reading `regex lint` makes of a file, on a source held in a string: each pattern comes with its delimiters and modifiers, in the order the source writes them, and duplicates stay. The helpers a `regex.json` declares are not read here.
+
+A snippet may omit its opening tag: a source that opens PHP nowhere is read with `<?php` assumed, so `preg_replace('/a-b+/', '-', $s);` on its own gives `['/a-b+/']`. That is the only leniency. Only a pattern handed to a call is read, so a bare literal (`'/^a-b+/'` on a line of its own), a string PHP interpolates (`"/a{$v}b/"`) and an attribute whose alias is not imported (`#[Assert\Regex('/x/')]` without `use Symfony\Component\Validator\Constraints as Assert;`) give an empty list, as they do `regex lint`. A pattern handed over through a variable follows the rule of the lint: inside a function every call reads it, while at the top level of a file only the call that follows its assignment at once does, and another call between the two leaves the variable unread. The patterns come as written, valid or not: nothing is compiled, and a source that is not valid PHP raises nothing. A source `memory_limit` cannot afford — too large, or too dense for the tokens the engine builds of it — gives an empty list too, never an error.
+
+```php
+use PHPRegex\Toolkit\Regex;
+
+$source = <<<'PHP'
+<?php
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+    $slug = preg_replace('#[^a-z0-9]+#i', '-', $title);
+}
+PHP;
+
+$patterns = Regex::create()->patternsIn($source);
+
+echo count($patterns); // 2
+echo $patterns[0];     // /^\d{4}-\d{2}-\d{2}$/
+echo $patterns[1];     // #[^a-z0-9]+#i
+```
+
+A project that installs `php-regex/regex-linter` alone gets the same reading from `PHPRegex\Linter\Extraction\SourcePatterns::read()`: the same source, the same list.
+
+---
+
 ### generate(string $regex): string
 
 Generates a sample string that matches the pattern. Useful for testing or documentation.
@@ -1165,6 +1192,7 @@ try {
 | `compact($regex)`       | FormatResult            | Minify a pattern  |
 | `generate($regex)`      | string                  | Generate sample   |
 | `literals($regex)`      | LiteralExtractionResult | Extract literals  |
+| `patternsIn($source)`   | list<string>            | Patterns in PHP code |
 | `parser()`              | RegexParser             | The parser the facade uses |
 | `target()`              | PcreTarget              | The PHP and PCRE2 judged for |
 | `getCache()`            | CacheInterface          | The shared AST cache |

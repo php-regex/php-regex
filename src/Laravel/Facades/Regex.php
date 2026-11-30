@@ -67,6 +67,7 @@ use PHPRegex\Transpiler\TranspileResult;
  * @method static PatternCompatibility          compatibility(string $regex)
  * @method static string                        generate(string $regex)
  * @method static list<Token>                   tokenize(string $regex)
+ * @method static list<string>                  patternsIn(string $source)
  * @method static PcreTarget                    target()
  * @method static ToolkitRegex                  withTarget(PcreTarget $target)
  * @method static CacheInterface                getCache()

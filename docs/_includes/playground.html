@@ -19,7 +19,10 @@
   other voice; then the diagnostics, and what the console does with a
   pattern: the ReDoS verdict with its attack string, the
   translation to JavaScript, HTML or Python, sample subjects, the
-  pattern laid out over lines, and the
+  pattern laid out over lines, the pattern drawn as a railroad (the
+  drawing to download as SVG or PNG, its Mermaid source to copy), the
+  pattern compared with a second one (whether they find the same strings,
+  and when they do not a string one alone finds), and the
   match stepped through as PCRE2 itself ran it (the real PCRE2, compiled
   to WebAssembly, in a worker of its own). The matches are said by the
   text field itself, underlined where they land, their count spoken by
@@ -27,7 +30,9 @@
   carry a badge, so the state of the answer reads on a closed tab: the
   errors and the lint findings, the verdict. A tool asks
   the engine when its tab is opened, the verdict on every run; never on
-  every keystroke. The pattern field is colored by the same answer: the
+  every keystroke, the comparison alone excepted: asked on every run too,
+  and on every keystroke of the second pattern's field. The pattern field
+  is colored by the same answer: the
   engine's token spans, drawn in a mirror under the field, the code
   blocks' palette; it falls back to the field's own ink whenever the
   mirror does not render what the field says. The tree's pattern, piece
@@ -40,6 +45,37 @@
   rather than guessed. The meta line under the columns says what stays on
   the visitor's machine and which engine answered. The notes and the
   credits sit under the tool.
+
+  In the pattern's row the visitor chooses the function they are writing,
+  the five PHP has for a pattern; under the row stand the flags PHP gives
+  that function, its replacement and its limit, each shown for the
+  functions that take it. The marks in the text follow the function, and
+  what it returned — PHP's dump, then what it produced, drawn for the eye —
+  is said in a block under the text field. Nothing of it is stored beside
+  the site: the block opens on the first run.
+
+  A PHP call pasted in the pattern field is read by the library, as the
+  linter reads a file: the first pattern it holds takes the field, and a
+  line under the text field says so — with the way back to the code as
+  pasted, and a chip per pattern when the code holds several. A paste
+  that carries no call stays an ordinary paste.
+
+  The address carries the whole state, the function and its settings with
+  the pattern and the text. It is written as the documentation's links
+  always were while it fits in 800 characters, compressed past that, and
+  read either way when the page opens; a browser that cannot inflate a
+  compressed link says so and shows the page's own state.
+
+  The Compare tab holds a second pattern in a field of its own, empty at
+  the first visit; the address carries it beside the first. The pair is
+  compared at every run and at every keystroke of that field, the way
+  preg_match() searches, on an engine of its own — the main engine's own
+  script, in a worker of its own, downloaded at the first comparison and
+  never before — so a slow comparison holds no run: the line says that a
+  comparison is on its way, an answer that arrives after the fields moved
+  is dropped, and one that runs past thirty seconds is given up, never
+  replayed. The engine of the comparison is stopped and created again when
+  the PHP version changes.
 
   Under the pattern stands the quick row: the patterns, ready to run as
   chips that scroll under fades, and beside them the door to the
@@ -99,10 +135,44 @@
           </div>
         </details>
       </div>
+      {%- comment -%}The function the visitor is writing: the five PHP has
+        for a pattern, as the options are written here, so the page opens
+        on preg_match_all() before any script runs and keeps the choice
+        from one visit to the next. The flags of the call, the replacement
+        and the limit are its own, on the row under this one.{% endcomment -%}
+      <label class="visually-hidden" for="pg-function">Function</label>
+      <select id="pg-function" class="pg-function">
+        <option value="preg_match">preg_match</option>
+        <option value="preg_match_all" selected>preg_match_all</option>
+        <option value="preg_replace">preg_replace</option>
+        <option value="preg_split">preg_split</option>
+        <option value="preg_grep">preg_grep</option>
+      </select>
       <label class="visually-hidden" for="pg-version">PHP version</label>
       <select id="pg-version" class="pg-version"></select>
       <button type="button" class="pg-run" aria-keyshortcuts="Control+Enter Meta+Enter" data-tip="Run  Ctrl+↵"><svg class="icon pg-run-icon" data-icon="play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Run</button>
       <span class="pg-state" role="status" aria-live="polite" title="Sample · press Run"><span class="pg-state-word">Sample · press Run</span></span>
+    </div>
+    {%- comment -%}The call of the pattern: what the chosen function takes
+      beside the pattern and the text. Its flags are chips, one per flag
+      PHP gives that function, pressed as the visitor ticked them; the
+      replacement is preg_replace()'s alone, the limit its own and
+      preg_split()'s. The script shows each for its function, so the chips
+      of the other functions and the two fields open hidden, as the page
+      opens on preg_match_all().{% endcomment -%}
+    <div class="pg-call-controls">
+      <div class="pg-call-flags" role="group" aria-label="Flags of the call">
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_OFFSET_CAPTURE" aria-pressed="true" title="Each match comes with the byte it starts at">PREG_OFFSET_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_UNMATCHED_AS_NULL" aria-pressed="true" title="A group that took no part is null, not an empty string">PREG_UNMATCHED_AS_NULL</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_PATTERN_ORDER" aria-pressed="false" title="The results grouped by group: $matches[0] holds every match">PREG_PATTERN_ORDER</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SET_ORDER" aria-pressed="true" title="The results grouped by match: $matches[0] is the first match">PREG_SET_ORDER</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_NO_EMPTY" aria-pressed="false" title="Empty pieces are left out" hidden>PREG_SPLIT_NO_EMPTY</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_DELIM_CAPTURE" aria-pressed="false" title="What a group of the separator captured is returned too" hidden>PREG_SPLIT_DELIM_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_OFFSET_CAPTURE" aria-pressed="false" title="Each piece comes with the byte it starts at" hidden>PREG_SPLIT_OFFSET_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_GREP_INVERT" aria-pressed="false" title="The lines that do not match are returned" hidden>PREG_GREP_INVERT</button>
+      </div>
+      <span class="pg-call-field" id="pg-replacement-field" hidden><label class="pg-call-label" for="pg-replacement">Replacement</label> <textarea id="pg-replacement" class="pg-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="the text written in place of each match" aria-describedby="pg-replacement-count" hidden></textarea> <span class="pg-count" id="pg-replacement-count"></span></span>
+      <span class="pg-call-field" id="pg-limit-field" hidden><label class="pg-call-label" for="pg-limit">Limit</label> <input id="pg-limit" class="pg-input" type="number" min="-1" step="1" aria-describedby="pg-limit-hint" hidden> <span class="pg-call-hint" id="pg-limit-hint">-1 or empty: no limit</span></span>
     </div>
   </div>
   <div class="pg-quickbar">
@@ -195,6 +265,27 @@
           <button type="button" class="pg-share-native"{% unless include.card %} hidden{% endunless %}>Share</button>
         </div>
       </div>
+      {%- comment -%}The line of a paste: a PHP call pasted in the pattern
+        field is read by the engine, the first pattern it holds takes the
+        field, and the line says so — with the way back to the code as
+        pasted, and a chip per pattern when the code holds several. The
+        sentence is said by the page's live line and by the status line,
+        as every answer is: the line itself is no live region, for one
+        shown after one wrote in it does not always say what it holds, and
+        this one holds commands. It takes no room until a paste is
+        read.{% endcomment -%}
+      <div class="pg-paste-notice" id="pg-paste-notice" hidden><span class="pg-paste-text"></span> <button type="button" class="pg-paste-undo" title="Put the pasted code back in the field">Undo</button> <span class="pg-paste-chips"></span></div>
+      {%- comment -%}What the function the visitor chose returned, said
+        under the text field whose marks it answers: a title naming the
+        function, the dump PHP printed, and what the function produced,
+        drawn for the eye. The sample stored beside the site is no call of
+        the visitor's: the block opens hidden and takes no room until the
+        engine answered one. The dump is a stop of the keyboard, named by
+        the title of the block.{% endcomment -%}
+      <div class="pg-call" hidden>
+        <p class="pg-call-title" id="pg-call-title"></p>
+        <pre class="pg-call-dump" id="pg-call-dump" tabindex="0" aria-labelledby="pg-call-title"></pre>
+      </div>
       <p class="pg-finding-left" hidden><span class="pg-finding-left-text"></span> <button type="button" class="pg-finding-back">Back to the finding</button></p>
       <p class="pg-status" role="status" aria-live="polite"></p>
     </div>
@@ -206,6 +297,8 @@
         <button type="button" class="pg-tab" role="tab" id="pg-tab-transpile" aria-controls="pg-tool-transpile" title="Translate" aria-selected="false" tabindex="-1" data-tool="transpile"><svg class="icon pg-tab-icon" data-icon="arrow-left-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></svg>Translate</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-samples" aria-controls="pg-tool-samples" title="Samples" aria-selected="false" tabindex="-1" data-tool="samples"><svg class="icon pg-tab-icon" data-icon="dices" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /><path d="M6 18h.01" /><path d="M10 14h.01" /><path d="M15 6h.01" /><path d="M18 9h.01" /></svg>Samples</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-format" aria-controls="pg-tool-format" title="Format" aria-selected="false" tabindex="-1" data-tool="format"><svg class="icon pg-tab-icon" data-icon="list-indent-increase" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 5H11" /><path d="M21 12H11" /><path d="M21 19H11" /><path d="m3 8 4 4-4 4" /></svg>Format</button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-diagram" aria-controls="pg-tool-diagram" title="Diagram" aria-selected="false" tabindex="-1" data-tool="diagram"><svg class="icon pg-tab-icon" data-icon="workflow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect width="8" height="8" x="13" y="13" rx="2" /></svg>Diagram</button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-compare" aria-controls="pg-tool-compare" title="Compare" aria-selected="false" tabindex="-1" data-tool="compare"><svg class="icon pg-tab-icon" data-icon="git-compare-arrows" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="3" /><path d="M12 6h5a2 2 0 0 1 2 2v7" /><path d="m15 9-3-3 3-3" /><circle cx="19" cy="18" r="3" /><path d="M12 18H7a2 2 0 0 1-2-2V9" /><path d="m9 15 3 3-3 3" /></svg>Compare</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-trace" aria-controls="pg-tool-trace" title="Step through" aria-selected="false" tabindex="-1" data-tool="trace"><svg class="icon pg-tab-icon" data-icon="step-forward" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.029 4.285A2 2 0 0 0 7 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /><path d="M3 4v16" /></svg>Step through</button>
       </div>
       <div class="pg-tool tree" role="tabpanel" id="pg-tool-tree" aria-labelledby="pg-tab-tree" tabindex="0">
@@ -232,6 +325,22 @@
       <div class="pg-tool" role="tabpanel" id="pg-tool-transpile" aria-labelledby="pg-tab-transpile" tabindex="0" hidden></div>
       <div class="pg-tool" role="tabpanel" id="pg-tool-samples" aria-labelledby="pg-tab-samples" tabindex="0" hidden></div>
       <div class="pg-tool" role="tabpanel" id="pg-tool-format" aria-labelledby="pg-tab-format" tabindex="0" hidden></div>
+      <div class="pg-tool" role="tabpanel" id="pg-tool-diagram" aria-labelledby="pg-tab-diagram" tabindex="0" hidden></div>
+      {%- comment -%}The Compare tab: the second pattern in a field of the
+        panel's own head — a field like the first, counted against the same
+        cap, empty at the first visit — then what the engine answers for the
+        pair, drawn by the script under it. The field is never drawn again
+        while the page lives: what is typed into it keeps its caret and its
+        undo, and only the answer under it is. It takes no stored sample:
+        nothing is compared before a second pattern is written.{% endcomment -%}
+      <div class="pg-tool" role="tabpanel" id="pg-tool-compare" aria-labelledby="pg-tab-compare" tabindex="0" hidden>
+        <div class="pg-compare-ask">
+          <label class="pg-label" for="pg-compare-with">Second pattern</label>
+          <span class="pg-count" id="pg-compare-with-count"></span>
+          <textarea id="pg-compare-with" class="pg-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="pg-compare-with-count" placeholder="/other pattern/"></textarea>
+        </div>
+        <div class="pg-compare-answer"></div>
+      </div>
       <div class="pg-tool" role="tabpanel" id="pg-tool-trace" aria-labelledby="pg-tab-trace" tabindex="0" hidden></div>
     </div>
     <div class="pg-loader" hidden aria-hidden="true">
