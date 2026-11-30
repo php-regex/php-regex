@@ -1,6 +1,6 @@
 {
     "require-dev": {
-        "phpstan/tally": "1.0.1"
+        "phpstan/tally": "1.0.2"
     },
     "config": {
         "platform": {
