@@ -1,17 +1,5 @@
 # TODO
 
-## Before the tag
-
-- `Regex::highlight()` writes the pattern back from the tree instead of
-  showing it as written: `/a\.b/` shows `a.b`, `/\Qa.b\E+/` shows `a.b+`
-  (`preg_match()` on `axb` gives 0 for the pattern and 1 for what is
-  shown), `/\//` shows `/`, a `/x` comment turns into `(?#…)`, the
-  delimiters and the flags are dropped, and an invalid pattern throws
-  instead of being shown. `regex highlight` keeps `\.` and `\Q…\E` but
-  shows `/a # c⏎ b/x` as `/a b/x`, and fails on `/a(b/`. Show the source
-  as written in both, and settle the HTML classes and colours before the
-  tag: from 2.0.0 they are the contract.
-
 ## Release 2.0.0
 
 `v2.0.0-RC1` is out (2026-11-14, a pre-release from `a680f3979a`): the
@@ -35,7 +23,7 @@ In this order.
    still install from the dev channel. Run `bin/playground-bundle` on that
    branch too, after `wasm/pcre2-trace/build.sh` (it stops without the
    trace module), so that the home runs the library of the release: the
-   bundle in `docs/assets/playground/` was built on 2026-11-29, from
+   bundle in `docs/assets/playground/` was built on 2026-12-01, from
    `2.0.0-RC1`.
 2. **Before the tag**, check with `bin/status` that each of the twenty
    split repositories (the nineteen packages and the PHP 7.4 twin) carries
