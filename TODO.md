@@ -8,19 +8,15 @@
   the possession beside 0xFF already reads such a target as running under
   any tables, and the mutation judge reads plain classes the C way. The
   reading 2.0.0 ships is the contract.
-- Since #450 the proof of a linear search gives up past 1,024 paths at
-  once, and three patterns of the corpus traded "safe (proven)" for a
-  guess. The semver.org pattern (`FOSSBilling`,
-  `src/core/System/Version.php`, and the same pattern between `/^` and
-  `$/`) reads "Potential backtracking (heuristic)", MEDIUM, and
-  `regex.lint.quantifier.nested` adds "can cause catastrophic
-  backtracking", where PCRE2 10.49 spends 352 steps on the costliest
-  subject of 120 characters a search found, and 174 on one of 60. Two
-  patterns of `mpdf` (`src/Shaper/Indic.php`, lines 313 and 317), whose
-  repeats are all bounded (`?`, `{0,2}`, `{0,3}`, `{0,4}`), get the same
-  warning for 67 steps at most. Ship the guess, or find what the count
-  takes for paths there and keep the rule quiet where no repeat is
-  unbounded.
+- `Regex::highlight()` writes the pattern back from the tree instead of
+  showing it as written: `/a\.b/` shows `a.b`, `/\Qa.b\E+/` shows `a.b+`
+  (`preg_match()` on `axb` gives 0 for the pattern and 1 for what is
+  shown), `/\//` shows `/`, a `/x` comment turns into `(?#…)`, the
+  delimiters and the flags are dropped, and an invalid pattern throws
+  instead of being shown. `regex highlight` keeps `\.` and `\Q…\E` but
+  shows `/a # c⏎ b/x` as `/a b/x`, and fails on `/a(b/`. Show the source
+  as written in both, and settle the HTML classes and colours before the
+  tag: from 2.0.0 they are the contract.
 - Names and shapes #481 left as they are, each to settle before the tag or
   to keep for all of 2.x:
   - `OptimizerOptions::$word` rewrites nothing today, as its docblock says:
@@ -32,12 +28,6 @@
     `write()`, `DfaCacheInterface::get()` and `set()`. And
     `RemovableCacheInterface` removes nothing one by one since 2.0: it
     clears and counts.
-  - `RedosAnalysis` and the four solver results carry `$pcreVersion`, the
-    engine that ran, not the target judged. Give them the `PcreTarget`
-    now, or both names live side by side from 2.1.
-  - `ComplexityException` says with one class that a pattern is outside
-    what the automata read and that a budget ran out, and tells them apart
-    through `getDiagnostic()`, an untyped array.
   - `max_recursion_depth` and `RecursionLimitException` name the nesting
     depth of groups (`regex.nesting.too_deep`), where "recursion" already
     names `(?R)` and `pcre.recursion_limit`.
@@ -68,7 +58,7 @@ In this order.
    still install from the dev channel. Run `bin/playground-bundle` on that
    branch too, after `wasm/pcre2-trace/build.sh` (it stops without the
    trace module), so that the home runs the library of the release: the
-   bundle in `docs/assets/playground/` was built on 2026-11-26, from
+   bundle in `docs/assets/playground/` was built on 2026-11-29, from
    `2.0.0-RC1`.
 2. **Before the tag**, check with `bin/status` that each of the twenty
    split repositories (the nineteen packages and the PHP 7.4 twin) carries
