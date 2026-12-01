@@ -1214,6 +1214,10 @@ control byte or a character that hides, spelled as its escape.
   light background: `highlight($regex, 'console', 'light')`.
 - `ConsoleHighlighter` and `HtmlHighlighter` are gone: no visitor writes the
   pattern back from its tree. Call `Regex::highlight()`.
+- `AnalysisService::highlightBody($body, $flags, $delimiter)`, the
+  `highlightBody()` of 1.x's `RegexAnalysisService`, is gone with them:
+  `AnalysisService::highlight()` takes the delimited pattern,
+  `$delimiter.$body.$delimiter.$flags`.
 - `regex highlight` writes an invalid pattern on stdout and its error on
   stderr, exit code 1, and takes `--theme=auto|dark|light`. The other commands
   show the pattern they read as it is written too.
