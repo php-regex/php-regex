@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Functional\Lint;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
+use PHPRegex\Explain\Highlighter\ColorDepth;
+use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,7 +37,7 @@ final class PenEmojiAndCharacterHandlingTest extends TestCase
 
     private TextExplainer $explainVisitor;
 
-    private ConsoleHighlighter $highlightVisitor;
+    private Highlighter $highlighter;
 
     private PatternPrinter $compilerVisitor;
 
@@ -43,7 +45,7 @@ final class PenEmojiAndCharacterHandlingTest extends TestCase
     {
         $this->strategy = new TokenBasedExtractionStrategy();
         $this->explainVisitor = new TextExplainer();
-        $this->highlightVisitor = new ConsoleHighlighter();
+        $this->highlighter = new Highlighter(RegexParser::create(['cache' => null]));
         $this->compilerVisitor = new PatternPrinter();
     }
 
@@ -134,16 +136,16 @@ final class PenEmojiAndCharacterHandlingTest extends TestCase
     }
 
     /**
-     * Test non-printable characters are handled in ConsoleHighlighter.
+     * A non-printable character is shown as its escape by the highlighter,
+     * never sent to the terminal as it is.
      */
     #[DataProvider('nonPrintableCharacterProvider')]
     #[Test]
     public function test_console_highlighter_handles_non_printable_characters(string $inputChar): void
     {
-        $charNode = new LiteralNode($inputChar, 0, 1);
-        $result = $this->highlightVisitor->visitLiteral($charNode);
+        $result = $this->highlighter->console('/a'.$inputChar.'b/', false, ColorDepth::None);
 
-        $this->assertIsString($result);
+        $this->assertSame(1 === \strlen($inputChar) ? \sprintf('/a\\x%02Xb/', \ord($inputChar)) : '/a'.$inputChar.'b/', $result);
     }
 
     /**

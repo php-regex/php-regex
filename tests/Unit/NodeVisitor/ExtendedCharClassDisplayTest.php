@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Explain\AsciiTreeRenderer;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
+use PHPRegex\Explain\Highlighter\ColorDepth;
+use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\MermaidRenderer;
 use PHPRegex\Explain\RailroadSvgRenderer;
@@ -30,6 +30,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\NodeVisitorInterface;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Printer\NodeDumper;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,59 +71,45 @@ final class ExtendedCharClassDisplayTest extends TestCase
         yield 'explanation' => ['Explain', new TextExplainer()];
         yield 'HTML explanation' => ['HtmlExplain', new HtmlExplainer()];
         yield 'Mermaid graph' => ['Mermaid', new MermaidRenderer()];
-        yield 'HTML highlight' => ['Html', new HtmlHighlighter()];
     }
 
     #[Test]
-    public function test_the_console_highlight_colours_operators_and_parentheses(): void
+    public function test_the_console_highlight_colours_operators_and_brackets(): void
     {
-        $highlighted = $this->tree()->accept(new ConsoleHighlighter());
-        $this->assertIsString($highlighted);
+        $highlighted = $this->highlighter()->console(self::PATTERN, false, ColorDepth::TrueColor);
 
-        $parts = [];
+        $brackets = [];
         preg_match_all('/\e\[([\d;]+)m([^\e]*)\e\[0m/', $highlighted, $tokens, \PREG_SET_ORDER);
         foreach ($tokens as [, $colour, $text]) {
-            $parts[] = $colour.' '.$text;
+            if ('38;2;56;189;248' === $colour) {
+                $brackets[] = $text;
+            }
         }
 
-        $group = '38;2;197;134;192';
-        $meta = '38;2;86;156;214';
-        foreach (['(?[', '(', ')', '])'] as $parenthesis) {
-            $this->assertContains($group.' '.$parenthesis, $parts);
+        foreach (['(?[', '(', ')', '])', '-', '&', '!', '^', '|'] as $operator) {
+            $this->assertNotSame([], array_filter($brackets, static fn (string $text): bool => str_contains($text, $operator)), $operator);
         }
-        foreach (['-', '&', '!', '^', '|'] as $operator) {
-            $this->assertContains($meta.' '.$operator, $parts);
-        }
-        $this->assertSame('(?[ \d - ( [3] & ![a] ) ^ \x61 | [b] ])', preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
+        $this->assertSame(self::PATTERN, preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
     }
 
     /**
-     * When the engine gives up splitting what lies between the operands (a
-     * caller's backtrack limit of 1, the raise refused, no JIT), the text
-     * there is kept, escaped, with nothing wrapped; the operands and the
-     * class's own brackets are still highlighted. Where the display itself
-     * cannot run under that limit, the highlight fails as the library's
-     * own patterns do, with the limit named.
-     *
-     * @param NodeVisitorInterface<string> $highlighter
+     * Under a caller's backtrack limit of 1, the raise refused and no JIT,
+     * the highlight shows the whole pattern as it does under the default
+     * limits, or fails as the library's own patterns do, the limit named:
+     * never a part of it.
      */
     #[Test]
-    #[DataProvider('provideLayoutsTheEngineCouldNotSplit')]
-    public function test_the_highlight_keeps_the_layout_the_engine_could_not_split(NodeVisitorInterface $highlighter, string $expected): void
+    #[DataProvider('provideFormats')]
+    public function test_the_highlight_is_whole_or_fails_under_a_backtrack_limit_of_one(string $format): void
     {
         $pattern = '/(?[ [a] & ( [b] | ![c] ) ])/';
-        // Where the engine refuses the extended class outright, it cannot
-        // give up splitting it half-way: there is no layout to keep.
         $this->requiresCompile($pattern);
 
-        $tree = Regex::create(['cache' => null, 'pcre_version' => '10.45'])->parse($pattern);
-        // The characters the shown form spells out are read from the engine
-        // once per process: before the limit falls, as any earlier display
-        // in the process would have read them.
+        $highlighter = $this->highlighter();
+        $expected = 'html' === $format ? $highlighter->html($pattern) : $highlighter->console($pattern, false, ColorDepth::TrueColor);
         $this->assertNotSame([], DisplayEscaper::hiddenCharacters());
         $saved = ['pcre.jit' => ini_get('pcre.jit'), 'pcre.backtrack_limit' => ini_get('pcre.backtrack_limit')];
         LibraryPcre::useIniSetter(static fn (): bool => false);
-        $displays = true;
         $highlighted = null;
         $failure = null;
 
@@ -130,18 +117,8 @@ final class ExtendedCharClassDisplayTest extends TestCase
             ini_set('pcre.jit', '0');
             ini_set('pcre.backtrack_limit', '1');
 
-            // PHP keeps a pattern compiled with the JIT, and the JIT counts
-            // a limit of 1 otherwise: the display's own patterns still run
-            // where it compiled them. Where it did not (no JIT in this
-            // process, or none left), no pattern runs at all under 1.
             try {
-                DisplayEscaper::escapeToken('a');
-            } catch (InternalFailureException) {
-                $displays = false;
-            }
-
-            try {
-                $highlighted = $tree->accept($highlighter);
+                $highlighted = 'html' === $format ? $highlighter->html($pattern) : $highlighter->console($pattern, false, ColorDepth::TrueColor);
             } catch (InternalFailureException $e) {
                 $failure = $e;
             }
@@ -155,10 +132,6 @@ final class ExtendedCharClassDisplayTest extends TestCase
         }
 
         if (null !== $failure) {
-            // Only where nothing can be shown: the library says it gave up,
-            // and why, rather than show a text it could not read. The HTML
-            // highlight escapes without the engine and never gets here.
-            $this->assertFalse($displays, 'The highlight gave up where the display of a token still runs.');
             $this->assertStringContainsString('the backtrack limit (pcre.backtrack_limit) was exhausted', $failure->getMessage());
 
             return;
@@ -168,33 +141,20 @@ final class ExtendedCharClassDisplayTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{highlighter: NodeVisitorInterface<string>, expected: string}>
+     * @return iterable<string, array{format: string}>
      */
-    public static function provideLayoutsTheEngineCouldNotSplit(): iterable
+    public static function provideFormats(): iterable
     {
-        $html = static fn (string $class, string $text): string => '<span class="regex-token '.$class.'">'.$text.'</span>';
-        $htmlMember = static fn (string $member): string => $html('regex-meta', '[').$html('regex-literal', $member).$html('regex-meta', ']');
-        yield 'HTML' => [
-            'highlighter' => new HtmlHighlighter(),
-            'expected' => $html('regex-meta regex-group', '(?[').' '.$htmlMember('a').' &amp; ( '.$htmlMember('b').' | !'.$htmlMember('c').' ) '.$html('regex-meta regex-group', '])'),
-        ];
-
-        $console = static fn (string $colour, string $text): string => "\e[38;2;{$colour}m{$text}\e[0m";
-        $consoleMember = static fn (string $member): string => $console('86;156;214', '[').$console('206;145;120', $member).$console('86;156;214', ']');
-        yield 'console' => [
-            'highlighter' => new ConsoleHighlighter(),
-            'expected' => $console('197;134;192', '(?[').' '.$consoleMember('a').' & ( '.$consoleMember('b').' | !'.$consoleMember('c').' ) '.$console('197;134;192', '])'),
-        ];
+        yield 'HTML' => ['format' => 'html'];
+        yield 'console' => ['format' => 'console'];
     }
 
     #[Test]
     public function test_a_class_after_other_text_keeps_its_layout(): void
     {
-        $regex = Regex::create(['cache' => null, 'pcre_version' => '10.45']);
-        $highlighted = $regex->parse('/xy(?[ \\d - [3] ])z/')->accept(new ConsoleHighlighter());
-        $this->assertIsString($highlighted);
+        $highlighted = Regex::create(['cache' => null, 'pcre_version' => '10.45'])->highlight('/xy(?[ \\d - [3] ])z/');
 
-        $this->assertSame('xy(?[ \\d - [3] ])z', preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
+        $this->assertSame('/xy(?[ \\d - [3] ])z/', preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
     }
 
     #[Test]
@@ -274,6 +234,11 @@ final class ExtendedCharClassDisplayTest extends TestCase
             $this->assertSame('b', $difference->accept($generator));
             $this->assertSame('/', $slash->accept($generator));
         }
+    }
+
+    private function highlighter(): Highlighter
+    {
+        return new Highlighter(RegexParser::create(['cache' => null, 'pcre_version' => '10.45']));
     }
 
     private function tree(): RegexNode

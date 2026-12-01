@@ -370,6 +370,10 @@ final class HelpCommandTest extends TestCase
         $this->assertStringContainsString('Output format (auto, console, html)', $text);
         $this->assertStringContainsString('Console highlighting', $text);
         $this->assertStringContainsString('HTML highlighting', $text);
+        $this->assertStringContainsString('--theme=light', $text);
+        $this->assertStringContainsString('For a light background', $text);
+        // Each example runs as written: the binary, then the command.
+        $this->assertMatchesRegularExpression("~^ +\\S+ highlight '/a\\+/' --theme=light +# For a light background$~m", $text);
     }
 
     #[Test]

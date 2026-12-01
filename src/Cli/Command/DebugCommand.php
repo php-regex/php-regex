@@ -22,15 +22,11 @@ use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\PcreRuntimeInfo;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Linter\Config\LintConfigLoader;
 use PHPRegex\Linter\Config\LintDefaultsBuilder;
 use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\DelimitedPattern;
-use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Text\Ascii;
@@ -191,18 +187,8 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             $heatmap = new Heatmap();
             $heatmapBody = $heatmap->highlight($patternInfo->pattern, $hotspots, $output->isAnsi());
             $heatmapPattern = $patternInfo->delimiter.$heatmapBody.$patternInfo->delimiter.$patternInfo->flags;
-            $highlightedPattern = $pattern;
             $showSyntaxPattern = $output->isAnsi() && $style->visualsEnabled();
-
-            if ($showSyntaxPattern) {
-                try {
-                    $ast = $regex->parse($pattern);
-                    $highlightedBody = $ast->accept(new ConsoleHighlighter());
-                    $highlightedPattern = $patternInfo->delimiter.$highlightedBody.$patternInfo->delimiter.$patternInfo->flags;
-                } catch (LexerException|LimitException|ParserException) {
-                    $highlightedPattern = $pattern;
-                }
-            }
+            $highlightedPattern = $showSyntaxPattern ? PatternDisplay::of($regex, $pattern, true) : $pattern;
 
             $inputSource = '';
             if (null === $inputValue) {

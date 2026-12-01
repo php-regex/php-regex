@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `highlight()` shows the pattern as it is written, an invalid one included,
+   takes a `HighlightTheme` (`auto`, `dark`, `light`) for the console, and
+   writes `rx-*` HTML classes, which `highlightStylesheet()` colours.
  * `Regex::redos()` and `Regex::analyze()` take one `RedosOptions` where
    they took a threshold, a mode and the confirmation options.
  * `AnalysisReport` holds what each method of the facade returns alone:

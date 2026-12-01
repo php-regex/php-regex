@@ -891,27 +891,84 @@ echo $html;
 
 ---
 
-### highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console): string
+### highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console, string|HighlightTheme $theme = HighlightTheme::Auto): string
 
-Generates syntax-highlighted output, one span per token in the HTML format.
-The format is one of the `PHPRegex\Toolkit\HighlightFormat` cases — `Console` or `Html` — or the matching
-string (`'console'`, `'html'`); any other string throws `InvalidRegexOptionException`. Each method has its
-own enum, so a format the method does not write cannot be named.
+Shows a pattern as it is written, delimiters and modifiers included: the
+output without its markup is the pattern, but a control byte or a character
+that hides, which is spelled as its escape (`\x01`, per byte without `u`, as a
+code point with it). A tab and a newline stay as they are. An invalid pattern
+is shown too, the token where it fails marked: `highlight()` throws only for a
+format or a theme it does not know (`InvalidRegexOptionException`). It reads
+the pattern with the lexer and refines what the parser reads (a group's name,
+the letters of inline flags, a comment under `x`); it rewrites nothing.
+
+The format is one of the `PHPRegex\Toolkit\HighlightFormat` cases, `Console` or
+`Html`, or the matching string (`'console'`, `'html'`). The structure is
+coloured, the literal text keeps the colour of the text around it.
 
 ```php
 use PHPRegex\Toolkit\HighlightFormat;
+use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
 
-// ANSI colors for console (the default)
-$highlighted = Regex::create()->highlight('/\d+/', HighlightFormat::Console);
-echo $highlighted;  // "\033[38;2;78;201;176m\\d\033[0m\033[38;2;215;186;125m+\033[0m"
+// ANSI colours for a terminal (the default); with COLORTERM=truecolor, no
+// NO_COLOR and no light COLORFGBG:
+echo Regex::create()->highlight('/\d+/');
+// "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 
-// HTML for web
-$html = Regex::create()->highlight('/[a-z]+/', 'html');
-echo $html;
-// <span class="regex-token regex-meta">[</span><span class="regex-token regex-literal">a</span>
-// <span class="regex-token regex-meta">-</span><span class="regex-token regex-literal">z</span>
-// <span class="regex-token regex-meta">]</span><span class="regex-token regex-quantifier">+</span>
+// for a light background
+echo Regex::create()->highlight('/\d+/', HighlightFormat::Console, HighlightTheme::Light);
+
+// HTML for a page, coloured by highlightStylesheet()
+echo Regex::create()->highlight('/[a-z]+/', 'html');
+// <span class="rx"><span class="rx-delimiter">/</span><span class="rx-pair"><span class="rx-bracket" data-pair="1">[</span>a<span class="rx-bracket">-</span>z<span class="rx-bracket" data-pair="1">]</span></span><span class="rx-quantifier">+</span><span class="rx-delimiter">/</span></span>
+```
+
+A terminal gets 24-bit colours where `COLORTERM` is `truecolor` or `24bit`,
+the 16 colours of `TERM=dumb`, 256 otherwise, and none at all where `NO_COLOR`
+is set. The theme is `HighlightTheme::Auto`, `Dark` or `Light`, or `'auto'`,
+`'dark'`, `'light'`: `Auto` reads the background `COLORFGBG` names (7 or 15 is a
+light one) and takes the dark theme without it. A group's parentheses take
+one of three colours by depth; a group's marker, an anchor, an alternation and
+a keyword are bold, a comment is in italics, and an error is underlined.
+
+HTML is the pattern in `<span class="rx">`, each token in a
+`<span class="rx-ROLE">`; a literal and white space are plain escaped text. A
+group's parentheses add `rx-depth-1` to `rx-depth-3` and share a `data-pair`
+id, as a class's brackets do, and each pair is wrapped in
+`<span class="rx-pair">`. A failing token says why in its `title`. The theme
+argument does not apply: the stylesheet decides.
+
+| Class | What it marks |
+|-------|---------------|
+| `rx-delimiter` | the delimiters, `/` and `/`, `{` and `}` |
+| `rx-flag` | a modifier after the pattern, a letter of inline flags `(?i-m)` |
+| `rx-escape` | a character written as an escape or a code: `\.`, `\/`, `\n`, `\x41`, `\cA` |
+| `rx-quote` | `\Q` and `\E`; the text between them is literal |
+| `rx-class` | a type or a property: `.`, `\d`, `\w`, `\R`, `\pL`, `[:alpha:]` |
+| `rx-bracket` | a class's brackets, its `^`, a range's `-`, the operators of `(?[...])` |
+| `rx-group` | a group's parentheses and the marker of its kind: `(?:`, `(?=`, `(?<!` |
+| `rx-name` | a group's name or number, defined or referred to; a verb's argument |
+| `rx-reference` | the marker of a backreference or a call: `\1`, `\k<`, `(?&`, `(?R)` |
+| `rx-quantifier` | `*`, `+?`, `{2,}+` |
+| `rx-anchor` | `^`, `$`, `\b`, `\A`, `\z`, `\G`, `\K` |
+| `rx-alternation` | `\|` |
+| `rx-keyword` | `(*SKIP)`, `(*UTF)`, `DEFINE`, `VERSION`, the `C` of a callout |
+| `rx-number` | a number that names no group: `LIMIT_MATCH=10`, `(?C7)` |
+| `rx-comment` | `(?#...)`, and `#...` to the end of the line under `x` |
+| `rx-error` | where an invalid pattern fails |
+
+### highlightStylesheet(): string
+
+The stylesheet of that HTML, static: each role's colour as a custom property
+on `.rx` (`--rx-group-1`, `--rx-name`...), the light theme by default, the dark
+one under `@media (prefers-color-scheme: dark)` unless the page says
+`data-theme="light"`, and under `[data-theme="dark"]`; hovering a group or a
+class underlines its two ends. Each colour reads at 4.5:1 or more on the
+background of its theme.
+
+```php
+echo '<style>'.Regex::highlightStylesheet().'</style>';
 ```
 
 ---

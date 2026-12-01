@@ -15,7 +15,6 @@ namespace PHPRegex\Tests\Functional\Cli;
 
 use PHPRegex\Cli\ApplicationFactory;
 use PHPRegex\Cli\Output;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,18 +23,43 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * On a terminal that takes colours, the commands that echo the pattern
- * echo it highlighted, as the console highlighter colours it; without
- * colours they echo it as written, or not at all.
+ * echo it highlighted, as Regex::highlight() colours it; without colours
+ * they echo it as written, or not at all.
  */
 final class AnsiPatternHighlightTest extends TestCase
 {
     private const PATTERN = '/a+/';
 
+    /**
+     * @var array<string, string|false>
+     */
+    private array $environment = [];
+
+    /**
+     * The pattern takes the colours the terminal shows: 24 bits here, on a
+     * dark background.
+     */
+    protected function setUp(): void
+    {
+        foreach (['NO_COLOR', 'COLORFGBG', 'TERM', 'COLORTERM'] as $name) {
+            $this->environment[$name] = getenv($name);
+            putenv($name);
+        }
+        putenv('COLORTERM=truecolor');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->environment as $name => $value) {
+            putenv(false === $value ? $name : $name.'='.$value);
+        }
+    }
+
     #[Test]
     #[DataProvider('provideCommands')]
     public function test_the_pattern_is_echoed_highlighted_on_a_terminal(string $command, bool $echoedWithoutColours): void
     {
-        $highlighted = Regex::create(['cache' => null])->parse(self::PATTERN)->accept(new ConsoleHighlighter());
+        $highlighted = Regex::create(['cache' => null])->highlight(self::PATTERN);
 
         [$code, $written] = $this->runRegex([$command, self::PATTERN], true);
 
@@ -47,7 +71,7 @@ final class AnsiPatternHighlightTest extends TestCase
     #[DataProvider('provideCommands')]
     public function test_the_pattern_is_echoed_as_written_without_colours(string $command, bool $echoedWithoutColours): void
     {
-        $highlighted = Regex::create(['cache' => null])->parse(self::PATTERN)->accept(new ConsoleHighlighter());
+        $highlighted = Regex::create(['cache' => null])->highlight(self::PATTERN);
 
         [$code, $written] = $this->runRegex([$command, self::PATTERN], false);
 
@@ -67,14 +91,16 @@ final class AnsiPatternHighlightTest extends TestCase
                 [$code, $written] = $this->runRegex(['validate', $pattern], $terminal);
                 $this->assertSame(1, $code);
                 $plain = (string) preg_replace('/\\x1B\\[[0-9;]*m/', '', $written);
-                $this->assertStringNotContainsString($control, $plain);
+                // A tab is shown as it is written, which moves nothing; the
+                // caret line spells it, to stay under the fault.
+                $this->assertStringNotContainsString($control, "\t" === $control ? substr($plain, (int) strpos($plain, 'Line 1:')) : $plain);
                 $this->assertSame(1, preg_match('/(Line 1: [^\\n]*)\\n( *)\\^/', $plain, $matches));
                 $this->assertSame(mb_strlen($matches[1]), strlen($matches[2]));
 
                 [$code, $written] = $this->runRegex(['validate', '/a'.$control.'/'], $terminal);
                 $this->assertSame(0, $code);
                 $plain = (string) preg_replace('/\\x1B\\[[0-9;]*m/', '', $written);
-                $this->assertStringNotContainsString($control, $plain);
+                $this->assertSame("\t" === $control ? 1 : 0, substr_count($plain, $control), 'Only a tab is shown as written, in the pattern.');
             }
         }
     }
@@ -189,8 +215,8 @@ final class AnsiPatternHighlightTest extends TestCase
     }
 
     /**
-     * Parse colours the pattern on a terminal unless spelling it out changed
-     * it; without colours it is echoed as spelled.
+     * Parse colours the pattern on a terminal, a control spelled as its
+     * escape; without colours it is echoed as spelled.
      */
     #[Test]
     #[DataProvider('provideParseEchoes')]
@@ -211,7 +237,7 @@ final class AnsiPatternHighlightTest extends TestCase
     public static function provideParseEchoes(): iterable
     {
         yield 'a terminal, a plain pattern' => ['pattern' => '/a+/', 'terminal' => true, 'coloured' => true, 'echoed' => 'a+'];
-        yield 'a terminal, a control' => ['pattern' => "/a\e/", 'terminal' => true, 'coloured' => false, 'echoed' => '/a\x1B/'];
+        yield 'a terminal, a control' => ['pattern' => "/a\e/", 'terminal' => true, 'coloured' => true, 'echoed' => '/a\x1B/'];
         yield 'no colours, a plain pattern' => ['pattern' => '/a+/', 'terminal' => false, 'coloured' => false, 'echoed' => '/a+/'];
         yield 'no colours, a control' => ['pattern' => "/a\e/", 'terminal' => false, 'coloured' => false, 'echoed' => '/a\x1B/'];
     }
@@ -226,9 +252,9 @@ final class AnsiPatternHighlightTest extends TestCase
             $plain = (string) preg_replace('/\\x1B\\[[0-9;]*m/', '', $written);
 
             $this->assertSame(0, $code);
-            // Without colours the whole pattern is spelled in its mode, bytes
-            // without "u"; coloured, each token is spelled on its own.
-            $this->assertStringContainsString('(?#café\\d\\x1B]0;title\\x07\\r\\x08\\x7F'.($terminal ? '\\x{9B}' : '\\xC2\\x9B').')a', $plain);
+            // Coloured or not, the pattern is spelled in its mode, bytes
+            // without "u".
+            $this->assertStringContainsString('(?#café\\d\\x1B]0;title\\x07\\r\\x08\\x7F\\xC2\\x9B)a', $plain);
             $this->assertSame(0, preg_match('/[\\x00-\\x08\\x0B-\\x1F\\x7F]/', $plain));
         }
     }
@@ -265,6 +291,8 @@ final class AnsiPatternHighlightTest extends TestCase
         yield 'validate' => ['command' => 'validate', 'echoedWithoutColours' => true];
         yield 'analyze' => ['command' => 'analyze', 'echoedWithoutColours' => true];
         yield 'explain' => ['command' => 'explain', 'echoedWithoutColours' => false];
+        yield 'debug' => ['command' => 'debug', 'echoedWithoutColours' => true];
+        yield 'diagram' => ['command' => 'diagram', 'echoedWithoutColours' => false];
     }
 
     /**

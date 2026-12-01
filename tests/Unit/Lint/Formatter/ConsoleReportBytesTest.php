@@ -45,11 +45,14 @@ final class ConsoleReportBytesTest extends TestCase
     protected function setUp(): void
     {
         // The link formatter reads the terminal from the environment: a
-        // JetBrains terminal or an old Konsole gets no hyperlink.
-        foreach (['TERMINAL_EMULATOR', 'KONSOLE_VERSION'] as $name) {
+        // JetBrains terminal or an old Konsole gets no hyperlink. The
+        // pattern takes the colours the terminal shows: 24 bits here, on
+        // a dark background.
+        foreach (['TERMINAL_EMULATOR', 'KONSOLE_VERSION', 'NO_COLOR', 'COLORFGBG', 'TERM', 'COLORTERM'] as $name) {
             $this->environment[$name] = getenv($name);
             putenv($name);
         }
+        putenv('COLORTERM=truecolor');
     }
 
     protected function tearDown(): void
@@ -76,11 +79,11 @@ final class ConsoleReportBytesTest extends TestCase
      */
     public static function provideAnsiReports(): iterable
     {
-        yield 'a rewrite on one line, what changed in bold' => ['results' => [self::rewrite('/[0-9]+x/', '/\\d+x/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0m\e[36m[\e[0m0-9\e[36m]\e[0m\e[33m+\e[0mx\e[36m\e[1m/\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m\e[90m/\e[0m\e[31m\e[1m[0-9]\e[0m\e[90m+x/\e[0m\n         \e[32m+ \e[0m\e[90m/\e[0m\e[32m\e[1m\\d\e[0m\e[90m+x/\e[0m\n\n"];
-        yield 'a rewrite that changes nothing, shown plain' => ['results' => [self::rewrite('/a/', '/a/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0ma\e[36m\e[1m/\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m/a/\n         \e[32m+ \e[0m/a/\n\n"];
-        yield 'a rewrite under x on one side only, as lines' => ['results' => [self::rewrite("/a\nb/x", '/ab/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0ma b\e[36m\e[1m/\e[0m\e[36mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m\e[90m/a\e[0m\e[31m\e[1m\e[0m\n         \e[31m- \e[0m\e[31mb/x\e[0m\n         \e[90m---\e[0m\n         \e[32m+ \e[0m\e[90m/a\e[0m\e[32m\e[1mb/\e[0m\n\n"];
-        yield 'a block of lines changed under x' => ['results' => [self::rewrite("/\n[0-9]\n[a-zA-Z0-9_]\nz\n/x", "/\n\\d\n\\w\nz\n/x")], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0m \e[36m[\e[0m0-9\e[36m]\e[0m \e[36m[\e[0ma-zA-Z0-9_\e[36m]\e[0m z\e[36m\e[1m/\e[0m\e[36mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[90m  \e[0m\e[90m/\e[0m\n         \e[31m- \e[0m\e[31m\e[1m[0-9]\e[0m\n         \e[31m- \e[0m\e[31m\e[1m[a-zA-Z0-9_]\e[0m\n         \e[90m---\e[0m\n         \e[32m+ \e[0m\e[32m\e[1m\\d\e[0m\n         \e[32m+ \e[0m\e[32m\e[1m\\w\e[0m\n         \e[90m  \e[0m\e[90mz\e[0m\n         \e[90m  \e[0m\e[90m/x\e[0m\n\n"];
-        yield 'lines deleted under x, no separator' => ['results' => [self::rewrite("/\na\nb\nc\n/x", "/\nc\n/x")], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0m a b c\e[36m\e[1m/\e[0m\e[36mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[90m  \e[0m\e[90m/\e[0m\n         \e[31m- \e[0m\e[31ma\e[0m\n         \e[31m- \e[0m\e[31mb\e[0m\n         \e[90m  \e[0m\e[90mc\e[0m\n         \e[90m  \e[0m\e[90m/x\e[0m\n\n"];
+        yield 'a rewrite on one line, what changed in bold' => ['results' => [self::rewrite('/[0-9]+x/', '/\\d+x/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0m\e[38;2;56;189;248m[\e[0m0\e[38;2;56;189;248m-\e[0m9\e[38;2;56;189;248m]\e[0m\e[38;2;94;234;212m+\e[0mx\e[38;2;125;135;153m/\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m\e[90m/\e[0m\e[31m\e[1m[0-9]\e[0m\e[90m+x/\e[0m\n         \e[32m+ \e[0m\e[90m/\e[0m\e[32m\e[1m\\d\e[0m\e[90m+x/\e[0m\n\n"];
+        yield 'a rewrite that changes nothing, shown plain' => ['results' => [self::rewrite('/a/', '/a/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0ma\e[38;2;125;135;153m/\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m/a/\n         \e[32m+ \e[0m/a/\n\n"];
+        yield 'a rewrite under x on one side only, as lines' => ['results' => [self::rewrite("/a\nb/x", '/ab/')], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0ma b\e[38;2;125;135;153m/\e[0m\e[38;2;253;186;116mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[31m- \e[0m\e[90m/a\e[0m\e[31m\e[1m\e[0m\n         \e[31m- \e[0m\e[31mb/x\e[0m\n         \e[90m---\e[0m\n         \e[32m+ \e[0m\e[90m/a\e[0m\e[32m\e[1mb/\e[0m\n\n"];
+        yield 'a block of lines changed under x' => ['results' => [self::rewrite("/\n[0-9]\n[a-zA-Z0-9_]\nz\n/x", "/\n\\d\n\\w\nz\n/x")], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0m \e[38;2;56;189;248m[\e[0m0\e[38;2;56;189;248m-\e[0m9\e[38;2;56;189;248m]\e[0m \e[38;2;56;189;248m[\e[0ma\e[38;2;56;189;248m-\e[0mzA\e[38;2;56;189;248m-\e[0mZ0\e[38;2;56;189;248m-\e[0m9_\e[38;2;56;189;248m]\e[0m z\e[38;2;125;135;153m/\e[0m\e[38;2;253;186;116mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[90m  \e[0m\e[90m/\e[0m\n         \e[31m- \e[0m\e[31m\e[1m[0-9]\e[0m\n         \e[31m- \e[0m\e[31m\e[1m[a-zA-Z0-9_]\e[0m\n         \e[90m---\e[0m\n         \e[32m+ \e[0m\e[32m\e[1m\\d\e[0m\n         \e[32m+ \e[0m\e[32m\e[1m\\w\e[0m\n         \e[90m  \e[0m\e[90mz\e[0m\n         \e[90m  \e[0m\e[90m/x\e[0m\n\n"];
+        yield 'lines deleted under x, no separator' => ['results' => [self::rewrite("/\na\nb\nc\n/x", "/\nc\n/x")], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0m a b c\e[38;2;125;135;153m/\e[0m\e[38;2;253;186;116mx\e[0m\n    \e[46m\e[30m\e[1m TIP \e[0m\n         \e[90m  \e[0m\e[90m/\e[0m\n         \e[31m- \e[0m\e[31ma\e[0m\n         \e[31m- \e[0m\e[31mb\e[0m\n         \e[90m  \e[0m\e[90mc\e[0m\n         \e[90m  \e[0m\e[90m/x\e[0m\n\n"];
         yield 'the place a pattern was found, a hint' => ['results' => [[
             'file' => 'a.php',
             'line' => 2,
@@ -89,7 +92,7 @@ final class ConsoleReportBytesTest extends TestCase
             'location' => 'Route app_home',
             'issues' => [new LintIssue(LintSeverity::Warning, 'W.', 'a.php', 2, hint: 'H.')],
             'optimizations' => [],
-        ]], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[36m\e[1m/\e[0mab\e[36m\e[1m/\e[0m\e[36mi\e[0m\n     \e[36m↳ Route app_home\e[0m\n    \e[43m\e[30m\e[1m WARN \e[0m \e[37mW.\e[0m\n         \e[90m↳ H.\e[0m\n\n"];
+        ]], 'expected' => "  \e[36m\e[1ma.php:2\e[0m\n      \e[36m\e[1m→ \e[0m\e[38;2;125;135;153m/\e[0mab\e[38;2;125;135;153m/\e[0m\e[38;2;253;186;116mi\e[0m\n     \e[36m↳ Route app_home\e[0m\n    \e[43m\e[30m\e[1m WARN \e[0m \e[37mW.\e[0m\n         \e[90m↳ H.\e[0m\n\n"];
     }
 
     #[Test]

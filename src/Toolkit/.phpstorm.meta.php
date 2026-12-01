@@ -27,6 +27,13 @@ registerArgumentsSet(
     'html'
 );
 
+registerArgumentsSet(
+    'highlight_themes',
+    'auto',
+    'dark',
+    'light'
+);
+
 expectedArguments(
     \PHPRegex\Toolkit\Regex::create(),
     0,
@@ -43,6 +50,12 @@ expectedArguments(
     \PHPRegex\Toolkit\Regex::highlight(),
     1,
     argumentsSet('highlight_formats')
+);
+
+expectedArguments(
+    \PHPRegex\Toolkit\Regex::highlight(),
+    2,
+    argumentsSet('highlight_themes')
 );
 
 expectedArguments(

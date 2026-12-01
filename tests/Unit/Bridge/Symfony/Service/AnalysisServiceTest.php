@@ -20,11 +20,15 @@ use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosMode;
+use PHPRegex\Tests\Support\ColourEnvironment;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class AnalysisServiceTest extends TestCase
 {
+    use ColourEnvironment;
+
     #[Test]
     public function test_reports_invalid_pattern(): void
     {
@@ -151,14 +155,21 @@ final class AnalysisServiceTest extends TestCase
     }
 
     #[Test]
-    public function test_highlight_body_method(): void
+    public function test_highlight_shows_an_invalid_pattern(): void
     {
+        $this->assertFalse(EngineProbe::compiles('/te(st/i'), 'Oracle: PCRE2 refuses /te(st/i.');
         $service = $this->createService(warningThreshold: 10, redosThreshold: 'high');
 
-        $highlighted = $service->highlightBody('test', 'i');
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
 
-        $this->assertIsString($highlighted);
-        $this->assertNotEmpty($highlighted);
+        try {
+            $highlighted = $service->highlight('/te(st/i');
+        } finally {
+            $this->restoreColourEnvironment();
+        }
+
+        $this->assertSame('/te(st/i', preg_replace('/\e\[[0-9;]*m/', '', $highlighted));
+        $this->assertNotSame('/te(st/i', $highlighted);
     }
 
     #[Test]

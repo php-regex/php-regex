@@ -14,27 +14,34 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Lint\Formatter;
 
 use PHPRegex\Linter\AnalysisService;
-use PHPRegex\Linter\Formatter\AnsiMarkup;
 use PHPRegex\Linter\Formatter\ConsoleFormatter;
 use PHPRegex\Linter\Formatter\LineDiff;
 use PHPRegex\Linter\Formatter\OutputConfiguration;
-use PHPRegex\Linter\Formatter\TextPreservingHighlighter;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\ColourEnvironment;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConsoleFormatterTest extends TestCase
 {
+    use ColourEnvironment;
+
     private ConsoleFormatter $formatter;
 
     protected function setUp(): void
     {
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
         $this->formatter = new ConsoleFormatter();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreColourEnvironment();
     }
 
     #[Test]
@@ -647,14 +654,14 @@ final class ConsoleFormatterTest extends TestCase
     }
 
     #[Test]
-    public function test_format_pattern_for_display_falls_back_on_invalid_pattern(): void
+    public function test_format_pattern_for_display_shows_a_pattern_without_delimiters_as_written(): void
     {
         $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: true));
 
         $output = $this->invokePrivate($formatter, 'formatPatternForDisplay', 'abc');
 
         $this->assertIsString($output);
-        $this->assertSame('abc', $output);
+        $this->assertSame('abc', preg_replace('/\e\[[0-9;]*m/', '', (string) $output));
     }
 
     #[Test]
@@ -669,54 +676,71 @@ final class ConsoleFormatterTest extends TestCase
         $this->assertStringContainsString('[', (string) $output);
     }
 
+    /**
+     * The pattern is read under the target of the analysis: PHP 8.3 has no
+     * r modifier, which PHP 8.4 has.
+     */
     #[Test]
-    public function test_highlight_pattern_body_preserving_text_branches(): void
+    public function test_format_pattern_for_display_reads_the_pattern_under_the_analysis_target(): void
     {
-        $highlighter = new TextPreservingHighlighter(new AnsiMarkup(true));
+        $underline = "\e[4;38;2;248;113;113mr\e[0m";
+        $old = new ConsoleFormatter(new AnalysisService(RegexParser::create(['cache' => null, 'php_version' => '8.3'])), new OutputConfiguration(ansi: true));
+        $new = new ConsoleFormatter(new AnalysisService(RegexParser::create(['cache' => null, 'php_version' => '8.4'])), new OutputConfiguration(ansi: true));
 
-        $this->assertSame('', $highlighter->highlight(''));
-        $this->assertSame('plain', $highlighter->highlight('plain'));
+        $this->assertStringContainsString($underline, $this->display($old, '/a/r'));
+        $this->assertStringNotContainsString($underline, $this->display($new, '/a/r'));
+    }
 
-        $body = '([a]+){2,3}^$';
-        $output = $highlighter->highlight($body);
+    #[Test]
+    public function test_format_pattern_for_display_shows_each_pattern_as_written(): void
+    {
+        $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: true));
+        $shown = fn (string $pattern): string => (string) preg_replace('/\e\[[0-9;]*m/', '', $this->display($formatter, $pattern));
+
+        $this->assertSame('//', $shown('//'));
+        $this->assertSame('/plain/', $shown('/plain/'));
+
+        $output = $shown('/([a]+){2,3}^$/');
         $this->assertIsString($output);
-        $this->assertStringContainsString('^', $output);
+        $this->assertSame('/([a]+){2,3}^$/', $output);
 
-        $output = $highlighter->highlight('a{2}');
+        $output = $shown('/a{2}/');
         $this->assertIsString($output);
         $this->assertStringContainsString('{', $output);
 
-        $output = $highlighter->highlight('a{b');
+        $output = $shown('/a{b/');
         $this->assertIsString($output);
         $this->assertStringContainsString('{', $output);
 
-        $output = $highlighter->highlight('\\');
+        $output = $shown('/\\//');
         $this->assertIsString($output);
         $this->assertStringContainsString('\\', $output);
     }
 
     #[Test]
-    public function test_split_pattern_with_flags_handles_pairs_and_invalid(): void
+    public function test_paired_delimiters_and_a_missing_one_are_shown_whole(): void
     {
-        $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: false));
+        $formatter = new ConsoleFormatter(config: new OutputConfiguration(ansi: true));
+        $shown = fn (string $pattern): string => $this->display($formatter, $pattern);
+        $plain = static fn (string $text): string => (string) preg_replace('/\e\[[0-9;]*m/', '', $text);
 
-        $this->assertNull($this->invokePrivate($formatter, 'splitPatternWithFlags', ''));
-        $this->assertNull($this->invokePrivate($formatter, 'splitPatternWithFlags', '/foo'));
+        $this->assertSame('', $plain($shown('')));
+        $this->assertSame('/foo', $plain($shown('/foo')));
 
-        $parts = $this->invokePrivate($formatter, 'splitPatternWithFlags', '[foo]i');
-        $this->assertIsArray($parts);
-        $this->assertArrayHasKey('closingDelimiter', $parts);
-        $this->assertSame(']', $parts['closingDelimiter']);
+        $output = $shown('[foo]i');
+        $this->assertIsString($output);
+        $this->assertSame('[foo]i', $plain($output));
+        $this->assertStringContainsString("]\e[0m", $output);
 
-        $parts = $this->invokePrivate($formatter, 'splitPatternWithFlags', '(foo)i');
-        $this->assertIsArray($parts);
-        $this->assertArrayHasKey('closingDelimiter', $parts);
-        $this->assertSame(')', $parts['closingDelimiter']);
+        $output = $shown('(foo)i');
+        $this->assertIsString($output);
+        $this->assertSame('(foo)i', $plain($output));
+        $this->assertStringContainsString(")\e[0m", $output);
 
-        $parts = $this->invokePrivate($formatter, 'splitPatternWithFlags', '<foo>i');
-        $this->assertIsArray($parts);
-        $this->assertArrayHasKey('closingDelimiter', $parts);
-        $this->assertSame('>', $parts['closingDelimiter']);
+        $output = $shown('<foo>i');
+        $this->assertIsString($output);
+        $this->assertSame('<foo>i', $plain($output));
+        $this->assertStringContainsString(">\e[0m", $output);
     }
 
     #[Test]
@@ -955,6 +979,14 @@ final class ConsoleFormatterTest extends TestCase
 
         $this->assertIsString($output);
         $this->assertStringContainsString('comment', (string) $output);
+    }
+
+    private function display(ConsoleFormatter $formatter, string $pattern): string
+    {
+        $shown = $this->invokePrivate($formatter, 'formatPatternForDisplay', $pattern);
+        $this->assertIsString($shown);
+
+        return $shown;
     }
 
     private function invokePrivate(ConsoleFormatter $formatter, string $method, mixed ...$args): mixed

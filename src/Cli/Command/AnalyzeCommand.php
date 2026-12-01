@@ -22,7 +22,6 @@ use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\PcreRuntimeInfo;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Linter\RedosVerdict;
@@ -139,16 +138,14 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
                 return self::FAILURE;
             }
 
-            $ast = $regex->parse($pattern);
-            $analysis = $regex->redos($pattern, new RedosOptions($redosMode, $redosThreshold ?? RedosSeverity::High));
+            // explain() reads the tree first: a pattern that does not parse
+            // stops here, before the ReDoS analysis, which would read it as
+            // no pattern at all.
             $explain = $regex->explain($pattern);
+            $analysis = $regex->redos($pattern, new RedosOptions($redosMode, $redosThreshold ?? RedosSeverity::High));
 
-            // A control, a hidden character or an invalid byte is spelled out
-            // and the pattern then echoed without colours.
-            $echoed = DisplayEscaper::escape($pattern);
-            $highlightedPattern = $output->isAnsi() && $echoed === $pattern
-                ? $ast->accept(new ConsoleHighlighter())
-                : $echoed;
+            // A control, a hidden character or an invalid byte is spelled out.
+            $highlightedPattern = PatternDisplay::of($regex, $pattern, $output->isAnsi());
 
             $exitCode = !$validation->isValid || $this->isConfirmedRedos($analysis, $redosThreshold) ? self::FAILURE : self::SUCCESS;
 

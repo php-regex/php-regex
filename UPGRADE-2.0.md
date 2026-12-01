@@ -290,12 +290,9 @@ one.
 | `RegexParser\NodeVisitor\AsciiTreeVisitor` | `PHPRegex\Explain\AsciiTreeRenderer` |
 | `RegexParser\NodeVisitor\CompilerNodeVisitor` | `PHPRegex\Parser\Printer\PatternPrinter` |
 | `RegexParser\NodeVisitor\ComplexityScoreNodeVisitor` | `PHPRegex\Parser\Analysis\ComplexityScorer` |
-| `RegexParser\NodeVisitor\ConsoleHighlighterVisitor` | `PHPRegex\Explain\Highlighter\ConsoleHighlighter` |
 | `RegexParser\NodeVisitor\DumperNodeVisitor` | `PHPRegex\Parser\Printer\NodeDumper` |
 | `RegexParser\NodeVisitor\ExplainNodeVisitor` | `PHPRegex\Explain\TextExplainer` |
-| `RegexParser\NodeVisitor\HighlighterVisitor` | `PHPRegex\Explain\Highlighter\AbstractHighlighter` |
 | `RegexParser\NodeVisitor\HtmlExplainNodeVisitor` | `PHPRegex\Explain\HtmlExplainer` |
-| `RegexParser\NodeVisitor\HtmlHighlighterVisitor` | `PHPRegex\Explain\Highlighter\HtmlHighlighter` |
 | `RegexParser\NodeVisitor\LengthRangeNodeVisitor` | `PHPRegex\Parser\Analysis\LengthRangeCalculator` |
 | `RegexParser\NodeVisitor\LinterNodeVisitor` | `PHPRegex\Linter\PatternLinter` |
 | `RegexParser\NodeVisitor\LiteralExtractorNodeVisitor` | `PHPRegex\Parser\Analysis\LiteralExtractor` |
@@ -397,6 +394,9 @@ one.
 | `RegexParser\Node\ClassOperationNode` | removed: no replacement: PHP reads "&&" and "--" in a class as members and ranges, so no pattern ever produced it |
 | `RegexParser\Node\ClassOperationType` | removed: no replacement: it only typed ClassOperationNode |
 | `RegexParser\Node\UnicodeNode` | removed: use `PHPRegex\Parser\Node\CharLiteralNode`, which every \x{...} and \u{...} escape already became |
+| `RegexParser\NodeVisitor\ConsoleHighlighterVisitor` | removed: use the highlight() method of `PHPRegex\Toolkit\Regex`: it shows the pattern as written, and no visitor writes it back from the tree |
+| `RegexParser\NodeVisitor\HighlighterVisitor` | removed: use the highlight() method of `PHPRegex\Toolkit\Regex`: no visitor writes the pattern back from the tree |
+| `RegexParser\NodeVisitor\HtmlHighlighterVisitor` | removed: use the highlight() method of `PHPRegex\Toolkit\Regex` with "html", which highlightStylesheet() colours: no visitor writes the pattern back from the tree |
 | `RegexParser\ReDoS\ReDoSAnalyzerInterface` | removed: type against `PHPRegex\Redos\RedosAnalyzer` |
 
 | 1.3 enum case | 2.0 |
@@ -1192,6 +1192,36 @@ nothing off. Each key is a rule id without `regex.lint.` or in full.
 `explain()` takes `text`, `html` or an `ExplainFormat` case) and throws `InvalidRegexOptionException` on anything else, `text`
 included; 1.x wrote console output for every format but `html`.
 
+#### `Regex::highlight()` shows the pattern as it is written
+
+1.x wrote the pattern back from its tree, which changed what some patterns
+say: `/a\.b/` was shown `a.b`, `/\Qa.b\E+/` `a.b+`, `(?P=n)` became `\k<n>`, a
+comment under `x` became `(?#...)`, and the delimiters and the modifiers were
+dropped. `highlight()` now reads the pattern as it is written: the output
+without its markup is the pattern, delimiters and modifiers included, but a
+control byte or a character that hides, spelled as its escape.
+
+- An invalid pattern is shown, the token where it fails marked, where 1.x
+  threw `SyntaxErrorException`: catch nothing around `highlight()`, and call
+  `validate()` for the error. Only an unknown format or theme throws.
+- HTML is the pattern in `<span class="rx">`, each token in a
+  `<span class="rx-ROLE">` (`rx-group`, `rx-escape`, `rx-quantifier`...), where
+  1.x wrote `<span class="regex-token regex-...">`; a literal is plain text.
+  `Regex::highlightStylesheet()` gives the stylesheet, light and dark.
+- The console colours the structure and leaves the literal text in the
+  terminal's colour, at the depth of colour the terminal shows (24 bits where
+  `COLORTERM` says so, 256 otherwise, none under `NO_COLOR`), for a dark or a
+  light background: `highlight($regex, 'console', 'light')`.
+- `ConsoleHighlighter` and `HtmlHighlighter` are gone: no visitor writes the
+  pattern back from its tree. Call `Regex::highlight()`.
+- `AnalysisService::highlightBody($body, $flags, $delimiter)`, the
+  `highlightBody()` of 1.x's `RegexAnalysisService`, is gone with them:
+  `AnalysisService::highlight()` takes the delimited pattern,
+  `$delimiter.$body.$delimiter.$flags`.
+- `regex highlight` writes an invalid pattern on stdout and its error on
+  stderr, exit code 1, and takes `--theme=auto|dark|light`. The other commands
+  show the pattern they read as it is written too.
+
 #### `PatternPrinter(pretty: true)` lays out like the formatter
 
 `new PatternPrinter(pretty: true)` still normalizes escapes, still lays a
@@ -1228,8 +1258,8 @@ The empty literal is left out, and a pattern with no other literal is
 
 `Regex::literals()`, `optimize()` and `transpile()` throw what `validate()`
 refuses, as `info()` and the new `captureShape()` do, where 1.x described or rewrote a
-pattern PCRE refuses to compile (`/\k<x>/`). `explain()`, `format()` and
-`highlight()` render the text of any pattern that parses.
+pattern PCRE refuses to compile (`/\k<x>/`). `explain()` and `format()` render the
+text of any pattern that parses, and `highlight()` any text at all.
 
 `LanguageSolver` refuses such a pattern too, in every method:
 `intersection('/a{2,1}/', '/a/')` throws the `SemanticErrorException` of the

@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex highlight` shows the pattern as it is written, writes an invalid
+   one on stdout and its error on stderr, exit code 1, and takes
+   `--theme=auto|dark|light`; the other commands show the pattern they read
+   the same way.
  * `regex self-update` reads the version of the latest release from the
    PHAR it downloads and compares it with the version installed: a newer
    release is installed, the same one is left as it is (`PHPRegex is already

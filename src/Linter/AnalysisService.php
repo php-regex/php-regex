@@ -15,7 +15,7 @@ namespace PHPRegex\Linter;
 
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Solver\DfaCacheInterface;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
+use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Linter\Advice\RedosHints;
 use PHPRegex\Linter\Advice\ValidationTips;
 use PHPRegex\Linter\Config\JudgedRange;
@@ -271,18 +271,13 @@ final class AnalysisService
         );
     }
 
+    /**
+     * The pattern as written, delimiters and modifiers included, coloured
+     * for a terminal; an invalid pattern too, its failing token marked.
+     */
     public function highlight(string $pattern): string
     {
-        $ast = $this->regex->parse($pattern);
-
-        return $ast->accept(new ConsoleHighlighter());
-    }
-
-    public function highlightBody(string $body, string $flags = '', string $delimiter = '/'): string
-    {
-        $ast = $this->regex->parsePattern($body, $flags, $delimiter);
-
-        return $ast->accept(new ConsoleHighlighter());
+        return (new Highlighter($this->regex))->console($pattern);
     }
 
     /**

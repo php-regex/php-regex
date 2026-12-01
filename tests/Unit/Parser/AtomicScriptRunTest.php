@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Parser;
 
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -142,8 +141,8 @@ final class AtomicScriptRunTest extends TestCase
     #[Test]
     public function test_highlight_names_the_atomic_script_run(): void
     {
-        $highlighted = (new ScriptRunNode('a', 0, 8, null, true))->accept(new HtmlHighlighter());
+        $highlighted = Regex::create(['cache' => null])->highlight('/(*atomic_script_run:a)/', 'html');
 
-        $this->assertStringContainsString('atomic_script_run', $highlighted);
+        $this->assertStringContainsString('<span class="rx-keyword">(*atomic_script_run:</span>a<span class="rx-keyword">)</span>', $highlighted);
     }
 }

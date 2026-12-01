@@ -13,13 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Sweep;
 
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Explain\HtmlExplainer;
-use PHPRegex\Parser\Node\CalloutNode;
-use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\LimitMatchNode;
-use PHPRegex\Parser\Node\ScriptRunNode;
-use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -46,49 +41,19 @@ final class HtmlExplainSweepTest extends TestCase
         $this->regexService = Regex::create();
     }
 
+    /**
+     * The dot is a type of character to the highlighter: coloured as one,
+     * the constructs around it as their own roles (the highlighter sweep
+     * holds the match limit, the callout, the script run and the version
+     * condition).
+     */
     #[Test]
     public function test_html_highlighter_dot(): void
     {
-        $visitor = new HtmlHighlighter();
-        $node = new DotNode(1, 2);
-        $result = $visitor->visitDot($node);
-        $this->assertNotEmpty($result);
-    }
+        $result = Regex::create(['cache' => null])->highlight('/a.b/', 'html');
 
-    #[Test]
-    public function test_html_highlighter_limit_match(): void
-    {
-        $visitor = new HtmlHighlighter();
-        $node = new LimitMatchNode(1000, 0, 16);
-        $result = $node->accept($visitor);
         $this->assertNotEmpty($result);
-    }
-
-    #[Test]
-    public function test_html_highlighter_callout(): void
-    {
-        $visitor = new HtmlHighlighter();
-        $node = new CalloutNode(1, false, 0, 4);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
-    }
-
-    #[Test]
-    public function test_html_highlighter_script_run(): void
-    {
-        $visitor = new HtmlHighlighter();
-        $node = new ScriptRunNode('Latin', 0, 18);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
-    }
-
-    #[Test]
-    public function test_html_highlighter_version_condition(): void
-    {
-        $visitor = new HtmlHighlighter();
-        $node = new VersionConditionNode('>=', '10.0', 0, 18);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
+        $this->assertStringContainsString('a<span class="rx-class">.</span>b', $result);
     }
 
     #[Test]

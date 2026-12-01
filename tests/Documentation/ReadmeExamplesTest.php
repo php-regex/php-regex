@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\AbstractNodeVisitor;
@@ -28,6 +26,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\ColourEnvironment;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,6 +35,8 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class ReadmeExamplesTest extends TestCase
 {
+    use ColourEnvironment;
+
     private Regex $regex;
 
     protected function setUp(): void
@@ -162,14 +163,18 @@ final class ReadmeExamplesTest extends TestCase
     #[Test]
     public function syntax_highlighting_example(): void
     {
-        $ast = $this->regex->parse('/^[0-9]+(\w+)$/');
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
 
-        $console = $ast->accept(new ConsoleHighlighter());
-        $html = $ast->accept(new HtmlHighlighter());
+        try {
+            $console = $this->regex->highlight('/^[0-9]+(\w+)$/');
+        } finally {
+            $this->restoreColourEnvironment();
+        }
+        $html = $this->regex->highlight('/^[0-9]+(\w+)$/', 'html');
 
         $this->assertStringContainsString("\033[", $console);
-        $this->assertStringContainsString('regex-anchor', $html);
-        $this->assertStringContainsString('regex-meta', $html);
+        $this->assertStringContainsString('rx-anchor', $html);
+        $this->assertStringContainsString('rx-bracket', $html);
     }
 
     #[Test]

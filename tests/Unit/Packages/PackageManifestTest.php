@@ -129,6 +129,9 @@ final class PackageManifestTest extends TestCase
         // CLI spells its stderr warnings and errors as the console report,
         // and a caret snippet for the terminal, its caret kept aligned.
         'Cli' => [
+            // A pattern shown without colours is the highlighter's plain
+            // text.
+            'Explain\Highlighter\Highlighter',
             'Automata\Model\Nfa', 'Automata\Model\NfaState', 'Automata\Transform\HirToNfaTransformer',
             'LanguageServer\Server', 'Linter\AnalysisService',
             'Linter\Config\LintArguments', 'Linter\Config\LintConfigLoader', 'Linter\Config\LintDefaultsBuilder',
@@ -152,9 +155,11 @@ final class PackageManifestTest extends TestCase
             'Parser\Hir\HirTranslator', 'Parser\Text\Ascii', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\IniFlag',
             'Parser\Exception\Snippet',
             'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre', 'Parser\Text\NearMiss', 'Parser\Text\Path',
-            'Parser\Syntax\Delimiters', 'Parser\Syntax\PatternParser', 'Redos\Heatmap', 'Redos\InputGenerator',
+            'Parser\Syntax\PatternParser', 'Redos\Heatmap', 'Redos\InputGenerator',
         ],
-        'Explain' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\LibraryPcre'],
+        // The highlighter reads a pattern with the lexer, the tokens it read
+        // before a failure included, and the mode a leading "(*UTF)" sets.
+        'Explain' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Printer\DisplayEscaper', 'Parser\Engine\LibraryPcre', 'Parser\Lexer', 'Parser\Syntax\StartOptions'],
         // The generator draws a property as the running engine spells what
         // the target means.
         'Generator' => ['Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Cache\StaticCaches', 'Parser\Hir\ClassSetProvider'],
@@ -213,6 +218,10 @@ final class PackageManifestTest extends TestCase
         // and under u of every character of a range from PCRE2's Unicode
         // tables of the target's release, with its caseless sets.
         'Linter' => [
+            // The console reports colour a pattern with the highlighter the
+            // facade uses, and spell it as it does where the library's
+            // regexes give up.
+            'Explain\Highlighter\Highlighter', 'Explain\Highlighter\TokenText',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Cache\AstSerializer',
             'Parser\Engine\CharacterTables', 'Parser\Validation\OtherCases', 'Parser\Validation\PcreTables',
             'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
@@ -321,6 +330,8 @@ final class PackageManifestTest extends TestCase
         ],
         // The HTML pattern attribute takes no flag: /i is spelled out
         // with the characters the running PCRE takes for each atom.
+        // highlight() writes a pattern with the explain package's highlighter.
+        'Toolkit' => ['Explain\Highlighter\Highlighter'],
         'Transpiler' => [
             'Parser\Exception\VisualContextTrait', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\Utf8', 'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre',

@@ -197,7 +197,7 @@ final class FacadeTest extends LaravelTestCase
         $highlighted = Regex::highlight('/^[a-z]+$/', HighlightFormat::Html);
 
         $this->assertIsString($highlighted);
-        $this->assertStringContainsString('<span class="regex-token', $highlighted);
+        $this->assertStringContainsString('<span class="rx"><span class="rx-delimiter">/</span><span class="rx-anchor">^</span>', $highlighted);
     }
 
     #[Test]

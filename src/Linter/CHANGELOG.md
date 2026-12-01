@@ -8,6 +8,10 @@ CHANGELOG
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
+ * The console reports colour a pattern with the highlighter of
+   `Regex::highlight()`, delimiters, modifiers and an invalid pattern
+   included. `AnalysisService::highlightBody()` is gone: `highlight()`
+   takes the delimited pattern.
  * `regex.lint.overlap.charset` reads the text a branch starts with through
    an atomic group and a script run, and tells two texts one of which
    starts the other apart by what follows the shorter one, where both are

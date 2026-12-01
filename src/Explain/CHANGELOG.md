@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The highlighter reads a pattern as it is written, delimiters and modifiers
+   included, and shows an invalid one with its failing token marked; its
+   colours are semantic roles, in a dark and a light theme. The
+   `ConsoleHighlighter` and `HtmlHighlighter` visitors are gone:
+   `Regex::highlight()` of `php-regex/regex-toolkit` is the way in.
  * The explanations read the `U` flag and `(?U)`, which swap greed: `/a+/U`
    says "one or more times (as few as possible)", and `/a+?/U` no longer
    does, as `preg_match()` takes `a` from `aaa` with the one and `aaa` with

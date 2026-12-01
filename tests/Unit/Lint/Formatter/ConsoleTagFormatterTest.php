@@ -24,6 +24,7 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Path;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -37,6 +38,33 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 final class ConsoleTagFormatterTest extends TestCase
 {
     private const FIXTURES = __DIR__.'/../../../Fixtures/Lint/';
+
+    private const COLOUR_ENVIRONMENT = ['NO_COLOR', 'COLORFGBG', 'TERM', 'COLORTERM'];
+
+    /**
+     * @var array<string, string|false>
+     */
+    private array $environment = [];
+
+    /**
+     * The highlighted pattern takes the colours the terminal shows: 24 bits
+     * here, on a dark background.
+     */
+    protected function setUp(): void
+    {
+        foreach (self::COLOUR_ENVIRONMENT as $name) {
+            $this->environment[$name] = getenv($name);
+            putenv($name);
+        }
+        putenv('COLORTERM=truecolor');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->environment as $name => $value) {
+            putenv(false === $value ? $name : $name.'='.$value);
+        }
+    }
 
     /**
      * @param class-string<ConsoleTagFormatter> $formatterClass
@@ -210,8 +238,10 @@ final class ConsoleTagFormatterTest extends TestCase
     }
 
     #[Test]
-    public function test_a_pattern_that_does_not_parse_is_quoted_escaped_without_highlighting(): void
+    public function test_a_pattern_that_does_not_parse_is_shown_whole_its_failing_token_marked(): void
     {
+        $this->assertFalse(EngineProbe::compiles('/(<a>/'), 'Oracle: PCRE2 refuses /(<a>/.');
+
         $formatter = new ConsoleTagFormatter(
             new AnalysisService(RegexParser::create(['cache' => null])),
             new LinkFormatter(null, new RelativePathHelper('/project')),
@@ -225,9 +255,22 @@ final class ConsoleTagFormatterTest extends TestCase
         ]], ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]);
 
         $this->assertStringContainsString(
-            '<fg=white>'.OutputFormatter::escape('/(<a>/')."</>\n",
+            '<fg=white>'.OutputFormatter::escape((new AnalysisService(RegexParser::create(['cache' => null])))->highlight('/(<a>/'))."</>\n",
             $formatter->format($report),
         );
+        $this->assertStringContainsString("\e[4;38;2;248;113;113m(\e[0m", $formatter->format($report));
+    }
+
+    /**
+     * The modifiers are the target's to judge, not the running PHP's: a
+     * pattern whose modifiers the target takes is highlighted, one whose
+     * modifiers it refuses is shown as written.
+     */
+    #[Test]
+    public function test_the_modifiers_are_judged_by_the_target_of_the_analysis(): void
+    {
+        $this->assertStringContainsString("\e[38;2;253;186;116mr\e[0m", $this->decoratedPattern('/a/r', '8.4'), 'r is a modifier from PHP 8.4.');
+        $this->assertStringContainsString("<fg=white>/a/r</>\n", $this->decoratedPattern('/a/r', '8.3'), 'PHP 8.3 has no r modifier.');
     }
 
     /**
@@ -294,6 +337,22 @@ final class ConsoleTagFormatterTest extends TestCase
                 $file->getPathname(),
             );
         }
+    }
+
+    private function decoratedPattern(string $pattern, string $phpVersion): string
+    {
+        $formatter = new ConsoleTagFormatter(
+            new AnalysisService(RegexParser::create(['cache' => null, 'php_version' => $phpVersion])),
+            new LinkFormatter(null, new RelativePathHelper('/project')),
+        );
+
+        return $formatter->format(new LintReport([[
+            'file' => '/project/src/Foo.php',
+            'line' => 1,
+            'pattern' => $pattern,
+            'issues' => [],
+            'optimizations' => [],
+        ]], ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]));
     }
 
     private static function report(): LintReport

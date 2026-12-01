@@ -13,15 +13,18 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
+use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\PatternParser;
-use PHPRegex\Parser\Text\Ascii;
 
 /**
  * The console report of `regex lint`, in ANSI colors when the terminal
@@ -344,97 +347,26 @@ final class ConsoleFormatter extends AbstractOutputFormatter
         return '✏️';
     }
 
-    private function safelyHighlightBody(string $body, string $flags, string $delimiter): ?string
-    {
-        if (null === $this->analysisService || !$this->config->ansi) {
-            return null;
-        }
-
-        try {
-            return $this->analysisService->highlightBody($body, $flags, $delimiter);
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
     /**
-     * The pattern as it was found in the source, highlighted when the
-     * terminal takes colors: the parser's highlighter first, the text one
-     * when the body does not parse or would not read back the same. Neither
-     * changes a character.
+     * The pattern as it was found in the source, on one line, highlighted
+     * when the terminal takes colours: the delimiters, the modifiers and
+     * an invalid pattern included. No character changes.
      */
     private function formatPatternForDisplay(string $pattern): string
     {
-        // Control characters are escaped, so none lays the line out.
-        $pattern = DisplayEscaper::escape($pattern);
+        // Control characters are escaped, so none lays the line out; where
+        // the library's regexes give up, each byte is spelled without them.
+        try {
+            $pattern = DisplayEscaper::escape($pattern);
+        } catch (InternalFailureException) {
+            return TokenText::bytes($pattern);
+        }
         if (!$this->config->ansi) {
             return $pattern;
         }
 
-        // The delimiters and the flags are colored apart from the body; a
-        // pattern of no known structure is shown as it is.
-        $parts = self::splitPatternWithFlags($pattern);
-        if (null === $parts) {
-            return $pattern;
-        }
+        $parser = $this->analysisService?->getParser() ?? RegexParser::create();
 
-        ['delimiter' => $delimiter, 'closingDelimiter' => $closingDelimiter, 'flags' => $flags, 'body' => $body] = $parts;
-
-        $highlightedBody = $this->safelyHighlightBody($body, $flags, $delimiter);
-        if (null === $highlightedBody || $this->stripAnsi($highlightedBody) !== $body) {
-            $highlightedBody = (new TextPreservingHighlighter($this->markup))->highlight($body);
-        }
-
-        $highlighted = $this->markup->style($delimiter, ConsoleStyle::AccentBold).$highlightedBody.$this->markup->style($closingDelimiter, ConsoleStyle::AccentBold);
-
-        return '' === $flags ? $highlighted : $highlighted.$this->markup->style($flags, ConsoleStyle::Accent);
-    }
-
-    /**
-     * A pattern of the form /body/flags or {body}flags split into its
-     * parts, the bytes untouched; null when it has no delimiters.
-     *
-     * @return array{delimiter: string, closingDelimiter: string, flags: string, body: string}|null
-     */
-    private static function splitPatternWithFlags(string $pattern): ?array
-    {
-        if ('' === $pattern) {
-            return null;
-        }
-
-        $delimiter = $pattern[0];
-
-        // PHP refuses an alphanumeric, backslash or NUL delimiter. It skips
-        // leading whitespace before the delimiter, and this text is not
-        // trimmed, so a whitespace first byte is no delimiter either.
-        if (Ascii::isAlnum($delimiter) || '\\' === $delimiter || "\0" === $delimiter || Ascii::isSpace($delimiter)) {
-            return null;
-        }
-
-        // PCRE takes paired delimiters: {^pattern$}i, (pattern)i and so on.
-        $closingDelimiter = match ($delimiter) {
-            '{' => '}',
-            '(' => ')',
-            '[' => ']',
-            '<' => '>',
-            default => $delimiter,
-        };
-
-        $lastDelimiterPos = strrpos($pattern, $closingDelimiter);
-        if (false === $lastDelimiterPos || 0 === $lastDelimiterPos) {
-            return null;
-        }
-
-        return [
-            'delimiter' => $delimiter,
-            'closingDelimiter' => $closingDelimiter,
-            'flags' => substr($pattern, $lastDelimiterPos + 1),
-            'body' => substr($pattern, 1, $lastDelimiterPos - 1),
-        ];
-    }
-
-    private function stripAnsi(string $text): string
-    {
-        return LibraryPcre::replace('/\e\\[[0-9;]*m/', '', $text) ?? $text;
+        return (new Highlighter($parser))->console($pattern);
     }
 }
