@@ -21,6 +21,7 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Linter\PatternOccurrence;
 use PHPRegex\Mcp\ToolCatalog;
 use PHPRegex\Mcp\ToolDefinition;
+use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Analysis\LiteralSet;
 use PHPRegex\Parser\Engine\PcreEngine;
@@ -32,6 +33,7 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\Validation\RangeDiff;
 use PHPRegex\PHPStan\RegexPatternArgumentRule;
 use PHPRegex\PHPStan\RegexPatternRule;
 use PHPRegex\Rector\AlphabeticAssertionToClassicRector;
@@ -86,6 +88,12 @@ final class InternalMembersTest extends TestCase
         $members = [
             PcreEngine::class => ['prepare', 'matchAll'],
             PcreTarget::class => ['cacheKey'],
+            // What the lint's project target and a verdict print of the
+            // releases judged with older rules.
+            RangeDiff::class => ['judgedWith', 'notice'],
+            // regex.json and the PHPStan parameters spell the options in
+            // camelCase; a caller of the library passes OptimizerOptions.
+            OptimizerOptions::class => ['fromCamelCaseArray'],
             LengthRangeCalculator::class => ['followingCalls'],
             FormattingException::class => ['__construct'],
             PatternPrinter::class => ['forFormatting', 'forCompacting', 'refusal', 'resetState', 'flags', 'underFlags', 'scope', 'restoreScope', 'countCapture', 'groupOpening', 'conditionText', 'quotedRunPieces', 'separator', 'opensConstruct', 'escapeString'],

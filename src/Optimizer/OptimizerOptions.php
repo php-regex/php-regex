@@ -92,6 +92,8 @@ final class OptimizerOptions
     }
 
     /**
+     * @internal regex.json and the PHPStan parameters are read with it; a caller passes fromArray() or the constructor
+     *
      * @param array<array-key, mixed> $options keyed in camelCase, as regex.json and the PHPStan
      *                                         parameters are
      *

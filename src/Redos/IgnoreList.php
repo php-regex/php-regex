@@ -24,6 +24,8 @@ use PHPRegex\Parser\Syntax\PatternParser;
  * letters. Any other entry, a body, a fragment or a delimited pattern
  * without modifiers, names its body under any delimiters and modifiers.
  * The lint reads its ReDoS ignore list with it.
+ *
+ * @internal the analyzer and the lint read redos_ignored_patterns with it
  */
 final class IgnoreList
 {

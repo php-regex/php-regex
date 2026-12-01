@@ -80,7 +80,6 @@ final class PublicSurface
             'Finding', 'Hotspot', 'Confirmation', 'ConfirmationSample', 'ConfirmationOptions',
             'ConfirmationRunner', 'ConfirmationRunnerInterface',
             'RedosComplexity', 'RedosProof', 'RedosWitness', 'WitnessCall', 'RedosOptions', 'RedosSearchCost', 'SearchCostCause',
-            'IgnoreList',
         ],
         'Symfony' => ['PHPRegexSymfonyBundle', 'Validator/Constraints/ValidRegex', 'Validator/Constraints/ValidRegexValidator'],
         'Toolkit' => ['Regex', 'AnalysisReport', 'ExplainFormat', 'HighlightFormat'],
