@@ -125,8 +125,10 @@ final class ConsoleTagFormatter implements OutputFormatterInterface
             return $this->markup->escape($escapedPattern);
         }
 
+        // Only a pattern with delimiters and modifiers the target of the
+        // analysis takes is highlighted, not those the running PHP takes.
         try {
-            DelimitedPattern::fromDelimited($escapedPattern);
+            DelimitedPattern::fromDelimited($escapedPattern, $this->analysis->getParser()->target());
         } catch (ExceptionInterface) {
             return $this->markup->escape($escapedPattern);
         }
