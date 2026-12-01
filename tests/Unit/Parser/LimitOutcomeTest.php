@@ -16,8 +16,8 @@ namespace PHPRegex\Tests\Unit\Parser;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\NestingLimitException;
+use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\VisualContextInterface;
@@ -76,7 +76,7 @@ final class LimitOutcomeTest extends TestCase
 
     /**
      * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
-     * @param class-string<LimitException>                                                      $exception
+     * @param class-string<LimitException>                                                    $exception
      */
     #[Test]
     #[DataProvider('provideLimits')]
@@ -94,7 +94,7 @@ final class LimitOutcomeTest extends TestCase
 
     /**
      * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
-     * @param class-string<LimitException>                                                      $exception
+     * @param class-string<LimitException>                                                    $exception
      */
     #[Test]
     #[DataProvider('provideLimits')]
@@ -119,7 +119,7 @@ final class LimitOutcomeTest extends TestCase
 
     /**
      * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
-     * @param class-string<LimitException>                                                      $exception
+     * @param class-string<LimitException>                                                    $exception
      */
     #[Test]
     #[DataProvider('provideLimits')]

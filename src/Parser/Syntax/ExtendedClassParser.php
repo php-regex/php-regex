@@ -48,13 +48,13 @@ final class ExtendedClassParser
     private readonly PcreTarget $target;
 
     /**
-     * @param string                                     $flags             the modifiers the pattern is read under
+     * @param string                                     $flags           the modifiers the pattern is read under
      * @param int                                        $maxNestingDepth the most operations read, as deep as the parser goes
-     * @param \Closure(list<Token>, bool): NodeInterface $readPart          reads tokens moved into the whole pattern as a
-     *                                                                      pattern of their own, counting the groups opened
-     *                                                                      before them or not
-     * @param \Closure(int, int): void                   $nest              told where each "(" is read and how many are
-     *                                                                      open with it, for the parser's own nesting limit
+     * @param \Closure(list<Token>, bool): NodeInterface $readPart        reads tokens moved into the whole pattern as a
+     *                                                                    pattern of their own, counting the groups opened
+     *                                                                    before them or not
+     * @param \Closure(int, int): void                   $nest            told where each "(" is read and how many are
+     *                                                                    open with it, for the parser's own nesting limit
      */
     public function __construct(
         private readonly ParseState $state,

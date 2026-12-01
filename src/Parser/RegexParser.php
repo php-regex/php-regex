@@ -16,11 +16,11 @@ namespace PHPRegex\Parser;
 use PHPRegex\Parser\Analysis\ComplexityScorer;
 use PHPRegex\Parser\Cache\ArrayCache;
 use PHPRegex\Parser\Cache\CacheInterface;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\Cache\NullCache;
 use PHPRegex\Parser\Cache\PsrCacheAdapter;
 use PHPRegex\Parser\Cache\PsrSimpleCacheAdapter;
-use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
@@ -29,8 +29,8 @@ use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\NestingLimitException;
+use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
@@ -75,7 +75,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-c029c8247fcf57d43d383e951fb6097b';
+    public const CACHE_VERSION = 'ast-472d7870d2fe6dbe3d84d69a731ae34e';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -111,7 +111,7 @@ final class RegexParser
      * @param int            $maxLookbehindLength   Maximum length of a variable-length lookbehind
      * @param CacheInterface $cache                 Cache for parsed trees
      * @param bool           $runtimePcreValidation Whether to also compile the pattern with the running PHP
-     * @param int            $maxNestingDepth     How deep groups may nest before the parser stops
+     * @param int            $maxNestingDepth       How deep groups may nest before the parser stops
      * @param PcreTarget     $target                The PHP and PCRE2 judged
      * @param PcreEngine     $engine                Compiles the pattern with the running PHP
      */
@@ -384,8 +384,8 @@ final class RegexParser
      *
      * @internal
      *
-     * @param string     $regex             The regex as written, delimiters included
-     * @param PcreTarget $target            The PHP, PCRE2 and locale judged
+     * @param string     $regex           The regex as written, delimiters included
+     * @param PcreTarget $target          The PHP, PCRE2 and locale judged
      * @param int        $maxNestingDepth The nesting limit in force
      */
     public static function cacheSeed(string $regex, PcreTarget $target, int $maxNestingDepth): string

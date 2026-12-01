@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Functional;
 
 use PHPRegex\Parser\Cache\CacheInterface;
-use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\Cache\ClearableCacheInterface;
+use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;

@@ -202,9 +202,11 @@ final class ConfigurationTest extends TestCase
     #[Test]
     public function test_word_is_refused_as_an_unrecognized_option(): void
     {
-        $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Unrecognized option "word" under "php_regex.optimizations.options"');
-
-        (new Processor())->processConfiguration(BundleContainer::configuration(), [['optimizations' => ['options' => ['word' => true]]]]);
+        try {
+            (new Processor())->processConfiguration(BundleContainer::configuration(), [['optimizations' => ['options' => ['word' => true]]]]);
+            $this->fail('"word" was accepted.');
+        } catch (InvalidConfigurationException $e) {
+            $this->assertStringContainsString('Unrecognized option "word" under "php_regex.optimizations.options"', $e->getMessage());
+        }
     }
 }

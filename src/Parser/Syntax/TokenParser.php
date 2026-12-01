@@ -15,8 +15,8 @@ namespace PHPRegex\Parser\Syntax;
 
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\NestingLimitException;
+use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Node\AlternationNode;

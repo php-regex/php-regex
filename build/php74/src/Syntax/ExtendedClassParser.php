@@ -57,7 +57,7 @@ final class ExtendedClassParser
     private string $flags;
     /**
      */
-    private int $maxRecursionDepth;
+    private int $maxNestingDepth;
     /**
      * @var \Closure(list<Token>, bool): NodeInterface
      *
@@ -70,24 +70,24 @@ final class ExtendedClassParser
     private \Closure $nest;
 
     /**
-     * @param string                                     $flags             the modifiers the pattern is read under
-     * @param int                                        $maxRecursionDepth the most operations read, as deep as the parser goes
-     * @param \Closure(list<Token>, bool): NodeInterface $readPart          reads tokens moved into the whole pattern as a
-     *                                                                      pattern of their own, counting the groups opened
-     *                                                                      before them or not
-     * @param \Closure(int, int): void                   $nest              told where each "(" is read and how many are
-     *                                                                      open with it, for the parser's own nesting limit
+     * @param string                                     $flags           the modifiers the pattern is read under
+     * @param int                                        $maxNestingDepth the most operations read, as deep as the parser goes
+     * @param \Closure(list<Token>, bool): NodeInterface $readPart        reads tokens moved into the whole pattern as a
+     *                                                                    pattern of their own, counting the groups opened
+     *                                                                    before them or not
+     * @param \Closure(int, int): void                   $nest            told where each "(" is read and how many are
+     *                                                                    open with it, for the parser's own nesting limit
      */
     public function __construct(
         ParseState $state,
         string $flags,
-        int $maxRecursionDepth,
+        int $maxNestingDepth,
         \Closure $readPart,
         \Closure $nest
     ) {
         $this->state = $state;
         $this->flags = $flags;
-        $this->maxRecursionDepth = $maxRecursionDepth;
+        $this->maxNestingDepth = $maxNestingDepth;
         $this->readPart = $readPart;
         $this->nest = $nest;
         $this->pattern = $state->pattern;
@@ -147,7 +147,7 @@ final class ExtendedClassParser
             },
             $this->target,
             $this->state->unicodeMode || false !== strpos($this->flags, 'u'),
-            $this->maxRecursionDepth,
+            $this->maxNestingDepth,
             // Parentheses nest as groups do, against the same limit.
             $this->nest,
         );

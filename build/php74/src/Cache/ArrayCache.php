@@ -21,9 +21,9 @@ use PHPRegex\Parser\Node\RegexNode;
  * the one read or written longest ago is dropped. Trees are immutable, so
  * the same instance is handed out on every hit.
  *
- * @phpstan-import-type CacheStats from RemovableCacheInterface
+ * @phpstan-import-type CacheStats from ClearableCacheInterface
  */
-final class ArrayCache implements RemovableCacheInterface
+final class ArrayCache implements ClearableCacheInterface
 {
     private int $hits = 0;
 

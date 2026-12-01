@@ -109,7 +109,7 @@ final class ParserOptions
      *                                               fixed-length one is only limited by PCRE's 65535
      * @param CacheInterface  $cache                 Cache implementation to use, a new ArrayCache when left out
      * @param bool            $runtimePcreValidation Whether to validate against the PCRE runtime
-     * @param int             $maxNestingDepth     How deep groups may nest before the parser stops
+     * @param int             $maxNestingDepth       How deep groups may nest before the parser stops
      * @param PcreTarget|null $target                The PHP, PCRE2 and locale judged; the running ones when null
      *
      * @throws InvalidRegexOptionException when a length or a depth is out of its range

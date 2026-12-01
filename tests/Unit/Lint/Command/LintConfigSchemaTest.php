@@ -124,7 +124,9 @@ final class LintConfigSchemaTest extends TestCase
         $this->assertIsArray($canonicalize);
 
         $this->assertTrue($canonicalize['default'] ?? null);
-        $this->assertStringContainsString('keeps the order it is written in', (string) ($canonicalize['description'] ?? ''));
+        $description = $canonicalize['description'] ?? null;
+        $this->assertIsString($description);
+        $this->assertStringContainsString('keeps the order it is written in', $description);
     }
 
     #[Test]

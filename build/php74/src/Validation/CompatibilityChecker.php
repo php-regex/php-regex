@@ -37,7 +37,7 @@ use PHPRegex\Parser\RegexParser;
  * delimiter included, gets a verdict refusing it at every point.
  *
  * Each point is judged by the base parser for that target
- * (RegexParser::withTarget()): the locale, recursion depth, limits and
+ * (RegexParser::withTarget()): the locale, nesting depth, limits and
  * cache of the base hold at every point, while its own PHP and PCRE2 are
  * only judged where a point names them.
  */

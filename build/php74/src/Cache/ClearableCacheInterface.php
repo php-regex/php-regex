@@ -18,7 +18,7 @@ namespace PHPRegex\Parser\Cache;
  *
  * @phpstan-type CacheStats array{hits: int, misses: int}
  */
-interface RemovableCacheInterface extends CacheInterface
+interface ClearableCacheInterface extends CacheInterface
 {
     /**
      * Removes every tree the cache holds. A tree is stored under a seed the

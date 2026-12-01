@@ -15,8 +15,8 @@ namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Laravel\Facades\Regex as LaravelRegex;
 use PHPRegex\Parser\Cache\ArrayCache;
-use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\Cache\ClearableCacheInterface;
+use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
