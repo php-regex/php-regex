@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Explain\Highlighter;
 
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 
 /**
@@ -31,7 +32,9 @@ final class TokenText
     private const KEPT = "\t\n";
 
     // Printable ASCII, a tab and a newline: nothing in them to spell.
-    private const PLAIN = "\t\n !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    private const PLAIN = "\t\n".self::PRINTABLE;
+
+    private const PRINTABLE = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
     public static function shown(string $text, bool $utf): string
     {
@@ -42,13 +45,35 @@ final class TokenText
         $shown = '';
         $length = \strlen($text);
         $offset = 0;
-        while ($offset < $length) {
-            $run = strcspn($text, self::KEPT, $offset);
-            $shown .= DisplayEscaper::escapeFragment(substr($text, $offset, $run), $utf);
-            $offset += $run;
-            $kept = strspn($text, self::KEPT, $offset);
-            $shown .= substr($text, $offset, $kept);
-            $offset += $kept;
+
+        try {
+            while ($offset < $length) {
+                $run = strcspn($text, self::KEPT, $offset);
+                $shown .= DisplayEscaper::escapeFragment(substr($text, $offset, $run), $utf);
+                $offset += $run;
+                $kept = strspn($text, self::KEPT, $offset);
+                $shown .= substr($text, $offset, $kept);
+                $offset += $kept;
+            }
+        } catch (InternalFailureException) {
+            // The library's spelling gave up under PCRE limits PHP would
+            // not raise: the bytes are spelled without it.
+            return self::bytes($text, self::KEPT);
+        }
+
+        return $shown;
+    }
+
+    /**
+     * Each byte outside printable ASCII and $kept as "\xHH", read without
+     * a regex: the spelling left where the library's regexes give up. PCRE
+     * reads each escape as the byte it spells.
+     */
+    public static function bytes(string $text, string $kept = ''): string
+    {
+        $shown = '';
+        for ($i = 0, $length = \strlen($text); $i < $length; $i++) {
+            $shown .= str_contains(self::PRINTABLE.$kept, $text[$i]) ? $text[$i] : \sprintf('\\x%02X', \ord($text[$i]));
         }
 
         return $shown;

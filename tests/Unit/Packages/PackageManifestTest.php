@@ -219,8 +219,9 @@ final class PackageManifestTest extends TestCase
         // tables of the target's release, with its caseless sets.
         'Linter' => [
             // The console reports colour a pattern with the highlighter the
-            // facade uses.
-            'Explain\Highlighter\Highlighter',
+            // facade uses, and spell it as it does where the library's
+            // regexes give up.
+            'Explain\Highlighter\Highlighter', 'Explain\Highlighter\TokenText',
             'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer', 'Parser\Cache\AstSerializer',
             'Parser\Engine\CharacterTables', 'Parser\Validation\OtherCases', 'Parser\Validation\PcreTables',
             'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',

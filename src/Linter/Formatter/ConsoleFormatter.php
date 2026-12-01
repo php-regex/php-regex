@@ -14,11 +14,13 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Formatter;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
@@ -352,8 +354,13 @@ final class ConsoleFormatter extends AbstractOutputFormatter
      */
     private function formatPatternForDisplay(string $pattern): string
     {
-        // Control characters are escaped, so none lays the line out.
-        $pattern = DisplayEscaper::escape($pattern);
+        // Control characters are escaped, so none lays the line out; where
+        // the library's regexes give up, each byte is spelled without them.
+        try {
+            $pattern = DisplayEscaper::escape($pattern);
+        } catch (InternalFailureException) {
+            return TokenText::bytes($pattern);
+        }
         if (!$this->config->ansi) {
             return $pattern;
         }
