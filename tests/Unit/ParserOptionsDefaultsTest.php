@@ -34,7 +34,7 @@ final class ParserOptionsDefaultsTest extends TestCase
 
         $this->assertSame(ParserOptions::DEFAULT_MAX_PATTERN_LENGTH, $options->maxPatternLength);
         $this->assertSame(ParserOptions::DEFAULT_MAX_LOOKBEHIND_LENGTH, $options->maxLookbehindLength);
-        $this->assertSame(ParserOptions::DEFAULT_MAX_RECURSION_DEPTH, $options->maxRecursionDepth);
+        $this->assertSame(ParserOptions::DEFAULT_MAX_NESTING_DEPTH, $options->maxNestingDepth);
     }
 
     /**
@@ -52,7 +52,7 @@ final class ParserOptionsDefaultsTest extends TestCase
         $this->assertInstanceOf(ArrayCache::class, $options->cache);
         $this->assertNotSame($options->cache, (new ParserOptions())->cache);
         $this->assertFalse($options->runtimePcreValidation);
-        $this->assertSame(ParserOptions::DEFAULT_MAX_RECURSION_DEPTH, $options->maxRecursionDepth);
+        $this->assertSame(ParserOptions::DEFAULT_MAX_NESTING_DEPTH, $options->maxNestingDepth);
         $this->assertEquals(PcreTarget::runtime(), $options->target);
         $this->assertSame($target, (new ParserOptions(target: $target))->target);
         $this->assertEquals(ParserOptions::fromArray([]), $options);
@@ -61,7 +61,7 @@ final class ParserOptionsDefaultsTest extends TestCase
     #[Test]
     public function test_the_facade_names_the_same_defaults_and_the_parser_none(): void
     {
-        foreach (['DEFAULT_MAX_PATTERN_LENGTH', 'DEFAULT_MAX_LOOKBEHIND_LENGTH', 'DEFAULT_MAX_RECURSION_DEPTH'] as $name) {
+        foreach (['DEFAULT_MAX_PATTERN_LENGTH', 'DEFAULT_MAX_LOOKBEHIND_LENGTH', 'DEFAULT_MAX_NESTING_DEPTH'] as $name) {
             $this->assertSame(
                 (new \ReflectionClassConstant(ParserOptions::class, $name))->getValue(),
                 (new \ReflectionClassConstant(Regex::class, $name))->getValue(),

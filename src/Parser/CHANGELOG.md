@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The nesting limit is named for what it counts: `max_nesting_depth`,
+   `ParserOptions::$maxNestingDepth` and `DEFAULT_MAX_NESTING_DEPTH`, and
+   `NestingLimitException`, whose message reads `Nesting limit of 512
+   exceeded.`; "recursion" names `(?R)` and `pcre.recursion_limit`.
  * `RemovableCacheInterface` is `ClearableCacheInterface`: it empties a cache
    and counts its hits and misses, and removes nothing one by one.
  * `PcreTarget::toArray()` writes a target as the JSON documents name it,
@@ -198,7 +202,7 @@ CHANGELOG
    `/(?[[^]--[a-\d]])/` is `regex.range.reversed` at offset 8, where it was
    refused for `a-\d` at 13.
  * `validate()` reports parentheses nested past the parser's own limit,
-   `max_recursion_depth`, as PCRE2 does when it has refused them before that
+   `max_nesting_depth`, as PCRE2 does when it has refused them before that
    limit: `regex.group.nested_too_deep` at the level past 250, offset 251 for
    600 `(` in a row, or an error PCRE2 meets before that level, where it gave
    the limit, `regex.nesting.too_deep`, and no verdict. A limit met before
@@ -219,7 +223,7 @@ CHANGELOG
  * A caret snippet in a JSON, Checkstyle or JUnit report stays under the
    character at fault once the invalid bytes before it are spelled `\xHH`:
    `Line 1: \xFF\xFE(` had its caret under the first `\xFF`.
- * `max_recursion_depth` is 512 by default, where it was 1024: PCRE refuses
+ * `max_nesting_depth` is 512 by default, where it was 1024: PCRE refuses
    parentheses nested past 250, which the parser reads in 251 levels, and
    some 800 levels end PHP on a C stack of 1 MB.
  * `\C` under a leading `(*UTF)` or `(*UTF8)` is refused for every PHP, as
@@ -339,7 +343,7 @@ CHANGELOG
    `key()`, and `RegexParser::withTarget()`, a parser for another target
    with every other option.
  * `ParserOptions::DEFAULT_MAX_PATTERN_LENGTH`, `DEFAULT_MAX_LOOKBEHIND_LENGTH`
-   and `DEFAULT_MAX_RECURSION_DEPTH` hold the default limits, which
+   and `DEFAULT_MAX_NESTING_DEPTH` hold the default limits, which
    `Regex::DEFAULT_*` repeat on the facade.
  * `php_version` is read whole, each part after the major at most 99, and a
    PHP_VERSION_ID is at least `ParserOptions::OLDEST_PHP_VERSION_ID`, 70000;

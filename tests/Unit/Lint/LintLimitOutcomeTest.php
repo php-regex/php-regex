@@ -65,7 +65,7 @@ final class LintLimitOutcomeTest extends TestCase
             public function finish(): void {}
         };
 
-        $service = new LintService(new AnalysisService(RegexParser::create(['max_recursion_depth' => 3])), new PatternSourceCollection([]));
+        $service = new LintService(new AnalysisService(RegexParser::create(['max_nesting_depth' => 3])), new PatternSourceCollection([]));
         $report = $service->analyze(
             [new PatternOccurrence('/((((a))))/', 'test.php', 1, 'preg_match')],
             new LintRequest(['.'], [], 0),
@@ -80,9 +80,9 @@ final class LintLimitOutcomeTest extends TestCase
         $this->assertCount(1, $problems);
         $this->assertSame(DiagnosticType::Limit, $problems[0]->type);
         $this->assertSame(LintSeverity::Warning, $problems[0]->severity);
-        $this->assertStringStartsWith('Not analyzed: Recursion limit of 3 exceeded', $problems[0]->message);
+        $this->assertStringStartsWith('Not analyzed: Nesting limit of 3 exceeded', $problems[0]->message);
         $this->assertSame('regex.nesting.too_deep', $problems[0]->code);
-        $this->assertStringContainsString('"max_recursion_depth"', (string) $problems[0]->suggestion);
+        $this->assertStringContainsString('"max_nesting_depth"', (string) $problems[0]->suggestion);
     }
 
     #[Test]

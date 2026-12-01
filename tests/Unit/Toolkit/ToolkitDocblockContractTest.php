@@ -58,7 +58,7 @@ final class ToolkitDocblockContractTest extends TestCase
             sprintf(
                 'Optimizer::optimize() runs RegexParser::parse() on its input, so a pattern that does not parse'
                 .' escapes as the parse-phase family (ParserException or a subclass: SyntaxErrorException,'
-                .' RecursionLimitException, ResourceLimitException). The docblock must @throws it — the exact class'
+                .' NestingLimitException, ResourceLimitException). The docblock must @throws it — the exact class'
                 .' list is the builder\'s to settle. Tagged today: %s.',
                 [] === $tags ? '(nothing)' : implode(', ', $tags),
             ),

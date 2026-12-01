@@ -8,7 +8,7 @@ registerArgumentsSet(
     'max_lookbehind_length',
     'cache',
     'runtime_pcre_validation',
-    'max_recursion_depth',
+    'max_nesting_depth',
     'php_version',
     'pcre_version',
     'locale',

@@ -46,7 +46,7 @@ final class TextDocumentHandlerTest extends TestCase
     #[Test]
     public function test_a_marker_keeps_the_options_of_the_server_and_one_regex_per_version(): void
     {
-        $regex = Regex::create(['cache' => null, 'max_recursion_depth' => 64, 'locale' => 'C']);
+        $regex = Regex::create(['cache' => null, 'max_nesting_depth' => 64, 'locale' => 'C']);
         $target = ProjectTarget::fromSources(['composer.json' => '8.2'], [], null, [], ['regex.json' => 'C']);
         $handler = new TextDocumentHandler(new Transport(), $this->documents, $regex->withTarget($target->target()), judged: $target->judgedRange($regex->parser()));
         $regexFor = new \ReflectionMethod($handler, 'regexFor');
@@ -55,7 +55,7 @@ final class TextDocumentHandlerTest extends TestCase
         $this->assertInstanceOf(Regex::class, $narrowed);
         $this->assertSame(80205, $narrowed->target()->phpVersionId);
         $this->assertSame('C', $narrowed->target()->locale);
-        $this->assertSame(64, (new \ReflectionProperty($narrowed->parser(), 'maxRecursionDepth'))->getValue($narrowed->parser()));
+        $this->assertSame(64, (new \ReflectionProperty($narrowed->parser(), 'maxNestingDepth'))->getValue($narrowed->parser()));
         $this->assertSame($narrowed, $regexFor->invoke($handler, TargetConstraint::phpFrom(80205, 80250)));
     }
 
@@ -142,7 +142,7 @@ final class TextDocumentHandlerTest extends TestCase
     {
         $stream = fopen('php://memory', 'w+');
         $this->assertIsResource($stream);
-        $handler = new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null, 'max_recursion_depth' => 3]));
+        $handler = new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null, 'max_nesting_depth' => 3]));
         $this->documents->open('file:///a.php', "<?php\npreg_match('/((((a))))/', \$s);\n");
 
         $handler->hover(new Message(
@@ -160,7 +160,7 @@ final class TextDocumentHandlerTest extends TestCase
         $this->assertIsArray($result);
         $contents = $result['contents'] ?? null;
         $this->assertIsArray($contents);
-        $this->assertSame("**Not analyzed**\n\nRecursion limit of 3 exceeded.", $contents['value'] ?? null);
+        $this->assertSame("**Not analyzed**\n\nNesting limit of 3 exceeded.", $contents['value'] ?? null);
     }
 
     /**
@@ -288,7 +288,7 @@ final class TextDocumentHandlerTest extends TestCase
         $stream = fopen('php://memory', 'w+');
         $this->assertIsResource($stream);
 
-        (new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null, 'max_recursion_depth' => 3])))->didOpen(new Message(
+        (new TextDocumentHandler(new Transport($stream), $this->documents, Regex::create(['cache' => null, 'max_nesting_depth' => 3])))->didOpen(new Message(
             jsonrpc: '2.0',
             method: 'textDocument/didOpen',
             id: null,
@@ -309,7 +309,7 @@ final class TextDocumentHandlerTest extends TestCase
         $this->assertSame(2, $diagnostics[0]['severity'] ?? null, 'Warning, as `regex lint` reports it, never an Error.');
         $this->assertIsString($diagnostics[0]['message'] ?? null);
         $this->assertStringStartsWith('Not analyzed: ', $diagnostics[0]['message']);
-        $this->assertStringContainsString('Recursion limit of 3 exceeded', (string) $diagnostics[0]['message']);
+        $this->assertStringContainsString('Nesting limit of 3 exceeded', (string) $diagnostics[0]['message']);
     }
 
     /**
@@ -439,7 +439,7 @@ final class TextDocumentHandlerTest extends TestCase
      * whole node it names, a limit the whole body, a ReDoS verdict the risky
      * part. Offsets go through the literal's escapes and multibyte text.
      *
-     * @return iterable<string, array{line: string, code: string, underlined: string, options?: array{max_recursion_depth?: int}}>
+     * @return iterable<string, array{line: string, code: string, underlined: string, options?: array{max_nesting_depth?: int}}>
      */
     public static function provideUnderlinedText(): iterable
     {
@@ -453,7 +453,7 @@ final class TextDocumentHandlerTest extends TestCase
         yield 'a nested quantifier' => ['line' => "preg_match('/(a+)+\$/', \$s);", 'code' => 'regex.lint.quantifier.nested', 'underlined' => '(a+)+'];
         yield 'an error on a multibyte character, whole' => ['line' => "preg_match('/a)é/u', \$s);", 'code' => 'regex.group.unmatched_close', 'underlined' => 'é'];
         yield 'a node starting inside a character, without u' => ['line' => "preg_match('/é+/', \$s);", 'code' => 'regex.lint.unicode.quantifiedMultibyteWithoutU', 'underlined' => 'é+'];
-        yield 'a limit over the body' => ['line' => "preg_match('/((((a))))/i', \$s);", 'code' => 'regex.nesting.too_deep', 'underlined' => '((((a))))', 'options' => ['max_recursion_depth' => 3]];
+        yield 'a limit over the body' => ['line' => "preg_match('/((((a))))/i', \$s);", 'code' => 'regex.nesting.too_deep', 'underlined' => '((((a))))', 'options' => ['max_nesting_depth' => 3]];
         yield 'a "|" delimiter' => ['line' => "preg_match('|(a|', \$s);", 'code' => 'regex.group.unclosed', 'underlined' => '|'];
         yield 'a "+" delimiter' => ['line' => "preg_match('+x[aa]+i', \$s);", 'code' => 'regex.lint.charclass.redundant', 'underlined' => '[aa]'];
         yield 'a double-quote delimiter' => ['line' => "preg_match('\"x[aa]\"', \$s);", 'code' => 'regex.lint.charclass.redundant', 'underlined' => '[aa]'];
@@ -462,7 +462,7 @@ final class TextDocumentHandlerTest extends TestCase
     }
 
     /**
-     * @param array{max_recursion_depth?: int} $options
+     * @param array{max_nesting_depth?: int} $options
      */
     #[Test]
     #[DataProvider('provideUnderlinedText')]
@@ -832,7 +832,7 @@ final class TextDocumentHandlerTest extends TestCase
      * The diagnostics published for a document holding the line after
      * "<?php".
      *
-     * @param array{max_recursion_depth?: int} $options
+     * @param array{max_nesting_depth?: int} $options
      *
      * @return array<mixed>
      */

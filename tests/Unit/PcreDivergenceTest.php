@@ -264,7 +264,7 @@ final class PcreDivergenceTest extends TestCase
             $this->assertSame(0, self::engineMatch($pattern, ''), \sprintf('%s must compile in PHP: only the library limits it.', $pattern));
         }
 
-        $result = RegexParser::create(['cache' => null, 'pcre_version' => '10.49', 'max_recursion_depth' => 5])->validate($pattern);
+        $result = RegexParser::create(['cache' => null, 'pcre_version' => '10.49', 'max_nesting_depth' => 5])->validate($pattern);
 
         $this->assertFalse($result->isValid, \sprintf('%s nests six levels against a limit of five.', $pattern));
         $this->assertSame(ErrorCode::NestingTooDeep, $result->errorCode, (string) $result->error);
@@ -273,7 +273,7 @@ final class PcreDivergenceTest extends TestCase
     #[Test]
     public function test_validate_accepts_an_extended_class_nested_within_the_limit(): void
     {
-        $result = RegexParser::create(['cache' => null, 'pcre_version' => '10.49', 'max_recursion_depth' => 5])->validate('/(?[ ( [a] ) ])/');
+        $result = RegexParser::create(['cache' => null, 'pcre_version' => '10.49', 'max_nesting_depth' => 5])->validate('/(?[ ( [a] ) ])/');
 
         $this->assertTrue($result->isValid, (string) $result->error);
     }

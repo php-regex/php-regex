@@ -23,7 +23,7 @@ use PHPRegex\Parser\Cache\NullCache;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\Snippet;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
@@ -245,7 +245,7 @@ final class RegexTest extends TestCase
     public function test_analyze_method_parsing_failure(): void
     {
         // Create Regex with low recursion limit to trigger parsing exception
-        $regex = Regex::create(['max_recursion_depth' => 3]);
+        $regex = Regex::create(['max_nesting_depth' => 3]);
         $nestedRegex = str_repeat('(', 5).'a'.str_repeat(')', 5);
 
         $report = $regex->analyze($nestedRegex);
@@ -253,7 +253,7 @@ final class RegexTest extends TestCase
         // The limit is the verdict of the validation, which the report holds whole
         $this->assertFalse($report->validation->isValid);
         $this->assertTrue($report->validation->isLimit());
-        $this->assertStringContainsString('Recursion limit', (string) $report->validation->error);
+        $this->assertStringContainsString('Nesting limit', (string) $report->validation->error);
     }
 
     #[Test]
@@ -267,10 +267,10 @@ final class RegexTest extends TestCase
 
         // A lower limit must still refuse the pattern: the cache entry was
         // built under conditions this instance does not share.
-        $this->expectException(RecursionLimitException::class);
-        $this->expectExceptionMessageIsOrContains('Recursion limit of 3 exceeded');
+        $this->expectException(NestingLimitException::class);
+        $this->expectExceptionMessageIsOrContains('Nesting limit of 3 exceeded');
 
-        Regex::create(['max_recursion_depth' => 3])->parse($nestedRegex);
+        Regex::create(['max_nesting_depth' => 3])->parse($nestedRegex);
     }
 
     #[Test]
@@ -601,7 +601,7 @@ final class RegexTest extends TestCase
 
         $regex = Regex::create(['cache' => $cache]);
         $ast = $regex->parse('/a/');
-        $key = 'key_'.RegexParser::cacheSeed('/a/', $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH);
+        $key = 'key_'.RegexParser::cacheSeed('/a/', $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH);
 
         // No payload is built any more: the cache receives the tree the
         // parse returns, and encodes it its own way.

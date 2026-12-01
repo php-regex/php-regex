@@ -18,7 +18,7 @@ use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\ClassSetOperator;
@@ -477,7 +477,7 @@ final class ExtendedClassReader
     {
         if (++$this->operations > $this->maxOperations) {
             ($this->fail)(
-                RecursionLimitException::withContext(\sprintf('Recursion limit of %d exceeded: the extended class holds more operations than that.', $this->maxOperations), ErrorCode::ExtendedClassTooComplex, $this->at, $this->pattern),
+                NestingLimitException::withContext(\sprintf('Nesting limit of %d exceeded: the extended class holds more operations than that.', $this->maxOperations), ErrorCode::ExtendedClassTooComplex, $this->at, $this->pattern),
                 $this->at,
                 $this->operands,
             );

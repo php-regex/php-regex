@@ -61,7 +61,7 @@ Your app -> PHPRegex -> AST + visitors -> results
 | `max_lookbehind_length`   | Limit variable-length lookbehinds         |
 | `runtime_pcre_validation` | Enable runtime PCRE checks                |
 | `redos_ignored_patterns`  | Skip ReDoS analysis for specific patterns |
-| `max_recursion_depth`     | Set parser recursion limit                |
+| `max_nesting_depth`     | Set how deep groups may nest              |
 | `php_version`             | Target PHP version for validation         |
 | `pcre_version`            | Target PCRE2 release for validation       |
 
@@ -90,7 +90,7 @@ $regex = Regex::create([
         '/^([0-9]{4}-[0-9]{2}-[0-9]{2})$/',  // Trusted date pattern
         '/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',  // Safe email
     ],
-    'max_recursion_depth' => 512,
+    'max_nesting_depth' => 512,
 ]);
 
 // 'runtime_pcre_validation' compiles with the running PHP, so it cannot be
@@ -155,7 +155,7 @@ Exception hierarchy (simplified):
       - `LexerException`
       - `SyntaxErrorException`
     - `LimitException`
-      - `RecursionLimitException`
+      - `NestingLimitException`
       - `ResourceLimitException`
     - `SemanticErrorException`
 - `InvalidRegexOptionException` extends `\InvalidArgumentException`, and `CacheException` extends `\RuntimeException` — both outside `RegexException`, both implementing `ExceptionInterface`
@@ -216,7 +216,7 @@ try {
 | `SyntaxErrorException`        | Invalid syntax            | Unrecognized token                          |
 | `SemanticErrorException`      | Invalid semantics         | Unbounded lookbehind, invalid backreference |
 | `LimitException`              | A limit of the library    | Parent of the two below: no verdict         |
-| `RecursionLimitException`     | Parser recursion too deep | Nested patterns exceed limit                |
+| `NestingLimitException`     | Groups nest too deep      | Nested patterns exceed limit                |
 | `ResourceLimitException`      | Resource limits exceeded  | Pattern too long                            |
 | `InvalidRegexOptionException` | Invalid `create()` option | Unknown key, wrong type                     |
 

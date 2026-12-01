@@ -17,7 +17,7 @@ use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\VisualContextInterface;
@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 final class LimitOutcomeTest extends TestCase
 {
     /**
-     * @return iterable<string, array{options: array{max_pattern_length?: int, max_recursion_depth?: int, pcre_version?: string}, regex: string, exception: class-string<LimitException>, code: ErrorCode, option: string}>
+     * @return iterable<string, array{options: array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string}, regex: string, exception: class-string<LimitException>, code: ErrorCode, option: string}>
      */
     public static function provideLimits(): iterable
     {
@@ -48,22 +48,22 @@ final class LimitOutcomeTest extends TestCase
         ];
 
         yield 'nesting depth' => [
-            'options' => ['max_recursion_depth' => 3],
+            'options' => ['max_nesting_depth' => 3],
             'regex' => '/((((a))))/',
-            'exception' => RecursionLimitException::class,
+            'exception' => NestingLimitException::class,
             'code' => ErrorCode::NestingTooDeep,
-            'option' => 'max_recursion_depth',
+            'option' => 'max_nesting_depth',
         ];
 
         // Read through the extended class reader, which hands the limit to
         // the parser's own error ordering. (?[...]) is read for the PCRE2
         // that has it, whatever the host runs.
         yield 'extended class operations' => [
-            'options' => ['max_recursion_depth' => 5, 'pcre_version' => '10.49'],
+            'options' => ['max_nesting_depth' => 5, 'pcre_version' => '10.49'],
             'regex' => '/(?['.implode(' | ', array_fill(0, 12, '[a]')).'])/',
-            'exception' => RecursionLimitException::class,
+            'exception' => NestingLimitException::class,
             'code' => ErrorCode::ExtendedClassTooComplex,
-            'option' => 'max_recursion_depth',
+            'option' => 'max_nesting_depth',
         ];
     }
 
@@ -75,7 +75,7 @@ final class LimitOutcomeTest extends TestCase
     }
 
     /**
-     * @param array{max_pattern_length?: int, max_recursion_depth?: int, pcre_version?: string} $options
+     * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
      * @param class-string<LimitException>                                                      $exception
      */
     #[Test]
@@ -93,7 +93,7 @@ final class LimitOutcomeTest extends TestCase
     }
 
     /**
-     * @param array{max_pattern_length?: int, max_recursion_depth?: int, pcre_version?: string} $options
+     * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
      * @param class-string<LimitException>                                                      $exception
      */
     #[Test]
@@ -118,7 +118,7 @@ final class LimitOutcomeTest extends TestCase
     }
 
     /**
-     * @param array{max_pattern_length?: int, max_recursion_depth?: int, pcre_version?: string} $options
+     * @param array{max_pattern_length?: int, max_nesting_depth?: int, pcre_version?: string} $options
      * @param class-string<LimitException>                                                      $exception
      */
     #[Test]
@@ -171,7 +171,7 @@ final class LimitOutcomeTest extends TestCase
     #[Test]
     public function test_a_limit_met_reading_a_version_condition_apart_is_the_verdict(): void
     {
-        $result = RegexParser::create(['max_recursion_depth' => 1])->validate('/(?(VERSION>=10.0)a)(?#x/');
+        $result = RegexParser::create(['max_nesting_depth' => 1])->validate('/(?(VERSION>=10.0)a)(?#x/');
 
         $this->assertSame(ValidationErrorCategory::Limit, $result->category);
         $this->assertSame(ErrorCode::NestingTooDeep, $result->errorCode);
@@ -183,7 +183,7 @@ final class LimitOutcomeTest extends TestCase
     {
         // The rows hold (?[...]) and (*scs:...): they are read for the PCRE2
         // that has them, whatever the host runs.
-        $options = ['max_recursion_depth' => 3, 'pcre_version' => '10.49'];
+        $options = ['max_nesting_depth' => 3, 'pcre_version' => '10.49'];
         $result = RegexParser::create($options)->validate($regex);
 
         $this->assertSame(ValidationErrorCategory::Limit, $result->category);

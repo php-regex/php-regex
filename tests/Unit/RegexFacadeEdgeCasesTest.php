@@ -41,7 +41,7 @@ final class RegexFacadeEdgeCasesTest extends TestCase
             'cache' => new NullCache(),
             'redos_ignored_patterns' => [],
             'runtime_pcre_validation' => false,
-            'max_recursion_depth' => 100,
+            'max_nesting_depth' => 100,
             'php_version' => 80200,
         ]);
 

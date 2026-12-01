@@ -17,7 +17,7 @@ use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
@@ -112,7 +112,7 @@ final class ExceptionSurfaceTest extends TestCase
         } catch (ParserException $malformed) {
             $this->fail('A limit was taken for a malformed pattern: '.$malformed->getMessage());
         } catch (LimitException $limit) {
-            $this->assertInstanceOf(RecursionLimitException::class, $limit);
+            $this->assertInstanceOf(NestingLimitException::class, $limit);
             $this->assertSame(ErrorCode::NestingTooDeep, $limit->errorCode);
         }
     }

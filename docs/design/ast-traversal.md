@@ -290,7 +290,7 @@ For large patterns or adversarial input, bound the depth of the walk: a
 depth counter maintained in an overridden `visitX()` that calls the parent
 method — the shape `DepthTrackingVisitor` uses above — and a check that stops
 descending past a limit. The parser already refuses a pattern nested deeper
-than its recursion limit, so a visitor never meets a tree deeper than that.
+than its nesting limit, so a visitor never meets a tree deeper than that.
 
 ## Related Documentation
 

@@ -15,7 +15,7 @@ namespace PHPRegex\Tests\Unit;
 
 use PHPRegex\Parser\Cache\ArrayCache;
 use PHPRegex\Parser\Cache\NullCache;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreTarget;
@@ -70,7 +70,7 @@ final class RegexParserTest extends TestCase
         $this->assertFalse($parser->validate('/'.str_repeat('a', 20).'/')->isValid);
         // The defaults have one home, the options; the facade repeats them.
         $defaults = static fn (string $class): array => array_filter((new \ReflectionClass($class))->getConstants(), static fn (string $name): bool => str_starts_with($name, 'DEFAULT_'), \ARRAY_FILTER_USE_KEY);
-        $expected = ['DEFAULT_MAX_PATTERN_LENGTH' => 100_000, 'DEFAULT_MAX_LOOKBEHIND_LENGTH' => 255, 'DEFAULT_MAX_RECURSION_DEPTH' => 512];
+        $expected = ['DEFAULT_MAX_PATTERN_LENGTH' => 100_000, 'DEFAULT_MAX_LOOKBEHIND_LENGTH' => 255, 'DEFAULT_MAX_NESTING_DEPTH' => 512];
         $this->assertSame($expected, $defaults(ParserOptions::class));
         $this->assertSame([], $defaults(RegexParser::class));
         $this->assertSame($expected, $defaults(Regex::class));
@@ -93,8 +93,8 @@ final class RegexParserTest extends TestCase
         try {
             RegexParser::create(['cache' => null])->parse($nested(600));
             $this->fail('Six hundred levels were read.');
-        } catch (RecursionLimitException $e) {
-            $this->assertSame('Recursion limit of 512 exceeded.', $e->getMessage());
+        } catch (NestingLimitException $e) {
+            $this->assertSame('Nesting limit of 512 exceeded.', $e->getMessage());
         }
     }
 
@@ -148,7 +148,7 @@ final class RegexParserTest extends TestCase
     public function test_a_parser_for_another_target_keeps_the_other_options(): void
     {
         $cache = new ArrayCache();
-        $parser = RegexParser::create(['cache' => $cache, 'max_pattern_length' => 10, 'max_lookbehind_length' => 7, 'max_recursion_depth' => 64, 'runtime_pcre_validation' => true]);
+        $parser = RegexParser::create(['cache' => $cache, 'max_pattern_length' => 10, 'max_lookbehind_length' => 7, 'max_nesting_depth' => 64, 'runtime_pcre_validation' => true]);
         $target = new PcreTarget(70300, '10.32', 'C');
 
         $derived = $parser->withTarget($target);
@@ -157,7 +157,7 @@ final class RegexParserTest extends TestCase
         $this->assertSame($cache, $derived->getCache());
         $this->assertSame(10, (new \ReflectionProperty($derived, 'maxPatternLength'))->getValue($derived));
         $this->assertSame(7, (new \ReflectionProperty($derived, 'maxLookbehindLength'))->getValue($derived));
-        $this->assertSame(64, (new \ReflectionProperty($derived, 'maxRecursionDepth'))->getValue($derived));
+        $this->assertSame(64, (new \ReflectionProperty($derived, 'maxNestingDepth'))->getValue($derived));
         $this->assertFalse((new \ReflectionProperty($derived, 'runtimePcreValidation'))->getValue($derived));
         $this->assertTrue((new \ReflectionProperty($parser->withTarget(PcreTarget::runtime()), 'runtimePcreValidation'))->getValue($parser->withTarget(PcreTarget::runtime())));
         $this->assertSame($parser, $parser->withTarget($parser->target()));
@@ -173,7 +173,7 @@ final class RegexParserTest extends TestCase
     {
         $cache = new ArrayCache();
         $target = new PcreTarget(80200, '10.40', 'C');
-        $parser = RegexParser::create(['cache' => $cache, 'max_pattern_length' => 10, 'max_lookbehind_length' => 7, 'max_recursion_depth' => 64, 'runtime_pcre_validation' => true]);
+        $parser = RegexParser::create(['cache' => $cache, 'max_pattern_length' => 10, 'max_lookbehind_length' => 7, 'max_nesting_depth' => 64, 'runtime_pcre_validation' => true]);
 
         foreach ([$parser, $parser->withTarget($target)] as $origin) {
             $derived = $origin->withoutCache();
@@ -181,7 +181,7 @@ final class RegexParserTest extends TestCase
             $this->assertNotSame($origin, $derived);
             $this->assertInstanceOf(NullCache::class, $derived->getCache());
             $this->assertSame($origin->target(), $derived->target());
-            foreach (['maxPatternLength', 'maxLookbehindLength', 'maxRecursionDepth', 'runtimePcreValidation', 'engine'] as $option) {
+            foreach (['maxPatternLength', 'maxLookbehindLength', 'maxNestingDepth', 'runtimePcreValidation', 'engine'] as $option) {
                 $this->assertSame((new \ReflectionProperty($origin, $option))->getValue($origin), (new \ReflectionProperty($derived, $option))->getValue($derived), $option);
             }
         }

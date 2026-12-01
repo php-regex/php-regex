@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Every pattern is refused by the running PHP, checked in the test itself,
  * except the two limits of the library's own: a pattern past
- * "max_pattern_length" and nesting past "max_recursion_depth" compile in
+ * "max_pattern_length" and nesting past "max_nesting_depth" compile in
  * PHP, and the library refuses them on purpose.
  *
  * @phpstan-type Pcre2Override = array{reason: string, verdict: string, offset: int|null, pcre2Code: int|null}
@@ -191,8 +191,8 @@ final class ErrorCodeSpecificityTest extends TestCase
         // The library's own limits: PHP compiles these.
         yield 'one character past the maximum length' => ['pattern' => '/abcdefghi/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.too_long'];
         yield 'far past the maximum length' => ['pattern' => '/abcdefghijklmnop/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.too_long'];
-        yield 'one group past the nesting limit' => ['pattern' => '/(((((a)))))/', 'options' => ['max_recursion_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
-        yield 'ten groups against a nesting limit of five' => ['pattern' => '/((((((((((a))))))))))/', 'options' => ['max_recursion_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
+        yield 'one group past the nesting limit' => ['pattern' => '/(((((a)))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
+        yield 'ten groups against a nesting limit of five' => ['pattern' => '/((((((((((a))))))))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
 
         // The code follows what PCRE reports, not the raise site: PHP says
         // "No ending delimiter" for a lone delimiter and "Delimiter must not
@@ -325,7 +325,7 @@ final class ErrorCodeSpecificityTest extends TestCase
 
         // The library's own budget: PHP compiles a flat extended class of
         // twelve operands; eleven operations run past a limit of five.
-        yield 'flat extended class past the operation budget' => ['pattern' => '/(?[ '.implode(' | ', array_fill(0, 12, '[a]')).' ])/', 'options' => ['max_recursion_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.extended_class.too_complex'];
+        yield 'flat extended class past the operation budget' => ['pattern' => '/(?[ '.implode(' | ', array_fill(0, 12, '[a]')).' ])/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.extended_class.too_complex'];
     }
 
     /**

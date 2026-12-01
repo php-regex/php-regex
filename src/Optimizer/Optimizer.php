@@ -62,7 +62,7 @@ final class Optimizer
      *
      * @throws ParserException when the pattern does not parse: directly, on a delimiter or
      *                         modifier the reader refuses, or as one of its leaves
-     *                         (SyntaxErrorException, RecursionLimitException or
+     *                         (SyntaxErrorException, NestingLimitException or
      *                         ResourceLimitException) while the tree is built
      * @throws RegexException  when the rewrite returns a tree that is not a pattern: a
      *                         safety net, and the parent of the two families above

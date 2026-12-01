@@ -39,7 +39,7 @@ final class PatternLinterCorpusTest extends TestCase
     public function test_a_corpus_pattern_raises_the_rules_it_used_to(string $pattern, array $issues): void
     {
         $visitor = new PatternLinter();
-        Regex::create(['max_recursion_depth' => 4096])->parse($pattern)->accept($visitor);
+        Regex::create(['max_nesting_depth' => 4096])->parse($pattern)->accept($visitor);
 
         $reported = array_values(array_unique(array_map(
             static fn (object $issue): string => $issue->id,

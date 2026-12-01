@@ -38,7 +38,7 @@ use PHPRegex\Parser\Text\Ascii;
  *     max_lookbehind_length?: int,
  *     cache?: CacheInterface|string|null,
  *     runtime_pcre_validation?: bool,
- *     max_recursion_depth?: int,
+ *     max_nesting_depth?: int,
  *     php_version?: int|string|null,
  *     pcre_version?: string|null,
  *     locale?: string|null,
@@ -63,7 +63,7 @@ final class ParserOptions
      * levels of parentheses PCRE takes, and short of the some 800 levels
      * where PHP runs out of a C stack of 1 MB.
      */
-    public const DEFAULT_MAX_RECURSION_DEPTH = 512;
+    public const DEFAULT_MAX_NESTING_DEPTH = 512;
 
     /**
      * The smallest PHP_VERSION_ID "php_version" takes, PHP 7.0's: a smaller
@@ -89,7 +89,7 @@ final class ParserOptions
         'max_lookbehind_length',
         'cache',
         'runtime_pcre_validation',
-        'max_recursion_depth',
+        'max_nesting_depth',
         'php_version',
         'pcre_version',
         'locale',
@@ -109,7 +109,7 @@ final class ParserOptions
      *                                               fixed-length one is only limited by PCRE's 65535
      * @param CacheInterface  $cache                 Cache implementation to use, a new ArrayCache when left out
      * @param bool            $runtimePcreValidation Whether to validate against the PCRE runtime
-     * @param int             $maxRecursionDepth     Maximum recursion depth during parsing
+     * @param int             $maxNestingDepth     How deep groups may nest before the parser stops
      * @param PcreTarget|null $target                The PHP, PCRE2 and locale judged; the running ones when null
      *
      * @throws InvalidRegexOptionException when a length or a depth is out of its range
@@ -119,7 +119,7 @@ final class ParserOptions
         public readonly int $maxLookbehindLength = self::DEFAULT_MAX_LOOKBEHIND_LENGTH,
         public readonly CacheInterface $cache = new ArrayCache(),
         public readonly bool $runtimePcreValidation = false,
-        public readonly int $maxRecursionDepth = self::DEFAULT_MAX_RECURSION_DEPTH,
+        public readonly int $maxNestingDepth = self::DEFAULT_MAX_NESTING_DEPTH,
         ?PcreTarget $target = null,
     ) {
         if ($maxPatternLength <= 0) {
@@ -130,8 +130,8 @@ final class ParserOptions
             throw new InvalidRegexOptionException('"max_lookbehind_length" must be a non-negative integer.', 'max_lookbehind_length');
         }
 
-        if ($maxRecursionDepth <= 0) {
-            throw new InvalidRegexOptionException('"max_recursion_depth" must be a positive integer.', 'max_recursion_depth');
+        if ($maxNestingDepth <= 0) {
+            throw new InvalidRegexOptionException('"max_nesting_depth" must be a positive integer.', 'max_nesting_depth');
         }
 
         $this->target = $target ?? PcreTarget::runtime();
@@ -174,7 +174,7 @@ final class ParserOptions
         $lookbehindLength = self::getLookbehindLength($options);
         $cache = self::createCache($options);
         $runtimeValidation = self::getRuntimePcreValidation($options);
-        $recursionDepth = self::getRecursionDepth($options);
+        $recursionDepth = self::getNestingDepth($options);
         $target = self::getTarget($options);
 
         return new self($maxLength, $lookbehindLength, $cache, $runtimeValidation, $recursionDepth, $target);
@@ -349,18 +349,18 @@ final class ParserOptions
     }
 
     /**
-     * Get recursion depth from options.
+     * Get the nesting depth from options.
      *
      * @param array<string, mixed> $options Configuration options
      *
-     * @return int Maximum recursion depth
+     * @return int How deep groups may nest
      */
-    private static function getRecursionDepth(array $options): int
+    private static function getNestingDepth(array $options): int
     {
-        $depth = $options['max_recursion_depth'] ?? self::DEFAULT_MAX_RECURSION_DEPTH;
+        $depth = $options['max_nesting_depth'] ?? self::DEFAULT_MAX_NESTING_DEPTH;
 
         if (!\is_int($depth)) {
-            throw new InvalidRegexOptionException('"max_recursion_depth" must be a positive integer.', 'max_recursion_depth');
+            throw new InvalidRegexOptionException('"max_nesting_depth" must be a positive integer.', 'max_nesting_depth');
         }
 
         return $depth;

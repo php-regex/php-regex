@@ -30,7 +30,7 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
@@ -111,7 +111,7 @@ final class RegexParser
      * @param int            $maxLookbehindLength   Maximum length of a variable-length lookbehind
      * @param CacheInterface $cache                 Cache for parsed trees
      * @param bool           $runtimePcreValidation Whether to also compile the pattern with the running PHP
-     * @param int            $maxRecursionDepth     Maximum recursion depth during parsing
+     * @param int            $maxNestingDepth     How deep groups may nest before the parser stops
      * @param PcreTarget     $target                The PHP and PCRE2 judged
      * @param PcreEngine     $engine                Compiles the pattern with the running PHP
      */
@@ -120,7 +120,7 @@ final class RegexParser
         private readonly int $maxLookbehindLength,
         private readonly CacheInterface $cache,
         private readonly bool $runtimePcreValidation,
-        private readonly int $maxRecursionDepth,
+        private readonly int $maxNestingDepth,
         private readonly PcreTarget $target,
         private readonly PcreEngine $engine = new PcreEngine(),
     ) {
@@ -152,7 +152,7 @@ final class RegexParser
             $options->maxLookbehindLength,
             $options->cache,
             $options->runtimePcreValidation,
-            $options->maxRecursionDepth,
+            $options->maxNestingDepth,
             $options->target,
         );
     }
@@ -292,7 +292,7 @@ final class RegexParser
             $this->maxLookbehindLength,
             $this->cache,
             $this->runtimePcreValidation && $target->isRunningEngine(),
-            $this->maxRecursionDepth,
+            $this->maxNestingDepth,
             $target,
             $this->engine,
         );
@@ -312,7 +312,7 @@ final class RegexParser
             $this->maxLookbehindLength,
             new NullCache(),
             $this->runtimePcreValidation,
-            $this->maxRecursionDepth,
+            $this->maxNestingDepth,
             $this->target,
             $this->engine,
         );
@@ -386,19 +386,19 @@ final class RegexParser
      *
      * @param string     $regex             The regex as written, delimiters included
      * @param PcreTarget $target            The PHP, PCRE2 and locale judged
-     * @param int        $maxRecursionDepth The parse recursion limit in force
+     * @param int        $maxNestingDepth The nesting limit in force
      */
-    public static function cacheSeed(string $regex, PcreTarget $target, int $maxRecursionDepth): string
+    public static function cacheSeed(string $regex, PcreTarget $target, int $maxNestingDepth): string
     {
         // The PHP, the PCRE2 and the locale judged shape the tree and its
         // verdict, so they are part of the key: a shared cache directory
-        // must not serve a tree read for another engine. The recursion limit does too: a pattern cached
+        // must not serve a tree read for another engine. The nesting limit does too: a pattern cached
         // under a high limit may be one a lower limit refuses to parse at
         // all, and the exception must still be thrown.
         return $regex
             ."\n".self::CACHE_VERSION_PREFIX.self::CACHE_VERSION
             ."\n".self::TARGET_PREFIX.$target->cacheKey()
-            ."\n#depth=".$maxRecursionDepth;
+            ."\n#depth=".$maxNestingDepth;
     }
 
     /**
@@ -426,11 +426,11 @@ final class RegexParser
             }
 
             return new ValidationResult(true, null, $complexityScore, ast: $ast);
-        } catch (RecursionLimitException $e) {
+        } catch (NestingLimitException $e) {
             // The parser's own limit on nesting: an error PCRE meets before
             // it, the level of parentheses past 250 among them, is the
             // verdict. Past it, nothing is read.
-            return $this->buildValidationFailure((new FirstErrorLocator($this->maxRecursionDepth, $this->maxLookbehindLength, $this->target))->earlierError($regex, $e) ?? $e);
+            return $this->buildValidationFailure((new FirstErrorLocator($this->maxNestingDepth, $this->maxLookbehindLength, $this->target))->earlierError($regex, $e) ?? $e);
         } catch (LimitException $e) {
             // The library's own limits: the pattern is not read further,
             // and no verdict is given on it.
@@ -458,7 +458,7 @@ final class RegexParser
         $cause = $error->getPrevious();
         $judged = $cause instanceof SemanticErrorException && $cause->offset === $error->offset ? $cause : $error;
 
-        return (new FirstErrorLocator($this->maxRecursionDepth, $this->maxLookbehindLength, $this->target))->earlierError($regex, $error) ?? $judged;
+        return (new FirstErrorLocator($this->maxNestingDepth, $this->maxLookbehindLength, $this->target))->earlierError($regex, $error) ?? $judged;
     }
 
     /**
@@ -550,7 +550,7 @@ final class RegexParser
 
     private function getCacheSeed(string $regex): string
     {
-        return self::cacheSeed($regex, $this->target, $this->maxRecursionDepth);
+        return self::cacheSeed($regex, $this->target, $this->maxNestingDepth);
     }
 
     /**
@@ -669,7 +669,7 @@ final class RegexParser
                 '' !== $visualSnippet ? $visualSnippet : null,
                 \sprintf(
                     'A limit of this library, not of PCRE: raise the "%s" option to analyze the pattern.',
-                    ErrorCode::PatternTooLong === $exception->errorCode ? 'max_pattern_length' : 'max_recursion_depth',
+                    ErrorCode::PatternTooLong === $exception->errorCode ? 'max_pattern_length' : 'max_nesting_depth',
                 ),
                 $errorCode,
             );
@@ -790,7 +790,7 @@ final class RegexParser
         return LibraryPcre::run(function () use ($regex): RegexNode {
             [$pattern, $flags, $delimiter] = PatternParser::extractPatternAndFlags($regex, $this->target);
             $tokenStream = (new Lexer($this->target))->tokenize($pattern, $flags);
-            $parser = new TokenParser($this->maxRecursionDepth, $this->target);
+            $parser = new TokenParser($this->maxNestingDepth, $this->target);
 
             return $parser->parse($tokenStream, $flags, $delimiter, \strlen($pattern));
         });

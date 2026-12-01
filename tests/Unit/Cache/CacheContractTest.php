@@ -97,7 +97,7 @@ final class CacheContractTest extends TestCase
 
         foreach (self::PATTERNS as $pattern) {
             $first = $regex->parse($pattern);
-            $key = $store->generateKey(RegexParser::cacheSeed($pattern, $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH));
+            $key = $store->generateKey(RegexParser::cacheSeed($pattern, $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH));
 
             $this->assertEquals($first, $store->load($key), $pattern);
             $this->assertEquals($first, $regex->parse($pattern), $pattern);
@@ -119,7 +119,7 @@ final class CacheContractTest extends TestCase
         $this->assertInstanceOf(ClearableCacheInterface::class, $store);
         $regex = Regex::create(['cache' => $store]);
         $regex->parse('/a{2,3}/');
-        $key = $store->generateKey(RegexParser::cacheSeed('/a{2,3}/', $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH));
+        $key = $store->generateKey(RegexParser::cacheSeed('/a{2,3}/', $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH));
         $this->assertInstanceOf(RegexNode::class, $store->load($key));
 
         $store->clear();

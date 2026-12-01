@@ -115,6 +115,6 @@ final class PatternTooLargeLocaleTest extends TestCase
         $this->assertTrue($latin1->validate($pattern)->isValid);
         $this->assertSame(ErrorCode::PatternTooLarge, $c->validate($pattern)->errorCode);
         $this->assertTrue($latin1->validate($pattern)->isValid);
-        $this->assertNotSame(RegexParser::cacheSeed($pattern, $latin1->target(), ParserOptions::DEFAULT_MAX_RECURSION_DEPTH), RegexParser::cacheSeed($pattern, $c->target(), ParserOptions::DEFAULT_MAX_RECURSION_DEPTH));
+        $this->assertNotSame(RegexParser::cacheSeed($pattern, $latin1->target(), ParserOptions::DEFAULT_MAX_NESTING_DEPTH), RegexParser::cacheSeed($pattern, $c->target(), ParserOptions::DEFAULT_MAX_NESTING_DEPTH));
     }
 }

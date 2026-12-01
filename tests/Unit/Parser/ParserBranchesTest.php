@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\PcreVerbNode;
@@ -93,11 +93,11 @@ final class ParserBranchesTest extends TestCase
         // This will cause parseAlternation -> parseSequence -> parseQuantifiedAtom -> parseAtom -> parseGroupOrCharClassAtom -> parseGroupModifier -> parseConditional -> parseAlternation (recursive)
         $nestedRegex = str_repeat('(', 5).'a'.str_repeat(')', 5);
 
-        $this->expectException(RecursionLimitException::class);
-        $this->expectExceptionMessageIsOrContains('Recursion limit of 3 exceeded');
+        $this->expectException(NestingLimitException::class);
+        $this->expectExceptionMessageIsOrContains('Nesting limit of 3 exceeded');
 
         // Parse the deeply nested regex with low recursion limit
-        Regex::create(['max_recursion_depth' => 3])->parse($nestedRegex);
+        Regex::create(['max_nesting_depth' => 3])->parse($nestedRegex);
     }
 
     /**

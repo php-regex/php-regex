@@ -48,7 +48,7 @@ final class RangeDiff
      * bundle: the first, then every PHP version a verdict may change at
      * above it, up to the last (PcreTarget::phpVersionBoundaries()). Each
      * target is the base parser for it (RegexParser::withTarget()): the
-     * locale, recursion depth, limits and cache of the base hold at every
+     * locale, nesting depth, limits and cache of the base hold at every
      * point, and only a target that is the running engine compiles with the
      * running PHP, when the base does.
      *

@@ -45,7 +45,7 @@ final class RangeDiffTest extends TestCase
     public function test_every_target_of_the_range_is_the_base_parser_for_it(): void
     {
         $deep = '/'.str_repeat('(', 40).'a'.str_repeat(')', 40).'/';
-        $base = RegexParser::create(['cache' => null, 'max_recursion_depth' => 10, 'locale' => 'C']);
+        $base = RegexParser::create(['cache' => null, 'max_nesting_depth' => 10, 'locale' => 'C']);
         $range = RangeDiff::between(80200, 80510, $base);
 
         $this->assertTrue(RangeDiff::between(80200, 80510)->diff($deep)->from->validation->isValid);

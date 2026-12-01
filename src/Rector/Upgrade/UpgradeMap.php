@@ -156,7 +156,7 @@ final class UpgradeMap
         'RegexParser\\Exception\\InvalidRegexOptionException' => 'PHPRegex\\Parser\\Exception\\InvalidRegexOptionException',
         'RegexParser\\Exception\\LexerException' => 'PHPRegex\\Parser\\Exception\\LexerException',
         'RegexParser\\Exception\\ParserException' => 'PHPRegex\\Parser\\Exception\\ParserException',
-        'RegexParser\\Exception\\RecursionLimitException' => 'PHPRegex\\Parser\\Exception\\RecursionLimitException',
+        'RegexParser\\Exception\\RecursionLimitException' => 'PHPRegex\\Parser\\Exception\\NestingLimitException',
         'RegexParser\\Exception\\RegexException' => 'PHPRegex\\Parser\\Exception\\RegexException',
         'RegexParser\\Exception\\RegexParserExceptionInterface' => 'PHPRegex\\Parser\\Exception\\ExceptionInterface',
         'RegexParser\\Exception\\ResourceLimitException' => 'PHPRegex\\Parser\\Exception\\ResourceLimitException',
