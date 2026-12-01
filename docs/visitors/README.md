@@ -724,6 +724,7 @@ terminal or HTML spans (`rx-escape`, `rx-group`, `rx-comment`...) that
 ```php
 use PHPRegex\Toolkit\Regex;
 
+// with COLORTERM=truecolor, no NO_COLOR and no light COLORFGBG:
 echo Regex::create()->highlight('/\d+/');
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 ```

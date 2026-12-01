@@ -911,7 +911,8 @@ use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
 
-// ANSI colours for a terminal (the default)
+// ANSI colours for a terminal (the default); with COLORTERM=truecolor, no
+// NO_COLOR and no light COLORFGBG:
 echo Regex::create()->highlight('/\d+/');
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 

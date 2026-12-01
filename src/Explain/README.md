@@ -113,7 +113,12 @@ instead of exhausting memory. The visitor can be reused after it threw.
 
 Highlight the pattern instead of explaining it, as it is written — ANSI for a
 terminal, span classes for a web page. Highlighting reads the source, not the
-tree, so it goes through the facade of `php-regex/regex-toolkit`:
+tree, so it goes through the facade of `php-regex/regex-toolkit`, installed
+beside this package:
+
+```bash
+composer require php-regex/regex-toolkit
+```
 
 ```php
 use PHPRegex\Toolkit\Regex;
