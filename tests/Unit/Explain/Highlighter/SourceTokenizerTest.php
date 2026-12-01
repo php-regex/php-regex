@@ -72,6 +72,8 @@ final class SourceTokenizerTest extends TestCase
         yield 'a numbered callout' => ['regex' => '/a(?C7)/', 'roles' => 'delimiter[/] literal[a] keyword[(?C] number[7] keyword[)] delimiter[/]'];
         yield 'a callout string' => ['regex' => '/a(?C"t")/', 'roles' => 'delimiter[/] literal[a] keyword[(?C] name["t"] keyword[)] delimiter[/]'];
         yield 'a condition on a group' => ['regex' => '/(a)(?(1)b|c)/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] group[(?] group[(] name[1] group[)] literal[b] alternation[|] literal[c] group[)] delimiter[/]'];
+        yield 'a condition on the recursion into a group' => ['regex' => '/(a)(?(R1)b)/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] group[(?] group[(] reference[R] name[1] group[)] literal[b] group[)] delimiter[/]'];
+        yield 'a condition on the recursion into a named group' => ['regex' => '/(?(R&n)a)(?<n>b)/', 'roles' => 'delimiter[/] group[(?] group[(] reference[R&] name[n] group[)] literal[a] group[)] group[(?<] name[n] group[>] literal[b] group[)] delimiter[/]'];
         yield 'a DEFINE group' => ['regex' => '/(?(DEFINE)(?<n>x))/', 'roles' => 'delimiter[/] group[(?] group[(] keyword[DEFINE] group[)] group[(?<] name[n] group[>] literal[x] group[)] group[)] delimiter[/]'];
         yield 'a version condition' => ['regex' => '/(?(VERSION>=10.4)y)/', 'roles' => 'delimiter[/] group[(?] group[(] keyword[VERSION>=] number[10.4] group[)] literal[y] group[)] delimiter[/]'];
         yield 'a comment' => ['regex' => '/a(?# note)b/', 'roles' => 'delimiter[/] literal[a] comment[(?# note)] literal[b] delimiter[/]'];

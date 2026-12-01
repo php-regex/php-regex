@@ -590,6 +590,10 @@ final class SourceTokenizer
 
         if (str_starts_with($text, '(?')) {
             $nameStart = str_starts_with($text, '(?&') ? 3 : (str_starts_with($text, '(?P>') ? 4 : 2);
+        } elseif (str_starts_with($text, 'R')) {
+            // The condition "(?(R1)...)" or "(?(R&n)...)": the recursion
+            // into a group, its number or its name after "R" or "R&".
+            $nameStart = str_starts_with($text, 'R&') ? 2 : 1;
         } else {
             $nameStart = 3;
         }
