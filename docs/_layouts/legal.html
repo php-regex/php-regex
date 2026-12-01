@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+{% include head.html %}
+{% comment %}
+  The legal pages: the privacy page and the legal notice. They are read
+  once and checked again later, not consulted like the documentation, so
+  they take the article's reading column (the rail steps aside on wide
+  screens, the on-this-page menu stays beside the text) under a head of
+  their own: the word "Legal" above the title, a switch between the two
+  pages, and the day the page last changed. No breadcrumb (they belong to
+  no section of the docs), no pager, no sponsor frame. The drawer stays
+  for narrow screens: the header's menu button opens it.
+{% endcomment %}
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include header.html %}
+  <div class="page-shell page-shell-article page-shell-legal">
+    {% include sidebar.html %}
+    <div class="page-main">
+      <main id="main" class="legal-main" tabindex="-1">
+        <div class="legal-head">
+          <p class="legal-eyebrow">Legal</p>
+          <nav class="legal-switch" aria-label="Legal pages">
+            {%- for doc in site.data.legal -%}
+            <a href="{{ doc.url }}"{% if page.url == doc.url %} aria-current="page"{% endif %}>{{ doc.title }}</a>
+            {%- endfor -%}
+          </nav>
+        </div>
+        {% comment %}The source opens on its heading, as every page does: the
+          heading is printed first, the date under it, then the rest.{% endcomment %}
+        {% assign legal_parts = content | split: '</h1>' %}
+        {% if legal_parts.size > 1 %}
+          {{ legal_parts | first }}</h1>
+          {% if page.updated %}<p class="legal-updated">Last updated <time datetime="{{ page.updated | date: '%Y-%m-%d' }}">{{ page.updated | date: '%-d %B %Y' }}</time></p>{% endif %}
+          {% assign legal_rest = legal_parts | slice: 1, legal_parts.size %}
+          <div class="legal-content">{{ legal_rest | join: '</h1>' }}</div>
+        {% else %}
+          <div class="legal-content">{{ content }}</div>
+        {% endif %}
+      </main>
+      {% include toc.html %}
+    </div>
+  </div>
+  {% include footer.html %}
+  {% include search-dialog.html %}
+  {% include scripts.html %}
+</body>
+</html>

@@ -23,6 +23,7 @@
   {%- if page.url == '/' -%}{%- assign nav_place = '' -%}{%- endif -%}
   {%- if page.url contains '/tutorial/' -%}{%- assign nav_place = 'tutorial' -%}{%- endif -%}
   {%- if page.url contains '/blog/' or page.collection == 'articles' -%}{%- assign nav_place = 'blog' -%}{%- endif -%}
+  {%- if page.layout == 'legal' -%}{%- assign nav_place = '' -%}{%- endif -%}
   <nav class="header-nav" aria-label="Sections">
     <a href="/docs/"{% if nav_place == 'docs' %} aria-current="true"{% endif %}>Docs</a>
     <a href="/tutorial/"{% if nav_place == 'tutorial' %} aria-current="true"{% endif %}>Tutorial</a>

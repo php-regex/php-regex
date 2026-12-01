@@ -3,6 +3,9 @@ title: Privacy
 head_title: "Privacy: what php-regex.com measures"
 description: "What php-regex.com measures, and what it never sees: Google Analytics counts visits with its cookies; nothing typed in the playground leaves your browser."
 permalink: /privacy/
+layout: legal
+updated: 2026-11-30
+sponsor: false
 ---
 
 # Privacy
