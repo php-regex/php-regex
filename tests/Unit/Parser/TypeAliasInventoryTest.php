@@ -41,7 +41,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Analysis\CaptureFacts;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Analysis\MetricsCollector;
-use PHPRegex\Parser\Cache\RemovableCacheInterface;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Parser\ParserOptions;
 use PHPRegex\Parser\PcreTarget;
@@ -70,7 +70,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The importable type aliases — @phpstan-type declarations sitting on a
  * class docblock — are public surface for all of 2.x: a consumer writes
- * `@phpstan-import-type CacheStats from RemovableCacheInterface`, and an
+ * `@phpstan-import-type CacheStats from ClearableCacheInterface`, and an
  * alias has no deprecation path, so renaming or deleting one is a silent
  * break for everyone importing it. This test makes the freeze executable:
  * the inventory below is the complete list of class => alias pairs that
@@ -100,7 +100,7 @@ final class TypeAliasInventoryTest extends TestCase
         TestCaseGenerator::class => ['TestCases'],
         LengthRangeCalculator::class => ['LengthRange'],
         MetricsCollector::class => ['Metrics'],
-        RemovableCacheInterface::class => ['CacheStats'],
+        ClearableCacheInterface::class => ['CacheStats'],
         NodeFinder::class => ['NodeFilter'],
         ParserOptions::class => ['OptionsArray'],
         PcreTarget::class => ['TargetArray'],

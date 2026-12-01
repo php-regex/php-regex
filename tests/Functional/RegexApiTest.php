@@ -15,7 +15,7 @@ namespace PHPRegex\Tests\Functional;
 
 use PHPRegex\Parser\Cache\CacheInterface;
 use PHPRegex\Parser\Cache\FilesystemCache;
-use PHPRegex\Parser\Cache\RemovableCacheInterface;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;
@@ -106,7 +106,7 @@ final class RegexApiTest extends TestCase
     public function test_parse_uses_cache_on_second_call(): void
     {
         $cacheDir = sys_get_temp_dir().'/regex-parser-cache-'.uniqid('', true);
-        $cache = new class(new FilesystemCache($cacheDir)) implements RemovableCacheInterface {
+        $cache = new class(new FilesystemCache($cacheDir)) implements ClearableCacheInterface {
             public int $writeCount = 0;
 
             public int $loadCount = 0;
@@ -133,14 +133,14 @@ final class RegexApiTest extends TestCase
 
             public function clear(): void
             {
-                if ($this->cache instanceof RemovableCacheInterface) {
+                if ($this->cache instanceof ClearableCacheInterface) {
                     $this->cache->clear();
                 }
             }
 
             public function getStats(): array
             {
-                if ($this->cache instanceof RemovableCacheInterface) {
+                if ($this->cache instanceof ClearableCacheInterface) {
                     return $this->cache->getStats();
                 }
 

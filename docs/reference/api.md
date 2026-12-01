@@ -1205,7 +1205,7 @@ hand you. Import one instead of restating the shape:
 
 ```php
 /**
- * @phpstan-import-type CacheStats from PHPRegex\Parser\Cache\RemovableCacheInterface
+ * @phpstan-import-type CacheStats from PHPRegex\Parser\Cache\ClearableCacheInterface
  */
 final class MyCacheMonitor
 {
@@ -1225,7 +1225,7 @@ freezes for all of 2.x: a name will not be renamed or removed within 2.x.
 
 | Alias | Exported by | The shape |
 |---|---|---|
-| `CacheStats` | `Parser\Cache\RemovableCacheInterface` | `{hits: int, misses: int}` |
+| `CacheStats` | `Parser\Cache\ClearableCacheInterface` | `{hits: int, misses: int}` |
 | `OptionsArray` | `Parser\ParserOptions` | the eight configuration keys, each optional |
 | `RegexOptionsArray` | `Toolkit\Regex` | the eight configuration keys and `redos_ignored_patterns`, each optional, as `Regex::create()` reads them |
 | `OptimizerOptionsArray` | `Optimizer\OptimizerOptions` | the eight optimizer options, in snake_case, each optional, as `OptimizerOptions::fromArray()` reads them |

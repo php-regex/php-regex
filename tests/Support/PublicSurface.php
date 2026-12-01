@@ -62,7 +62,7 @@ final class PublicSurface
             'Analysis/RequiredLiteralAnalyzer', 'Analysis/InertCommitments',
             'Analysis/PatternInfoAnalyzer', 'Analysis/PatternInfo', 'NewlineConvention', 'BsrConvention',
             'Validation/CompatibilityChecker', 'Validation/PatternCompatibility', 'Validation/TargetVerdict', 'Validation/RangeDiff', 'Validation/RangeVerdict',
-            'Cache/CacheInterface', 'Cache/RemovableCacheInterface', 'Cache/ArrayCache', 'Cache/NullCache',
+            'Cache/CacheInterface', 'Cache/ClearableCacheInterface', 'Cache/ArrayCache', 'Cache/NullCache',
             'Cache/FilesystemCache', 'Cache/PsrCacheAdapter', 'Cache/PsrSimpleCacheAdapter',
             'Engine/PcreEngine', 'Engine/PcreError', 'Engine/PcreLimits', 'Engine/PcreMatch',
             'Exception/ExceptionInterface', 'Exception/RegexException', 'Exception/LexerException',

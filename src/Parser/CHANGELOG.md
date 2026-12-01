@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `RemovableCacheInterface` is `ClearableCacheInterface`: it empties a cache
+   and counts its hits and misses, and removes nothing one by one.
  * `PcreTarget::toArray()` writes a target as the JSON documents name it,
    `['php' => '8.4', 'pcre' => '10.44', 'locale' => 'C']`: the PHP version
    as major.minor, with its patch when that is not 0, the PCRE2 release and

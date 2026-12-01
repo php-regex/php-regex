@@ -13,13 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Cache;
 
+use PHPRegex\Automata\Solver\DfaCacheInterface;
 use PHPRegex\Parser\Cache\ArrayCache;
 use PHPRegex\Parser\Cache\CacheInterface;
 use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\Cache\NullCache;
 use PHPRegex\Parser\Cache\PsrCacheAdapter;
 use PHPRegex\Parser\Cache\PsrSimpleCacheAdapter;
-use PHPRegex\Parser\Cache\RemovableCacheInterface;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\TestUtils\InMemoryCachePool;
@@ -115,7 +116,7 @@ final class CacheContractTest extends TestCase
     public function test_clear_empties_what_the_facade_stored(\Closure $cache): void
     {
         $store = $cache($this->directory);
-        $this->assertInstanceOf(RemovableCacheInterface::class, $store);
+        $this->assertInstanceOf(ClearableCacheInterface::class, $store);
         $regex = Regex::create(['cache' => $store]);
         $regex->parse('/a{2,3}/');
         $key = $store->generateKey(RegexParser::cacheSeed('/a{2,3}/', $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH));
@@ -129,7 +130,7 @@ final class CacheContractTest extends TestCase
     #[Test]
     public function test_clear_takes_no_regex_and_a_key_is_generated_from_a_seed(): void
     {
-        $clear = new \ReflectionMethod(RemovableCacheInterface::class, 'clear');
+        $clear = new \ReflectionMethod(ClearableCacheInterface::class, 'clear');
         $generateKey = new \ReflectionMethod(CacheInterface::class, 'generateKey');
 
         $this->assertSame(0, $clear->getNumberOfParameters(), 'A regex names no entry: the parser keys a tree by its seed.');
@@ -137,7 +138,24 @@ final class CacheContractTest extends TestCase
     }
 
     /**
-     * @param \Closure():RemovableCacheInterface $make
+     * The tree cache and the DFA cache speak one vocabulary: an entry is
+     * written under a key and loaded back, null on a miss. The one that
+     * empties itself says so in its name.
+     */
+    #[Test]
+    public function test_the_tree_and_the_dfa_caches_load_and_write(): void
+    {
+        $methods = static fn (string $interface): array => array_map(static fn (\ReflectionMethod $method): string => $method->getName(), (new \ReflectionClass($interface))->getMethods());
+
+        $this->assertSame(['load', 'write'], array_values(array_intersect(['load', 'write'], $methods(DfaCacheInterface::class))));
+        $this->assertSame([], array_values(array_intersect(['get', 'set'], $methods(DfaCacheInterface::class))));
+        $this->assertSame(['load', 'write'], array_values(array_intersect(['load', 'write'], $methods(CacheInterface::class))));
+        $this->assertTrue(interface_exists(ClearableCacheInterface::class));
+        $this->assertFalse(interface_exists('PHPRegex\\Parser\\Cache\\RemovableCacheInterface'));
+    }
+
+    /**
+     * @param \Closure():ClearableCacheInterface $make
      */
     #[DataProvider('provideStats')]
     #[Test]
@@ -153,13 +171,13 @@ final class CacheContractTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{callable(): RemovableCacheInterface}>
+     * @return iterable<string, array{callable(): ClearableCacheInterface}>
      */
     public static function provideStats(): iterable
     {
-        yield 'null' => [static fn (): RemovableCacheInterface => new NullCache()];
-        yield 'PSR-6' => [static fn (): RemovableCacheInterface => new PsrCacheAdapter(new InMemoryCachePool())];
-        yield 'PSR-16' => [static fn (): RemovableCacheInterface => new PsrSimpleCacheAdapter(new InMemorySimpleCache())];
+        yield 'null' => [static fn (): ClearableCacheInterface => new NullCache()];
+        yield 'PSR-6' => [static fn (): ClearableCacheInterface => new PsrCacheAdapter(new InMemoryCachePool())];
+        yield 'PSR-16' => [static fn (): ClearableCacheInterface => new PsrSimpleCacheAdapter(new InMemorySimpleCache())];
     }
 
     /**
@@ -174,7 +192,7 @@ final class CacheContractTest extends TestCase
     }
 
     /**
-     * @param \Closure(): RemovableCacheInterface $make
+     * @param \Closure(): ClearableCacheInterface $make
      */
     #[DataProvider('provideCountingCaches')]
     #[Test]
@@ -191,16 +209,16 @@ final class CacheContractTest extends TestCase
     }
 
     /**
-     * Every cache that keeps trees counts them, as RemovableCacheInterface
+     * Every cache that keeps trees counts them, as ClearableCacheInterface
      * says.
      *
-     * @return iterable<string, array{\Closure(): RemovableCacheInterface}>
+     * @return iterable<string, array{\Closure(): ClearableCacheInterface}>
      */
     public static function provideCountingCaches(): iterable
     {
-        yield 'in memory' => [static fn (): RemovableCacheInterface => new ArrayCache()];
-        yield 'PSR-6' => [static fn (): RemovableCacheInterface => new PsrCacheAdapter(new InMemoryCachePool())];
-        yield 'PSR-16' => [static fn (): RemovableCacheInterface => new PsrSimpleCacheAdapter(new InMemorySimpleCache())];
+        yield 'in memory' => [static fn (): ClearableCacheInterface => new ArrayCache()];
+        yield 'PSR-6' => [static fn (): ClearableCacheInterface => new PsrCacheAdapter(new InMemoryCachePool())];
+        yield 'PSR-16' => [static fn (): ClearableCacheInterface => new PsrSimpleCacheAdapter(new InMemorySimpleCache())];
     }
 
     #[Test]

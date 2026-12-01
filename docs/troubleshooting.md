@@ -305,7 +305,7 @@ echo "Cache enabled: " . ($regex->getCacheStats()['hits']) . " hits\n";
 
 ```php
 $cache = $regex->getCache();
-if ($cache instanceof \PHPRegex\Parser\Cache\RemovableCacheInterface) {
+if ($cache instanceof \PHPRegex\Parser\Cache\ClearableCacheInterface) {
     $cache->clear();
 }
 ```

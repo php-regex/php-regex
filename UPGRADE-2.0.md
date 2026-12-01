@@ -206,7 +206,7 @@ one.
 | `RegexParser\Cache\NullCache` | `PHPRegex\Parser\Cache\NullCache` |
 | `RegexParser\Cache\PsrCacheAdapter` | `PHPRegex\Parser\Cache\PsrCacheAdapter` |
 | `RegexParser\Cache\PsrSimpleCacheAdapter` | `PHPRegex\Parser\Cache\PsrSimpleCacheAdapter` |
-| `RegexParser\Cache\RemovableCacheInterface` | `PHPRegex\Parser\Cache\RemovableCacheInterface` |
+| `RegexParser\Cache\RemovableCacheInterface` | `PHPRegex\Parser\Cache\ClearableCacheInterface` |
 | `RegexParser\Cli\Application` | `PHPRegex\Cli\Application` |
 | `RegexParser\Cli\Command\AbstractCommand` | `PHPRegex\Cli\Command\AbstractCommand` |
 | `RegexParser\Cli\Command\AnalyzeCommand` | `PHPRegex\Cli\Command\AnalyzeCommand` |
@@ -480,6 +480,8 @@ one.
 | `RegexAnalysisService::getRegex()` | `AnalysisService::getParser()` |
 | `RegexLanguageSolver::intersectionEmpty()` | `LanguageSolver::intersection()` |
 | `RegexLanguageSolver::prepare()` | `LanguageSolver::compile()` |
+| `DfaCacheInterface::get()` | `DfaCacheInterface::load()` |
+| `DfaCacheInterface::set()` | `DfaCacheInterface::write()` |
 | `Regex::clearValidatorCaches()` | `Regex::clearCaches()` |
 | `Regex::new()` | `Regex::create()` |
 | `GroupNumbering::getCaptureCount()` | `GroupNumbering::getWrittenGroupCount()` |
@@ -614,14 +616,21 @@ that ends with the process, so the command had nothing to clear. Remove it
 from your scripts; `regex clear-cache` is now an unknown command and exits
 with 2. An application that configures a removable cache, such as
 `FilesystemCache`, clears it from its own code: `$regex->getCache()->clear()`
-when the cache implements `RemovableCacheInterface`.
+when the cache implements `ClearableCacheInterface`.
 
 #### A cache is emptied whole
 
-`RemovableCacheInterface::clear()` takes no argument. The parser stores a tree
+`RemovableCacheInterface` is `ClearableCacheInterface`: it empties a cache and
+counts its hits and misses, and removes nothing one by one. Its `clear()`
+takes no argument. The parser stores a tree
 under a seed built from the regex, the PCRE target and the recursion limit,
 never under the regex itself, so `clear('/foo/')` removed nothing; call
 `clear()`. An implementation of the interface drops the parameter.
+
+`DfaCacheInterface::get()` and `set()` are `load()` and `write()`, the words of
+`CacheInterface`: the tree cache and the DFA cache write an entry under a key
+and load it back. Rector renames the calls; an implementation renames its two
+methods.
 
 `CacheInterface::generateKey()` names its parameter `$seed`, and the
 `keyFactory` closure of `PsrCacheAdapter` and `PsrSimpleCacheAdapter`

@@ -20,7 +20,7 @@ use PHPRegex\Parser\Cache\FilesystemCache;
 use PHPRegex\Parser\Cache\NullCache;
 use PHPRegex\Parser\Cache\PsrCacheAdapter;
 use PHPRegex\Parser\Cache\PsrSimpleCacheAdapter;
-use PHPRegex\Parser\Cache\RemovableCacheInterface;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
@@ -57,7 +57,7 @@ use PHPRegex\Parser\Validation\Validator;
  * the linter, the transpiler, the bridges — and the Regex facade hands its
  * own to them.
  *
- * @phpstan-import-type CacheStats from RemovableCacheInterface
+ * @phpstan-import-type CacheStats from ClearableCacheInterface
  * @phpstan-import-type OptionsArray from ParserOptions
  */
 final class RegexParser
@@ -330,7 +330,7 @@ final class RegexParser
      */
     public function getCacheStats(): array
     {
-        $stats = $this->cache instanceof RemovableCacheInterface ? $this->cache->getStats() : ['hits' => 0, 'misses' => 0];
+        $stats = $this->cache instanceof ClearableCacheInterface ? $this->cache->getStats() : ['hits' => 0, 'misses' => 0];
         if (null !== $this->front) {
             // A tree found in memory never reached the persistent cache: its
             // hit is counted here. A miss in memory went on to the persistent

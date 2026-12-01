@@ -349,14 +349,14 @@ final class RedosRepairerTest extends TestCase
              */
             public array $asked = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->asked[] = $key;
 
                 return null;
             }
 
-            public function set(string $key, Dfa $dfa): void {}
+            public function write(string $key, Dfa $dfa): void {}
         };
         $parser = RegexParser::create();
 
