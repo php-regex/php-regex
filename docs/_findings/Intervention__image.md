@@ -11,7 +11,7 @@ findings_warn: 5
 findings_php: "8.3"
 findings_pcre: "10.42"
 findings_committed: 2026-11-25
-findings_rank: 129
+findings_rank: 130
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^hsla? ?\\( ?(?P<h>[0-9\\.]+)(?:deg)?((, ?)| )(?P<s>[0-9\\.]+%?)((, ?)| )(?P<l>[0-9\\.]+%?)(?:(?:(?: ?\\/ ?)|(?:[, ]) ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))? ?\\)$/i"

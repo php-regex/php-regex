@@ -1,7 +1,7 @@
 {
     "repo": "MyIntervals/PHP-CSS-Parser",
     "github": "MyIntervals/PHP-CSS-Parser",
-    "sha": "a02268d5b747e9dc91a00bc3e9055792a61e8818",
+    "sha": "7f263a6083f07685f619b6b8fc567654001ea40e",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -9,11 +9,11 @@
     },
     "findings": [
         {
-            "id": "f-ff7f5eec4b",
+            "id": "f-4d5999452b",
             "file": "src/Parsing/ParserState.php",
             "line": 170,
             "column": 44,
-            "pattern": "/\\s/isSu",
+            "pattern": "/\\s/isS",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -34,21 +34,21 @@
                 }
             ],
             "rewrite": {
-                "optimized": "/\\s/iSu",
+                "optimized": "/\\s/iS",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/a02268d5b747e9dc91a00bc3e9055792a61e8818/src/Parsing/ParserState.php#L167-L173",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/7f263a6083f07685f619b6b8fc567654001ea40e/src/Parsing/ParserState.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
                     "focus": false,
                     "runs": [
                         [
-                            "            $hexCodePoint = $this->consumeExpression('/^[0-9a-fA-F]{1,6}+/u', 6);",
+                            "            $hexCodePoint = $this->consumeExpression('/^[0-9a-fA-F]{1,6}+/', 6);",
                             ""
                         ]
                     ]
@@ -98,7 +98,7 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "isSu",
+                            "isS",
                             "pg-snippet-pattern pg-tok-flag"
                         ],
                         [
@@ -126,7 +126,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                    throw new \\RuntimeException('The CSS is not valid UTF-8.', 1787112619);",
+                            "                    throw new \\RuntimeException('The regular expression match failed.', 1795787524);",
                             ""
                         ]
                     ]
@@ -144,7 +144,7 @@
             ]
         },
         {
-            "id": "f-4d5999452b",
+            "id": "f-4d5999452b-2",
             "file": "src/Parsing/ParserState.php",
             "line": 228,
             "column": 44,
@@ -176,7 +176,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/a02268d5b747e9dc91a00bc3e9055792a61e8818/src/Parsing/ParserState.php#L225-L231",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/7f263a6083f07685f619b6b8fc567654001ea40e/src/Parsing/ParserState.php#L225-L231",
             "snippet": [
                 {
                     "number": 225,
@@ -311,7 +311,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/a02268d5b747e9dc91a00bc3e9055792a61e8818/src/Value/CSSString.php#L57-L63",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/7f263a6083f07685f619b6b8fc567654001ea40e/src/Value/CSSString.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,

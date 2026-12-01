@@ -1,7 +1,7 @@
 {
     "repo": "magento/magento2",
     "github": "magento/magento2",
-    "sha": "9b6e66a85527966527bacb7ee2ef143bd97cc0ef",
+    "sha": "1f0b6cf3a92fe353268fd345f88ed6353fce0aca",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/Product/Attribute/Backend/Stock.php#L62-L68",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/Product/Attribute/Backend/Stock.php#L62-L68",
             "snippet": [
                 {
                     "number": 62,
@@ -204,7 +204,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/Product/Option/Type/Date.php#L76-L82",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/Product/Option/Type/Date.php#L76-L82",
             "snippet": [
                 {
                     "number": 76,
@@ -399,7 +399,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/Product/Option/Type/Date.php#L81-L87",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/Product/Option/Type/Date.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -567,7 +567,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/Product/Option/Type/File/Validator.php#L134-L140",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/Product/Option/Type/File/Validator.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -739,7 +739,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/Product/ReservedAttributeList.php#L26-L32",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/Product/ReservedAttributeList.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -902,7 +902,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Catalog/Model/ResourceModel/Product/Collection.php#L2335-L2341",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Catalog/Model/ResourceModel/Product/Collection.php#L2335-L2341",
             "snippet": [
                 {
                     "number": 2335,
@@ -1116,7 +1116,7 @@
                 "limit": 100000
             },
             "subject": "HTTP://---------------------------------------------------------------------------------!!http",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/CatalogImportExport/Model/Import/Product/Validator/Media.php#L16-L22",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/CatalogImportExport/Model/Import/Product/Validator/Media.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -1407,7 +1407,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/CatalogSearch/Model/Indexer/Fulltext/Action/DataProvider.php#L630-L636",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/CatalogSearch/Model/Indexer/Fulltext/Action/DataProvider.php#L630-L636",
             "snippet": [
                 {
                     "number": 630,
@@ -1549,7 +1549,7 @@
                 "limit": 100000
             },
             "subject": "0________________________________________________________________________________________________!::",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Model/Validator/DirectiveValidator.php#L60-L66",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Model/Validator/DirectiveValidator.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -1817,7 +1817,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Model/Wysiwyg/Images/Storage.php#L32-L38",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Model/Wysiwyg/Images/Storage.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -1983,7 +1983,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Setup/ContentConverter.php#L63-L69",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Setup/ContentConverter.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -2171,7 +2171,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L332-L338",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L332-L338",
             "snippet": [
                 {
                     "number": 332,
@@ -2326,7 +2326,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L333-L339",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L333-L339",
             "snippet": [
                 {
                     "number": 333,
@@ -2461,7 +2461,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L337-L343",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Cms/Setup/Patch/Data/CreateDefaultPages.php#L337-L343",
             "snippet": [
                 {
                     "number": 337,
@@ -2584,7 +2584,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Config/Model/Config/Structure/ElementVisibility/ConcealInProduction.php#L87-L93",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Config/Model/Config/Structure/ElementVisibility/ConcealInProduction.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -2764,7 +2764,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Csp/Helper/InlineUtil.php#L131-L137",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Csp/Helper/InlineUtil.php#L131-L137",
             "snippet": [
                 {
                     "number": 131,
@@ -2948,7 +2948,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Customer/Model/Validator/Name.php#L15-L21",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Customer/Model/Validator/Name.php#L15-L21",
             "snippet": [
                 {
                     "number": 15,
@@ -3104,7 +3104,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Directory/Model/Country.php#L157-L163",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Directory/Model/Country.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -3272,7 +3272,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Directory/Model/Country.php#L159-L165",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Directory/Model/Country.php#L159-L165",
             "snippet": [
                 {
                     "number": 159,
@@ -3415,7 +3415,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Eav/Model/Validator/Attribute/Code.php#L24-L30",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Eav/Model/Validator/Attribute/Code.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -3629,7 +3629,7 @@
                 "limit": 100000
             },
             "subject": "0<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<000<00!",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Elasticsearch/Model/Config/Backend/MinimumShouldMatch.php#L36-L42",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Elasticsearch/Model/Config/Backend/MinimumShouldMatch.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -3821,7 +3821,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Email/Model/AbstractTemplate.php#L319-L325",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Email/Model/AbstractTemplate.php#L319-L325",
             "snippet": [
                 {
                     "number": 319,
@@ -3984,7 +3984,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Email/Model/Template/Config.php#L140-L146",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Email/Model/Template/Config.php#L140-L146",
             "snippet": [
                 {
                     "number": 140,
@@ -4218,7 +4218,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Email/Model/Template/Filter.php#L61-L67",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Email/Model/Template/Filter.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -4429,7 +4429,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Email/Model/Template/Validator.php#L20-L26",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Email/Model/Template/Validator.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -4546,7 +4546,7 @@
                 "limit": 100000
             },
             "subject": "URL({{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}{{}}\")",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Email/Model/Template/Validator.php#L31-L37",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Email/Model/Template/Validator.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -4646,7 +4646,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/JwtUserToken/Model/SecretBasedJwksFactory.php#L34-L40",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/JwtUserToken/Model/SecretBasedJwksFactory.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -4785,7 +4785,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/PageCache/Model/Config.php#L262-L268",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/PageCache/Model/Config.php#L262-L268",
             "snippet": [
                 {
                     "number": 262,
@@ -4988,7 +4988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/PageCache/Model/Varnish/VclGenerator.php#L131-L137",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/PageCache/Model/Varnish/VclGenerator.php#L131-L137",
             "snippet": [
                 {
                     "number": 131,
@@ -5179,7 +5179,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Payment/Model/Method/Cc.php#L145-L151",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Payment/Model/Method/Cc.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,
@@ -5274,7 +5274,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/ReleaseNotification/Ui/Renderer/NotificationRenderer.php#L184-L190",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/ReleaseNotification/Ui/Renderer/NotificationRenderer.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
@@ -5501,7 +5501,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/SalesRule/Model/Rule/Condition/Product.php#L245-L251",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/SalesRule/Model/Rule/Condition/Product.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,
@@ -5632,7 +5632,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Store/Model/ResourceModel/Website.php#L68-L74",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Store/Model/ResourceModel/Website.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -5820,7 +5820,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Theme/Model/Wysiwyg/Storage.php#L51-L57",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Theme/Model/Wysiwyg/Storage.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,
@@ -5979,7 +5979,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Usps/Model/Carrier.php#L1649-L1655",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Usps/Model/Carrier.php#L1649-L1655",
             "snippet": [
                 {
                     "number": 1649,
@@ -6126,7 +6126,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Usps/Model/Carrier.php#L1649-L1655",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Usps/Model/Carrier.php#L1649-L1655",
             "snippet": [
                 {
                     "number": 1649,
@@ -6276,7 +6276,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Usps/Model/Carrier.php#L2297-L2303",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Usps/Model/Carrier.php#L2297-L2303",
             "snippet": [
                 {
                     "number": 2297,
@@ -6430,7 +6430,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Usps/Model/ShipmentService.php#L1027-L1033",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Usps/Model/ShipmentService.php#L1027-L1033",
             "snippet": [
                 {
                     "number": 1027,
@@ -6584,7 +6584,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Webapi/Model/Soap/Wsdl/ComplexTypeStrategy.php#L403-L409",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Webapi/Model/Soap/Wsdl/ComplexTypeStrategy.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -6775,7 +6775,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/app/code/Magento/Wishlist/Model/Validator/MessageValidator.php#L23-L29",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/app/code/Magento/Wishlist/Model/Validator/MessageValidator.php#L23-L29",
             "snippet": [
                 {
                     "number": 23,
@@ -6903,7 +6903,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Api/DataObjectHelper.php#L302-L308",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Api/DataObjectHelper.php#L302-L308",
             "snippet": [
                 {
                     "number": 302,
@@ -7075,7 +7075,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Api/SimpleDataObjectConverter.php#L172-L178",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Api/SimpleDataObjectConverter.php#L172-L178",
             "snippet": [
                 {
                     "number": 172,
@@ -7222,7 +7222,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/App/Config/Scope/Validator.php#L84-L90",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/App/Config/Scope/Validator.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -7405,7 +7405,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/App/Scope/Validator.php#L82-L88",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/App/Scope/Validator.php#L82-L88",
             "snippet": [
                 {
                     "number": 82,
@@ -7588,7 +7588,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L201-L207",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -7727,7 +7727,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L292-L298",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L292-L298",
             "snippet": [
                 {
                     "number": 292,
@@ -7866,7 +7866,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L334-L340",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/App/Test/Unit/Response/FileTest.php#L334-L340",
             "snippet": [
                 {
                     "number": 334,
@@ -8010,7 +8010,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Cache/Core.php#L38-L44",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Cache/Core.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -8178,7 +8178,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Code/Generator/EntityAbstract.php#L301-L307",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Code/Generator/EntityAbstract.php#L301-L307",
             "snippet": [
                 {
                     "number": 301,
@@ -8310,7 +8310,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Code/Generator/EntityAbstract.php#L302-L308",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Code/Generator/EntityAbstract.php#L302-L308",
             "snippet": [
                 {
                     "number": 302,
@@ -8441,7 +8441,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Communication/Config/ConfigParser.php#L26-L32",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Communication/Config/ConfigParser.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -8696,7 +8696,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/DB/Helper.php#L195-L201",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/DB/Helper.php#L195-L201",
             "snippet": [
                 {
                     "number": 195,
@@ -8931,7 +8931,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/DB/Helper/InitStatementsCleanup.php#L43-L49",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/DB/Helper/InitStatementsCleanup.php#L43-L49",
             "snippet": [
                 {
                     "number": 43,
@@ -9187,7 +9187,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/DB/Select.php#L274-L280",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/DB/Select.php#L274-L280",
             "snippet": [
                 {
                     "number": 274,
@@ -9326,7 +9326,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Data/Form/Element/Image.php#L74-L80",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Data/Form/Element/Image.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -9462,7 +9462,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/DataObject.php#L373-L379",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/DataObject.php#L373-L379",
             "snippet": [
                 {
                     "number": 373,
@@ -9634,7 +9634,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Encryption/Encryptor.php#L145-L151",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Encryption/Encryptor.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,
@@ -9790,7 +9790,7 @@
                 "limit": 100000
             },
             "subject": "0/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00/00!",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Filesystem/DirectoryList.php#L149-L155",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Filesystem/DirectoryList.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -10074,7 +10074,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Filesystem/DirectoryList.php#L181-L187",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Filesystem/DirectoryList.php#L181-L187",
             "snippet": [
                 {
                     "number": 181,
@@ -10212,7 +10212,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L270-L276",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L270-L276",
             "snippet": [
                 {
                     "number": 270,
@@ -10347,7 +10347,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L330-L336",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L330-L336",
             "snippet": [
                 {
                     "number": 330,
@@ -10461,7 +10461,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L341-L347",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L341-L347",
             "snippet": [
                 {
                     "number": 341,
@@ -10568,7 +10568,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L346-L352",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L346-L352",
             "snippet": [
                 {
                     "number": 346,
@@ -10689,7 +10689,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L385-L391",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L385-L391",
             "snippet": [
                 {
                     "number": 385,
@@ -10810,7 +10810,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L392-L398",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/GraphQlSchemaStitching/GraphQlReader.php#L392-L398",
             "snippet": [
                 {
                     "number": 392,
@@ -10917,7 +10917,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Locale/Format.php#L90-L96",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Locale/Format.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -11048,7 +11048,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L148-L154",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -11199,7 +11199,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L156-L162",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,
@@ -11350,7 +11350,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L200-L206",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Search/Request/Cleaner.php#L200-L206",
             "snippet": [
                 {
                     "number": 200,
@@ -11506,7 +11506,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Setup/Declaration/Schema/Db/MySQL/Definition/Columns/OnUpdate.php#L38-L44",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Setup/Declaration/Schema/Db/MySQL/Definition/Columns/OnUpdate.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -11670,7 +11670,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Stdlib/DateTime/Timezone.php#L371-L377",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Stdlib/DateTime/Timezone.php#L371-L377",
             "snippet": [
                 {
                     "number": 371,
@@ -11817,7 +11817,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Stdlib/StringUtils.php#L84-L90",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Stdlib/StringUtils.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -11956,7 +11956,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Validator/HTML/StyleAttributeValidator.php#L24-L30",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Validator/HTML/StyleAttributeValidator.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -12188,7 +12188,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/View/Asset/NotationResolver/Variable.php#L16-L22",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/View/Asset/NotationResolver/Variable.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -12347,7 +12347,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/View/Element/Html/Link/Current.php#L27-L33",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/View/Element/Html/Link/Current.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -12519,7 +12519,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/View/Helper/PathPattern.php#L64-L70",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/View/Helper/PathPattern.php#L64-L70",
             "snippet": [
                 {
                     "number": 64,
@@ -12690,7 +12690,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/View/Template/Html/Minifier.php#L119-L125",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/View/Template/Html/Minifier.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -12873,7 +12873,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/View/Template/Html/Minifier.php#L161-L167",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/View/Template/Html/Minifier.php#L161-L167",
             "snippet": [
                 {
                     "number": 161,
@@ -13012,7 +13012,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/lib/internal/Magento/Framework/Xml/Generator.php#L77-L83",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/lib/internal/Magento/Framework/Xml/Generator.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -13139,7 +13139,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/setup/src/Magento/Setup/Console/CompilerPreparation.php#L136-L142",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/setup/src/Magento/Setup/Console/CompilerPreparation.php#L136-L142",
             "snippet": [
                 {
                     "number": 136,
@@ -13282,7 +13282,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/setup/src/Magento/Setup/Model/FixtureGenerator/SqlCollector.php#L44-L50",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/setup/src/Magento/Setup/Model/FixtureGenerator/SqlCollector.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -13521,7 +13521,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/setup/src/Magento/Setup/Model/FixtureGenerator/SqlCollector.php#L47-L53",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/setup/src/Magento/Setup/Model/FixtureGenerator/SqlCollector.php#L47-L53",
             "snippet": [
                 {
                     "number": 47,
@@ -13657,7 +13657,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/magento/magento2/blob/9b6e66a85527966527bacb7ee2ef143bd97cc0ef/setup/src/Magento/Setup/Module/Di/Code/Scanner/PhpScanner.php#L62-L68",
+            "permalink": "https://github.com/magento/magento2/blob/1f0b6cf3a92fe353268fd345f88ed6353fce0aca/setup/src/Magento/Setup/Module/Di/Code/Scanner/PhpScanner.php#L62-L68",
             "snippet": [
                 {
                     "number": 62,

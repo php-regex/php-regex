@@ -1,7 +1,7 @@
 {
     "repo": "PHPCSStandards/PHP_CodeSniffer",
     "github": "PHPCSStandards/PHP_CodeSniffer",
-    "sha": "33e18a1ac5b17ecbef9643049239ddb2698484e9",
+    "sha": "e760d6255f42bc20895f9ef32a55b7878dce77b2",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -51,7 +51,7 @@
                 "limit": 100000
             },
             "subject": " <+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++!>",
-            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/33e18a1ac5b17ecbef9643049239ddb2698484e9/src/Standards/PEAR/Sniffs/Commenting/FileCommentSniff.php#L472-L478",
+            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/e760d6255f42bc20895f9ef32a55b7878dce77b2/src/Standards/PEAR/Sniffs/Commenting/FileCommentSniff.php#L472-L478",
             "snippet": [
                 {
                     "number": 472,
@@ -151,7 +151,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/33e18a1ac5b17ecbef9643049239ddb2698484e9/src/Standards/PEAR/Sniffs/Commenting/FileCommentSniff.php#L499-L505",
+            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/e760d6255f42bc20895f9ef32a55b7878dce77b2/src/Standards/PEAR/Sniffs/Commenting/FileCommentSniff.php#L499-L505",
             "snippet": [
                 {
                     "number": 499,
@@ -370,7 +370,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/33e18a1ac5b17ecbef9643049239ddb2698484e9/src/Util/Common.php#L489-L495",
+            "permalink": "https://github.com/PHPCSStandards/PHP_CodeSniffer/blob/e760d6255f42bc20895f9ef32a55b7878dce77b2/src/Util/Common.php#L489-L495",
             "snippet": [
                 {
                     "number": 489,

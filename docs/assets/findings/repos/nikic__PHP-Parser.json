@@ -1,7 +1,7 @@
 {
     "repo": "nikic/PHP-Parser",
     "github": "nikic/PHP-Parser",
-    "sha": "629652bf65b156ccfd9efdab721a18a265dc0cde",
+    "sha": "377f3b96a04cfd9fc0a787daf34be7eddda0fdc0",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -11,7 +11,7 @@
         {
             "id": "f-d17c3a1eee",
             "file": "lib/PhpParser/ParserAbstract.php",
-            "line": 730,
+            "line": 731,
             "column": 81,
             "pattern": "/\\A#!.*\\r?\\n\\z/",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nikic/PHP-Parser/blob/629652bf65b156ccfd9efdab721a18a265dc0cde/lib/PhpParser/ParserAbstract.php#L727-L733",
+            "permalink": "https://github.com/nikic/PHP-Parser/blob/377f3b96a04cfd9fc0a787daf34be7eddda0fdc0/lib/PhpParser/ParserAbstract.php#L728-L734",
             "snippet": [
                 {
-                    "number": 727,
+                    "number": 728,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 728,
+                    "number": 729,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 729,
+                    "number": 730,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 730,
+                    "number": 731,
                     "focus": true,
                     "runs": [
                         [
@@ -124,7 +124,7 @@
                     ]
                 },
                 {
-                    "number": 731,
+                    "number": 732,
                     "focus": false,
                     "runs": [
                         [
@@ -134,7 +134,7 @@
                     ]
                 },
                 {
-                    "number": 732,
+                    "number": 733,
                     "focus": false,
                     "runs": [
                         [
@@ -144,7 +144,7 @@
                     ]
                 },
                 {
-                    "number": 733,
+                    "number": 734,
                     "focus": false,
                     "runs": [
                         [

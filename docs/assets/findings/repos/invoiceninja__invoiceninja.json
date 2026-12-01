@@ -1,7 +1,7 @@
 {
     "repo": "invoiceninja/invoiceninja",
     "github": "invoiceninja/invoiceninja",
-    "sha": "15ea35ea63f367eba33c04b7acd9ab1227853537",
+    "sha": "40a67c46068791a36990b208e1f189a3cf83e392",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/15ea35ea63f367eba33c04b7acd9ab1227853537/app/Console/Commands/ImportHarvest.php#L1347-L1353",
+            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/40a67c46068791a36990b208e1f189a3cf83e392/app/Console/Commands/ImportHarvest.php#L1347-L1353",
             "snippet": [
                 {
                     "number": 1347,
@@ -270,7 +270,7 @@
         {
             "id": "f-8db0336be8",
             "file": "app/PaymentDrivers/StripePaymentDriver.php",
-            "line": 1186,
+            "line": 1197,
             "column": 38,
             "pattern": "#\\\\u([0-9a-f]{4})#ism",
             "source": "preg_replace_callback()",
@@ -300,10 +300,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/15ea35ea63f367eba33c04b7acd9ab1227853537/app/PaymentDrivers/StripePaymentDriver.php#L1183-L1189",
+            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/40a67c46068791a36990b208e1f189a3cf83e392/app/PaymentDrivers/StripePaymentDriver.php#L1194-L1200",
             "snippet": [
                 {
-                    "number": 1183,
+                    "number": 1194,
                     "focus": false,
                     "runs": [
                         [
@@ -313,7 +313,7 @@
                     ]
                 },
                 {
-                    "number": 1184,
+                    "number": 1195,
                     "focus": false,
                     "runs": [
                         [
@@ -323,7 +323,7 @@
                     ]
                 },
                 {
-                    "number": 1185,
+                    "number": 1196,
                     "focus": false,
                     "runs": [
                         [
@@ -333,7 +333,7 @@
                     ]
                 },
                 {
-                    "number": 1186,
+                    "number": 1197,
                     "focus": true,
                     "runs": [
                         [
@@ -411,7 +411,7 @@
                     ]
                 },
                 {
-                    "number": 1187,
+                    "number": 1198,
                     "focus": false,
                     "runs": [
                         [
@@ -421,7 +421,7 @@
                     ]
                 },
                 {
-                    "number": 1188,
+                    "number": 1199,
                     "focus": false,
                     "runs": [
                         [
@@ -431,7 +431,7 @@
                     ]
                 },
                 {
-                    "number": 1189,
+                    "number": 1200,
                     "focus": false,
                     "runs": [
                         [
@@ -445,7 +445,7 @@
         {
             "id": "f-44d7153cab",
             "file": "app/Utils/Ninja.php",
-            "line": 227,
+            "line": 274,
             "column": 28,
             "pattern": "/((?![[:graph:]])(?!\\s)(?!\\p{L}))./",
             "source": "preg_match()",
@@ -463,10 +463,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/15ea35ea63f367eba33c04b7acd9ab1227853537/app/Utils/Ninja.php#L224-L230",
+            "permalink": "https://github.com/invoiceninja/invoiceninja/blob/40a67c46068791a36990b208e1f189a3cf83e392/app/Utils/Ninja.php#L271-L277",
             "snippet": [
                 {
-                    "number": 224,
+                    "number": 271,
                     "focus": false,
                     "runs": [
                         [
@@ -476,7 +476,7 @@
                     ]
                 },
                 {
-                    "number": 225,
+                    "number": 272,
                     "focus": false,
                     "runs": [
                         [
@@ -486,7 +486,7 @@
                     ]
                 },
                 {
-                    "number": 226,
+                    "number": 273,
                     "focus": false,
                     "runs": [
                         [
@@ -496,7 +496,7 @@
                     ]
                 },
                 {
-                    "number": 227,
+                    "number": 274,
                     "focus": true,
                     "runs": [
                         [
@@ -562,7 +562,7 @@
                     ]
                 },
                 {
-                    "number": 228,
+                    "number": 275,
                     "focus": false,
                     "runs": [
                         [
@@ -572,7 +572,7 @@
                     ]
                 },
                 {
-                    "number": 229,
+                    "number": 276,
                     "focus": false,
                     "runs": [
                         [
@@ -582,7 +582,7 @@
                     ]
                 },
                 {
-                    "number": 230,
+                    "number": 277,
                     "focus": false,
                     "runs": [
                         [

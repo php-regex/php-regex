@@ -1,7 +1,7 @@
 {
     "repo": "anthropics/anthropic-sdk-php",
     "github": "anthropics/anthropic-sdk-php",
-    "sha": "3d6435c006ee980a08e16b1e654d2e9269cc7402",
+    "sha": "5b6ea44eb948bbb900973ec1bc9fe502ff9490be",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -35,7 +35,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/anthropics/anthropic-sdk-php/blob/3d6435c006ee980a08e16b1e654d2e9269cc7402/src/Core/Util.php#L23-L29",
+            "permalink": "https://github.com/anthropics/anthropic-sdk-php/blob/5b6ea44eb948bbb900973ec1bc9fe502ff9490be/src/Core/Util.php#L23-L29",
             "snippet": [
                 {
                     "number": 23,

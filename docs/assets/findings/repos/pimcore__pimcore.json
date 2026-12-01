@@ -1,7 +1,7 @@
 {
     "repo": "pimcore/pimcore",
     "github": "pimcore/pimcore",
-    "sha": "fa8345952d5b2281443e0e611ab20b0dbbbe19c6",
+    "sha": "ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/bundles/CustomReportsBundle/src/Tool/Adapter/Sql.php#L181-L187",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/bundles/CustomReportsBundle/src/Tool/Adapter/Sql.php#L181-L187",
             "snippet": [
                 {
                     "number": 181,
@@ -161,7 +161,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Helper/Mail.php#L221-L227",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Helper/Mail.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -409,7 +409,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Mail/Plugins/RedirectingPlugin.php#L123-L129",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Mail/Plugins/RedirectingPlugin.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -569,7 +569,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Mail/Plugins/RedirectingPlugin.php#L124-L130",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Mail/Plugins/RedirectingPlugin.php#L124-L130",
             "snippet": [
                 {
                     "number": 124,
@@ -739,7 +739,7 @@
                 "limit": 100000
             },
             "subject": "href=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L88-L94",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -905,7 +905,7 @@
                 "limit": 100000
             },
             "subject": "width=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L132-L138",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -1071,7 +1071,7 @@
                 "limit": 100000
             },
             "subject": "height=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L133-L139",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L133-L139",
             "snippet": [
                 {
                     "number": 133,
@@ -1237,7 +1237,7 @@
                 "limit": 100000
             },
             "subject": "style=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L134-L140",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -1403,7 +1403,7 @@
                 "limit": 100000
             },
             "subject": "pimcore_disable_thumbnail=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L162-L168",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L162-L168",
             "snippet": [
                 {
                     "number": 162,
@@ -1566,7 +1566,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Tool/Text.php#L255-L261",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L255-L261",
             "snippet": [
                 {
                     "number": 255,
@@ -1953,7 +1953,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/Workflow/Dumper/GraphvizDumper.php#L217-L223",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Workflow/Dumper/GraphvizDumper.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -2081,7 +2081,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/lib/helper-functions.php#L252-L258",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/helper-functions.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -2236,7 +2236,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/fa8345952d5b2281443e0e611ab20b0dbbbe19c6/models/Element/Service.php#L557-L563",
+            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/models/Element/Service.php#L557-L563",
             "snippet": [
                 {
                     "number": 557,

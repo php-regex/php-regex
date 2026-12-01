@@ -1,7 +1,7 @@
 {
     "repo": "doctrine/dbal",
     "github": "doctrine/dbal",
-    "sha": "733584dee0675bb8f436205eb48f05c17308f839",
+    "sha": "4d4b832fb6ce8afb18c90dc83aa36072e5570611",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/733584dee0675bb8f436205eb48f05c17308f839/src/Platforms/SQLServerPlatform.php#L1305-L1311",
+            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLServerPlatform.php#L1305-L1311",
             "snippet": [
                 {
                     "number": 1305,
@@ -167,7 +167,7 @@
         {
             "id": "f-6eee96ef3d",
             "file": "src/Platforms/SQLite/SQLiteMetadataProvider.php",
-            "line": 635,
+            "line": 639,
             "column": 17,
             "pattern": "#\n                    (?:CONSTRAINT\\s+(\\S+)\\s+)?\n                    (?:FOREIGN\\s+KEY[^)]+\\)\\s*)?\n                    REFERENCES\\s+\\S+\\s*(?:\\([^)]+\\))?\n                    (?:\n                        [^,]*?\n                        (NOT\\s+DEFERRABLE|DEFERRABLE)\n                        (?:\\s+INITIALLY\\s+(DEFERRED|IMMEDIATE))?\n                    )?#isx",
             "source": "preg_match_all()",
@@ -190,10 +190,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/733584dee0675bb8f436205eb48f05c17308f839/src/Platforms/SQLite/SQLiteMetadataProvider.php#L632-L638",
+            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLite/SQLiteMetadataProvider.php#L636-L642",
             "snippet": [
                 {
-                    "number": 632,
+                    "number": 636,
                     "focus": false,
                     "runs": [
                         [
@@ -203,7 +203,7 @@
                     ]
                 },
                 {
-                    "number": 633,
+                    "number": 637,
                     "focus": false,
                     "runs": [
                         [
@@ -213,7 +213,7 @@
                     ]
                 },
                 {
-                    "number": 634,
+                    "number": 638,
                     "focus": false,
                     "runs": [
                         [
@@ -223,7 +223,7 @@
                     ]
                 },
                 {
-                    "number": 635,
+                    "number": 639,
                     "focus": true,
                     "runs": [
                         [
@@ -233,7 +233,7 @@
                     ]
                 },
                 {
-                    "number": 636,
+                    "number": 640,
                     "focus": false,
                     "runs": [
                         [
@@ -243,7 +243,7 @@
                     ]
                 },
                 {
-                    "number": 637,
+                    "number": 641,
                     "focus": false,
                     "runs": [
                         [
@@ -253,7 +253,7 @@
                     ]
                 },
                 {
-                    "number": 638,
+                    "number": 642,
                     "focus": false,
                     "runs": [
                         [
@@ -267,7 +267,7 @@
         {
             "id": "f-c0d8165fd2",
             "file": "src/Platforms/SQLite/SQLiteMetadataProvider.php",
-            "line": 783,
+            "line": 787,
             "column": 24,
             "pattern": "/\\)[^)]*$/s",
             "source": "preg_match()",
@@ -290,10 +290,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/733584dee0675bb8f436205eb48f05c17308f839/src/Platforms/SQLite/SQLiteMetadataProvider.php#L780-L786",
+            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Platforms/SQLite/SQLiteMetadataProvider.php#L784-L790",
             "snippet": [
                 {
-                    "number": 780,
+                    "number": 784,
                     "focus": false,
                     "runs": [
                         [
@@ -303,7 +303,7 @@
                     ]
                 },
                 {
-                    "number": 781,
+                    "number": 785,
                     "focus": false,
                     "runs": [
                         [
@@ -313,7 +313,7 @@
                     ]
                 },
                 {
-                    "number": 782,
+                    "number": 786,
                     "focus": false,
                     "runs": [
                         [
@@ -323,7 +323,7 @@
                     ]
                 },
                 {
-                    "number": 783,
+                    "number": 787,
                     "focus": true,
                     "runs": [
                         [
@@ -381,7 +381,7 @@
                     ]
                 },
                 {
-                    "number": 784,
+                    "number": 788,
                     "focus": false,
                     "runs": [
                         [
@@ -391,7 +391,7 @@
                     ]
                 },
                 {
-                    "number": 785,
+                    "number": 789,
                     "focus": false,
                     "runs": [
                         [
@@ -401,7 +401,7 @@
                     ]
                 },
                 {
-                    "number": 786,
+                    "number": 790,
                     "focus": false,
                     "runs": [
                         [
@@ -415,7 +415,7 @@
         {
             "id": "f-d8cc50ebc2",
             "file": "src/Schema/SQLiteSchemaManager.php",
-            "line": 261,
+            "line": 267,
             "column": 24,
             "pattern": "/\\)[^)]*$/s",
             "source": "preg_match()",
@@ -438,10 +438,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/733584dee0675bb8f436205eb48f05c17308f839/src/Schema/SQLiteSchemaManager.php#L258-L264",
+            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Schema/SQLiteSchemaManager.php#L264-L270",
             "snippet": [
                 {
-                    "number": 258,
+                    "number": 264,
                     "focus": false,
                     "runs": [
                         [
@@ -451,7 +451,7 @@
                     ]
                 },
                 {
-                    "number": 259,
+                    "number": 265,
                     "focus": false,
                     "runs": [
                         [
@@ -461,7 +461,7 @@
                     ]
                 },
                 {
-                    "number": 260,
+                    "number": 266,
                     "focus": false,
                     "runs": [
                         [
@@ -471,7 +471,7 @@
                     ]
                 },
                 {
-                    "number": 261,
+                    "number": 267,
                     "focus": true,
                     "runs": [
                         [
@@ -529,7 +529,7 @@
                     ]
                 },
                 {
-                    "number": 262,
+                    "number": 268,
                     "focus": false,
                     "runs": [
                         [
@@ -539,7 +539,7 @@
                     ]
                 },
                 {
-                    "number": 263,
+                    "number": 269,
                     "focus": false,
                     "runs": [
                         [
@@ -549,7 +549,7 @@
                     ]
                 },
                 {
-                    "number": 264,
+                    "number": 270,
                     "focus": false,
                     "runs": [
                         [
@@ -563,7 +563,7 @@
         {
             "id": "f-639906eda6",
             "file": "src/Schema/SQLiteSchemaManager.php",
-            "line": 337,
+            "line": 343,
             "column": 17,
             "pattern": "#\n                    (?:CONSTRAINT\\s+(\\S+)\\s+)?\n                    (?:FOREIGN\\s+KEY[^)]+\\)\\s*)?\n                    REFERENCES\\s+\\S+\\s*(?:\\([^)]+\\))?\n                    (?:\n                        [^,]*?\n                        (NOT\\s+DEFERRABLE|DEFERRABLE)\n                        (?:\\s+INITIALLY\\s+(DEFERRED|IMMEDIATE))?\n                    )?#isx",
             "source": "preg_match_all()",
@@ -586,10 +586,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/doctrine/dbal/blob/733584dee0675bb8f436205eb48f05c17308f839/src/Schema/SQLiteSchemaManager.php#L334-L340",
+            "permalink": "https://github.com/doctrine/dbal/blob/4d4b832fb6ce8afb18c90dc83aa36072e5570611/src/Schema/SQLiteSchemaManager.php#L340-L346",
             "snippet": [
                 {
-                    "number": 334,
+                    "number": 340,
                     "focus": false,
                     "runs": [
                         [
@@ -599,7 +599,7 @@
                     ]
                 },
                 {
-                    "number": 335,
+                    "number": 341,
                     "focus": false,
                     "runs": [
                         [
@@ -609,7 +609,7 @@
                     ]
                 },
                 {
-                    "number": 336,
+                    "number": 342,
                     "focus": false,
                     "runs": [
                         [
@@ -619,7 +619,7 @@
                     ]
                 },
                 {
-                    "number": 337,
+                    "number": 343,
                     "focus": true,
                     "runs": [
                         [
@@ -629,7 +629,7 @@
                     ]
                 },
                 {
-                    "number": 338,
+                    "number": 344,
                     "focus": false,
                     "runs": [
                         [
@@ -639,7 +639,7 @@
                     ]
                 },
                 {
-                    "number": 339,
+                    "number": 345,
                     "focus": false,
                     "runs": [
                         [
@@ -649,7 +649,7 @@
                     ]
                 },
                 {
-                    "number": 340,
+                    "number": 346,
                     "focus": false,
                     "runs": [
                         [

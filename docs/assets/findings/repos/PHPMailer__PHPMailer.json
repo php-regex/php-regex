@@ -1,7 +1,7 @@
 {
     "repo": "PHPMailer/PHPMailer",
     "github": "PHPMailer/PHPMailer",
-    "sha": "a3689ab9ab48ea3089e8392fdf24cbfccbd5067d",
+    "sha": "320d2b364144292bf49c581838f9c85513335c06",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L951-L957",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L951-L957",
             "snippet": [
                 {
                     "number": 951,
@@ -186,7 +186,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L1547-L1553",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L1547-L1553",
             "snippet": [
                 {
                     "number": 1547,
@@ -286,7 +286,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L1565-L1571",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L1565-L1571",
             "snippet": [
                 {
                     "number": 1565,
@@ -386,7 +386,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L1582-L1588",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L1582-L1588",
             "snippet": [
                 {
                     "number": 1582,
@@ -463,7 +463,7 @@
         {
             "id": "f-301be2833b",
             "file": "src/PHPMailer.php",
-            "line": 2621,
+            "line": 2622,
             "column": 29,
             "pattern": "/^\\$PHPMAILER_LANG\\['([a-z\\d_]+)'\\]\\s*=\\s*([\"'])(.+)*?\\2;/",
             "source": "preg_match()",
@@ -488,10 +488,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L2618-L2624",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L2619-L2625",
             "snippet": [
                 {
-                    "number": 2618,
+                    "number": 2619,
                     "focus": false,
                     "runs": [
                         [
@@ -501,7 +501,7 @@
                     ]
                 },
                 {
-                    "number": 2619,
+                    "number": 2620,
                     "focus": false,
                     "runs": [
                         [
@@ -511,7 +511,7 @@
                     ]
                 },
                 {
-                    "number": 2620,
+                    "number": 2621,
                     "focus": false,
                     "runs": [
                         [
@@ -521,7 +521,7 @@
                     ]
                 },
                 {
-                    "number": 2621,
+                    "number": 2622,
                     "focus": true,
                     "runs": [
                         [
@@ -667,7 +667,7 @@
                     ]
                 },
                 {
-                    "number": 2622,
+                    "number": 2623,
                     "focus": false,
                     "runs": [
                         [
@@ -677,7 +677,7 @@
                     ]
                 },
                 {
-                    "number": 2623,
+                    "number": 2624,
                     "focus": false,
                     "runs": [
                         [
@@ -687,7 +687,7 @@
                     ]
                 },
                 {
-                    "number": 2624,
+                    "number": 2625,
                     "focus": false,
                     "runs": [
                         [
@@ -701,7 +701,7 @@
         {
             "id": "f-2608a1eb17",
             "file": "src/PHPMailer.php",
-            "line": 5066,
+            "line": 5127,
             "column": 24,
             "pattern": "#^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^.\\\\/]+?)|))[\\\\/.]*$#m",
             "source": "preg_match()",
@@ -719,10 +719,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/PHPMailer.php#L5063-L5069",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/PHPMailer.php#L5124-L5130",
             "snippet": [
                 {
-                    "number": 5063,
+                    "number": 5124,
                     "focus": false,
                     "runs": [
                         [
@@ -732,7 +732,7 @@
                     ]
                 },
                 {
-                    "number": 5064,
+                    "number": 5125,
                     "focus": false,
                     "runs": [
                         [
@@ -742,7 +742,7 @@
                     ]
                 },
                 {
-                    "number": 5065,
+                    "number": 5126,
                     "focus": false,
                     "runs": [
                         [
@@ -752,7 +752,7 @@
                     ]
                 },
                 {
-                    "number": 5066,
+                    "number": 5127,
                     "focus": true,
                     "runs": [
                         [
@@ -902,7 +902,7 @@
                     ]
                 },
                 {
-                    "number": 5067,
+                    "number": 5128,
                     "focus": false,
                     "runs": [
                         [
@@ -912,7 +912,7 @@
                     ]
                 },
                 {
-                    "number": 5068,
+                    "number": 5129,
                     "focus": false,
                     "runs": [
                         [
@@ -922,7 +922,7 @@
                     ]
                 },
                 {
-                    "number": 5069,
+                    "number": 5130,
                     "focus": false,
                     "runs": [
                         [
@@ -959,7 +959,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/src/SMTP.php#L328-L334",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/src/SMTP.php#L328-L334",
             "snippet": [
                 {
                     "number": 328,
@@ -1097,7 +1097,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/a3689ab9ab48ea3089e8392fdf24cbfccbd5067d/test/Language/TranslationCompletenessTest.php#L68-L74",
+            "permalink": "https://github.com/PHPMailer/PHPMailer/blob/320d2b364144292bf49c581838f9c85513335c06/test/Language/TranslationCompletenessTest.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,

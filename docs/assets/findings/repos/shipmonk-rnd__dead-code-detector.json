@@ -1,7 +1,7 @@
 {
     "repo": "shipmonk-rnd/dead-code-detector",
     "github": "shipmonk-rnd/dead-code-detector",
-    "sha": "5340633573d09709c96bf8e428ce74239a4a4269",
+    "sha": "6e6581e5de243673e3d000b2e8dec42d93a5448f",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shipmonk-rnd/dead-code-detector/blob/5340633573d09709c96bf8e428ce74239a4a4269/src/Provider/NetteUsageProvider.php#L179-L185",
+            "permalink": "https://github.com/shipmonk-rnd/dead-code-detector/blob/6e6581e5de243673e3d000b2e8dec42d93a5448f/src/Provider/NetteUsageProvider.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
