@@ -13,16 +13,19 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Sweep;
 
+use PHPRegex\Explain\Highlighter\ColorDepth;
 use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A sweep of the constructs the lexer reads as one token through the
- * highlighter: a match limit, a callout, a script run, a version
- * condition. Each is shown as written, in HTML as in a terminal.
+ * Sweeps through the highlighter: the constructs the lexer reads as one
+ * token (a match limit, a callout, a script run, a version condition), and
+ * every pattern of the PCRE2 suite. Each is shown as written, in HTML as in
+ * a terminal.
  */
 final class HighlighterSweepTest extends TestCase
 {
@@ -48,5 +51,74 @@ final class HighlighterSweepTest extends TestCase
         yield 'a callout' => ['regex' => '/a(?C1)/', 'marked' => '<span class="rx-number">1</span>'];
         yield 'a script run' => ['regex' => '/(*script_run:\d+)/', 'marked' => '<span class="rx-keyword">(*script_run:</span><span class="rx-class">\d</span>'];
         yield 'a version condition' => ['regex' => '/(?(VERSION>=10.0)a|b)/', 'marked' => '<span class="rx-keyword">VERSION&gt;=</span><span class="rx-number">10.0</span>'];
+    }
+
+    /**
+     * Every pattern of the PCRE2 suite the conformance tests read, valid or
+     * refused, comes back as written, but a character that hides or moves
+     * the text, which is shown as its escape.
+     */
+    #[Test]
+    public function test_the_pcre2_suite_comes_back_as_written(): void
+    {
+        $suite = json_decode((string) file_get_contents(__DIR__.'/../../Fixtures/Pcre2/suite-cases.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($suite);
+        $closers = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
+        $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
+        $read = 0;
+        foreach ($suite as $file => $cases) {
+            if ('meta' === $file || !\is_array($cases)) {
+                continue;
+            }
+            foreach ($cases as $case) {
+                $this->assertIsArray($case);
+                $pattern = $case['pattern'] ?? null;
+                $delimiter = $case['delimiter'] ?? '/';
+                $flags = $case['flags'] ?? '';
+                if (!\is_string($pattern) || !\is_string($delimiter) || !\is_string($flags) || 1 === preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $pattern)) {
+                    continue;
+                }
+                $regex = $delimiter.$pattern.($closers[$delimiter] ?? $delimiter).$flags;
+                if (1 !== preg_match('//u', $regex)) {
+                    continue;
+                }
+
+                $shown = self::spelled($regex, $highlighter->isUtf($regex));
+                $id = \is_string($case['id'] ?? null) ? $case['id'] : '';
+                $this->assertSame($shown, preg_replace('/\033\[[0-9;]*m/', '', $highlighter->console($regex, false, ColorDepth::TrueColor)), $id);
+                $this->assertSame($shown, html_entity_decode(strip_tags($highlighter->html($regex)), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'), $id);
+                $read++;
+            }
+        }
+
+        $this->assertGreaterThan(4000, $read);
+    }
+
+    /**
+     * The pattern with each control and each hidden character spelled as
+     * an escape, one character at a time: a code point under UTF, its bytes
+     * otherwise; the rest as written.
+     */
+    private static function spelled(string $regex, bool $utf): string
+    {
+        $hidden = array_flip(DisplayEscaper::hiddenCharacters());
+        $spelled = '';
+        foreach (mb_str_split($regex, 1, 'UTF-8') as $character) {
+            $code = mb_ord($character, 'UTF-8');
+            $isControl = 1 === \strlen($character) && ($code < 0x20 || 0x7F === $code) && !\in_array($character, ["\t", "\n"], true);
+            if (!$isControl && !isset($hidden[$character])) {
+                $spelled .= $character;
+            } elseif ($isControl) {
+                $spelled .= DisplayEscaper::escapeFragment($character, $utf);
+            } elseif ($utf && \strlen($character) > 1) {
+                $spelled .= \sprintf('\\x{%X}', $code);
+            } else {
+                foreach (str_split($character) as $byte) {
+                    $spelled .= \sprintf('\\x%02X', \ord($byte));
+                }
+            }
+        }
+
+        return $spelled;
     }
 }
