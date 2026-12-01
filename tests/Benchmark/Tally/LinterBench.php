@@ -96,10 +96,10 @@ final class LinterBench
 
     #[DataProvider('optimizerCases')]
     #[ExpectedFor('common-prefix-words', instructions: '593.2M', cycles: '669.2M', memory: '2.223MiB')]
-    #[ExpectedFor('email-like', instructions: '22.07M', cycles: '29.22M', memory: '170.2KiB')]
+    #[ExpectedFor('email-like', instructions: '7.103M', cycles: '9.720M', memory: '61.34KiB')]
     #[ExpectedFor('quantified-groups', instructions: '18.65M', cycles: '24.49M', memory: '182.4KiB')]
     #[ExpectedFor('redundant-classes', instructions: '1.787B', cycles: '2.379B', memory: '8.834MiB')]
-    #[ExpectedFor('single-char-alternation', instructions: '46.67M', cycles: '54.25M', memory: '183.4KiB')]
+    #[ExpectedFor('single-char-alternation', instructions: '47.61M', cycles: '55.40M', memory: '184.5KiB')]
     public function benchOptimize(string $pattern): void
     {
         $this->cold(static fn (Regex $regex): object => $regex->optimize($pattern))->optimize($pattern);
