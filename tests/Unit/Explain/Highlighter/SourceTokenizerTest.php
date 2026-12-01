@@ -196,6 +196,38 @@ final class SourceTokenizerTest extends TestCase
     }
 
     /**
+     * The pattern is read as its target engine reads it: before PCRE2 10.43
+     * "{,3}" is no quantifier but four characters to match, as the engine
+     * that runs the suite shows for its own version.
+     */
+    #[Test]
+    public function test_a_quantifier_with_no_minimum_is_read_as_the_target_engine_reads_it(): void
+    {
+        $runtime = \PCRE_VERSION_MAJOR.'.'.\PCRE_VERSION_MINOR;
+        $literal = version_compare($runtime, '10.43', '<');
+        $this->assertSame($literal ? 1 : 0, preg_match('/^d{,3}$/', 'd{,3}'), 'Oracle: PCRE2 '.$runtime.' reads "{,3}" as text before 10.43.');
+        $this->assertSame($literal ? 0 : 1, preg_match('/^d{,3}$/', 'dd'), 'Oracle: PCRE2 '.$runtime.' repeats "d" from 10.43.');
+
+        $this->assertSame($literal ? 'delimiter[/] literal[d{,3}] delimiter[/]' : 'delimiter[/] literal[d] quantifier[{,3}] delimiter[/]', self::roles('/d{,3}/', $runtime));
+        $this->assertSame('delimiter[/] literal[d{,3}] delimiter[/]', self::roles('/d{,3}/', '10.42'));
+        $this->assertSame('delimiter[/] literal[d] quantifier[{,3}] delimiter[/]', self::roles('/d{,3}/', '10.43'));
+    }
+
+    /**
+     * Before PCRE2 10.45 "(?[" opens no extended class: the pattern is
+     * invalid, and its failing character is marked.
+     */
+    #[Test]
+    public function test_an_extended_class_is_marked_where_the_target_engine_refuses_it(): void
+    {
+        $runtime = \PCRE_VERSION_MAJOR.'.'.\PCRE_VERSION_MINOR;
+        $this->assertSame(version_compare($runtime, '10.45', '<') ? false : 1, @preg_match('/(?[ [a-z] ])/', 'a'), 'Oracle: PCRE2 '.$runtime.' and the extended class.');
+
+        $this->assertStringContainsString('group[(?] error[[]', self::roles('/(?[ [a-z] ])/', '10.44'));
+        $this->assertStringStartsWith('delimiter[/] bracket[(?[]', self::roles('/(?[ [a-z] ])/', '10.45'));
+    }
+
+    /**
      * Past the nesting limit the tree is not read: the lexer's roles stay,
      * and nothing is marked, as the pattern is no invalid one.
      */
@@ -209,16 +241,21 @@ final class SourceTokenizerTest extends TestCase
         $this->assertSame(HighlightRole::Group, $tokens[1]->role);
     }
 
-    private static function tokenizer(): SourceTokenizer
+    /**
+     * The rows read the pattern as PCRE2 10.49 does, whatever engine runs
+     * the suite: a quantifier with no minimum and an extended class are
+     * newer than some of them.
+     */
+    private static function tokenizer(string $pcreVersion = '10.49'): SourceTokenizer
     {
-        return new SourceTokenizer(RegexParser::create(['cache' => null]));
+        return new SourceTokenizer(RegexParser::create(['cache' => null, 'pcre_version' => $pcreVersion]));
     }
 
-    private static function roles(string $regex): string
+    private static function roles(string $regex, string $pcreVersion = '10.49'): string
     {
         $parts = [];
         $last = null;
-        foreach (self::tokenizer()->tokenize($regex) as $token) {
+        foreach (self::tokenizer($pcreVersion)->tokenize($regex) as $token) {
             $text = substr($regex, $token->offset, $token->length);
             if (null !== $last && $last['role'] === $token->role && null === $last['pair'] && null === $token->pair) {
                 $last['text'] .= $text;
