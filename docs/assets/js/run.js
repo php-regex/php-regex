@@ -34,6 +34,28 @@
   var DEFAULT_VERSION = '8.4';
   var STORAGE_KEY = 'php-version';
 
+  // Lucide's play and loader-circle, vendored under /assets/icons/lucide/
+  // as every icon of the site is: a filled triangle runs, as it does in
+  // the playground's debugger, and the circle turns while the engine works.
+  var ICONS = {
+    run: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
+    running: '<path d="M21 12a9 9 0 1 1-6.219-8.56" />'
+  };
+
+  // The glyph is for the eye, the word carries the meaning.
+  function label(button, key, text) {
+    var parsed = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + ICONS[key] + '</svg>', 'image/svg+xml');
+    var icon = document.importNode(parsed.documentElement, true);
+    icon.setAttribute('class', 'icon');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('focusable', 'false');
+    var words = document.createElement('span');
+    words.className = 'btn-label';
+    words.textContent = text;
+    button.replaceChildren(icon, words);
+  }
+
   var worker = null;
   var nextId = 1;
   var busy = false;
@@ -100,7 +122,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'run-btn';
-    button.textContent = 'Run';
+    label(button, 'run', 'Run');
     button.setAttribute('aria-label', 'Run this example');
     container.classList.add('has-run');
     container.appendChild(button);
@@ -157,7 +179,7 @@
       }
       busy = true;
       button.disabled = true;
-      button.textContent = 'Run…';
+      label(button, 'running', 'Running…');
       meta.textContent = 'loading the PHP engine (first run only)…';
       out.textContent = '';
       err.textContent = '';
@@ -175,7 +197,7 @@
         }
         busy = false;
         button.disabled = false;
-        button.textContent = 'Run';
+        label(button, 'run', 'Run');
         button.removeAttribute('aria-busy');
         panel.removeAttribute('aria-busy');
         if (message) {
@@ -225,7 +247,7 @@
         if (!worker) {
           busy = false;
           button.disabled = false;
-          button.textContent = 'Run';
+          label(button, 'run', 'Run');
           panel.hidden = true;
           announce('This browser cannot run the examples.');
           return;

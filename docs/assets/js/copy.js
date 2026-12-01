@@ -30,6 +30,29 @@
   status.setAttribute('aria-live', 'polite');
   document.body.appendChild(status);
 
+  // Lucide's copy and check, vendored under /assets/icons/lucide/ as every
+  // icon of the site is: the chip says what it does in a glyph and a word,
+  // and the glyph turns to a check once the code is on the clipboard.
+  var ICONS = {
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
+    copied: '<path d="M20 6 9 17l-5-5" />'
+  };
+
+  // The glyph is for the eye, the word carries the meaning; the word sits
+  // in its own span so the stylesheet can hold the chip's width steady
+  // between "Copy" and "Copied".
+  function label(button, key, text) {
+    var parsed = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + ICONS[key] + '</svg>', 'image/svg+xml');
+    var icon = document.importNode(parsed.documentElement, true);
+    icon.setAttribute('class', 'icon');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('focusable', 'false');
+    var words = document.createElement('span');
+    words.className = 'btn-label';
+    words.textContent = text;
+    button.replaceChildren(icon, words);
+  }
 
   blocks.forEach(function (code) {
     // The chip is a child of the block, never of the scrolling pre. Inside
@@ -50,7 +73,7 @@
     button.type = 'button';
     button.className = 'copy-btn';
     button.setAttribute('aria-label', 'Copy code');
-    button.textContent = 'Copy';
+    label(button, 'copy', 'Copy');
     button.addEventListener('click', function () {
       run(code, button);
     });
@@ -61,7 +84,11 @@
   function run(code, button) {
     var text = code.innerText;
     var done = function (copied) {
-      button.textContent = copied ? 'Copied' : 'Select manually';
+      if (copied) {
+        label(button, 'copied', 'Copied');
+      } else {
+        label(button, 'copy', 'Select manually');
+      }
       if (copied) {
         button.setAttribute('data-copied', '');
         announce('Copied to clipboard');
@@ -78,7 +105,7 @@
       // the first button's "Copied" state short.
       window.clearTimeout(button._resetTimer);
       button._resetTimer = window.setTimeout(function () {
-        button.textContent = 'Copy';
+        label(button, 'copy', 'Copy');
         button.removeAttribute('data-copied');
       }, 2000);
     };

@@ -2,12 +2,6 @@
 
 ## Before the tag
 
-- Decide what a target that names no locale means for classes above ASCII
-  without u: `matchEquivalent('/\w/', '/[a-zA-Z0-9_]/')` answers alike,
-  reading C's tables, while `/\w/` matches `\xE9` under en_IE.ISO8859-1;
-  the possession beside 0xFF already reads such a target as running under
-  any tables, and the mutation judge reads plain classes the C way. The
-  reading 2.0.0 ships is the contract.
 - `Regex::highlight()` writes the pattern back from the tree instead of
   showing it as written: `/a\.b/` shows `a.b`, `/\Qa.b\E+/` shows `a.b+`
   (`preg_match()` on `axb` gives 0 for the pattern and 1 for what is
@@ -17,23 +11,6 @@
   shows `/a # c⏎ b/x` as `/a b/x`, and fails on `/a(b/`. Show the source
   as written in both, and settle the HTML classes and colours before the
   tag: from 2.0.0 they are the contract.
-- Names and shapes #481 left as they are, each to settle before the tag or
-  to keep for all of 2.x:
-  - `OptimizerOptions::$word` rewrites nothing today, as its docblock says:
-    `/[a-zA-Z0-9_]+/` becomes `/[0-9A-Z_a-z]+/`, not `/\w+/`. Drop the
-    option from the class, `regex.json`, the bridges' configurations and
-    the PHPStan parameters, or make it rewrite under the C locale. The same
-    example asks whether `canonicalizeCharClasses` should be on by default.
-  - Two cache contracts, two vocabularies: `CacheInterface::load()` and
-    `write()`, `DfaCacheInterface::get()` and `set()`. And
-    `RemovableCacheInterface` removes nothing one by one since 2.0: it
-    clears and counts.
-  - `max_recursion_depth` and `RecursionLimitException` name the nesting
-    depth of groups (`regex.nesting.too_deep`), where "recursion" already
-    names `(?R)` and `pcre.recursion_limit`.
-  - Plumbing that still reads as public: `PatternInfoAnalyzer::analyzePattern()`,
-    `RangeDiff::judgedWith()` and `notice()`,
-    `OptimizerOptions::fromCamelCaseArray()` and `Redos\IgnoreList`.
 
 ## Release 2.0.0
 

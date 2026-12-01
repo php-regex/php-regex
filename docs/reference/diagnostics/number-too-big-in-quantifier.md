@@ -50,7 +50,7 @@ preg_match('/a{1,9223372036854775807}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 23
 ```
 
-The upper bound stands for "no limit". For PCRE2 it is a number too large.
+The upper bound stands for <q>no limit</q>. For PCRE2 it is a number too large.
 
 ## How to fix it
 

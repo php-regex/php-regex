@@ -76,6 +76,10 @@ final class IconsTest extends TestCase
             yield 'the debugger\'s '.$key => ['script' => 'playground.js', 'key' => $key, 'icon' => $icon];
         }
         yield 'back to top' => ['script' => 'reading.js', 'key' => 'top', 'icon' => 'arrow-up'];
+        yield 'an example\'s run' => ['script' => 'run.js', 'key' => 'run', 'icon' => 'play'];
+        yield 'an example still running' => ['script' => 'run.js', 'key' => 'running', 'icon' => 'loader-circle'];
+        yield 'a block\'s copy' => ['script' => 'copy.js', 'key' => 'copy', 'icon' => 'copy'];
+        yield 'a block copied' => ['script' => 'copy.js', 'key' => 'copied', 'icon' => 'check'];
     }
 
     #[Test]

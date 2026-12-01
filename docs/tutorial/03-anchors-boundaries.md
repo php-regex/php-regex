@@ -14,7 +14,7 @@ head_title: "Anchors and word boundaries in a PHP regex"
 
 Most of what we've seen so far matches **characters**. 
 
-**Anchors** are different. They don't consume any text, they just say: *"the match is only allowed at this position"*.
+**Anchors** are different. They don't consume any text, they just say: <q>the match is only allowed at this position</q>.
 
 Think of them like bookmarks: start of string, end of string, or the edge between a word and something else.
 

@@ -350,8 +350,8 @@
         ]
     },
     "regex.lint.charclass.duplicateChars": {
-        "findings": 292,
-        "projects": 69,
+        "findings": 293,
+        "projects": 70,
         "docs": "/reference/rules/duplicate-character-class-elements/",
         "examples": [
             {
@@ -434,8 +434,8 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 275,
-        "projects": 57,
+        "findings": 276,
+        "projects": 58,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
             {
@@ -574,8 +574,8 @@
         ]
     },
     "regex.lint.dotstar.nested": {
-        "findings": 52,
-        "projects": 28,
+        "findings": 53,
+        "projects": 29,
         "docs": "/reference/rules/dot-star-in-quantifier/",
         "examples": [
             {
@@ -727,7 +727,7 @@
         ]
     },
     "regex.lint.flag.useless.m": {
-        "findings": 469,
+        "findings": 468,
         "projects": 79,
         "docs": "/reference/rules/useless-flag-m-multiline/",
         "examples": [
@@ -769,8 +769,8 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 697,
-        "projects": 88,
+        "findings": 696,
+        "projects": 87,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
             {
@@ -1034,7 +1034,7 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 255,
+        "findings": 254,
         "projects": 76,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [

@@ -12,7 +12,7 @@ head_title: "Character classes and escapes in a PHP regex"
 
 ## 1) What is a Character Class?
 
-A **character class** lets you say: *"match any one character from this group"*.
+A **character class** lets you say: <q>match any one character from this group</q>.
 
 Think of it like a multiple-choice question — only one answer is picked.
 
@@ -71,7 +71,7 @@ print_r($matches[0]);
 ```
 {: data-run="" }
 
-Here, `[^0-9]` means: *"any single character that is not a digit"*.
+Here, `[^0-9]` means: <q>any single character that is not a digit</q>.
 
 ---
 
@@ -129,7 +129,7 @@ echo $matches[0], PHP_EOL;
 
 Note: `.` is not a "character class" in the `[...]` sense, but it's related — it matches broadly. We'll keep using it as we go.
 
-The `+` in `\w+` means "one or more of the preceding" — a **quantifier**, which [chapter 4](04-quantifiers.md) covers properly.
+The `+` in `\w+` means <q>one or more of the preceding</q> — a **quantifier**, which [chapter 4](04-quantifiers.md) covers properly.
 
 ---
 
@@ -176,8 +176,8 @@ If you don't need Unicode right now, it's perfectly fine to skip this section an
 
 Character classes shine when combined with other concepts you'll learn soon:
 
-- **[Anchors](03-anchors-boundaries.md)** (`^`, `$`) to match the whole string: `/^[0-9]+$/` means "only digits"
-- **[Quantifiers](04-quantifiers.md)** (`+`, `*`, `{n,m}`) to say "one or more", "zero or more", etc.
+- **[Anchors](03-anchors-boundaries.md)** (`^`, `$`) to match the whole string: `/^[0-9]+$/` means <q>only digits</q>
+- **[Quantifiers](04-quantifiers.md)** (`+`, `*`, `{n,m}`) to say <q>one or more</q>, <q>zero or more</q>, etc.
 
 For example, to check if something is all digits: `/^[0-9]+$/` — but don't worry, we'll explain `^`, `$` and `+` properly in the next chapters.
 

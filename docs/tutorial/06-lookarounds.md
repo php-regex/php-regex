@@ -12,7 +12,7 @@ head_title: "Lookahead and lookbehind in a PHP regex"
 
 ## 1) What are Lookarounds?
 
-A **lookaround** is a **zero-width** assertion. "Zero-width" means it consumes no characters: it only checks *"Is there X before/after this position?"* and never adds anything to the match.
+A **lookaround** is a **zero-width** assertion. "Zero-width" means it consumes no characters: it only checks <q>Is there X before/after this position?</q> and never adds anything to the match.
 
 If the check passes, the engine continues at the same position. If not, it fails.
 

@@ -45,7 +45,7 @@ Result:
 
 Interpretation: conflict detected on input `order/0`.
 
-**Intersection** asks "is there a string that matches BOTH patterns?" If the answer is yes, your routes can shadow each other.
+**Intersection** asks <q>is there a string that matches BOTH patterns?</q> If the answer is yes, your routes can shadow each other.
 
 ## Use Case 2: Security Audits (The "Subset" Problem)
 
@@ -67,7 +67,7 @@ Result:
 
 Interpretation: FAIL. Counter-example: `_`.
 
-**Subset** asks "does pattern 1 allow ONLY what pattern 2 allows?" If not, the counter-example shows the exact violation.
+**Subset** asks <q>does pattern 1 allow ONLY what pattern 2 allows?</q> If not, the counter-example shows the exact violation.
 
 ## Use Case 3: Safe Refactoring (The "Equivalence" Problem)
 
@@ -85,7 +85,7 @@ Result:
   PASS Patterns are mathematically equivalent.
 ```
 
-**Equivalence** asks "do these patterns accept the exact same set of strings?" `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
+**Equivalence** asks <q>do these patterns accept the exact same set of strings?</q> `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
 
 ## Use Case 4: Rewrites that Keep $matches (The "Match Equivalence" Problem)
 

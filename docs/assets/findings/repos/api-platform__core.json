@@ -1,7 +1,7 @@
 {
     "repo": "api-platform/core",
     "github": "api-platform/core",
-    "sha": "e289136adbfe4a1488d41fdedfeb3917ed7e54d5",
+    "sha": "5dd8bcd361880b0d46e905bdd809baca84bfd11a",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/e289136adbfe4a1488d41fdedfeb3917ed7e54d5/src/JsonApi/Serializer/ItemNormalizerTrait.php#L169-L175",
+            "permalink": "https://github.com/api-platform/core/blob/5dd8bcd361880b0d46e905bdd809baca84bfd11a/src/JsonApi/Serializer/ItemNormalizerTrait.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,
@@ -180,7 +180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/e289136adbfe4a1488d41fdedfeb3917ed7e54d5/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
+            "permalink": "https://github.com/api-platform/core/blob/5dd8bcd361880b0d46e905bdd809baca84bfd11a/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -339,7 +339,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/e289136adbfe4a1488d41fdedfeb3917ed7e54d5/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
+            "permalink": "https://github.com/api-platform/core/blob/5dd8bcd361880b0d46e905bdd809baca84bfd11a/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,

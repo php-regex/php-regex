@@ -1,7 +1,7 @@
 {
     "repo": "google/site-kit-wp",
     "github": "google/site-kit-wp",
-    "sha": "2256805e128673529e6f70a1a671ea340de0786e",
+    "sha": "fa15027a153858b9652fbdda7b614fdb96ebe53c",
     "target": {
         "php": "7.4.33",
         "pcre": "10.33",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/2256805e128673529e6f70a1a671ea340de0786e/includes/Core/Authentication/Authentication.php#L1075-L1081",
+            "permalink": "https://github.com/google/site-kit-wp/blob/fa15027a153858b9652fbdda7b614fdb96ebe53c/includes/Core/Authentication/Authentication.php#L1075-L1081",
             "snippet": [
                 {
                     "number": 1075,
@@ -177,7 +177,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/2256805e128673529e6f70a1a671ea340de0786e/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
+            "permalink": "https://github.com/google/site-kit-wp/blob/fa15027a153858b9652fbdda7b614fdb96ebe53c/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -424,7 +424,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/2256805e128673529e6f70a1a671ea340de0786e/includes/Core/Util/URL.php#L83-L89",
+            "permalink": "https://github.com/google/site-kit-wp/blob/fa15027a153858b9652fbdda7b614fdb96ebe53c/includes/Core/Util/URL.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -560,7 +560,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/2256805e128673529e6f70a1a671ea340de0786e/includes/Core/Util/URL.php#L145-L151",
+            "permalink": "https://github.com/google/site-kit-wp/blob/fa15027a153858b9652fbdda7b614fdb96ebe53c/includes/Core/Util/URL.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,
@@ -708,7 +708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/2256805e128673529e6f70a1a671ea340de0786e/includes/Modules/Analytics_4/Web_Tag.php#L188-L194",
+            "permalink": "https://github.com/google/site-kit-wp/blob/fa15027a153858b9652fbdda7b614fdb96ebe53c/includes/Modules/Analytics_4/Web_Tag.php#L188-L194",
             "snippet": [
                 {
                     "number": 188,

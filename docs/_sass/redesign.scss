@@ -977,6 +977,32 @@ main .anchor {
   color: var(--marker);
 }
 
+/* ---- Readings ------------------------------------------------------------
+ * A construct read aloud in plain English: what the dot, an anchor or a
+ * quantifier "says". It is a quotation, so it is a q, and it stands in the
+ * sentence upright, in full ink, on the accent's tint — the callout's
+ * palette at the size of a phrase. The quotes are drawn in the accent, and
+ * the plate repeats on every line a long reading wraps onto. */
+
+.page-main main q {
+  quotes: "\201C" "\201D" "\2018" "\2019";
+  padding: .0625em .375em;
+  border-radius: var(--radius-s);
+  background: var(--amber-tint);
+  box-shadow: inset 0 0 0 1px var(--amber-ring);
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 500;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.page-main main q::before,
+.page-main main q::after {
+  color: var(--amber);
+  font-weight: 600;
+}
+
 /* ---- Callouts --------------------------------------------------------------
  * A tinted panel with a hairline in the accent: an aside, without the bar
  * of a quotation down its side. */
@@ -1344,7 +1370,7 @@ main ul.support-legend li::before {
 }
 
 .page-main main div.highlighter-rouge.has-copy > .run-btn {
-  right: 4rem;
+  right: calc(.375rem + 1.1rem + .8125rem + .375rem + 6ch + .25rem);
 }
 
 .page-main main div.highlighter-rouge > .copy-btn:hover,
@@ -1360,10 +1386,25 @@ main ul.support-legend li::before {
   color: var(--amber);
 }
 
-/* Run is the block's one verb: it keeps the accent at rest. */
+/* Run is the block's one verb: it keeps the accent at rest, on a tinted
+   plate with a hairline ring, so it reads as a button before it is
+   hovered — the copy chip beside it stays quiet. */
 .page-main main div.highlighter-rouge > .run-btn {
   color: var(--amber);
   font-weight: 600;
+  background: var(--amber-tint);
+  box-shadow: inset 0 0 0 1px var(--amber-ring);
+}
+
+.page-main main div.highlighter-rouge > .run-btn:hover,
+.page-main main div.highlighter-rouge > .run-btn:focus-visible {
+  color: var(--amber-deep);
+  background: var(--amber-ring);
+}
+
+.page-main main div.highlighter-rouge > .run-btn:disabled {
+  color: var(--amber);
+  background: var(--amber-tint);
 }
 
 .page-main main div.highlighter-rouge > .run-version {

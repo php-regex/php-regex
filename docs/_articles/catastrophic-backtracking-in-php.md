@@ -12,7 +12,7 @@ Here is a regex that looks completely harmless: `/^(\w+)+$/`. It checks that a s
 
 Give it 26 letters followed by a `!`, and it needs about 2 seconds to say "no". Add one more letter, and it needs twice as long. Add another, and it doubles again.
 
-This is *catastrophic backtracking*: the regex engine tries every possible way to split your input before it gives up. With PHP's default settings, it does not even get that far. It stops early, and `preg_match()` returns `false`, which a simple `if (preg_match(...))` silently reads as "no match".
+This is *catastrophic backtracking*: the regex engine tries every possible way to split your input before it gives up. With PHP's default settings, it does not even get that far. It stops early, and `preg_match()` returns `false`, which a simple `if (preg_match(...))` silently reads as <q>no match</q>.
 
 The good news: the fix is a single character. `/^(\w++)+$/` answers in microseconds. Let's see where those seconds come from, why the usual fixes don't help, and why that one character does.
 
@@ -50,7 +50,7 @@ n=26     2179.66 ms  ret=0  No error
 ```
 {: data-copy="" }
 
-`ret=0` means "no match", which is the right answer. It just took more than 2 seconds, for a string of 27 characters. Here are a few other lengths, each the median of three runs:
+`ret=0` means <q>no match</q>, which is the right answer. It just took more than 2 seconds, for a string of 27 characters. Here are a few other lengths, each the median of three runs:
 
 | Letters (n) | Time, JIT off |
 |---:|---:|
@@ -179,7 +179,7 @@ aaaaaaaaaaaaaaaaaaa!ok usual: no match  strict: error: Backtrack limit exhausted
 ```
 {: data-copy="" }
 
-The short subject matches `ok`, as expected. The long one also ends with `ok`, but the engine gave up while it was still busy with the letters at the start. The usual check says "no match", which is simply wrong. The strict check shows what really happened: an error.
+The short subject matches `ok`, as expected. The long one also ends with `ok`, but the engine gave up while it was still busy with the letters at the start. The usual check says <q>no match</q>, which is simply wrong. The strict check shows what really happened: an error.
 
 > **Warning:** a filter that uses `if (preg_match(...))` to find bad content lets that content through when the engine gives up. Compare the result with `=== false`, and log `preg_last_error_msg()`. The [error handling section of the PHP regex guide](../guides/regex-in-php.md#error-handling) lists the other error codes.
 

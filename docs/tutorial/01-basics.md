@@ -93,7 +93,7 @@ Some characters have a **special meaning** in regex. If you want to match them *
 
 ### Start small: the dot `.`
 
-The dot `.` is special. By itself, it means: *"match any single character except a newline"*.
+The dot `.` is special. By itself, it means: <q>match any single character except a newline</q>.
 
 ```text
 Pattern: /c.t/
