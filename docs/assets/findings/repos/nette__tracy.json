@@ -1,7 +1,7 @@
 {
     "repo": "nette/tracy",
     "github": "nette/tracy",
-    "sha": "d46e9e972563d8f56fd2dff9917442228bc28b46",
+    "sha": "59e0e2b333fec02568824bc52b9dcf380bbb3bbe",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-44647df4f8",
             "file": "src/Tracy/BlueScreen/BlueScreen.php",
-            "line": 342,
+            "line": 371,
             "column": 18,
             "pattern": "# (['\"])(\\w{3,}(?:\\\\\\w{2,})+)\\1#i",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/d46e9e972563d8f56fd2dff9917442228bc28b46/src/Tracy/BlueScreen/BlueScreen.php#L339-L345",
+            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/BlueScreen/BlueScreen.php#L368-L374",
             "snippet": [
                 {
-                    "number": 339,
+                    "number": 368,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 340,
+                    "number": 369,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 341,
+                    "number": 370,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 342,
+                    "number": 371,
                     "focus": true,
                     "runs": [
                         [
@@ -160,7 +160,7 @@
                     ]
                 },
                 {
-                    "number": 343,
+                    "number": 372,
                     "focus": false,
                     "runs": [
                         [
@@ -170,7 +170,7 @@
                     ]
                 },
                 {
-                    "number": 344,
+                    "number": 373,
                     "focus": false,
                     "runs": [
                         [
@@ -180,7 +180,7 @@
                     ]
                 },
                 {
-                    "number": 345,
+                    "number": 374,
                     "focus": false,
                     "runs": [
                         [
@@ -194,7 +194,7 @@
         {
             "id": "f-8f8f0aa4c6",
             "file": "src/Tracy/Helpers.php",
-            "line": 453,
+            "line": 457,
             "column": 4,
             "pattern": "#^Content-Security-Policy(?:-Report-Only)?:.*\\sscript-src(?:-elem)?\\s+(?:[^;]+\\s)?'nonce-([\\w+/]+=*)'#mi",
             "source": "preg_match()",
@@ -212,10 +212,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/d46e9e972563d8f56fd2dff9917442228bc28b46/src/Tracy/Helpers.php#L450-L456",
+            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/Helpers.php#L454-L460",
             "snippet": [
                 {
-                    "number": 450,
+                    "number": 454,
                     "focus": false,
                     "runs": [
                         [
@@ -225,7 +225,7 @@
                     ]
                 },
                 {
-                    "number": 451,
+                    "number": 455,
                     "focus": false,
                     "runs": [
                         [
@@ -235,7 +235,7 @@
                     ]
                 },
                 {
-                    "number": 452,
+                    "number": 456,
                     "focus": false,
                     "runs": [
                         [
@@ -245,7 +245,7 @@
                     ]
                 },
                 {
-                    "number": 453,
+                    "number": 457,
                     "focus": true,
                     "runs": [
                         [
@@ -423,7 +423,7 @@
                     ]
                 },
                 {
-                    "number": 454,
+                    "number": 458,
                     "focus": false,
                     "runs": [
                         [
@@ -433,7 +433,7 @@
                     ]
                 },
                 {
-                    "number": 455,
+                    "number": 459,
                     "focus": false,
                     "runs": [
                         [
@@ -443,7 +443,7 @@
                     ]
                 },
                 {
-                    "number": 456,
+                    "number": 460,
                     "focus": false,
                     "runs": [
                         [
@@ -457,7 +457,7 @@
         {
             "id": "f-3bd9a0612e",
             "file": "src/Tracy/Logger/Logger.php",
-            "line": 170,
+            "line": 188,
             "column": 17,
             "pattern": "#\\s*\\r?\\n\\s*#",
             "source": "preg_replace()",
@@ -475,20 +475,20 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/d46e9e972563d8f56fd2dff9917442228bc28b46/src/Tracy/Logger/Logger.php#L167-L173",
+            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/Logger/Logger.php#L185-L191",
             "snippet": [
                 {
-                    "number": 167,
+                    "number": 185,
                     "focus": false,
                     "runs": [
                         [
-                            "\t{",
+                            "\t\t$redactor = $blueScreen->createRedactor();",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 168,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -498,7 +498,7 @@
                     ]
                 },
                 {
-                    "number": 169,
+                    "number": 187,
                     "focus": false,
                     "runs": [
                         [
@@ -508,7 +508,7 @@
                     ]
                 },
                 {
-                    "number": 170,
+                    "number": 188,
                     "focus": true,
                     "runs": [
                         [
@@ -560,23 +560,23 @@
                             "pg-snippet-pattern pg-snippet-quote"
                         ],
                         [
-                            ", ' ', static::formatMessage($message)),",
+                            ", ' ', $redactor->hideValues(static::formatMessage($message))),",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 171,
+                    "number": 189,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t' @  ' . Helpers::getSource(),",
+                            "\t\t\t' @  ' . $blueScreen->getSource($redactor),",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 172,
+                    "number": 190,
                     "focus": false,
                     "runs": [
                         [
@@ -586,7 +586,7 @@
                     ]
                 },
                 {
-                    "number": 173,
+                    "number": 191,
                     "focus": false,
                     "runs": [
                         [
@@ -618,7 +618,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/tracy/blob/d46e9e972563d8f56fd2dff9917442228bc28b46/src/Tracy/Session/FileSession.php#L51-L57",
+            "permalink": "https://github.com/nette/tracy/blob/59e0e2b333fec02568824bc52b9dcf380bbb3bbe/src/Tracy/Session/FileSession.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,

@@ -1,7 +1,7 @@
 {
     "repo": "yiisoft/yii",
     "github": "yiisoft/yii",
-    "sha": "1214d6d2d0b558ef987bef76c292be778b46d922",
+    "sha": "0b503d4d84ad1973908963be853d900dc84af22b",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/LiteCommand.php#L176-L182",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/LiteCommand.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -206,7 +206,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/LiteCommand.php#L177-L183",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/LiteCommand.php#L177-L183",
             "snippet": [
                 {
                     "number": 177,
@@ -366,7 +366,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/api/ApiModel.php#L151-L157",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/api/ApiModel.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -537,7 +537,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/api/ApiModel.php#L635-L641",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/api/ApiModel.php#L635-L641",
             "snippet": [
                 {
                     "number": 635,
@@ -720,7 +720,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/api/ApiModel.php#L650-L656",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/api/ApiModel.php#L650-L656",
             "snippet": [
                 {
                     "number": 650,
@@ -926,7 +926,7 @@
                 "limit": 100000
             },
             "subject": "<i>!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!<</i>",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/markdown/MarkdownHtml2Tex.php#L225-L231",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/markdown/MarkdownHtml2Tex.php#L225-L231",
             "snippet": [
                 {
                     "number": 225,
@@ -1125,7 +1125,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/markdown/MarkdownHtml2Tex.php#L253-L259",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/markdown/MarkdownHtml2Tex.php#L253-L259",
             "snippet": [
                 {
                     "number": 253,
@@ -1300,7 +1300,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/markdown/MarkdownHtml2Tex.php#L255-L261",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/markdown/MarkdownHtml2Tex.php#L255-L261",
             "snippet": [
                 {
                     "number": 255,
@@ -1447,7 +1447,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/markdown/MarkdownParser.php#L43-L49",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/markdown/MarkdownParser.php#L43-L49",
             "snippet": [
                 {
                     "number": 43,
@@ -1610,7 +1610,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/commands/markdown/MarkdownParser.php#L47-L53",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/commands/markdown/MarkdownParser.php#L47-L53",
             "snippet": [
                 {
                     "number": 47,
@@ -1806,7 +1806,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/build/tasks/YiiInitTask.php#L49-L55",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/build/tasks/YiiInitTask.php#L49-L55",
             "snippet": [
                 {
                     "number": 49,
@@ -1961,7 +1961,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/docs/viewer/components/MarkdownParser.php#L50-L56",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/docs/viewer/components/MarkdownParser.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -2124,7 +2124,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/docs/viewer/components/MarkdownParser.php#L54-L60",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/docs/viewer/components/MarkdownParser.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -2307,7 +2307,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/db/CDbCommand.php#L705-L711",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/db/CDbCommand.php#L705-L711",
             "snippet": [
                 {
                     "number": 705,
@@ -2506,7 +2506,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/db/CDbCommand.php#L1591-L1597",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/db/CDbCommand.php#L1591-L1597",
             "snippet": [
                 {
                     "number": 1591,
@@ -2710,7 +2710,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/db/schema/mssql/CMssqlCommandBuilder.php#L327-L333",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/db/schema/mssql/CMssqlCommandBuilder.php#L327-L333",
             "snippet": [
                 {
                     "number": 327,
@@ -2898,7 +2898,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/db/schema/mysql/CMysqlSchema.php#L230-L236",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/db/schema/mysql/CMysqlSchema.php#L230-L236",
             "snippet": [
                 {
                     "number": 230,
@@ -3163,7 +3163,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/i18n/gettext/CGettextPoFile.php#L25-L31",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/i18n/gettext/CGettextPoFile.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -3258,7 +3258,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/logging/CEmailLogRoute.php#L84-L90",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/logging/CEmailLogRoute.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -3433,7 +3433,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/utils/CMarkdownParser.php#L125-L131",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/utils/CMarkdownParser.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -3605,7 +3605,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/htmlpurifier/HTMLPurifier.standalone.php#L13556-L13562",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/htmlpurifier/HTMLPurifier.standalone.php#L13556-L13562",
             "snippet": [
                 {
                     "number": 13556,
@@ -3705,7 +3705,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/htmlpurifier/HTMLPurifier.standalone.php#L13605-L13611",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/htmlpurifier/HTMLPurifier.standalone.php#L13605-L13611",
             "snippet": [
                 {
                     "number": 13605,
@@ -3872,7 +3872,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L105-L111",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L105-L111",
             "snippet": [
                 {
                     "number": 105,
@@ -4008,7 +4008,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L528-L534",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L528-L534",
             "snippet": [
                 {
                     "number": 528,
@@ -4103,7 +4103,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L1129-L1135",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L1129-L1135",
             "snippet": [
                 {
                     "number": 1129,
@@ -4254,7 +4254,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L1249-L1255",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L1249-L1255",
             "snippet": [
                 {
                     "number": 1249,
@@ -4349,7 +4349,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L1948-L1954",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L1948-L1954",
             "snippet": [
                 {
                     "number": 1948,
@@ -4497,7 +4497,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/vendors/markdown/markdown.php#L2342-L2348",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/vendors/markdown/markdown.php#L2342-L2348",
             "snippet": [
                 {
                     "number": 2342,
@@ -4597,7 +4597,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CClientScript.php#L411-L417",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CClientScript.php#L411-L417",
             "snippet": [
                 {
                     "number": 411,
@@ -4777,7 +4777,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CClientScript.php#L442-L448",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CClientScript.php#L442-L448",
             "snippet": [
                 {
                     "number": 442,
@@ -4937,7 +4937,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CClientScript.php#L461-L467",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CClientScript.php#L461-L467",
             "snippet": [
                 {
                     "number": 461,
@@ -5085,7 +5085,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CHttpRequest.php#L511-L517",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CHttpRequest.php#L511-L517",
             "snippet": [
                 {
                     "number": 511,
@@ -5162,7 +5162,7 @@
         {
             "id": "f-b39e9864e2",
             "file": "framework/web/CHttpRequest.php",
-            "line": 1079,
+            "line": 1084,
             "column": 68,
             "pattern": "/([\\w\\-_]+)(?:\\s*;\\s*q\\s*=\\s*(\\d*\\.?\\d*))?/",
             "source": "preg_match_all()",
@@ -5180,10 +5180,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CHttpRequest.php#L1076-L1082",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CHttpRequest.php#L1081-L1087",
             "snippet": [
                 {
-                    "number": 1076,
+                    "number": 1081,
                     "focus": false,
                     "runs": [
                         [
@@ -5193,7 +5193,7 @@
                     ]
                 },
                 {
-                    "number": 1077,
+                    "number": 1082,
                     "focus": false,
                     "runs": [
                         [
@@ -5203,7 +5203,7 @@
                     ]
                 },
                 {
-                    "number": 1078,
+                    "number": 1083,
                     "focus": false,
                     "runs": [
                         [
@@ -5213,7 +5213,7 @@
                     ]
                 },
                 {
-                    "number": 1079,
+                    "number": 1084,
                     "focus": true,
                     "runs": [
                         [
@@ -5351,7 +5351,7 @@
                     ]
                 },
                 {
-                    "number": 1080,
+                    "number": 1085,
                     "focus": false,
                     "runs": [
                         [
@@ -5361,7 +5361,7 @@
                     ]
                 },
                 {
-                    "number": 1081,
+                    "number": 1086,
                     "focus": false,
                     "runs": [
                         [
@@ -5371,7 +5371,7 @@
                     ]
                 },
                 {
-                    "number": 1082,
+                    "number": 1087,
                     "focus": false,
                     "runs": [
                         [
@@ -5403,7 +5403,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/CSqlDataProvider.php#L87-L93",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/CSqlDataProvider.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -5578,7 +5578,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/helpers/CJSON.php#L519-L525",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/helpers/CJSON.php#L519-L525",
             "snippet": [
                 {
                     "number": 519,
@@ -5805,7 +5805,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/helpers/CJSON.php#L529-L535",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/helpers/CJSON.php#L529-L535",
             "snippet": [
                 {
                     "number": 529,
@@ -5984,206 +5984,6 @@
             ]
         },
         {
-            "id": "f-c9aab1df5d",
-            "file": "framework/web/services/CWebService.php",
-            "line": 246,
-            "column": 18,
-            "pattern": "/<.*?:Body[^>]*>\\s*<.*?:(\\w+)/mi",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<.*?:Body[^>]*>\\s*<.*?:(\\w+)/i",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/services/CWebService.php#L243-L249",
-            "snippet": [
-                {
-                    "number": 243,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$request=$HTTP_RAW_POST_DATA;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 244,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\telse",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 245,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$request=file_get_contents('php://input');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 246,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\tif(preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":Body",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "<",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ":",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\w",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "mi",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",$request,$matches))",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 247,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$this->_method=$matches[1];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 248,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\telse",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 249,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$this->_method='';",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-d1fba71cf2",
             "file": "framework/web/services/CWsdlGenerator.php",
             "line": 352,
@@ -6209,7 +6009,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/services/CWsdlGenerator.php#L349-L355",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/services/CWsdlGenerator.php#L349-L355",
             "snippet": [
                 {
                     "number": 349,
@@ -6381,7 +6181,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/services/CWsdlGenerator.php#L424-L430",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/services/CWsdlGenerator.php#L424-L430",
             "snippet": [
                 {
                     "number": 424,
@@ -6548,7 +6348,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/services/CWsdlGenerator.php#L451-L457",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/services/CWsdlGenerator.php#L451-L457",
             "snippet": [
                 {
                     "number": 451,
@@ -6719,7 +6519,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/web/widgets/CTextHighlighter.php#L96-L102",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/web/widgets/CTextHighlighter.php#L96-L102",
             "snippet": [
                 {
                     "number": 96,
@@ -6891,7 +6691,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L2543-L2549",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L2543-L2549",
             "snippet": [
                 {
                     "number": 2543,
@@ -6968,7 +6768,7 @@
         {
             "id": "f-b71fbdb483",
             "file": "framework/yiilite.php",
-            "line": 2846,
+            "line": 2850,
             "column": 68,
             "pattern": "/([\\w\\-_]+)(?:\\s*;\\s*q\\s*=\\s*(\\d*\\.?\\d*))?/",
             "source": "preg_match_all()",
@@ -6986,10 +6786,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L2843-L2849",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L2847-L2853",
             "snippet": [
                 {
-                    "number": 2843,
+                    "number": 2847,
                     "focus": false,
                     "runs": [
                         [
@@ -6999,7 +6799,7 @@
                     ]
                 },
                 {
-                    "number": 2844,
+                    "number": 2848,
                     "focus": false,
                     "runs": [
                         [
@@ -7009,7 +6809,7 @@
                     ]
                 },
                 {
-                    "number": 2845,
+                    "number": 2849,
                     "focus": false,
                     "runs": [
                         [
@@ -7019,7 +6819,7 @@
                     ]
                 },
                 {
-                    "number": 2846,
+                    "number": 2850,
                     "focus": true,
                     "runs": [
                         [
@@ -7157,7 +6957,7 @@
                     ]
                 },
                 {
-                    "number": 2847,
+                    "number": 2851,
                     "focus": false,
                     "runs": [
                         [
@@ -7167,7 +6967,7 @@
                     ]
                 },
                 {
-                    "number": 2848,
+                    "number": 2852,
                     "focus": false,
                     "runs": [
                         [
@@ -7177,7 +6977,7 @@
                     ]
                 },
                 {
-                    "number": 2849,
+                    "number": 2853,
                     "focus": false,
                     "runs": [
                         [
@@ -7191,7 +6991,7 @@
         {
             "id": "f-63d2472ca4",
             "file": "framework/yiilite.php",
-            "line": 6651,
+            "line": 6655,
             "column": 25,
             "pattern": "/(<title\\b[^>]*>|<\\/head\\s*>)/is",
             "source": "preg_replace()",
@@ -7214,10 +7014,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L6648-L6654",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L6652-L6658",
             "snippet": [
                 {
-                    "number": 6648,
+                    "number": 6652,
                     "focus": false,
                     "runs": [
                         [
@@ -7227,7 +7027,7 @@
                     ]
                 },
                 {
-                    "number": 6649,
+                    "number": 6653,
                     "focus": false,
                     "runs": [
                         [
@@ -7237,7 +7037,7 @@
                     ]
                 },
                 {
-                    "number": 6650,
+                    "number": 6654,
                     "focus": false,
                     "runs": [
                         [
@@ -7247,7 +7047,7 @@
                     ]
                 },
                 {
-                    "number": 6651,
+                    "number": 6655,
                     "focus": true,
                     "runs": [
                         [
@@ -7337,7 +7137,7 @@
                     ]
                 },
                 {
-                    "number": 6652,
+                    "number": 6656,
                     "focus": false,
                     "runs": [
                         [
@@ -7347,7 +7147,7 @@
                     ]
                 },
                 {
-                    "number": 6653,
+                    "number": 6657,
                     "focus": false,
                     "runs": [
                         [
@@ -7357,7 +7157,7 @@
                     ]
                 },
                 {
-                    "number": 6654,
+                    "number": 6658,
                     "focus": false,
                     "runs": [
                         [
@@ -7371,7 +7171,7 @@
         {
             "id": "f-051efb3012",
             "file": "framework/yiilite.php",
-            "line": 6676,
+            "line": 6680,
             "column": 25,
             "pattern": "/(<body\\b[^>]*>)/is",
             "source": "preg_replace()",
@@ -7394,10 +7194,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L6673-L6679",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L6677-L6683",
             "snippet": [
                 {
-                    "number": 6673,
+                    "number": 6677,
                     "focus": false,
                     "runs": [
                         [
@@ -7407,7 +7207,7 @@
                     ]
                 },
                 {
-                    "number": 6674,
+                    "number": 6678,
                     "focus": false,
                     "runs": [
                         [
@@ -7417,7 +7217,7 @@
                     ]
                 },
                 {
-                    "number": 6675,
+                    "number": 6679,
                     "focus": false,
                     "runs": [
                         [
@@ -7427,7 +7227,7 @@
                     ]
                 },
                 {
-                    "number": 6676,
+                    "number": 6680,
                     "focus": true,
                     "runs": [
                         [
@@ -7497,7 +7297,7 @@
                     ]
                 },
                 {
-                    "number": 6677,
+                    "number": 6681,
                     "focus": false,
                     "runs": [
                         [
@@ -7507,7 +7307,7 @@
                     ]
                 },
                 {
-                    "number": 6678,
+                    "number": 6682,
                     "focus": false,
                     "runs": [
                         [
@@ -7517,7 +7317,7 @@
                     ]
                 },
                 {
-                    "number": 6679,
+                    "number": 6683,
                     "focus": false,
                     "runs": [
                         [
@@ -7531,7 +7331,7 @@
         {
             "id": "f-099ab7d1c2",
             "file": "framework/yiilite.php",
-            "line": 6689,
+            "line": 6693,
             "column": 24,
             "pattern": "/(<\\/body\\s*>)/is",
             "source": "preg_replace()",
@@ -7554,10 +7354,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L6686-L6692",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L6690-L6696",
             "snippet": [
                 {
-                    "number": 6686,
+                    "number": 6690,
                     "focus": false,
                     "runs": [
                         [
@@ -7567,7 +7367,7 @@
                     ]
                 },
                 {
-                    "number": 6687,
+                    "number": 6691,
                     "focus": false,
                     "runs": [
                         [
@@ -7577,7 +7377,7 @@
                     ]
                 },
                 {
-                    "number": 6688,
+                    "number": 6692,
                     "focus": false,
                     "runs": [
                         [
@@ -7587,7 +7387,7 @@
                     ]
                 },
                 {
-                    "number": 6689,
+                    "number": 6693,
                     "focus": true,
                     "runs": [
                         [
@@ -7645,7 +7445,7 @@
                     ]
                 },
                 {
-                    "number": 6690,
+                    "number": 6694,
                     "focus": false,
                     "runs": [
                         [
@@ -7655,7 +7455,7 @@
                     ]
                 },
                 {
-                    "number": 6691,
+                    "number": 6695,
                     "focus": false,
                     "runs": [
                         [
@@ -7665,7 +7465,7 @@
                     ]
                 },
                 {
-                    "number": 6692,
+                    "number": 6696,
                     "focus": false,
                     "runs": [
                         [
@@ -7679,7 +7479,7 @@
         {
             "id": "f-eb19a2deb2",
             "file": "framework/yiilite.php",
-            "line": 9875,
+            "line": 9879,
             "column": 20,
             "pattern": "/^(.*?)(?i:\\s+as|)\\s+([^ ]+)$/",
             "source": "preg_match()",
@@ -7697,10 +7497,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L9872-L9878",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L9876-L9882",
             "snippet": [
                 {
-                    "number": 9872,
+                    "number": 9876,
                     "focus": false,
                     "runs": [
                         [
@@ -7710,7 +7510,7 @@
                     ]
                 },
                 {
-                    "number": 9873,
+                    "number": 9877,
                     "focus": false,
                     "runs": [
                         [
@@ -7720,7 +7520,7 @@
                     ]
                 },
                 {
-                    "number": 9874,
+                    "number": 9878,
                     "focus": false,
                     "runs": [
                         [
@@ -7730,7 +7530,7 @@
                     ]
                 },
                 {
-                    "number": 9875,
+                    "number": 9879,
                     "focus": true,
                     "runs": [
                         [
@@ -7844,7 +7644,7 @@
                     ]
                 },
                 {
-                    "number": 9876,
+                    "number": 9880,
                     "focus": false,
                     "runs": [
                         [
@@ -7854,7 +7654,7 @@
                     ]
                 },
                 {
-                    "number": 9877,
+                    "number": 9881,
                     "focus": false,
                     "runs": [
                         [
@@ -7864,7 +7664,7 @@
                     ]
                 },
                 {
-                    "number": 9878,
+                    "number": 9882,
                     "focus": false,
                     "runs": [
                         [
@@ -7878,7 +7678,7 @@
         {
             "id": "f-eb19a2deb2-2",
             "file": "framework/yiilite.php",
-            "line": 10249,
+            "line": 10253,
             "column": 18,
             "pattern": "/^(.*?)(?i:\\s+as|)\\s+([^ ]+)$/",
             "source": "preg_match()",
@@ -7896,10 +7696,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/framework/yiilite.php#L10246-L10252",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/framework/yiilite.php#L10250-L10256",
             "snippet": [
                 {
-                    "number": 10246,
+                    "number": 10250,
                     "focus": false,
                     "runs": [
                         [
@@ -7909,7 +7709,7 @@
                     ]
                 },
                 {
-                    "number": 10247,
+                    "number": 10251,
                     "focus": false,
                     "runs": [
                         [
@@ -7919,7 +7719,7 @@
                     ]
                 },
                 {
-                    "number": 10248,
+                    "number": 10252,
                     "focus": false,
                     "runs": [
                         [
@@ -7929,7 +7729,7 @@
                     ]
                 },
                 {
-                    "number": 10249,
+                    "number": 10253,
                     "focus": true,
                     "runs": [
                         [
@@ -8043,7 +7843,7 @@
                     ]
                 },
                 {
-                    "number": 10250,
+                    "number": 10254,
                     "focus": false,
                     "runs": [
                         [
@@ -8053,7 +7853,7 @@
                     ]
                 },
                 {
-                    "number": 10251,
+                    "number": 10255,
                     "focus": false,
                     "runs": [
                         [
@@ -8063,7 +7863,7 @@
                     ]
                 },
                 {
-                    "number": 10252,
+                    "number": 10256,
                     "focus": false,
                     "runs": [
                         [
@@ -8100,7 +7900,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/yiisoft/yii/blob/1214d6d2d0b558ef987bef76c292be778b46d922/requirements/index.php#L210-L216",
+            "permalink": "https://github.com/yiisoft/yii/blob/0b503d4d84ad1973908963be853d900dc84af22b/requirements/index.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,

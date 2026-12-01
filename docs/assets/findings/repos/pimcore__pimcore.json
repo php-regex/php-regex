@@ -1,7 +1,7 @@
 {
     "repo": "pimcore/pimcore",
     "github": "pimcore/pimcore",
-    "sha": "ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a",
+    "sha": "dbcc9d1692a938b600b43a658c1e51fa05e4f8e5",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/bundles/CustomReportsBundle/src/Tool/Adapter/Sql.php#L181-L187",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/bundles/CustomReportsBundle/src/Tool/Adapter/Sql.php#L181-L187",
             "snippet": [
                 {
                     "number": 181,
@@ -161,7 +161,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Helper/Mail.php#L221-L227",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Helper/Mail.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -409,7 +409,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Mail/Plugins/RedirectingPlugin.php#L123-L129",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Mail/Plugins/RedirectingPlugin.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -569,7 +569,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Mail/Plugins/RedirectingPlugin.php#L124-L130",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Mail/Plugins/RedirectingPlugin.php#L124-L130",
             "snippet": [
                 {
                     "number": 124,
@@ -706,7 +706,7 @@
         {
             "id": "f-a7c12e7216",
             "file": "lib/Tool/Text.php",
-            "line": 91,
+            "line": 114,
             "column": 40,
             "pattern": "/href=\"([^\"]+)*\"/",
             "source": "preg_match()",
@@ -739,10 +739,10 @@
                 "limit": 100000
             },
             "subject": "href=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L88-L94",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L111-L117",
             "snippet": [
                 {
-                    "number": 88,
+                    "number": 111,
                     "focus": false,
                     "runs": [
                         [
@@ -752,7 +752,7 @@
                     ]
                 },
                 {
-                    "number": 89,
+                    "number": 112,
                     "focus": false,
                     "runs": [
                         [
@@ -762,7 +762,7 @@
                     ]
                 },
                 {
-                    "number": 90,
+                    "number": 113,
                     "focus": false,
                     "runs": [
                         [
@@ -772,7 +772,7 @@
                     ]
                 },
                 {
-                    "number": 91,
+                    "number": 114,
                     "focus": true,
                     "runs": [
                         [
@@ -838,7 +838,7 @@
                     ]
                 },
                 {
-                    "number": 92,
+                    "number": 115,
                     "focus": false,
                     "runs": [
                         [
@@ -848,7 +848,7 @@
                     ]
                 },
                 {
-                    "number": 93,
+                    "number": 116,
                     "focus": false,
                     "runs": [
                         [
@@ -858,7 +858,7 @@
                     ]
                 },
                 {
-                    "number": 94,
+                    "number": 117,
                     "focus": false,
                     "runs": [
                         [
@@ -872,7 +872,7 @@
         {
             "id": "f-3b227a56bd",
             "file": "lib/Tool/Text.php",
-            "line": 135,
+            "line": 158,
             "column": 36,
             "pattern": "/width=\"([^\"]+)*\"/",
             "source": "preg_match()",
@@ -905,10 +905,10 @@
                 "limit": 100000
             },
             "subject": "width=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L132-L138",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L155-L161",
             "snippet": [
                 {
-                    "number": 132,
+                    "number": 155,
                     "focus": false,
                     "runs": [
                         [
@@ -918,7 +918,7 @@
                     ]
                 },
                 {
-                    "number": 133,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -928,7 +928,7 @@
                     ]
                 },
                 {
-                    "number": 134,
+                    "number": 157,
                     "focus": false,
                     "runs": [
                         [
@@ -938,7 +938,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 158,
                     "focus": true,
                     "runs": [
                         [
@@ -1004,7 +1004,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 159,
                     "focus": false,
                     "runs": [
                         [
@@ -1014,7 +1014,7 @@
                     ]
                 },
                 {
-                    "number": 137,
+                    "number": 160,
                     "focus": false,
                     "runs": [
                         [
@@ -1024,7 +1024,7 @@
                     ]
                 },
                 {
-                    "number": 138,
+                    "number": 161,
                     "focus": false,
                     "runs": [
                         [
@@ -1038,7 +1038,7 @@
         {
             "id": "f-e4eb413a84",
             "file": "lib/Tool/Text.php",
-            "line": 136,
+            "line": 159,
             "column": 36,
             "pattern": "/height=\"([^\"]+)*\"/",
             "source": "preg_match()",
@@ -1071,10 +1071,10 @@
                 "limit": 100000
             },
             "subject": "height=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L133-L139",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L156-L162",
             "snippet": [
                 {
-                    "number": 133,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -1084,7 +1084,7 @@
                     ]
                 },
                 {
-                    "number": 134,
+                    "number": 157,
                     "focus": false,
                     "runs": [
                         [
@@ -1094,7 +1094,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 158,
                     "focus": false,
                     "runs": [
                         [
@@ -1104,7 +1104,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 159,
                     "focus": true,
                     "runs": [
                         [
@@ -1170,7 +1170,7 @@
                     ]
                 },
                 {
-                    "number": 137,
+                    "number": 160,
                     "focus": false,
                     "runs": [
                         [
@@ -1180,7 +1180,7 @@
                     ]
                 },
                 {
-                    "number": 138,
+                    "number": 161,
                     "focus": false,
                     "runs": [
                         [
@@ -1190,7 +1190,7 @@
                     ]
                 },
                 {
-                    "number": 139,
+                    "number": 162,
                     "focus": false,
                     "runs": [
                         [
@@ -1204,7 +1204,7 @@
         {
             "id": "f-97320196de",
             "file": "lib/Tool/Text.php",
-            "line": 137,
+            "line": 160,
             "column": 36,
             "pattern": "/style=\"([^\"]+)*\"/",
             "source": "preg_match()",
@@ -1237,10 +1237,10 @@
                 "limit": 100000
             },
             "subject": "style=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L134-L140",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L157-L163",
             "snippet": [
                 {
-                    "number": 134,
+                    "number": 157,
                     "focus": false,
                     "runs": [
                         [
@@ -1250,7 +1250,7 @@
                     ]
                 },
                 {
-                    "number": 135,
+                    "number": 158,
                     "focus": false,
                     "runs": [
                         [
@@ -1260,7 +1260,7 @@
                     ]
                 },
                 {
-                    "number": 136,
+                    "number": 159,
                     "focus": false,
                     "runs": [
                         [
@@ -1270,7 +1270,7 @@
                     ]
                 },
                 {
-                    "number": 137,
+                    "number": 160,
                     "focus": true,
                     "runs": [
                         [
@@ -1336,7 +1336,7 @@
                     ]
                 },
                 {
-                    "number": 138,
+                    "number": 161,
                     "focus": false,
                     "runs": [
                         [
@@ -1346,7 +1346,7 @@
                     ]
                 },
                 {
-                    "number": 139,
+                    "number": 162,
                     "focus": false,
                     "runs": [
                         [
@@ -1356,7 +1356,7 @@
                     ]
                 },
                 {
-                    "number": 140,
+                    "number": 163,
                     "focus": false,
                     "runs": [
                         [
@@ -1370,7 +1370,7 @@
         {
             "id": "f-562b09ae75",
             "file": "lib/Tool/Text.php",
-            "line": 165,
+            "line": 188,
             "column": 41,
             "pattern": "/pimcore_disable_thumbnail=\"([^\"]+)*\"/",
             "source": "preg_match()",
@@ -1403,10 +1403,10 @@
                 "limit": 100000
             },
             "subject": "pimcore_disable_thumbnail=\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L162-L168",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L185-L191",
             "snippet": [
                 {
-                    "number": 162,
+                    "number": 185,
                     "focus": false,
                     "runs": [
                         [
@@ -1416,7 +1416,7 @@
                     ]
                 },
                 {
-                    "number": 163,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -1426,7 +1426,7 @@
                     ]
                 },
                 {
-                    "number": 164,
+                    "number": 187,
                     "focus": false,
                     "runs": [
                         [
@@ -1436,7 +1436,7 @@
                     ]
                 },
                 {
-                    "number": 165,
+                    "number": 188,
                     "focus": true,
                     "runs": [
                         [
@@ -1502,7 +1502,7 @@
                     ]
                 },
                 {
-                    "number": 166,
+                    "number": 189,
                     "focus": false,
                     "runs": [
                         [
@@ -1512,7 +1512,7 @@
                     ]
                 },
                 {
-                    "number": 167,
+                    "number": 190,
                     "focus": false,
                     "runs": [
                         [
@@ -1522,7 +1522,7 @@
                     ]
                 },
                 {
-                    "number": 168,
+                    "number": 191,
                     "focus": false,
                     "runs": [
                         [
@@ -1536,7 +1536,7 @@
         {
             "id": "f-a5842d73bd",
             "file": "lib/Tool/Text.php",
-            "line": 258,
+            "line": 333,
             "column": 20,
             "pattern": "@<(a|img)[^>]*\\bpimcore_id=\"([\\d]+)\"[^>]*\\bpimcore_type=\"(asset|document|object)\"|<(a|img)[^>]*\\bpimcore_type=\"(asset|document|object)\"[^>]*\\bpimcore_id=\"([\\d]+)\"@msUi",
             "source": "preg_match_all()",
@@ -1566,10 +1566,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Tool/Text.php#L255-L261",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Tool/Text.php#L330-L336",
             "snippet": [
                 {
-                    "number": 255,
+                    "number": 330,
                     "focus": false,
                     "runs": [
                         [
@@ -1579,7 +1579,7 @@
                     ]
                 },
                 {
-                    "number": 256,
+                    "number": 331,
                     "focus": false,
                     "runs": [
                         [
@@ -1589,7 +1589,7 @@
                     ]
                 },
                 {
-                    "number": 257,
+                    "number": 332,
                     "focus": false,
                     "runs": [
                         [
@@ -1599,7 +1599,7 @@
                     ]
                 },
                 {
-                    "number": 258,
+                    "number": 333,
                     "focus": true,
                     "runs": [
                         [
@@ -1901,7 +1901,7 @@
                     ]
                 },
                 {
-                    "number": 259,
+                    "number": 334,
                     "focus": false,
                     "runs": [
                         [
@@ -1911,7 +1911,7 @@
                     ]
                 },
                 {
-                    "number": 260,
+                    "number": 335,
                     "focus": false,
                     "runs": [
                         [
@@ -1921,7 +1921,7 @@
                     ]
                 },
                 {
-                    "number": 261,
+                    "number": 336,
                     "focus": false,
                     "runs": [
                         [
@@ -1953,7 +1953,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/Workflow/Dumper/GraphvizDumper.php#L217-L223",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/Workflow/Dumper/GraphvizDumper.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -2081,7 +2081,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/lib/helper-functions.php#L252-L258",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/lib/helper-functions.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -2236,7 +2236,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/pimcore/pimcore/blob/ef6996b2ff888b2b58403a8d1e3b80250a0c8c7a/models/Element/Service.php#L557-L563",
+            "permalink": "https://github.com/pimcore/pimcore/blob/dbcc9d1692a938b600b43a658c1e51fa05e4f8e5/models/Element/Service.php#L557-L563",
             "snippet": [
                 {
                     "number": 557,

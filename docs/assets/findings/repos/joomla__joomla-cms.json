@@ -1,7 +1,7 @@
 {
     "repo": "joomla/joomla-cms",
     "github": "joomla/joomla-cms",
-    "sha": "7980d1dce269642110a7170a793818ebaf69e008",
+    "sha": "4e499c2ce3fcab9055e081c42420068e1f2cff1d",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_content/src/Model/ArticleModel.php#L720-L726",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_content/src/Model/ArticleModel.php#L720-L726",
             "snippet": [
                 {
                     "number": 720,
@@ -252,7 +252,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L146-L152",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,
@@ -395,7 +395,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L147-L153",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L147-L153",
             "snippet": [
                 {
                     "number": 147,
@@ -589,7 +589,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L148-L154",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -795,7 +795,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L149-L155",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -985,7 +985,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L150-L156",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -1168,7 +1168,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L151-L157",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -1355,7 +1355,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language.php#L153-L159",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -1489,7 +1489,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L103-L109",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L103-L109",
             "snippet": [
                 {
                     "number": 103,
@@ -1584,7 +1584,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L180-L186",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L180-L186",
             "snippet": [
                 {
                     "number": 180,
@@ -1879,7 +1879,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L205-L211",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L205-L211",
             "snippet": [
                 {
                     "number": 205,
@@ -2166,7 +2166,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L281-L287",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L281-L287",
             "snippet": [
                 {
                     "number": 281,
@@ -2261,7 +2261,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L524-L530",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L524-L530",
             "snippet": [
                 {
                     "number": 524,
@@ -2356,7 +2356,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/El.php#L632-L638",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/El.php#L632-L638",
             "snippet": [
                 {
                     "number": 632,
@@ -2539,7 +2539,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Language/Zh.php#L61-L67",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Language/Zh.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -2667,7 +2667,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L35-L41",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -2815,7 +2815,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L39-L45",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -2978,7 +2978,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L40-L46",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Parser/Rtf.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,
@@ -3153,7 +3153,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Query.php#L758-L764",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Query.php#L758-L764",
             "snippet": [
                 {
                     "number": 758,
@@ -3292,7 +3292,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Query.php#L864-L870",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Query.php#L864-L870",
             "snippet": [
                 {
                     "number": 864,
@@ -3424,7 +3424,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Query.php#L877-L883",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Query.php#L877-L883",
             "snippet": [
                 {
                     "number": 877,
@@ -3587,7 +3587,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Query.php#L897-L903",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Query.php#L897-L903",
             "snippet": [
                 {
                     "number": 897,
@@ -3733,7 +3733,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Result.php#L400-L406",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Result.php#L400-L406",
             "snippet": [
                 {
                     "number": 400,
@@ -3895,7 +3895,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_finder/src/Indexer/Result.php#L435-L441",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_finder/src/Indexer/Result.php#L435-L441",
             "snippet": [
                 {
                     "number": 435,
@@ -4038,7 +4038,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_installer/tmpl/languages/default.php#L67-L73",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_installer/tmpl/languages/default.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -4205,7 +4205,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/administrator/components/com_languages/tmpl/installed/default.php#L81-L87",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/administrator/components/com_languages/tmpl/installed/default.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -4372,7 +4372,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/build/bump.php#L196-L202",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/build/bump.php#L196-L202",
             "snippet": [
                 {
                     "number": 196,
@@ -4527,7 +4527,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/build/bump.php#L197-L203",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/build/bump.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -4682,7 +4682,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/build/bump.php#L198-L204",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/build/bump.php#L198-L204",
             "snippet": [
                 {
                     "number": 198,
@@ -4837,7 +4837,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/build/bump.php#L265-L271",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/build/bump.php#L265-L271",
             "snippet": [
                 {
                     "number": 265,
@@ -5032,7 +5032,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/installation/src/Helper/DatabaseHelper.php#L207-L213",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/installation/src/Helper/DatabaseHelper.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -5232,7 +5232,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/installation/src/Helper/DatabaseHelper.php#L340-L346",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/installation/src/Helper/DatabaseHelper.php#L340-L346",
             "snippet": [
                 {
                     "number": 340,
@@ -5463,7 +5463,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/installation/tmpl/remove/default.php#L272-L278",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/installation/tmpl/remove/default.php#L272-L278",
             "snippet": [
                 {
                     "number": 272,
@@ -5630,7 +5630,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/loader.php#L613-L619",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/loader.php#L613-L619",
             "snippet": [
                 {
                     "number": 613,
@@ -5809,7 +5809,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Client/FtpClient.php#L1470-L1476",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Client/FtpClient.php#L1470-L1476",
             "snippet": [
                 {
                     "number": 1470,
@@ -5911,7 +5911,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Client/FtpClient.php#L1613-L1619",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Client/FtpClient.php#L1613-L1619",
             "snippet": [
                 {
                     "number": 1613,
@@ -6013,7 +6013,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Client/FtpClient.php#L1674-L1680",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Client/FtpClient.php#L1674-L1680",
             "snippet": [
                 {
                     "number": 1674,
@@ -6108,7 +6108,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Console/SetConfigurationCommand.php#L283-L289",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Console/SetConfigurationCommand.php#L283-L289",
             "snippet": [
                 {
                     "number": 283,
@@ -6303,7 +6303,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Feed/FeedFactory.php#L106-L112",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Feed/FeedFactory.php#L106-L112",
             "snippet": [
                 {
                     "number": 106,
@@ -6487,7 +6487,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Filter/InputFilter.php#L446-L452",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Filter/InputFilter.php#L446-L452",
             "snippet": [
                 {
                     "number": 446,
@@ -6635,7 +6635,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Filter/InputFilter.php#L455-L461",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Filter/InputFilter.php#L455-L461",
             "snippet": [
                 {
                     "number": 455,
@@ -6817,7 +6817,7 @@
                 "limit": 100000
             },
             "subject": "HREF=\"&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Filter/OutputFilter.php#L38-L44",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Filter/OutputFilter.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -6924,7 +6924,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/HTML/Helpers/StringHelper.php#L53-L59",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/HTML/Helpers/StringHelper.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -7063,7 +7063,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/HTML/Helpers/StringHelper.php#L60-L66",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/HTML/Helpers/StringHelper.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -7196,7 +7196,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Installer/Adapter/FileAdapter.php#L504-L510",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Installer/Adapter/FileAdapter.php#L504-L510",
             "snippet": [
                 {
                     "number": 504,
@@ -7323,7 +7323,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Log/Logger/FormattedtextLogger.php#L341-L347",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Log/Logger/FormattedtextLogger.php#L341-L347",
             "snippet": [
                 {
                     "number": 341,
@@ -7466,7 +7466,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Mail/MailHelper.php#L134-L140",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Mail/MailHelper.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -7566,7 +7566,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Mail/MailHelper.php#L207-L213",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Mail/MailHelper.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -7730,7 +7730,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Mail/MailHelper.php#L234-L240",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Mail/MailHelper.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -7830,7 +7830,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Mail/MailHelper.php#L234-L240",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Mail/MailHelper.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -7930,7 +7930,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Mail/MailHelper.php#L234-L240",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Mail/MailHelper.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -8025,7 +8025,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/joomla/joomla-cms/blob/7980d1dce269642110a7170a793818ebaf69e008/libraries/src/Utility/Utility.php#L37-L43",
+            "permalink": "https://github.com/joomla/joomla-cms/blob/4e499c2ce3fcab9055e081c42420068e1f2cff1d/libraries/src/Utility/Utility.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,
