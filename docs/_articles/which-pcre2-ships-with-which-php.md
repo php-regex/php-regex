@@ -216,7 +216,7 @@ PHP 8.2, with PCRE2 10.40, accepts it and matches. Branches of *different* fixed
 
 Here is a twist. PHP 8.5 ships exactly the same PCRE2 as PHP 8.4. And yet one kind of pattern works on 8.4 and breaks on 8.5.
 
-It uses `\K`, which means "start the reported match here". The text before `\K` must be there, but it is left out of the result.
+It uses `\K`, which means <q>start the reported match here</q>. The text before `\K` must be there, but it is left out of the result.
 
 ```php
 <?php

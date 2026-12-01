@@ -123,7 +123,7 @@ The control matches on every engine: most patterns did not change. The other two
 
 ### `[\w-.]` worked on PHP 7.2 and fails from 7.3
 
-`\w` is a shorthand for "any word character": a letter, a digit or `_`. A range from `\w` to `.` makes no sense, so the old PCRE simply read the hyphen as a plain `-`. On PHP 7.2, `[\w-.]` means "a word character, a hyphen or a dot".
+`\w` is a shorthand for <q>any word character</q>: a letter, a digit or `_`. A range from `\w` to `.` makes no sense, so the old PCRE simply read the hyphen as a plain `-`. On PHP 7.2, `[\w-.]` means <q>a word character, a hyphen or a dot</q>.
 
 PCRE2 refuses it. `preg_match()` returns `false`, with the warning `Compilation failed: invalid range in character class`.
 

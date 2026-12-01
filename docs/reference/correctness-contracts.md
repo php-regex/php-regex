@@ -220,7 +220,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
 - **FULL:** Models the exact match language `L(P)` — the set of all strings that pattern P matches in full
   (as if the pattern is wrapped in `\A(?:P)\z`). A `^` or `$` at the edge of the pattern is redundant
   under FULL because the whole string is already constrained.
-- **PARTIAL:** Models search semantics `Σ* L(P) Σ*` (where `Σ*` means "any string" — the alphabet is every
+- **PARTIAL:** Models search semantics `Σ* L(P) Σ*` (where `Σ*` means <q>any string</q> — the alphabet is every
   possible character). If a pattern is start-anchored (`\A`, or `^` without `/m`) the
   leading `Σ*` is removed; if it is end-anchored (`\z`, or `$` without `/m`) the trailing `Σ*` is removed, `$` still
   letting a final newline follow. Under `/m`, `^` and `$` do not anchor the search: they also hold at the line breaks

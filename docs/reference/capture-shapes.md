@@ -118,8 +118,8 @@ the last three is the one PHPStan reads its accessory type with:
 | `lowercase` | `strtolower($v) === $v`, PHPStan's `lowercase-string` |
 | `uppercase` | `strtoupper($v) === $v`, PHPStan's `uppercase-string` |
 
-A fact is `true` only when the pattern proves it. `false` means "not proven", not "false
-for some value". Every fact is `false` for a `Never` group, which holds no value.
+A fact is `true` only when the pattern proves it. `false` means <q>not proven</q>, not <q>false
+for some value</q>. Every fact is `false` for a `Never` group, which holds no value.
 
 `nonFalsy` holds when the group reads at least two characters, or at least one and never
 `'0'` alone. PHP treats only `''` and `'0'` as falsy, so `'00'` is truthy. `digitsOnly`
