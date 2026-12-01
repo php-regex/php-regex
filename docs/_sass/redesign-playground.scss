@@ -642,6 +642,7 @@
 
 .pg-call-cell {
   font-family: var(--font-mono);
+  white-space: nowrap;
 }
 
 .pg-call-caught {
@@ -649,8 +650,10 @@
   font-family: var(--font-mono);
   font-size: .8125rem;
   color: var(--ink);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  /* A value is read whole: a date cut after its second dash reads as two.
+     The well scrolls sideways instead. */
+  white-space: pre;
+  overflow-wrap: normal;
   background: var(--pg-surface);
   border-radius: var(--radius-s);
   box-shadow: inset 0 0 0 1px var(--line-soft);
