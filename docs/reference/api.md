@@ -38,7 +38,7 @@ $regex = Regex::create([
     'max_lookbehind_length' => 255,
     'runtime_pcre_validation' => false,
     'redos_ignored_patterns' => [],
-    'max_recursion_depth' => 512,
+    'max_nesting_depth' => 512,
     'php_version' => '8.2',
     'pcre_version' => '10.40',
 ]);
@@ -204,7 +204,7 @@ option was refused there, never from the message.
 | `max_lookbehind_length`   | `int`                                  | `255`             | Maximum length of a variable-length lookbehind; a fixed-length one is only limited by PCRE's 65535 | Low - PCRE compliance           |
 | `runtime_pcre_validation` | `bool`                                 | `false`           | Compile-check via preg_match() | Medium - extra compile step     |
 | `redos_ignored_patterns`  | `array<string>`                        | `[]`              | Patterns `redos()` and `analyze()` skip; `Regex::create()` only: `RegexParser::create()` refuses it, `RedosAnalyzer` takes them as `$ignoredPatterns` | Low - reduces false positives   |
-| `max_recursion_depth`     | `int`                                  | `512`             | Parser recursion guard         | Low - prevents stack overflow   |
+| `max_nesting_depth`     | `int`                                  | `512`             | How deep groups may nest       | Low - prevents stack overflow   |
 | `php_version`             | `string` \| `int`                      | the running PHP   | PHP version judged, with the PCRE2 it bundles | Low - feature validation        |
 | `pcre_version`            | `string`                               | the linked PCRE2  | PCRE2 release judged, `"10.42"` | Low - feature validation        |
 | `locale`                  | `string`                               | the runtime's     | `LC_CTYPE` locale judged, `"tr_TR.UTF-8"` | Low - read once per process |
@@ -536,7 +536,7 @@ Regex::create()->info('/(.*)/')->alwaysMatches; // true: preg_match() never retu
 ### compatibility(string $regex): PatternCompatibility
 
 Judges the pattern on every PHP version a rule of the library changes at, each with every PCRE2 release from 10.32 to
-the newest the library knows, whatever target the facade judges for, each under the facade's locale, recursion depth
+the newest the library knows, whatever target the facade judges for, each under the facade's locale, nesting depth
 and limits. It never throws for the pattern: one no target accepts, a missing delimiter included, gets a verdict
 refusing it at every point.
 
@@ -575,9 +575,8 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
     digits: true,                   // [0-9] -> \d
-    word: true,                     // [A-Za-z0-9_] stays: \w follows the locale
     ranges: true,                   // Normalize ranges
-    canonicalizeCharClasses: true,  // Normalize character class order/dedup
+    canonicalizeCharClasses: true,  // Sort and merge class members, [cbaa] -> [a-c]
     possessive: false,              // Add possessive quantifiers
     factorize: false,               // Factor common prefixes of alternatives
     minQuantifierCount: 4,          // Use {n} only when repetition >= 4
@@ -1089,7 +1088,7 @@ Exception hierarchy (simplified):
       - `LexerException` (met while reading the tokens)
       - `SyntaxErrorException` (met while reading the grammar)
     - `LimitException` (the library stopped at one of its own limits)
-      - `RecursionLimitException` (max recursion depth)
+      - `NestingLimitException` (groups nested past `max_nesting_depth`)
       - `ResourceLimitException` (max pattern length, or a text explanation or ASCII tree past 8 MiB)
     - `SemanticErrorException` (semantic validation failure)
     - `TranspileException` (a construct or a flag the dialect cannot carry)
@@ -1108,7 +1107,7 @@ Each class lives in the `Exception` namespace of its package:
 `SemanticErrorException` sits beside `ParserException`, not under it: a
 `catch (ParserException)` does not see it — catch `RegexException` to handle
 every parse-time failure. `LimitException` sits beside it too: a limit of the
-library (`max_pattern_length`, `max_recursion_depth`) is no grammar error, the
+library (`max_pattern_length`, `max_nesting_depth`) is no grammar error, the
 pattern was not read to its end, and `validate()` reports it with the `limit`
 category. An error PCRE meets before the level where the parser stopped comes
 first: past 250 levels, PCRE refuses the parentheses themselves.
@@ -1206,7 +1205,7 @@ hand you. Import one instead of restating the shape:
 
 ```php
 /**
- * @phpstan-import-type CacheStats from PHPRegex\Parser\Cache\RemovableCacheInterface
+ * @phpstan-import-type CacheStats from PHPRegex\Parser\Cache\ClearableCacheInterface
  */
 final class MyCacheMonitor
 {
@@ -1226,7 +1225,7 @@ freezes for all of 2.x: a name will not be renamed or removed within 2.x.
 
 | Alias | Exported by | The shape |
 |---|---|---|
-| `CacheStats` | `Parser\Cache\RemovableCacheInterface` | `{hits: int, misses: int}` |
+| `CacheStats` | `Parser\Cache\ClearableCacheInterface` | `{hits: int, misses: int}` |
 | `OptionsArray` | `Parser\ParserOptions` | the eight configuration keys, each optional |
 | `RegexOptionsArray` | `Toolkit\Regex` | the eight configuration keys and `redos_ignored_patterns`, each optional, as `Regex::create()` reads them |
 | `OptimizerOptionsArray` | `Optimizer\OptimizerOptions` | the eight optimizer options, in snake_case, each optional, as `OptimizerOptions::fromArray()` reads them |

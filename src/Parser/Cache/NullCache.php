@@ -15,7 +15,7 @@ namespace PHPRegex\Parser\Cache;
 
 use PHPRegex\Parser\Node\RegexNode;
 
-final class NullCache implements RemovableCacheInterface
+final class NullCache implements ClearableCacheInterface
 {
     #[\Override]
     public function generateKey(string $seed): string

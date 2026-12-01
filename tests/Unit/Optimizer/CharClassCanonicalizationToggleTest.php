@@ -27,18 +27,18 @@ final class CharClassCanonicalizationToggleTest extends TestCase
     {
         $regex = Regex::create();
 
-        $canonical = $regex->optimize($pattern, new OptimizerOptions(canonicalizeCharClasses: true, digits: false, word: false))->optimized;
+        $canonical = $regex->optimize($pattern, new OptimizerOptions(canonicalizeCharClasses: true, digits: false))->optimized;
         $this->assertSame($expectedCanonical, $canonical);
 
-        $preserved = $regex->optimize($pattern, new OptimizerOptions(canonicalizeCharClasses: false, digits: false, word: false))->optimized;
+        $preserved = $regex->optimize($pattern, new OptimizerOptions(canonicalizeCharClasses: false, digits: false))->optimized;
         $this->assertSame($expectedPreserved, $preserved);
     }
 
     public static function provideCanonicalizationCases(): \Generator
     {
-        yield 'reorders dot and range' => [
+        yield 'keeps a dot and a range that would only move' => [
             '/[0-9.]/',
-            '/[.0-9]/',
+            '/[0-9.]/',
             '/[0-9.]/',
         ];
         yield 'deduplicates literals' => [
@@ -46,10 +46,15 @@ final class CharClassCanonicalizationToggleTest extends TestCase
             '/[ay]/',
             '/[aay]/',
         ];
-        yield 'reorders range with literal' => [
+        yield 'keeps a range and a letter that would only move' => [
             '/[a0-9]/',
-            '/[0-9a]/',
             '/[a0-9]/',
+            '/[a0-9]/',
+        ];
+        yield 'sorts letters it merges into a range' => [
+            '/[cba0-9]/',
+            '/[0-9a-c]/',
+            '/[cba0-9]/',
         ];
     }
 }

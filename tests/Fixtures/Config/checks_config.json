@@ -13,7 +13,6 @@
             "minSavings": 3,
             "options": {
                 "digits": false,
-                "word": true,
                 "ranges": false,
                 "canonicalizeCharClasses": true,
                 "possessive": true,

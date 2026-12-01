@@ -206,7 +206,7 @@ one.
 | `RegexParser\Cache\NullCache` | `PHPRegex\Parser\Cache\NullCache` |
 | `RegexParser\Cache\PsrCacheAdapter` | `PHPRegex\Parser\Cache\PsrCacheAdapter` |
 | `RegexParser\Cache\PsrSimpleCacheAdapter` | `PHPRegex\Parser\Cache\PsrSimpleCacheAdapter` |
-| `RegexParser\Cache\RemovableCacheInterface` | `PHPRegex\Parser\Cache\RemovableCacheInterface` |
+| `RegexParser\Cache\RemovableCacheInterface` | `PHPRegex\Parser\Cache\ClearableCacheInterface` |
 | `RegexParser\Cli\Application` | `PHPRegex\Cli\Application` |
 | `RegexParser\Cli\Command\AbstractCommand` | `PHPRegex\Cli\Command\AbstractCommand` |
 | `RegexParser\Cli\Command\AnalyzeCommand` | `PHPRegex\Cli\Command\AnalyzeCommand` |
@@ -238,7 +238,7 @@ one.
 | `RegexParser\Exception\InvalidRegexOptionException` | `PHPRegex\Parser\Exception\InvalidRegexOptionException` |
 | `RegexParser\Exception\LexerException` | `PHPRegex\Parser\Exception\LexerException` |
 | `RegexParser\Exception\ParserException` | `PHPRegex\Parser\Exception\ParserException` |
-| `RegexParser\Exception\RecursionLimitException` | `PHPRegex\Parser\Exception\RecursionLimitException` |
+| `RegexParser\Exception\RecursionLimitException` | `PHPRegex\Parser\Exception\NestingLimitException` |
 | `RegexParser\Exception\RegexException` | `PHPRegex\Parser\Exception\RegexException` |
 | `RegexParser\Exception\RegexParserExceptionInterface` | `PHPRegex\Parser\Exception\ExceptionInterface` |
 | `RegexParser\Exception\ResourceLimitException` | `PHPRegex\Parser\Exception\ResourceLimitException` |
@@ -480,6 +480,8 @@ one.
 | `RegexAnalysisService::getRegex()` | `AnalysisService::getParser()` |
 | `RegexLanguageSolver::intersectionEmpty()` | `LanguageSolver::intersection()` |
 | `RegexLanguageSolver::prepare()` | `LanguageSolver::compile()` |
+| `DfaCacheInterface::get()` | `DfaCacheInterface::load()` |
+| `DfaCacheInterface::set()` | `DfaCacheInterface::write()` |
 | `Regex::clearValidatorCaches()` | `Regex::clearCaches()` |
 | `Regex::new()` | `Regex::create()` |
 | `GroupNumbering::getCaptureCount()` | `GroupNumbering::getWrittenGroupCount()` |
@@ -614,14 +616,21 @@ that ends with the process, so the command had nothing to clear. Remove it
 from your scripts; `regex clear-cache` is now an unknown command and exits
 with 2. An application that configures a removable cache, such as
 `FilesystemCache`, clears it from its own code: `$regex->getCache()->clear()`
-when the cache implements `RemovableCacheInterface`.
+when the cache implements `ClearableCacheInterface`.
 
 #### A cache is emptied whole
 
-`RemovableCacheInterface::clear()` takes no argument. The parser stores a tree
-under a seed built from the regex, the PCRE target and the recursion limit,
+`RemovableCacheInterface` is `ClearableCacheInterface`: it empties a cache and
+counts its hits and misses, and removes nothing one by one. Its `clear()`
+takes no argument. The parser stores a tree
+under a seed built from the regex, the PCRE target and the nesting limit,
 never under the regex itself, so `clear('/foo/')` removed nothing; call
 `clear()`. An implementation of the interface drops the parameter.
+
+`DfaCacheInterface::get()` and `set()` are `load()` and `write()`, the words of
+`CacheInterface`: the tree cache and the DFA cache write an entry under a key
+and load it back. Rector renames the calls; an implementation renames its two
+methods.
 
 `CacheInterface::generateKey()` names its parameter `$seed`, and the
 `keyFactory` closure of `PsrCacheAdapter` and `PsrSimpleCacheAdapter`
@@ -727,7 +736,7 @@ regex.json schema refuses the same values, the PHPStan parameter schema the
 same version strings. A Rector target below PHP 7.0 is judged from PHP 7.0.
 
 `new ParserOptions()` throws `InvalidRegexOptionException` for a
-`maxPatternLength` or a `maxRecursionDepth` below 1 and a
+`maxPatternLength` or a `maxNestingDepth` below 1 and a
 `maxLookbehindLength` below 0, which `fromArray()` already refused.
 
 #### The snippet of an exception is `$caretSnippet`
@@ -1083,7 +1092,7 @@ argument:
 | `new SemanticErrorException($message, $position, $pattern, $previous, $errorCode, $hint)` | `new SemanticErrorException($message, ErrorCode $errorCode, $offset, $pattern, $previous, $hint)` |
 | `TokenStream::consume($type, $message)`, `consumeLiteral($value, $message)` | take an `ErrorCode $code` as third argument |
 
-`SyntaxErrorException`, `RecursionLimitException` and `ResourceLimitException`
+`SyntaxErrorException`, `NestingLimitException` and `ResourceLimitException`
 follow `ParserException`'s constructor. `ComplexityException`, `TranspileException` and
 `SampleGenerationException` keep their parameter order and default their code,
 so a call without one keeps working; a call that passed the code as a string
@@ -1110,15 +1119,19 @@ cast the other. The keys `fromArray()` reads:
 | `minQuantifierCount` | `min_quantifier_count` |
 | `verifyWithAutomata` | `verify_with_automata` |
 
-`digits`, `word` and `ranges` are unchanged. `RegexLintRequest::$optimizations`
+`digits` and `ranges` are unchanged. `RegexLintRequest::$optimizations`
 and `RegexAnalysisService::suggestOptimizations()` take an `OptimizerOptions`.
 
-`word` no longer writes `[a-zA-Z0-9_]` as `\w`: without `u`, `\w` follows the
-`LC_CTYPE` locale once a program calls `setlocale()`, so the two differ under a
-Latin-1 locale, and with `u` it matches every letter. The class comes back
-with its members sorted, `[0-9A-Z_a-z]`. A test that expected `/\w+/` from
-`optimize('/[a-zA-Z0-9_]+/')` expects the class now; write `\w` yourself where
-the program runs under the C locale. `[0-9]` no longer becomes `\d` under
+`word` is gone, from `OptimizerOptions`, `regex.json`, the Symfony and Laravel
+configurations and the PHPStan parameters, and an array that names it is
+refused as any unknown key is: `[a-zA-Z0-9_]` is no longer written `\w`.
+Without `u`, `\w` follows the `LC_CTYPE` locale once a program calls
+`setlocale()`, so the two differ under a Latin-1 locale, and with `u` it
+matches every letter. A test that expected `/\w+/` from
+`optimize('/[a-zA-Z0-9_]+/')` expects `/[a-zA-Z0-9_]+/` now; write `\w`
+yourself where the program runs under the C locale.
+`canonicalize_char_classes` keeps a class whose members would only move as it
+is written, and still merges the others: `[cbaa]` becomes `[a-c]`. `[0-9]` no longer becomes `\d` under
 `(*UCP)`, as under `u`.
 
 `verify_with_automata` is on by default, as it is for the lint: `optimize()`
@@ -1838,9 +1851,10 @@ the `use` lines. The Rector `UPGRADE_2_0` set rewrites the 1.x
 
 #### A limit of the library is no invalid pattern
 
-`RecursionLimitException` and `ResourceLimitException` no longer extend
-`ParserException`: they extend the new `LimitException`, beside it under
-`RegexException`. A pattern past `max_pattern_length` or `max_recursion_depth`
+`RecursionLimitException`, now `NestingLimitException`, and
+`ResourceLimitException` no longer extend `ParserException`: they extend the
+new `LimitException`, beside it under `RegexException`. A pattern past
+`max_pattern_length` or `max_nesting_depth`
 is one the library did not read to its end, not one PCRE refuses, so a
 `catch (ParserException)` written for grammar errors no longer takes it.
 Catch `LimitException` (or `RegexException`) where 1.x caught `ParserException`
@@ -1851,7 +1865,14 @@ to also handle the limits.
 nothing was checked, and `hint` names the option to raise. The lint reports
 it as a warning, `Not analyzed: …`, and no longer as an invalid pattern.
 
-`max_recursion_depth` is 512 by default, where 1.x read 1024 levels: PCRE
+The limit is named for what it counts, how deep groups nest:
+`max_nesting_depth` (`ParserOptions::$maxNestingDepth`), and a pattern past it
+throws `NestingLimitException`, where 1.x said `maxRecursionDepth` and
+`RecursionLimitException`; "recursion" names `(?R)` and `pcre.recursion_limit`.
+The message reads `Nesting limit of 512 exceeded.`, where it read `Recursion
+limit of 512 exceeded.`, and the error code stays `regex.nesting.too_deep`.
+
+`max_nesting_depth` is 512 by default, where 1.x read 1024 levels: PCRE
 refuses parentheses nested past 250, and some 800 levels end PHP on a C
 stack of 1 MB. Set it back to 1024 to read a deeper pattern, such as a
 Perl extended class holding a run of more than 510 `!`, which PCRE takes.

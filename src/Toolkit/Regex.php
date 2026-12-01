@@ -78,7 +78,7 @@ use PHPRegex\Transpiler\TranspileResult;
  *     max_lookbehind_length?: int,
  *     cache?: CacheInterface|string|null,
  *     runtime_pcre_validation?: bool,
- *     max_recursion_depth?: int,
+ *     max_nesting_depth?: int,
  *     php_version?: int|string|null,
  *     pcre_version?: string|null,
  *     locale?: string|null,
@@ -108,7 +108,7 @@ final class Regex
     /**
      * How deep the parser may nest groups before it stops.
      */
-    public const DEFAULT_MAX_RECURSION_DEPTH = ParserOptions::DEFAULT_MAX_RECURSION_DEPTH;
+    public const DEFAULT_MAX_NESTING_DEPTH = ParserOptions::DEFAULT_MAX_NESTING_DEPTH;
 
     /**
      * The services this facade answers through, each built on its first call

@@ -129,7 +129,7 @@ final class FacadeTest extends LaravelTestCase
     #[Test]
     public function test_optimize_accepts_an_optimizer_options_object(): void
     {
-        $result = Regex::optimize('/[0-9]+/', new OptimizerOptions(digits: true, word: false));
+        $result = Regex::optimize('/[0-9]+/', new OptimizerOptions(digits: true, canonicalizeCharClasses: false));
 
         $this->assertInstanceOf(OptimizationResult::class, $result);
         $this->assertSame('/[0-9]+/', $result->original);

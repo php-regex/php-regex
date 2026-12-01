@@ -513,7 +513,6 @@ parameters:
                 # What the optimizer may rewrite.
                 options:
                     digits: true
-                    word: true
                     ranges: true
                     canonicalizeCharClasses: true
                     possessive: false

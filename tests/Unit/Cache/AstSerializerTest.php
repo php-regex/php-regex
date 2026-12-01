@@ -241,7 +241,7 @@ final class AstSerializerTest extends TestCase
     {
         $pattern = '/abc/';
         $regex = Regex::create(['cache' => new FilesystemCache($this->cacheDir)]);
-        $seed = RegexParser::cacheSeed($pattern, $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH);
+        $seed = RegexParser::cacheSeed($pattern, $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH);
 
         // A tree for another pattern, planted where an older version of the
         // code would have stored the tree for this one.

@@ -155,7 +155,7 @@ return [
         'PHPRegex\Parser\ParserOptions::getLookbehindLength()' => ['validator-input', 1],
         'PHPRegex\Parser\ParserOptions::getPatternLength()' => ['validator-input', 1],
         'PHPRegex\Parser\ParserOptions::getPhpVersionId()' => ['validator-input', 1],
-        'PHPRegex\Parser\ParserOptions::getRecursionDepth()' => ['validator-input', 1],
+        'PHPRegex\Parser\ParserOptions::getNestingDepth()' => ['validator-input', 1],
         'PHPRegex\Parser\ParserOptions::getRuntimePcreValidation()' => ['validator-input', 1],
         'PHPRegex\Parser\ParserOptions::getTarget()' => ['validator-input', 1],
         'PHPRegex\Parser\ParserOptions::validateOptionKeys()' => ['validator-input', 1],

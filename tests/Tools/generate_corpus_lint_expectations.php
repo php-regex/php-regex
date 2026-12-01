@@ -48,7 +48,7 @@ $logPath = \dirname(__DIR__, 2).'/var/log/corpus.log';
 $fixturePath = \dirname(__DIR__).'/Fixtures/Corpus/lint-expectations.json';
 
 $patterns = readPatterns($logPath);
-$regex = Regex::create(['max_recursion_depth' => 4096]);
+$regex = Regex::create(['max_nesting_depth' => 4096]);
 
 $cases = [];
 $unreadable = 0;

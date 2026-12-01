@@ -366,7 +366,7 @@ enum ErrorCode: string
     case LookbehindVariableLengthNotSupported = 'regex.lookbehind.variable_length_not_supported';
 
     /**
-     * The pattern nests deeper than the configured recursion limit.
+     * The pattern nests deeper than the configured nesting limit.
      */
     case NestingTooDeep = 'regex.nesting.too_deep';
 

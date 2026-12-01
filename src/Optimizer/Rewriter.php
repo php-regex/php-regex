@@ -69,7 +69,6 @@ final class Rewriter extends AbstractNodeVisitor
      * The kinds of rewrite, as OptimizationResult::$changes names them.
      */
     public const DIGITS = 'Wrote [0-9] as \\d.';
-    public const WORD = 'Wrote [a-zA-Z0-9_] as \\w.';
     public const CLASS_MEMBERS = 'Sorted and merged the members of a class.';
     public const ALTERNATION_TO_CLASS = 'Wrote an alternation of single characters as a class.';
     public const MERGED_CLASSES = 'Merged the classes of an alternation into one.';
@@ -107,19 +106,12 @@ final class Rewriter extends AbstractNodeVisitor
     private readonly FlagRewrites $flagRewrites;
 
     /**
-     * @param int         $minQuantifierCount how many repetitions of an item
-     *                                        become a count, at least 2, as
-     *                                        OptimizerOptions checks
-     * @param string|null $locale             the LC_CTYPE locale the pattern
-     *                                        runs under, when it is known:
-     *                                        "\w" stands for "[a-zA-Z0-9_]"
-     *                                        under "C" and "POSIX" only, and
-     *                                        null, the locale unknown, writes
-     *                                        no "\w"
+     * @param int $minQuantifierCount how many repetitions of an item become a
+     *                                count, at least 2, as OptimizerOptions
+     *                                checks
      */
     public function __construct(
         bool $optimizeDigits = true,
-        bool $optimizeWord = true,
         bool $ranges = true,
         bool $canonicalizeCharClasses = true,
         /**
@@ -135,10 +127,9 @@ final class Rewriter extends AbstractNodeVisitor
          */
         private readonly bool $factorize = false,
         int $minQuantifierCount = 4,
-        ?string $locale = null,
     ) {
         $this->state = new RewriteState();
-        $this->classRewrites = new ClassRewrites($this->state, $optimizeDigits, $optimizeWord, $ranges, $canonicalizeCharClasses, $locale);
+        $this->classRewrites = new ClassRewrites($this->state, $optimizeDigits, $ranges, $canonicalizeCharClasses);
         $this->alternationRewrites = new AlternationRewrites($this->state);
         $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount);
         $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites);

@@ -36,17 +36,17 @@ final class InMemoryDfaCacheTest extends TestCase
         $cache = new InMemoryDfaCache();
 
         for ($i = 0; $i < StaticCaches::MAX_ENTRIES; $i++) {
-            $cache->set('key'.$i, $dfa);
+            $cache->write('key'.$i, $dfa);
         }
-        $this->assertSame($dfa, $cache->get('key0'), 'A cache at its bound still holds every entry.');
+        $this->assertSame($dfa, $cache->load('key0'), 'A cache at its bound still holds every entry.');
 
-        $cache->set('one more', $dfa);
+        $cache->write('one more', $dfa);
 
-        $this->assertNull($cache->get('key0'));
-        $this->assertNull($cache->get('key'.(int) (StaticCaches::MAX_ENTRIES / 2 - 1)));
-        $this->assertSame($dfa, $cache->get('key'.(int) (StaticCaches::MAX_ENTRIES / 2)));
-        $this->assertSame($dfa, $cache->get('key'.(StaticCaches::MAX_ENTRIES - 1)));
-        $this->assertSame($dfa, $cache->get('one more'));
+        $this->assertNull($cache->load('key0'));
+        $this->assertNull($cache->load('key'.(int) (StaticCaches::MAX_ENTRIES / 2 - 1)));
+        $this->assertSame($dfa, $cache->load('key'.(int) (StaticCaches::MAX_ENTRIES / 2)));
+        $this->assertSame($dfa, $cache->load('key'.(StaticCaches::MAX_ENTRIES - 1)));
+        $this->assertSame($dfa, $cache->load('one more'));
     }
 
     /**
@@ -62,11 +62,11 @@ final class InMemoryDfaCacheTest extends TestCase
         $kept = intdiv(self::bound(), self::transitionsOf($dfa));
         $this->assertGreaterThan(100, $kept, 'A hundred small automata fit.');
         for ($i = 0; $i < $kept; $i++) {
-            $cache->set('key'.$i, $dfa);
+            $cache->write('key'.$i, $dfa);
         }
 
         for ($i = 0; $i < $kept; $i++) {
-            $this->assertSame($dfa, $cache->get('key'.$i));
+            $this->assertSame($dfa, $cache->load('key'.$i));
         }
     }
 
@@ -79,16 +79,16 @@ final class InMemoryDfaCacheTest extends TestCase
         $third = self::dfaOf(1);
         $cache = new InMemoryDfaCache();
 
-        $cache->set('first', $first);
-        $cache->set('second', $second);
-        $this->assertSame($first, $cache->get('first'), 'At the bound, every automaton stays.');
-        $this->assertSame($second, $cache->get('second'));
+        $cache->write('first', $first);
+        $cache->write('second', $second);
+        $this->assertSame($first, $cache->load('first'), 'At the bound, every automaton stays.');
+        $this->assertSame($second, $cache->load('second'));
 
-        $cache->set('third', $third);
+        $cache->write('third', $third);
 
-        $this->assertNull($cache->get('first'));
-        $this->assertSame($second, $cache->get('second'));
-        $this->assertSame($third, $cache->get('third'));
+        $this->assertNull($cache->load('first'));
+        $this->assertSame($second, $cache->load('second'));
+        $this->assertSame($third, $cache->load('third'));
     }
 
     /**
@@ -102,19 +102,19 @@ final class InMemoryDfaCacheTest extends TestCase
         $each = intdiv(self::bound(), 2 * StaticCaches::MAX_ENTRIES);
         $cache = new InMemoryDfaCache();
         for ($i = 0; $i < StaticCaches::MAX_ENTRIES; $i++) {
-            $cache->set('key'.$i, self::dfaOf($each));
+            $cache->write('key'.$i, self::dfaOf($each));
         }
-        $cache->set('one more', self::dfaOf($each));
-        $this->assertNull($cache->get('key0'), 'The older half is dropped.');
+        $cache->write('one more', self::dfaOf($each));
+        $this->assertNull($cache->load('key0'), 'The older half is dropped.');
 
         $again = self::dfaOf($each);
-        $cache->set('key0', $again);
+        $cache->write('key0', $again);
         $held = (intdiv(StaticCaches::MAX_ENTRIES, 2) + 2) * $each;
-        $cache->set('large', self::dfaOf(self::bound() - $held + 1));
+        $cache->write('large', self::dfaOf(self::bound() - $held + 1));
 
-        $this->assertSame($again, $cache->get('key0'));
-        $this->assertNull($cache->get('key'.intdiv(StaticCaches::MAX_ENTRIES, 2)), 'The oldest kept goes.');
-        $this->assertInstanceOf(Dfa::class, $cache->get('key'.(intdiv(StaticCaches::MAX_ENTRIES, 2) + 1)));
+        $this->assertSame($again, $cache->load('key0'));
+        $this->assertNull($cache->load('key'.intdiv(StaticCaches::MAX_ENTRIES, 2)), 'The oldest kept goes.');
+        $this->assertInstanceOf(Dfa::class, $cache->load('key'.(intdiv(StaticCaches::MAX_ENTRIES, 2) + 1)));
     }
 
     #[Test]
@@ -122,12 +122,12 @@ final class InMemoryDfaCacheTest extends TestCase
     {
         $small = self::dfaOf(1);
         $cache = new InMemoryDfaCache();
-        $cache->set('small', $small);
+        $cache->write('small', $small);
 
-        $cache->set('large', self::dfaOf(self::bound() + 1));
+        $cache->write('large', self::dfaOf(self::bound() + 1));
 
-        $this->assertNull($cache->get('large'));
-        $this->assertSame($small, $cache->get('small'), 'An automaton that is not kept evicts nothing.');
+        $this->assertNull($cache->load('large'));
+        $this->assertSame($small, $cache->load('small'), 'An automaton that is not kept evicts nothing.');
     }
 
     /**
@@ -140,9 +140,9 @@ final class InMemoryDfaCacheTest extends TestCase
         $state = static fn (int $id): DfaState => new DfaState($id, array_fill(0, $quarter, 0), true, array_fill(0, 3 * $quarter, 0));
         $cache = new InMemoryDfaCache();
 
-        $cache->set('wide', new Dfa(0, [$state(0), $state(1)]));
+        $cache->write('wide', new Dfa(0, [$state(0), $state(1)]));
 
-        $this->assertNull($cache->get('wide'));
+        $this->assertNull($cache->load('wide'));
     }
 
     /**
@@ -154,16 +154,16 @@ final class InMemoryDfaCacheTest extends TestCase
         $quarter = intdiv(self::bound(), 4);
         $cache = new InMemoryDfaCache();
         foreach (['a', 'b', 'c', 'd'] as $key) {
-            $cache->set($key, self::dfaOf($quarter));
+            $cache->write($key, self::dfaOf($quarter));
         }
 
-        $cache->set('e', self::dfaOf($quarter + 1));
+        $cache->write('e', self::dfaOf($quarter + 1));
 
-        $this->assertNull($cache->get('a'));
-        $this->assertNull($cache->get('b'));
-        $this->assertInstanceOf(Dfa::class, $cache->get('c'));
-        $this->assertInstanceOf(Dfa::class, $cache->get('d'));
-        $this->assertInstanceOf(Dfa::class, $cache->get('e'));
+        $this->assertNull($cache->load('a'));
+        $this->assertNull($cache->load('b'));
+        $this->assertInstanceOf(Dfa::class, $cache->load('c'));
+        $this->assertInstanceOf(Dfa::class, $cache->load('d'));
+        $this->assertInstanceOf(Dfa::class, $cache->load('e'));
     }
 
     /**
@@ -175,19 +175,19 @@ final class InMemoryDfaCacheTest extends TestCase
     {
         $half = intdiv(self::bound(), 2);
         $cache = new InMemoryDfaCache();
-        $cache->set('first', self::dfaOf($half));
-        $cache->set('first', self::dfaOf($half));
+        $cache->write('first', self::dfaOf($half));
+        $cache->write('first', self::dfaOf($half));
         $second = self::dfaOf(self::bound() - $half);
 
-        $cache->set('second', $second);
+        $cache->write('second', $second);
 
-        $this->assertInstanceOf(Dfa::class, $cache->get('first'));
-        $this->assertSame($second, $cache->get('second'));
+        $this->assertInstanceOf(Dfa::class, $cache->load('first'));
+        $this->assertSame($second, $cache->load('second'));
 
-        $cache->set('second', self::dfaOf(self::bound() + 1));
-        $this->assertNull($cache->get('second'), 'The key loses its automaton, and the one over the bound is not kept.');
-        $cache->set('third', self::dfaOf(self::bound() - $half));
-        $this->assertInstanceOf(Dfa::class, $cache->get('first'), 'The replaced automaton no longer counts.');
+        $cache->write('second', self::dfaOf(self::bound() + 1));
+        $this->assertNull($cache->load('second'), 'The key loses its automaton, and the one over the bound is not kept.');
+        $cache->write('third', self::dfaOf(self::bound() - $half));
+        $this->assertInstanceOf(Dfa::class, $cache->load('first'), 'The replaced automaton no longer counts.');
     }
 
     #[Test]
@@ -196,30 +196,30 @@ final class InMemoryDfaCacheTest extends TestCase
         $dfa = (new LanguageSolver())->compile('/a/');
         $first = new InMemoryDfaCache();
         $second = new InMemoryDfaCache();
-        $first->set('a', $dfa);
-        $second->set('b', $dfa);
+        $first->write('a', $dfa);
+        $second->write('b', $dfa);
 
         RegexParser::create()->clearCaches();
 
-        $this->assertNull($first->get('a'));
-        $this->assertNull($second->get('b'));
+        $this->assertNull($first->load('a'));
+        $this->assertNull($second->load('b'));
 
-        $first->set('a', $dfa);
-        $this->assertSame($dfa, $first->get('a'), 'A cleared cache fills again.');
+        $first->write('a', $dfa);
+        $this->assertSame($dfa, $first->load('a'), 'A cleared cache fills again.');
     }
 
     #[Test]
     public function test_clearing_the_caches_forgets_the_transitions_held(): void
     {
         $cache = new InMemoryDfaCache();
-        $cache->set('a', self::dfaOf(self::bound()));
+        $cache->write('a', self::dfaOf(self::bound()));
 
         RegexParser::create()->clearCaches();
         $full = self::dfaOf(self::bound());
-        $cache->set('b', $full);
-        $cache->set('c', self::dfaOf(0));
+        $cache->write('b', $full);
+        $cache->write('c', self::dfaOf(0));
 
-        $this->assertSame($full, $cache->get('b'));
+        $this->assertSame($full, $cache->load('b'));
     }
 
     /**

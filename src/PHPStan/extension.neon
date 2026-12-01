@@ -49,7 +49,6 @@ parametersSchema:
                 minSavings: int(),
                 options: structure([
                     digits: bool(),
-                    word: bool(),
                     ranges: bool(),
                     canonicalizeCharClasses: bool(),
                     possessive: bool(),
@@ -100,7 +99,6 @@ parameters:
                 minSavings: 1
                 options:
                     digits: true
-                    word: true
                     ranges: true
                     canonicalizeCharClasses: true
                     possessive: false

@@ -305,7 +305,7 @@ echo "Cache enabled: " . ($regex->getCacheStats()['hits']) . " hits\n";
 
 ```php
 $cache = $regex->getCache();
-if ($cache instanceof \PHPRegex\Parser\Cache\RemovableCacheInterface) {
+if ($cache instanceof \PHPRegex\Parser\Cache\ClearableCacheInterface) {
     $cache->clear();
 }
 ```
@@ -315,7 +315,7 @@ if ($cache instanceof \PHPRegex\Parser\Cache\RemovableCacheInterface) {
    wrote stay, as valid as they were.
 
 3. Check what the cache keys depend on: the pattern with its flags, the PHP
-   version and PCRE2 release judged, and the recursion limit. A pattern
+   version and PCRE2 release judged, and the nesting limit. A pattern
    judged for another target is parsed and stored again, under its own key.
 
 ---

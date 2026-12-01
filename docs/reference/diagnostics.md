@@ -443,7 +443,7 @@ See the [severity table](rules.md#quick-reference-table) for the severity of eac
 | `syntax`       | The pattern cannot be read                 | Unclosed class, missing delimiter        |
 | `semantic`     | The pattern reads, but PCRE refuses it     | Unbounded lookbehind, missing group      |
 | `pcre_runtime` | PCRE itself failed on the pattern          | Compilation error the checks do not know |
-| `limit`        | The library stopped at one of its own limits: no verdict | A pattern past `max_pattern_length`, nesting past `max_recursion_depth` |
+| `limit`        | The library stopped at one of its own limits: no verdict | A pattern past `max_pattern_length`, nesting past `max_nesting_depth` |
 
 A `limit` result is not a judgement on the pattern: PCRE may compile it. The
 result is still not valid, since nothing was checked; `hint` names the option
@@ -550,7 +550,7 @@ Each value reads `regex.<area>.<problem>`. The one value without a problem segme
 | `regex.lookbehind.too_long` | `LookbehindTooLong` | A lookbehind is longer than PCRE allows. |
 | `regex.lookbehind.unbounded` | `LookbehindUnbounded` | A lookbehind can match text of unbounded length. |
 | `regex.lookbehind.variable_length_not_supported` | `LookbehindVariableLengthNotSupported` | A lookbehind of variable length needs a newer PCRE than the target. |
-| `regex.nesting.too_deep` | `NestingTooDeep` | The pattern nests deeper than the configured recursion limit. |
+| `regex.nesting.too_deep` | `NestingTooDeep` | The pattern nests deeper than the configured nesting limit. |
 | `regex.octal.invalid_digit` | `OctalInvalidDigit` | An octal escape holds a digit that is not octal. |
 | `regex.octal.missing_brace` | `OctalMissingBrace` | "\o" is not followed by "{". |
 | `regex.octal.out_of_range` | `OctalOutOfRange` | An octal escape names a code point past the allowed maximum. |

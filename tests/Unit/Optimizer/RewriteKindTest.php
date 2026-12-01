@@ -49,7 +49,7 @@ final class RewriteKindTest extends TestCase
             $named[] = $kind->message();
         }
 
-        $this->assertCount(16, RewriteKind::cases());
+        $this->assertCount(15, RewriteKind::cases());
         $this->assertSame(array_values(array_filter($constants, is_string(...))), $named, 'Every rewrite has its kind, in the order the rewriter lists them.');
     }
 

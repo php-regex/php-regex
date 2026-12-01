@@ -306,14 +306,14 @@ final class LazySearchWithDfaCacheTest extends TestCase
              */
             private array $dfas = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->calls[] = isset($this->dfas[$key]) ? 'hit' : 'miss';
 
                 return $this->dfas[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->calls[] = 'set';
                 $this->dfas[$key] = $dfa;

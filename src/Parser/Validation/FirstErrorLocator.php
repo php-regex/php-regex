@@ -17,8 +17,8 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Lexer;
@@ -53,7 +53,7 @@ final class FirstErrorLocator
     private const HEADER_TOKENS = 160;
 
     public function __construct(
-        private readonly int $maxRecursionDepth,
+        private readonly int $maxNestingDepth,
         private readonly int $maxLookbehindLength,
         private readonly PcreTarget $target,
     ) {}
@@ -77,7 +77,7 @@ final class FirstErrorLocator
      * read: PCRE looks for the closing character to the end of the pattern,
      * so nothing after it is judged, and it is judged last.
      */
-    public function earlierError(string $regex, LexerException|ParserException|RecursionLimitException $error): ?RegexException
+    public function earlierError(string $regex, LexerException|ParserException|NestingLimitException $error): ?RegexException
     {
         $position = $error->offset ?? 0;
 
@@ -163,7 +163,7 @@ final class FirstErrorLocator
             $stream = new TokenStream([...$syntaxTokens, ...(null === $stand ? [] : [$stand]), new Token(TokenType::Eof, '', min($limit, \strlen($pattern)))], $pattern);
 
             try {
-                (new TokenParser($this->maxRecursionDepth, $this->target))->parse($stream, $flags, $delimiter, \strlen($pattern));
+                (new TokenParser($this->maxNestingDepth, $this->target))->parse($stream, $flags, $delimiter, \strlen($pattern));
             } catch (LexerException|LimitException|ParserException $syntaxError) {
                 $at = $syntaxError->offset ?? $position;
                 // A body that never closes is read to the end: an error met
@@ -326,7 +326,7 @@ final class FirstErrorLocator
         }
 
         $length = \strlen($pattern);
-        $parser = new TokenParser($this->maxRecursionDepth, $this->target);
+        $parser = new TokenParser($this->maxNestingDepth, $this->target);
 
         try {
             $ast = $parser->parse(new TokenStream([...$tokens, new Token(TokenType::Eof, '', $length)], $pattern), $flags, $delimiter, $length);
@@ -380,7 +380,7 @@ final class FirstErrorLocator
         }
 
         try {
-            return (new TokenParser($this->maxRecursionDepth, $this->target))
+            return (new TokenParser($this->maxNestingDepth, $this->target))
                 ->parse(new TokenStream([...$tokens, ...$closers, new Token(TokenType::Eof, '', $cutAt)], $pattern), $flags, $delimiter, \strlen($pattern));
         } catch (LexerException|LimitException|ParserException) {
             return null;
@@ -651,7 +651,7 @@ final class FirstErrorLocator
             $class = \array_slice($tokens, $opening, $index - $opening + 1);
 
             try {
-                $ast = (new TokenParser($this->maxRecursionDepth, $this->target))
+                $ast = (new TokenParser($this->maxNestingDepth, $this->target))
                     ->parse(new TokenStream([...$class, new Token(TokenType::Eof, '', $token->end())], $pattern), $flags, $delimiter, \strlen($pattern));
             } catch (LexerException|LimitException|ParserException $classError) {
                 // A class read alone opens no group, so no limit is met
@@ -702,7 +702,7 @@ final class FirstErrorLocator
         $class = [...\array_slice($tokens, $opening), new Token(TokenType::CharClassClose, ']', $end, 0), new Token(TokenType::Eof, '', $end)];
 
         try {
-            $ast = (new TokenParser($this->maxRecursionDepth, $this->target))->parse(new TokenStream($class, $pattern), $flags, $delimiter, $end);
+            $ast = (new TokenParser($this->maxNestingDepth, $this->target))->parse(new TokenStream($class, $pattern), $flags, $delimiter, $end);
             $ast->accept(new Validator($this->maxLookbehindLength, $pattern, $this->target));
         } catch (SemanticErrorException $error) {
             return $atTheEnd || ($error->offset ?? $position) < $position ? $error : null;
@@ -792,7 +792,7 @@ final class FirstErrorLocator
             $end = $prefix[array_key_last($prefix)]->end();
 
             try {
-                (new TokenParser($this->maxRecursionDepth, $this->target))
+                (new TokenParser($this->maxNestingDepth, $this->target))
                     ->parse(new TokenStream([...$prefix, new Token(TokenType::CharClassClose, ']', $end, 0), new Token(TokenType::Eof, '', $end)], $pattern), $flags, $delimiter, \strlen($pattern))
                     ->accept(new Validator($this->maxLookbehindLength, $pattern, $this->target));
 
@@ -826,7 +826,7 @@ final class FirstErrorLocator
             }
 
             try {
-                $ast = (new TokenParser($this->maxRecursionDepth, $this->target))
+                $ast = (new TokenParser($this->maxNestingDepth, $this->target))
                     ->parse(new TokenStream([$token, new Token(TokenType::Eof, '', $token->end())], $pattern), $flags, $delimiter, \strlen($pattern));
                 $ast->accept(new Validator($this->maxLookbehindLength, $pattern, $this->target));
             } catch (RegexException $error) {
@@ -880,7 +880,7 @@ final class FirstErrorLocator
             $close = $tokens[$end];
 
             try {
-                $ast = (new TokenParser($this->maxRecursionDepth, $this->target))->parse(
+                $ast = (new TokenParser($this->maxNestingDepth, $this->target))->parse(
                     new TokenStream([...$condition, new Token(TokenType::GroupClose, ')', $close->end()), new Token(TokenType::Eof, '', $close->end() + 1)], $pattern),
                     $flags,
                     $delimiter,

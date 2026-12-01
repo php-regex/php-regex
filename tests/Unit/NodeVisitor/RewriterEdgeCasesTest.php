@@ -754,10 +754,10 @@ final class RewriterEdgeCasesTest extends TestCase
         $printer = PatternPrinter::asWritten();
 
         $result = $regex->parse('/[a-zA-Z0-9_]/')->accept(new Rewriter());
-        $this->assertSame('/[0-9A-Z_a-z]/', $result->accept($printer));
+        $this->assertSame('/[a-zA-Z0-9_]/', $result->accept($printer));
 
         $result = $regex->parse('/[^a-zA-Z0-9_]/')->accept(new Rewriter());
-        $this->assertSame('/[^0-9A-Z_a-z]/', $result->accept($printer));
+        $this->assertSame('/[^a-zA-Z0-9_]/', $result->accept($printer));
     }
 
     #[Test]

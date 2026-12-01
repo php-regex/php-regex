@@ -134,7 +134,7 @@ final class CodeActionHandlerTest extends TestCase
     #[Test]
     public function test_no_action_is_offered_on_a_pattern_past_a_limit(): void
     {
-        $this->handler = new CodeActionHandler(new Transport($this->output), $this->documents, Regex::create(['max_recursion_depth' => 3]));
+        $this->handler = new CodeActionHandler(new Transport($this->output), $this->documents, Regex::create(['max_nesting_depth' => 3]));
 
         $this->assertSame([], $this->codeActions("<?php\npreg_match('/((((a))))/', \$s);\n", ['line' => 1, 'character' => 12], ['line' => 1, 'character' => 24]));
     }

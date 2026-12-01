@@ -201,18 +201,14 @@ return [
             'digits' => true,
 
             /*
-            | Write [A-Za-z0-9_] as \w where they match alike: never today, as
-            | \w follows the locale without u and Unicode with it.
-            */
-            'word' => true,
-
-            /*
             | Allow range merging inside character classes.
             */
             'ranges' => true,
 
             /*
-            | Normalize character class order and deduplicate elements.
+            | Sort and merge the members of a character class into ranges, each
+            | written once. A class whose members would only move keeps the
+            | order it is written in.
             */
             'canonicalize_char_classes' => true,
 

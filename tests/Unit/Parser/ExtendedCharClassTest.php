@@ -227,8 +227,8 @@ final class ExtendedCharClassTest extends TestCase
         $parser = new ExtendedClassParser(
             $state,
             '',
-            ParserOptions::DEFAULT_MAX_RECURSION_DEPTH,
-            static fn (array $tokens): NodeInterface => (new TokenParser(ParserOptions::DEFAULT_MAX_RECURSION_DEPTH, $target))->parse(new TokenStream($tokens, $pattern), '', '/', \strlen($pattern))->pattern,
+            ParserOptions::DEFAULT_MAX_NESTING_DEPTH,
+            static fn (array $tokens): NodeInterface => (new TokenParser(ParserOptions::DEFAULT_MAX_NESTING_DEPTH, $target))->parse(new TokenStream($tokens, $pattern), '', '/', \strlen($pattern))->pattern,
             static function (): void {},
         );
         $members = [new Token(TokenType::GroupClose, ')', 4), new Token(TokenType::CharType, 'N', 5, 2)];
@@ -368,14 +368,14 @@ final class ExtendedCharClassTest extends TestCase
      * default, with a limit reached rather than a grammar error.
      */
     #[Test]
-    public function test_a_long_run_of_complements_stops_at_the_recursion_limit(): void
+    public function test_a_long_run_of_complements_stops_at_the_nesting_limit(): void
     {
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.45']);
 
         $this->assertTrue($regex->validate('/(?['.str_repeat('!', 400).'\\d])/')->isValid);
         $result = $regex->validate('/(?['.str_repeat('!', 600).'\\d])/');
         $this->assertFalse($result->isValid);
-        $this->assertStringContainsString('Recursion limit', (string) $result->error);
+        $this->assertStringContainsString('Nesting limit', (string) $result->error);
     }
 
     #[Test]

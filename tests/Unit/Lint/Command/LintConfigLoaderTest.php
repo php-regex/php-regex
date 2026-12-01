@@ -130,7 +130,6 @@ final class LintConfigLoaderTest extends TestCase
             $this->assertNull($result->error);
             $this->assertSame(['checks' => ['optimizations' => ['options' => [
                 'digits' => false,
-                'word' => true,
                 'ranges' => true,
                 'canonicalizeCharClasses' => false,
                 'possessive' => false,
@@ -271,7 +270,6 @@ final class LintConfigLoaderTest extends TestCase
                         'minSavings' => 3,
                         'options' => [
                             'digits' => false,
-                            'word' => true,
                             'ranges' => false,
                             'canonicalizeCharClasses' => true,
                             'possessive' => true,

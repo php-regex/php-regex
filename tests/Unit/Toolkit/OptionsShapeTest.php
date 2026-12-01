@@ -39,7 +39,7 @@ final class OptionsShapeTest extends TestCase
         "\\PHPRegex\\Parser\\RegexParser::create(['cache' => 42]);",
         "\\PHPRegex\\Toolkit\\Regex::create(['php_version' => []]);",
         "\\PHPRegex\\Toolkit\\Regex::create(['php_version' => '8.2', 'cache' => null, 'redos_ignored_patterns' => ['/a/']]);",
-        "\\PHPRegex\\Parser\\RegexParser::create(['max_recursion_depth' => 10]);",
+        "\\PHPRegex\\Parser\\RegexParser::create(['max_nesting_depth' => 10]);",
         "\\PHPRegex\\Parser\\RegexParser::create(['redos_ignored_patterns' => ['/a/']]);",
         '',
     ];

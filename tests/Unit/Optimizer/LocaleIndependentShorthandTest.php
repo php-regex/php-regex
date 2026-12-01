@@ -25,9 +25,11 @@ use PHPUnit\Framework\TestCase;
  * A shorthand class is written for a class only where the two match the
  * same characters whatever the program does. Without "u", PHP builds the
  * tables of "\w" from LC_CTYPE once a program calls setlocale(): under a
- * Latin-1 locale "\w" takes "\xE9" and "[a-zA-Z0-9_]" does not. "\d" stays
- * the ten ASCII digits under every locale, as C's isdigit() is; under
- * "(*UCP)" it reads Unicode properties, as under "u".
+ * Latin-1 locale "\w" takes "\xE9" and "[a-zA-Z0-9_]" does not, so a word
+ * class is never written "\w". "\d" stays the ten ASCII digits under every
+ * locale, as C's isdigit() is; under "(*UCP)" it reads Unicode properties,
+ * as under "u". A class whose members would only move keeps the order it
+ * is written in.
  */
 final class LocaleIndependentShorthandTest extends TestCase
 {
@@ -78,37 +80,33 @@ final class LocaleIndependentShorthandTest extends TestCase
     }
 
     /**
-     * Where the locale is known to be C or POSIX, "\w" is the class: the
-     * rewriter writes it then, and only then.
+     * The rewriter merges the members of a word class, keeps their order
+     * where they would only move, and never writes it "\w": no change it
+     * records names a shorthand for it.
      */
     #[Test]
-    #[DataProvider('provideKnownLocales')]
-    public function test_the_word_class_becomes_a_shorthand_under_a_known_c_locale(string $pattern, ?string $locale, bool $optimizeWord, string $expected): void
+    #[DataProvider('provideWordClasses')]
+    public function test_the_word_class_stays_a_class_for_the_rewriter(string $pattern, string $expected): void
     {
-        $rewriter = new Rewriter(optimizeWord: $optimizeWord, locale: $locale);
+        $rewriter = new Rewriter();
         $rewritten = Regex::create(['cache' => null])->parse($pattern)->accept($rewriter);
 
         $this->assertSame($expected, $rewritten->accept(PatternPrinter::asWritten()));
-        $this->assertSame(str_contains($expected, '\\w') || str_contains($expected, '\\W'), \in_array(Rewriter::WORD, $rewriter->changes(), true));
+        $this->assertSame([], array_values(array_filter($rewriter->changes(), static fn (string $change): bool => str_contains($change, '\\w'))));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, locale: string|null, optimizeWord: bool, expected: string}>
+     * @return iterable<string, array{pattern: string, expected: string}>
      */
-    public static function provideKnownLocales(): iterable
+    public static function provideWordClasses(): iterable
     {
-        yield 'C' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/\w/'];
-        yield 'POSIX' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => 'POSIX', 'optimizeWord' => true, 'expected' => '/\w/'];
-        yield 'C, negated' => ['pattern' => '/[^_0-9A-Za-z]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/\W/'];
-        yield 'C, a member written twice' => ['pattern' => '/[a-zA-Z0-9__]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/\w/'];
-        yield 'C, one member more' => ['pattern' => '/[a-zA-Z0-9_-]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/[\-0-9A-Z_a-z]/'];
-        yield 'C, the underscore missing' => ['pattern' => '/[a-zA-Z0-9]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/[0-9A-Za-z]/'];
-        yield 'C, under u' => ['pattern' => '/[a-zA-Z0-9_]/u', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/[0-9A-Z_a-z]/u'];
-        yield 'C, under (*UCP)' => ['pattern' => '/(*UCP)[a-zA-Z0-9_]/', 'locale' => 'C', 'optimizeWord' => true, 'expected' => '/(*UCP)[0-9A-Z_a-z]/'];
-        yield 'C, the option off' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => 'C', 'optimizeWord' => false, 'expected' => '/[0-9A-Z_a-z]/'];
-        yield 'C.UTF-8, whose bytes past ASCII may be letters' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => 'C.UTF-8', 'optimizeWord' => true, 'expected' => '/[0-9A-Z_a-z]/'];
-        yield 'a Latin-1 locale' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => 'fr_FR.ISO8859-1', 'optimizeWord' => true, 'expected' => '/[0-9A-Z_a-z]/'];
-        yield 'the locale unknown' => ['pattern' => '/[a-zA-Z0-9_]/', 'locale' => null, 'optimizeWord' => true, 'expected' => '/[0-9A-Z_a-z]/'];
+        yield 'the word class' => ['pattern' => '/[a-zA-Z0-9_]/', 'expected' => '/[a-zA-Z0-9_]/'];
+        yield 'negated' => ['pattern' => '/[^_0-9A-Za-z]/', 'expected' => '/[^_0-9A-Za-z]/'];
+        yield 'a member written twice' => ['pattern' => '/[a-zA-Z0-9__]/', 'expected' => '/[0-9A-Z_a-z]/'];
+        yield 'one member more' => ['pattern' => '/[a-zA-Z0-9_-]/', 'expected' => '/[a-zA-Z0-9_-]/'];
+        yield 'the underscore missing' => ['pattern' => '/[a-zA-Z0-9]/', 'expected' => '/[a-zA-Z0-9]/'];
+        yield 'under u' => ['pattern' => '/[a-zA-Z0-9_]/u', 'expected' => '/[a-zA-Z0-9_]/u'];
+        yield 'under (*UCP)' => ['pattern' => '/(*UCP)[a-zA-Z0-9_]/', 'expected' => '/(*UCP)[a-zA-Z0-9_]/'];
     }
 
     /**
@@ -118,19 +116,19 @@ final class LocaleIndependentShorthandTest extends TestCase
     {
         yield 'the word class without u' => [
             'pattern' => '/^[a-zA-Z0-9_]+$/',
-            'expected' => '/^[0-9A-Z_a-z]+$/',
+            'expected' => '/^[a-zA-Z0-9_]+$/',
             'subjects' => ["caf\xE9", 'cafe_1', '-'],
         ];
 
         yield 'the negated word class without u' => [
             'pattern' => '/^[^a-zA-Z0-9_]$/',
-            'expected' => '/^[^0-9A-Z_a-z]$/',
+            'expected' => '/^[^a-zA-Z0-9_]$/',
             'subjects' => ["\xE9", '-', 'a'],
         ];
 
         yield 'the word class under u' => [
             'pattern' => '/^[a-zA-Z0-9_]+$/u',
-            'expected' => '/^[0-9A-Z_a-z]+$/u',
+            'expected' => '/^[a-zA-Z0-9_]+$/u',
             'subjects' => ['café', 'cafe_1'],
         ];
 

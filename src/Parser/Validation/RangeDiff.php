@@ -48,7 +48,7 @@ final class RangeDiff
      * bundle: the first, then every PHP version a verdict may change at
      * above it, up to the last (PcreTarget::phpVersionBoundaries()). Each
      * target is the base parser for it (RegexParser::withTarget()): the
-     * locale, recursion depth, limits and cache of the base hold at every
+     * locale, nesting depth, limits and cache of the base hold at every
      * point, and only a target that is the running engine compiles with the
      * running PHP, when the base does.
      *
@@ -149,6 +149,8 @@ final class RangeDiff
      * The releases of the targets older than the library knows in full,
      * each with the release whose rules judge it, in the order met.
      *
+     * @internal the lint's project target and RangeVerdict::notice() print it
+     *
      * @param list<PcreTarget> $targets
      *
      * @return array<string, string> release => the release whose rules judge it, "10.33" => "10.39"
@@ -169,6 +171,8 @@ final class RangeDiff
      * What judgedWith() says, for people: "PCRE2 10.33 and 10.35 are judged
      * with the PCRE2 10.39 rules, the oldest this library knows in full."
      * Null when every release is judged with its own rules.
+     *
+     * @internal the lint's project target and RangeVerdict::notice() print it
      *
      * @param array<string, string> $judgedWith as judgedWith() gives it
      */

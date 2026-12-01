@@ -161,6 +161,6 @@ final class ErrorCodeTypingTest extends TestCase
     {
         yield 'plain literal' => ['pattern' => '/abc/', 'options' => []];
         yield 'exactly the maximum length' => ['pattern' => '/abcdefgh/', 'options' => ['max_pattern_length' => 10]];
-        yield 'exactly the nesting limit' => ['pattern' => '/((((a))))/', 'options' => ['max_recursion_depth' => 5]];
+        yield 'exactly the nesting limit' => ['pattern' => '/((((a))))/', 'options' => ['max_nesting_depth' => 5]];
     }
 }

@@ -39,6 +39,20 @@ final class ParserOptionsTest extends TestCase
         Regex::fromOptions(ParserOptions::fromArray(['unknown_option' => true]));
     }
 
+    /**
+     * The limit names how deep groups nest: "recursion" names "(?R)" and
+     * pcre.recursion_limit. The former key is refused as any unknown one.
+     */
+    #[Test]
+    public function test_the_former_name_of_the_nesting_limit_is_refused(): void
+    {
+        $this->assertSame(7, ParserOptions::fromArray(['max_nesting_depth' => 7])->maxNestingDepth);
+
+        $this->expectException(InvalidRegexOptionException::class);
+        $this->expectExceptionMessageIsOrContains('max_recursion_depth');
+        ParserOptions::fromArray(['max_recursion_depth' => 7]);
+    }
+
     #[Test]
     public function test_create_with_valid_options(): void
     {
@@ -48,13 +62,13 @@ final class ParserOptionsTest extends TestCase
             'cache' => new NullCache(),
             'redos_ignored_patterns' => ['/safe/'],
             'runtime_pcre_validation' => false,
-            'max_recursion_depth' => 2048,
+            'max_nesting_depth' => 2048,
             'php_version' => '8.3',
         ]);
         $this->assertSame(50_000, (new \ReflectionProperty($regex->parser(), 'maxPatternLength'))->getValue($regex->parser()));
         $this->assertSame(512, (new \ReflectionProperty($regex->parser(), 'maxLookbehindLength'))->getValue($regex->parser()));
         $this->assertFalse((new \ReflectionProperty($regex->parser(), 'runtimePcreValidation'))->getValue($regex->parser()));
-        $this->assertSame(2048, (new \ReflectionProperty($regex->parser(), 'maxRecursionDepth'))->getValue($regex->parser()));
+        $this->assertSame(2048, (new \ReflectionProperty($regex->parser(), 'maxNestingDepth'))->getValue($regex->parser()));
         $this->assertSame(80300, $regex->target()->phpVersionId);
     }
 
@@ -66,7 +80,7 @@ final class ParserOptionsTest extends TestCase
         $this->assertSame(Regex::DEFAULT_MAX_LOOKBEHIND_LENGTH, $options->maxLookbehindLength);
         $this->assertInstanceOf(ArrayCache::class, $options->cache);
         $this->assertFalse($options->runtimePcreValidation);
-        $this->assertSame(512, $options->maxRecursionDepth);
+        $this->assertSame(512, $options->maxNestingDepth);
         $this->assertSame(\PHP_VERSION_ID, $options->target->phpVersionId);
     }
 
@@ -304,19 +318,19 @@ final class ParserOptionsTest extends TestCase
     }
 
     #[Test]
-    public function test_from_array_invalid_max_recursion_depth(): void
+    public function test_from_array_invalid_max_nesting_depth(): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains('"max_recursion_depth" must be a positive integer.');
-        ParserOptions::fromArray(['max_recursion_depth' => 0]);
+        $this->expectExceptionMessageIsOrContains('"max_nesting_depth" must be a positive integer.');
+        ParserOptions::fromArray(['max_nesting_depth' => 0]);
     }
 
     #[Test]
-    public function test_from_array_invalid_max_recursion_depth_type(): void
+    public function test_from_array_invalid_max_nesting_depth_type(): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains('"max_recursion_depth" must be a positive integer.');
-        ParserOptions::fromArray(['max_recursion_depth' => 'invalid']);
+        $this->expectExceptionMessageIsOrContains('"max_nesting_depth" must be a positive integer.');
+        ParserOptions::fromArray(['max_nesting_depth' => 'invalid']);
     }
 
     #[Test]
@@ -358,7 +372,7 @@ final class ParserOptionsTest extends TestCase
     public function test_from_array_lists_the_parser_options_it_takes(): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains('Unknown option(s): unknown_option. Allowed options are: max_pattern_length, max_lookbehind_length, cache, runtime_pcre_validation, max_recursion_depth, php_version, pcre_version, locale.');
+        $this->expectExceptionMessageIsOrContains('Unknown option(s): unknown_option. Allowed options are: max_pattern_length, max_lookbehind_length, cache, runtime_pcre_validation, max_nesting_depth, php_version, pcre_version, locale.');
         ParserOptions::fromArray(['unknown_option' => true]);
     }
 
@@ -452,8 +466,8 @@ final class ParserOptionsTest extends TestCase
         yield 'a length of zero' => ['options' => ['max_pattern_length' => 0], 'option' => 'max_pattern_length'];
         yield 'a lookbehind length of another type' => ['options' => ['max_lookbehind_length' => '1'], 'option' => 'max_lookbehind_length'];
         yield 'a negative lookbehind length' => ['options' => ['max_lookbehind_length' => -1], 'option' => 'max_lookbehind_length'];
-        yield 'a depth of another type' => ['options' => ['max_recursion_depth' => '1'], 'option' => 'max_recursion_depth'];
-        yield 'a depth of zero' => ['options' => ['max_recursion_depth' => 0], 'option' => 'max_recursion_depth'];
+        yield 'a depth of another type' => ['options' => ['max_nesting_depth' => '1'], 'option' => 'max_nesting_depth'];
+        yield 'a depth of zero' => ['options' => ['max_nesting_depth' => 0], 'option' => 'max_nesting_depth'];
         yield 'a runtime validation of another type' => ['options' => ['runtime_pcre_validation' => 'yes'], 'option' => 'runtime_pcre_validation'];
         yield 'a runtime validation of another engine' => ['options' => ['runtime_pcre_validation' => true, 'pcre_version' => '10.30'], 'option' => 'runtime_pcre_validation'];
         yield 'a cache of another type' => ['options' => ['cache' => 1], 'option' => 'cache'];

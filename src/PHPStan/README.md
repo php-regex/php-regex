@@ -106,7 +106,7 @@ in `ignoreErrors`, as with any PHPStan rule. The defaults as shipped:
 | `checks.redos.threshold` | `high` | lowest severity reported: `low`, `medium`, `high` or `critical` |
 | `checks.optimizations.enabled` | `false` | optimization suggestions |
 | `checks.optimizations.minSavings` | `1` | characters saved before a suggestion is reported |
-| `checks.optimizations.options` | as shipped | which rewrites the optimizer may apply: `digits`, `word`, `ranges`, `canonicalizeCharClasses` and `verifyWithAutomata` on, `possessive` and `factorize` off, `minQuantifierCount` at `4` |
+| `checks.optimizations.options` | as shipped | which rewrites the optimizer may apply: `digits`, `ranges`, `canonicalizeCharClasses` and `verifyWithAutomata` on, `possessive` and `factorize` off, `minQuantifierCount` at `4` |
 | `checks.complexity.enabled` | `false` | `regex.lint.complexity`, for a pattern whose complexity score reaches the threshold |
 | `checks.complexity.threshold` | `50` | the complexity score from which a pattern is reported, at least `1` |
 

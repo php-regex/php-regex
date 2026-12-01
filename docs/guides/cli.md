@@ -1671,7 +1671,6 @@ Create `regex.json` or `regex.dist.json` in your project root:
       "minSavings": 2,
       "options": {
         "digits": true,
-        "word": true,
         "ranges": true,
         "canonicalizeCharClasses": true,
         "minQuantifierCount": 4,
@@ -1707,7 +1706,7 @@ merged key by key, and anything else, a list included, is replaced whole. So
 | `checks.validation`             | object           | `enabled` (default `true`): report the patterns PCRE2 refuses |
 | `checks.redos`                  | object           | `enabled` (default `false`), `mode` (`theoretical` or `confirmed`), `threshold` (`low`, `medium`, `high`, `critical`) |
 | `checks.optimizations`          | object           | `enabled` (default `true`), `minSavings`, `options`      |
-| `checks.optimizations.options`  | object           | digits, word, ranges, canonicalizeCharClasses, possessive, factorize, minQuantifierCount, verifyWithAutomata |
+| `checks.optimizations.options`  | object           | digits, ranges, canonicalizeCharClasses, possessive, factorize, minQuantifierCount, verifyWithAutomata |
 | `checks.lint`                   | object           | `enabled` (default `true`) and `rules`, a map of rule id to `true` or `false`, the id written without `regex.lint.` (`quantifier.useless`) or in full (`regex.lint.quantifier.useless`); `redos.search` turns the search cost of the ReDoS check off |
 | `checks.complexity`             | object           | `enabled` (default `false`) and `threshold`, an integer of at least 1 (default `50`): a warning, `regex.lint.complexity`, for each pattern whose complexity score reaches it |
 

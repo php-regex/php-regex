@@ -733,7 +733,6 @@ final class AnalysisService
         if ($options->factorize && $this->usesExtendedMode($occurrence->pattern)) {
             $options = new OptimizerOptions(
                 digits: $options->digits,
-                word: $options->word,
                 ranges: $options->ranges,
                 canonicalizeCharClasses: $options->canonicalizeCharClasses,
                 possessive: $options->possessive,
