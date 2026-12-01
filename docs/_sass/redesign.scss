@@ -2908,3 +2908,94 @@ main a.sponsor-page-cta:focus-visible {
   max-width: 7rem;
   max-height: 1.75rem;
 }
+
+/* ==========================================================================
+   Legal pages — the privacy page and the legal notice
+ *
+ * The article's reading column, under a head of its own: the word "Legal"
+ * in the voice of the footer's column titles, a switch between the two
+ * pages in the voice of the playground's segmented controls, then the
+ * title and the day the page last changed, quiet under it.
+   ========================================================================== */
+
+.legal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.legal-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.legal-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-m);
+  background: var(--wash-strong);
+}
+
+.legal-main .legal-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: .2rem .8rem;
+  border-radius: 5px;
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  text-decoration: none;
+  background: none;
+  transition: color .15s ease, background-color .15s ease;
+}
+
+.legal-main .legal-switch a:hover {
+  color: var(--ink);
+}
+
+.legal-main .legal-switch a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+  /* The lifted segment of the playground's switches: white on the white
+     page, a step lighter than the track on the dark one. */
+  background: var(--pg-surface);
+  box-shadow: 0 1px 2px rgba(3, 7, 18, .12), 0 0 0 1px var(--line-soft);
+}
+
+.legal-main .legal-switch a:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.legal-main h1 {
+  margin-bottom: .5rem;
+}
+
+.legal-updated {
+  margin: 0 0 2.25rem;
+  font-size: .8125rem;
+  color: var(--mute);
+}
+
+.legal-updated time {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* A link here is a name to copy (an address, a repository, a page): it
+   wraps as one, never after the hyphen inside "php-regex". */
+.legal-content a {
+  white-space: nowrap;
+}

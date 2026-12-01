@@ -1,0 +1,6 @@
+# The legal pages, in the order the switch at the head of each one shows
+# them (_layouts/legal.html).
+- title: Privacy
+  url: /privacy/
+- title: Legal notice
+  url: /legal/
