@@ -317,7 +317,7 @@ final class RewriterTest extends TestCase
         $newAst = $ast->accept($optimizer);
 
         $this->assertInstanceOf(CharClassNode::class, $newAst->pattern);
-        $this->assertSame('/[0-9A-Z_a-z]/', $newAst->accept(PatternPrinter::asWritten()));
+        $this->assertSame('/[a-zA-Z0-9_]/', $newAst->accept(PatternPrinter::asWritten()));
     }
 
     #[Test]
@@ -549,19 +549,19 @@ final class RewriterTest extends TestCase
         $resultEnabled = $optimizedEnabled->accept($compiler);
         $this->assertSame('/\d/', $resultEnabled, 'Digits optimization should work when enabled');
 
-        // The word option writes no "\w" either way: its table follows the
-        // locale without "u".
-        $ast2 = $regex->parse('/[a-zA-Z0-9_]/');
-        $optimizerWordDisabled = new Rewriter(optimizeWord: false);
-        $optimizedWordDisabled = $ast2->accept($optimizerWordDisabled);
-        $resultWordDisabled = $optimizedWordDisabled->accept($compiler);
-        $this->assertNotSame('/\w/', $resultWordDisabled, 'Word optimization should be disabled');
-        $this->assertStringStartsWith('/[', $resultWordDisabled, 'Should remain as char class');
+        // No "\w" is written for a word class: its table follows the
+        // locale without "u". Merging its members can be turned off.
+        $ast2 = $regex->parse('/[a-zA-Z0-9_q]/');
+        $optimizerMergeDisabled = new Rewriter(canonicalizeCharClasses: false);
+        $optimizedMergeDisabled = $ast2->accept($optimizerMergeDisabled);
+        $resultMergeDisabled = $optimizedMergeDisabled->accept($compiler);
+        $this->assertNotSame('/\w/', $resultMergeDisabled, 'No shorthand for the word class');
+        $this->assertSame('/[a-zA-Z0-9_q]/', $resultMergeDisabled, 'The class stays as written');
 
-        $optimizerWordEnabled = new Rewriter(optimizeWord: true);
-        $optimizedWordEnabled = $ast2->accept($optimizerWordEnabled);
-        $resultWordEnabled = $optimizedWordEnabled->accept($compiler);
-        $this->assertSame('/[0-9A-Z_a-z]/', $resultWordEnabled, 'The word class stays a class');
+        $optimizerMergeEnabled = new Rewriter(canonicalizeCharClasses: true);
+        $optimizedMergeEnabled = $ast2->accept($optimizerMergeEnabled);
+        $resultMergeEnabled = $optimizedMergeEnabled->accept($compiler);
+        $this->assertSame('/[0-9A-Z_a-z]/', $resultMergeEnabled, 'The letter written twice is merged');
     }
 
     #[Test]
@@ -738,7 +738,7 @@ final class RewriterTest extends TestCase
         $compiler = new PatternPrinter();
         $result = $optimized->accept($compiler);
 
-        $this->assertSame('/[^0-9A-Z_a-z]+/', $result);
+        $this->assertSame('/[^a-zA-Z0-9_]+/', $result);
     }
 
     #[Test]
@@ -752,7 +752,7 @@ final class RewriterTest extends TestCase
         $compiler = new PatternPrinter();
         $result = $optimized->accept($compiler);
 
-        $this->assertSame('/[^0-9A-Z_a-z]+/u', $result);
+        $this->assertSame('/[^a-zA-Z0-9_]+/u', $result);
     }
 
     #[Test]

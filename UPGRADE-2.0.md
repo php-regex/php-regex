@@ -1110,15 +1110,19 @@ cast the other. The keys `fromArray()` reads:
 | `minQuantifierCount` | `min_quantifier_count` |
 | `verifyWithAutomata` | `verify_with_automata` |
 
-`digits`, `word` and `ranges` are unchanged. `RegexLintRequest::$optimizations`
+`digits` and `ranges` are unchanged. `RegexLintRequest::$optimizations`
 and `RegexAnalysisService::suggestOptimizations()` take an `OptimizerOptions`.
 
-`word` no longer writes `[a-zA-Z0-9_]` as `\w`: without `u`, `\w` follows the
-`LC_CTYPE` locale once a program calls `setlocale()`, so the two differ under a
-Latin-1 locale, and with `u` it matches every letter. The class comes back
-with its members sorted, `[0-9A-Z_a-z]`. A test that expected `/\w+/` from
-`optimize('/[a-zA-Z0-9_]+/')` expects the class now; write `\w` yourself where
-the program runs under the C locale. `[0-9]` no longer becomes `\d` under
+`word` is gone, from `OptimizerOptions`, `regex.json`, the Symfony and Laravel
+configurations and the PHPStan parameters, and an array that names it is
+refused as any unknown key is: `[a-zA-Z0-9_]` is no longer written `\w`.
+Without `u`, `\w` follows the `LC_CTYPE` locale once a program calls
+`setlocale()`, so the two differ under a Latin-1 locale, and with `u` it
+matches every letter. A test that expected `/\w+/` from
+`optimize('/[a-zA-Z0-9_]+/')` expects `/[a-zA-Z0-9_]+/` now; write `\w`
+yourself where the program runs under the C locale.
+`canonicalize_char_classes` keeps a class whose members would only move as it
+is written, and still merges the others: `[cbaa]` becomes `[a-c]`. `[0-9]` no longer becomes `\d` under
 `(*UCP)`, as under `u`.
 
 `verify_with_automata` is on by default, as it is for the lint: `optimize()`

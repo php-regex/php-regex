@@ -309,7 +309,6 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
                         'minSavings' => 1,
                         'options' => [
                             'digits' => true,
-                            'word' => true,
                             'ranges' => true,
                             'canonicalizeCharClasses' => true,
                         ],

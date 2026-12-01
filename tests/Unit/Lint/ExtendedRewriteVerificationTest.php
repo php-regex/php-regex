@@ -93,15 +93,15 @@ final class ExtendedRewriteVerificationTest extends TestCase
     public function test_a_rewrite_whose_check_outgrows_its_work_is_not_suggested(): void
     {
         $pattern = '/[\pL0-9]*0'.str_repeat('\pL', 1100).'$/umx';
-        $rewrite = '/[0-9\pL]*0\pL{1100}$/umx';
+        $rewrite = '/[\pL0-9]*0\pL{1100}$/umx';
         foreach (['0'.str_repeat('a', 1100), '0'.str_repeat('a', 1099), 'x0'.str_repeat('é', 1100)."\nz", str_repeat('a', 1101), '0'.str_repeat('a', 1100).'0'] as $subject) {
             $this->assertSame(self::span($pattern, $subject), self::span($rewrite, $subject), \strlen($subject).' bytes');
         }
 
-        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($pattern, '/[0-9\pL]*0\pL{1100}$/umx'), 'The default budget settles it.');
+        $this->assertTrue((new LanguageSolver(RegexParser::create(['cache' => null])))->rewritesAlikeInPlace($pattern, '/[\pL0-9]*0\pL{1100}$/umx'), 'The default budget settles it.');
 
         $this->assertSame([], $this->suggestions($pattern, true));
-        $this->assertSame(['/[0-9\pL]*0\pL{1100}$/umx'], $this->suggestions($pattern, false), 'Unchecked, the rewrite is suggested.');
+        $this->assertSame(['/[\pL0-9]*0\pL{1100}$/umx'], $this->suggestions($pattern, false), 'Unchecked, the rewrite is suggested.');
     }
 
     /**

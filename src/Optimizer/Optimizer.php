@@ -113,7 +113,6 @@ final class Optimizer
     {
         return new Rewriter(
             optimizeDigits: $options->digits,
-            optimizeWord: $options->word,
             ranges: $options->ranges,
             canonicalizeCharClasses: $options->canonicalizeCharClasses,
             possessive: $possessive,

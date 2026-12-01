@@ -35,31 +35,22 @@ final class ClassRewrites
 {
     private const CHAR_CLASS_META = [']' => true, '\\' => true, '^' => true, '-' => true];
 
-    /**
-     * @param string|null $locale the LC_CTYPE locale the pattern runs under,
-     *                            when it is known: "\w" stands for
-     *                            "[a-zA-Z0-9_]" under "C" and "POSIX" only
-     */
     public function __construct(
         private readonly RewriteState $state,
         private readonly bool $optimizeDigits = true,
-        private readonly bool $optimizeWord = true,
         private readonly bool $ranges = true,
         private readonly bool $canonicalizeCharClasses = true,
-        private readonly ?string $locale = null,
     ) {}
 
     /**
-     * The shorthand the class stands for, "\d" or "\w" and their negations,
-     * or null.
+     * The shorthand the class stands for, "\d" or "\D", or null.
      *
      * "\d" is the ten ASCII digits under every locale, as C's isdigit()
      * is; with Unicode properties it matches every decimal digit, as
-     * U+0663. "\w" stands for "[a-zA-Z0-9_]" only under a locale known
-     * to be C or POSIX: with Unicode properties it matches every
-     * letter, and without them PHP builds its table from LC_CTYPE once
-     * a program calls setlocale(), where a Latin-1 locale makes it take
-     * "\xE9".
+     * U+0663. A word class is never written "\w": with Unicode properties
+     * "\w" matches every letter, and without them PHP builds its table
+     * from LC_CTYPE once a program calls setlocale(), where a Latin-1
+     * locale makes it take "\xE9".
      *
      * @param array<NodeInterface> $parts the members of the class, as written
      */
@@ -76,18 +67,14 @@ final class ClassRewrites
             }
         }
 
-        if ($this->optimizeWord && !$this->state->unicodeProperties && \in_array($this->locale, ['C', 'POSIX'], true) && $this->isFullWordClass($parts)) {
-            $this->state->changed(Rewriter::WORD);
-
-            return new CharTypeNode($node->isNegated ? 'W' : 'w', $node->startPosition, $node->endPosition);
-        }
-
         return null;
     }
 
     /**
      * The members of a class sorted and merged, when the option is on, and
-     * whether that rebuilt them.
+     * whether that rebuilt them. A class whose members would only move
+     * keeps the order it is written in: "[a-zA-Z0-9_]" sorted is no
+     * shorter, where "[cbaa]" becomes "[a-c]".
      *
      * @param array<NodeInterface> $parts
      *
@@ -100,6 +87,10 @@ final class ClassRewrites
         }
 
         [$normalizedParts, $normalizedChanged] = $this->normalizeCharClassParts($parts);
+        if ($normalizedChanged && self::members($normalizedParts) === self::members($parts)) {
+            return [$parts, false];
+        }
+
         // Ranges are taken apart and built again: only members that
         // read otherwise were rewritten.
         if ($normalizedChanged && $this->partsToString($normalizedParts) !== $this->partsToString($parts)) {
@@ -197,32 +188,37 @@ final class ClassRewrites
     }
 
     /**
-     * Whether the parts are exactly "a-z", "A-Z", "0-9" and "_", in any
-     * order.
+     * The members of a class in an order that does not depend on how it is
+     * written: an ASCII character or range as the bytes it covers, "-" and
+     * "\-" alike, any other member as the node it is, which normalizing
+     * keeps.
      *
      * @param array<NodeInterface> $parts
+     *
+     * @return list<string>
      */
-    private function isFullWordClass(array $parts): bool
+    private static function members(array $parts): array
     {
-        // The bytes the members cover, whatever their spelling: a range
-        // inside another or a letter written twice changes nothing.
-        $covered = [];
+        $members = [];
         foreach ($parts as $part) {
-            if ($part instanceof RangeNode && $part->start instanceof LiteralNode && $part->end instanceof LiteralNode
-                && 1 === \strlen($part->start->value) && 1 === \strlen($part->end->value)) {
-                for ($byte = \ord($part->start->value); $byte <= \ord($part->end->value); $byte++) {
-                    $covered[$byte] = true;
-                }
-            } elseif ($part instanceof LiteralNode && 1 === \strlen($part->value)) {
-                $covered[\ord($part->value)] = true;
+            if ($part instanceof LiteralNode && 1 === \strlen($part->value) && \ord($part->value) < 0x80) {
+                $members[] = \ord($part->value).'-'.\ord($part->value);
+            } elseif ($part instanceof RangeNode
+                && $part->start instanceof LiteralNode
+                && $part->end instanceof LiteralNode
+                && 1 === \strlen($part->start->value)
+                && 1 === \strlen($part->end->value)
+                && \ord($part->start->value) < 0x80
+                && \ord($part->end->value) < 0x80
+            ) {
+                $members[] = min(\ord($part->start->value), \ord($part->end->value)).'-'.max(\ord($part->start->value), \ord($part->end->value));
             } else {
-                return false;
+                $members[] = 'node '.spl_object_id($part);
             }
         }
+        sort($members);
 
-        ksort($covered);
-
-        return array_keys($covered) === [...range(0x30, 0x39), ...range(0x41, 0x5A), 0x5F, ...range(0x61, 0x7A)];
+        return $members;
     }
 
     /**

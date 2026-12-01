@@ -135,6 +135,7 @@ final class LintConfigLoaderStrictTest extends TestCase
         yield 'inside checks.optimizations' => ['{"checks": {"optimizations": {"unknownOptimizations": 1}}}', 'checks.optimizations.unknownOptimizations'];
         yield 'inside checks.lint' => ['{"checks": {"lint": {"unknownLint": true}}}', 'checks.lint.unknownLint'];
         yield 'inside checks.optimizations.options' => ['{"checks": {"optimizations": {"options": {"unknownOption": true}}}}', 'checks.optimizations.options.unknownOption'];
+        yield 'word, which named no rewrite' => ['{"checks": {"optimizations": {"options": {"word": true}}}}', 'checks.optimizations.options.word'];
         yield 'snake_case option in JSON' => ['{"checks": {"optimizations": {"options": {"min_quantifier_count": 3}}}}', 'min_quantifier_count'];
         yield 'inside extraction' => ['{"extraction": {"unknownExtraction": []}}', 'extraction.unknownExtraction'];
     }

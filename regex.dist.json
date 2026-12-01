@@ -45,7 +45,6 @@
             "enabled": true,
             "options": {
                 "digits": false,
-                "word": false,
                 "ranges": false,
                 "canonicalizeCharClasses": false,
                 "possessive": false,

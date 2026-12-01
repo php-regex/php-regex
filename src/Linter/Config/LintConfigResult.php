@@ -39,7 +39,6 @@ namespace PHPRegex\Linter\Config;
  *             minSavings?: int,
  *             options?: array{
  *                 digits?: bool,
- *                 word?: bool,
  *                 ranges?: bool,
  *                 canonicalizeCharClasses?: bool,
  *                 possessive?: bool,

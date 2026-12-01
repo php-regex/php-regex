@@ -58,7 +58,7 @@ final class PossessiveFlagScopeTest extends TestCase
     {
         yield 'a scoped caseless group after a dropped possessive repeat' => [
             'pattern' => '/a{0}+(?i:b+[\sZA-C])/',
-            'expected' => '/(?i:b+[A-CZ\s])/',
+            'expected' => '/(?i:b+[\sZA-C])/',
             'subjects' => ['bB', 'b ', 'BB'],
         ];
 

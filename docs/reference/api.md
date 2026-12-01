@@ -575,9 +575,8 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
     digits: true,                   // [0-9] -> \d
-    word: true,                     // [A-Za-z0-9_] stays: \w follows the locale
     ranges: true,                   // Normalize ranges
-    canonicalizeCharClasses: true,  // Normalize character class order/dedup
+    canonicalizeCharClasses: true,  // Sort and merge class members, [cbaa] -> [a-c]
     possessive: false,              // Add possessive quantifiers
     factorize: false,               // Factor common prefixes of alternatives
     minQuantifierCount: 4,          // Use {n} only when repetition >= 4

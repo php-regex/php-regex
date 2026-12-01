@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
+   is refused.
  * The reading of the security configuration says why a `port` or
    `methods` read from the environment stops it on Symfony 8.2, where the
    security bundle reads such a value when the container is compiled

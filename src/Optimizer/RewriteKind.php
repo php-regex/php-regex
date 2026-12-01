@@ -24,7 +24,6 @@ use PHPRegex\Parser\Exception\InternalFailureException;
 enum RewriteKind: string
 {
     case Digits = 'digits';
-    case Word = 'word';
     case ClassMembers = 'class_members';
     case AlternationToClass = 'alternation_to_class';
     case MergedClasses = 'merged_classes';
@@ -65,7 +64,6 @@ enum RewriteKind: string
     {
         return match ($this) {
             self::Digits => Rewriter::DIGITS,
-            self::Word => Rewriter::WORD,
             self::ClassMembers => Rewriter::CLASS_MEMBERS,
             self::AlternationToClass => Rewriter::ALTERNATION_TO_CLASS,
             self::MergedClasses => Rewriter::MERGED_CLASSES,

@@ -109,22 +109,22 @@ final class LintConfigSchemaTest extends TestCase
 
     /**
      * Without u, \w follows the LC_CTYPE locale, which may widen it past
-     * [0-9A-Z_a-z]: the word option never promises the rewrite to \w, only
-     * where the two match alike.
+     * [a-zA-Z0-9_]: no option offers the rewrite to \w. A class whose
+     * members would only move keeps its order.
      */
     #[Test]
-    public function test_the_word_option_does_not_promise_the_shorthand(): void
+    public function test_the_options_offer_no_word_shorthand_and_keep_the_order_of_a_class(): void
     {
         $definition = LintConfigSchema::definition();
         $this->assertIsArray($definition['$defs'] ?? null);
         $this->assertIsArray($definition['$defs']['optimizationOptions'] ?? null);
         $this->assertIsArray($definition['$defs']['optimizationOptions']['properties'] ?? null);
-        $this->assertIsArray($definition['$defs']['optimizationOptions']['properties']['word'] ?? null);
-        $description = $definition['$defs']['optimizationOptions']['properties']['word']['description'] ?? null;
-        $this->assertIsString($description);
+        $this->assertArrayNotHasKey('word', $definition['$defs']['optimizationOptions']['properties']);
+        $canonicalize = $definition['$defs']['optimizationOptions']['properties']['canonicalizeCharClasses'] ?? null;
+        $this->assertIsArray($canonicalize);
 
-        $this->assertStringNotContainsString('to \w.', (string) $description);
-        $this->assertStringContainsString('locale', (string) $description);
+        $this->assertTrue($canonicalize['default'] ?? null);
+        $this->assertStringContainsString('keeps the order it is written in', (string) ($canonicalize['description'] ?? ''));
     }
 
     #[Test]

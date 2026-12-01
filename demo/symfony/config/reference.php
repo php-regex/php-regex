@@ -736,9 +736,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         min_savings?: int|Param, // Characters a rewrite must save to be suggested, unless --min-savings says otherwise. // Default: 1
  *         options?: array{ // What the optimizer may rewrite.
  *             digits?: bool|Param, // Optimize digit character classes (e.g., [0-9] -> \d). // Default: true
- *             word?: bool|Param, // Write [A-Za-z0-9_] as \w where they match alike: never today, as \w follows the locale without u and Unicode with it. // Default: true
  *             ranges?: bool|Param, // Allow range merging inside character classes. // Default: true
- *             canonicalize_char_classes?: bool|Param, // Normalize character class order and deduplicate elements. // Default: true
+ *             canonicalize_char_classes?: bool|Param, // Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in. // Default: true
  *             possessive?: bool|Param, // Enable auto-possessive quantifier optimizations. // Default: false
  *             factorize?: bool|Param, // Enable alternation factorization optimizations. // Default: false
  *             min_quantifier_count?: int|Param, // Minimum repeated quantifier count before collapsing (e.g., aaaa -> a{4}). // Default: 4

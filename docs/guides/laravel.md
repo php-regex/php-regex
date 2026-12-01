@@ -86,7 +86,6 @@ return [
         'min_savings' => 1, // characters a rewrite saves; --min-savings overrides it
         'options' => [
             'digits' => true,
-            'word' => true,
             'ranges' => true,
             'canonicalize_char_classes' => true,
             'possessive' => false,

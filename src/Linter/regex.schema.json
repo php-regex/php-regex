@@ -34,11 +34,6 @@
           "description": "Optimize digit character classes like [0-9] to \\d.",
           "default": true
         },
-        "word": {
-          "type": "boolean",
-          "description": "Rewrite a word character class like [A-Za-z0-9_] as \\w only where the two match alike. Without u, \\w follows the LC_CTYPE locale, which may widen it past the class, so the class is kept, as [0-9A-Z_a-z].",
-          "default": true
-        },
         "ranges": {
           "type": "boolean",
           "description": "Optimize consecutive character ranges.",
@@ -46,7 +41,7 @@
         },
         "canonicalizeCharClasses": {
           "type": "boolean",
-          "description": "Canonicalize character classes (sort ranges, remove duplicates).",
+          "description": "Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.",
           "default": true
         },
         "possessive": {
@@ -860,7 +855,6 @@
           "minSavings": 2,
           "options": {
             "digits": true,
-            "word": true,
             "possessive": false,
             "minQuantifierCount": 4
           }

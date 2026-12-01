@@ -22,7 +22,6 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
  *
  * @phpstan-type OptimizerOptionsArray array{
  *     digits?: bool,
- *     word?: bool,
  *     ranges?: bool,
  *     canonicalize_char_classes?: bool,
  *     possessive?: bool,
@@ -38,7 +37,6 @@ final class OptimizerOptions
      */
     private const KEYS = [
         'digits' => 'digits',
-        'word' => 'word',
         'ranges' => 'ranges',
         'canonicalizeCharClasses' => 'canonicalize_char_classes',
         'possessive' => 'possessive',
@@ -50,11 +48,10 @@ final class OptimizerOptions
     /**
      * @param bool $digits                  "[0-9]" becomes "\d", but under "u" or "(*UCP)", where "\d"
      *                                      matches every decimal digit
-     * @param bool $word                    "[a-zA-Z0-9_]" becomes "\w" where the two match alike: never
-     *                                      today, as "\w" follows the LC_CTYPE locale without "u", a
-     *                                      Latin-1 one giving it "\xE9", and every letter with it
      * @param bool $ranges                  runs of consecutive characters become ranges
-     * @param bool $canonicalizeCharClasses members of a class are sorted and merged
+     * @param bool $canonicalizeCharClasses members of a class are sorted and merged, "[cbaa]" becoming
+     *                                      "[a-c]"; a class whose members would only move keeps the
+     *                                      order it is written in, "[a-zA-Z0-9_]" staying as it is
      * @param bool $possessive              a quantifier becomes possessive where nothing after it can
      *                                      take back what it matched; off by default, as a backreference
      *                                      can make it change what the pattern matches
@@ -70,7 +67,6 @@ final class OptimizerOptions
      */
     public function __construct(
         public readonly bool $digits = true,
-        public readonly bool $word = true,
         public readonly bool $ranges = true,
         public readonly bool $canonicalizeCharClasses = true,
         public readonly bool $possessive = false,
@@ -84,7 +80,7 @@ final class OptimizerOptions
     }
 
     /**
-     * @param array<array-key, mixed> $options keyed in snake_case: digits, word, ranges,
+     * @param array<array-key, mixed> $options keyed in snake_case: digits, ranges,
      *                                         canonicalize_char_classes, possessive, factorize,
      *                                         min_quantifier_count, verify_with_automata
      *
@@ -141,7 +137,6 @@ final class OptimizerOptions
 
         return new self(
             $flags['digits'] ?? $defaults->digits,
-            $flags['word'] ?? $defaults->word,
             $flags['ranges'] ?? $defaults->ranges,
             $flags['canonicalizeCharClasses'] ?? $defaults->canonicalizeCharClasses,
             $flags['possessive'] ?? $defaults->possessive,
