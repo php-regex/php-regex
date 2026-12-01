@@ -233,6 +233,9 @@ final class PackageManifestTest extends TestCase
             // A group whose brackets decide which repeats PCRE2 makes
             // possessive is never called redundant.
             'Automata\Transform\AutoPossession',
+            // The lint skips the patterns of its ReDoS ignore list as the
+            // analyzer does.
+            'Redos\IgnoreList',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.

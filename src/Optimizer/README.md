@@ -59,9 +59,8 @@ PHPStan parameters spell the same options in camelCase
 | Option                      | Type | Default | What it does                                                                |
 |-----------------------------|------|---------|-----------------------------------------------------------------------------|
 | `digits`                    | bool | `true`  | `[0-9]` becomes `\d`                                                        |
-| `word`                      | bool | `true`  | `[a-zA-Z0-9_]` becomes `\w` where the two match alike: never today, see below |
 | `ranges`                    | bool | `true`  | runs of consecutive characters become ranges                                |
-| `canonicalize_char_classes` | bool | `true`  | members of a class are sorted and merged                                    |
+| `canonicalize_char_classes` | bool | `true`  | members of a class are sorted and merged, `[cbaa]` becoming `[a-c]`; a class whose members would only move keeps its order |
 | `possessive`                | bool | `false` | a quantifier becomes possessive where nothing after it can take the match back |
 | `factorize`                 | bool | `false` | alternatives sharing a prefix share it                                      |
 | `min_quantifier_count`      | int  | `4`     | how many repetitions of an item become a quantifier, at least 2             |
@@ -134,8 +133,8 @@ reads what follows the group up to the end of the pattern: `/(a+)c/` becomes
 A rewrite holds whatever locale the program runs under. Without `u`, PHP builds
 the tables of `\w`, `\s` and the POSIX classes from `LC_CTYPE` once a program
 calls `setlocale()`: under a Latin-1 locale `\w` takes `"\xE9"`, which
-`[a-zA-Z0-9_]` does not, and with `u` it takes every letter. Nothing in a
-pattern says which locale it runs under, so `word` writes no `\w` today.
+`[a-zA-Z0-9_]` does not, and with `u` it takes every letter: a word class
+is never written `\w`.
 `[0-9]` becomes `\d` under every locale, as the C library's digits are the ten
 ASCII ones, but not under `u` or `(*UCP)`, where `\d` matches every decimal
 digit.

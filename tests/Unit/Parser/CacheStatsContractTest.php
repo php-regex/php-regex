@@ -15,8 +15,8 @@ namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Laravel\Facades\Regex as LaravelRegex;
 use PHPRegex\Parser\Cache\ArrayCache;
+use PHPRegex\Parser\Cache\ClearableCacheInterface;
 use PHPRegex\Parser\Cache\FilesystemCache;
-use PHPRegex\Parser\Cache\RemovableCacheInterface;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,8 +43,8 @@ final class CacheStatsContractTest extends TestCase
     {
         $this->assertStringContainsString(
             '@phpstan-type CacheStats',
-            (string) (new \ReflectionClass(RemovableCacheInterface::class))->getDocComment(),
-            'RemovableCacheInterface is the home of CacheStats: every cache implementation and every stats reader imports it from there. The declaration is `@phpstan-type CacheStats` followed by the shape and nothing else on the line.',
+            (string) (new \ReflectionClass(ClearableCacheInterface::class))->getDocComment(),
+            'ClearableCacheInterface is the home of CacheStats: every cache implementation and every stats reader imports it from there. The declaration is `@phpstan-type CacheStats` followed by the shape and nothing else on the line.',
         );
     }
 
@@ -55,7 +55,7 @@ final class CacheStatsContractTest extends TestCase
         $this->assertStringContainsString(
             'CacheStats',
             (string) (new \ReflectionMethod($class, $method))->getDocComment(),
-            sprintf('%s::%s() must reference CacheStats instead of restating the shape: the shape is single-sourced on RemovableCacheInterface, and a docblock that drifts from it is a lie no runtime test catches.', $class, $method),
+            sprintf('%s::%s() must reference CacheStats instead of restating the shape: the shape is single-sourced on ClearableCacheInterface, and a docblock that drifts from it is a lie no runtime test catches.', $class, $method),
         );
     }
 
@@ -105,7 +105,7 @@ final class CacheStatsContractTest extends TestCase
      */
     public static function provideStatsDocblocks(): iterable
     {
-        yield 'the interface itself' => [RemovableCacheInterface::class, 'getStats'];
+        yield 'the interface itself' => [ClearableCacheInterface::class, 'getStats'];
 
         yield 'ArrayCache' => [ArrayCache::class, 'getStats'];
 

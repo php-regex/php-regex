@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
+use PHPRegex\Laravel\Command\LintCommand;
+use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Optimizer\OptimizerOptions;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
-use PHPRegex\Laravel\PHPRegexServiceProvider;
-use PHPRegex\Laravel\Command\LintCommand;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -31,7 +31,6 @@ final class OptimizationConfigTest extends LaravelTestCase
     {
         $options = $this->optionsFrom([
             'digits' => false,
-            'word' => false,
             'ranges' => false,
             'canonicalize_char_classes' => false,
             'possessive' => true,
@@ -39,7 +38,7 @@ final class OptimizationConfigTest extends LaravelTestCase
             'min_quantifier_count' => 3,
         ]);
 
-        $this->assertEquals(new OptimizerOptions(false, false, false, false, true, true, 3, true), $options);
+        $this->assertEquals(new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 3), $options);
     }
 
     #[Test]
@@ -56,6 +55,15 @@ final class OptimizationConfigTest extends LaravelTestCase
         $this->expectExceptionMessageIsOrContains('Unknown optimizer option "canonicalizeCharClasses"');
 
         $this->optionsFrom(['canonicalizeCharClasses' => false]);
+    }
+
+    #[Test]
+    public function test_word_is_refused_as_an_unknown_key(): void
+    {
+        $this->expectException(InvalidRegexOptionException::class);
+        $this->expectExceptionMessageIsOrContains('Unknown optimizer option "word"');
+
+        $this->optionsFrom(['word' => true]);
     }
 
     protected function getPackageProviders($app): array

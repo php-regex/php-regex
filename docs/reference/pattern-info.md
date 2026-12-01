@@ -312,7 +312,7 @@ $verdict->validation->offset;             // 10
 
 `PHPRegex\Parser\Validation\CompatibilityChecker::check()` gives the same
 answer from `php-regex/regex-parser` alone. Each point is judged under the
-locale, recursion depth and limits of the facade: `compatibility()` hands its
+locale, nesting depth and limits of the facade: `compatibility()` hands its
 parser to the checker, `new CompatibilityChecker($parser)`, which judges each
 point with `$parser->withTarget()`. Without a parser the checker reads the
 defaults, under the runtime's locale. Where a verdict follows the locale, as

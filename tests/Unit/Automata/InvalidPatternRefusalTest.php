@@ -144,14 +144,14 @@ final class InvalidPatternRefusalTest extends TestCase
              */
             public array $calls = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->calls[] = 'get';
 
                 return null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->calls[] = 'set';
             }

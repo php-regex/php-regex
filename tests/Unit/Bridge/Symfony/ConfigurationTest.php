@@ -17,6 +17,7 @@ use PHPRegex\Tests\Support\BundleContainer;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 
 final class ConfigurationTest extends TestCase
@@ -54,7 +55,6 @@ final class ConfigurationTest extends TestCase
          *         min_savings: int,
          *         options: array{
          *             digits: bool,
-         *             word: bool,
          *             ranges: bool,
          *             canonicalize_char_classes: bool,
          *             possessive: bool,
@@ -82,7 +82,7 @@ final class ConfigurationTest extends TestCase
         $this->assertTrue($config['optimizations']['enabled']);
         $this->assertSame(1, $config['optimizations']['min_savings']);
         $this->assertTrue($config['optimizations']['options']['digits']);
-        $this->assertTrue($config['optimizations']['options']['word']);
+        $this->assertArrayNotHasKey('word', $config['optimizations']['options']);
         $this->assertTrue($config['optimizations']['options']['ranges']);
         $this->assertTrue($config['optimizations']['options']['canonicalize_char_classes']);
         $this->assertFalse($config['optimizations']['options']['possessive']);
@@ -124,7 +124,6 @@ final class ConfigurationTest extends TestCase
          *         min_savings: int,
          *         options: array{
          *             digits: bool,
-         *             word: bool,
          *             ranges: bool,
          *             canonicalize_char_classes: bool,
          *             possessive: bool,
@@ -157,7 +156,6 @@ final class ConfigurationTest extends TestCase
                 'min_savings' => 5,
                 'options' => [
                     'digits' => false,
-                    'word' => false,
                     'ranges' => false,
                     'canonicalize_char_classes' => false,
                     'possessive' => true,
@@ -192,12 +190,23 @@ final class ConfigurationTest extends TestCase
         $this->assertFalse($config['optimizations']['enabled']);
         $this->assertSame(5, $config['optimizations']['min_savings']);
         $this->assertFalse($config['optimizations']['options']['digits']);
-        $this->assertFalse($config['optimizations']['options']['word']);
+        $this->assertArrayNotHasKey('word', $config['optimizations']['options']);
         $this->assertFalse($config['optimizations']['options']['ranges']);
         $this->assertFalse($config['optimizations']['options']['canonicalize_char_classes']);
         $this->assertTrue($config['optimizations']['options']['possessive']);
         $this->assertTrue($config['optimizations']['options']['factorize']);
         $this->assertSame(6, $config['optimizations']['options']['min_quantifier_count']);
         $this->assertFalse($config['optimizations']['options']['verify_with_automata']);
+    }
+
+    #[Test]
+    public function test_word_is_refused_as_an_unrecognized_option(): void
+    {
+        try {
+            (new Processor())->processConfiguration(BundleContainer::configuration(), [['optimizations' => ['options' => ['word' => true]]]]);
+            $this->fail('"word" was accepted.');
+        } catch (InvalidConfigurationException $e) {
+            $this->assertStringContainsString('Unrecognized option "word" under "php_regex.optimizations.options"', $e->getMessage());
+        }
     }
 }

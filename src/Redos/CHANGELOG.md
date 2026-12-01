@@ -611,8 +611,9 @@ CHANGELOG
    pattern only: the same body under the same modifiers, in any order and
    between any delimiters. Any other entry still skips its body under any
    modifiers.
- * `IgnoreList` is public: it reads a ReDoS ignore list the way the
-   analysis does, and the lint reads its own with it.
+ * `IgnoreList` is internal: the analyzer and the lint read
+   `redos_ignored_patterns` with it, and the list is configured as an
+   array of patterns.
  * A proof of a linear attempt counts the work inside its lookaheads: a loop
    that reads, on the same characters, into a loop of a lookahead's body (as
    in `/^(?:(?=a+)a)+$/`, quadratic) refuses the proof, and `abstractions`

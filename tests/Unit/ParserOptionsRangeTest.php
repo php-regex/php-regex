@@ -185,32 +185,32 @@ final class ParserOptionsRangeTest extends TestCase
 
     #[Test]
     #[DataProvider('provideOutOfRangeLimits')]
-    public function test_the_constructor_refuses_a_limit_out_of_its_range(int $maxPatternLength, int $maxLookbehindLength, int $maxRecursionDepth, string $message): void
+    public function test_the_constructor_refuses_a_limit_out_of_its_range(int $maxPatternLength, int $maxLookbehindLength, int $maxNestingDepth, string $message): void
     {
         $this->expectException(InvalidRegexOptionException::class);
         $this->expectExceptionMessageIsOrContains($message);
 
-        new ParserOptions($maxPatternLength, $maxLookbehindLength, new NullCache(), maxRecursionDepth: $maxRecursionDepth);
+        new ParserOptions($maxPatternLength, $maxLookbehindLength, new NullCache(), maxNestingDepth: $maxNestingDepth);
     }
 
     /**
-     * @return iterable<string, array{maxPatternLength: int, maxLookbehindLength: int, maxRecursionDepth: int, message: string}>
+     * @return iterable<string, array{maxPatternLength: int, maxLookbehindLength: int, maxNestingDepth: int, message: string}>
      */
     public static function provideOutOfRangeLimits(): iterable
     {
-        yield 'a negative pattern length' => ['maxPatternLength' => -5, 'maxLookbehindLength' => 255, 'maxRecursionDepth' => 1024, 'message' => '"max_pattern_length" must be a positive integer.'];
-        yield 'a pattern length of zero' => ['maxPatternLength' => 0, 'maxLookbehindLength' => 255, 'maxRecursionDepth' => 1024, 'message' => '"max_pattern_length" must be a positive integer.'];
-        yield 'a negative lookbehind length' => ['maxPatternLength' => 100, 'maxLookbehindLength' => -1, 'maxRecursionDepth' => 1024, 'message' => '"max_lookbehind_length" must be a non-negative integer.'];
-        yield 'a recursion depth of zero' => ['maxPatternLength' => 100, 'maxLookbehindLength' => 255, 'maxRecursionDepth' => 0, 'message' => '"max_recursion_depth" must be a positive integer.'];
+        yield 'a negative pattern length' => ['maxPatternLength' => -5, 'maxLookbehindLength' => 255, 'maxNestingDepth' => 1024, 'message' => '"max_pattern_length" must be a positive integer.'];
+        yield 'a pattern length of zero' => ['maxPatternLength' => 0, 'maxLookbehindLength' => 255, 'maxNestingDepth' => 1024, 'message' => '"max_pattern_length" must be a positive integer.'];
+        yield 'a negative lookbehind length' => ['maxPatternLength' => 100, 'maxLookbehindLength' => -1, 'maxNestingDepth' => 1024, 'message' => '"max_lookbehind_length" must be a non-negative integer.'];
+        yield 'a recursion depth of zero' => ['maxPatternLength' => 100, 'maxLookbehindLength' => 255, 'maxNestingDepth' => 0, 'message' => '"max_nesting_depth" must be a positive integer.'];
     }
 
     #[Test]
     public function test_the_constructor_takes_the_smallest_limits(): void
     {
-        $options = new ParserOptions(1, 0, new NullCache(), maxRecursionDepth: 1);
+        $options = new ParserOptions(1, 0, new NullCache(), maxNestingDepth: 1);
 
         $this->assertSame(1, $options->maxPatternLength);
         $this->assertSame(0, $options->maxLookbehindLength);
-        $this->assertSame(1, $options->maxRecursionDepth);
+        $this->assertSame(1, $options->maxNestingDepth);
     }
 }

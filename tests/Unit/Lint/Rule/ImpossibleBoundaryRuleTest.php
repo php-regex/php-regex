@@ -191,14 +191,14 @@ final class ImpossibleBoundaryRuleTest extends TestCase
              */
             private array $dfas = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->lookups++;
 
                 return $this->dfas[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->dfas[$key] = $dfa;
             }

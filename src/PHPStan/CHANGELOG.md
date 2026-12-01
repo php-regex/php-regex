@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * the `checks.optimizations.options.word` parameter is gone, as the optimizer's `word` option is: an unknown key
+   is refused.
  * `regex.redos.search` at the calls that look for every match also covers
    short matches, as `/a*b|a/` on a run of `a`, whose attempt reads to the
    end of the run before each one; the tip then starts with `Quadratic

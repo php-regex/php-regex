@@ -232,7 +232,6 @@ final class LintConfigSchema
                             'minSavings' => 2,
                             'options' => [
                                 'digits' => true,
-                                'word' => true,
                                 'possessive' => false,
                                 'minQuantifierCount' => 4,
                             ],
@@ -318,9 +317,8 @@ final class LintConfigSchema
             'additionalProperties' => false,
             'properties' => [
                 'digits' => $flag('Optimize digit character classes like [0-9] to \d.', true),
-                'word' => $flag('Rewrite a word character class like [A-Za-z0-9_] as \w only where the two match alike. Without u, \w follows the LC_CTYPE locale, which may widen it past the class, so the class is kept, as [0-9A-Z_a-z].', true),
                 'ranges' => $flag('Optimize consecutive character ranges.', true),
-                'canonicalizeCharClasses' => $flag('Canonicalize character classes (sort ranges, remove duplicates).', true),
+                'canonicalizeCharClasses' => $flag('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.', true),
                 'possessive' => $flag('Suggest possessive quantifiers (*+, ++, {m,n}+) to prevent ReDoS.', false),
                 'factorize' => $flag('Factorize common prefixes/suffixes in alternations.', false),
                 'minQuantifierCount' => [

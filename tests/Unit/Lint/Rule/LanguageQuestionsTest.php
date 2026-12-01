@@ -51,7 +51,7 @@ final class LanguageQuestionsTest extends TestCase
              */
             private array $dfas = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $dfa = $this->dfas[$key] ?? null;
                 $this->hits += null === $dfa ? 0 : 1;
@@ -59,7 +59,7 @@ final class LanguageQuestionsTest extends TestCase
                 return $dfa;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->dfas[$key] = $dfa;
             }

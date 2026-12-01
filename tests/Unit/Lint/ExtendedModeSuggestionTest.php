@@ -112,7 +112,6 @@ final class ExtendedModeSuggestionTest extends TestCase
     {
         $expected = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(
             digits: $options->digits,
-            word: $options->word,
             ranges: $options->ranges,
             canonicalizeCharClasses: $options->canonicalizeCharClasses,
             possessive: $options->possessive,

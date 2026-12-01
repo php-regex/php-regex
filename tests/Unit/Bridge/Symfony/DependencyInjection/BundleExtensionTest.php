@@ -69,7 +69,6 @@ final class BundleExtensionTest extends TestCase
         $this->assertFalse($lint->getArgument('$checkComplexity'));
         $this->assertSame([
             'digits' => true,
-            'word' => true,
             'ranges' => true,
             'canonicalize_char_classes' => true,
             'possessive' => false,

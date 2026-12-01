@@ -22,22 +22,22 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Under the C locale, a class whose members cover the ASCII word characters
- * and nothing else is "\w", however its members are spelled: a range inside
- * another one changes nothing. preg_match() agrees on every byte (PHP
- * 8.4.27, LC_CTYPE C).
+ * A class whose members cover the ASCII word characters stays a class,
+ * however its members are spelled: "\w" follows LC_CTYPE without "u". A
+ * range inside another or a letter written twice is merged, and the rest
+ * keeps the order it is written in. preg_match() agrees on every byte.
  */
 final class WordShorthandTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideWordClasses')]
-    public function test_a_class_of_the_word_characters_is_written_as_w_under_c(string $pattern, string $optimized): void
+    public function test_a_class_of_the_word_characters_stays_a_class(string $pattern, string $optimized): void
     {
         for ($byte = 0; $byte < 256; $byte++) {
             $this->assertSame(preg_match($pattern, \chr($byte)), preg_match($optimized, \chr($byte)), \sprintf('%s and %s on 0x%02X', $pattern, $optimized, $byte));
         }
 
-        $tree = Regex::create(['cache' => null])->parse($pattern)->accept(new Rewriter(optimizeWord: true, locale: 'C'));
+        $tree = Regex::create(['cache' => null])->parse($pattern)->accept(new Rewriter());
         $this->assertInstanceOf(RegexNode::class, $tree);
         $this->assertSame($optimized, $tree->accept(new PatternPrinter()));
     }
@@ -47,12 +47,11 @@ final class WordShorthandTest extends TestCase
      */
     public static function provideWordClasses(): iterable
     {
-        yield 'as usually written' => ['pattern' => '/[a-zA-Z0-9_]/', 'optimized' => '/\w/'];
-        yield 'in another order' => ['pattern' => '/[_0-9A-Za-z]/', 'optimized' => '/\w/'];
-        yield 'with a range inside another' => ['pattern' => '/[a-zA-Z0-9_b-y]/', 'optimized' => '/\w/'];
-        yield 'with a letter written twice' => ['pattern' => '/[a-zA-Z0-9_q]/', 'optimized' => '/\w/'];
-        yield 'negated' => ['pattern' => '/[^a-zA-Z0-9_b-y]/', 'optimized' => '/\W/'];
-        // One character more is no word class.
-        yield 'with one more character' => ['pattern' => '/[a-zA-Z0-9_-]/', 'optimized' => '/[\\-0-9A-Z_a-z]/'];
+        yield 'as usually written' => ['pattern' => '/[a-zA-Z0-9_]/', 'optimized' => '/[a-zA-Z0-9_]/'];
+        yield 'in another order' => ['pattern' => '/[_0-9A-Za-z]/', 'optimized' => '/[_0-9A-Za-z]/'];
+        yield 'with a range inside another' => ['pattern' => '/[a-zA-Z0-9_b-y]/', 'optimized' => '/[0-9A-Z_a-z]/'];
+        yield 'with a letter written twice' => ['pattern' => '/[a-zA-Z0-9_q]/', 'optimized' => '/[0-9A-Z_a-z]/'];
+        yield 'negated' => ['pattern' => '/[^a-zA-Z0-9_b-y]/', 'optimized' => '/[^0-9A-Z_a-z]/'];
+        yield 'with one more character' => ['pattern' => '/[a-zA-Z0-9_-]/', 'optimized' => '/[a-zA-Z0-9_-]/'];
     }
 }

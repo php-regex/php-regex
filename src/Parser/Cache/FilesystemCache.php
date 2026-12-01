@@ -25,9 +25,9 @@ use PHPRegex\Parser\Text\Path;
  * owns or that others can write to is left alone: a tree planted there
  * would change what a pattern is judged to be.
  *
- * @phpstan-import-type CacheStats from RemovableCacheInterface
+ * @phpstan-import-type CacheStats from ClearableCacheInterface
  */
-final class FilesystemCache implements RemovableCacheInterface
+final class FilesystemCache implements ClearableCacheInterface
 {
     private readonly string $directory;
 

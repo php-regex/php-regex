@@ -4,6 +4,8 @@ CHANGELOG
 2.0
 ---
 
+ * `DfaCacheInterface::get()` and `set()` are `load()` and `write()`, the
+   words of the parser's `CacheInterface`.
  * `ComplexityException::isLimitReached()` tells a budget that ran out from a
    pattern outside what the automata read, and `$phase` (`?string`) and
    `$limit` (`?int`) are the `phase` and `limit` of `getDiagnostic()`, typed.

@@ -246,6 +246,16 @@ $regex = Regex::create(['php_version' => '8.4', 'locale' => 'tr_TR.UTF-8']);
 $regex->target()->locale; // 'tr_TR.UTF-8'
 ```
 
+A target that names no locale is read under `C`'s tables: `\w` holds
+`[a-zA-Z0-9_]` and no byte past ASCII, so `LanguageSolver::matchEquivalent()`
+reads `/\w/` and `/[a-zA-Z0-9_]/` alike. A program that calls `setlocale()`
+names its locale in the target (`locale`, `--locale` or `regex.json`): under
+`fr_FR.ISO8859-1` the two part ways on `"\xE9"`. Where a proof under `C` would
+make a rewrite safe that another locale breaks, the solvers keep to the safe
+side and refuse it: a possessive quantifier proven on a byte past ASCII, and a
+repeat of the byte 0xFF beside `\w` (see the
+[logic solver](../reference/logic-solver.md)).
+
 The tables are read from the engine itself, once per process: the library
 sets `LC_CTYPE` to the locale for the time of the read and sets it back after.
 Where PHP started under `C.UTF-8` with its own tables, and the C library reads

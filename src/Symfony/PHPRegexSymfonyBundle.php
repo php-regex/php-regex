@@ -234,17 +234,13 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                                     ->defaultTrue()
                                     ->info('Optimize digit character classes (e.g., [0-9] -> \\d).')
                                 ->end()
-                                ->booleanNode('word')
-                                    ->defaultTrue()
-                                    ->info('Write [A-Za-z0-9_] as \\w where they match alike: never today, as \\w follows the locale without u and Unicode with it.')
-                                ->end()
                                 ->booleanNode('ranges')
                                     ->defaultTrue()
                                     ->info('Allow range merging inside character classes.')
                                 ->end()
                                 ->booleanNode('canonicalize_char_classes')
                                     ->defaultTrue()
-                                    ->info('Normalize character class order and deduplicate elements.')
+                                    ->info('Sort and merge the members of a character class into ranges, each written once. A class whose members would only move keeps the order it is written in.')
                                 ->end()
                                 ->booleanNode('possessive')
                                     ->defaultFalse()
@@ -324,7 +320,6 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
      *         min_savings: int,
      *         options: array{
      *             digits: bool,
-     *             word: bool,
      *             ranges: bool,
      *             canonicalize_char_classes: bool,
      *             possessive: bool,

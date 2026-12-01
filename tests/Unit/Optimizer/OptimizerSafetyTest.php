@@ -148,7 +148,7 @@ final class OptimizerSafetyTest extends TestCase
 
         // --- 4. Character Class Optimization (Safe) ---
         yield 'Digits to char type' => ['/[0-9]/', '/\d/', ['possessive' => true]];
-        yield 'Word class kept, its shorthand following the locale' => ['/[a-zA-Z0-9_]/', '/[0-9A-Z_a-z]/', ['possessive' => true]];
+        yield 'Word class kept as written, its shorthand following the locale' => ['/[a-zA-Z0-9_]/', '/[a-zA-Z0-9_]/', ['possessive' => true]];
 
         // --- 5. Group Unwrapping (Safe) ---
         yield 'Unwrap non-capturing group' => ['/(?:abc)/', '/abc/', ['possessive' => true]];

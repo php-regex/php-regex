@@ -19,7 +19,7 @@ use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Lexing\BodyEnds;
@@ -791,19 +791,19 @@ final class AlphaAssertionBodyTest extends TestCase
     #[DataProvider('provideNestedAssertionOpeners')]
     public function test_parse_applies_the_recursion_limit_through_alphabetic_bodies(string $opener): void
     {
-        $depth = Regex::DEFAULT_MAX_RECURSION_DEPTH + 76;
+        $depth = Regex::DEFAULT_MAX_NESTING_DEPTH + 76;
         $nested = static fn (string $open): string => '/'.str_repeat($open.'a', $depth).str_repeat(')', $depth).'/';
 
         $reference = null;
 
         try {
             Regex::create(['cache' => null])->parse($nested('(?='));
-        } catch (RecursionLimitException $exception) {
+        } catch (NestingLimitException $exception) {
             $reference = $exception;
         }
-        $this->assertInstanceOf(RecursionLimitException::class, $reference, 'Nested "(?=" no longer reach the recursion limit.');
+        $this->assertInstanceOf(NestingLimitException::class, $reference, 'Nested "(?=" no longer reach the recursion limit.');
 
-        $this->expectException(RecursionLimitException::class);
+        $this->expectException(NestingLimitException::class);
         $this->expectExceptionMessageIsOrContains($reference->getMessage());
 
         Regex::create(['cache' => null])->parse($nested($opener));

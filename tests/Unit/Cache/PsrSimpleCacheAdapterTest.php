@@ -115,7 +115,7 @@ final class PsrSimpleCacheAdapterTest extends TestCase
         $regex = Regex::create(['cache' => $adapter]);
         $ast = $regex->parse('/test/');
 
-        $key = $adapter->generateKey(RegexParser::cacheSeed('/test/', $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH));
+        $key = $adapter->generateKey(RegexParser::cacheSeed('/test/', $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH));
         $loaded = $adapter->load($key);
 
         $this->assertInstanceOf(RegexNode::class, $loaded);

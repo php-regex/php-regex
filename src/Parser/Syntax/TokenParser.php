@@ -15,8 +15,8 @@ namespace PHPRegex\Parser\Syntax;
 
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Exception\RecursionLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -157,7 +157,7 @@ final class TokenParser
 
     private int $recursionDepth = 0;
 
-    private readonly int $maxRecursionDepth;
+    private readonly int $maxNestingDepth;
 
     private readonly PcreTarget $target;
 
@@ -168,7 +168,7 @@ final class TokenParser
     private int $capturesBefore = 0;
 
     /**
-     * The recursion depth the text this parser reads starts at: a body read
+     * The nesting depth the text this parser reads starts at: a body read
      * apart is as deep as the group it stands for in the pattern around it.
      */
     private int $depthBefore = 0;
@@ -224,9 +224,9 @@ final class TokenParser
     /**
      * @param PcreTarget|null $target the PHP and PCRE2 judged; the running ones when null
      */
-    public function __construct(?int $maxRecursionDepth = null, ?PcreTarget $target = null)
+    public function __construct(?int $maxNestingDepth = null, ?PcreTarget $target = null)
     {
-        $this->maxRecursionDepth = $maxRecursionDepth ?? ParserOptions::DEFAULT_MAX_RECURSION_DEPTH;
+        $this->maxNestingDepth = $maxNestingDepth ?? ParserOptions::DEFAULT_MAX_NESTING_DEPTH;
         $this->target = $target ?? PcreTarget::runtime();
     }
 
@@ -243,7 +243,7 @@ final class TokenParser
             return $regex;
         }
 
-        $again = new self($this->maxRecursionDepth, $this->target);
+        $again = new self($this->maxNestingDepth, $this->target);
         $again->patternNames = $names;
         $stream->setPosition($firstToken);
 
@@ -870,7 +870,7 @@ final class TokenParser
             $tokens[] = new Token($token->type, $token->value, $token->position + $absoluteOffset, $token->sourceLength);
         }
 
-        $inner = new TokenParser($this->maxRecursionDepth, $this->target);
+        $inner = new TokenParser($this->maxNestingDepth, $this->target);
         $inner->capturesBefore = $this->state->captureCount;
         $inner->depthBefore = $this->recursionDepth;
         $inner->extendedMoreBefore = $this->state->extendedMoreMode;
@@ -1017,9 +1017,9 @@ final class TokenParser
         return $this->extendedClasses ??= new ExtendedClassParser(
             $this->state,
             $this->flags,
-            $this->maxRecursionDepth,
+            $this->maxNestingDepth,
             function (array $tokens, bool $counted): NodeInterface {
-                $parser = new self($this->maxRecursionDepth, $this->target);
+                $parser = new self($this->maxNestingDepth, $this->target);
                 if ($counted) {
                     $parser->capturesBefore = $this->state->captureCount;
                 }
@@ -1071,9 +1071,9 @@ final class TokenParser
      */
     private function guardRecursionDepth(int $position, int $deeper = 0): void
     {
-        if ($this->recursionDepth + $deeper >= $this->maxRecursionDepth) {
-            throw RecursionLimitException::withContext(
-                \sprintf('Recursion limit of %d exceeded.', $this->maxRecursionDepth),
+        if ($this->recursionDepth + $deeper >= $this->maxNestingDepth) {
+            throw NestingLimitException::withContext(
+                \sprintf('Nesting limit of %d exceeded.', $this->maxNestingDepth),
                 ErrorCode::NestingTooDeep,
                 $position,
                 $this->pattern,

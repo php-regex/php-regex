@@ -1360,7 +1360,7 @@ final class LanguageSolver
         $cacheKey = null;
         if (null !== $this->dfaCache) {
             $cacheKey = $this->cacheKey($pattern, $options);
-            $cached = $this->dfaCache->get($cacheKey);
+            $cached = $this->dfaCache->load($cacheKey);
             if (null !== $cached) {
                 return $cached;
             }
@@ -1369,7 +1369,7 @@ final class LanguageSolver
         $dfa = (new DfaBuilder())->determinize($nfa ?? $this->buildNfa($pattern, $this->parser->parse($pattern), $options), $options);
 
         if (null !== $this->dfaCache && null !== $cacheKey) {
-            $this->dfaCache->set($cacheKey, $dfa);
+            $this->dfaCache->write($cacheKey, $dfa);
         }
 
         return $dfa;

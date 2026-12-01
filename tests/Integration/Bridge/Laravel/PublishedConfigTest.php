@@ -83,7 +83,8 @@ final class PublishedConfigTest extends LaravelTestCase
         $this->assertSame('regex_', config('php-regex.cache.prefix'));
         $this->assertTrue(config('php-regex.optimizations.enabled'));
         $this->assertSame(1, config('php-regex.optimizations.min_savings'));
-        $this->assertTrue(config('php-regex.optimizations.options.word'));
+        $this->assertTrue(config('php-regex.optimizations.options.canonicalize_char_classes'));
+        $this->assertNull(config('php-regex.optimizations.options.word'), 'No option the optimizer does not read.');
         $this->assertSame(4, config('php-regex.optimizations.options.min_quantifier_count'));
         $this->assertTrue(config('php-regex.optimizations.options.verify_with_automata'));
         $this->assertSame(Regex::DEFAULT_MAX_LOOKBEHIND_LENGTH, config('php-regex.max_lookbehind_length'));

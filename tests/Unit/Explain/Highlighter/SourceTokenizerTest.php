@@ -235,7 +235,7 @@ final class SourceTokenizerTest extends TestCase
     public function test_a_pattern_past_the_nesting_limit_keeps_the_lexer_roles(): void
     {
         $regex = '/'.str_repeat('(', 5).'a'.str_repeat(')', 5).'/';
-        $tokens = (new SourceTokenizer(RegexParser::create(['cache' => null, 'max_recursion_depth' => 3])))->tokenize($regex);
+        $tokens = (new SourceTokenizer(RegexParser::create(['cache' => null, 'max_nesting_depth' => 3])))->tokenize($regex);
 
         $this->assertSame([], array_values(array_filter($tokens, static fn (HighlightToken $token): bool => HighlightRole::Error === $token->role)));
         $this->assertSame(HighlightRole::Group, $tokens[1]->role);

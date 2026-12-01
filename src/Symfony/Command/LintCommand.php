@@ -45,7 +45,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *     max_pattern_length?: int,
  *     max_lookbehind_length?: int,
  *     cache?: CacheInterface|string|null,
- *     max_recursion_depth?: int,
+ *     max_nesting_depth?: int,
  * }
  *
  * @internal

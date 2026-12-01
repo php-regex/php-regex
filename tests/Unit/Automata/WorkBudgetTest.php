@@ -68,12 +68,12 @@ final class WorkBudgetTest extends TestCase
         $cache = new class($dfa) implements DfaCacheInterface {
             public function __construct(private readonly Dfa $dfa) {}
 
-            public function get(string $key): Dfa
+            public function load(string $key): Dfa
             {
                 return $this->dfa;
             }
 
-            public function set(string $key, Dfa $dfa): void {}
+            public function write(string $key, Dfa $dfa): void {}
         };
         $solver = new LanguageSolver(dfaCache: $cache);
 
@@ -104,7 +104,7 @@ final class WorkBudgetTest extends TestCase
              */
             public function __construct(private array $dfas) {}
 
-            public function get(string $key): Dfa
+            public function load(string $key): Dfa
             {
                 $dfa = array_shift($this->dfas);
                 Assert::assertInstanceOf(Dfa::class, $dfa);
@@ -112,7 +112,7 @@ final class WorkBudgetTest extends TestCase
                 return $dfa;
             }
 
-            public function set(string $key, Dfa $dfa): void {}
+            public function write(string $key, Dfa $dfa): void {}
         };
 
         try {

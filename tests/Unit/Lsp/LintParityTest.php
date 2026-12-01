@@ -135,7 +135,7 @@ final class LintParityTest extends TestCase
     #[Test]
     public function test_the_not_analyzed_transform_is_the_same_on_both_sides(): void
     {
-        $this->assertParity('simple_lsp_parity_limit.php', ['max_recursion_depth' => 3]);
+        $this->assertParity('simple_lsp_parity_limit.php', ['max_nesting_depth' => 3]);
     }
 
     /**
@@ -234,7 +234,7 @@ final class LintParityTest extends TestCase
     }
 
     /**
-     * @param array{max_recursion_depth?: int} $options both sides judge with them
+     * @param array{max_nesting_depth?: int} $options both sides judge with them
      */
     private function assertParity(string $fixture, array $options = [], bool $redos = false): void
     {
@@ -301,7 +301,7 @@ final class LintParityTest extends TestCase
      * The diagnostics the server publishes for the source, the session
      * initialized as an editor without a workspace initializes it.
      *
-     * @param array{max_recursion_depth?: int} $options
+     * @param array{max_nesting_depth?: int} $options
      *
      * @return list<ParityDiagnostic>
      */
@@ -355,7 +355,7 @@ final class LintParityTest extends TestCase
      * The issues the lint command's own analysis reports for the same
      * source, read from a file as the command reads it.
      *
-     * @param array{max_recursion_depth?: int} $options
+     * @param array{max_nesting_depth?: int} $options
      *
      * @return array<LintIssue>
      */

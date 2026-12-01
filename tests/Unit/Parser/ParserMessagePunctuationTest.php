@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Parser;
 
-use PHPRegex\Parser\Exception\RecursionLimitException;
+use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\TestUtils\PcreMessageCodes;
@@ -65,10 +65,10 @@ final class ParserMessagePunctuationTest extends TestCase
     public function test_the_recursion_limit_ends_with_a_period(): void
     {
         try {
-            RegexParser::create(['cache' => null, 'max_recursion_depth' => 3])->parse('/((((a))))/');
+            RegexParser::create(['cache' => null, 'max_nesting_depth' => 3])->parse('/((((a))))/');
             $this->fail('No error past the recursion limit.');
-        } catch (RecursionLimitException $error) {
-            $this->assertSame('Recursion limit of 3 exceeded.', $error->getMessage());
+        } catch (NestingLimitException $error) {
+            $this->assertSame('Nesting limit of 3 exceeded.', $error->getMessage());
         }
     }
 }

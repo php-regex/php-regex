@@ -40,7 +40,7 @@ final class OptimizerOptionsTest extends TestCase
         $options = new OptimizerOptions();
 
         $this->assertTrue($options->digits);
-        $this->assertTrue($options->word);
+        $this->assertArrayNotHasKey('word', get_object_vars($options), 'No option stands for a rewrite that never ran.');
         $this->assertTrue($options->ranges);
         $this->assertTrue($options->canonicalizeCharClasses);
         $this->assertFalse($options->possessive);
@@ -55,16 +55,15 @@ final class OptimizerOptionsTest extends TestCase
     {
         $options = OptimizerOptions::fromArray([
             'digits' => false,
-            'word' => false,
             'ranges' => false,
             'canonicalize_char_classes' => false,
             'possessive' => true,
             'factorize' => true,
             'min_quantifier_count' => 2,
-            'verify_with_automata' => true,
+            'verify_with_automata' => false,
         ]);
 
-        $this->assertEquals(new OptimizerOptions(false, false, false, false, true, true, 2, true), $options);
+        $this->assertEquals(new OptimizerOptions(digits: false, ranges: false, canonicalizeCharClasses: false, possessive: true, factorize: true, minQuantifierCount: 2, verifyWithAutomata: false), $options);
     }
 
     /**
@@ -86,6 +85,7 @@ final class OptimizerOptionsTest extends TestCase
     public static function provideRefusedOptions(): iterable
     {
         yield 'unknown key' => ['options' => ['digit' => true], 'message' => 'Unknown optimizer option "digit"'];
+        yield 'word, which named no rewrite' => ['options' => ['word' => true], 'message' => 'Unknown optimizer option "word"; the options are: digits, ranges, canonicalize_char_classes,'];
         yield '1.x key for possessive' => ['options' => ['autoPossessify' => true], 'message' => 'Unknown optimizer option "autoPossessify"; the options are:'];
         yield '1.x key for factorize' => ['options' => ['allowAlternationFactorization' => true], 'message' => 'Unknown optimizer option "allowAlternationFactorization"; the options are:'];
         yield 'camelCase key' => ['options' => ['minQuantifierCount' => 3], 'message' => 'Unknown optimizer option "minQuantifierCount"'];
@@ -193,6 +193,10 @@ final class OptimizerOptionsTest extends TestCase
         yield 'digits off' => ['pattern' => '/[0-9]/', 'options' => ['digits' => false], 'value' => new OptimizerOptions(digits: false), 'optimized' => '/[0-9]/'];
         yield 'possessive' => ['pattern' => '/a+b/', 'options' => ['possessive' => true], 'value' => new OptimizerOptions(possessive: true), 'optimized' => '/a++b/'];
         yield 'factorize' => ['pattern' => '/abc|abd/', 'options' => ['factorize' => true], 'value' => new OptimizerOptions(factorize: true), 'optimized' => '/ab(?:c|d)/'];
+        yield 'a class whose members would only move keeps its order' => ['pattern' => '/[a-zA-Z0-9_]+/', 'options' => [], 'value' => new OptimizerOptions(), 'optimized' => '/[a-zA-Z0-9_]+/'];
+        yield 'the same, negated and with a member past ASCII' => ['pattern' => '/[^0-9a-fA-F\\x{E9}]/u', 'options' => [], 'value' => new OptimizerOptions(), 'optimized' => '/[^0-9a-fA-F\\x{E9}]/u'];
+        yield 'a class whose members merge is sorted' => ['pattern' => '/[cbaa]/', 'options' => [], 'value' => new OptimizerOptions(), 'optimized' => '/[a-c]/'];
+        yield 'a class whose members merge, canonicalization off' => ['pattern' => '/[cbaa]/', 'options' => ['canonicalize_char_classes' => false], 'value' => new OptimizerOptions(canonicalizeCharClasses: false), 'optimized' => '/[cbaa]/'];
     }
 
     #[Test]

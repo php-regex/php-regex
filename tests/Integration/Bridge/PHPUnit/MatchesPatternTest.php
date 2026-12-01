@@ -262,7 +262,7 @@ final class MatchesPatternTest extends TestCase
             $this->assertThat('a', new MatchesPattern($tooDeep));
         });
 
-        $this->assertStringContainsString('Recursion limit of 512 exceeded', $failure);
+        $this->assertStringContainsString('Nesting limit of 512 exceeded', $failure);
     }
 
     /**

@@ -21,7 +21,7 @@ use Psr\Cache\CacheItemPoolInterface;
  * itself: the pool never has to rebuild an object. A load that gives a tree
  * back is a hit, any other a miss, counted for this adapter alone.
  */
-final class PsrCacheAdapter implements RemovableCacheInterface
+final class PsrCacheAdapter implements ClearableCacheInterface
 {
     private int $hits = 0;
 

@@ -161,7 +161,7 @@ final class PatternFormatter
             $length,
             \PHP_INT_MAX,
             new NullCache(),
-            maxRecursionDepth: max($length, ParserOptions::DEFAULT_MAX_RECURSION_DEPTH),
+            maxNestingDepth: max($length, ParserOptions::DEFAULT_MAX_NESTING_DEPTH),
             target: $this->target,
         ));
     }

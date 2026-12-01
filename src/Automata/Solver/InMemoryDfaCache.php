@@ -63,12 +63,12 @@ final class InMemoryDfaCache implements DfaCacheInterface
         self::$live[$this] = true;
     }
 
-    public function get(string $key): ?Dfa
+    public function load(string $key): ?Dfa
     {
         return $this->cache[$key][0] ?? null;
     }
 
-    public function set(string $key, Dfa $dfa): void
+    public function write(string $key, Dfa $dfa): void
     {
         // A key set again counts once, as the newest.
         unset($this->cache[$key]);

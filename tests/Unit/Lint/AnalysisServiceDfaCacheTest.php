@@ -102,12 +102,12 @@ final class AnalysisServiceDfaCacheTest extends TestCase
              */
             public array $sets = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 return $this->dfas[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->dfas[$key] = $dfa;
                 $this->sets[$key] = ($this->sets[$key] ?? 0) + 1;

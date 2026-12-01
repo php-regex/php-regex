@@ -58,14 +58,14 @@ final class DfaCacheKeyVersionTest extends TestCase
              */
             public array $asked = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->asked[] = $key;
 
                 return $this->entries[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->entries[$key] = $dfa;
             }
@@ -95,12 +95,12 @@ final class DfaCacheKeyVersionTest extends TestCase
 
             public int $writes = 0;
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 return $this->entries[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->entries[$key] = $dfa;
                 $this->writes++;
@@ -174,14 +174,14 @@ final class DfaCacheKeyVersionTest extends TestCase
              */
             public array $asked = [];
 
-            public function get(string $key): ?Dfa
+            public function load(string $key): ?Dfa
             {
                 $this->asked[] = $key;
 
                 return $this->entries[$key] ?? null;
             }
 
-            public function set(string $key, Dfa $dfa): void
+            public function write(string $key, Dfa $dfa): void
             {
                 $this->entries[$key] = $dfa;
             }

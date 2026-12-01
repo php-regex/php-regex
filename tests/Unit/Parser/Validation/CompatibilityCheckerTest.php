@@ -57,7 +57,7 @@ final class CompatibilityCheckerTest extends TestCase
     public function test_every_target_is_the_base_parser_for_it(): void
     {
         $deep = '/'.str_repeat('(', 40).'a'.str_repeat(')', 40).'/';
-        $base = RegexParser::create(['cache' => null, 'max_recursion_depth' => 10, 'php_version' => '8.2']);
+        $base = RegexParser::create(['cache' => null, 'max_nesting_depth' => 10, 'php_version' => '8.2']);
 
         $this->assertTrue((new CompatibilityChecker())->check($deep)->isValidEverywhere());
 

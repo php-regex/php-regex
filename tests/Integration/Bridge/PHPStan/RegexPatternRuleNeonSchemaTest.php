@@ -63,6 +63,7 @@ final class RegexPatternRuleNeonSchemaTest extends TestCase
         yield 'checks.redos.noJit' => ["checks:\n            redos:\n                noJit: false", "phpRegex\u{A0}›\u{A0}checks\u{A0}›\u{A0}redos\u{A0}›\u{A0}noJit"];
         yield 'noNewMixed' => ["noNewMixed:\n            enabled: true", "phpRegex\u{A0}›\u{A0}noNewMixed"];
         yield 'interop, read under extraction' => ['interop: []', "phpRegex\u{A0}›\u{A0}interop"];
+        yield 'checks.optimizations.options.word' => ["checks:\n            optimizations:\n                options:\n                    word: true", "phpRegex\u{A0}›\u{A0}checks\u{A0}›\u{A0}optimizations\u{A0}›\u{A0}options\u{A0}›\u{A0}word"];
     }
 
     #[Test]

@@ -100,7 +100,7 @@ final class RegexParserServiceProviderTest extends LaravelTestCase
         $regex->parse('/abc/');
 
         $cache = new FilesystemCache($cacheDir);
-        $cacheFile = $cache->generateKey(RegexParser::cacheSeed('/abc/', PcreTarget::runtime(), ParserOptions::DEFAULT_MAX_RECURSION_DEPTH));
+        $cacheFile = $cache->generateKey(RegexParser::cacheSeed('/abc/', PcreTarget::runtime(), ParserOptions::DEFAULT_MAX_NESTING_DEPTH));
 
         $this->assertFileExists($cacheFile);
 
@@ -214,7 +214,7 @@ final class RegexParserServiceProviderTest extends LaravelTestCase
         $regex = $this->application()->make(Regex::class);
         $tree = $regex->parse('/a{2,3}/');
 
-        $this->assertEquals($tree, $cache->load($cache->generateKey(RegexParser::cacheSeed('/a{2,3}/', $regex->target(), Regex::DEFAULT_MAX_RECURSION_DEPTH))));
+        $this->assertEquals($tree, $cache->load($cache->generateKey(RegexParser::cacheSeed('/a{2,3}/', $regex->target(), Regex::DEFAULT_MAX_NESTING_DEPTH))));
     }
 
     #[Test]

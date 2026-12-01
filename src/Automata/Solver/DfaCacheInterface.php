@@ -16,11 +16,15 @@ namespace PHPRegex\Automata\Solver;
 use PHPRegex\Automata\Model\Dfa;
 
 /**
- * Cache storage for compiled DFAs.
+ * Where compiled DFAs are kept between questions, in the words of the tree
+ * cache: an automaton is written under a key and loaded back.
  */
 interface DfaCacheInterface
 {
-    public function get(string $key): ?Dfa;
+    /**
+     * The automaton stored under the key, or null on a miss.
+     */
+    public function load(string $key): ?Dfa;
 
-    public function set(string $key, Dfa $dfa): void;
+    public function write(string $key, Dfa $dfa): void;
 }

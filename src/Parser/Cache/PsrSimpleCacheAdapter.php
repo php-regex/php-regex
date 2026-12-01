@@ -21,7 +21,7 @@ use Psr\SimpleCache\CacheInterface;
  * back itself: the store never has to rebuild an object. A load that gives
  * a tree back is a hit, any other a miss, counted for this adapter alone.
  */
-final class PsrSimpleCacheAdapter implements RemovableCacheInterface
+final class PsrSimpleCacheAdapter implements ClearableCacheInterface
 {
     private int $hits = 0;
 

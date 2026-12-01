@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
+   is refused.
  * The console reports colour a pattern with the highlighter of
    `Regex::highlight()`, delimiters, modifiers and an invalid pattern
    included.

@@ -144,7 +144,7 @@ final class ValidatorNestingTest extends TestCase
      * error is the verdict, not the limit. Each row is what preg_match()
      * reports on PHP 8.4.27 with PCRE2 10.49.
      *
-     * @param array{max_recursion_depth?: int} $options
+     * @param array{max_nesting_depth?: int} $options
      */
     #[Test]
     #[DataProvider('provideErrorsBeforeTheParserLimit')]
@@ -159,13 +159,13 @@ final class ValidatorNestingTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, options: array{max_recursion_depth?: int}, code: ErrorCode, offset: int}>
+     * @return iterable<string, array{pattern: string, options: array{max_nesting_depth?: int}, code: ErrorCode, offset: int}>
      */
     public static function provideErrorsBeforeTheParserLimit(): iterable
     {
         yield 'parentheses nested 600 levels' => ['pattern' => self::deep('', 600), 'options' => [], 'code' => ErrorCode::GroupNestedTooDeep, 'offset' => 251];
         yield 'parentheses nested 512 levels' => ['pattern' => self::deep('', 512), 'options' => [], 'code' => ErrorCode::GroupNestedTooDeep, 'offset' => 251];
-        yield 'parentheses nested 300 levels under a limit of 260' => ['pattern' => self::deep('', 300), 'options' => ['max_recursion_depth' => 260], 'code' => ErrorCode::GroupNestedTooDeep, 'offset' => 251];
+        yield 'parentheses nested 300 levels under a limit of 260' => ['pattern' => self::deep('', 300), 'options' => ['max_nesting_depth' => 260], 'code' => ErrorCode::GroupNestedTooDeep, 'offset' => 251];
         yield 'reversed range before 600 levels' => ['pattern' => self::deep('[z-a]', 600), 'options' => [], 'code' => ErrorCode::RangeReversed, 'offset' => 4];
         yield 'reversed count before 600 levels' => ['pattern' => self::deep('a{3,2}', 600), 'options' => [], 'code' => ErrorCode::QuantifierInvalidRange, 'offset' => 5];
         // Below the parser's limit, an error the parser meets before the
@@ -327,7 +327,7 @@ final class ValidatorNestingTest extends TestCase
     #[Test]
     public function test_the_parser_limit_met_before_the_level_pcre_refuses_is_the_verdict(): void
     {
-        $result = RegexParser::create(['cache' => null, 'max_recursion_depth' => 100])->validate(self::deep('', 300));
+        $result = RegexParser::create(['cache' => null, 'max_nesting_depth' => 100])->validate(self::deep('', 300));
 
         $this->assertSame([ValidationErrorCategory::Limit, ErrorCode::NestingTooDeep], [$result->category, $result->errorCode]);
     }

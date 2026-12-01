@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The `word` option and `RewriteKind::Word` are gone: a word class is never
+   written `\w`, which follows the locale without `u`.
+   `canonicalize_char_classes` keeps a class whose members would only move
+   as it is written, `[a-zA-Z0-9_]` staying, and still merges the others,
+   `[cbaa]` becoming `[a-c]`.
  * `RewriteKind` names each kind of rewrite, its `message()` the sentence
    `OptimizationResult::$changes` holds for it. `OptimizationResult::$kinds`
    lists the kinds of the rewrites made, in the order first made, and

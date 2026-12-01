@@ -413,8 +413,8 @@ final class ExtendedClassParserTest extends TestCase
         $parser = new ExtendedClassParser(
             $state,
             '',
-            ParserOptions::DEFAULT_MAX_RECURSION_DEPTH,
-            static fn (array $tokens, bool $counted): NodeInterface => (new TokenParser(ParserOptions::DEFAULT_MAX_RECURSION_DEPTH, $target))
+            ParserOptions::DEFAULT_MAX_NESTING_DEPTH,
+            static fn (array $tokens, bool $counted): NodeInterface => (new TokenParser(ParserOptions::DEFAULT_MAX_NESTING_DEPTH, $target))
                 ->parse(new TokenStream($tokens, $body), '', '/', \strlen($body))->pattern,
             static function (int $at, int $parentheses): void {},
         );

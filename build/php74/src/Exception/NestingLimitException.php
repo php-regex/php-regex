@@ -14,10 +14,10 @@ declare(strict_types=1);
 namespace PHPRegex\Parser\Exception;
 
 /**
- * Indicates that parsing was halted due to excessive recursion depth.
+ * Parsing stopped where groups nest deeper than max_nesting_depth allows.
  *
  * @see \PHPRegex\Parser\Syntax\TokenParser
  */
-final class RecursionLimitException extends LimitException implements ExceptionInterface
+final class NestingLimitException extends LimitException implements ExceptionInterface
 {
 }
