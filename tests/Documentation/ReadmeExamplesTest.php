@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Tests\Support\ColourEnvironment;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,6 +35,8 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class ReadmeExamplesTest extends TestCase
 {
+    use ColourEnvironment;
+
     private Regex $regex;
 
     protected function setUp(): void
@@ -160,7 +163,13 @@ final class ReadmeExamplesTest extends TestCase
     #[Test]
     public function syntax_highlighting_example(): void
     {
-        $console = $this->regex->highlight('/^[0-9]+(\w+)$/');
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
+
+        try {
+            $console = $this->regex->highlight('/^[0-9]+(\w+)$/');
+        } finally {
+            $this->restoreColourEnvironment();
+        }
         $html = $this->regex->highlight('/^[0-9]+(\w+)$/', 'html');
 
         $this->assertStringContainsString("\033[", $console);

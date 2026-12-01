@@ -22,6 +22,7 @@ use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\ColourEnvironment;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -38,9 +39,21 @@ use PHPUnit\Framework\TestCase;
  */
 final class ConsoleDelimiterConformanceTest extends TestCase
 {
+    use ColourEnvironment;
+
     use PcreGates;
 
     private const LINE_DIFF_MARKER = "\n         ---\n";
+
+    protected function setUp(): void
+    {
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreColourEnvironment();
+    }
 
     /**
      * @return iterable<string, array{lead: string}>

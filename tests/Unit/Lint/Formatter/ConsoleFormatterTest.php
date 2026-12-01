@@ -22,17 +22,26 @@ use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\ColourEnvironment;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConsoleFormatterTest extends TestCase
 {
+    use ColourEnvironment;
+
     private ConsoleFormatter $formatter;
 
     protected function setUp(): void
     {
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
         $this->formatter = new ConsoleFormatter();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreColourEnvironment();
     }
 
     #[Test]

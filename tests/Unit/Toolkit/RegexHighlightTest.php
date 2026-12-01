@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Toolkit;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Tests\Support\ColourEnvironment;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
@@ -30,19 +32,17 @@ use PHPUnit\Framework\TestCase;
  */
 final class RegexHighlightTest extends TestCase
 {
+    use ColourEnvironment;
     use PhpUnitForwardCompat;
-
-    private string|false $noColor = false;
 
     protected function setUp(): void
     {
-        $this->noColor = getenv('NO_COLOR');
-        putenv('NO_COLOR');
+        $this->clearColourEnvironment();
     }
 
     protected function tearDown(): void
     {
-        putenv(false === $this->noColor ? 'NO_COLOR' : 'NO_COLOR='.$this->noColor);
+        $this->restoreColourEnvironment();
     }
 
     /**
@@ -71,6 +71,8 @@ final class RegexHighlightTest extends TestCase
     #[DataProvider('provideDelimitedPatterns')]
     public function test_highlight_includes_the_delimiters_and_the_flags(string $regex, string $opening, string $closing): void
     {
+        $this->assertTrue(EngineProbe::compiles($regex), 'Oracle: PCRE2 compiles '.$regex.'.');
+
         $html = Regex::create()->highlight($regex, 'html');
 
         $this->assertSame($regex, self::plain($html));
@@ -98,6 +100,8 @@ final class RegexHighlightTest extends TestCase
     #[Test]
     public function test_highlight_shows_an_invalid_pattern(): void
     {
+        $this->assertFalse(EngineProbe::compiles('/a(b/'), 'Oracle: PCRE2 refuses /a(b/.');
+
         $html = Regex::create()->highlight('/a(b/', HighlightFormat::Html);
 
         $this->assertSame('/a(b/', self::plain($html));
@@ -108,15 +112,11 @@ final class RegexHighlightTest extends TestCase
     #[Test]
     public function test_highlight_takes_a_theme(): void
     {
-        putenv('COLORTERM=truecolor');
+        $this->clearColourEnvironment(['COLORTERM' => 'truecolor']);
 
-        try {
-            $this->assertStringContainsString("\033[38;2;67;56;202m\\.", Regex::create()->highlight('/a\.b/', 'console', 'light'));
-            $this->assertStringContainsString("\033[38;2;165;180;252m\\.", Regex::create()->highlight('/a\.b/', 'console', HighlightTheme::Dark));
-            $this->assertSame(Regex::create()->highlight('/a\.b/', 'html'), Regex::create()->highlight('/a\.b/', 'html', 'light'), 'The stylesheet decides the theme of HTML.');
-        } finally {
-            putenv('COLORTERM');
-        }
+        $this->assertStringContainsString("\033[38;2;67;56;202m\\.", Regex::create()->highlight('/a\.b/', 'console', 'light'));
+        $this->assertStringContainsString("\033[38;2;165;180;252m\\.", Regex::create()->highlight('/a\.b/', 'console', HighlightTheme::Dark));
+        $this->assertSame(Regex::create()->highlight('/a\.b/', 'html'), Regex::create()->highlight('/a\.b/', 'html', 'light'), 'The stylesheet decides the theme of HTML.');
     }
 
     #[Test]
