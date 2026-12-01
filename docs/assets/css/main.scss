@@ -1128,6 +1128,21 @@ main table::-webkit-scrollbar-thumb {
   border-color: var(--amber);
 }
 
+/* Both chips speak in a glyph and a word: the glyph is found at a glance,
+   the word says what it does. */
+.copy-btn,
+.run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+}
+
+.copy-btn .icon,
+.run-btn .icon {
+  width: .8125rem;
+  height: .8125rem;
+}
+
 /* Run — the engine controls, the same chip recipe as the copy button. A
    block can carry both; the run chip sits left of the copy chip so neither
    covers the other, and both grow leftward (they are anchored right) so a
@@ -1149,8 +1164,33 @@ main table::-webkit-scrollbar-thumb {
   cursor: pointer;
 }
 
+/* Left of the copy chip at its widest ("Copied", six monospace cells, its
+   glyph, its gap and its padding), so the copy chip never grows over it. */
 .has-copy .run-btn {
-  right: 3.95rem;
+  right: calc(.5rem + 1.1rem + .8125rem + .375rem + 6ch + .25rem);
+}
+
+/* A filled triangle runs, as in the playground's debugger. */
+.run-btn:not(:disabled) .icon {
+  fill: currentColor;
+}
+
+/* While the engine works, the circle turns — or simply stays, for a
+   reader who asked for less motion: the word still says it. */
+.run-btn:disabled .icon {
+  animation: run-spin .9s linear infinite;
+}
+
+@keyframes run-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-btn:disabled .icon {
+    animation: none;
+  }
 }
 
 .run-btn:hover,
