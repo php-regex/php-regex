@@ -289,6 +289,22 @@ final class SourceTokenizerTest extends TestCase
     }
 
     /**
+     * In an extended class, "&" inside a class is a character, and "&"
+     * between two classes intersects them: "(?[[a&b]&[&]])" matches "&"
+     * alone. Only the operator takes the role of the brackets.
+     */
+    #[Test]
+    public function test_an_ampersand_in_a_class_of_an_extended_class_is_a_character(): void
+    {
+        $regex = '/(?[[a&b]&[&]])/';
+        if (version_compare(self::runtime(), '10.45', '>=')) {
+            $this->assertSame([1, 0, 0], array_map(static fn (string $subject): int|false => preg_match($regex, $subject), ['&', 'a', 'b']), 'Oracle: PCRE2 '.self::runtime().' matches "&" and neither "a" nor "b".');
+        }
+
+        $this->assertSame('delimiter[/] bracket[(?[] bracket[[] literal[a&b] bracket[]] bracket[&] bracket[[] literal[&] bracket[]] bracket[])] delimiter[/]', self::roles($regex));
+    }
+
+    /**
      * An escape of an extended class is one token, a multibyte character
      * it escapes included.
      */
