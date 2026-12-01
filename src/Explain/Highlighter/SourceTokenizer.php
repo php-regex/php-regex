@@ -147,14 +147,13 @@ final class SourceTokenizer
 
         $at = strspn($regex, self::WHITESPACE) + 1 + $exception->offset;
         $length = \strlen($regex);
-        if ($at <= 0 || $at >= $length) {
+        if ($at >= $length) {
             return null;
         }
 
+        // What stands before the modifier has its delimiters: it is read as
+        // any pattern.
         $tokens = (new self($this->parser))->tokenize(substr($regex, 0, $at));
-        if ([] === $tokens || HighlightRole::Error === $tokens[0]->role) {
-            return null;
-        }
 
         $tokens[] = new HighlightToken(HighlightRole::Error, $at, 1, message: $exception->getMessage());
         for ($i = $at + 1; $i < $length; $i++) {
@@ -293,6 +292,8 @@ final class SourceTokenizer
     {
         /** @var list<array{int, int, bool}> $stack the index of each open token, its pair id, and whether it opens a group */
         $stack = [];
+        /** @var list<array{int, int}> $comments where each comment starts and ends */
+        $comments = [];
         $bodyStart = $at;
 
         foreach ($tokens as $index => $token) {
@@ -325,10 +326,16 @@ final class SourceTokenizer
                     $top = [] !== $stack ? $stack[\count($stack) - 1] : null;
                     if (null !== $top && $top[2] === $opensAGroup) {
                         array_pop($stack);
-                        $this->pairs[$start] = $top[1];
-                        $this->closes[$bodyStart + $token->end() - 1] = true;
                         if ($opensAGroup) {
                             $groups--;
+                        }
+                        if (TokenType::CommentOpen === $tokens[$top[0]]->type) {
+                            // "(?#...)" is a comment whole, its parentheses
+                            // no pair, whether the tree is read or not.
+                            $comments[] = [$bodyStart + $tokens[$top[0]]->position, $bodyStart + $token->end()];
+                        } else {
+                            $this->pairs[$start] = $top[1];
+                            $this->closes[$bodyStart + $token->end() - 1] = true;
                         }
                     }
 
@@ -343,6 +350,13 @@ final class SourceTokenizer
                 if ($depth > 0) {
                     $this->depths[$i] = $depth;
                 }
+            }
+        }
+
+        foreach ($comments as [$from, $to]) {
+            unset($this->pairs[$from]);
+            for ($i = $from; $i < $to; $i++) {
+                $this->roles[$i] = HighlightRole::Comment;
             }
         }
 
@@ -405,7 +419,7 @@ final class SourceTokenizer
         for ($i = $from; $i < $to; $i++) {
             $this->roles[$i] = HighlightRole::Error;
             $this->messages[$i] = $message;
-            unset($this->depths[$i], $this->pairs[$i], $this->closes[$i]);
+            unset($this->pairs[$i], $this->closes[$i]);
         }
     }
 
@@ -459,7 +473,6 @@ final class SourceTokenizer
             } elseif ($node instanceof ScriptRunNode || $node instanceof DefineNode) {
                 $this->refineWrapper($node, $body, $bodyStart, $lexer, $flags);
             } elseif ($node instanceof ConditionalNode) {
-                $this->assign($bodyStart + $start, substr($body, $start, $node->condition->getStartPosition() - $start), HighlightRole::Group);
                 if ($node->condition instanceof BackrefNode) {
                     $this->refineCondition($node->condition, $body, $bodyStart);
                     $stack = [...$stack, $node->yes, $node->no];
@@ -493,7 +506,6 @@ final class SourceTokenizer
         for ($i = strcspn($body, self::WHITESPACE); $i < $until; $i += 1 + strcspn($body, self::WHITESPACE, $i + 1)) {
             if (!isset($inLiterals[$i]) && HighlightRole::Literal === ($this->roles[$bodyStart + $i] ?? null)) {
                 $this->roles[$bodyStart + $i] = HighlightRole::Whitespace;
-                unset($this->depths[$bodyStart + $i]);
             }
         }
     }
@@ -503,8 +515,8 @@ final class SourceTokenizer
         $start = $node->getStartPosition();
         $childStart = $node->child->getStartPosition();
         $childEnd = $node->child->getEndPosition();
-        $opening = substr($body, $start, max(0, $childStart - $start));
-        $closing = substr($body, $childEnd, max(0, $node->getEndPosition() - $childEnd));
+        $opening = substr($body, $start, $childStart - $start);
+        $closing = substr($body, $childEnd, $node->getEndPosition() - $childEnd);
         $this->assign($bodyStart + $start, $opening, HighlightRole::Group);
         $this->assign($bodyStart + $childEnd, $closing, HighlightRole::Group);
 
@@ -535,9 +547,9 @@ final class SourceTokenizer
         if (null !== $node->flags && '' !== $node->flags && str_starts_with($opening, '(?')) {
             // The letters between "(?" and ":" or ")" are flags; "-" and "^"
             // stay the group's.
-            for ($i = 2, $length = \strlen($opening); $i < $length; $i++) {
-                if (Ascii::isAlpha($opening[$i])) {
-                    $this->assign($bodyStart + $start + $i, $opening[$i], HighlightRole::Flag);
+            foreach (str_split($opening) as $i => $char) {
+                if (Ascii::isAlpha($char)) {
+                    $this->assign($bodyStart + $start + $i, $char, HighlightRole::Flag);
                 }
             }
         }
@@ -554,18 +566,21 @@ final class SourceTokenizer
         $end = $node->getEndPosition();
         $openingEnd = [] !== $children ? $children[0]->getStartPosition() : $end - 1;
         $closingStart = [] !== $children ? $children[\count($children) - 1]->getEndPosition() : $end - 1;
-        $opening = substr($body, $start, max(0, $openingEnd - $start));
+        $opening = substr($body, $start, $openingEnd - $start);
 
         if ($node instanceof ScriptRunNode) {
+            // The groups it holds count those around it, read before its
+            // markers take their role.
+            $depth = $this->depths[$bodyStart + $start] ?? 0;
             $this->assign($bodyStart + $start, $opening, HighlightRole::Keyword);
-            $this->assign($bodyStart + $closingStart, substr($body, $closingStart, max(0, $end - $closingStart)), HighlightRole::Keyword);
-            $this->readPart($body, $openingEnd, $closingStart, $bodyStart, $this->depths[$bodyStart + $start] ?? 0, $lexer, $flags);
+            $this->assignLength($bodyStart + $closingStart, $end - $closingStart, HighlightRole::Keyword);
+            $this->readPart($body, $openingEnd, $closingStart, $bodyStart, $depth, $lexer, $flags);
 
             return;
         }
 
         $this->assign($bodyStart + $start, $opening, HighlightRole::Group);
-        $this->assign($bodyStart + $closingStart, substr($body, $closingStart, max(0, $end - $closingStart)), HighlightRole::Group);
+        $this->assignLength($bodyStart + $closingStart, $end - $closingStart, HighlightRole::Group);
         $at = strpos($opening, 'DEFINE');
         if (false !== $at) {
             $this->assign($bodyStart + $start + $at, 'DEFINE', HighlightRole::Keyword);
@@ -573,29 +588,15 @@ final class SourceTokenizer
     }
 
     /**
-     * The condition of "(?(1)...)", "(?(<n>)...)" or "(?(R1)...)": the
-     * group it names.
+     * The condition of "(?(1)...)", "(?(<n>)...)" or "(?('n')...)": the
+     * group it names. "(?(R1)...)" is a call's, read as one.
      */
     private function refineCondition(BackrefNode $node, string $body, int $bodyStart): void
     {
         $start = $node->getStartPosition();
-        $text = substr($body, $start, max(0, $node->getEndPosition() - $start));
-        if (str_starts_with($text, 'R')) {
-            $this->assign($bodyStart + $start, $text, HighlightRole::Reference);
-            $name = ltrim(substr($text, 1), '&');
-            if ('' !== $name) {
-                $this->assign($bodyStart + $start + \strlen($text) - \strlen($name), $name, HighlightRole::Name);
-            }
-
-            return;
-        }
-
+        $text = self::textOf($body, $node);
         $this->assign($bodyStart + $start, $text, HighlightRole::Group);
-        $name = trim($text, "<>'");
-        $at = strpos($text, $name);
-        if ('' !== $name && false !== $at) {
-            $this->assign($bodyStart + $start + $at, $name, HighlightRole::Name);
-        }
+        $this->assign($bodyStart + $start + strspn($text, "<'"), trim($text, "<>'"), HighlightRole::Name);
     }
 
     /**
@@ -605,30 +606,26 @@ final class SourceTokenizer
     private function refineReference(string $text, int $at): void
     {
         $this->assign($at, $text, HighlightRole::Reference);
-        if ('\\' === $text[0] && \strlen($text) > 1 && Ascii::isDigit(substr($text, 1))) {
-            return;
-        }
 
+        // The name follows the first "<", "{", "'" or "=" past the first
+        // byte; "\g1" has none, and its number follows "\g"; "\1" has
+        // neither.
         $nameStart = 1 + strcspn($text, "<{'=", 1) + 1;
         if ($nameStart > \strlen($text)) {
-            // "\g1", "\g-1": the number after "\g".
             $nameStart = str_starts_with($text, '\g') ? 2 : \strlen($text);
         }
-        $nameEnd = strcspn($text, ">}')", $nameStart) + $nameStart;
-        if ($nameEnd > $nameStart) {
-            $this->assign($at + $nameStart, substr($text, $nameStart, $nameEnd - $nameStart), HighlightRole::Name);
-        }
+        $this->assignLength($at + $nameStart, strcspn($text, ">}')", $nameStart), HighlightRole::Name);
     }
 
     /**
      * "(?R)" and "(?0)" call the whole pattern; "(?1)", "(?-1)", "(?&n)",
-     * "(?P>n)", "\g<n>" and "\g'1'" are a marker around a group's name or
-     * number.
+     * "(?P>n)", "\g<n>", "\g'1'" and the condition "(?(R1)...)" are a
+     * marker around a group's name or number.
      */
     private function refineCall(string $text, int $at, string $reference): void
     {
         $this->assign($at, $text, HighlightRole::Reference);
-        if ('R' === $reference || '0' === $reference || '(?R)' === $text || '(?0)' === $text) {
+        if ('R' === $reference || '0' === $reference) {
             return;
         }
 
@@ -642,10 +639,7 @@ final class SourceTokenizer
             $nameStart = 3;
         }
         // "(?1(2))" returns group 2: the name stops before the list.
-        $nameEnd = strcspn($text, ">'()", $nameStart) + $nameStart;
-        if ($nameEnd > $nameStart) {
-            $this->assign($at + $nameStart, substr($text, $nameStart, $nameEnd - $nameStart), HighlightRole::Name);
-        }
+        $this->assignLength($at + $nameStart, strcspn($text, ">'()", $nameStart), HighlightRole::Name);
     }
 
     /**
@@ -654,45 +648,38 @@ final class SourceTokenizer
     private function refineVersion(string $text, int $at): void
     {
         $release = strspn(strrev($text), '0123456789.');
-        $this->assign($at, substr($text, 0, \strlen($text) - $release), HighlightRole::Keyword);
-        $this->assign($at + \strlen($text) - $release, substr($text, \strlen($text) - $release), HighlightRole::Number);
+        $this->assign($at, $text, HighlightRole::Keyword);
+        $this->assignLength($at + \strlen($text) - $release, $release, HighlightRole::Number);
     }
 
     /**
-     * "(*LIMIT_MATCH=10)": the keyword, its number, the closing parenthesis.
+     * "(*LIMIT_MATCH=10)", which the lexer reads as a keyword: its number.
      */
     private function refineLimit(string $text, int $at): void
     {
-        $this->assign($at, $text, HighlightRole::Keyword);
-        $equals = strpos($text, '=');
-        if (false !== $equals) {
-            $digits = strspn($text, '0123456789', $equals + 1);
-            $this->assign($at + $equals + 1, substr($text, $equals + 1, $digits), HighlightRole::Number);
-        }
+        $digits = strcspn($text, '=') + 1;
+        $this->assignLength($at + $digits, strspn($text, '0123456789', $digits), HighlightRole::Number);
     }
 
     /**
-     * "(*SKIP)" is a keyword whole; "(*MARK:tag)" gives its argument as a
-     * name.
+     * "(*SKIP)", which the lexer reads as a keyword; "(*MARK:tag)" gives
+     * its argument as a name.
      */
     private function refineVerb(string $text, int $at): void
     {
-        $this->assign($at, $text, HighlightRole::Keyword);
         $colon = strpos($text, ':');
-        if (false !== $colon && str_ends_with($text, ')') && $colon + 1 < \strlen($text) - 1) {
-            $this->assign($at + $colon + 1, substr($text, $colon + 1, -1), HighlightRole::Name);
+        if (false !== $colon) {
+            $this->assignLength($at + $colon + 1, \strlen($text) - $colon - 2, HighlightRole::Name);
         }
     }
 
     /**
-     * "(?C7)" gives its number, "(?C"text")" its string as a name.
+     * "(?C7)", which the lexer reads as a keyword, gives its number,
+     * "(?C"text")" its string as a name.
      */
     private function refineCallout(string $text, int $at, bool $isString): void
     {
-        $this->assign($at, $text, HighlightRole::Keyword);
-        if (\strlen($text) > 4 && str_starts_with($text, '(?C') && str_ends_with($text, ')')) {
-            $this->assign($at + 3, substr($text, 3, -1), $isString ? HighlightRole::Name : HighlightRole::Number);
-        }
+        $this->assignLength($at + 3, \strlen($text) - 4, $isString ? HighlightRole::Name : HighlightRole::Number);
     }
 
     /**
@@ -733,10 +720,6 @@ final class SourceTokenizer
      */
     private function readPart(string $body, int $from, int $to, int $bodyStart, int $groups, Lexer $lexer, string $flags): void
     {
-        if ($to <= $from) {
-            return;
-        }
-
         try {
             /** @var list<Token> $tokens */
             $tokens = LibraryPcre::run(static fn (): array => $lexer->tokenizePart($body, $from, $to - $from, $flags)->getTokens());
@@ -754,7 +737,12 @@ final class SourceTokenizer
 
     private function assign(int $at, string $text, HighlightRole $role): void
     {
-        for ($i = $at, $end = $at + \strlen($text); $i < $end; $i++) {
+        $this->assignLength($at, \strlen($text), $role);
+    }
+
+    private function assignLength(int $at, int $length, HighlightRole $role): void
+    {
+        for ($i = $at, $end = $at + $length; $i < $end; $i++) {
             $this->roles[$i] = $role;
             if (HighlightRole::Group !== $role) {
                 unset($this->depths[$i]);

@@ -65,6 +65,9 @@ final class SourceTokenizerTest extends TestCase
         yield 'a class with a range and a type' => ['regex' => '/[^a-z\d]/', 'roles' => 'delimiter[/] bracket[[^] literal[a] bracket[-] literal[z] class[\d] bracket[]] delimiter[/]'];
         yield 'a POSIX class' => ['regex' => '/[[:alpha:]_]/', 'roles' => 'delimiter[/] bracket[[] class[[:alpha:]] literal[_] bracket[]] delimiter[/]'];
         yield 'a named group' => ['regex' => '/(?<year>\d{4})/', 'roles' => 'delimiter[/] group[(?<] name[year] group[>] class[\d] quantifier[{4}] group[)] delimiter[/]'];
+        yield 'a call in the Python form' => ['regex' => '/(?<y>a)(?P>y)/', 'roles' => 'delimiter[/] group[(?<] name[y] group[>] literal[a] group[)] reference[(?P>] name[y] reference[)] delimiter[/]'];
+        yield 'numbered references after "\g"' => ['regex' => '/(a)\g1\g-1/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] reference[\g] name[1] reference[\g] name[-1] delimiter[/]'];
+        yield 'a call of the whole pattern by its number' => ['regex' => '/(a)(?0)?/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] reference[(?0)] quantifier[?] delimiter[/]'];
         yield 'a capture named P' => ['regex' => '/(?P<P>a)/', 'roles' => 'delimiter[/] group[(?P<] name[P] group[>] literal[a] group[)] delimiter[/]'];
         yield 'a quoted name' => ['regex' => "/(?'y'a)/", 'roles' => "delimiter[/] group[(?'] name[y] group['] literal[a] group[)] delimiter[/]"];
         yield 'inline flags' => ['regex' => '/(?i-m:a)/', 'roles' => 'delimiter[/] group[(?] flag[i] group[-] flag[m] group[:] literal[a] group[)] delimiter[/]'];
@@ -76,6 +79,15 @@ final class SourceTokenizerTest extends TestCase
         yield 'anchors and assertions' => ['regex' => '/^\A\b\B\G\K\z\Z$/', 'roles' => 'delimiter[/] anchor[^\A\b\B\G\K\z\Z$] delimiter[/]'];
         yield 'an alternation' => ['regex' => '/a|b/', 'roles' => 'delimiter[/] literal[a] alternation[|] literal[b] delimiter[/]'];
         yield 'verbs' => ['regex' => '/(*UTF)(*SKIP)a/', 'roles' => 'delimiter[/] keyword[(*UTF)(*SKIP)] literal[a] delimiter[/]'];
+        yield 'a verb argument of one character, and a bare mark' => ['regex' => '/(*MARK:t)(*:u)a/', 'roles' => 'delimiter[/] keyword[(*MARK:] name[t] keyword[)(*:] name[u] keyword[)] literal[a] delimiter[/]'];
+        yield 'a callout with no argument' => ['regex' => '/(?C)a/', 'roles' => 'delimiter[/] keyword[(?C)] literal[a] delimiter[/]'];
+        yield 'an empty script run' => ['regex' => '/(*sr:)a/', 'roles' => 'delimiter[/] keyword[(*sr:)] literal[a] delimiter[/]'];
+        yield 'an empty DEFINE group' => ['regex' => '/(?(DEFINE))a/', 'roles' => 'delimiter[/] group[(?] group[(] keyword[DEFINE] group[)] group[)] literal[a] delimiter[/]'];
+        yield 'a condition on a group by its name' => ['regex' => '/(?<n>a)(?(<n>)b|c)/', 'roles' => 'delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(?] group[(<] name[n] group[>] group[)] literal[b] alternation[|] literal[c] group[)] delimiter[/]'];
+        yield 'a condition on a group by its quoted name' => ['regex' => "/(?<n>a)(?('n')b)/", 'roles' => "delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(?] group[('] name[n] group['] group[)] literal[b] group[)] delimiter[/]"];
+        yield 'a condition on any recursion' => ['regex' => '/(a)(?(R)b)/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] group[(?] group[(] reference[R] group[)] literal[b] group[)] delimiter[/]'];
+        yield 'what follows a condition on a group' => ['regex' => '/(a)(?(1)b|c)(?#n)d/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] group[(?] group[(] name[1] group[)] literal[b] alternation[|] literal[c] group[)] comment[(?#n)] literal[d] delimiter[/]'];
+        yield 'a space in a class under x' => ['regex' => '/[ ]a b/x', 'roles' => 'delimiter[/] bracket[[] literal[ ] bracket[]] literal[a] whitespace[ ] literal[b] delimiter[/] flag[x]'];
         yield 'a verb argument' => ['regex' => '/a(*MARK:tag)/', 'roles' => 'delimiter[/] literal[a] keyword[(*MARK:] name[tag] keyword[)] delimiter[/]'];
         yield 'a match limit' => ['regex' => '/(*LIMIT_MATCH=10)a/', 'roles' => 'delimiter[/] keyword[(*LIMIT_MATCH=] number[10] keyword[)] literal[a] delimiter[/]'];
         yield 'a script run' => ['regex' => '/(*sr:a)/', 'roles' => 'delimiter[/] keyword[(*sr:] literal[a] keyword[)] delimiter[/]'];
@@ -254,6 +266,20 @@ final class SourceTokenizerTest extends TestCase
     }
 
     /**
+     * A modifier PHP refuses fails alone: the modifiers after it keep
+     * their role, and the white space PHP skips among them stays white
+     * space.
+     */
+    #[Test]
+    public function test_the_modifiers_after_a_refused_one_keep_their_role(): void
+    {
+        $this->assertSame("Unknown modifier 'Z'", self::modifierWarning('/a(b)/iZ x'));
+        $this->assertNull(self::modifierWarning('/a(b)/i x'), 'Oracle: PHP skips the white space among the modifiers.');
+
+        $this->assertSame('delimiter[/] literal[a] group[(] literal[b] group[)] delimiter[/] flag[i] error[Z] whitespace[ ] flag[x]', self::roles('/a(b)/iZ x'));
+    }
+
+    /**
      * The empty string holds no token.
      */
     #[Test]
@@ -314,9 +340,7 @@ final class SourceTokenizerTest extends TestCase
         }
 
         foreach (self::provideInvalidPatterns() as $name => ['regex' => $regex]) {
-            // Two faults: what stands before the first is no pattern
-            // either, and keeps the lexer's roles.
-            if (str_starts_with($regex, '/') && str_ends_with($regex, '/') && '/a(b[c/' !== $regex) {
+            if (str_starts_with($regex, '/') && str_ends_with($regex, '/')) {
                 yield 'invalid: '.$name => ['regex' => $regex];
             }
         }
@@ -339,6 +363,11 @@ final class SourceTokenizerTest extends TestCase
         $this->assertTrue(EngineProbe::compiles($regex), 'Oracle: PCRE2 compiles '.$regex.'.');
 
         $this->assertSame(['(*atomic:@2:1/1', '(@12:2/2', ')@14:2/2', '(*napla:@15:3/2', ')@24:3/2', ')@25:1/1', '(*atomic:@27:4/1', ')@36:4/1'], self::pairs($regex));
+
+        // A script run is no group: the groups it holds count from the
+        // depth it stands at.
+        $this->assertSame(['(@7:1/1', ')@9:1/1'], self::pairs('/b(*sr:(a)c)/'));
+        $this->assertSame(['(@1:1/1', '(@7:2/2', ')@9:2/2', ')@12:1/1'], self::pairs('/((*sr:(a)c))/'));
     }
 
     /**
@@ -348,12 +377,25 @@ final class SourceTokenizerTest extends TestCase
     #[Test]
     public function test_a_pattern_past_the_nesting_limit_keeps_the_lexer_roles(): void
     {
-        $regex = '/'.str_repeat('(', 5).'a'.str_repeat(')', 5).'/';
+        $regex = '/'.str_repeat('(', 5).'a(?#c)'.str_repeat(')', 5).'/';
         $this->assertSame(1, preg_match($regex, 'a'), 'Oracle: PCRE2 compiles '.$regex.'.');
         $tokens = (new SourceTokenizer(RegexParser::create(['cache' => null, 'max_nesting_depth' => 3])))->tokenize($regex);
 
         $this->assertSame([], array_values(array_filter($tokens, static fn (HighlightToken $token): bool => HighlightRole::Error === $token->role)));
         $this->assertSame(HighlightRole::Group, $tokens[1]->role);
+
+        // The lexer pairs the parentheses of the comment: it is a comment
+        // whole, which carries no pair.
+        $comments = array_values(array_filter($tokens, static fn (HighlightToken $token): bool => HighlightRole::Comment === $token->role));
+        $this->assertCount(1, $comments);
+        $this->assertSame(['(?#c)', null], [substr($regex, $comments[0]->offset, $comments[0]->length), $comments[0]->pair]);
+    }
+
+    private static function modifierWarning(string $regex): ?string
+    {
+        $warning = EngineProbe::warning($regex);
+
+        return null === $warning ? null : (string) preg_replace('/^preg_match\(\): /', '', $warning);
     }
 
     private static function runtime(): string
