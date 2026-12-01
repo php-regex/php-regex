@@ -99,7 +99,7 @@ final class FindingsPagesTest extends TestCase
             $this->assertSame(0, preg_match('~href="https?://php-regex\.com~', $list), $file.': a link of the page is a path, never the address of the site.');
             $this->assertSame(0, preg_match('~\{[%{]~', $list), $file.': nothing in the list opens a tag of the template engine.');
             $rows += $count;
-            $this->assertSame($count > 40 ? 1 : 0, preg_match('~<details class="findings-more"><summary>\d+ more findings</summary>~', $source), $file.': only the end of a long list folds.');
+            $this->assertSame($count > 40 ? 1 : 0, preg_match('~<details class="findings-more"><summary>(?:1 more finding|\d+ more findings)</summary>~', $source), $file.': only the end of a long list folds.');
         }
 
         $this->assertGreaterThan(0, $rows, 'The corpus has findings.');
