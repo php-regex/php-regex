@@ -29,6 +29,7 @@ use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\SelfUpdate\SelfUpdater;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LocalReleaseDownloader;
 use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -529,6 +530,8 @@ final class CommandTest extends TestCase
     {
         $command = new HighlightCommand();
         $output = OutputFactory::create();
+
+        $this->assertFalse(EngineProbe::compiles('[unclosed'), 'Oracle: PCRE2 refuses a pattern with no closing delimiter.');
 
         $exitCode = 0;
         $buffer = $this->captureOutput(static fn (): int => $command->run(self::makeInput('highlight', ['[unclosed']), $output), $exitCode, $output);

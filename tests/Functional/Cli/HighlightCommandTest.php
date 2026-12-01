@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Functional\Cli;
 
 use PHPRegex\Cli\ApplicationFactory;
 use PHPRegex\Cli\Output;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
@@ -90,14 +91,50 @@ final class HighlightCommandTest extends TestCase
     #[Test]
     public function test_an_invalid_pattern_is_written_and_its_error_goes_to_stderr(): void
     {
+        $this->assertFalse(EngineProbe::compiles('/a(b/'), 'Oracle: PCRE2 refuses /a(b/.');
+
         [$code, $stdout, $stderr] = $this->runRegex(['highlight', '/a(b/'], false);
         $this->assertSame(1, $code);
         $this->assertSame("/a(b/\n", $stdout);
-        $this->assertStringContainsString('Expected ) at end of input', $stderr);
+        $this->assertSame("Error: Expected ) at end of input (found eof).\n", $stderr);
 
         [$code, $stdout] = $this->runRegex(['highlight', '/a(b/'], true);
         $this->assertSame(1, $code);
         $this->assertSame(Regex::create()->highlight('/a(b/')."\n", $stdout);
+    }
+
+    /**
+     * Without the banner, what the target says of itself goes to stderr:
+     * stdout holds the markup alone.
+     */
+    #[Test]
+    public function test_the_notes_of_the_target_go_to_stderr_beside_html(): void
+    {
+        [$code, $stdout, $stderr] = $this->runRegex(['highlight', '/a+/', '--format=html', '--pcre-version=10.30'], false, true);
+
+        $this->assertSame(0, $code);
+        $this->assertSame(Regex::create()->highlight('/a+/', 'html')."\n", $stdout);
+        $this->assertStringContainsString('Note: PCRE2 10.30 is judged with the PCRE2 10.39 rules', $stderr);
+    }
+
+    /**
+     * With the visuals on, the console format gets its banner and its
+     * section; HTML stays the markup alone.
+     */
+    #[Test]
+    public function test_the_visuals_frame_the_console_format_only(): void
+    {
+        [$code, $stdout] = $this->runRegex(['highlight', '/a+/', '--format=console'], false, true);
+
+        $this->assertSame(0, $code);
+        $this->assertMatchesRegularExpression('/^Format\s+: console$/m', $stdout);
+        $this->assertStringContainsString('[1/1] Highlighting pattern', $stdout);
+        $this->assertStringContainsString('/a+/', $stdout);
+
+        [$code, $stdout] = $this->runRegex(['highlight', '/a+/', '--format=html'], false, true);
+
+        $this->assertSame(0, $code);
+        $this->assertSame(Regex::create()->highlight('/a+/', 'html')."\n", $stdout);
     }
 
     #[Test]
@@ -114,7 +151,7 @@ final class HighlightCommandTest extends TestCase
      *
      * @return array{int, string, string} the exit code, stdout and stderr
      */
-    private function runRegex(array $arguments, bool $terminal): array
+    private function runRegex(array $arguments, bool $terminal, bool $visuals = false): array
     {
         $errors = fopen('php://memory', 'w+');
         $this->assertIsResource($errors);
@@ -125,7 +162,7 @@ final class HighlightCommandTest extends TestCase
         ob_start();
 
         try {
-            $exitCode = $application->run(['regex', $terminal ? '--ansi' : '--no-ansi', '--no-visuals', ...$arguments]);
+            $exitCode = $application->run(['regex', $terminal ? '--ansi' : '--no-ansi', ...($visuals ? [] : ['--no-visuals']), ...$arguments]);
             $written = (string) ob_get_contents();
         } finally {
             while (ob_get_level() > $level) {
