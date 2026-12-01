@@ -138,11 +138,11 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
                 return self::FAILURE;
             }
 
-            // A pattern that does not parse stops here, as the analyses need
-            // its tree.
-            $regex->parse($pattern);
-            $analysis = $regex->redos($pattern, new RedosOptions($redosMode, $redosThreshold ?? RedosSeverity::High));
+            // explain() reads the tree first: a pattern that does not parse
+            // stops here, before the ReDoS analysis, which would read it as
+            // no pattern at all.
             $explain = $regex->explain($pattern);
+            $analysis = $regex->redos($pattern, new RedosOptions($redosMode, $redosThreshold ?? RedosSeverity::High));
 
             // A control, a hidden character or an invalid byte is spelled out.
             $highlightedPattern = PatternDisplay::of($regex, $pattern, $output->isAnsi());

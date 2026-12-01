@@ -107,15 +107,11 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
         }
 
         try {
-            $highlightedPattern = 'console' === $format && $style->visualsEnabled()
-                ? PatternDisplay::of($regex, $pattern, $output->isAnsi())
-                : $pattern;
-
             $explanation = $regex->explain($pattern, 'console' === $format ? 'text' : 'html');
 
             if ('console' === $format && $style->visualsEnabled()) {
                 $style->renderSection('Pattern', 1, 2);
-                $style->renderPattern($highlightedPattern);
+                $style->renderPattern(PatternDisplay::of($regex, $pattern, $output->isAnsi()));
                 $output->write("\n");
                 $style->renderSection('Explanation', 2, 2);
             }

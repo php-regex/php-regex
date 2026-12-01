@@ -291,6 +291,8 @@ final class AnsiPatternHighlightTest extends TestCase
         yield 'validate' => ['command' => 'validate', 'echoedWithoutColours' => true];
         yield 'analyze' => ['command' => 'analyze', 'echoedWithoutColours' => true];
         yield 'explain' => ['command' => 'explain', 'echoedWithoutColours' => false];
+        yield 'debug' => ['command' => 'debug', 'echoedWithoutColours' => true];
+        yield 'diagram' => ['command' => 'diagram', 'echoedWithoutColours' => false];
     }
 
     /**
