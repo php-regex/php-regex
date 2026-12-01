@@ -57,11 +57,6 @@ final class HighlightRenderingTest extends TestCase
     }
 
     /**
-     * The depth of colour follows the terminal: 24 bits where COLORTERM says
-     * so, the 16 colours of a dumb terminal, 256 otherwise, and no colour
-     * at all under NO_COLOR.
-     */
-    /**
      * Without colours nothing is classified: the text is the pattern, a
      * control byte or a hidden character spelled as its escape, as a
      * coloured one spells it.
@@ -82,6 +77,11 @@ final class HighlightRenderingTest extends TestCase
         $this->assertSame('/a\rb\x01/', $highlighter->plain("/a\rb\x01/"));
     }
 
+    /**
+     * The depth of colour follows the terminal: 24 bits where COLORTERM says
+     * so, the 16 colours of a dumb terminal, 256 otherwise, and no colour
+     * at all under NO_COLOR.
+     */
     #[Test]
     public function test_ansi_depth_follows_colorterm_term_and_no_color(): void
     {

@@ -40,7 +40,6 @@ use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\RegexParser;
-use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Token\Token;
 use PHPRegex\Parser\Token\TokenType;
 
@@ -62,6 +61,9 @@ final class SourceTokenizer
 
     // The white space a class inside an extended class skips, as xx does.
     private const CLASS_BLANKS = " \t";
+
+    // The letters of inline flags.
+    private const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /**
      * @var array<int, HighlightRole> the role of each byte of the pattern
@@ -547,10 +549,9 @@ final class SourceTokenizer
         if (null !== $node->flags && '' !== $node->flags && str_starts_with($opening, '(?')) {
             // The letters between "(?" and ":" or ")" are flags; "-" and "^"
             // stay the group's.
-            foreach (str_split($opening) as $i => $char) {
-                if (Ascii::isAlpha($char)) {
-                    $this->assign($bodyStart + $start + $i, $char, HighlightRole::Flag);
-                }
+            $length = \strlen($opening);
+            for ($i = strcspn($opening, self::LETTERS); $i < $length; $i += 1 + strcspn($opening, self::LETTERS, $i + 1)) {
+                $this->assignLength($bodyStart + $start + $i, 1, HighlightRole::Flag);
             }
         }
     }
