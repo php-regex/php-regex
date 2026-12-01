@@ -12,7 +12,7 @@ head_title: "Quantifiers, greediness and laziness in PHP regex"
 
 ## 1) What are Quantifiers?
 
-A **quantifier** applies to the element right before it. It tells the engine: *"match this thing this many times"*.
+A **quantifier** applies to the element right before it. It tells the engine: <q>match this thing this many times</q>.
 
 We've already seen them in passing, now we'll look at them properly.
 
@@ -109,7 +109,7 @@ A common example: a 3-digit code: `/^\d{3}$/` with [anchors](03-anchors-boundari
 
 ## 4) Greedy by Default
 
-By default, quantifiers are **greedy**. That means: *"take as much as possible while still allowing the rest of the pattern to match"*.
+By default, quantifiers are **greedy**. That means: <q>take as much as possible while still allowing the rest of the pattern to match</q>.
 
 ```php
 $text = "<p>hello</p>";
@@ -133,7 +133,7 @@ This is normal behaviour. Backtracking only becomes problematic in very specific
 
 To make a quantifier **lazy**, add `?` after it: `*?`, `+?`, `??`, `{n,m}?`
 
-A lazy quantifier does the opposite: *"take as little as possible"*.
+A lazy quantifier does the opposite: <q>take as little as possible</q>.
 
 ```php
 $text = "<p>hello</p>";

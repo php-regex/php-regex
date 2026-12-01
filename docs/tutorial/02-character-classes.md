@@ -12,7 +12,7 @@ head_title: "Character classes and escapes in a PHP regex"
 
 ## 1) What is a Character Class?
 
-A **character class** lets you say: *"match any one character from this group"*.
+A **character class** lets you say: <q>match any one character from this group</q>.
 
 Think of it like a multiple-choice question — only one answer is picked.
 
@@ -71,7 +71,7 @@ print_r($matches[0]);
 ```
 {: data-run="" }
 
-Here, `[^0-9]` means: *"any single character that is not a digit"*.
+Here, `[^0-9]` means: <q>any single character that is not a digit</q>.
 
 ---
 
