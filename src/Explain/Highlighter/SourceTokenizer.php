@@ -204,6 +204,15 @@ final class SourceTokenizer
             return;
         }
 
+        // The verdict on a valid pattern carries its tree: one read.
+        $validation = $this->parser->validate($regex);
+        if (null !== $validation->ast) {
+            $this->refine($validation->ast, $body, $bodyStart, $lexer, $flags, \strlen($body));
+            $this->keepMatchedPairs();
+
+            return;
+        }
+
         $result = $this->parser->parseTolerant($regex);
         $error = $result->errors[0] ?? null;
         if ($error instanceof LimitException) {
@@ -220,8 +229,7 @@ final class SourceTokenizer
             // A tree the parser reads can still be one PCRE refuses: a
             // lookbehind of no bounded length, numbers out of order in a
             // quantifier, a reference to no group.
-            $validation = $this->parser->validate($regex);
-            if (!$validation->isValid && !$validation->isLimit()) {
+            if (!$validation->isLimit()) {
                 $this->markFailing(self::failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset ?? \strlen($body)), $bodyStart, (string) $validation->error);
             }
 

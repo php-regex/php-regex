@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Unit\Explain\Highlighter;
 
 use PHPRegex\Explain\Highlighter\ColorDepth;
 use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Parser\Cache\CacheInterface;
+use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -201,6 +203,37 @@ final class HighlighterTest extends TestCase
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
+    }
+
+    #[Test]
+    public function test_highlighting_a_valid_pattern_reads_it_once(): void
+    {
+        // A cache that keeps nothing: each tree asked of it is read from
+        // scratch.
+        $cache = new class implements CacheInterface {
+            public int $reads = 0;
+
+            public function generateKey(string $seed): string
+            {
+                return hash('sha256', $seed);
+            }
+
+            public function write(string $key, RegexNode $ast): void {}
+
+            public function load(string $key): ?RegexNode
+            {
+                $this->reads++;
+
+                return null;
+            }
+        };
+        $highlighter = new Highlighter(RegexParser::create(['cache' => $cache]));
+
+        $highlighter->console('/(?<year>\d{4})-[a-z]+/i', false, ColorDepth::TrueColor);
+        $this->assertSame(1, $cache->reads, 'The verdict and the tree come from one read.');
+
+        $highlighter->html('/(?<year>\d{4})-[a-z]+/i');
+        $this->assertSame(1, $cache->reads, 'A pattern judged before is not read again.');
     }
 
     private function highlight(string $pattern, string $format): string

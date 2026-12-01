@@ -277,7 +277,7 @@ final class HighlightRenderingTest extends TestCase
         $this->assertLinearTime(static function (int $count) use ($highlighter): void {
             $highlighter->console('/'.str_repeat('(?:a[b-d]+\\d{2}|x)', $count).'/', false, ColorDepth::TrueColor);
             $highlighter->html('/'.str_repeat('(?:a[b-d]+\\d{2}|x)', $count).'/');
-        }, 1_250, 'Highlighted groups');
+        }, 1_000, 'Highlighted groups');
     }
 
     private static function highlighter(): Highlighter
