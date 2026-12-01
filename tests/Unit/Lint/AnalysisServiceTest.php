@@ -195,11 +195,11 @@ final class AnalysisServiceTest extends TestCase
     }
 
     #[Test]
-    public function test_highlight_body_handles_empty_pattern(): void
+    public function test_highlight_shows_an_empty_pattern_with_its_flag(): void
     {
-        $result = $this->analysis->highlightBody('', 'i', '/');
+        $result = $this->analysis->highlight('//i');
 
-        $this->assertIsString($result);
+        $this->assertSame('//i', preg_replace('/\e\[[0-9;]*m/', '', $result));
     }
 
     #[Test]
@@ -262,11 +262,11 @@ final class AnalysisServiceTest extends TestCase
     }
 
     #[Test]
-    public function test_highlight_body_with_flags(): void
+    public function test_highlight_shows_the_delimiters_and_the_flags(): void
     {
-        $result = $this->analysis->highlightBody('foo', 'i', '#');
+        $result = $this->analysis->highlight('#foo#i');
 
-        $this->assertIsString($result);
+        $this->assertSame('#foo#i', preg_replace('/\e\[[0-9;]*m/', '', $result));
     }
 
     #[Test]

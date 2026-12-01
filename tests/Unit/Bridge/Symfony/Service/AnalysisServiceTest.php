@@ -151,14 +151,14 @@ final class AnalysisServiceTest extends TestCase
     }
 
     #[Test]
-    public function test_highlight_body_method(): void
+    public function test_highlight_shows_an_invalid_pattern(): void
     {
         $service = $this->createService(warningThreshold: 10, redosThreshold: 'high');
 
-        $highlighted = $service->highlightBody('test', 'i');
+        $highlighted = $service->highlight('/te(st/i');
 
-        $this->assertIsString($highlighted);
-        $this->assertNotEmpty($highlighted);
+        $this->assertSame('/te(st/i', preg_replace('/\e\[[0-9;]*m/', '', $highlighted));
+        $this->assertNotSame('/te(st/i', $highlighted);
     }
 
     #[Test]

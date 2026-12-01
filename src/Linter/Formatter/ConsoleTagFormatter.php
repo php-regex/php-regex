@@ -17,6 +17,8 @@ use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 
 /**
@@ -111,27 +113,25 @@ final class ConsoleTagFormatter implements OutputFormatterInterface
     }
 
     /**
-     * The pattern, highlighted on a decorated console. A route requirement,
-     * a pattern body with no delimiter, is shown as written, as the CLI
-     * shows it: it does not highlight.
+     * The pattern on one line, highlighted on a decorated console. A route
+     * requirement, a pattern body with no delimiter, is shown as written,
+     * as the CLI shows it: it does not highlight.
      */
     private function safelyHighlightPattern(string $pattern): string
     {
         // Control characters are escaped, so none lays the line out.
         $escapedPattern = DisplayEscaper::escape($pattern);
-
-        // Highlighting reads the pattern as written: once its display form
-        // differs (escapes, an x pattern put on one line), the display form
-        // is shown as is.
-        if (!$this->decorated || $escapedPattern !== $pattern || str_contains($escapedPattern, '\\')) {
+        if (!$this->decorated) {
             return $this->markup->escape($escapedPattern);
         }
 
         try {
-            return $this->markup->escape($this->analysis->highlight($pattern));
-        } catch (\Throwable) {
+            DelimitedPattern::fromDelimited($escapedPattern);
+        } catch (ExceptionInterface) {
             return $this->markup->escape($escapedPattern);
         }
+
+        return $this->markup->escape($this->analysis->highlight($escapedPattern));
     }
 
     /**

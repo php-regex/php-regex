@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Explain\AsciiTreeRenderer;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\MermaidRenderer;
 use PHPRegex\Explain\RailroadSvgRenderer;
@@ -123,11 +121,9 @@ final class VisitorReturnTypesTest extends TestCase
         $visitors = [
             new PatternPrinter(),
             new ComplexityScorer(),
-            new ConsoleHighlighter(),
             new NodeDumper(),
             new TextExplainer(),
             new HtmlExplainer(),
-            new HtmlHighlighter(),
             new LengthRangeCalculator(),
             new PatternLinter(),
             new LiteralExtractor(),
@@ -144,7 +140,7 @@ final class VisitorReturnTypesTest extends TestCase
         ];
 
         // Visitors instantiated for coverage testing
-        $this->assertCount(20, $visitors);
+        $this->assertCount(18, $visitors);
         $this->assertContainsOnlyInstancesOf(NodeVisitorInterface::class, $visitors);
     }
 }

@@ -20,6 +20,7 @@ use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -118,9 +119,8 @@ final class ConsoleDelimiterConformanceTest extends TestCase
     }
 
     /**
-     * The NUL guard of the splitter cannot be reached through format(): the
-     * text is escaped first, so a NUL arrives as "\x00" and its backslash is
-     * refused already. It is pinned on the splitter itself.
+     * A text PHP refuses as a delimited pattern: no byte in it is read as a
+     * delimiter or a modifier.
      *
      * @return iterable<string, array{pattern: string}>
      */
@@ -130,33 +130,61 @@ final class ConsoleDelimiterConformanceTest extends TestCase
         yield 'NUL delimiter with flags' => ['pattern' => "\0a\0i"];
         yield 'backslash' => ['pattern' => '\\a\\'];
         yield 'letter' => ['pattern' => 'aba'];
-        yield 'leading space, the text not being trimmed' => ['pattern' => ' /a/'];
     }
 
+    /**
+     * Shown as written, on one line, and marked whole as where it fails:
+     * one run of colour, which reads as no delimiter.
+     */
     #[Test]
     #[DataProvider('provideNoDelimiter')]
-    public function test_split_pattern_with_flags_refuses_what_php_refuses(string $pattern): void
+    public function test_a_text_php_refuses_is_marked_whole(string $pattern): void
     {
-        $this->assertNull(self::invoke(self::formatter(), 'splitPatternWithFlags', $pattern));
+        $this->assertFalse(@preg_match($pattern, ''), 'Oracle: PHP refuses it.');
+
+        $shown = self::invoke(new ConsoleFormatter(null, new OutputConfiguration(ansi: true)), 'formatPatternForDisplay', $pattern);
+
+        $this->assertIsString($shown);
+        $this->assertSame(DisplayEscaper::escape($pattern), preg_replace('/\e\[[0-9;]*m/', '', $shown));
+        $this->assertSame(2, substr_count($shown, "\e["), 'One run of colour and its reset.');
+        $this->assertStringStartsWith("\e[4;", $shown, 'Underlined, as where it fails.');
+    }
+
+    /**
+     * PHP skips the white space before the delimiter: the delimiter after it
+     * is coloured, the white space is not.
+     */
+    #[Test]
+    public function test_the_delimiter_is_read_after_the_white_space_php_skips(): void
+    {
+        $this->assertSame(1, preg_match(' /a/', 'a'));
+
+        $shown = self::invoke(new ConsoleFormatter(null, new OutputConfiguration(ansi: true)), 'formatPatternForDisplay', ' /a/');
+
+        $this->assertIsString($shown);
+        $this->assertSame(' /a/', preg_replace('/\e\[[0-9;]*m/', '', $shown));
+        $this->assertStringStartsWith(" \e[", $shown);
+        $this->assertStringContainsString("/\e[0ma\e[", (string) $shown);
     }
 
     #[Test]
-    public function test_a_nul_delimited_pattern_is_not_coloured_as_a_pattern(): void
+    public function test_a_nul_delimited_pattern_is_marked_whole(): void
     {
         $this->assertFalse(@preg_match(self::nulByte().'a+'.self::nulByte(), 'a'));
 
         $formatter = new ConsoleFormatter(new AnalysisService(RegexParser::create(['cache' => null])), new OutputConfiguration(ansi: true));
         $output = $formatter->format(self::reportWithIssue("\0a+\0"));
 
-        // The text after the arrow is printed as it is, no colour around it:
-        // the NUL bytes shown escaped, as four characters each.
+        // The text after the arrow is printed as written, marked whole as
+        // where it fails: the NUL bytes shown escaped, as four characters
+        // each.
         $shown = '\x00a+\x00';
         $this->assertSame(10, \strlen($shown));
-        $this->assertStringContainsString(\sprintf("\e[0m%s\n", $shown), $output);
+        $this->assertMatchesRegularExpression('/\e\[4;[0-9;]*m'.preg_quote($shown, '/').'\e\[0m\n/', $output);
 
         // Control: the same body between "#" gets its delimiters coloured.
         $coloured = $formatter->format(self::reportWithIssue('#a+#'));
-        $this->assertStringContainsString("\e[36m\e[1m#\e[0m", $coloured);
+        $this->assertMatchesRegularExpression('/\e\[[0-9;]+m#\e\[0ma\e\[/', $coloured);
     }
 
     /**

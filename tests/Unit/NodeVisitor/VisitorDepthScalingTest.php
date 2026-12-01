@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Explain\AsciiTreeRenderer;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\MermaidRenderer;
 use PHPRegex\Explain\RailroadSvgRenderer;
@@ -92,12 +90,10 @@ final class VisitorDepthScalingTest extends TestCase
         yield 'AsciiTreeRenderer' => [new AsciiTreeRenderer()];
         yield 'PatternPrinter' => [new PatternPrinter()];
         yield 'ComplexityScorer' => [new ComplexityScorer()];
-        yield 'ConsoleHighlighter' => [new ConsoleHighlighter()];
         yield 'NodeDumper' => [new NodeDumper()];
         yield 'JsonDumper' => [new JsonDumper()];
         yield 'TextExplainer' => [new TextExplainer()];
         yield 'HtmlExplainer' => [new HtmlExplainer()];
-        yield 'HtmlHighlighter' => [new HtmlHighlighter()];
         yield 'LengthRangeCalculator' => [new LengthRangeCalculator()];
         yield 'PatternLinter' => [new PatternLinter()];
         yield 'LiteralExtractor' => [new LiteralExtractor()];

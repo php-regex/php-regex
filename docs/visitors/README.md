@@ -713,26 +713,19 @@ echo $svg;
 
 ---
 
-### Highlighting Visitors
+### Highlighting
 
-Base classes for syntax highlighting:
-
-| Visitor                     | Output Format | Use Case   |
-|-----------------------------|---------------|------------|
-| `ConsoleHighlighter` | ANSI colors   | CLI output |
-| `HtmlHighlighter`    | HTML spans    | Web output |
-
-HTML spans include a base `regex-token` class plus semantic classes like `regex-escape`, `regex-group`, `regex-comment`, and `regex-backref` so themes can style them distinctly.
+Highlighting is no visitor: it reads the pattern as it is written, its
+delimiters and modifiers included, where a visitor would write the tree back
+and lose what the author wrote. `Regex::highlight()` writes ANSI colours for a
+terminal or HTML spans (`rx-escape`, `rx-group`, `rx-comment`...) that
+`Regex::highlightStylesheet()` colours; see [the API reference](../reference/api.md).
 
 ```php
 use PHPRegex\Toolkit\Regex;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 
-$ast = Regex::create()->parse('/\d+/');
-$highlighted = $ast->accept(new ConsoleHighlighter());
-
-echo $highlighted;
-// "\033[38;2;78;201;176m\\d\033[0m\033[38;2;215;186;125m+\033[0m"
+echo Regex::create()->highlight('/\d+/');
+// "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 ```
 
 ---
@@ -900,8 +893,6 @@ Presentation and visualization:
 - `MermaidRenderer` builds Mermaid diagrams.
 - `AsciiTreeRenderer` prints an ASCII tree.
 - `RailroadSvgRenderer` renders railroad SVGs.
-- `ConsoleHighlighter` outputs ANSI highlighting.
-- `HtmlHighlighter` outputs HTML highlighting.
 
 ---
 
@@ -916,7 +907,7 @@ Presentation and visualization:
 | Generate test cases      | `TestCaseGenerator`           |
 | Count groups/metrics     | `MetricsCollector`                     |
 | Visualize AST            | `MermaidRenderer`, `AsciiTreeRenderer`, `RailroadSvgRenderer` |
-| Highlight in CLI         | `ConsoleHighlighter`              |
+| Highlight in CLI         | `Regex::highlight()`, no visitor     |
 | Round-trip parsing       | `PatternPrinter`                    |
 
 ---

@@ -16,15 +16,9 @@ namespace PHPRegex\Cli\Command;
 use PHPRegex\Cli\ConsoleStyle;
 use PHPRegex\Cli\Output;
 use PHPRegex\Cli\PcreRuntimeInfo;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\RangePoints;
-use PHPRegex\Parser\DelimitedPattern;
-use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
-use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Toolkit\Regex;
 
 /**
@@ -42,25 +36,11 @@ final class RedosBenchmarkRenderer
     public function __construct(private readonly Output $output) {}
 
     /**
-     * The pattern with its syntax coloured, on an ANSI output; as written
-     * otherwise, or when it does not parse.
+     * The pattern as it is written, its syntax coloured on an ANSI output.
      */
     public function highlight(Regex $regex, string $pattern): string
     {
-        if (!$this->output->isAnsi()) {
-            return $pattern;
-        }
-
-        try {
-            $ast = $regex->parse($pattern);
-            $patternInfo = DelimitedPattern::fromDelimited($pattern, $regex->target());
-            $highlightedBody = $ast->accept(new ConsoleHighlighter());
-            $closingDelimiter = Delimiters::closing($patternInfo->delimiter);
-
-            return $patternInfo->delimiter.$highlightedBody.$closingDelimiter.$patternInfo->flags;
-        } catch (LexerException|LimitException|ParserException) {
-            return $pattern;
-        }
+        return PatternDisplay::of($regex, $pattern, $this->output->isAnsi());
     }
 
     /**

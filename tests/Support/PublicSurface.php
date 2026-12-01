@@ -36,7 +36,6 @@ final class PublicSurface
         'Cli' => [],
         'Explain' => [
             'TextExplainer', 'HtmlExplainer', 'AsciiTreeRenderer', 'MermaidRenderer', 'RailroadSvgRenderer',
-            'Highlighter/ConsoleHighlighter', 'Highlighter/HtmlHighlighter',
         ],
         'Generator' => ['SampleGenerator', 'TestCaseGenerator', 'Exception/SampleGenerationException'],
         'Infection' => ['Mutator/RegexQuantifier', 'Mutator/RegexAnchor', 'Mutator/RegexCharClass', 'Mutator/RegexAlternation', 'Mutator/RegexFlag', 'Mutator/RegexEscape'],
@@ -83,7 +82,7 @@ final class PublicSurface
             'IgnoreList',
         ],
         'Symfony' => ['PHPRegexSymfonyBundle', 'Validator/Constraints/ValidRegex', 'Validator/Constraints/ValidRegexValidator'],
-        'Toolkit' => ['Regex', 'AnalysisReport', 'ExplainFormat', 'HighlightFormat'],
+        'Toolkit' => ['Regex', 'AnalysisReport', 'ExplainFormat', 'HighlightFormat', 'HighlightTheme'],
         'Transpiler' => ['Transpiler', 'Dialect', 'TranspileOptions', 'TranspileResult', 'Exception/TranspileException', 'VModeCompatibility', 'VModeFinding'],
     ];
 

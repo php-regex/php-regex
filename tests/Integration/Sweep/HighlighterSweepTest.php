@@ -13,96 +13,40 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Sweep;
 
-use PHPRegex\Explain\Highlighter\AbstractHighlighter;
-use PHPRegex\Parser\Node\CalloutNode;
-use PHPRegex\Parser\Node\LimitMatchNode;
-use PHPRegex\Parser\Node\ScriptRunNode;
-use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Parser\RegexParser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A sweep of patterns through Highlighter.
- *
- * These cases were written to reach branches rather than to describe a
- * behaviour, and they were spread over eight files named after the metric
- * they served. They are grouped by what they exercise instead.
+ * A sweep of the constructs the lexer reads as one token through the
+ * highlighter: a match limit, a callout, a script run, a version
+ * condition. Each is shown as written, in HTML as in a terminal.
  */
 final class HighlighterSweepTest extends TestCase
 {
     #[Test]
-    public function test_highlighter_limit_match(): void
+    #[DataProvider('provideConstructs')]
+    public function test_the_highlighter_shows_the_construct_as_written(string $regex, string $marked): void
     {
-        $visitor = new class extends AbstractHighlighter {
-            protected function wrap(string $content, string $type): string
-            {
-                return "<span class=\"{$type}\">{$content}</span>";
-            }
+        $highlighter = new Highlighter(RegexParser::create(['cache' => null, 'pcre_version' => '10.45']));
+        $html = $highlighter->html($regex);
 
-            protected function escape(string $string): string
-            {
-                return htmlspecialchars($string, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-            }
-        };
-        $node = new LimitMatchNode(1000, 0, 16);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
+        $this->assertNotEmpty($html);
+        $this->assertSame($regex, html_entity_decode(strip_tags($html), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
+        $this->assertStringContainsString($marked, $html);
+        $this->assertSame($regex, preg_replace('/\e\[[\d;]*m/', '', $highlighter->console($regex)));
     }
 
-    #[Test]
-    public function test_highlighter_callout(): void
+    /**
+     * @return iterable<string, array{regex: string, marked: string}>
+     */
+    public static function provideConstructs(): iterable
     {
-        $visitor = new class extends AbstractHighlighter {
-            protected function wrap(string $content, string $type): string
-            {
-                return "<span class=\"{$type}\">{$content}</span>";
-            }
-
-            protected function escape(string $string): string
-            {
-                return htmlspecialchars($string, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-            }
-        };
-        $node = new CalloutNode(1, false, 0, 4);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
-    }
-
-    #[Test]
-    public function test_highlighter_script_run(): void
-    {
-        $visitor = new class extends AbstractHighlighter {
-            protected function wrap(string $content, string $type): string
-            {
-                return "<span class=\"{$type}\">{$content}</span>";
-            }
-
-            protected function escape(string $string): string
-            {
-                return htmlspecialchars($string, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-            }
-        };
-        $node = new ScriptRunNode('Latin', 0, 18);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
-    }
-
-    #[Test]
-    public function test_highlighter_version_condition(): void
-    {
-        $visitor = new class extends AbstractHighlighter {
-            protected function wrap(string $content, string $type): string
-            {
-                return "<span class=\"{$type}\">{$content}</span>";
-            }
-
-            protected function escape(string $string): string
-            {
-                return htmlspecialchars($string, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-            }
-        };
-        $node = new VersionConditionNode('>=', '10.0', 0, 18);
-        $result = $node->accept($visitor);
-        $this->assertNotEmpty($result);
+        yield 'a match limit' => ['regex' => '/(*LIMIT_MATCH=1000)a/', 'marked' => '<span class="rx-number">1000</span>'];
+        yield 'a callout' => ['regex' => '/a(?C1)/', 'marked' => '<span class="rx-number">1</span>'];
+        yield 'a script run' => ['regex' => '/(*script_run:\d+)/', 'marked' => '<span class="rx-keyword">(*script_run:</span><span class="rx-class">\d</span>'];
+        yield 'a version condition' => ['regex' => '/(?(VERSION>=10.0)a|b)/', 'marked' => '<span class="rx-keyword">VERSION&gt;=</span><span class="rx-number">10.0</span>'];
     }
 }

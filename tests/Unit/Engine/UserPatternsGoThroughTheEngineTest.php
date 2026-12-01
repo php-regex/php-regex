@@ -78,7 +78,6 @@ final class UserPatternsGoThroughTheEngineTest extends TestCase
         'src/Parser/Printer/PatternPrinter.php',
         'src/Parser/Printer/DelimiterBrackets.php',
         'src/Explain/TextExplainer.php',
-        'src/Explain/Highlighter/AbstractHighlighter.php',
         'src/Explain/HtmlExplainer.php',
         'src/Parser/Analysis/LengthRangeCalculator.php',
         'src/Parser/Analysis/LiteralExtractor.php',

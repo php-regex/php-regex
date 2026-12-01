@@ -20,12 +20,8 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
-use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Toolkit\HighlightFormat;
+use PHPRegex\Toolkit\HighlightTheme;
 
 /**
  * @internal
@@ -54,8 +50,9 @@ final class HighlightCommand extends AbstractCommand
     {
         return new Options(Arguments::LoosePattern, [
             Option::value('--format', '<format>', 'Output format (auto, console, html)'),
+            Option::value('--theme', '<theme>', 'Console colours for a dark or a light background (auto, dark, light)'),
             ...GlobalOptionsParser::target(),
-        ], "Usage: regex highlight <pattern> [--format=auto|console|html]\n");
+        ], "Usage: regex highlight <pattern> [--format=auto|console|html] [--theme=auto|dark|light]\n");
     }
 
     public function run(Input $input, Output $output): int
@@ -75,6 +72,12 @@ final class HighlightCommand extends AbstractCommand
             return $this->usageError($output, \sprintf("Unsupported format '%s'. Use --format=auto, --format=console or --format=html.", $format), self::options()->usage);
         }
 
+        $themeName = $arguments->value('--theme') ?? 'auto';
+        $theme = HighlightTheme::tryFrom($themeName);
+        if (null === $theme) {
+            return $this->usageError($output, \sprintf("Unsupported theme '%s'. Use --theme=auto, --theme=dark or --theme=light.", $themeName), self::options()->usage);
+        }
+
         $range = $this->resolveTarget($input, $output);
         if (null === $range) {
             return self::INVALID;
@@ -82,48 +85,44 @@ final class HighlightCommand extends AbstractCommand
 
         // The highlighted pattern is the product on stdout: what the range
         // says of it goes to stderr.
-        return $this->reportRange($output, $range, $pattern, $this->highlight($input, $output, $range, $pattern, $format));
+        return $this->reportRange($output, $range, $pattern, $this->highlight($input, $output, $range, $pattern, $format, $theme));
     }
 
     /**
-     * The pattern highlighted, as the floor reads it.
+     * The pattern as it is written, highlighted, as the floor reads it: the
+     * product on stdout, whatever it holds. Where it does not parse, the
+     * error goes to stderr and the exit code is 1.
      */
-    private function highlight(Input $input, Output $output, TargetRange $range, string $pattern, string $format): int
+    private function highlight(Input $input, Output $output, TargetRange $range, string $pattern, string $format, HighlightTheme $theme): int
     {
         $regex = $range->regex;
         $style = new ConsoleStyle($output, $input->globalOptions->visuals);
         $meta = $this->targetMeta($output, $range);
 
-        try {
-            if ('console' === $format) {
-                if ($style->visualsEnabled()) {
-                    $meta['Format'] = $output->warning('console');
-                }
-                // Without the banner, its notes go to stderr.
-                $style->renderBanner('highlight', $meta, notes: $range->target->notices());
-            } else {
-                $this->reportNotices($output, $range);
+        if ('console' === $format) {
+            if ($style->visualsEnabled()) {
+                $meta['Format'] = $output->warning('console');
             }
+            // Without the banner, its notes go to stderr.
+            $style->renderBanner('highlight', $meta, notes: $range->target->notices());
+        } else {
+            $this->reportNotices($output, $range);
+        }
 
-            $visitor = 'console' === $format ? new ConsoleHighlighter() : new HtmlHighlighter();
+        $highlighted = 'html' === $format
+            ? $regex->highlight($pattern, HighlightFormat::Html)
+            : PatternDisplay::of($regex, $pattern, $output->isAnsi(), $theme);
 
-            $ast = $regex->parse($pattern);
-            $highlighted = $ast->accept($visitor);
+        if ('console' === $format && $style->visualsEnabled()) {
+            $style->renderSection('Highlighting pattern', 1, 1);
+            $style->renderPattern($highlighted);
+        } else {
+            $output->write($highlighted."\n");
+        }
 
-            if ('console' === $format && !$output->isAnsi()) {
-                // The whole pattern, spelled in its own mode: a backslash
-                // before a raw control stays one escape.
-                $highlighted = DisplayEscaper::escape($pattern);
-            }
-
-            if ('console' === $format && $style->visualsEnabled()) {
-                $style->renderSection('Highlighting pattern', 1, 1);
-                $style->renderPattern($highlighted);
-            } else {
-                $output->write($highlighted."\n");
-            }
-        } catch (LexerException|LimitException|ParserException $e) {
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error("Error: {$e->getMessage()}")."\n");
+        $error = $regex->parser()->parseTolerant($pattern)->errors[0] ?? null;
+        if (null !== $error) {
+            $output->writeError($output->error('Error: '.$error->getMessage())."\n");
 
             return self::FAILURE;
         }

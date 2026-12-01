@@ -20,7 +20,6 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -105,12 +104,8 @@ final class ParseCommand extends AbstractCommand
     {
         $ast = $regex->parse($pattern);
         $compiled = $ast->accept(PatternPrinter::asWritten());
-        // A control, a hidden character or an invalid byte is spelled out
-        // and the pattern then echoed without colours.
-        $echoed = DisplayEscaper::escape($pattern);
-        $highlightedPattern = $output->isAnsi() && $echoed === $pattern
-            ? $ast->accept(new ConsoleHighlighter())
-            : $echoed;
+        // A control, a hidden character or an invalid byte is spelled out.
+        $highlightedPattern = PatternDisplay::of($regex, $pattern, $output->isAnsi());
 
         $steps = $validate ? 2 : 1;
 

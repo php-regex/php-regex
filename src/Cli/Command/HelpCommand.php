@@ -304,6 +304,7 @@ final class HelpCommand extends AbstractCommand
                 examples: [
                     [[$this->resolveInvocation(), 'highlight', "'/a+/'"], 'Console highlighting'],
                     [[$this->resolveInvocation(), 'highlight', "'/a+/'", '--format=html'], 'HTML highlighting'],
+                    [[$this->resolveInvocation(), 'highlight', "'/a+/'", '--theme=light'], 'For a light background'],
                 ],
             ),
             'validate' => self::commandHelp(

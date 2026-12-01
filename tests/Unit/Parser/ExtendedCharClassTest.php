@@ -14,8 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Parser;
 
 use PHPRegex\Explain\AsciiTreeRenderer;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\MermaidRenderer;
 use PHPRegex\Explain\RailroadSvgRenderer;
@@ -167,13 +165,11 @@ final class ExtendedCharClassTest extends TestCase
         $this->assertInstanceOf(QuantifierNode::class, $quantified);
         $this->assertInstanceOf(ExtendedCharClassNode::class, $quantified->node);
         $this->assertSame('(?[ \\d - ( [3] & ![:alpha:] ) ^ \\x61 |\\Q\\E\\p{Lu} ])', $quantified->node->text);
-        // Without the text, the highlighter writes each operation in parentheses.
-        $unwritten = new ExtendedCharClassNode($quantified->node->expression, 0, 0);
-        $this->assertSame('(?[(((\\d-([3]&![:alpha:]))^\\x61)|\\p{Lu})])', html_entity_decode(strip_tags($unwritten->accept(new HtmlHighlighter()))));
-
-        $body = substr($pattern, 1, -1);
-        $this->assertSame($body, preg_replace('/\e\[[\d;]*+m/', '', $ast->accept(new ConsoleHighlighter())));
-        $this->assertSame($body, html_entity_decode(strip_tags($ast->accept(new HtmlHighlighter()))));
+        // The highlight shows the class as written, its operators as brackets.
+        $this->assertSame($pattern, preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight($pattern)));
+        $html = $regex->highlight($pattern, 'html');
+        $this->assertSame($pattern, html_entity_decode(strip_tags($html), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
+        $this->assertStringContainsString('<span class="rx-bracket">&amp;</span>', $html);
         $this->assertStringContainsString('ExtendedCharClass', $ast->accept(new NodeDumper()));
         $this->assertStringContainsString('Extended', $ast->accept(new AsciiTreeRenderer()));
         $this->assertStringContainsString('Extended', $ast->accept(new HtmlExplainer()));

@@ -30,8 +30,7 @@ Features
 
 * Plain-English explanation, one line per construct (`TextExplainer`)
 * The same explanation as HTML, each node carrying a `title` tooltip (`HtmlExplainer`)
-* Terminal syntax highlighting in 24-bit ANSI colors (`Highlighter\ConsoleHighlighter`)
-* Web syntax highlighting as `regex-token` spans you style yourself (`Highlighter\HtmlHighlighter`)
+* Syntax highlighting of a pattern as it is written, delimiters and modifiers included, for a terminal or as HTML, through `Regex::highlight()` of `php-regex/regex-toolkit`
 * ASCII tree of the AST, for logs and code review (`AsciiTreeRenderer`)
 * Mermaid flowchart source, for Markdown and docs sites (`MermaidRenderer`)
 * Standalone railroad-diagram SVG with its stylesheet embedded (`RailroadSvgRenderer`)
@@ -112,19 +111,18 @@ rendering it throws a `ResourceLimitException` whose `errorCode` is
 `ErrorCode::RenderingOutputTooLarge` (`regex.rendering.output_too_large`)
 instead of exhausting memory. The visitor can be reused after it threw.
 
-Highlight the pattern instead of explaining it — ANSI for a terminal, span classes for a web page:
+Highlight the pattern instead of explaining it, as it is written — ANSI for a
+terminal, span classes for a web page. Highlighting reads the source, not the
+tree, so it goes through the facade of `php-regex/regex-toolkit`:
 
 ```php
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
+use PHPRegex\Toolkit\Regex;
 
-$ast = RegexParser::create()->parse('/\d{2,}/');
+// each token as \e[38;2;R;G;Bm...\e[0m where COLORTERM says truecolor
+echo Regex::create()->highlight('/\d{2,}/');
 
-// wraps each token as \e[38;2;R;G;Bm...\e[0m (true color)
-echo $ast->accept(new ConsoleHighlighter());
-
-echo $ast->accept(new HtmlHighlighter());
-// <span class="regex-token regex-type regex-escape">\d</span><span class="regex-token regex-quantifier">{2,}</span>
+echo Regex::create()->highlight('/\d{2,}/', 'html');
+// <span class="rx"><span class="rx-delimiter">/</span><span class="rx-class">\d</span><span class="rx-quantifier">{2,}</span><span class="rx-delimiter">/</span></span>
 ```
 
 Render an explanation ready for a web page — the `title` attribute holds the detail:

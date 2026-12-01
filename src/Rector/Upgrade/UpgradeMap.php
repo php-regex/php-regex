@@ -208,12 +208,9 @@ final class UpgradeMap
         'RegexParser\\NodeVisitor\\AsciiTreeVisitor' => 'PHPRegex\\Explain\\AsciiTreeRenderer',
         'RegexParser\\NodeVisitor\\CompilerNodeVisitor' => 'PHPRegex\\Parser\\Printer\\PatternPrinter',
         'RegexParser\\NodeVisitor\\ComplexityScoreNodeVisitor' => 'PHPRegex\\Parser\\Analysis\\ComplexityScorer',
-        'RegexParser\\NodeVisitor\\ConsoleHighlighterVisitor' => 'PHPRegex\\Explain\\Highlighter\\ConsoleHighlighter',
         'RegexParser\\NodeVisitor\\DumperNodeVisitor' => 'PHPRegex\\Parser\\Printer\\NodeDumper',
         'RegexParser\\NodeVisitor\\ExplainNodeVisitor' => 'PHPRegex\\Explain\\TextExplainer',
-        'RegexParser\\NodeVisitor\\HighlighterVisitor' => 'PHPRegex\\Explain\\Highlighter\\AbstractHighlighter',
         'RegexParser\\NodeVisitor\\HtmlExplainNodeVisitor' => 'PHPRegex\\Explain\\HtmlExplainer',
-        'RegexParser\\NodeVisitor\\HtmlHighlighterVisitor' => 'PHPRegex\\Explain\\Highlighter\\HtmlHighlighter',
         'RegexParser\\NodeVisitor\\LengthRangeNodeVisitor' => 'PHPRegex\\Parser\\Analysis\\LengthRangeCalculator',
         'RegexParser\\NodeVisitor\\LinterNodeVisitor' => 'PHPRegex\\Linter\\PatternLinter',
         'RegexParser\\NodeVisitor\\LiteralExtractorNodeVisitor' => 'PHPRegex\\Parser\\Analysis\\LiteralExtractor',
@@ -321,6 +318,9 @@ final class UpgradeMap
         'RegexParser\\Node\\ClassOperationNode' => 'no replacement: PHP reads "&&" and "--" in a class as members and ranges, so no pattern ever produced it',
         'RegexParser\\Node\\ClassOperationType' => 'no replacement: it only typed ClassOperationNode',
         'RegexParser\\Node\\UnicodeNode' => 'use PHPRegex\\Parser\\Node\\CharLiteralNode, which every \\x{...} and \\u{...} escape already became',
+        'RegexParser\\NodeVisitor\\ConsoleHighlighterVisitor' => 'use the highlight() method of PHPRegex\\Toolkit\\Regex: it shows the pattern as written, and no visitor writes it back from the tree',
+        'RegexParser\\NodeVisitor\\HighlighterVisitor' => 'use the highlight() method of PHPRegex\\Toolkit\\Regex: no visitor writes the pattern back from the tree',
+        'RegexParser\\NodeVisitor\\HtmlHighlighterVisitor' => 'use the highlight() method of PHPRegex\\Toolkit\\Regex with "html", which highlightStylesheet() colours: no visitor writes the pattern back from the tree',
         'RegexParser\\ReDoS\\ReDoSAnalyzerInterface' => 'type against PHPRegex\\Redos\\RedosAnalyzer',
     ];
 

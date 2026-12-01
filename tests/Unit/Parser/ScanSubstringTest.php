@@ -101,7 +101,7 @@ final class ScanSubstringTest extends TestCase
         $ast = $regex->parse("/(a)(*scs:(1,'n')b)(?<n>c)/");
 
         $this->assertStringContainsString("(*scs:(1,'n')", $ast->accept(new PatternPrinter(true)));
-        $this->assertSame("(a)(*scs:(1,'n')b)(?<n>c)", preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight("/(a)(*scs:(1,'n')b)(?<n>c)/")));
+        $this->assertSame("/(a)(*scs:(1,'n')b)(?<n>c)/", preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight("/(a)(*scs:(1,'n')b)(?<n>c)/")));
 
         // Rebuilt trees keep the list.
         $this->assertStringContainsString("(*scs:(1,'n')", $regex->optimize("/(a)(*scs:(1,'n')b)(?<n>c)/")->optimized);

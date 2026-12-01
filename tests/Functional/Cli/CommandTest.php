@@ -533,8 +533,10 @@ final class CommandTest extends TestCase
         $exitCode = 0;
         $buffer = $this->captureOutput(static fn (): int => $command->run(self::makeInput('highlight', ['[unclosed']), $output), $exitCode, $output);
 
+        // The pattern is written, the error follows it.
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('FAIL Error:', $buffer);
+        $this->assertStringContainsString('Error: No closing delimiter "]" found.', $buffer);
+        $this->assertStringContainsString('[unclosed', $buffer);
     }
 
     #[Test]

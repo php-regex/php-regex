@@ -1,0 +1,787 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Explain\Highlighter;
+
+use PHPRegex\Parser\DelimitedPattern;
+use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\Exception\LexerException;
+use PHPRegex\Parser\Exception\LimitException;
+use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Parser\Lexer;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\DefineNode;
+use PHPRegex\Parser\Node\ExtendedCharClassNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\LimitMatchNode;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
+use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Token\Token;
+use PHPRegex\Parser\Token\TokenType;
+
+/**
+ * Reads a delimited pattern into highlight tokens that cover each of its
+ * bytes once, as it is written. Three passes, each linear: the delimiters
+ * and the modifiers are cut off, the lexer gives each byte of the body a
+ * role, and the tree the parser reads refines what the lexer leaves as
+ * plain text (a group's name, the letters of inline flags, a comment and
+ * the white space x skips). An invalid pattern is shown whole, the token
+ * where it fails marked. Nothing is rewritten: the text of the tokens, one
+ * after the other, is the pattern.
+ *
+ * @internal Highlighter writes the tokens
+ */
+final class SourceTokenizer
+{
+    private const WHITESPACE = " \t\n\r\v\f";
+
+    // The bytes of an extended class that are its operators or brackets.
+    private const EXTENDED_CLASS_PUNCTUATION = '[]()?&|+-^!';
+
+    /**
+     * @var array<int, HighlightRole> the role of each byte of the pattern
+     */
+    private array $roles = [];
+
+    /**
+     * @var array<int, int> the depth of the group each byte of a group's tokens belongs to
+     */
+    private array $depths = [];
+
+    /**
+     * @var array<int, int> the pair id at the first byte of an opening or a closing token
+     */
+    private array $pairs = [];
+
+    /**
+     * @var array<int, true> the last byte of a closing token
+     */
+    private array $closes = [];
+
+    /**
+     * @var array<int, string> why the pattern fails, at each byte marked as the error
+     */
+    private array $messages = [];
+
+    private int $pair = 0;
+
+    public function __construct(private readonly RegexParser $parser) {}
+
+    /**
+     * @return list<HighlightToken>
+     */
+    public function tokenize(string $regex): array
+    {
+        $length = \strlen($regex);
+        if (0 === $length) {
+            return [];
+        }
+
+        try {
+            $delimited = DelimitedPattern::fromDelimited($regex, $this->parser->target());
+        } catch (ParserException $exception) {
+            return $this->refusedModifier($regex, $exception) ?? [new HighlightToken(HighlightRole::Error, 0, $length, message: $exception->getMessage())];
+        } catch (ExceptionInterface $exception) {
+            return [new HighlightToken(HighlightRole::Error, 0, $length, message: $exception->getMessage())];
+        }
+
+        $bodyStart = strspn($regex, self::WHITESPACE) + 1;
+        $body = $delimited->pattern;
+        $bodyEnd = $bodyStart + \strlen($body);
+        if ($bodyEnd >= $length || substr($regex, $bodyStart, \strlen($body)) !== $body) {
+            return [new HighlightToken(HighlightRole::Error, 0, $length, message: 'The pattern has no closing delimiter.')];
+        }
+
+        $this->roles = [];
+        $this->depths = [];
+        $this->pairs = [];
+        $this->closes = [];
+        $this->messages = [];
+        $this->pair = 0;
+
+        $this->cutDelimiters($regex, $bodyStart, $bodyEnd);
+        $this->readBody($regex, $body, $delimited->flags, $bodyStart);
+
+        return $this->tokens($length);
+    }
+
+    /**
+     * A modifier PHP refuses fails alone: the pattern before it is read as
+     * any other, and the modifiers after it keep their role.
+     *
+     * @return list<HighlightToken>|null
+     */
+    private function refusedModifier(string $regex, ParserException $exception): ?array
+    {
+        if (!str_starts_with($exception->errorCode->value, 'regex.flag.') || null === $exception->offset) {
+            return null;
+        }
+
+        $at = strspn($regex, self::WHITESPACE) + 1 + $exception->offset;
+        $length = \strlen($regex);
+        if ($at <= 0 || $at >= $length) {
+            return null;
+        }
+
+        $tokens = (new self($this->parser))->tokenize(substr($regex, 0, $at));
+        if ([] === $tokens || HighlightRole::Error === $tokens[0]->role) {
+            return null;
+        }
+
+        $tokens[] = new HighlightToken(HighlightRole::Error, $at, 1, message: $exception->getMessage());
+        for ($i = $at + 1; $i < $length; $i++) {
+            $tokens[] = new HighlightToken(str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag, $i, 1);
+        }
+
+        return $tokens;
+    }
+
+    private function cutDelimiters(string $regex, int $bodyStart, int $bodyEnd): void
+    {
+        for ($i = 0; $i < $bodyStart - 1; $i++) {
+            $this->roles[$i] = HighlightRole::Whitespace;
+        }
+
+        $this->roles[$bodyStart - 1] = HighlightRole::Delimiter;
+        $this->roles[$bodyEnd] = HighlightRole::Delimiter;
+        for ($i = $bodyEnd + 1, $length = \strlen($regex); $i < $length; $i++) {
+            $this->roles[$i] = str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag;
+        }
+    }
+
+    private function readBody(string $regex, string $body, string $flags, int $bodyStart): void
+    {
+        $lexer = new Lexer($this->parser->target());
+        $lexerError = null;
+
+        try {
+            /** @var list<Token> $tokens */
+            $tokens = LibraryPcre::run(static fn (): array => $lexer->tokenize($body, $flags)->getTokens());
+        } catch (LexerException $exception) {
+            $tokens = $lexer->tokensRead();
+            $lexerError = $exception;
+        }
+
+        [$unmatchedClose, $unclosed] = $this->readTokens($tokens, $bodyStart, 0);
+
+        if (null !== $lexerError) {
+            // What the lexer read before it stopped keeps its roles; the
+            // rest, from the token it refused or the class left open, fails.
+            $from = $lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens);
+            $this->markError($bodyStart + min($from, \strlen($body) - 1), $bodyStart + \strlen($body), $lexerError->getMessage());
+            $this->keepMatchedPairs();
+
+            return;
+        }
+
+        $result = $this->parser->parseTolerant($regex);
+        $error = $result->errors[0] ?? null;
+        if ($error instanceof LimitException) {
+            // Past one of the library's limits the tree is not read: the
+            // lexer's roles stay, and the pattern is no invalid one.
+            $this->keepMatchedPairs();
+
+            return;
+        }
+
+        if (null === $error) {
+            $this->refine($result->ast, $body, $bodyStart, $lexer, $flags, \strlen($body));
+            $this->keepMatchedPairs();
+
+            return;
+        }
+
+        $failing = $unmatchedClose ?? ([] !== $unclosed ? $tokens[$unclosed[\count($unclosed) - 1]] : self::tokenAt($tokens, $error->offset ?? \strlen($body)));
+
+        // What stands before the failing token is read as the pattern it
+        // would be alone, when it is one; what follows keeps the lexer's
+        // roles.
+        $before = substr($regex, 0, $bodyStart + ($failing->position ?? 0)).$regex[$bodyStart + \strlen($body)].$flags;
+        $prefix = $this->parser->parseTolerant($before);
+        if (!$prefix->hasErrors()) {
+            $this->refine($prefix->ast, $body, $bodyStart, $lexer, $flags, $failing->position ?? 0);
+        }
+
+        if (null !== $failing) {
+            $this->markError($bodyStart + $failing->position, $bodyStart + $failing->end(), $error->getMessage());
+        } else {
+            // An empty body: the closing delimiter is where it fails.
+            $this->markError($bodyStart, $bodyStart + 1, $error->getMessage());
+        }
+
+        $this->keepMatchedPairs();
+    }
+
+    /**
+     * Gives each byte the role of its lexer token, and pairs the parentheses
+     * and the brackets.
+     *
+     * @param list<Token> $tokens tokens whose positions count from $at
+     * @param int         $at     where the text they were read from starts in the delimited pattern
+     * @param int         $groups how many groups hold the text
+     *
+     * @return array{0: Token|null, 1: list<int>} the first parenthesis that closes nothing, and the indexes of the tokens left open
+     */
+    private function readTokens(array $tokens, int $at, int $groups): array
+    {
+        /** @var list<array{int, int, bool}> $stack the index of each open token, its pair id, and whether it opens a group */
+        $stack = [];
+        $unmatchedClose = null;
+        $bodyStart = $at;
+
+        foreach ($tokens as $index => $token) {
+            if (0 === $token->sourceLength) {
+                continue;
+            }
+
+            $role = self::roleOf($token->type);
+            $depth = $groups;
+            $start = $bodyStart + $token->position;
+            switch ($token->type) {
+                case TokenType::GroupOpen:
+                case TokenType::GroupModifierOpen:
+                case TokenType::CommentOpen:
+                    $stack[] = [$index, ++$this->pair, true];
+                    $this->pairs[$start] = $this->pair;
+                    $depth = ++$groups;
+
+                    break;
+
+                case TokenType::CharClassOpen:
+                    $stack[] = [$index, ++$this->pair, false];
+                    $this->pairs[$start] = $this->pair;
+
+                    break;
+
+                case TokenType::GroupClose:
+                case TokenType::CharClassClose:
+                    $opensAGroup = TokenType::GroupClose === $token->type;
+                    $top = [] !== $stack ? $stack[\count($stack) - 1] : null;
+                    if (null !== $top && $top[2] === $opensAGroup) {
+                        array_pop($stack);
+                        $this->pairs[$start] = $top[1];
+                        $this->closes[$bodyStart + $token->end() - 1] = true;
+                        if ($opensAGroup) {
+                            $groups--;
+                        }
+                    } elseif ($opensAGroup && null === $unmatchedClose) {
+                        $unmatchedClose = $token;
+                    }
+
+                    break;
+
+                default:
+                    break;
+            }
+
+            for ($i = $start, $end = $bodyStart + $token->end(); $i < $end; $i++) {
+                $this->roles[$i] = $role;
+                if ($depth > 0) {
+                    $this->depths[$i] = $depth;
+                }
+            }
+        }
+
+        return [$unmatchedClose, array_map(static fn (array $open): int => $open[0], $stack)];
+    }
+
+    /**
+     * @param list<Token> $tokens
+     * @param list<int>   $unclosed
+     */
+    private static function lastUnclosedClass(array $tokens, array $unclosed): ?int
+    {
+        for ($i = \count($unclosed) - 1; $i >= 0; $i--) {
+            if (TokenType::CharClassOpen === $tokens[$unclosed[$i]]->type) {
+                return $tokens[$unclosed[$i]]->position;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<Token> $tokens
+     */
+    private static function endOfTokens(array $tokens): int
+    {
+        $end = 0;
+        foreach ($tokens as $token) {
+            $end = max($end, $token->end());
+        }
+
+        return $end;
+    }
+
+    /**
+     * The token that covers the offset, or the last one before it.
+     *
+     * @param list<Token> $tokens
+     */
+    private static function tokenAt(array $tokens, int $offset): ?Token
+    {
+        $before = null;
+        foreach ($tokens as $token) {
+            if (0 === $token->sourceLength) {
+                continue;
+            }
+            if ($token->position <= $offset && $offset < $token->end()) {
+                return $token;
+            }
+            if ($token->end() <= $offset) {
+                $before = $token;
+            }
+        }
+
+        return $before;
+    }
+
+    private function markError(int $from, int $to, string $message): void
+    {
+        for ($i = $from; $i < $to; $i++) {
+            $this->roles[$i] = HighlightRole::Error;
+            $this->messages[$i] = $message;
+            unset($this->depths[$i], $this->pairs[$i], $this->closes[$i]);
+        }
+    }
+
+    /**
+     * A pair stays where both its tokens are what pairs: a group's
+     * parentheses, or a class's brackets. The parentheses of a reference,
+     * a comment or a call pair with nothing.
+     */
+    private function keepMatchedPairs(): void
+    {
+        $seen = [];
+        foreach ($this->pairs as $offset => $pair) {
+            $seen[$pair][] = $offset;
+        }
+
+        foreach ($seen as $offsets) {
+            $roles = array_map(fn (int $offset): HighlightRole => $this->roles[$offset], $offsets);
+            $kept = 2 === \count($offsets) && $roles[0] === $roles[1] && (HighlightRole::Group === $roles[0] || HighlightRole::Bracket === $roles[0]);
+            if (!$kept) {
+                foreach ($offsets as $offset) {
+                    unset($this->pairs[$offset]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Refines the lexer's roles with what the tree says each part is, the
+     * tree of the body up to $until.
+     */
+    private function refine(NodeInterface $root, string $body, int $bodyStart, Lexer $lexer, string $flags, int $until): void
+    {
+        /** @var array<int, true> $inLiterals */
+        $inLiterals = [];
+        $stack = [$root];
+        while ([] !== $stack) {
+            $node = array_pop($stack);
+            $start = $node->getStartPosition();
+            $end = $node->getEndPosition();
+            $text = substr($body, $start, max(0, $end - $start));
+
+            if ($node instanceof LiteralNode) {
+                for ($i = $start; $i < $end; $i++) {
+                    $inLiterals[$i] = true;
+                }
+            } elseif ($node instanceof CommentNode) {
+                $this->assign($bodyStart + $start, $text, HighlightRole::Comment);
+            } elseif ($node instanceof CharLiteralNode) {
+                $this->assign($bodyStart + $start, $text, HighlightRole::Escape);
+            } elseif ($node instanceof GroupNode) {
+                $this->refineGroup($node, $body, $bodyStart, $lexer, $flags);
+            } elseif ($node instanceof ScriptRunNode || $node instanceof DefineNode) {
+                $this->refineWrapper($node, $body, $bodyStart, $lexer, $flags);
+            } elseif ($node instanceof ConditionalNode) {
+                $this->assign($bodyStart + $start, substr($body, $start, $node->condition->getStartPosition() - $start), HighlightRole::Group);
+                if ($node->condition instanceof BackrefNode) {
+                    $this->refineCondition($node->condition, $body, $bodyStart);
+                    $stack = [...$stack, $node->yes, $node->no];
+
+                    continue;
+                }
+            } elseif ($node instanceof BackrefNode) {
+                $this->refineReference($text, $bodyStart + $start);
+            } elseif ($node instanceof SubroutineNode) {
+                $this->refineCall($text, $bodyStart + $start, $node->reference);
+            } elseif ($node instanceof VersionConditionNode) {
+                $this->refineVersion($text, $bodyStart + $start);
+            } elseif ($node instanceof LimitMatchNode) {
+                $this->refineLimit($text, $bodyStart + $start);
+            } elseif ($node instanceof PcreVerbNode) {
+                $this->refineVerb($text, $bodyStart + $start);
+            } elseif ($node instanceof CalloutNode) {
+                $this->refineCallout($text, $bodyStart + $start, $node->isStringIdentifier);
+            } elseif ($node instanceof ExtendedCharClassNode) {
+                $this->refineExtendedClass($text, $bodyStart + $start);
+
+                continue;
+            }
+
+            foreach (array_reverse($node->getChildren()) as $child) {
+                $stack[] = $child;
+            }
+        }
+
+        // White space no literal holds is the white space x skips.
+        for ($i = strcspn($body, self::WHITESPACE); $i < $until; $i += 1 + strcspn($body, self::WHITESPACE, $i + 1)) {
+            if (!isset($inLiterals[$i]) && HighlightRole::Literal === ($this->roles[$bodyStart + $i] ?? null)) {
+                $this->roles[$bodyStart + $i] = HighlightRole::Whitespace;
+                unset($this->depths[$bodyStart + $i]);
+            }
+        }
+    }
+
+    private function refineGroup(GroupNode $node, string $body, int $bodyStart, Lexer $lexer, string $flags): void
+    {
+        $start = $node->getStartPosition();
+        $childStart = $node->child->getStartPosition();
+        $childEnd = $node->child->getEndPosition();
+        $opening = substr($body, $start, max(0, $childStart - $start));
+        $closing = substr($body, $childEnd, max(0, $node->getEndPosition() - $childEnd));
+        $this->assign($bodyStart + $start, $opening, HighlightRole::Group);
+        $this->assign($bodyStart + $childEnd, $closing, HighlightRole::Group);
+
+        if (str_starts_with($opening, '(*') && '' !== $closing) {
+            // "(*atomic:a+)" is one lexer token: its parentheses pair here,
+            // and what it holds is read again.
+            $depth = ($this->depths[$bodyStart + $start] ?? 0) + 1;
+            $this->pairs[$bodyStart + $start] = ++$this->pair;
+            $this->pairs[$bodyStart + $childEnd] = $this->pair;
+            $this->closes[$bodyStart + $childEnd + \strlen($closing) - 1] = true;
+            foreach ([[$start, $opening], [$childEnd, $closing]] as [$from, $text]) {
+                for ($i = $bodyStart + $from, $end = $i + \strlen($text); $i < $end; $i++) {
+                    $this->depths[$i] = $depth;
+                }
+            }
+            $this->readPart($body, $childStart, $childEnd, $bodyStart, $depth, $lexer, $flags);
+        }
+
+        if (null !== $node->name && '' !== $node->name && str_starts_with($opening, '(?')) {
+            $at = strpos($opening, (string) $node->name, 2);
+            if (false !== $at) {
+                $this->assign($bodyStart + $start + $at, $node->name, HighlightRole::Name);
+            }
+        }
+
+        if (null !== $node->flags && '' !== $node->flags && str_starts_with($opening, '(?')) {
+            // The letters between "(?" and ":" or ")" are flags; "-" and "^"
+            // stay the group's.
+            for ($i = 2, $length = \strlen($opening); $i < $length; $i++) {
+                if (Ascii::isAlpha($opening[$i])) {
+                    $this->assign($bodyStart + $start + $i, $opening[$i], HighlightRole::Flag);
+                }
+            }
+        }
+    }
+
+    /**
+     * A node that wraps its children, "(*sr:...)" or "(?(DEFINE)...)": the
+     * text before its first child and after its last.
+     */
+    private function refineWrapper(ScriptRunNode|DefineNode $node, string $body, int $bodyStart, Lexer $lexer, string $flags): void
+    {
+        $children = $node->getChildren();
+        $start = $node->getStartPosition();
+        $end = $node->getEndPosition();
+        $openingEnd = [] !== $children ? $children[0]->getStartPosition() : $end - 1;
+        $closingStart = [] !== $children ? $children[\count($children) - 1]->getEndPosition() : $end - 1;
+        $opening = substr($body, $start, max(0, $openingEnd - $start));
+
+        if ($node instanceof ScriptRunNode) {
+            $this->assign($bodyStart + $start, $opening, HighlightRole::Keyword);
+            $this->assign($bodyStart + $closingStart, substr($body, $closingStart, max(0, $end - $closingStart)), HighlightRole::Keyword);
+            $this->readPart($body, $openingEnd, $closingStart, $bodyStart, $this->depths[$bodyStart + $start] ?? 0, $lexer, $flags);
+
+            return;
+        }
+
+        $this->assign($bodyStart + $start, $opening, HighlightRole::Group);
+        $this->assign($bodyStart + $closingStart, substr($body, $closingStart, max(0, $end - $closingStart)), HighlightRole::Group);
+        $at = strpos($opening, 'DEFINE');
+        if (false !== $at) {
+            $this->assign($bodyStart + $start + $at, 'DEFINE', HighlightRole::Keyword);
+        }
+    }
+
+    /**
+     * The condition of "(?(1)...)", "(?(<n>)...)" or "(?(R1)...)": the
+     * group it names.
+     */
+    private function refineCondition(BackrefNode $node, string $body, int $bodyStart): void
+    {
+        $start = $node->getStartPosition();
+        $text = substr($body, $start, max(0, $node->getEndPosition() - $start));
+        if (str_starts_with($text, 'R')) {
+            $this->assign($bodyStart + $start, $text, HighlightRole::Reference);
+            $name = ltrim(substr($text, 1), '&');
+            if ('' !== $name) {
+                $this->assign($bodyStart + $start + \strlen($text) - \strlen($name), $name, HighlightRole::Name);
+            }
+
+            return;
+        }
+
+        $this->assign($bodyStart + $start, $text, HighlightRole::Group);
+        $name = trim($text, "<>'");
+        $at = strpos($text, $name);
+        if ('' !== $name && false !== $at) {
+            $this->assign($bodyStart + $start + $at, $name, HighlightRole::Name);
+        }
+    }
+
+    /**
+     * "\1" is a reference whole; "\k<n>", "\k{n}", "\k'n'", "\g{-1}",
+     * "\g1" and "(?P=n)" are its marker around the group's name or number.
+     */
+    private function refineReference(string $text, int $at): void
+    {
+        $this->assign($at, $text, HighlightRole::Reference);
+        if ('\\' === $text[0] && \strlen($text) > 1 && Ascii::isDigit(substr($text, 1))) {
+            return;
+        }
+
+        $nameStart = 1 + strcspn($text, "<{'=", 1) + 1;
+        if ($nameStart > \strlen($text)) {
+            // "\g1", "\g-1": the number after "\g".
+            $nameStart = str_starts_with($text, '\g') ? 2 : \strlen($text);
+        }
+        $nameEnd = strcspn($text, ">}')", $nameStart) + $nameStart;
+        if ($nameEnd > $nameStart) {
+            $this->assign($at + $nameStart, substr($text, $nameStart, $nameEnd - $nameStart), HighlightRole::Name);
+        }
+    }
+
+    /**
+     * "(?R)" and "(?0)" call the whole pattern; "(?1)", "(?-1)", "(?&n)",
+     * "(?P>n)", "\g<n>" and "\g'1'" are a marker around a group's name or
+     * number.
+     */
+    private function refineCall(string $text, int $at, string $reference): void
+    {
+        $this->assign($at, $text, HighlightRole::Reference);
+        if ('R' === $reference || '0' === $reference || '(?R)' === $text || '(?0)' === $text) {
+            return;
+        }
+
+        if (str_starts_with($text, '(?')) {
+            $nameStart = str_starts_with($text, '(?&') ? 3 : (str_starts_with($text, '(?P>') ? 4 : 2);
+        } else {
+            $nameStart = 3;
+        }
+        $nameEnd = strcspn($text, ">')", $nameStart) + $nameStart;
+        if ($nameEnd > $nameStart) {
+            $this->assign($at + $nameStart, substr($text, $nameStart, $nameEnd - $nameStart), HighlightRole::Name);
+        }
+    }
+
+    /**
+     * "VERSION>=10.4": the keyword and its operator, then the release.
+     */
+    private function refineVersion(string $text, int $at): void
+    {
+        $release = strspn(strrev($text), '0123456789.');
+        $this->assign($at, substr($text, 0, \strlen($text) - $release), HighlightRole::Keyword);
+        $this->assign($at + \strlen($text) - $release, substr($text, \strlen($text) - $release), HighlightRole::Number);
+    }
+
+    /**
+     * "(*LIMIT_MATCH=10)": the keyword, its number, the closing parenthesis.
+     */
+    private function refineLimit(string $text, int $at): void
+    {
+        $this->assign($at, $text, HighlightRole::Keyword);
+        $equals = strpos($text, '=');
+        if (false !== $equals) {
+            $digits = strspn($text, '0123456789', $equals + 1);
+            $this->assign($at + $equals + 1, substr($text, $equals + 1, $digits), HighlightRole::Number);
+        }
+    }
+
+    /**
+     * "(*SKIP)" is a keyword whole; "(*MARK:tag)" gives its argument as a
+     * name.
+     */
+    private function refineVerb(string $text, int $at): void
+    {
+        $this->assign($at, $text, HighlightRole::Keyword);
+        $colon = strpos($text, ':');
+        if (false !== $colon && str_ends_with($text, ')') && $colon + 1 < \strlen($text) - 1) {
+            $this->assign($at + $colon + 1, substr($text, $colon + 1, -1), HighlightRole::Name);
+        }
+    }
+
+    /**
+     * "(?C7)" gives its number, "(?C"text")" its string as a name.
+     */
+    private function refineCallout(string $text, int $at, bool $isString): void
+    {
+        $this->assign($at, $text, HighlightRole::Keyword);
+        if (\strlen($text) > 4 && str_starts_with($text, '(?C') && str_ends_with($text, ')')) {
+            $this->assign($at + 3, substr($text, 3, -1), $isString ? HighlightRole::Name : HighlightRole::Number);
+        }
+    }
+
+    /**
+     * "(?[ ... ])": its brackets and operators, the white space it skips,
+     * escapes, types and POSIX classes, and literal characters.
+     */
+    private function refineExtendedClass(string $text, int $at): void
+    {
+        $length = \strlen($text);
+        $i = 0;
+        while ($i < $length) {
+            $char = $text[$i];
+            if (str_contains(self::WHITESPACE, $char)) {
+                $this->assign($at + $i, $char, HighlightRole::Whitespace);
+                $i++;
+
+                continue;
+            }
+
+            if ('\\' === $char && $i + 1 < $length) {
+                $width = 2;
+                if ($i + 2 < $length && '{' === $text[$i + 2]) {
+                    $close = strpos($text, '}', $i + 2);
+                    $width = false === $close ? 2 : $close - $i + 1;
+                }
+                $isType = str_contains('dDwWsShHvVpPRXN', $text[$i + 1]) && !('N' === $text[$i + 1] && $width > 2);
+                $this->assign($at + $i, substr($text, $i, $width), $isType ? HighlightRole::CharType : HighlightRole::Escape);
+                $i += $width;
+
+                continue;
+            }
+
+            if ('[' === $char && ':' === ($text[$i + 1] ?? '')) {
+                $close = strpos($text, ':]', $i + 2);
+                if (false !== $close) {
+                    $this->assign($at + $i, substr($text, $i, $close + 2 - $i), HighlightRole::CharType);
+                    $i = $close + 2;
+
+                    continue;
+                }
+            }
+
+            $this->assign($at + $i, $char, str_contains(self::EXTENDED_CLASS_PUNCTUATION, $char) ? HighlightRole::Bracket : HighlightRole::Literal);
+            $i++;
+        }
+    }
+
+    /**
+     * Reads again the text of a construct the lexer gave one token, from
+     * $from to $to in the body.
+     */
+    private function readPart(string $body, int $from, int $to, int $bodyStart, int $groups, Lexer $lexer, string $flags): void
+    {
+        if ($to <= $from) {
+            return;
+        }
+
+        try {
+            /** @var list<Token> $tokens */
+            $tokens = LibraryPcre::run(static fn (): array => $lexer->tokenizePart($body, $from, $to - $from, $flags)->getTokens());
+        } catch (LexerException) {
+            return;
+        }
+
+        $this->readTokens($tokens, $bodyStart + $from, $groups);
+    }
+
+    private function assign(int $at, string $text, HighlightRole $role): void
+    {
+        for ($i = $at, $end = $at + \strlen($text); $i < $end; $i++) {
+            $this->roles[$i] = $role;
+            if (HighlightRole::Group !== $role) {
+                unset($this->depths[$i]);
+            }
+        }
+    }
+
+    private function groupDepth(int $offset): ?int
+    {
+        return HighlightRole::Group === $this->roles[$offset] ? ($this->depths[$offset] ?? null) : null;
+    }
+
+    private static function roleOf(TokenType $type): HighlightRole
+    {
+        return match ($type) {
+            TokenType::Literal, TokenType::Eof => HighlightRole::Literal,
+            TokenType::CharType, TokenType::Dot, TokenType::PosixClass, TokenType::UnicodeProp => HighlightRole::CharType,
+            TokenType::GroupOpen, TokenType::GroupClose, TokenType::GroupModifierOpen => HighlightRole::Group,
+            TokenType::CharClassOpen, TokenType::CharClassClose, TokenType::Range, TokenType::Negation, TokenType::ExtendedClass => HighlightRole::Bracket,
+            TokenType::Quantifier => HighlightRole::Quantifier,
+            TokenType::Alternation => HighlightRole::Alternation,
+            TokenType::Anchor, TokenType::Assertion, TokenType::Keep => HighlightRole::Anchor,
+            TokenType::Backref, TokenType::GReference => HighlightRole::Reference,
+            TokenType::Unicode, TokenType::Octal, TokenType::OctalLegacy, TokenType::LiteralEscaped, TokenType::UnicodeNamed, TokenType::ControlChar => HighlightRole::Escape,
+            TokenType::CommentOpen => HighlightRole::Comment,
+            TokenType::PcreVerb, TokenType::Callout => HighlightRole::Keyword,
+            TokenType::QuoteModeStart, TokenType::QuoteModeEnd => HighlightRole::Quote,
+        };
+    }
+
+    /**
+     * Runs of bytes with one role, cut where a pair opens or closes, and
+     * where the depth of a group's token changes.
+     *
+     * @return list<HighlightToken>
+     */
+    private function tokens(int $length): array
+    {
+        // A byte no lexer token reached is plain text.
+        for ($i = 0; $i < $length; $i++) {
+            $this->roles[$i] ??= HighlightRole::Literal;
+        }
+
+        $tokens = [];
+        $start = 0;
+        for ($i = 1; $i <= $length; $i++) {
+            $cut = $i === $length
+                || $this->roles[$i] !== $this->roles[$start]
+                || isset($this->pairs[$i])
+                || isset($this->closes[$i - 1])
+                || $this->groupDepth($i) !== $this->groupDepth($start)
+                || ($this->messages[$i] ?? null) !== ($this->messages[$start] ?? null);
+            if (!$cut) {
+                continue;
+            }
+
+            $role = $this->roles[$start];
+            $tokens[] = new HighlightToken(
+                $role,
+                $start,
+                $i - $start,
+                $this->groupDepth($start),
+                $this->pairs[$start] ?? null,
+                $this->messages[$start] ?? null,
+            );
+            $start = $i;
+        }
+
+        return $tokens;
+    }
+}

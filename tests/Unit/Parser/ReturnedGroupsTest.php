@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Parser;
 
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
@@ -89,10 +88,10 @@ final class ReturnedGroupsTest extends TestCase
     {
         $highlighted = Regex::create(['cache' => null, 'pcre_version' => '10.47'])->highlight("/(a)(?<n>b)(?1(1,'n'))(?&n(<n>))/");
 
-        $this->assertSame("(a)(?<n>b)(?1(1,'n'))(?&n(<n>))", preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
+        $this->assertSame("/(a)(?<n>b)(?1(1,'n'))(?&n(<n>))/", preg_replace('/\e\[[\d;]*+m/', '', $highlighted));
 
-        $pattern = '(?<=a)(?<!b)(?>c)(?<n>d)(?&n(<n>))(?P>n(<n>))';
-        $html = Regex::create(['cache' => null, 'pcre_version' => '10.47'])->parse('/'.$pattern.'/')->accept(new HtmlHighlighter());
+        $pattern = '/(?<=a)(?<!b)(?>c)(?<n>d)(?&n(<n>))(?P>n(<n>))/';
+        $html = Regex::create(['cache' => null, 'pcre_version' => '10.47'])->highlight($pattern, 'html');
         $this->assertSame($pattern, html_entity_decode(strip_tags($html)));
     }
 

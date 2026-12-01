@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Optimizer\Rewriter;
 use PHPRegex\Parser\AbstractNodeVisitor;
@@ -162,14 +160,12 @@ final class ReadmeExamplesTest extends TestCase
     #[Test]
     public function syntax_highlighting_example(): void
     {
-        $ast = $this->regex->parse('/^[0-9]+(\w+)$/');
-
-        $console = $ast->accept(new ConsoleHighlighter());
-        $html = $ast->accept(new HtmlHighlighter());
+        $console = $this->regex->highlight('/^[0-9]+(\w+)$/');
+        $html = $this->regex->highlight('/^[0-9]+(\w+)$/', 'html');
 
         $this->assertStringContainsString("\033[", $console);
-        $this->assertStringContainsString('regex-anchor', $html);
-        $this->assertStringContainsString('regex-meta', $html);
+        $this->assertStringContainsString('rx-anchor', $html);
+        $this->assertStringContainsString('rx-bracket', $html);
     }
 
     #[Test]

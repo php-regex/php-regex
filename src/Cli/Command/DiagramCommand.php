@@ -21,7 +21,6 @@ use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
 use PHPRegex\Explain\AsciiTreeRenderer;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Explain\RailroadSvgRenderer;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
@@ -136,9 +135,7 @@ final class DiagramCommand extends AbstractCommand
 
             if ($style->visualsEnabled()) {
                 $style->renderSection('Rendering diagram', 1, 1);
-                $highlightedPattern = $output->isAnsi()
-                    ? $ast->accept(new ConsoleHighlighter())
-                    : $pattern;
+                $highlightedPattern = PatternDisplay::of($regex, $pattern, $output->isAnsi());
                 $style->renderPattern($highlightedPattern);
                 $output->write("\n");
             }

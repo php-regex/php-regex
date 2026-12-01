@@ -38,6 +38,33 @@ final class ConsoleTagFormatterTest extends TestCase
 {
     private const FIXTURES = __DIR__.'/../../../Fixtures/Lint/';
 
+    private const COLOUR_ENVIRONMENT = ['NO_COLOR', 'COLORFGBG', 'TERM', 'COLORTERM'];
+
+    /**
+     * @var array<string, string|false>
+     */
+    private array $environment = [];
+
+    /**
+     * The highlighted pattern takes the colours the terminal shows: 24 bits
+     * here, on a dark background.
+     */
+    protected function setUp(): void
+    {
+        foreach (self::COLOUR_ENVIRONMENT as $name) {
+            $this->environment[$name] = getenv($name);
+            putenv($name);
+        }
+        putenv('COLORTERM=truecolor');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->environment as $name => $value) {
+            putenv(false === $value ? $name : $name.'='.$value);
+        }
+    }
+
     /**
      * @param class-string<ConsoleTagFormatter> $formatterClass
      */
@@ -210,7 +237,7 @@ final class ConsoleTagFormatterTest extends TestCase
     }
 
     #[Test]
-    public function test_a_pattern_that_does_not_parse_is_quoted_escaped_without_highlighting(): void
+    public function test_a_pattern_that_does_not_parse_is_shown_whole_its_failing_token_marked(): void
     {
         $formatter = new ConsoleTagFormatter(
             new AnalysisService(RegexParser::create(['cache' => null])),
@@ -225,9 +252,10 @@ final class ConsoleTagFormatterTest extends TestCase
         ]], ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]);
 
         $this->assertStringContainsString(
-            '<fg=white>'.OutputFormatter::escape('/(<a>/')."</>\n",
+            '<fg=white>'.OutputFormatter::escape((new AnalysisService(RegexParser::create(['cache' => null])))->highlight('/(<a>/'))."</>\n",
             $formatter->format($report),
         );
+        $this->assertStringContainsString("\e[4;38;2;248;113;113m(\e[0m", $formatter->format($report));
     }
 
     /**

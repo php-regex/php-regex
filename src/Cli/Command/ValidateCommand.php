@@ -21,9 +21,6 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\Snippet;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
@@ -103,7 +100,7 @@ final class ValidateCommand extends AbstractCommand implements JsonCommandInterf
         $style = new ConsoleStyle($output, $input->globalOptions->visuals);
         $style->renderBanner('validate', $this->targetMeta($output, $range), notes: $range->target->notices());
 
-        $highlightedPattern = $this->highlightPattern($regex, $pattern, $output, $validation);
+        $highlightedPattern = $this->highlightPattern($regex, $pattern, $output);
 
         $this->renderValidationSection($style, $highlightedPattern);
 
@@ -114,21 +111,13 @@ final class ValidateCommand extends AbstractCommand implements JsonCommandInterf
         return $this->renderErrorResult($style, $output, $validation);
     }
 
-    private function highlightPattern(Regex $regex, string $pattern, Output $output, ValidationResult $validation): string
+    /**
+     * The pattern as it is written, a control or a hidden character spelled
+     * in the pattern's own mode: bytes without "u".
+     */
+    private function highlightPattern(Regex $regex, string $pattern, Output $output): string
     {
-        // Spelled in the pattern's own mode: bytes without "u".
-        $escaped = DisplayEscaper::escape($pattern);
-        if ($escaped !== $pattern || !$output->isAnsi() || !$validation->isValid) {
-            return $escaped;
-        }
-
-        try {
-            $ast = $regex->parse($pattern);
-
-            return $ast->accept(new ConsoleHighlighter());
-        } catch (LexerException|ParserException) {
-            return $escaped;
-        }
+        return PatternDisplay::of($regex, $pattern, $output->isAnsi());
     }
 
     private function renderValidationSection(ConsoleStyle $style, string $highlightedPattern): void

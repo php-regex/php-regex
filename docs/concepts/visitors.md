@@ -90,16 +90,17 @@ $explainer = new TextExplainer();
 $explanation = $ast->accept($explainer); // Get plain English explanation
 ```
 
-### 3. Highlighting Visitors
+### 3. Highlighting
+
+Highlighting reads the pattern as it is written, not the tree: the tree is
+built from the pattern, and writing it back would lose what the author wrote
+(`\.` and `.` would look alike). `Regex::highlight()` is the way in:
+
 ```php
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
+use PHPRegex\Toolkit\Regex;
 
-$consoleHighlighter = new ConsoleHighlighter();
-$htmlHighlighter = new HtmlHighlighter();
-
-$consoleOutput = $ast->accept($consoleHighlighter);
-$htmlOutput = $ast->accept($htmlHighlighter);
+$consoleOutput = Regex::create()->highlight('/a\.b/');
+$htmlOutput = Regex::create()->highlight('/a\.b/', 'html');
 ```
 
 The full catalogue - validation, linting, rewriting, metrics, generation, rendering - lives in the [Visitors Reference](../visitors/README.md).

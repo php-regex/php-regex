@@ -20,7 +20,6 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -108,11 +107,9 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
         }
 
         try {
-            $highlightedPattern = $pattern;
-            if ('console' === $format && $style->visualsEnabled() && $output->isAnsi()) {
-                $ast = $regex->parse($pattern);
-                $highlightedPattern = $ast->accept(new ConsoleHighlighter());
-            }
+            $highlightedPattern = 'console' === $format && $style->visualsEnabled()
+                ? PatternDisplay::of($regex, $pattern, $output->isAnsi())
+                : $pattern;
 
             $explanation = $regex->explain($pattern, 'console' === $format ? 'text' : 'html');
 

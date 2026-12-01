@@ -11,27 +11,17 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Visitor;
+namespace PHPRegex\Tests\Unit\Explain\Highlighter;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
-use PHPRegex\Parser\Node\GroupNode;
-use PHPRegex\Parser\Node\GroupType;
-use PHPRegex\Parser\Node\LiteralNode;
-use PHPRegex\Toolkit\Regex;
+use PHPRegex\Explain\Highlighter\ColorDepth;
+use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class HighlighterTest extends TestCase
 {
-    private Regex $regexService;
-
-    protected function setUp(): void
-    {
-        $this->regexService = Regex::create();
-    }
-
     #[Test]
     public function test_highlight_cli_contains_ansi_codes(): void
     {
@@ -49,9 +39,9 @@ final class HighlighterTest extends TestCase
 
         $this->assertStringContainsString('<span', $highlighted);
         $this->assertStringContainsString('</span>', $highlighted);
-        $this->assertStringContainsString('regex-token', $highlighted);
-        $this->assertStringContainsString('regex-literal', $highlighted);
-        $this->assertStringContainsString('regex-quantifier', $highlighted);
+        $this->assertStringContainsString('<span class="rx">', $highlighted);
+        $this->assertStringContainsString('<span class="rx-delimiter">/</span>a', $highlighted);
+        $this->assertStringContainsString('rx-quantifier', $highlighted);
     }
 
     #[Test]
@@ -64,36 +54,38 @@ final class HighlighterTest extends TestCase
         $this->assertStringNotContainsString('<script>', $highlighted);
     }
 
-    #[Test]
-    #[DataProvider('provideScanGroupNames')]
-    public function test_scan_group_name_is_escaped_for_html(?string $name, string $escaped): void
-    {
-        $node = new GroupNode(new LiteralNode('a', 0, 1), GroupType::ScanSubstring, $name);
-        $html = $node->accept(new HtmlHighlighter());
-
-        $this->assertStringContainsString('<span class="regex-token regex-meta regex-keyword">'.$escaped.'</span>', $html);
-        $this->assertSame('(*'.($name ?? 'scan_substring').':()a)', html_entity_decode(strip_tags($html), \ENT_QUOTES, 'UTF-8'));
-
-        $console = $node->accept(new ConsoleHighlighter());
-        $this->assertStringContainsString($name ?? 'scan_substring', $console);
-    }
-
     /**
-     * @return iterable<string, array{name: ?string, escaped: string}>
+     * Text a pattern holds is written as text: in a comment, a verb's name
+     * or a callout's string, markup is escaped, and the pattern reads back
+     * as written.
      */
-    public static function provideScanGroupNames(): iterable
+    #[Test]
+    #[DataProvider('provideMarkupInPatterns')]
+    public function test_markup_in_a_pattern_is_escaped_for_html(string $pattern, string $raw, string $escaped): void
     {
-        yield 'HTML payload' => ['name' => '<img src=x onerror=alert(1)>', 'escaped' => '&lt;img src=x onerror=alert(1)&gt;'];
-        yield 'entities and quotes' => ['name' => '&lt;"\'&', 'escaped' => '&amp;lt;&quot;&#039;&amp;'];
-        yield 'short spelling' => ['name' => 'scs', 'escaped' => 'scs'];
-        yield 'long spelling' => ['name' => 'scan_substring', 'escaped' => 'scan_substring'];
-        yield 'default spelling' => ['name' => null, 'escaped' => 'scan_substring'];
+        $html = $this->highlight($pattern, 'html');
+
+        $this->assertStringContainsString($escaped, $html);
+        $this->assertSame($pattern, html_entity_decode(strip_tags($html), \ENT_QUOTES, 'UTF-8'));
+        $this->assertStringContainsString($raw, $this->highlight($pattern, 'cli'));
     }
 
     /**
-     * A byte of invalid UTF-8 in a pattern without /u is shown as the
-     * replacement character, never dropped with the token it stands in,
-     * and quotes are written as entities.
+     * @return iterable<string, array{pattern: string, raw: string, escaped: string}>
+     */
+    public static function provideMarkupInPatterns(): iterable
+    {
+        yield 'HTML payload in a comment' => ['pattern' => '/a(?#<img src=x onerror=alert`1`>)b/', 'raw' => '<img src=x onerror=alert`1`>', 'escaped' => '&lt;img src=x onerror=alert`1`&gt;'];
+        yield 'entities and quotes in a literal' => ['pattern' => '#&lt;"\'&#', 'raw' => '&lt;"\'&', 'escaped' => '&amp;lt;&quot;&#039;&amp;'];
+        yield 'a verb name' => ['pattern' => '/a(*MARK:<b>)c/', 'raw' => '<b>', 'escaped' => '&lt;b&gt;'];
+        yield 'a callout string' => ['pattern' => '/a(?C"<i>")b/', 'raw' => '<i>', 'escaped' => '&lt;i&gt;'];
+        yield 'a scan substring' => ['pattern' => '/(a)(*scan_substring:(1)a)/', 'raw' => 'scan_substring', 'escaped' => 'scan_substring'];
+    }
+
+    /**
+     * A byte of invalid UTF-8 in a pattern without /u is shown as its
+     * escape, never dropped with the token it stands in, and quotes are
+     * written as entities.
      */
     #[Test]
     public function test_highlight_html_keeps_a_byte_of_invalid_utf8(): void
@@ -101,11 +93,9 @@ final class HighlighterTest extends TestCase
         $highlighted = $this->highlight("/a\xE9b\"'/", 'html');
 
         $this->assertSame(
-            '<span class="regex-token regex-literal">a</span>'
-            ."<span class=\"regex-token regex-literal\">\u{FFFD}</span>"
-            .'<span class="regex-token regex-literal">b</span>'
-            .'<span class="regex-token regex-literal">&quot;</span>'
-            .'<span class="regex-token regex-literal">&#039;</span>',
+            '<span class="rx"><span class="rx-delimiter">/</span>'
+            .'a\\xE9b&quot;&#039;'
+            .'<span class="rx-delimiter">/</span></span>',
             $highlighted,
         );
     }
@@ -115,9 +105,9 @@ final class HighlighterTest extends TestCase
     {
         $highlighted = $this->highlight('/^[0-9]+(\w+)$/', 'cli');
 
-        $this->assertStringContainsString("\033[38;2;86;156;214m", $highlighted); // Meta chars
-        $this->assertStringContainsString("\033[38;2;215;186;125m", $highlighted); // Quantifiers
-        $this->assertStringContainsString("\033[38;2;78;201;176m", $highlighted); // Escapes
+        $this->assertStringContainsString("\033[1;38;2;244;114;182m^", $highlighted); // Anchors
+        $this->assertStringContainsString("\033[38;2;94;234;212m+", $highlighted); // Quantifiers
+        $this->assertStringContainsString("\033[38;2;253;186;116m\\w", $highlighted); // Types
     }
 
     #[Test]
@@ -125,24 +115,24 @@ final class HighlighterTest extends TestCase
     {
         $highlighted = $this->highlight('/^[0-9]+(\w+)$/', 'html');
 
-        $this->assertStringContainsString('regex-meta', $highlighted);
-        $this->assertStringContainsString('regex-quantifier', $highlighted);
-        $this->assertStringContainsString('regex-type', $highlighted);
-        $this->assertStringContainsString('regex-anchor', $highlighted);
+        $this->assertStringContainsString('rx-bracket', $highlighted);
+        $this->assertStringContainsString('rx-quantifier', $highlighted);
+        $this->assertStringContainsString('rx-class', $highlighted);
+        $this->assertStringContainsString('rx-anchor', $highlighted);
     }
 
     #[Test]
     public function test_highlight_with_unicode_and_special_chars(): void
     {
         // Test Unicode, control chars, assertions, backrefs, anchors, etc.
-        $pattern = '/^\A\z\b\B\x00\cA\u{1F600}\1$/';
+        $pattern = '/^\A\z\b\B\x00\cA\x{1F600}(a)\1$/u';
         $highlightedCli = $this->highlight($pattern, 'cli');
         $highlightedHtml = $this->highlight($pattern, 'html');
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
-        $this->assertStringContainsString('regex-anchor', $highlightedHtml);
-        $this->assertStringContainsString('regex-type', $highlightedHtml);
+        $this->assertStringContainsString('rx-anchor', $highlightedHtml);
+        $this->assertStringContainsString('rx-escape', $highlightedHtml);
     }
 
     #[Test]
@@ -155,7 +145,7 @@ final class HighlighterTest extends TestCase
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
-        $this->assertStringContainsString('regex-meta', $highlightedHtml); // [ and ]
+        $this->assertStringContainsString('rx-bracket', $highlightedHtml); // [ and ]
     }
 
     #[Test]
@@ -168,7 +158,7 @@ final class HighlighterTest extends TestCase
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
-        $this->assertStringContainsString('regex-quantifier', $highlightedHtml);
+        $this->assertStringContainsString('rx-quantifier', $highlightedHtml);
     }
 
     #[Test]
@@ -181,6 +171,7 @@ final class HighlighterTest extends TestCase
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
+        $this->assertStringContainsString('<span class="rx-name">name</span>', $highlightedHtml);
     }
 
     #[Test]
@@ -193,9 +184,9 @@ final class HighlighterTest extends TestCase
 
         $this->assertNotEmpty($highlightedCli);
         $this->assertNotEmpty($highlightedHtml);
-        $this->assertStringContainsString('regex-meta', $highlightedHtml);
-        $this->assertStringContainsString('regex-token', $highlightedHtml);
-        $this->assertStringContainsString('regex-comment', $highlightedHtml);
+        $this->assertStringContainsString('rx-keyword', $highlightedHtml);
+        $this->assertStringContainsString('rx-number', $highlightedHtml);
+        $this->assertStringContainsString('rx-comment', $highlightedHtml);
     }
 
     #[Test]
@@ -212,12 +203,12 @@ final class HighlighterTest extends TestCase
 
     private function highlight(string $pattern, string $format): string
     {
-        $visitor = match ($format) {
-            'cli' => new ConsoleHighlighter(),
-            'html' => new HtmlHighlighter(),
+        $highlighter = new Highlighter(RegexParser::create());
+
+        return match ($format) {
+            'cli' => $highlighter->console($pattern, false, ColorDepth::TrueColor),
+            'html' => $highlighter->html($pattern),
             default => throw new \InvalidArgumentException("Invalid format: $format"),
         };
-
-        return $this->regexService->parse($pattern)->accept($visitor);
     }
 }

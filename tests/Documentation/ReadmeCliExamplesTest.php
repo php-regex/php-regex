@@ -36,8 +36,8 @@ final class ReadmeCliExamplesTest extends TestCase
         [$output, $exitCode] = $this->runCli(['--no-ansi', 'highlight', '/^[0-9]+(\\w+)$/', '--format=html']);
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('regex-anchor', $output);
-        $this->assertStringContainsString('regex-meta', $output);
+        $this->assertStringContainsString('rx-anchor', $output);
+        $this->assertStringContainsString('rx-bracket', $output);
     }
 
     #[Test]

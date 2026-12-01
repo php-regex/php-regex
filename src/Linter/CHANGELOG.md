@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The console reports colour a pattern with the highlighter of
+   `Regex::highlight()`, delimiters, modifiers and an invalid pattern
+   included.
  * `regex.lint.overlap.charset` reads the text a branch starts with through
    an atomic group and a script run, and tells two texts one of which
    starts the other apart by what follows the shorter one, where both are

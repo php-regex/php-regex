@@ -556,7 +556,7 @@ the new node belongs there.
 |---|---|---|
 | `TextExplainer.php`, `HtmlExplainer.php` | the explanation | `VisitorExhaustivenessTest` |
 | `AsciiTreeRenderer.php`, `MermaidRenderer.php`, `RailroadLayoutVisitor.php` | the diagram | `VisitorExhaustivenessTest` |
-| `Highlighter/AbstractHighlighter.php` | the highlighting, for the console and HTML highlighters | `VisitorExhaustivenessTest` |
+| `Highlighter/SourceTokenizer.php` | the role of a new lexer token type in `roleOf()`, and a refinement where the lexer reads the construct as one token | `SourceTokenizerTest` |
 
 ### Optimizer, Generator and Transpiler
 

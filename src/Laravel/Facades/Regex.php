@@ -35,6 +35,7 @@ use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Toolkit\AnalysisReport;
 use PHPRegex\Toolkit\ExplainFormat;
 use PHPRegex\Toolkit\HighlightFormat;
+use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex as ToolkitRegex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -60,7 +61,8 @@ use PHPRegex\Transpiler\TranspileResult;
  * @method static FormatResult                  compact(string $regex)
  * @method static TranspileResult               transpile(string $regex, Dialect|string $dialect, ?TranspileOptions $options = null)
  * @method static string                        explain(string $regex, string|ExplainFormat $format = ExplainFormat::Text)
- * @method static string                        highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console)
+ * @method static string                        highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console, string|HighlightTheme $theme = HighlightTheme::Auto)
+ * @method static string                        highlightStylesheet()
  * @method static LiteralExtractionResult       literals(string $regex)
  * @method static CaptureShape                  captureShape(string $regex)
  * @method static PatternInfo                   info(string $regex)

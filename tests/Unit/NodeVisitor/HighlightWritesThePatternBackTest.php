@@ -13,18 +13,17 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The highlighters write the pattern back as it is written, their markup
- * aside: an inline setting "(?i)" and an empty scope "(?i:)" are two
- * patterns, the first making the rest caseless, the second nothing; a
- * verb keeps the name it is given, a callout its argument.
+ * The highlighter writes the pattern as it is written, delimiters and
+ * modifiers included, its markup aside: an inline setting "(?i)" and an
+ * empty scope "(?i:)" are two patterns, the first making the rest
+ * caseless, the second nothing; a verb keeps the name it is given, a
+ * callout its argument.
  */
 final class HighlightWritesThePatternBackTest extends TestCase
 {
@@ -34,11 +33,10 @@ final class HighlightWritesThePatternBackTest extends TestCase
     {
         $this->assertSame($matchesCapitalA, preg_match($pattern, 'A'), 'Oracle: what the pattern makes of "A".');
 
-        $ast = Regex::create(['cache' => null])->parse($pattern);
-        $body = substr($pattern, 1, (int) strrpos($pattern, '/') - 1);
+        $regex = Regex::create(['cache' => null]);
 
-        $this->assertSame($body, html_entity_decode(strip_tags($ast->accept(new HtmlHighlighter()))));
-        $this->assertSame($body, preg_replace('/\e\[[\d;]*+m/', '', $ast->accept(new ConsoleHighlighter())));
+        $this->assertSame($pattern, html_entity_decode(strip_tags($regex->highlight($pattern, 'html')), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
+        $this->assertSame($pattern, preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight($pattern)));
     }
 
     /**
@@ -63,11 +61,10 @@ final class HighlightWritesThePatternBackTest extends TestCase
     {
         $this->assertSame($matchesAb, preg_match($pattern, 'ab'), 'Oracle: what the pattern makes of "ab".');
 
-        $ast = Regex::create(['cache' => null])->parse($pattern);
-        $body = substr($pattern, 1, (int) strrpos($pattern, '/') - 1);
+        $regex = Regex::create(['cache' => null]);
 
-        $this->assertSame($body, html_entity_decode(strip_tags($ast->accept(new HtmlHighlighter()))));
-        $this->assertSame($body, preg_replace('/\e\[[\d;]*+m/', '', $ast->accept(new ConsoleHighlighter())));
+        $this->assertSame($pattern, html_entity_decode(strip_tags($regex->highlight($pattern, 'html')), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
+        $this->assertSame($pattern, preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight($pattern)));
     }
 
     /**
@@ -94,11 +91,10 @@ final class HighlightWritesThePatternBackTest extends TestCase
     {
         $this->assertSame($matchesAb, preg_match($pattern, 'ab'), 'Oracle: what the pattern makes of "ab".');
 
-        $ast = Regex::create(['cache' => null])->parse($pattern);
-        $body = substr($pattern, 1, (int) strrpos($pattern, '/') - 1);
+        $regex = Regex::create(['cache' => null]);
 
-        $this->assertSame($body, html_entity_decode(strip_tags($ast->accept(new HtmlHighlighter()))));
-        $this->assertSame($body, preg_replace('/\e\[[\d;]*+m/', '', $ast->accept(new ConsoleHighlighter())));
+        $this->assertSame($pattern, html_entity_decode(strip_tags($regex->highlight($pattern, 'html')), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
+        $this->assertSame($pattern, preg_replace('/\e\[[\d;]*+m/', '', $regex->highlight($pattern)));
     }
 
     /**

@@ -543,11 +543,23 @@ Nothing is printed: the SVG goes to the file.
 vendor/bin/regex highlight '/^[a-z]+@[a-z]+\.[a-z]+$/i'
 ```
 
-A control character in the pattern, a comment's included, never reaches the
-terminal raw: coloured, each token spells it as an escape (`\x1B`, `\r`,
-`\x{202E}`); without colours the whole pattern is spelled in its mode, per
-byte without `u`, and a backslash before a raw control stays one escape
-(`/a\x1Bb/`).
+The pattern is shown as it is written, its delimiters and modifiers included,
+on as many lines as it is written on: a comment under `x` stays a comment. The
+structure is coloured, the literal text keeps the terminal's colour. A control
+character, a comment's included, never reaches the terminal raw: it is spelled
+as an escape in the pattern's mode (`\x1B`, `\r`, per byte without `u`,
+`\x{202E}` under it), a tab and a newline staying as they are, and a backslash
+before a raw control stays one escape (`/a\x1Bb/`).
+
+The colours follow the terminal: 24 bits where `COLORTERM` is `truecolor` or
+`24bit`, 16 under `TERM=dumb`, 256 otherwise, none under `NO_COLOR` or
+`--no-ansi`. `--theme=light` writes them for a light background and
+`--theme=dark` for a dark one; `--theme=auto`, the default, reads `COLORFGBG`
+and takes the dark theme without it. Another value is a usage error, exit code
+2.
+
+An invalid pattern is shown too, the token where it fails marked: the
+pattern on stdout, the error on stderr, exit code 1.
 
 **HTML output:**
 
@@ -557,8 +569,11 @@ vendor/bin/regex highlight '/^hello$/' --format=html --no-visuals
 
 **Output (HTML):**
 ```html
-<span class="regex-token regex-anchor">^</span><span class="regex-token regex-literal">h</span><span class="regex-token regex-literal">e</span><span class="regex-token regex-literal">l</span><span class="regex-token regex-literal">l</span><span class="regex-token regex-literal">o</span><span class="regex-token regex-anchor">$</span>
+<span class="rx"><span class="rx-delimiter">/</span><span class="rx-anchor">^</span>hello<span class="rx-anchor">$</span><span class="rx-delimiter">/</span></span>
 ```
+
+The classes are those of `Regex::highlight()`, which `Regex::highlightStylesheet()`
+colours (see [the API reference](../reference/api.md)).
 
 ---
 

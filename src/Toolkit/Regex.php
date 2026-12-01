@@ -13,8 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Toolkit;
 
-use PHPRegex\Explain\Highlighter\ConsoleHighlighter;
-use PHPRegex\Explain\Highlighter\HtmlHighlighter;
+use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Explain\HtmlExplainer;
 use PHPRegex\Explain\TextExplainer;
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -386,25 +385,53 @@ final class Regex
     }
 
     /**
-     * Highlight a regex for console or HTML output.
+     * Highlight a regex as it is written, delimiters and modifiers included,
+     * for a terminal or as HTML: the output without its markup is the regex,
+     * but a control byte or a character that hides, shown as its escape. An
+     * invalid regex is shown too, the token where it fails marked.
+     *
+     * A terminal gets 24-bit colours where COLORTERM says "truecolor" or
+     * "24bit", 16 under TERM=dumb, 256 otherwise, and none under NO_COLOR.
+     * HTML is the regex in <span class="rx">, each token in a
+     * <span class="rx-ROLE"> that highlightStylesheet() colours.
      *
      * @param string                 $regex  The regular expression to highlight
      * @param string|HighlightFormat $format HighlightFormat::Console or HighlightFormat::Html, or its value, "console" or "html"
+     * @param string|HighlightTheme  $theme  the terminal's background, or its value, "auto", "dark" or "light"; auto reads COLORFGBG,
+     *                                       dark without it. HTML ignores it: the stylesheet decides
      *
-     * @throws InvalidRegexOptionException when the format is a string other than console or html
+     * @throws InvalidRegexOptionException when the format or the theme is a string it does not know
      */
-    public function highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console): string
+    public function highlight(string $regex, string|HighlightFormat $format = HighlightFormat::Console, string|HighlightTheme $theme = HighlightTheme::Auto): string
     {
         if (\is_string($format)) {
             $format = HighlightFormat::tryFrom($format) ?? throw new InvalidRegexOptionException(\sprintf('Invalid format for highlight(): %s; expected console or html.', $format));
         }
+        if (\is_string($theme)) {
+            $theme = HighlightTheme::tryFrom($theme) ?? throw new InvalidRegexOptionException(\sprintf('Invalid theme for highlight(): %s; expected auto, dark or light.', $theme));
+        }
 
-        $visitor = match ($format) {
-            HighlightFormat::Console => new ConsoleHighlighter(),
-            HighlightFormat::Html => new HtmlHighlighter(),
+        $highlighter = new Highlighter($this->parser);
+
+        return match ($format) {
+            HighlightFormat::Console => $highlighter->console($regex, match ($theme) {
+                HighlightTheme::Auto => null,
+                HighlightTheme::Dark => false,
+                HighlightTheme::Light => true,
+            }),
+            HighlightFormat::Html => $highlighter->html($regex),
         };
+    }
 
-        return $this->parse($regex)->accept($visitor);
+    /**
+     * The stylesheet of the HTML highlight() writes: the colours of each
+     * role as custom properties on ".rx", light by default, dark under the
+     * system's dark scheme and under data-theme="dark"; hovering a group or
+     * a class marks its two ends.
+     */
+    public static function highlightStylesheet(): string
+    {
+        return Highlighter::stylesheet();
     }
 
     /**
