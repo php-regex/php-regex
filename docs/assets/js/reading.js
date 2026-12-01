@@ -92,9 +92,26 @@
   document.body.appendChild(button);
 
   var shown = false;
+  var lastY = window.scrollY;
 
+  // Past one viewport, and only while the reader heads back up: a button
+  // that floats over the text the reader is going down through covers
+  // it, and the way up is wanted when the reader turns around, not
+  // before. A few pixels of slack keep a trackpad's tremor from blinking
+  // it.
   function place() {
-    var wanted = window.scrollY > window.innerHeight * 0.9;
+    var y = window.scrollY;
+    var wanted = shown;
+    if (y <= window.innerHeight * 0.9) {
+      wanted = false;
+    } else if (y < lastY - 6) {
+      wanted = true;
+    } else if (y > lastY + 6) {
+      wanted = false;
+    } else {
+      return;
+    }
+    lastY = y;
     if (wanted === shown) {
       return;
     }

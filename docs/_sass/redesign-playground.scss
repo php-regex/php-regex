@@ -1076,3 +1076,156 @@
   font-size: .75rem;
   color: var(--mute);
 }
+
+/* ==========================================================================
+   Finishing — the details a careful eye finds
+   ========================================================================== */
+
+/* A pattern of more than one line would run under its count: the count
+   steps down to the field's foot, which the field reserves. */
+.pg-editor-pattern.is-wrapped .pg-input,
+.pg-editor-pattern.is-wrapped .pg-mirror {
+  padding-bottom: 1.55rem;
+}
+
+.pg-editor-pattern.is-wrapped .pg-field-count {
+  top: auto;
+  bottom: .3rem;
+  padding-left: .4rem;
+  transform: none;
+}
+
+/* Between a phone and the wide screen the controls take half the row and
+   the pattern wraps in what is left: the pattern takes the whole row, the
+   controls a row of their own under it. */
+@media (min-width: 640px) and (max-width: 959px) {
+  .pg-patternbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pg-patternbar .pg-controls {
+    justify-self: end;
+  }
+}
+
+/* The status line keeps its height, said or not, so nothing under it
+   moves; it is held close under the card it speaks of, so the gap
+   between the two cards reads as the others do and not as a hole. */
+.pg-main > .pg-status {
+  margin-top: -.5rem;
+  line-height: 1.2;
+}
+
+/* The disclosure of the matches, in the toolbar's quiet voice: a chevron
+   that turns, not the browser's triangle in the accent. */
+.pg-match-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .15rem .25rem;
+  margin-left: -.25rem;
+  list-style: none;
+  border-radius: var(--radius-s);
+}
+
+.pg-match-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pg-match-details > summary::before {
+  content: '';
+  flex: none;
+  width: .35rem;
+  height: .35rem;
+  margin: 0 .15rem 0 .05rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .15s ease;
+}
+
+.pg-match-details[open] > summary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.pg-match-details > summary:hover {
+  color: var(--ink);
+}
+
+.pg-match-details > summary:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+/* What stays in the browser is a promise, not a button: said as a line
+   with its lock, without the ring the two buttons beside it wear. */
+.pg-privacy {
+  padding-inline: .25rem;
+  box-shadow: none;
+  color: var(--mute);
+}
+
+/* Numbers that change while one types keep their width: the counts and
+   the summary of the matches do not shiver at each key. */
+.pg-count,
+.pg-match-summary,
+.pg-field-count,
+.pg-findings-total,
+.pg-findings-count,
+.pg-call-at,
+.tree-span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The faces of the projects overlap on a ring of the chip's own fill,
+   not of the page's: a ring of another shade reads as a dark halo. */
+.pg-findings-faces img {
+  box-shadow: 0 0 0 2px var(--pg-surface);
+}
+
+/* The strip of tabs, and the table of the call, say more lies past their
+   edge with a fade wide enough to be read as one. */
+.pg-tabs.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 3rem), transparent);
+}
+
+.pg-tabs.has-more-left {
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to left, black calc(100% - 3rem), transparent);
+}
+
+.pg-tabs.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 3rem, black calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, transparent, black 3rem, black calc(100% - 3rem), transparent);
+}
+
+.pg-call-grid.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}
+
+.pg-call-grid.has-more-left {
+  -webkit-mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+}
+
+.pg-call-grid.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+}
+
+@media (max-width: 639px) {
+  /* A deep node keeps room for its words: each level steps in by less. */
+  .tree-children {
+    margin-left: .5rem;
+    padding-left: .5rem;
+  }
+
+  /* The two buttons and the promise start on the same edge once they
+     wrap, instead of the buttons on the right and the promise alone on
+     the left. */
+  .pg-share-actions {
+    margin-left: 0;
+  }
+}

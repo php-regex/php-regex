@@ -514,6 +514,14 @@
       area.style.height = '';
     } else {
       area.style.height = 'auto';
+      if (area === el.pattern) {
+        // A pattern of more than one line runs under the count, which sits
+        // centered on the field's right edge: the count steps down to the
+        // field's foot, which the field then reserves.
+        var style = window.getComputedStyle(area);
+        var inner = area.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        area.parentNode.classList.toggle('is-wrapped', inner > parseFloat(style.lineHeight) * 1.5);
+      }
       area.style.height = area.scrollHeight + 'px';
     }
     // The mirror is the pattern's or the text's: a field without one —
@@ -2377,6 +2385,8 @@
     }
     el.callViews.hidden = !table;
     showCallView(table ? callView : 'php', false);
+    el.callGrid.scrollLeft = 0;
+    syncEdgeFades(el.callGrid);
   }
 
   function showCallView(view, focus) {
@@ -2391,7 +2401,17 @@
     });
     el.callGrid.hidden = !tabled || view !== 'table';
     el.callDump.hidden = tabled && view === 'table';
+    syncEdgeFades(el.callGrid);
   }
+
+  // A table wider than the card scrolls sideways, and says so at the edge
+  // that is cut, as the strip of tabs does.
+  el.callGrid.addEventListener('scroll', function () {
+    syncEdgeFades(el.callGrid);
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    syncEdgeFades(el.callGrid);
+  });
 
   function chooseCallView(view, focus) {
     callView = view === 'php' ? 'php' : 'table';
@@ -3674,7 +3694,7 @@
       });
       replayButton.classList.add('is-primary');
       replay.appendChild(replayButton);
-      replay.appendChild(text('span', 'pg-tool-line', 'runs the witness through the engine, three lengths, under the library’s caps (backtrack limit 100 000, 50 ms a run).'));
+      replay.appendChild(text('span', 'pg-tool-line', 'runs the witness through the engine, three lengths, under the library’s caps (backtrack limit 100 000, 50\u00a0ms a run).'));
     }
     if (replay.childNodes.length) {
       panel.appendChild(replay);
@@ -5233,7 +5253,7 @@
     var input = answer.payload.input;
     var outcome = answer.trace.outcome;
     if (input.subjectTruncated) {
-      return { agrees: null, note: 'the trace reads the first ' + TRACE_SUBJECT_CAP.toLocaleString('en-US').replace(',', ' ') + ' bytes; the engine’s answer is for the whole subject' };
+      return { agrees: null, note: 'the trace reads the first ' + spaced(TRACE_SUBJECT_CAP) + ' bytes; the engine’s answer is for the whole subject' };
     }
     if (outcome && outcome.error && outcome.error.code === PCRE2_ERROR_NOMEMORY) {
       return { agrees: null, note: 'the trace module ran out of memory' };
@@ -5543,9 +5563,11 @@
     return row;
   }
 
-  // A count as the page writes them: thousands parted by a space.
+  // A count as the page writes them: thousands parted by a narrow
+  // no-break space, the one the facts and the findings door write, so a
+  // number never breaks across two lines.
   function spaced(count) {
-    return count.toLocaleString('en-US').replace(/,/g, ' ');
+    return count.toLocaleString('en-US').replace(/,/g, '\u202f');
   }
 
   // What the trace holds besides its steps, read once: where each match
@@ -5799,10 +5821,10 @@
     if (trace.truncated) {
       // The record stops at the step cap, or earlier when the recorded steps
       // outgrow their byte cap (hundreds of groups rewritten at every step).
-      notes.push(text('p', 'pg-tool-line is-warn', 'Recording stopped after ' + steps.length.toLocaleString('en-US').replace(/,/g, ' ') + ' steps' + (steps.length < TRACE_STEP_CAP ? ' (the record reached its size cap)' : '') + '; the outcome is the engine’s.'));
+      notes.push(text('p', 'pg-tool-line is-warn', 'Recording stopped after ' + spaced(steps.length) + ' steps' + (steps.length < TRACE_STEP_CAP ? ' (the record reached its size cap)' : '') + '; the outcome is the engine’s.'));
     }
     if (input.subjectTruncated) {
-      notes.push(text('p', 'pg-tool-line is-warn', 'The trace reads the first ' + TRACE_SUBJECT_CAP.toLocaleString('en-US').replace(',', ' ') + ' bytes of the subject.'));
+      notes.push(text('p', 'pg-tool-line is-warn', 'The trace reads the first ' + spaced(TRACE_SUBJECT_CAP) + ' bytes of the subject.'));
     }
     if (!steps.length) {
       panel.appendChild(text('p', 'pg-trace-outcome is-' + traceOutcomeTone(answer), traceOutcomeLine(answer)));

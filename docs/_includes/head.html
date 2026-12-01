@@ -95,6 +95,11 @@
         theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       }
       document.documentElement.dataset.theme = theme;
+      // The search shortcut is said in the keyboard's own words: ⌘K on a
+      // Mac, an iPhone or an iPad, Ctrl K elsewhere. Set before the first
+      // paint, so the header never shows the other one first.
+      var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+      document.documentElement.dataset.keys = /mac|iphone|ipad|ipod/i.test(platform) ? 'apple' : 'other';
     })();
   </script>
   <link rel="stylesheet" href="/assets/css/main.css?v={{ site.time | date: '%s' }}">

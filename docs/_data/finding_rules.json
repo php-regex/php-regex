@@ -196,8 +196,8 @@
         ]
     },
     "regex.lint.alternation.overlap": {
-        "findings": 7,
-        "projects": 6,
+        "findings": 8,
+        "projects": 7,
         "docs": "/reference/rules/overlapping-alternation-branches/",
         "examples": [
             {
@@ -206,6 +206,13 @@
                 "file": "app/code/Magento/Catalog/Model/ResourceModel/Product/Collection.php",
                 "line": 2338,
                 "pattern": "/^%s( (<|>|=|<=|>=|<>) %s)*$/"
+            },
+            {
+                "repo": "symfony/symfony",
+                "id": "f-7b3b0a9860",
+                "file": "src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php",
+                "line": 152,
+                "pattern": "#^\\s*(?:\\d+\\s*(?:sec|second|min|minute|hour)s?\\s*)+$#"
             },
             {
                 "repo": "phpmyadmin/phpmyadmin",
@@ -427,7 +434,7 @@
         ]
     },
     "regex.lint.charclass.redundant": {
-        "findings": 298,
+        "findings": 275,
         "projects": 57,
         "docs": "/reference/rules/redundant-character-class-elements/",
         "examples": [
@@ -547,7 +554,7 @@
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-797b404b84",
                 "file": "src/wp-includes/link-template.php",
-                "line": 4623,
+                "line": 4626,
                 "pattern": "/\\p{Han}|\\p{Hiragana}|\\p{Katakana}|\\p{Hangul}/u"
             },
             {
@@ -612,15 +619,7 @@
         "findings": 72,
         "projects": 2,
         "docs": "/reference/rules/inline-flag-override/",
-        "examples": [
-            {
-                "repo": "phan/phan",
-                "id": "f-12e120d55c",
-                "file": "src/Phan/Language/Element/Comment/Builder.php",
-                "line": 453,
-                "pattern": "/::|\\bint(?:-range)?\\s*<|\\b(?:non-empty-)?(?:numeric|literal|lowercase)-string\\b|\\b(?:class|interface|trait|enum)-string\\b|\\b(?:closed-resource|finite-float)\\b|(?<![-\\\\$'\"a-zA-Z0-9_])(?-i:numeric)(?![-a-zA-Z0-9_\\\\]|\\s*\\??:(?!:))/i"
-            }
-        ]
+        "examples": []
     },
     "regex.lint.flag.redundant": {
         "findings": 19,
@@ -686,7 +685,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 548,
+        "findings": 546,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -699,10 +698,10 @@
             },
             {
                 "repo": "wikimedia/mediawiki",
-                "id": "f-207881ea24",
-                "file": "includes/EditPage/EditPage.php",
-                "line": 2542,
-                "pattern": "/^(=+)(.+)\\1\\s*(\n|$)/i"
+                "id": "f-1e50d106e7",
+                "file": "includes/Installer/WebInstallerReleaseNotes.php",
+                "line": 19,
+                "pattern": "/^(\\d+)\\.(\\d+).*/i"
             },
             {
                 "repo": "WordPress/wordpress-develop",
@@ -979,7 +978,7 @@
         "examples": []
     },
     "regex.lint.overlap.charset": {
-        "findings": 130,
+        "findings": 116,
         "projects": 28,
         "docs": "/reference/rules/overlapping-character-sets/",
         "examples": [
@@ -1161,7 +1160,7 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 693,
+        "findings": 610,
         "projects": 92,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
@@ -1287,8 +1286,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 132,
-        "projects": 68,
+        "findings": 133,
+        "projects": 69,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {
@@ -1400,7 +1399,7 @@
                 "repo": "invoiceninja/invoiceninja",
                 "id": "f-44d7153cab",
                 "file": "app/Utils/Ninja.php",
-                "line": 227,
+                "line": 274,
                 "pattern": "/((?![[:graph:]])(?!\\s)(?!\\p{L}))./"
             },
             {
