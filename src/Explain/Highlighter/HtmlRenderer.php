@@ -31,6 +31,7 @@ final class HtmlRenderer
     public function render(string $regex, array $tokens, bool $utf): string
     {
         $out = '<span class="rx">';
+        /** @var array<int, int> $opened where each pair opens */
         $opened = [];
         foreach ($tokens as $token) {
             $closes = false;
@@ -38,7 +39,7 @@ final class HtmlRenderer
                 if (isset($opened[$token->pair])) {
                     $closes = true;
                 } else {
-                    $opened[$token->pair] = true;
+                    $opened[$token->pair] = $token->offset;
                     $out .= '<span class="rx-pair">';
                 }
             }
@@ -47,18 +48,10 @@ final class HtmlRenderer
             if (HighlightRole::Literal === $token->role || HighlightRole::Whitespace === $token->role) {
                 $out .= $text;
             } else {
-                $class = 'rx-'.$token->role->value;
-                if (HighlightRole::Group === $token->role && null !== $token->depth) {
-                    $class .= ' rx-depth-'.(($token->depth - 1) % 3 + 1);
-                }
-
-                $attributes = '';
-                if (null !== $token->pair) {
-                    $attributes .= ' data-pair="'.$token->pair.'"';
-                }
-                if (null !== $token->message) {
-                    $attributes .= ' title="'.self::escape($token->message).'"';
-                }
+                // Only a group's tokens carry a depth; an error, which carries
+                // its message, never carries a pair.
+                $class = 'rx-'.$token->role->value.(null !== $token->depth ? ' rx-depth-'.(($token->depth - 1) % 3 + 1) : '');
+                $attributes = (null !== $token->pair ? ' data-pair="'.$token->pair.'"' : '').(null !== $token->message ? ' title="'.self::escape($token->message).'"' : '');
 
                 $out .= '<span class="'.$class.'"'.$attributes.'>'.$text.'</span>';
             }

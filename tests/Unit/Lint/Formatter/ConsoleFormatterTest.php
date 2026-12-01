@@ -676,6 +676,21 @@ final class ConsoleFormatterTest extends TestCase
         $this->assertStringContainsString('[', (string) $output);
     }
 
+    /**
+     * The pattern is read under the target of the analysis: PHP 8.3 has no
+     * r modifier, which PHP 8.4 has.
+     */
+    #[Test]
+    public function test_format_pattern_for_display_reads_the_pattern_under_the_analysis_target(): void
+    {
+        $underline = "\e[4;38;2;248;113;113mr\e[0m";
+        $old = new ConsoleFormatter(new AnalysisService(RegexParser::create(['cache' => null, 'php_version' => '8.3'])), new OutputConfiguration(ansi: true));
+        $new = new ConsoleFormatter(new AnalysisService(RegexParser::create(['cache' => null, 'php_version' => '8.4'])), new OutputConfiguration(ansi: true));
+
+        $this->assertStringContainsString($underline, $this->display($old, '/a/r'));
+        $this->assertStringNotContainsString($underline, $this->display($new, '/a/r'));
+    }
+
     #[Test]
     public function test_format_pattern_for_display_shows_each_pattern_as_written(): void
     {

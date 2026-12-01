@@ -44,10 +44,8 @@ final class TokenText
         $offset = 0;
         while ($offset < $length) {
             $run = strcspn($text, self::KEPT, $offset);
-            if ($run > 0) {
-                $shown .= DisplayEscaper::escapeFragment(substr($text, $offset, $run), $utf);
-                $offset += $run;
-            }
+            $shown .= DisplayEscaper::escapeFragment(substr($text, $offset, $run), $utf);
+            $offset += $run;
             $kept = strspn($text, self::KEPT, $offset);
             $shown .= substr($text, $offset, $kept);
             $offset += $kept;
