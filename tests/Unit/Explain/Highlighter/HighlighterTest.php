@@ -177,8 +177,9 @@ final class HighlighterTest extends TestCase
     #[Test]
     public function test_highlight_with_pcre_verbs_and_special(): void
     {
-        // Test PCRE verbs, comments, defines, etc.
-        $pattern = '/(*FAIL)(?#comment)(?(DEFINE)a)\K(*LIMIT_MATCH=5)/';
+        // A match limit starts the pattern, or PCRE refuses it.
+        $pattern = '/(*LIMIT_MATCH=5)(*FAIL)(?#comment)(?(DEFINE)a)\K/';
+        $this->assertSame(0, preg_match($pattern, ''), 'Oracle: PCRE2 compiles '.$pattern.'.');
         $highlightedCli = $this->highlight($pattern, 'cli');
         $highlightedHtml = $this->highlight($pattern, 'html');
 
@@ -187,6 +188,7 @@ final class HighlighterTest extends TestCase
         $this->assertStringContainsString('rx-keyword', $highlightedHtml);
         $this->assertStringContainsString('rx-number', $highlightedHtml);
         $this->assertStringContainsString('rx-comment', $highlightedHtml);
+        $this->assertStringNotContainsString('rx-error', $highlightedHtml);
     }
 
     #[Test]

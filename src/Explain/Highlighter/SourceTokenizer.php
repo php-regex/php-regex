@@ -15,6 +15,7 @@ namespace PHPRegex\Explain\Highlighter;
 
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
@@ -23,6 +24,7 @@ use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CalloutNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\ClassSetOperationNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
@@ -32,6 +34,7 @@ use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
@@ -56,8 +59,8 @@ final class SourceTokenizer
 {
     private const WHITESPACE = " \t\n\r\v\f";
 
-    // The bytes of an extended class that are its operators or brackets.
-    private const EXTENDED_CLASS_PUNCTUATION = '[]()?&|+-^!';
+    // The white space a class inside an extended class skips, as xx does.
+    private const CLASS_BLANKS = " \t";
 
     /**
      * @var array<int, HighlightRole> the role of each byte of the pattern
@@ -183,13 +186,14 @@ final class SourceTokenizer
             $lexerError = $exception;
         }
 
-        [$unmatchedClose, $unclosed] = $this->readTokens($tokens, $bodyStart, 0);
+        $unclosed = $this->readTokens($tokens, $bodyStart, 0);
 
         if (null !== $lexerError) {
-            // What the lexer read before it stopped keeps its roles; the
-            // rest, from the token it refused or the class left open, fails.
-            $from = $lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens);
-            $this->markError($bodyStart + min($from, \strlen($body) - 1), $bodyStart + \strlen($body), $lexerError->getMessage());
+            // The rest of the body, from the token the lexer refused or the
+            // class left open, fails.
+            $from = min($lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens), \strlen($body) - 1);
+            $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $from);
+            $this->markError($bodyStart + $from, $bodyStart + \strlen($body), $lexerError->getMessage());
             $this->keepMatchedPairs();
 
             return;
@@ -207,30 +211,68 @@ final class SourceTokenizer
 
         if (null === $error) {
             $this->refine($result->ast, $body, $bodyStart, $lexer, $flags, \strlen($body));
+
+            // A tree the parser reads can still be one PCRE refuses: a
+            // lookbehind of no bounded length, numbers out of order in a
+            // quantifier, a reference to no group.
+            $validation = $this->parser->validate($regex);
+            if (!$validation->isValid && !$validation->isLimit()) {
+                $this->markFailing(self::failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset ?? \strlen($body)), $bodyStart, (string) $validation->error);
+            }
+
             $this->keepMatchedPairs();
 
             return;
         }
 
-        $failing = $unmatchedClose ?? ([] !== $unclosed ? $tokens[$unclosed[\count($unclosed) - 1]] : self::tokenAt($tokens, $error->offset ?? \strlen($body)));
-
-        // What stands before the failing token is read as the pattern it
-        // would be alone, when it is one; what follows keeps the lexer's
-        // roles.
-        $before = substr($regex, 0, $bodyStart + ($failing->position ?? 0)).$regex[$bodyStart + \strlen($body)].$flags;
-        $prefix = $this->parser->parseTolerant($before);
-        if (!$prefix->hasErrors()) {
-            $this->refine($prefix->ast, $body, $bodyStart, $lexer, $flags, $failing->position ?? 0);
-        }
-
-        if (null !== $failing) {
-            $this->markError($bodyStart + $failing->position, $bodyStart + $failing->end(), $error->getMessage());
-        } else {
-            // An empty body: the closing delimiter is where it fails.
-            $this->markError($bodyStart, $bodyStart + 1, $error->getMessage());
-        }
-
+        $failing = self::failingToken($tokens, $unclosed, $error->errorCode, $error->offset ?? \strlen($body));
+        $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $failing->position ?? 0);
+        $this->markFailing($failing, $bodyStart, $error->getMessage());
         $this->keepMatchedPairs();
+    }
+
+    /**
+     * What stands before the failing token is read as the pattern it would
+     * be alone, when it is one; what follows keeps the lexer's roles.
+     */
+    private function refinePrefix(string $regex, string $body, int $bodyStart, Lexer $lexer, string $flags, int $until): void
+    {
+        $prefix = $this->parser->parseTolerant(substr($regex, 0, $bodyStart + $until).$regex[$bodyStart + \strlen($body)].$flags);
+        if (!$prefix->hasErrors()) {
+            $this->refine($prefix->ast, $body, $bodyStart, $lexer, $flags, $until);
+        }
+    }
+
+    /**
+     * The token PCRE names: a group left open is its innermost opening
+     * parenthesis. PCRE's offset is past the fault, but for a lookbehind,
+     * which it names by where the lookbehind starts, and for a character
+     * after "(?" that opens no group, which it names where it stands.
+     *
+     * @param list<Token> $tokens
+     * @param list<int>   $unclosed
+     */
+    private static function failingToken(array $tokens, array $unclosed, ?ErrorCode $code, int $offset): ?Token
+    {
+        if (ErrorCode::GroupUnclosed === $code && [] !== $unclosed) {
+            return $tokens[$unclosed[\count($unclosed) - 1]];
+        }
+
+        $atTheFault = ErrorCode::GroupSyntax === $code || (null !== $code && str_starts_with($code->value, 'regex.lookbehind.'));
+
+        return self::tokenAt($tokens, $atTheFault ? $offset : max(0, $offset - 1));
+    }
+
+    private function markFailing(?Token $failing, int $bodyStart, string $message): void
+    {
+        if (null === $failing) {
+            // An empty body: the closing delimiter is where it fails.
+            $this->markError($bodyStart, $bodyStart + 1, $message);
+
+            return;
+        }
+
+        $this->markError($bodyStart + $failing->position, $bodyStart + $failing->end(), $message);
     }
 
     /**
@@ -241,13 +283,12 @@ final class SourceTokenizer
      * @param int         $at     where the text they were read from starts in the delimited pattern
      * @param int         $groups how many groups hold the text
      *
-     * @return array{0: Token|null, 1: list<int>} the first parenthesis that closes nothing, and the indexes of the tokens left open
+     * @return list<int> the indexes of the tokens left open
      */
     private function readTokens(array $tokens, int $at, int $groups): array
     {
         /** @var list<array{int, int, bool}> $stack the index of each open token, its pair id, and whether it opens a group */
         $stack = [];
-        $unmatchedClose = null;
         $bodyStart = $at;
 
         foreach ($tokens as $index => $token) {
@@ -285,8 +326,6 @@ final class SourceTokenizer
                         if ($opensAGroup) {
                             $groups--;
                         }
-                    } elseif ($opensAGroup && null === $unmatchedClose) {
-                        $unmatchedClose = $token;
                     }
 
                     break;
@@ -303,7 +342,7 @@ final class SourceTokenizer
             }
         }
 
-        return [$unmatchedClose, array_map(static fn (array $open): int => $open[0], $stack)];
+        return array_map(static fn (array $open): int => $open[0], $stack);
     }
 
     /**
@@ -402,16 +441,15 @@ final class SourceTokenizer
             $node = array_pop($stack);
             $start = $node->getStartPosition();
             $end = $node->getEndPosition();
-            $text = substr($body, $start, max(0, $end - $start));
 
             if ($node instanceof LiteralNode) {
                 for ($i = $start; $i < $end; $i++) {
                     $inLiterals[$i] = true;
                 }
             } elseif ($node instanceof CommentNode) {
-                $this->assign($bodyStart + $start, $text, HighlightRole::Comment);
+                $this->assign($bodyStart + $start, self::textOf($body, $node), HighlightRole::Comment);
             } elseif ($node instanceof CharLiteralNode) {
-                $this->assign($bodyStart + $start, $text, HighlightRole::Escape);
+                $this->assign($bodyStart + $start, self::textOf($body, $node), HighlightRole::Escape);
             } elseif ($node instanceof GroupNode) {
                 $this->refineGroup($node, $body, $bodyStart, $lexer, $flags);
             } elseif ($node instanceof ScriptRunNode || $node instanceof DefineNode) {
@@ -425,19 +463,19 @@ final class SourceTokenizer
                     continue;
                 }
             } elseif ($node instanceof BackrefNode) {
-                $this->refineReference($text, $bodyStart + $start);
+                $this->refineReference(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof SubroutineNode) {
-                $this->refineCall($text, $bodyStart + $start, $node->reference);
+                $this->refineCall(self::textOf($body, $node), $bodyStart + $start, $node->reference);
             } elseif ($node instanceof VersionConditionNode) {
-                $this->refineVersion($text, $bodyStart + $start);
+                $this->refineVersion(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof LimitMatchNode) {
-                $this->refineLimit($text, $bodyStart + $start);
+                $this->refineLimit(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof PcreVerbNode) {
-                $this->refineVerb($text, $bodyStart + $start);
+                $this->refineVerb(self::textOf($body, $node), $bodyStart + $start);
             } elseif ($node instanceof CalloutNode) {
-                $this->refineCallout($text, $bodyStart + $start, $node->isStringIdentifier);
+                $this->refineCallout(self::textOf($body, $node), $bodyStart + $start, $node->isStringIdentifier);
             } elseif ($node instanceof ExtendedCharClassNode) {
-                $this->refineExtendedClass($text, $bodyStart + $start);
+                $this->refineExtendedClass($node, $body, $bodyStart, $lexer, $flags);
 
                 continue;
             }
@@ -482,8 +520,10 @@ final class SourceTokenizer
         }
 
         if (null !== $node->name && '' !== $node->name && str_starts_with($opening, '(?')) {
-            $at = strpos($opening, (string) $node->name, 2);
-            if (false !== $at) {
+            // "(?<n>", "(?'n'", "(?P<n>": the name ends one byte before
+            // the opening does.
+            $at = \strlen($opening) - \strlen($node->name) - 1;
+            if (substr($opening, $at, \strlen($node->name)) === $node->name) {
                 $this->assign($bodyStart + $start + $at, $node->name, HighlightRole::Name);
             }
         }
@@ -597,7 +637,8 @@ final class SourceTokenizer
         } else {
             $nameStart = 3;
         }
-        $nameEnd = strcspn($text, ">')", $nameStart) + $nameStart;
+        // "(?1(2))" returns group 2: the name stops before the list.
+        $nameEnd = strcspn($text, ">'()", $nameStart) + $nameStart;
         if ($nameEnd > $nameStart) {
             $this->assign($at + $nameStart, substr($text, $nameStart, $nameEnd - $nameStart), HighlightRole::Name);
         }
@@ -651,47 +692,34 @@ final class SourceTokenizer
     }
 
     /**
-     * "(?[ ... ])": its brackets and operators, the white space it skips,
-     * escapes, types and POSIX classes, and literal characters.
+     * "(?[ ... ])": its brackets and operators keep the lexer's role, and
+     * each operand, a class, an escape or a type, is read as it is outside
+     * one; the white space PCRE skips, around the operands and inside a
+     * class, is white space.
      */
-    private function refineExtendedClass(string $text, int $at): void
+    private function refineExtendedClass(ExtendedCharClassNode $node, string $body, int $bodyStart, Lexer $lexer, string $flags): void
     {
-        $length = \strlen($text);
-        $i = 0;
-        while ($i < $length) {
-            $char = $text[$i];
-            if (str_contains(self::WHITESPACE, $char)) {
-                $this->assign($at + $i, $char, HighlightRole::Whitespace);
-                $i++;
-
-                continue;
+        $operands = [$node->expression];
+        while ([] !== $operands) {
+            $operand = array_pop($operands);
+            if ($operand instanceof ClassSetOperationNode) {
+                array_push($operands, ...$operand->getChildren());
+            } elseif ($operand instanceof PosixClassNode) {
+                $this->assign($bodyStart + $operand->getStartPosition(), self::textOf($body, $operand), HighlightRole::CharType);
+            } elseif ($operand instanceof CharLiteralNode) {
+                // "\101" alone would read as a reference: here it is a
+                // character.
+                $this->assign($bodyStart + $operand->getStartPosition(), self::textOf($body, $operand), HighlightRole::Escape);
+            } else {
+                $this->readPart($body, $operand->getStartPosition(), $operand->getEndPosition(), $bodyStart, 0, $lexer, $flags);
             }
+        }
 
-            if ('\\' === $char && $i + 1 < $length) {
-                $width = 2;
-                if ($i + 2 < $length && '{' === $text[$i + 2]) {
-                    $close = strpos($text, '}', $i + 2);
-                    $width = false === $close ? 2 : $close - $i + 1;
-                }
-                $isType = str_contains('dDwWsShHvVpPRXN', $text[$i + 1]) && !('N' === $text[$i + 1] && $width > 2);
-                $this->assign($at + $i, substr($text, $i, $width), $isType ? HighlightRole::CharType : HighlightRole::Escape);
-                $i += $width;
-
-                continue;
+        for ($i = $node->getStartPosition(), $end = $node->getEndPosition(); $i < $end; $i++) {
+            $role = $this->roles[$bodyStart + $i];
+            if ((HighlightRole::Bracket === $role && str_contains(self::WHITESPACE, $body[$i])) || (HighlightRole::Literal === $role && str_contains(self::CLASS_BLANKS, $body[$i]))) {
+                $this->roles[$bodyStart + $i] = HighlightRole::Whitespace;
             }
-
-            if ('[' === $char && ':' === ($text[$i + 1] ?? '')) {
-                $close = strpos($text, ':]', $i + 2);
-                if (false !== $close) {
-                    $this->assign($at + $i, substr($text, $i, $close + 2 - $i), HighlightRole::CharType);
-                    $i = $close + 2;
-
-                    continue;
-                }
-            }
-
-            $this->assign($at + $i, $char, str_contains(self::EXTENDED_CLASS_PUNCTUATION, $char) ? HighlightRole::Bracket : HighlightRole::Literal);
-            $i++;
         }
     }
 
@@ -713,6 +741,11 @@ final class SourceTokenizer
         }
 
         $this->readTokens($tokens, $bodyStart + $from, $groups);
+    }
+
+    private static function textOf(string $body, NodeInterface $node): string
+    {
+        return substr($body, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
     }
 
     private function assign(int $at, string $text, HighlightRole $role): void

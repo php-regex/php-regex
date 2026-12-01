@@ -17,6 +17,7 @@ use PHPRegex\Explain\Highlighter\HighlightRole;
 use PHPRegex\Explain\Highlighter\HighlightToken;
 use PHPRegex\Explain\Highlighter\SourceTokenizer;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,13 +37,20 @@ final class SourceTokenizerTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideRoles')]
-    public function test_tokenizer_assigns_each_role(string $regex, string $roles): void
+    public function test_tokenizer_assigns_each_role(string $regex, string $roles, string $since = '10.30'): void
     {
+        if (version_compare(self::runtime(), $since, '>=')) {
+            $this->assertTrue(EngineProbe::compiles($regex), 'Oracle: PCRE2 '.self::runtime().' compiles '.$regex.'.');
+        }
+
         $this->assertSame($roles, self::roles($regex));
     }
 
     /**
-     * @return iterable<string, array{regex: string, roles: string}>
+     * Each row reads as PCRE2 10.49 does; a row whose syntax a release
+     * before it does not know names the first that does.
+     *
+     * @return iterable<string, array{regex: string, roles: string, since?: string}>
      */
     public static function provideRoles(): iterable
     {
@@ -51,18 +59,20 @@ final class SourceTokenizerTest extends TestCase
         yield 'white space around the delimiters' => ['regex' => " #a#i \n", 'roles' => "whitespace[ ] delimiter[#] literal[a] delimiter[#] flag[i] whitespace[ \n]"];
         yield 'an escaped dot' => ['regex' => '/a\.b/', 'roles' => 'delimiter[/] literal[a] escape[\.] literal[b] delimiter[/]'];
         yield 'an escaped delimiter' => ['regex' => '#a\#b#', 'roles' => 'delimiter[#] literal[a] escape[\#] literal[b] delimiter[#]'];
-        yield 'coded characters' => ['regex' => '/\n\x41\x{263A}\o{101}\N{U+41}\cA\101/', 'roles' => 'delimiter[/] escape[\n\x41\x{263A}\o{101}\N{U+41}\cA\101] delimiter[/]'];
+        yield 'coded characters' => ['regex' => '/\n\x41\x{263A}\o{101}\N{U+41}\cA\101/u', 'roles' => 'delimiter[/] escape[\n\x41\x{263A}\o{101}\N{U+41}\cA\101] delimiter[/] flag[u]'];
         yield 'a quoted run' => ['regex' => '/\Qa.b\E+/', 'roles' => 'delimiter[/] quote[\Q] literal[a.b] quote[\E] quantifier[+] delimiter[/]'];
         yield 'character types and properties' => ['regex' => '/.\d\w\R\X\pL\p{Lu}/u', 'roles' => 'delimiter[/] class[.\d\w\R\X\pL\p{Lu}] delimiter[/] flag[u]'];
         yield 'a class with a range and a type' => ['regex' => '/[^a-z\d]/', 'roles' => 'delimiter[/] bracket[[^] literal[a] bracket[-] literal[z] class[\d] bracket[]] delimiter[/]'];
         yield 'a POSIX class' => ['regex' => '/[[:alpha:]_]/', 'roles' => 'delimiter[/] bracket[[] class[[:alpha:]] literal[_] bracket[]] delimiter[/]'];
         yield 'a named group' => ['regex' => '/(?<year>\d{4})/', 'roles' => 'delimiter[/] group[(?<] name[year] group[>] class[\d] quantifier[{4}] group[)] delimiter[/]'];
+        yield 'a capture named P' => ['regex' => '/(?P<P>a)/', 'roles' => 'delimiter[/] group[(?P<] name[P] group[>] literal[a] group[)] delimiter[/]'];
         yield 'a quoted name' => ['regex' => "/(?'y'a)/", 'roles' => "delimiter[/] group[(?'] name[y] group['] literal[a] group[)] delimiter[/]"];
         yield 'inline flags' => ['regex' => '/(?i-m:a)/', 'roles' => 'delimiter[/] group[(?] flag[i] group[-] flag[m] group[:] literal[a] group[)] delimiter[/]'];
         yield 'group types' => ['regex' => '/(?:a)(?=b)(?<!c)(?>d)(?|e)/', 'roles' => 'delimiter[/] group[(?:] literal[a] group[)] group[(?=] literal[b] group[)] group[(?<!] literal[c] group[)] group[(?>] literal[d] group[)] group[(?|] literal[e] group[)] delimiter[/]'];
         yield 'references to a name' => ['regex' => '/(?<y>a)(?P=y)\k<y>\k{y}(?&y)\g<y>/', 'roles' => 'delimiter[/] group[(?<] name[y] group[>] literal[a] group[)] reference[(?P=] name[y] reference[)\k<] name[y] reference[>\k{] name[y] reference[}(?&] name[y] reference[)\g<] name[y] reference[>] delimiter[/]'];
+        yield 'a call that returns a group' => ['regex' => '/(a)(b)(?1(2))/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] group[(] literal[b] group[)] reference[(?] name[1] reference[(2))] delimiter[/]', 'since' => '10.47'];
         yield 'references to a number' => ['regex' => '/(a)\1\g{-1}(?1)(?R)/', 'roles' => 'delimiter[/] group[(] literal[a] group[)] reference[\1\g{] name[-1] reference[}(?] name[1] reference[)(?R)] delimiter[/]'];
-        yield 'quantifiers' => ['regex' => '/a*b+?c{2,}+d{,3}/', 'roles' => 'delimiter[/] literal[a] quantifier[*] literal[b] quantifier[+?] literal[c] quantifier[{2,}+] literal[d] quantifier[{,3}] delimiter[/]'];
+        yield 'quantifiers' => ['regex' => '/a*b+?c{2,}+d{,3}/', 'roles' => 'delimiter[/] literal[a] quantifier[*] literal[b] quantifier[+?] literal[c] quantifier[{2,}+] literal[d] quantifier[{,3}] delimiter[/]', 'since' => '10.43'];
         yield 'anchors and assertions' => ['regex' => '/^\A\b\B\G\K\z\Z$/', 'roles' => 'delimiter[/] anchor[^\A\b\B\G\K\z\Z$] delimiter[/]'];
         yield 'an alternation' => ['regex' => '/a|b/', 'roles' => 'delimiter[/] literal[a] alternation[|] literal[b] delimiter[/]'];
         yield 'verbs' => ['regex' => '/(*UTF)(*SKIP)a/', 'roles' => 'delimiter[/] keyword[(*UTF)(*SKIP)] literal[a] delimiter[/]'];
@@ -78,7 +88,11 @@ final class SourceTokenizerTest extends TestCase
         yield 'a version condition' => ['regex' => '/(?(VERSION>=10.4)y)/', 'roles' => 'delimiter[/] group[(?] group[(] keyword[VERSION>=] number[10.4] group[)] literal[y] group[)] delimiter[/]'];
         yield 'a comment' => ['regex' => '/a(?# note)b/', 'roles' => 'delimiter[/] literal[a] comment[(?# note)] literal[b] delimiter[/]'];
         yield 'a comment and white space under x' => ['regex' => "/a # c\n b/x", 'roles' => "delimiter[/] literal[a] whitespace[ ] comment[# c\n] whitespace[ ] literal[b] delimiter[/] flag[x]"];
-        yield 'an extended class' => ['regex' => '/(?[ [a-z] & [aeiou] ])/', 'roles' => 'delimiter[/] bracket[(?[] whitespace[ ] bracket[[] literal[a] bracket[-] literal[z] bracket[]] whitespace[ ] bracket[&] whitespace[ ] bracket[[] literal[aeiou] bracket[]] whitespace[ ] bracket[])] delimiter[/]'];
+        yield 'an extended class' => ['regex' => '/(?[ [a-z] & [aeiou] ])/', 'roles' => 'delimiter[/] bracket[(?[] whitespace[ ] bracket[[] literal[a] bracket[-] literal[z] bracket[]] whitespace[ ] bracket[&] whitespace[ ] bracket[[] literal[aeiou] bracket[]] whitespace[ ] bracket[])] delimiter[/]', 'since' => '10.45'];
+        yield 'escapes in an extended class' => ['regex' => '/(?[\x41 | \x{42} | \101])/', 'roles' => 'delimiter[/] bracket[(?[] escape[\x41] whitespace[ ] bracket[|] whitespace[ ] escape[\x{42}] whitespace[ ] bracket[|] whitespace[ ] escape[\101] bracket[])] delimiter[/]', 'since' => '10.45'];
+        yield 'types and a POSIX class in an extended class' => ['regex' => '/(?[\d + \p{Lu} - [:upper:]])/u', 'roles' => 'delimiter[/] bracket[(?[] class[\d] whitespace[ ] bracket[+] whitespace[ ] class[\p{Lu}] whitespace[ ] bracket[-] whitespace[ ] class[[:upper:]] bracket[])] delimiter[/] flag[u]', 'since' => '10.45'];
+        yield 'an ampersand in a class of an extended class' => ['regex' => '/(?[[a&b]&[&]])/', 'roles' => 'delimiter[/] bracket[(?[] bracket[[] literal[a&b] bracket[]] bracket[&] bracket[[] literal[&] bracket[]] bracket[])] delimiter[/]', 'since' => '10.45'];
+        yield 'a complement and parentheses in an extended class' => ['regex' => '/(?[ !([a] | [b]) ])/', 'roles' => 'delimiter[/] bracket[(?[] whitespace[ ] bracket[!(] bracket[[] literal[a] bracket[]] whitespace[ ] bracket[|] whitespace[ ] bracket[[] literal[b] bracket[]] bracket[)] whitespace[ ] bracket[])] delimiter[/]', 'since' => '10.45'];
     }
 
     /**
@@ -169,6 +183,8 @@ final class SourceTokenizerTest extends TestCase
     #[DataProvider('provideInvalidPatterns')]
     public function test_the_failing_token_of_an_invalid_pattern_is_marked(string $regex, string $failing): void
     {
+        $this->assertFalse(EngineProbe::compiles($regex), 'Oracle: PCRE2 '.self::runtime().' refuses '.$regex.'.');
+
         $errors = [];
         foreach (self::tokenizer()->tokenize($regex) as $token) {
             if (HighlightRole::Error === $token->role) {
@@ -193,6 +209,16 @@ final class SourceTokenizerTest extends TestCase
         yield 'a class left open' => ['regex' => '/a[b/', 'failing' => '[b'];
         yield 'no delimiter' => ['regex' => 'abc', 'failing' => 'abc'];
         yield 'an unknown modifier' => ['regex' => '/a(b)/iZx', 'failing' => 'Z'];
+        yield 'a quantifier first, then a group left open' => ['regex' => '/*(a/', 'failing' => '*'];
+        yield 'a quantifier on a quantifier, then a group left open' => ['regex' => '/a{2}{3}(/', 'failing' => '{3}'];
+        yield 'a group closed twice' => ['regex' => '/(a))(/', 'failing' => ')'];
+        yield 'a group left open inside a closed one' => ['regex' => '/(a(b)/', 'failing' => '('];
+        yield 'no closing delimiter' => ['regex' => '/abc', 'failing' => '/abc'];
+        yield 'an unbounded lookbehind' => ['regex' => '/x(?<=a*)b/', 'failing' => '(?'];
+        yield 'a quantifier whose numbers are out of order' => ['regex' => '/a{3,2}/', 'failing' => '{3,2}'];
+        yield 'a reference to no group' => ['regex' => '/(a)\2b/', 'failing' => '\2'];
+        yield 'a reference to no name' => ['regex' => '/(?<n>a)\k<m>b/', 'failing' => '\k<m>'];
+        yield 'a code point named without u' => ['regex' => '/a\N{U+41}b/', 'failing' => '\N{U+41}'];
     }
 
     /**
@@ -221,10 +247,98 @@ final class SourceTokenizerTest extends TestCase
     public function test_an_extended_class_is_marked_where_the_target_engine_refuses_it(): void
     {
         $runtime = \PCRE_VERSION_MAJOR.'.'.\PCRE_VERSION_MINOR;
-        $this->assertSame(version_compare($runtime, '10.45', '<') ? false : 1, @preg_match('/(?[ [a-z] ])/', 'a'), 'Oracle: PCRE2 '.$runtime.' and the extended class.');
+        $this->assertSame(version_compare($runtime, '10.45', '>='), EngineProbe::compiles('/(?[ [a-z] ])/'), 'Oracle: PCRE2 '.$runtime.' and the extended class.');
 
         $this->assertStringContainsString('group[(?] error[[]', self::roles('/(?[ [a-z] ])/', '10.44'));
         $this->assertStringStartsWith('delimiter[/] bracket[(?[]', self::roles('/(?[ [a-z] ])/', '10.45'));
+    }
+
+    /**
+     * The empty string holds no token.
+     */
+    #[Test]
+    public function test_the_empty_string_holds_no_token(): void
+    {
+        $this->assertSame([], self::tokenizer()->tokenize(''));
+    }
+
+    /**
+     * An escape of an extended class is one token, a multibyte character
+     * it escapes included.
+     */
+    #[Test]
+    public function test_an_escaped_multibyte_character_in_an_extended_class_is_one_token(): void
+    {
+        if (version_compare(self::runtime(), '10.45', '>=')) {
+            $this->assertSame(1, preg_match('/(?[\é])/u', 'é'), 'Oracle: PCRE2 '.self::runtime().' reads the escaped "é" as one character.');
+        }
+
+        $escapes = array_values(array_filter(self::tokenizer()->tokenize('/(?[\é])/u'), static fn (HighlightToken $token): bool => HighlightRole::Escape === $token->role));
+
+        $this->assertCount(1, $escapes);
+        $this->assertSame([4, 3], [$escapes[0]->offset, $escapes[0]->length]);
+    }
+
+    /**
+     * What a construct is does not hang on where it stands: read after a
+     * comment, each token is the one it is at the start, moved by the
+     * comment's length.
+     */
+    #[Test]
+    #[DataProvider('provideShiftedPatterns')]
+    public function test_a_construct_reads_alike_wherever_it_stands(string $regex): void
+    {
+        $shifted = $regex[0].'(?#z)'.substr($regex, 1);
+        $this->assertSame(EngineProbe::compiles($regex), EngineProbe::compiles($shifted), 'Oracle: PCRE2 reads '.$shifted.' as it reads '.$regex.'.');
+
+        $tokens = self::tokenizer()->tokenize($regex);
+        $moved = self::tokenizer()->tokenize($shifted);
+
+        $this->assertSame(self::shape(\array_slice($tokens, 0, 1), 0), self::shape(\array_slice($moved, 0, 1), 0), 'The opening delimiter.');
+        $this->assertSame(['comment@1+5'], self::shape(\array_slice($moved, 1, 1), 0));
+        $this->assertSame(self::shape(\array_slice($tokens, 1), 0), self::shape(\array_slice($moved, 2), 5));
+    }
+
+    /**
+     * @return iterable<string, array{regex: string}>
+     */
+    public static function provideShiftedPatterns(): iterable
+    {
+        foreach (self::provideRoles() as $name => $row) {
+            // A verb that starts the pattern, white space before the
+            // delimiter, or "#" as the delimiter, cannot have a comment
+            // before it.
+            if (!str_starts_with($row['regex'], '/(*') && !str_starts_with($row['regex'], ' ') && !str_starts_with($row['regex'], '#') && version_compare(self::runtime(), $row['since'] ?? '10.30', '>=')) {
+                yield $name => ['regex' => $row['regex']];
+            }
+        }
+
+        foreach (self::provideInvalidPatterns() as $name => ['regex' => $regex]) {
+            // Two faults: what stands before the first is no pattern
+            // either, and keeps the lexer's roles.
+            if (str_starts_with($regex, '/') && str_ends_with($regex, '/') && '/a(b[c/' !== $regex) {
+                yield 'invalid: '.$name => ['regex' => $regex];
+            }
+        }
+
+        yield 'a DEFINE group after a group' => ['regex' => '/(a)(?(DEFINE)(?<n>x))/'];
+        yield 'groups inside an atomic group' => ['regex' => '/b(*atomic:a(c)(?:d))e/'];
+        yield 'a script run with a group' => ['regex' => '/b(*sr:(a)c)/'];
+        yield 'white space under x inside groups' => ['regex' => '/(a b (c d))/x'];
+        yield 'a condition on a named group' => ['regex' => "/(?<n>a)(?(<n>)b|c)(?('n')d)/"];
+    }
+
+    /**
+     * "(*atomic:...)" is one lexer token: its parentheses still pair, and the
+     * groups it holds count it.
+     */
+    #[Test]
+    public function test_an_alpha_group_pairs_and_counts_as_a_group(): void
+    {
+        $regex = '/b(*atomic:a(c)(*napla:d))e(*atomic:)/';
+        $this->assertTrue(EngineProbe::compiles($regex), 'Oracle: PCRE2 compiles '.$regex.'.');
+
+        $this->assertSame(['(*atomic:@2:1/1', '(@12:2/2', ')@14:2/2', '(*napla:@15:3/2', ')@24:3/2', ')@25:1/1', '(*atomic:@27:4/1', ')@36:4/1'], self::pairs($regex));
     }
 
     /**
@@ -235,10 +349,64 @@ final class SourceTokenizerTest extends TestCase
     public function test_a_pattern_past_the_nesting_limit_keeps_the_lexer_roles(): void
     {
         $regex = '/'.str_repeat('(', 5).'a'.str_repeat(')', 5).'/';
+        $this->assertSame(1, preg_match($regex, 'a'), 'Oracle: PCRE2 compiles '.$regex.'.');
         $tokens = (new SourceTokenizer(RegexParser::create(['cache' => null, 'max_nesting_depth' => 3])))->tokenize($regex);
 
         $this->assertSame([], array_values(array_filter($tokens, static fn (HighlightToken $token): bool => HighlightRole::Error === $token->role)));
         $this->assertSame(HighlightRole::Group, $tokens[1]->role);
+    }
+
+    private static function runtime(): string
+    {
+        return \PCRE_VERSION_MAJOR.'.'.\PCRE_VERSION_MINOR;
+    }
+
+    /**
+     * Each token as its role, its offset less $shift and its length, then
+     * its depth, the rank of its pair among the pairs, and whether it
+     * carries a message.
+     *
+     * @param list<HighlightToken> $tokens
+     *
+     * @return list<string>
+     */
+    private static function shape(array $tokens, int $shift): array
+    {
+        $ranks = [];
+        $shape = [];
+        foreach ($tokens as $token) {
+            $line = \sprintf('%s@%d+%d', $token->role->value, $token->offset - $shift, $token->length);
+            if (null !== $token->depth) {
+                $line .= '/depth '.$token->depth;
+            }
+            if (null !== $token->pair) {
+                $ranks[$token->pair] ??= \count($ranks) + 1;
+                $line .= '/pair '.$ranks[$token->pair];
+            }
+            if (null !== $token->message) {
+                $line .= '/message';
+            }
+            $shape[] = $line;
+        }
+
+        return $shape;
+    }
+
+    /**
+     * Each token that carries a pair: its text, offset, pair and depth.
+     *
+     * @return list<string>
+     */
+    private static function pairs(string $regex): array
+    {
+        $pairs = [];
+        foreach (self::tokenizer()->tokenize($regex) as $token) {
+            if (null !== $token->pair) {
+                $pairs[] = \sprintf('%s@%d:%d/%s', substr($regex, $token->offset, $token->length), $token->offset, $token->pair, $token->depth ?? '-');
+            }
+        }
+
+        return $pairs;
     }
 
     /**
