@@ -129,9 +129,9 @@ final class PackageManifestTest extends TestCase
         // CLI spells its stderr warnings and errors as the console report,
         // and a caret snippet for the terminal, its caret kept aligned.
         'Cli' => [
-            // A pattern shown without colours is the highlighter's, no
-            // colour asked.
-            'Explain\Highlighter\ColorDepth', 'Explain\Highlighter\Highlighter',
+            // A pattern shown without colours is the highlighter's plain
+            // text.
+            'Explain\Highlighter\Highlighter',
             'Automata\Model\Nfa', 'Automata\Model\NfaState', 'Automata\Transform\HirToNfaTransformer',
             'LanguageServer\Server', 'Linter\AnalysisService',
             'Linter\Config\LintArguments', 'Linter\Config\LintConfigLoader', 'Linter\Config\LintDefaultsBuilder',

@@ -17,6 +17,7 @@ use PHPRegex\Explain\Highlighter\ColorDepth;
 use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Explain\Highlighter\HighlightRole;
 use PHPRegex\Explain\Highlighter\Palette;
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
@@ -61,6 +62,27 @@ final class HighlightRenderingTest extends TestCase
      * so, the 16 colours of a dumb terminal, 256 otherwise, and no colour
      * at all under NO_COLOR.
      */
+    /**
+     * Without colours nothing is classified: the text is the pattern, a
+     * control byte or a hidden character spelled as its escape, as a
+     * coloured one spells it.
+     */
+    #[Test]
+    public function test_plain_text_is_the_pattern_spelled_without_classifying_it(): void
+    {
+        $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
+
+        foreach (["/a\rb\x01/", "/a\u{202E}b/u", '/(a|b)+c/', "/a\xFF/"] as $regex) {
+            $plain = $highlighter->plain($regex);
+
+            $this->assertSame(TokenText::shown($regex, $highlighter->isUtf($regex)), $plain);
+            $this->assertSame($plain, $highlighter->console($regex, false, ColorDepth::None));
+            $this->assertSame($plain, (string) preg_replace('/\033\[[0-9;]*m/', '', $highlighter->console($regex, false, ColorDepth::TrueColor)));
+        }
+
+        $this->assertSame('/a\rb\x01/', $highlighter->plain("/a\rb\x01/"));
+    }
+
     #[Test]
     public function test_ansi_depth_follows_colorterm_term_and_no_color(): void
     {

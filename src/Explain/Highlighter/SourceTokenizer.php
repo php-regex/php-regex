@@ -17,6 +17,7 @@ use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -103,6 +104,9 @@ final class SourceTokenizer
 
         try {
             $delimited = DelimitedPattern::fromDelimited($regex, $this->parser->target());
+        } catch (InternalFailureException $exception) {
+            // The library gave up, which says nothing of the pattern.
+            throw $exception;
         } catch (ParserException $exception) {
             return $this->refusedModifier($regex, $exception) ?? [new HighlightToken(HighlightRole::Error, 0, $length, message: $exception->getMessage())];
         } catch (ExceptionInterface $exception) {

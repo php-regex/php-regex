@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
-use PHPRegex\Explain\Highlighter\ColorDepth;
 use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
@@ -35,6 +34,6 @@ final class PatternDisplay
             return $regex->highlight($pattern, HighlightFormat::Console, $theme);
         }
 
-        return (new Highlighter($regex->parser()))->console($pattern, false, ColorDepth::None);
+        return (new Highlighter($regex->parser()))->plain($pattern);
     }
 }

@@ -15,6 +15,7 @@ namespace PHPRegex\Explain\Highlighter;
 
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\Exception\InternalFailureException;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\StartOptions;
 
@@ -31,14 +32,6 @@ final class Highlighter
     public function __construct(private readonly RegexParser $parser) {}
 
     /**
-     * @return list<HighlightToken>
-     */
-    public function tokens(string $regex): array
-    {
-        return (new SourceTokenizer($this->parser))->tokenize($regex);
-    }
-
-    /**
      * @param bool|null       $light  the light theme, the dark one, or null to read the background
      *                                COLORFGBG names, dark where it names none
      * @param ColorDepth|null $colors the colours the terminal shows, or null to read them from
@@ -46,7 +39,21 @@ final class Highlighter
      */
     public function console(string $regex, ?bool $light = null, ?ColorDepth $colors = null): string
     {
-        return (new AnsiRenderer())->render($regex, $this->tokens($regex), $this->isUtf($regex), $light ?? self::lightBackground(), $colors ?? ColorDepth::fromEnvironment());
+        $colors ??= ColorDepth::fromEnvironment();
+        if (ColorDepth::None === $colors) {
+            return $this->plain($regex);
+        }
+
+        return (new AnsiRenderer())->render($regex, $this->tokens($regex), $this->isUtf($regex), $light ?? self::lightBackground(), $colors);
+    }
+
+    /**
+     * The pattern with no colour: nothing is classified, a control byte or
+     * a hidden character is spelled as its escape, as a coloured one is.
+     */
+    public function plain(string $regex): string
+    {
+        return TokenText::shown($regex, $this->isUtf($regex));
     }
 
     public function html(string $regex): string
@@ -73,6 +80,21 @@ final class Highlighter
     public static function stylesheet(): string
     {
         return Palette::css();
+    }
+
+    /**
+     * @return list<HighlightToken>
+     */
+    private function tokens(string $regex): array
+    {
+        try {
+            return (new SourceTokenizer($this->parser))->tokenize($regex);
+        } catch (InternalFailureException) {
+            // A regex of the library gave up under PCRE limits PHP would
+            // not raise: no answer, so the pattern is shown as plain text,
+            // never as an invalid one.
+            return '' === $regex ? [] : [new HighlightToken(HighlightRole::Literal, 0, \strlen($regex))];
+        }
     }
 
     /**
