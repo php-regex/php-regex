@@ -40,6 +40,7 @@ use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Token\Token;
 use PHPRegex\Parser\Token\TokenType;
 
@@ -157,12 +158,32 @@ final class SourceTokenizer
         // any pattern.
         $tokens = (new self($this->parser))->tokenize(substr($regex, 0, $at));
 
-        $tokens[] = new HighlightToken(HighlightRole::Error, $at, 1, message: $exception->getMessage());
-        for ($i = $at + 1; $i < $length; $i++) {
-            $tokens[] = new HighlightToken(str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag, $i, 1);
+        // PHP names the byte; the character it opens is shown whole.
+        $width = self::characterLength($regex, $at);
+        $tokens[] = new HighlightToken(HighlightRole::Error, $at, $width, message: $exception->getMessage());
+        for ($i = $at + $width; $i < $length; $i += $width) {
+            $width = self::characterLength($regex, $i);
+            $tokens[] = new HighlightToken(str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag, $i, $width);
         }
 
         return $tokens;
+    }
+
+    /**
+     * How many bytes the character at $offset holds: one for ASCII, and for
+     * a byte that opens no UTF-8 character.
+     */
+    private static function characterLength(string $text, int $offset): int
+    {
+        $lead = \ord($text[$offset]);
+        $width = match (true) {
+            $lead >= 0xF0 => 4,
+            $lead >= 0xE0 => 3,
+            $lead >= 0xC0 => 2,
+            default => 1,
+        };
+
+        return $width > 1 && mb_check_encoding(substr($text, $offset, $width), 'UTF-8') ? $width : 1;
     }
 
     private function cutDelimiters(string $regex, int $bodyStart, int $bodyEnd): void
@@ -197,6 +218,12 @@ final class SourceTokenizer
             // The rest of the body, from the token the lexer refused or the
             // class left open, fails.
             $from = min($lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens), \strlen($body) - 1);
+            if (str_contains($flags, 'u') || StartOptions::turnUtfOn($body)) {
+                // Read by code points, the last byte fails with its character.
+                while ($from > 0 && 0x80 === (\ord($body[$from]) & 0xC0)) {
+                    $from--;
+                }
+            }
 
             // Unless PCRE meets a fault before it, in what the lexer read:
             // the error it reports is that one.

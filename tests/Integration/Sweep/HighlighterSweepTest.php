@@ -60,6 +60,9 @@ final class HighlighterSweepTest extends TestCase
         yield 'a setting of x in a quote' => ['regex' => '/\Q(?x) # é\E/u', 'marked' => 'rx-quote'];
         yield 'a setting of x in a comment' => ['regex' => "/\\d+ # (?x) # is on — café\n/x", 'marked' => 'rx-comment'];
         yield 'a setting of x before modifiers' => ['regex' => '#(?x)café#iu', 'marked' => 'rx-flag'];
+        // A token ends on a character: the failing one is a whole character.
+        yield 'a comment left open on a multibyte character' => ['regex' => '/(?#abé/u', 'marked' => '">é</span>'];
+        yield 'a multibyte modifier' => ['regex' => '/a/é', 'marked' => '">é</span>'];
     }
 
     /**

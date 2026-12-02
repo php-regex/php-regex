@@ -303,6 +303,23 @@ final class SourceTokenizerTest extends TestCase
     }
 
     /**
+     * A token ends on a character boundary: a modifier PHP refuses is a
+     * whole character, and under u the failing token of a body is too.
+     * Without u, where PCRE reads bytes, the last byte fails alone.
+     */
+    #[Test]
+    public function test_a_failing_token_is_a_whole_character(): void
+    {
+        $this->assertStringContainsString('missing ) after (?# comment at offset 7', (string) EngineProbe::warning('/(?#abé/u'));
+        $this->assertNotNull(self::modifierWarning('/a/éx'), 'Oracle: PHP refuses the modifier.');
+
+        $this->assertSame('delimiter[/] comment[(?#] literal[ab] error[é] delimiter[/] flag[u]', self::roles('/(?#abé/u'));
+        $this->assertSame('delimiter[/] keyword[(*UTF)] comment[(?#] literal[ab] error[é] delimiter[/]', self::roles('/(*UTF)(?#abé/'), 'The leading option reads code points.');
+        $this->assertSame('delimiter[/] literal[a] delimiter[/] error[é] flag[x]', self::roles('/a/éx'));
+        $this->assertSame("delimiter[/] comment[(?#] literal[ab\xC3] error[\xA9] delimiter[/]", self::roles('/(?#abé/'));
+    }
+
+    /**
      * The empty string holds no token.
      */
     #[Test]

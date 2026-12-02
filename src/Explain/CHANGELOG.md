@@ -42,3 +42,7 @@ CHANGELOG
  * An invalid pattern is marked where PCRE reports its first fault:
    `/a{3,2}[/` marks `{3,2}` with "numbers out of order", where it marked
    the class left open after it.
+ * A failing token ends on a character: under `u` the last character of a
+   body left open fails whole, and a modifier PHP refuses is a whole
+   character, so `/(?#abé/u` and `/a/é` show their `é`, where it was cut
+   into `\xC3\xA9`.
