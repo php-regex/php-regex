@@ -687,7 +687,9 @@ whether the routes conflict, and the finding notes
 unreachable on a host the analysis did not read: a pair the paths alone
 would make shadowed is an overlap, as `/p` on `app-{sub}.example.com`
 before `/p` on `{a}.{sub}.example.com` is, `www.x.example.com/p` reaching
-the later route. Two routes whose hosts part on
+the later route. An earlier route that names no host takes every one, so
+it shadows a later route whose host was not read as the paths say. Two
+routes whose hosts part on
 letter case alone, `A.COM` and `a.com`, or `A.{sub}.example.com` and
 `a.{sub}.example.com`, are counted among the pairs
 skipped: the router sorts the routes that name a host by the end of it,
