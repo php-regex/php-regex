@@ -29,7 +29,8 @@ CHANGELOG
    `/(?:é|é|)+/u` and `/(?:É|É|)+/iu` were missed, past ASCII beside a
    branch that may match nothing, though `/^(?:é|é|)+$/u` exhausts the
    backtrack limit on 20 `é` then `!`.
- * Under u, `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
+ * Under u, `regex.lint.lookaround.impossible`,
+   `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
    `regex.lint.quantifier.nested` and `regex.lint.quantifier.concatenation`
    read an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`, with
    the case the tables of the target's locale give it, as PCRE2 compares
@@ -38,7 +39,9 @@ CHANGELOG
    whose tables give `i` and `I` no other case and where `/^I$/iu` does not
    match `i`, `/(?:i|I)+$/iu`, `/(?:i+I)+$/iu` and `/i+I+$/iu` are no
    longer reported, while `/(?:[ij]|I)+$/iu` still is and
-   `/(?:[^i]+I)+$/iu`, whose class takes `I` there, now is. `k` and `s`,
+   `/(?:[^i]+I)+$/iu`, whose class takes `I` there, now is; `/(?!i)I/iu`,
+   which matches `I` there, is no longer an impossible lookahead, and
+   `/(?![^i])I/iu`, which matches nothing there, is one. `k` and `s`,
    which Unicode pairs with the Kelvin sign and the long s, keep both
    cases. Nothing changes under C.
  * `regex.lint.quantifier.nested` no longer reports the loops of a pattern

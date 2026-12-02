@@ -74,7 +74,10 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  * The options a pattern opens with read nothing. Every set is asked of the
  * engine under "(*UCP)", whose case of a byte is the target's release's, and
  * the newline convention, which the dot and "\N" read. Under another locale's
- * tables, a set whose atom the engine's paths read apart is not known. Under
+ * tables, a set whose atom the engine's paths read apart is not known, and
+ * under u a caseless letter of ASCII written alone, "i", "[i]" or "[^i]", has
+ * the case those tables give it, as PCRE2 compares it, where a class of
+ * several characters has Unicode's. Under
  * a convention other than LF an anchor that reads a newline, "$" but under D
  * alone, "\Z", and "^" and "$" under m, is outside the model; under "(*CRLF)"
  * the dot and "\N" are too, as they take a carriage return unless a line feed
@@ -291,6 +294,16 @@ final class PnfaBuilder
     private readonly bool $localeTables;
 
     /**
+     * The letters of ASCII a caseless letter written alone under u matches
+     * alone, as keys: those the tables of the target's locale give no case
+     * of their own (see CharacterTables::lettersOfOneCase()). None without
+     * u, where every set is read under those tables, nor under C.
+     *
+     * @var array<int, true>
+     */
+    private readonly array $lettersOfOneCase;
+
+    /**
      * @param PcreTarget|null $target  the PHP, PCRE2 and locale the sets are
      *                                 read for, each property spelled as the
      *                                 running engine reads it; the running
@@ -313,7 +326,9 @@ final class PnfaBuilder
     ) {
         $this->locale = $target?->locale;
         $this->unicode = str_contains($regex->flags, 'u');
-        $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== ($this->locale ?? CharacterTables::current());
+        $locale = $this->locale ?? CharacterTables::current();
+        $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== $locale;
+        $this->lettersOfOneCase = $this->unicode && CharacterTables::BUILT_IN !== $locale ? CharacterTables::forLocale($locale)->lettersOfOneCase() : [];
         $this->dollarEndOnly = str_contains($regex->flags, 'D');
         $this->source = $regex->source ?? '';
         // Most patterns open with no option: nothing is read for them.
@@ -1347,6 +1362,13 @@ final class PnfaBuilder
                 return $direct;
             }
 
+            // A class of a letter alone, "[i]" or "[^i]", is read as the
+            // letter alone (see characterSet()).
+            $letter = 0 !== ($flags & self::CASELESS) ? $this->letterOfOneCase($node) : null;
+            if (null !== $letter) {
+                return $node->isNegated ? CharSet::universe($this->unicode)->subtract($letter) : $letter;
+            }
+
             return $this->query($this->text($node), $flags);
         }
 
@@ -1373,12 +1395,27 @@ final class PnfaBuilder
             throw ModelLimitException::outOfModel('A character beyond the alphabet');
         }
 
-        if (0 === ($flags & self::CASELESS)) {
+        // Under u PCRE2 compares a letter of ASCII written alone by the
+        // tables of the locale: one they give no other case matches alone,
+        // "/^I$/iu" no "i" under glibc's tr_TR.UTF-8.
+        if (0 === ($flags & self::CASELESS) || isset($this->lettersOfOneCase[$codePoint])) {
             // One shared set per character: the states reading it share a label.
             return $this->singles[$codePoint] ??= CharSet::single($codePoint);
         }
 
         return $this->query(\sprintf('\\x{%X}', $codePoint), $flags);
+    }
+
+    /**
+     * The letter a class holds alone, as a set, where it matches alone
+     * read caselessly: "[i]" and "[^i]" under u where the tables of the
+     * locale give "i" no other case. Null for any other class.
+     */
+    private function letterOfOneCase(CharClassNode $node): ?CharSet
+    {
+        $codePoint = $node->expression instanceof AlternationNode ? null : $this->singleCodePoint($node->expression);
+
+        return null !== $codePoint && isset($this->lettersOfOneCase[$codePoint]) ? $this->singles[$codePoint] ??= CharSet::single($codePoint) : null;
     }
 
     /**

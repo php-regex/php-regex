@@ -16,6 +16,7 @@ namespace PHPRegex\Parser\Engine;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * The character tables PCRE2 compiles a pattern with, as PHP hands them to
@@ -265,6 +266,38 @@ final class CharacterTables
     public function mayPair(int $byte, int $other): bool
     {
         return \chr($other) === $this->casesFrom1043[$byte] || \chr($other) === $this->casesBefore143[$byte];
+    }
+
+    /**
+     * The letters of ASCII that match themselves alone when they are read
+     * alone under i and UTF, small and capital, as keys. PCRE2 compares a
+     * letter written alone, "i", "\x69", "[i]" or "[^i]", by these tables,
+     * UTF or not, where a class of several characters and a back-reference
+     * read Unicode's cases: under glibc's tr_TR.UTF-8, whose tables give
+     * "i" and "I" no other case, "/^I$/iu" does not match "i", and
+     * "/^[IJ]$/iu" does. A letter is one of them where the tables settle
+     * its case and its capital's, and pair neither with the other nor both
+     * with one byte. "k" and "s", which Unicode also pairs with the Kelvin
+     * sign and the long s, are compared by Unicode's cases whatever the
+     * tables say.
+     *
+     * @return array<int, true>
+     */
+    public function lettersOfOneCase(): array
+    {
+        $letters = [];
+        foreach (Bytes::split('abcdefghijlmnopqrtuvwxyz') as $letter) {
+            $small = \ord($letter);
+            $capital = $small - 0x20;
+            $ofSmall = $this->settledOtherCase($small);
+            $ofCapital = $this->settledOtherCase($capital);
+            if (null !== $ofSmall && null !== $ofCapital && $capital !== $ofSmall && $small !== $ofCapital && $ofSmall !== $ofCapital) {
+                $letters[$capital] = true;
+                $letters[$small] = true;
+            }
+        }
+
+        return $letters;
     }
 
     /**

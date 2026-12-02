@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\GroupIndex;
+use PHPRegex\Linter\Rule\ImpossibleLookaroundRule;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Linter\Rule\NestedQuantifierRule;
 use PHPRegex\Linter\Rule\OverlappingAlternationRule;
@@ -40,7 +41,8 @@ use PHPUnit\Framework\TestCase;
  * "(?:i+I)+$" and "i+I+$" are no overlap, no nested loop and no pair of
  * runs one of which holds the other, while "(?:[ij]|I)+$" and
  * "(?:[ij]+I)+$" are, and "(?:[^i]+I)+$", whose class takes "I" there, is
- * a nested loop it is not under C. "k" and "s" keep both cases, Unicode
+ * a nested loop it is not under C. "(?!i)I" matches "I" there, and
+ * "(?![^i])I" matches nothing. "k" and "s" keep both cases, Unicode
  * pairing them with the Kelvin sign and the long s whatever the tables say.
  *
  * Engine, glibc's tr_TR.UTF-8 (Debian, localedef): PHP 8.2.36 with PCRE2
@@ -73,6 +75,7 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
     private const GIVEN = 'xx_XX.UTF8TR';
 
     private const RULES = [
+        ImpossibleLookaroundRule::ID,
         OverlappingAlternationRule::ID_OVERLAP,
         OverlappingAlternationRule::ID_CHARSET,
         NestedQuantifierRule::ID,
@@ -175,6 +178,61 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
     }
 
     /**
+     * A lookahead is impossible where nothing matches through it: the
+     * engine says whether a character does, the pattern reading one.
+     */
+    #[Test]
+    #[DataProvider('provideLookaheadsTheEngineDecides')]
+    public function test_a_lookahead_beside_a_letter_written_alone_is_judged_as_the_engine_reads_it_under_the_locale(string $pattern, string $locale): void
+    {
+        if (CharacterTables::BUILT_IN !== $locale) {
+            $this->requiresLocale($locale, $pattern);
+        }
+
+        // Oracle: the characters the pattern matches under the locale, by
+        // the JIT where it is on and by the interpreter.
+        $matched = ['' => [], '(*NO_JIT)' => []];
+        CharacterTables::under($locale, static function () use ($pattern, &$matched): void {
+            foreach (array_keys($matched) as $path) {
+                foreach (self::CANDIDATES as $character) {
+                    if (1 === preg_match('/'.$path.substr($pattern, 1), $character)) {
+                        $matched[$path][] = $character;
+                    }
+                }
+            }
+        });
+
+        $label = \sprintf('%s under %s', $pattern, $locale);
+        $this->assertSame($matched[''], $matched['(*NO_JIT)'], \sprintf('Oracle: both paths of the engine read %s alike, matching %s.', $label, json_encode($matched)));
+
+        $this->assertSame([] === $matched[''] ? [ImpossibleLookaroundRule::ID] : [], self::reported($pattern, $locale), $label);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, locale: string}>
+     */
+    public static function provideLookaheadsTheEngineDecides(): iterable
+    {
+        $patterns = [
+            'a capital I, which a small i may not start' => '/(?!i)I/iu',
+            'a capital I, which a small i starts' => '/(?=i)I/iu',
+            'a capital I, which a class of a small i alone may not start' => '/(?![i])I/iu',
+            'a capital I, which an escaped small i may not start' => '/(?!\x69)I/iu',
+            'a capital I, which anything but a small i may not start' => '/(?![^i])I/iu',
+            'anything but a small i, which a capital I starts' => '/(?=I)[^i]/iu',
+            'a capital I, which a class of two letters may not start' => '/(?![ij])I/iu',
+            'a capital J, which a small j may not start' => '/(?!j)J/iu',
+            'a capital K, which a small k may not start' => '/(?!k)K/iu',
+        ];
+
+        foreach (self::LOCALES as $locale) {
+            foreach ($patterns as $name => $pattern) {
+                yield $name.', '.$locale => ['pattern' => $pattern, 'locale' => $locale];
+            }
+        }
+    }
+
+    /**
      * Under tables a test gives, as few machines hold a locale that gives
      * a letter no other case: "i" and "I" match themselves alone there,
      * every other letter both its cases.
@@ -199,6 +257,7 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
         $charset = OverlappingAlternationRule::ID_CHARSET;
         $nested = NestedQuantifierRule::ID;
         $runs = QuantifierConcatenationRule::ID;
+        $impossible = ImpossibleLookaroundRule::ID;
 
         yield 'a small and a capital i, as branches' => ['pattern' => '/(?:i|I)+$/iu', 'rules' => []];
         yield 'a small and a capital i beside an empty branch' => ['pattern' => '/(?:|i|I)+$/iu', 'rules' => []];
@@ -244,6 +303,16 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
         yield 'a run of small i in a group, then a run of capitals' => ['pattern' => '/(?:i)+I+$/iu', 'rules' => []];
         yield 'a run of anything but a capital I, then a run of anything but a small i' => ['pattern' => '/[^I]+[^i]+$/iu', 'rules' => []];
         yield 'a run of anything but a capital J, then a run of anything but a small j' => ['pattern' => '/[^J]+[^j]+$/iu', 'rules' => [$runs]];
+        yield 'a capital I, which a small i may not start' => ['pattern' => '/(?!i)I/iu', 'rules' => []];
+        yield 'a capital I, which a small i starts' => ['pattern' => '/(?=i)I/iu', 'rules' => [$impossible]];
+        yield 'a capital I, which a class of a small i alone may not start' => ['pattern' => '/(?![i])I/iu', 'rules' => []];
+        yield 'a capital I, which an escaped small i may not start' => ['pattern' => '/(?!\x69)I/iu', 'rules' => []];
+        yield 'a capital I, which anything but a small i may not start' => ['pattern' => '/(?![^i])I/iu', 'rules' => [$impossible]];
+        yield 'anything but a small i, which a capital I starts' => ['pattern' => '/(?=I)[^i]/iu', 'rules' => []];
+        yield 'a capital I, which a class of two letters may not start' => ['pattern' => '/(?![ij])I/iu', 'rules' => [$impossible]];
+        yield 'a capital J, which a small j may not start' => ['pattern' => '/(?!j)J/iu', 'rules' => [$impossible]];
+        yield 'a capital J, which anything but a small j may not start' => ['pattern' => '/(?![^j])J/iu', 'rules' => []];
+        yield 'a capital E with an acute accent, which a small one may not start' => ['pattern' => '/(?!é)É/iu', 'rules' => [$impossible]];
         // Without UTF the rules read every byte under the tables.
         yield 'a small and a capital i, as branches, without u' => ['pattern' => '/(?:i|I)+$/i', 'rules' => []];
         yield 'a run of small i, then a run of capitals, without u' => ['pattern' => '/i+I+$/i', 'rules' => []];
@@ -295,8 +364,8 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
     }
 
     /**
-     * The rules of the comparison of runs and branches that report the
-     * pattern under the locale.
+     * The rules this test reads, the lookaround's and those that compare
+     * runs and branches, that report the pattern under the locale.
      *
      * @return list<string>
      */

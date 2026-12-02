@@ -36,7 +36,6 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Per-run lint context: immutable pattern facts plus the mutable traversal
@@ -191,17 +190,9 @@ final class LintContext
     /**
      * The letters of ASCII that match themselves alone when they are read
      * alone under i and UTF, or null where every letter matches its other
-     * case. PCRE2 compares a letter written alone, "i", "\x69", "[i]" or
-     * "[^i]", by the tables of the target's locale, UTF or not, where a
-     * class of several characters and a back-reference read Unicode's
-     * cases: under glibc's tr_TR.UTF-8, whose tables give "i" and "I" no
-     * other case, "/^I$/iu" does not match "i", and "/^[IJ]$/iu" does. A
-     * letter is one of them where the tables settle its case and its
-     * capital's, and pair neither with the other nor both with one byte.
-     * "k" and "s", which Unicode also pairs with the Kelvin sign and the
-     * long s, are compared by Unicode's cases whatever the tables say.
-     * Without UTF the rules read every byte under those tables instead:
-     * see readsEveryByte().
+     * case: those the tables of the target's locale give no case of their
+     * own (see CharacterTables::lettersOfOneCase()). Without UTF the rules
+     * read every byte under those tables instead: see readsEveryByte().
      */
     public function lettersOfOneCase(): ?ByteCharSet
     {
@@ -211,15 +202,8 @@ final class LintContext
 
         $letters = ByteCharSet::empty();
         if ($this->pattern->unicodeMode && CharacterTables::BUILT_IN !== $this->target->locale) {
-            $tables = CharacterTables::forLocale($this->target->locale);
-            foreach (Bytes::split('abcdefghijlmnopqrtuvwxyz') as $letter) {
-                $small = \ord($letter);
-                $capital = $small - 0x20;
-                $ofSmall = $tables->settledOtherCase($small);
-                $ofCapital = $tables->settledOtherCase($capital);
-                if (null !== $ofSmall && null !== $ofCapital && $capital !== $ofSmall && $small !== $ofCapital && $ofSmall !== $ofCapital) {
-                    $letters = $letters->union(ByteCharSet::fromRange($capital, $capital))->union(ByteCharSet::fromRange($small, $small));
-                }
+            foreach (array_keys(CharacterTables::forLocale($this->target->locale)->lettersOfOneCase()) as $byte) {
+                $letters = $letters->union(ByteCharSet::fromRange($byte, $byte));
             }
         }
 
