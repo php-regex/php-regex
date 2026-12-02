@@ -154,8 +154,8 @@
         ]
     },
     "regex.lint.alternation.empty": {
-        "findings": 263,
-        "projects": 35,
+        "findings": 264,
+        "projects": 36,
         "docs": "/reference/rules/empty-alternatives/",
         "examples": [
             {
@@ -238,7 +238,7 @@
         ]
     },
     "regex.lint.anchor.alternationPrecedence": {
-        "findings": 67,
+        "findings": 66,
         "projects": 37,
         "docs": "/reference/rules/anchor-precedence-in-alternation/",
         "examples": [
@@ -601,9 +601,9 @@
             },
             {
                 "repo": "PrestaShop/PrestaShop",
-                "id": "f-0af77b417c",
-                "file": ".ai/bin/check-conventions.php",
-                "line": 358,
+                "id": "f-0414f8c7d9",
+                "file": ".ai/bin/context-index.php",
+                "line": 174,
                 "pattern": "#^paths:\\s*\\n((?:\\s+-\\s+.*\\n?)+)#m"
             },
             {
@@ -756,7 +756,7 @@
                 "repo": "Automattic/jetpack",
                 "id": "f-5feaa737e3",
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
-                "line": 3777,
+                "line": 3845,
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             },
             {
@@ -769,7 +769,7 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 696,
+        "findings": 697,
         "projects": 87,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
@@ -1112,7 +1112,7 @@
                 "repo": "nette/latte",
                 "id": "f-e0da99428f",
                 "file": "src/Latte/Compiler/PrintContext.php",
-                "line": 59,
+                "line": 58,
                 "pattern": "#% (\\d+) \\. (escape|modify(?:Content)?) ( \\( ([^()]*+|(?-2))+ \\) )#xi"
             }
         ]
@@ -1160,8 +1160,8 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 610,
-        "projects": 92,
+        "findings": 611,
+        "projects": 93,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
             {
@@ -1286,8 +1286,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 133,
-        "projects": 69,
+        "findings": 134,
+        "projects": 70,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {

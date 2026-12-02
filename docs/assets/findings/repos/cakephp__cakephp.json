@@ -1,7 +1,7 @@
 {
     "repo": "cakephp/cakephp",
     "github": "cakephp/cakephp",
-    "sha": "207734acfc3bb4972429160c01493d3d8a81eb8a",
+    "sha": "6069a81d00bfe52a7eddcc094955bace4356be06",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Console/CommandCollection.php#L75-L81",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Console/CommandCollection.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -217,7 +217,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Console/ConsoleOutput.php#L239-L245",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Console/ConsoleOutput.php#L239-L245",
             "snippet": [
                 {
                     "number": 239,
@@ -436,7 +436,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Core/StaticConfigTrait.php#L218-L224",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Core/StaticConfigTrait.php#L218-L224",
             "snippet": [
                 {
                     "number": 218,
@@ -536,7 +536,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Core/functions.php#L445-L451",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Core/functions.php#L445-L451",
             "snippet": [
                 {
                     "number": 445,
@@ -684,7 +684,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Core/functions.php#L486-L492",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Core/functions.php#L486-L492",
             "snippet": [
                 {
                     "number": 486,
@@ -827,7 +827,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Database/Driver/Mysql.php#L346-L352",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Database/Driver/Mysql.php#L346-L352",
             "snippet": [
                 {
                     "number": 346,
@@ -1042,7 +1042,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Database/Expression/QueryExpression.php#L881-L887",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Database/Expression/QueryExpression.php#L881-L887",
             "snippet": [
                 {
                     "number": 881,
@@ -1265,7 +1265,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Database/Schema/SqliteSchemaDialect.php#L709-L715",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Database/Schema/SqliteSchemaDialect.php#L709-L715",
             "snippet": [
                 {
                     "number": 709,
@@ -1536,7 +1536,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Http/HeaderUtility.php#L32-L38",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Http/HeaderUtility.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -1731,7 +1731,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Http/HeaderUtility.php#L53-L59",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Http/HeaderUtility.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -1911,7 +1911,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Http/HeaderUtility.php#L114-L120",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Http/HeaderUtility.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -2114,7 +2114,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Mailer/Message.php#L1681-L1687",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Mailer/Message.php#L1681-L1687",
             "snippet": [
                 {
                     "number": 1681,
@@ -2288,7 +2288,7 @@
                 "limit": 100000
             },
             "subject": "0::0/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-!",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Routing/Router.php#L824-L830",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Routing/Router.php#L824-L830",
             "snippet": [
                 {
                     "number": 824,
@@ -2388,7 +2388,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/TestSuite/TestCase.php#L804-L810",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/TestSuite/TestCase.php#L804-L810",
             "snippet": [
                 {
                     "number": 804,
@@ -2495,11 +2495,11 @@
             ]
         },
         {
-            "id": "f-227f0762ea",
+            "id": "f-9bed83480e",
             "file": "src/Utility/Text.php",
             "line": 626,
             "column": 28,
-            "pattern": "/(<\\/?([\\w+]+)[^>]*>)?([^<>]*)/",
+            "pattern": "/(<\\/?([\\w+-]+)[^>]*>)?([^<>]*)/",
             "source": "preg_match_all()",
             "location": null,
             "level": "warn",
@@ -2515,7 +2515,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Utility/Text.php#L623-L629",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Utility/Text.php#L623-L629",
             "snippet": [
                 {
                     "number": 623,
@@ -2588,7 +2588,7 @@
                             "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
-                            "+",
+                            "+-",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
@@ -2702,11 +2702,11 @@
             ]
         },
         {
-            "id": "f-b6a902529a",
+            "id": "f-7f8bf8c3d2",
             "file": "src/Utility/Text.php",
-            "line": 640,
+            "line": 641,
             "column": 40,
-            "pattern": "/<[\\w]+[^>]*>/",
+            "pattern": "/<[\\w-]+[^>]*>/",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -2722,10 +2722,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/Utility/Text.php#L637-L643",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/Utility/Text.php#L638-L644",
             "snippet": [
                 {
-                    "number": 637,
+                    "number": 638,
                     "focus": false,
                     "runs": [
                         [
@@ -2735,7 +2735,7 @@
                     ]
                 },
                 {
-                    "number": 638,
+                    "number": 639,
                     "focus": false,
                     "runs": [
                         [
@@ -2745,7 +2745,7 @@
                     ]
                 },
                 {
-                    "number": 639,
+                    "number": 640,
                     "focus": false,
                     "runs": [
                         [
@@ -2755,7 +2755,7 @@
                     ]
                 },
                 {
-                    "number": 640,
+                    "number": 641,
                     "focus": true,
                     "runs": [
                         [
@@ -2781,6 +2781,10 @@
                         [
                             "\\w",
                             "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
                             "]",
@@ -2825,7 +2829,7 @@
                     ]
                 },
                 {
-                    "number": 641,
+                    "number": 642,
                     "focus": false,
                     "runs": [
                         [
@@ -2835,17 +2839,17 @@
                     ]
                 },
                 {
-                    "number": 642,
+                    "number": 643,
                     "focus": false,
                     "runs": [
                         [
-                            "                        } elseif (preg_match('/<\\/([\\w]+)[^>]*>/', $tag[0], $closeTag)) {",
+                            "                        } elseif (preg_match('/<\\/([\\w-]+)[^>]*>/', $tag[0], $closeTag)) {",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 643,
+                    "number": 644,
                     "focus": false,
                     "runs": [
                         [
@@ -2884,7 +2888,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/View/Helper/TextHelper.php#L111-L117",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/View/Helper/TextHelper.php#L111-L117",
             "snippet": [
                 {
                     "number": 111,
@@ -3127,7 +3131,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/207734acfc3bb4972429160c01493d3d8a81eb8a/src/View/Helper/TextHelper.php#L241-L247",
+            "permalink": "https://github.com/cakephp/cakephp/blob/6069a81d00bfe52a7eddcc094955bace4356be06/src/View/Helper/TextHelper.php#L241-L247",
             "snippet": [
                 {
                     "number": 241,

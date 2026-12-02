@@ -1,7 +1,7 @@
 {
     "repo": "CarbonPHP/carbon",
     "github": "CarbonPHP/carbon",
-    "sha": "4c5056ed90f65291e5bb2c0b5842cb3cdb093422",
+    "sha": "f08238c5fcefe13aac7a6722148811ad48b77e66",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/4c5056ed90f65291e5bb2c0b5842cb3cdb093422/phpdoc.php#L44-L50",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -195,7 +195,7 @@
         {
             "id": "f-03be05d7f2",
             "file": "phpdoc.php",
-            "line": 763,
+            "line": 767,
             "column": 43,
             "pattern": "/(<autodoc[\\s\\S]*>)([\\s\\S]+)(<\\/autodoc>)/mU",
             "source": "preg_replace_callback()",
@@ -218,10 +218,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/4c5056ed90f65291e5bb2c0b5842cb3cdb093422/phpdoc.php#L760-L766",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L764-L770",
             "snippet": [
                 {
-                    "number": 760,
+                    "number": 764,
                     "focus": false,
                     "runs": [
                         [
@@ -231,7 +231,7 @@
                     ]
                 },
                 {
-                    "number": 761,
+                    "number": 765,
                     "focus": false,
                     "runs": [
                         [
@@ -241,7 +241,7 @@
                     ]
                 },
                 {
-                    "number": 762,
+                    "number": 766,
                     "focus": false,
                     "runs": [
                         [
@@ -251,7 +251,7 @@
                     ]
                 },
                 {
-                    "number": 763,
+                    "number": 767,
                     "focus": true,
                     "runs": [
                         [
@@ -345,7 +345,7 @@
                     ]
                 },
                 {
-                    "number": 764,
+                    "number": 768,
                     "focus": false,
                     "runs": [
                         [
@@ -355,7 +355,7 @@
                     ]
                 },
                 {
-                    "number": 765,
+                    "number": 769,
                     "focus": false,
                     "runs": [
                         [
@@ -365,7 +365,7 @@
                     ]
                 },
                 {
-                    "number": 766,
+                    "number": 770,
                     "focus": false,
                     "runs": [
                         [
@@ -379,7 +379,7 @@
         {
             "id": "f-b5076317fb-2",
             "file": "phpdoc.php",
-            "line": 882,
+            "line": 886,
             "column": 5,
             "pattern": "/(\\/\\/ <methods[\\s\\S]*>)([\\s\\S]+)(<\\/methods>)/mU",
             "source": "preg_replace_callback()",
@@ -402,10 +402,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/4c5056ed90f65291e5bb2c0b5842cb3cdb093422/phpdoc.php#L879-L885",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L883-L889",
             "snippet": [
                 {
-                    "number": 879,
+                    "number": 883,
                     "focus": false,
                     "runs": [
                         [
@@ -415,7 +415,7 @@
                     ]
                 },
                 {
-                    "number": 880,
+                    "number": 884,
                     "focus": false,
                     "runs": [
                         [
@@ -425,7 +425,7 @@
                     ]
                 },
                 {
-                    "number": 881,
+                    "number": 885,
                     "focus": false,
                     "runs": [
                         [
@@ -435,7 +435,7 @@
                     ]
                 },
                 {
-                    "number": 882,
+                    "number": 886,
                     "focus": true,
                     "runs": [
                         [
@@ -529,7 +529,7 @@
                     ]
                 },
                 {
-                    "number": 883,
+                    "number": 887,
                     "focus": false,
                     "runs": [
                         [
@@ -539,7 +539,7 @@
                     ]
                 },
                 {
-                    "number": 884,
+                    "number": 888,
                     "focus": false,
                     "runs": [
                         [
@@ -549,7 +549,7 @@
                     ]
                 },
                 {
-                    "number": 885,
+                    "number": 889,
                     "focus": false,
                     "runs": [
                         [
@@ -563,7 +563,7 @@
         {
             "id": "f-03be05d7f2-2",
             "file": "phpdoc.php",
-            "line": 900,
+            "line": 904,
             "column": 9,
             "pattern": "/(<autodoc[\\s\\S]*>)([\\s\\S]+)(<\\/autodoc>)/mU",
             "source": "preg_replace_callback()",
@@ -586,10 +586,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/4c5056ed90f65291e5bb2c0b5842cb3cdb093422/phpdoc.php#L897-L903",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L901-L907",
             "snippet": [
                 {
-                    "number": 897,
+                    "number": 901,
                     "focus": false,
                     "runs": [
                         [
@@ -599,7 +599,7 @@
                     ]
                 },
                 {
-                    "number": 898,
+                    "number": 902,
                     "focus": false,
                     "runs": [
                         [
@@ -609,7 +609,7 @@
                     ]
                 },
                 {
-                    "number": 899,
+                    "number": 903,
                     "focus": false,
                     "runs": [
                         [
@@ -619,7 +619,7 @@
                     ]
                 },
                 {
-                    "number": 900,
+                    "number": 904,
                     "focus": true,
                     "runs": [
                         [
@@ -713,7 +713,7 @@
                     ]
                 },
                 {
-                    "number": 901,
+                    "number": 905,
                     "focus": false,
                     "runs": [
                         [
@@ -723,7 +723,7 @@
                     ]
                 },
                 {
-                    "number": 902,
+                    "number": 906,
                     "focus": false,
                     "runs": [
                         [
@@ -733,7 +733,7 @@
                     ]
                 },
                 {
-                    "number": 903,
+                    "number": 907,
                     "focus": false,
                     "runs": [
                         [
@@ -765,7 +765,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/4c5056ed90f65291e5bb2c0b5842cb3cdb093422/src/Carbon/CarbonInterval.php#L1008-L1014",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/src/Carbon/CarbonInterval.php#L1008-L1014",
             "snippet": [
                 {
                     "number": 1008,
@@ -936,7 +936,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        while ([$part, $value, $unit] = array_shift($parts)) {",
+                            "        // Fractions push extra parts on the list while it is being read, so iterate by",
                             ""
                         ]
                     ]

@@ -11,7 +11,7 @@ findings_warn: 24
 findings_php: "8.3"
 findings_pcre: "10.42"
 findings_committed: 2026-11-30
-findings_rank: 120
+findings_rank: 121
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "{^\\/{1}\\w}"

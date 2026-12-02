@@ -17,6 +17,7 @@ use PHPRegex\Explain\Highlighter\ColorDepth;
 use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -32,8 +33,13 @@ final class HighlighterSweepTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideConstructs')]
-    public function test_the_highlighter_shows_the_construct_as_written(string $regex, string $marked): void
+    public function test_the_highlighter_shows_the_construct_as_written(string $regex, bool $compiles, string $marked): void
     {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49: each construct is one PCRE2 has
+        // read since 10.33, the oldest the suite runs on is 10.39; a
+        // pattern it refuses is shown as written all the same.
+        $this->assertSame($compiles, EngineProbe::compiles($regex), 'Oracle: '.json_encode($regex));
+
         $highlighter = new Highlighter(RegexParser::create(['cache' => null, 'pcre_version' => '10.45']));
         $html = $highlighter->html($regex);
 
@@ -45,24 +51,24 @@ final class HighlighterSweepTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{regex: string, marked: string}>
+     * @return iterable<string, array{regex: string, compiles: bool, marked: string}>
      */
     public static function provideConstructs(): iterable
     {
-        yield 'a match limit' => ['regex' => '/(*LIMIT_MATCH=1000)a/', 'marked' => '<span class="rx-number">1000</span>'];
-        yield 'a callout' => ['regex' => '/a(?C1)/', 'marked' => '<span class="rx-number">1</span>'];
-        yield 'a script run' => ['regex' => '/(*script_run:\d+)/', 'marked' => '<span class="rx-keyword">(*script_run:</span><span class="rx-class">\d</span>'];
-        yield 'a version condition' => ['regex' => '/(?(VERSION>=10.0)a|b)/', 'marked' => '<span class="rx-keyword">VERSION&gt;=</span><span class="rx-number">10.0</span>'];
+        yield 'a match limit' => ['regex' => '/(*LIMIT_MATCH=1000)a/', 'compiles' => true, 'marked' => '<span class="rx-number">1000</span>'];
+        yield 'a callout' => ['regex' => '/a(?C1)/', 'compiles' => true, 'marked' => '<span class="rx-number">1</span>'];
+        yield 'a script run' => ['regex' => '/(*script_run:\d+)/', 'compiles' => true, 'marked' => '<span class="rx-keyword">(*script_run:</span><span class="rx-class">\d</span>'];
+        yield 'a version condition' => ['regex' => '/(?(VERSION>=10.0)a|b)/', 'compiles' => true, 'marked' => '<span class="rx-keyword">VERSION&gt;=</span><span class="rx-number">10.0</span>'];
         // Each piece is shown as it is written, never read again as a
         // pattern: "(?x)" in a class, a quote or a comment sets nothing, and
         // "#" after it starts no comment.
-        yield 'a setting of x in a class' => ['regex' => '/[(?x) #é]/', 'marked' => 'rx-bracket'];
-        yield 'a setting of x in a quote' => ['regex' => '/\Q(?x) # é\E/u', 'marked' => 'rx-quote'];
-        yield 'a setting of x in a comment' => ['regex' => "/\\d+ # (?x) # is on — café\n/x", 'marked' => 'rx-comment'];
-        yield 'a setting of x before modifiers' => ['regex' => '#(?x)café#iu', 'marked' => 'rx-flag'];
+        yield 'a setting of x in a class' => ['regex' => '/[(?x) #é]/', 'compiles' => true, 'marked' => 'rx-bracket'];
+        yield 'a setting of x in a quote' => ['regex' => '/\Q(?x) # é\E/u', 'compiles' => true, 'marked' => 'rx-quote'];
+        yield 'a setting of x in a comment' => ['regex' => "/\\d+ # (?x) # is on — café\n/x", 'compiles' => true, 'marked' => 'rx-comment'];
+        yield 'a setting of x before modifiers' => ['regex' => '#(?x)café#iu', 'compiles' => true, 'marked' => 'rx-flag'];
         // A token ends on a character: the failing one is a whole character.
-        yield 'a comment left open on a multibyte character' => ['regex' => '/(?#abé/u', 'marked' => '">é</span>'];
-        yield 'a multibyte modifier' => ['regex' => '/a/é', 'marked' => '">é</span>'];
+        yield 'a comment left open on a multibyte character' => ['regex' => '/(?#abé/u', 'compiles' => false, 'marked' => '">é</span>'];
+        yield 'a multibyte modifier' => ['regex' => '/a/é', 'compiles' => false, 'marked' => '">é</span>'];
     }
 
     /**
