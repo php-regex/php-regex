@@ -95,6 +95,10 @@ CHANGELOG
    pattern on stderr, and `regex debug` the one its heatmap line, its error
    and its failure show, the carets under the hotspot as it is shown: a
    pattern with no closing delimiter sent its raw `ESC` to the terminal.
+ * `regex analyze`, `compare`, `diagram`, `explain`, `format`, `graph`,
+   `parse` and `transpile` spell a control character their failure message
+   quotes from the pattern the same way, and `compare` and `transpile` the
+   pattern they show: a raw `ESC` reached the terminal.
  * `regex lint` writes the warnings and errors it prints on stderr in display
    form: a line break, a tab or a control character quoted from the
    configuration is `\xHH`, so a value can no longer start a line of its own

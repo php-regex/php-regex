@@ -23,6 +23,7 @@ use PHPRegex\Cli\Output;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -80,7 +81,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
                 return self::FAILURE;
             }
 
-            $output->write('  '.$output->error('Transpile failed: '.$message)."\n");
+            $output->write('  '.$output->error('Transpile failed: '.PatternDisplay::message($regex, $message, $args['pattern']))."\n");
 
             return self::FAILURE;
         }
@@ -101,7 +102,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
 
             // The translation is the product on stdout: what the range says
             // of the pattern goes to stderr.
-            return $this->reportRange($output, $range, $args['pattern'], $this->renderConsoleOutput($output, $style, $result));
+            return $this->reportRange($output, $range, $args['pattern'], $this->renderConsoleOutput($output, $style, $result, $regex));
         } catch (TranspileException $e) {
             // A valid pattern the target cannot express, the pattern being
             // validated above: what the range says of it still goes to
@@ -111,7 +112,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
 
                 return $this->reportRange($output, $range, $args['pattern'], self::FAILURE);
             }
-            $output->write('  '.$output->error('Transpile failed: '.$e->getMessage())."\n");
+            $output->write('  '.$output->error('Transpile failed: '.PatternDisplay::message($regex, $e->getMessage(), $args['pattern']))."\n");
 
             if (null !== $e->offset) {
                 $output->write('  At offset '.$e->offset."\n");
@@ -181,13 +182,13 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         ];
     }
 
-    private function renderConsoleOutput(Output $output, ConsoleStyle $style, TranspileResult $result): int
+    private function renderConsoleOutput(Output $output, ConsoleStyle $style, TranspileResult $result, Regex $regex): int
     {
         $style->renderSection('Transpilation Result', 1, 1);
 
         $style->renderKeyValueBlock([
             'Target' => $output->success(Ascii::upper($result->dialect->value)),
-            'Source' => $result->source,
+            'Source' => PatternDisplay::of($regex, $result->source, $output->isAnsi()),
         ]);
 
         $output->write("\n");

@@ -51,4 +51,20 @@ final class PatternDisplay
 
         return static fn (string $text): string => $highlighter->spell($text, $utf);
     }
+
+    /**
+     * A message a command prints when it fails on patterns, which may quote
+     * one of them: spelled as the patterns are shown, by code points when
+     * one of them is read so.
+     */
+    public static function message(Regex $regex, string $message, string ...$patterns): string
+    {
+        $highlighter = new Highlighter($regex->parser());
+        $utf = false;
+        foreach ($patterns as $pattern) {
+            $utf = $utf || $highlighter->isUtf($pattern);
+        }
+
+        return $highlighter->spell($message, $utf);
+    }
 }

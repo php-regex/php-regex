@@ -80,7 +80,7 @@ final class ParseCommand extends AbstractCommand
         try {
             $exitCode = $this->executeParsing($output, $range->regex, $style, $pattern, $validate);
         } catch (LexerException|LimitException|ParserException $e) {
-            return $this->handleParseError($output, $e->getMessage());
+            return $this->handleParseError($output, PatternDisplay::message($range->regex, $e->getMessage(), $pattern));
         }
 
         return $this->reportRange($output, $range, $pattern, $exitCode);

@@ -118,7 +118,7 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
 
             $output->write($explanation."\n");
         } catch (LexerException|LimitException|ParserException $e) {
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Explain failed: '.$e->getMessage())."\n");
+            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Explain failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
 
             return self::FAILURE;
         }

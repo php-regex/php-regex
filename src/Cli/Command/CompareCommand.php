@@ -117,8 +117,8 @@ final class CompareCommand extends AbstractCommand
         $meta += $this->targetMeta($output, $range);
 
         $style->renderBanner('compare', $meta, 'Automata-based regex comparison.', $range->target->notices());
-        $style->renderPattern($parsed['pattern1'], 'Pattern 1');
-        $style->renderPattern($parsed['pattern2'], 'Pattern 2');
+        $style->renderPattern(PatternDisplay::of($regex, $parsed['pattern1'], $output->isAnsi()), 'Pattern 1');
+        $style->renderPattern(PatternDisplay::of($regex, $parsed['pattern2'], $output->isAnsi()), 'Pattern 2');
         $output->write("\n");
 
         try {
@@ -133,7 +133,7 @@ final class CompareCommand extends AbstractCommand
 
             return self::FAILURE;
         } catch (\Throwable $exception) {
-            $output->write($output->error('Comparison failed: '.$exception->getMessage())."\n");
+            $output->write($output->error('Comparison failed: '.PatternDisplay::message($regex, $exception->getMessage(), $parsed['pattern1'], $parsed['pattern2']))."\n");
 
             return self::FAILURE;
         }
