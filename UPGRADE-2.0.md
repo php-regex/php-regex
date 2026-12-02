@@ -999,7 +999,8 @@ The solver no longer takes a `RegularSubsetValidator` or a `DfaBuilder`: choose 
 result classes in `Solver\` (`IntersectionResult`, `SubsetResult`, `EquivalenceResult`, `MatchEquivalenceResult`),
 `Model\Dfa` and the `Model\DfaState` it hands out, `Solver\DfaCacheInterface`, `Solver\InMemoryDfaCache`,
 `TrivialMatchClassifier` with the `TrivialMatch` and `TrivialMatchKind` it returns, and `Language`; every other class
-of the namespace is `@internal` and may change in any release.
+of the namespace is `@internal` and may change in any release. `SolverOptions` does not take the search the solver runs,
+its own choice: `Options\SolverStrategy` and `SolverOptions::withStrategy()` are `@internal`.
 
 `Model\DfaState` reads its moves through methods: `transitionFor()` as before, `rangeCount()`, and `ranges()`, which
 builds the list of `[first, last, target]` triples the `$ranges` property held. `$ranges` and `$transitions` are gone:

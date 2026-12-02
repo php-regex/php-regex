@@ -749,8 +749,9 @@ and compiles into it. Beside the cache, the solver keeps the NFA of each
 pattern the lazy search read, bounded as the DFAs are and emptied with them,
 so that a route compared with every other route is built once.
 
-The strategy is the solver's own choice: `Options\SolverStrategy` and
-`SolverOptions::$strategy` are `@internal`, and a minor release may change them.
+The strategy is the solver's own choice: `Options\SolverStrategy`,
+`SolverOptions::withStrategy()` and `strategy()` are `@internal`, and a minor
+release may change them.
 
 ## Determinization Strategies
 

@@ -4,6 +4,9 @@ CHANGELOG
 2.0
 ---
 
+ * `SolverOptions::__construct()` no longer takes `$strategy`, typed with
+   the internal `SolverStrategy`, as the 2.0 development snapshots did: the
+   internal `withStrategy()` sets it.
  * `DeterminizationAlgorithm::SubsetIndexed` is `subset_indexed`, in
    snake_case as every value of the JSON documents, where 1.x said
    `subset-indexed`; `DeterminizationAlgorithm::tryFromName()` reads either
@@ -90,8 +93,8 @@ CHANGELOG
    the tuples it takes, those it keeps and its rivals, or null for one that
    may take nothing. A `FirstMatchCell` holds the `$example` it keeps, and
    `$reachable` is null when the solver gave up on the candidate.
- * `SolverOptions::$strategy` chooses how `intersection()`, `subsetOf()` and
-   `equivalent()` search: `SolverStrategy::Lazy`, the default, walks the
+ * The solver chooses how `intersection()`, `subsetOf()` and `equivalent()`
+   search: `SolverStrategy::Lazy`, the default, walks the
    product of the NFAs as it is reached, the right side of an inclusion
    determinized one reached state at a time; `SolverStrategy::Eager` walks
    the product of the minimized DFAs, as before. Both give the same witness,
@@ -102,7 +105,8 @@ CHANGELOG
    to the eager search: 2,000 branches `a|a|…`, four million pairs of NFA
    states, are answered from their three-state DFA. For a pattern read as
    UTF-8 beside one read as bytes, the search stays eager.
-   `SolverStrategy` and `SolverOptions::$strategy` are `@internal`.
+   `SolverStrategy` is `@internal`, and so is `SolverOptions::withStrategy()`,
+   which sets it: the constructor of `SolverOptions` does not take it.
  * A determinized state holds one target per class of its automaton's
    alphabet, the ranges held once by an alphabet every state shares:
    `^[\p{L}\p{N}]{3,64}$/u ⊆ ^\w{3,64}$/u` takes 22 ms and 1.4 MB, where it

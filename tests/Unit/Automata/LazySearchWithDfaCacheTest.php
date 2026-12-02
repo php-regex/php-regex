@@ -88,7 +88,7 @@ final class LazySearchWithDfaCacheTest extends TestCase
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('DFA state limit exceeded (10000).');
 
-        (new LanguageSolver(null, new InMemoryDfaCache()))->intersection('/^(a|b)*a(a|b){15}$/', '/^b+$/', new SolverOptions(strategy: SolverStrategy::Eager));
+        (new LanguageSolver(null, new InMemoryDfaCache()))->intersection('/^(a|b)*a(a|b){15}$/', '/^b+$/', (new SolverOptions())->withStrategy(SolverStrategy::Eager));
     }
 
     /**

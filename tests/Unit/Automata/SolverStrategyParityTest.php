@@ -49,8 +49,8 @@ final class SolverStrategyParityTest extends TestCase
     public function test_both_strategies_answer_alike_on_the_corpus(MatchMode $mode, array $patterns): void
     {
         $solver = new LanguageSolver();
-        $eager = new SolverOptions(matchMode: $mode, strategy: SolverStrategy::Eager);
-        $lazy = new SolverOptions(matchMode: $mode, strategy: SolverStrategy::Lazy);
+        $eager = (new SolverOptions(matchMode: $mode))->withStrategy(SolverStrategy::Eager);
+        $lazy = (new SolverOptions(matchMode: $mode))->withStrategy(SolverStrategy::Lazy);
         $compared = 0;
 
         foreach ($patterns as $left) {
@@ -112,7 +112,7 @@ final class SolverStrategyParityTest extends TestCase
 
         $this->expectException(ComplexityException::class);
         $this->expectExceptionMessageIsOrContains('DFA state limit exceeded (10000).');
-        (new LanguageSolver())->intersection($left, $right, new SolverOptions(strategy: SolverStrategy::Eager));
+        (new LanguageSolver())->intersection($left, $right, (new SolverOptions())->withStrategy(SolverStrategy::Eager));
     }
 
     /**
