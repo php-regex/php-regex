@@ -252,6 +252,11 @@ final class SourceTokenizerTest extends TestCase
         yield 'a reference to no name in an atomic group of letters' => ['regex' => '/(*atomic:(?<n>a)\k<m>)/', 'failing' => '\k<m>'];
         yield 'an unknown property in an extended class' => ['regex' => '/(?[ [a] & \p{Foo} ])/', 'failing' => '\p{Foo}'];
         yield 'an atomic group of letters left open' => ['regex' => '/(*atomic:a(b)/', 'failing' => '(*atomic:'];
+        // Under the x the modifiers set, the fault in it is marked; under the
+        // "(?x)" set before it, its text read alone is no pattern ("#["
+        // opens a class), so the construct is marked whole.
+        yield 'numbers out of order in an atomic group of letters under x' => ['regex' => "/(*atomic:#[\n a{3,2})/x", 'failing' => '{3,2}'];
+        yield 'numbers out of order in an atomic group of letters after (?x)' => ['regex' => "/(?x)(*atomic:#[\n a{3,2})/", 'failing' => "(*atomic:#[\n a{3,2})"];
     }
 
     /**
