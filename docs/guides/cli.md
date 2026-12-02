@@ -1946,7 +1946,7 @@ Target: PHP 8.2, PCRE2 10.40 (composer.json require.php)
 Machine consumers that need the target programmatically should read the JSON
 report's `target` key (see [JSON](#json) below) rather than parse that line;
 with `--format=json` the notes stay on stderr, so a JSON pipeline that
-discards stderr loses the why behind `target.source`. Two neighbouring
+discards stderr loses the why behind `target.php_source`. Two neighbouring
 surfaces keep their own spelling: the language server logs its own
 `Target: ...` line on initialization, and the Symfony and Laravel commands
 print the stderr line for the JSON format too.
