@@ -1001,12 +1001,8 @@ async function main() {
   const redos = await ask(main84, { op: 'redos', regex: data.default.regex });
   const redosToCompare = stripped(redos, ['timing', 'notices']);
   if (redosToCompare.redos) {
-    // The verdict names the PHP and PCRE2 that ran it: the engine's, not the
-    // sample's. A bundle built before 2.0.0 names them pcre_version and
-    // php_version, one built since runtime.
+    // The verdict names the PHP and PCRE2 that ran it: the engine's, not the sample's.
     delete redosToCompare.redos.runtime;
-    delete redosToCompare.redos.pcre_version;
-    delete redosToCompare.redos.php_version;
   }
   const redosDifference = firstDifference(redosToCompare, data.redos);
   expect(redosDifference === null, `The engine's ReDoS verdict differs from the sample at ${redosDifference}.`);
