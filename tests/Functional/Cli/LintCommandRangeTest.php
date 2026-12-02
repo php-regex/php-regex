@@ -74,7 +74,7 @@ final class LintCommandRangeTest extends TestCase
         $this->assertCount(1, $issues, $stdout);
         $issue = $issues[0];
         $this->assertSame('error', $issue['severity'] ?? null);
-        $this->assertSame('regex.keep.in_lookaround', $issue['issue_id'] ?? null);
+        $this->assertSame('regex.keep.inLookaround', $issue['issue_id'] ?? null);
         $message = $issue['message'] ?? null;
         $this->assertIsString($message);
         $this->assertStringContainsString('PHP 8.5 and later', (string) $message);
@@ -134,7 +134,7 @@ final class LintCommandRangeTest extends TestCase
 
         $issues = self::issues($document);
         $this->assertCount(1, $issues, $stdout);
-        $this->assertSame('regex.keep.in_lookaround', $issues[0]['issue_id'] ?? null);
+        $this->assertSame('regex.keep.inLookaround', $issues[0]['issue_id'] ?? null);
         $message = $issues[0]['message'] ?? null;
         $this->assertIsString($message);
         $this->assertStringContainsString('PHP 8.5.3 and later', (string) $message);
@@ -354,7 +354,7 @@ final class LintCommandRangeTest extends TestCase
         $issues = self::issues($document);
         $this->assertCount(1, $issues, $stdout);
         $this->assertSame('error', $issues[0]['severity'] ?? null);
-        $this->assertSame('regex.keep.in_lookaround', $issues[0]['issue_id'] ?? null);
+        $this->assertSame('regex.keep.inLookaround', $issues[0]['issue_id'] ?? null);
         $message = $issues[0]['message'] ?? null;
         $this->assertIsString($message);
         $this->assertStringStartsWith('On PHP 8.5 and later: ', (string) $message);

@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: UTF-8 error: illegal byte (0xfe or 0xff) at offset 1"
   pattern_hex: "2F61FF622F75"
 codes:
-  - regex.encoding.invalid_utf8
+  - regex.encoding.invalidUtf8
 ---
 # UTF-8 error in the pattern
 
@@ -69,7 +69,7 @@ preg_match("/a\xFFb/", $value);
 
 ## What PHPRegex reports
 
-- `regex.encoding.invalid_utf8` for the pattern above: "Input string is not valid UTF-8." The library gives the offset of the byte, 1 here, and no hint. It reports the byte only with `u`: without the modifier, the pattern is valid to the library, as it is to PHP.
+- `regex.encoding.invalidUtf8` for the pattern above: "Input string is not valid UTF-8." The library gives the offset of the byte, 1 here, and no hint. It reports the byte only with `u`: without the modifier, the pattern is valid to the library, as it is to PHP.
 
 No link opens the playground on this pattern: a link carries text, and `\xFF` typed there is the escape, which is valid under `u`.
 

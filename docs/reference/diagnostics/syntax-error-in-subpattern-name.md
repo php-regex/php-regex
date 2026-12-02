@@ -8,9 +8,9 @@ engine:
   message: "Compilation failed: syntax error in subpattern name (missing terminator?) at offset 7"
   pattern: "/(?<name abc)/"
 codes:
-  - regex.group.name_unterminated
-  - regex.group.name_invalid
-  - regex.group.name_expected
+  - regex.group.nameUnterminated
+  - regex.group.nameInvalid
+  - regex.group.nameExpected
 ---
 # Syntax error in subpattern name (missing terminator?)
 
@@ -82,9 +82,9 @@ preg_match('/(?<year_2024>x)/', 'x');
 
 ## What PHPRegex reports
 
-- `regex.group.name_unterminated` for `/(?<name abc)/`: `Invalid group name "name abc": the name ends at position 7, and nothing closes it there.`
-- `regex.group.name_invalid` for `/(?<1abc>x)/`: `Invalid group name "1abc": names must contain only word characters and must not start with a digit.` The hint is: `Start a group name with a letter or "_", then use letters, digits and "_" only.`
-- `regex.group.name_expected` for `/(?<>x)/`: `Expected group name at position 3.`
+- `regex.group.nameUnterminated` for `/(?<name abc)/`: `Invalid group name "name abc": the name ends at position 7, and nothing closes it there.`
+- `regex.group.nameInvalid` for `/(?<1abc>x)/`: `Invalid group name "1abc": names must contain only word characters and must not start with a digit.` The hint is: `Start a group name with a letter or "_", then use letters, digits and "_" only.`
+- `regex.group.nameExpected` for `/(?<>x)/`: `Expected group name at position 3.`
 
 The library gives the same offset as PHP for each of them, and a hint only for the name that starts with a digit.
 

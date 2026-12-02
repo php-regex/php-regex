@@ -81,7 +81,7 @@ final class LintLimitOutcomeTest extends TestCase
         $this->assertSame(DiagnosticType::Limit, $problems[0]->type);
         $this->assertSame(LintSeverity::Warning, $problems[0]->severity);
         $this->assertStringStartsWith('Not analyzed: Nesting limit of 3 exceeded', $problems[0]->message);
-        $this->assertSame('regex.nesting.too_deep', $problems[0]->code);
+        $this->assertSame('regex.nesting.tooDeep', $problems[0]->code);
         $this->assertStringContainsString('"max_nesting_depth"', (string) $problems[0]->suggestion);
     }
 

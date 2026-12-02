@@ -1067,8 +1067,11 @@ Nothing to do; a warm cache directory rebuilds itself.
 
 `RegexException::$errorCode` is a `PHPRegex\Parser\ErrorCode` and is never
 `null`; `ValidationResult::$errorCode` is `?ErrorCode`.
-The values of the codes 1.x already had are unchanged, so code comparing strings
-moves to `->value` or, better, to the case:
+The codes 1.x already had keep their area and their problem, but a segment of
+several words is written in camelCase, as the lint identifiers are:
+`regex.backref.invalid_syntax` is `regex.backref.invalidSyntax`,
+`regex.control_char.invalid` is `regex.controlChar.invalid`. Code comparing
+strings moves to `->value` or, better, to the case:
 
 ```php
 // 1.x
@@ -1925,7 +1928,7 @@ The limit is named for what it counts, how deep groups nest:
 throws `NestingLimitException`, where 1.x said `maxRecursionDepth` and
 `RecursionLimitException`; "recursion" names `(?R)` and `pcre.recursion_limit`.
 The message reads `Nesting limit of 512 exceeded.`, where it read `Recursion
-limit of 512 exceeded.`, and the error code stays `regex.nesting.too_deep`.
+limit of 512 exceeded.`, and the error code is `regex.nesting.tooDeep`.
 
 `max_nesting_depth` is 512 by default, where 1.x read 1024 levels: PCRE
 refuses parentheses nested past 250, and some 800 levels end PHP on a C

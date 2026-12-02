@@ -35,7 +35,7 @@ final class LintIssueFixtures
      */
     public const INVALID_PATTERN = '/a**/';
 
-    public const INVALID_CODE = 'regex.quantifier.nothing_to_repeat';
+    public const INVALID_CODE = 'regex.quantifier.nothingToRepeat';
 
     public const INVALID_HINT = 'Put the quantifier after the item it repeats, or escape it with a backslash to match it literally.';
 

@@ -37,16 +37,16 @@ final class PcreMessageCodesTest extends TestCase
         // "(X{65535})(?<=\1{32770})" in the 10.32 and 10.33 suites, has no
         // fixed length, as the library reads it too: "too long" is never
         // reported under that message.
-        yield 'length wrapped around, not fixed length, on 10.33' => ['message' => 'lookbehind assertion is not fixed length', 'code' => 'regex.lookbehind.variable_length_not_supported', 'release' => '10.33', 'allowed' => true];
-        yield 'length wrapped around, not fixed length, on 10.34' => ['message' => 'lookbehind assertion is not fixed length', 'code' => 'regex.lookbehind.variable_length_not_supported', 'release' => '10.34', 'allowed' => true];
+        yield 'length wrapped around, not fixed length, on 10.33' => ['message' => 'lookbehind assertion is not fixed length', 'code' => 'regex.lookbehind.variableLengthNotSupported', 'release' => '10.33', 'allowed' => true];
+        yield 'length wrapped around, not fixed length, on 10.34' => ['message' => 'lookbehind assertion is not fixed length', 'code' => 'regex.lookbehind.variableLengthNotSupported', 'release' => '10.34', 'allowed' => true];
         // The extended classes and the lists of groups arrived in 10.45.
-        yield 'extended class left open on 10.44' => ['message' => 'missing closing parenthesis', 'code' => 'regex.extended_class.unclosed_paren', 'release' => '10.44', 'allowed' => false];
-        yield 'extended class left open on 10.45' => ['message' => 'missing closing parenthesis', 'code' => 'regex.extended_class.unclosed_paren', 'release' => '10.45', 'allowed' => true];
-        yield 'extended class without its ] on 10.44' => ['message' => 'missing terminating ] for character class', 'code' => 'regex.extended_class.unclosed', 'release' => '10.44', 'allowed' => false];
-        yield 'extended class closed twice on 10.44' => ['message' => 'unmatched closing parenthesis', 'code' => 'regex.extended_class.unmatched_close', 'release' => '10.44', 'allowed' => false];
-        yield 'missing group of a list on 10.44' => ['message' => 'reference to non-existent subpattern', 'code' => 'regex.group_list.missing_group', 'release' => '10.44', 'allowed' => false];
-        yield 'missing group of a list on 10.45' => ['message' => 'reference to non-existent subpattern', 'code' => 'regex.group_list.missing_group', 'release' => '10.45', 'allowed' => true];
-        yield 'relative zero in a list on 10.44' => ['message' => 'a relative value of zero is not allowed', 'code' => 'regex.group_list.relative_zero', 'release' => '10.44', 'allowed' => false];
+        yield 'extended class left open on 10.44' => ['message' => 'missing closing parenthesis', 'code' => 'regex.extendedClass.unclosedParen', 'release' => '10.44', 'allowed' => false];
+        yield 'extended class left open on 10.45' => ['message' => 'missing closing parenthesis', 'code' => 'regex.extendedClass.unclosedParen', 'release' => '10.45', 'allowed' => true];
+        yield 'extended class without its ] on 10.44' => ['message' => 'missing terminating ] for character class', 'code' => 'regex.extendedClass.unclosed', 'release' => '10.44', 'allowed' => false];
+        yield 'extended class closed twice on 10.44' => ['message' => 'unmatched closing parenthesis', 'code' => 'regex.extendedClass.unmatchedClose', 'release' => '10.44', 'allowed' => false];
+        yield 'missing group of a list on 10.44' => ['message' => 'reference to non-existent subpattern', 'code' => 'regex.groupList.missingGroup', 'release' => '10.44', 'allowed' => false];
+        yield 'missing group of a list on 10.45' => ['message' => 'reference to non-existent subpattern', 'code' => 'regex.groupList.missingGroup', 'release' => '10.45', 'allowed' => true];
+        yield 'relative zero in a list on 10.44' => ['message' => 'a relative value of zero is not allowed', 'code' => 'regex.groupList.relativeZero', 'release' => '10.44', 'allowed' => false];
         // From 10.47 an alphabetic name the pattern ends with, "(*pla",
         // misses its ")"; before, it is no name PCRE knows.
         yield 'verb left open on 10.46' => ['message' => 'missing closing parenthesis', 'code' => 'regex.verb.unclosed', 'release' => '10.46', 'allowed' => false];

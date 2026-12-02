@@ -16,7 +16,8 @@ namespace PHPRegex\Parser;
 /**
  * What is wrong with a refused pattern, as a stable code a caller can match
  * on: every RegexException carries one, and so does a failed validation.
- * Each value reads "regex.<area>.<problem>", in snake_case.
+ * Each value reads "regex.<area>.<problem>", a segment of several words in
+ * camelCase, as the lint identifiers are: "regex.group.duplicateName".
  */
 enum ErrorCode: string
 {
@@ -28,17 +29,17 @@ enum ErrorCode: string
     /**
      * A backreference is not written in a form PCRE reads.
      */
-    case BackrefInvalidSyntax = 'regex.backref.invalid_syntax';
+    case BackrefInvalidSyntax = 'regex.backref.invalidSyntax';
 
     /**
      * A backreference points to a group number the pattern does not have.
      */
-    case BackrefMissingGroup = 'regex.backref.missing_group';
+    case BackrefMissingGroup = 'regex.backref.missingGroup';
 
     /**
      * A backreference names a group the pattern does not have.
      */
-    case BackrefMissingNamedGroup = 'regex.backref.missing_named_group';
+    case BackrefMissingNamedGroup = 'regex.backref.missingNamedGroup';
 
     /**
      * A relative backreference points before the first group or past the last one.
@@ -53,12 +54,12 @@ enum ErrorCode: string
     /**
      * A callout string opens with a character that is no string delimiter.
      */
-    case CalloutInvalidDelimiter = 'regex.callout.invalid_delimiter';
+    case CalloutInvalidDelimiter = 'regex.callout.invalidDelimiter';
 
     /**
      * A callout number is above 255.
      */
-    case CalloutOutOfRange = 'regex.callout.out_of_range';
+    case CalloutOutOfRange = 'regex.callout.outOfRange';
 
     /**
      * A callout argument is not followed by ")".
@@ -68,12 +69,12 @@ enum ErrorCode: string
     /**
      * A callout string is not closed by its delimiter.
      */
-    case CalloutUnclosedString = 'regex.callout.unclosed_string';
+    case CalloutUnclosedString = 'regex.callout.unclosedString';
 
     /**
      * An escape is not allowed inside a character class.
      */
-    case CharclassInvalidEscape = 'regex.charclass.invalid_escape';
+    case CharclassInvalidEscape = 'regex.charclass.invalidEscape';
 
     /**
      * A character class is not closed by "]".
@@ -93,12 +94,12 @@ enum ErrorCode: string
     /**
      * A conditional group needs a lookaround assertion as its condition here.
      */
-    case ConditionalAssertionExpected = 'regex.conditional.assertion_expected';
+    case ConditionalAssertionExpected = 'regex.conditional.assertionExpected';
 
     /**
      * A condition names a group the pattern does not have.
      */
-    case ConditionalMissingGroup = 'regex.conditional.missing_group';
+    case ConditionalMissingGroup = 'regex.conditional.missingGroup';
 
     /**
      * The condition of a conditional group is not closed by ")".
@@ -108,12 +109,12 @@ enum ErrorCode: string
     /**
      * A VERSION condition compares with an operator other than "=" or ">=".
      */
-    case ConditionalVersionOperator = 'regex.conditional.version_operator';
+    case ConditionalVersionOperator = 'regex.conditional.versionOperator';
 
     /**
      * A VERSION condition does not name a version as major.minor.
      */
-    case ConditionalVersionSyntax = 'regex.conditional.version_syntax';
+    case ConditionalVersionSyntax = 'regex.conditional.versionSyntax';
 
     /**
      * A condition is neither a group reference, a lookaround, nor DEFINE.
@@ -123,17 +124,17 @@ enum ErrorCode: string
     /**
      * A conditional group has more than two branches.
      */
-    case ConditionalTooManyBranches = 'regex.conditional.too_many_branches';
+    case ConditionalTooManyBranches = 'regex.conditional.tooManyBranches';
 
     /**
      * "\c" is not followed by a character it can XOR with 0x40.
      */
-    case ControlCharInvalid = 'regex.control_char.invalid';
+    case ControlCharInvalid = 'regex.controlChar.invalid';
 
     /**
      * A "(?(DEFINE)...)" group has more than one branch.
      */
-    case DefineTooManyBranches = 'regex.define.too_many_branches';
+    case DefineTooManyBranches = 'regex.define.tooManyBranches';
 
     /**
      * The pattern opens with an alphanumeric, backslash or NUL delimiter.
@@ -153,22 +154,22 @@ enum ErrorCode: string
     /**
      * The pattern is not valid UTF-8 under the "u" modifier.
      */
-    case EncodingInvalidUtf8 = 'regex.encoding.invalid_utf8';
+    case EncodingInvalidUtf8 = 'regex.encoding.invalidUtf8';
 
     /**
      * An escape such as "\x{}", "\o{}" or "\N{U+}" holds no digit.
      */
-    case EscapeDigitsMissing = 'regex.escape.digits_missing';
+    case EscapeDigitsMissing = 'regex.escape.digitsMissing';
 
     /**
      * "\C" matches a single byte, which UTF mode does not allow.
      */
-    case EscapeSingleByteInUtf = 'regex.escape.single_byte_in_utf';
+    case EscapeSingleByteInUtf = 'regex.escape.singleByteInUtf';
 
     /**
      * A backslash ends the pattern with nothing to escape.
      */
-    case EscapeTrailingBackslash = 'regex.escape.trailing_backslash';
+    case EscapeTrailingBackslash = 'regex.escape.trailingBackslash';
 
     /**
      * A backslash is followed by a letter PCRE knows no escape for.
@@ -183,62 +184,62 @@ enum ErrorCode: string
     /**
      * PCRE2 10.45 to 10.47 fail on an operator of an extended class in a pattern that holds a lookbehind, where the operator stands outside it.
      */
-    case ExtendedClassBesideLookbehind = 'regex.extended_class.beside_lookbehind';
+    case ExtendedClassBesideLookbehind = 'regex.extendedClass.besideLookbehind';
 
     /**
      * The "]" closing an extended class is not followed by ")".
      */
-    case ExtendedClassBracketWithoutParen = 'regex.extended_class.bracket_without_paren';
+    case ExtendedClassBracketWithoutParen = 'regex.extendedClass.bracketWithoutParen';
 
     /**
      * An extended class, or a parenthesis in it, holds no expression.
      */
-    case ExtendedClassEmptyExpression = 'regex.extended_class.empty_expression';
+    case ExtendedClassEmptyExpression = 'regex.extendedClass.emptyExpression';
 
     /**
      * An operator in an extended class has no operand before or after it.
      */
-    case ExtendedClassMissingOperand = 'regex.extended_class.missing_operand';
+    case ExtendedClassMissingOperand = 'regex.extendedClass.missingOperand';
 
     /**
      * Two operands in an extended class have no operator between them.
      */
-    case ExtendedClassMissingOperator = 'regex.extended_class.missing_operator';
+    case ExtendedClassMissingOperator = 'regex.extendedClass.missingOperator';
 
     /**
      * Parentheses in an extended class are nested deeper than PCRE allows.
      */
-    case ExtendedClassNestedTooDeep = 'regex.extended_class.nested_too_deep';
+    case ExtendedClassNestedTooDeep = 'regex.extendedClass.nestedTooDeep';
 
     /**
      * An extended class runs out of the operation budget.
      */
-    case ExtendedClassTooComplex = 'regex.extended_class.too_complex';
+    case ExtendedClassTooComplex = 'regex.extendedClass.tooComplex';
 
     /**
      * An extended class "(?[" is not closed by "])".
      */
-    case ExtendedClassUnclosed = 'regex.extended_class.unclosed';
+    case ExtendedClassUnclosed = 'regex.extendedClass.unclosed';
 
     /**
      * A parenthesis in an extended class is not closed by ")".
      */
-    case ExtendedClassUnclosedParen = 'regex.extended_class.unclosed_paren';
+    case ExtendedClassUnclosedParen = 'regex.extendedClass.unclosedParen';
 
     /**
      * An extended class holds a character that is no operand and no operator.
      */
-    case ExtendedClassUnexpectedCharacter = 'regex.extended_class.unexpected_character';
+    case ExtendedClassUnexpectedCharacter = 'regex.extendedClass.unexpectedCharacter';
 
     /**
      * A ")" in an extended class closes no open parenthesis.
      */
-    case ExtendedClassUnmatchedClose = 'regex.extended_class.unmatched_close';
+    case ExtendedClassUnmatchedClose = 'regex.extendedClass.unmatchedClose';
 
     /**
      * The "e" modifier was removed in PHP 7.0.
      */
-    case FlagRemovedE = 'regex.flag.removed_e';
+    case FlagRemovedE = 'regex.flag.removedE';
 
     /**
      * A modifier after the closing delimiter is not one PHP knows.
@@ -253,52 +254,52 @@ enum ErrorCode: string
     /**
      * No sample the pattern matches was found.
      */
-    case GenerateNoMatch = 'regex.generate.no_match';
+    case GenerateNoMatch = 'regex.generate.noMatch';
 
     /**
      * Two groups share a name, which needs the "J" modifier or "(?J)".
      */
-    case GroupDuplicateName = 'regex.group.duplicate_name';
+    case GroupDuplicateName = 'regex.group.duplicateName';
 
     /**
      * Groups of the same number in a branch reset have different names.
      */
-    case GroupNameConflict = 'regex.group.name_conflict';
+    case GroupNameConflict = 'regex.group.nameConflict';
 
     /**
      * A group name is expected where none is written.
      */
-    case GroupNameExpected = 'regex.group.name_expected';
+    case GroupNameExpected = 'regex.group.nameExpected';
 
     /**
      * A group name holds a non-word character, or starts with a digit.
      */
-    case GroupNameInvalid = 'regex.group.name_invalid';
+    case GroupNameInvalid = 'regex.group.nameInvalid';
 
     /**
      * A group name is longer than PCRE allows.
      */
-    case GroupNameTooLong = 'regex.group.name_too_long';
+    case GroupNameTooLong = 'regex.group.nameTooLong';
 
     /**
      * A group name is not closed by its ">", "'" or "}".
      */
-    case GroupNameUnterminated = 'regex.group.name_unterminated';
+    case GroupNameUnterminated = 'regex.group.nameUnterminated';
 
     /**
      * Groups are nested deeper than PCRE allows.
      */
-    case GroupNestedTooDeep = 'regex.group.nested_too_deep';
+    case GroupNestedTooDeep = 'regex.group.nestedTooDeep';
 
     /**
      * A group number is above 65535.
      */
-    case GroupNumberTooBig = 'regex.group.number_too_big';
+    case GroupNumberTooBig = 'regex.group.numberTooBig';
 
     /**
      * An option setting has a hyphen PCRE does not take: a second one, or one after "(?^".
      */
-    case GroupOptionHyphen = 'regex.group.option_hyphen';
+    case GroupOptionHyphen = 'regex.group.optionHyphen';
 
     /**
      * A "(?" is followed by a character PCRE does not read there.
@@ -313,47 +314,47 @@ enum ErrorCode: string
     /**
      * A ")" closes no open group.
      */
-    case GroupUnmatchedClose = 'regex.group.unmatched_close';
+    case GroupUnmatchedClose = 'regex.group.unmatchedClose';
 
     /**
      * A list of groups, as "(*scs:(1,<n>)" or "(?1(2))" holds, has an item that is no group number or name.
      */
-    case GroupListItemExpected = 'regex.group_list.item_expected';
+    case GroupListItemExpected = 'regex.groupList.itemExpected';
 
     /**
      * A list of groups, as "(*scs:(1,<n>)" or "(?1(2))" holds, names a group the pattern does not have.
      */
-    case GroupListMissingGroup = 'regex.group_list.missing_group';
+    case GroupListMissingGroup = 'regex.groupList.missingGroup';
 
     /**
      * A list of groups, as "(*scs:(1,<n>)" or "(?1(2))" holds, has the relative number zero.
      */
-    case GroupListRelativeZero = 'regex.group_list.relative_zero';
+    case GroupListRelativeZero = 'regex.groupList.relativeZero';
 
     /**
      * Not reported for a pattern: a regex of the library that gives up throws InternalFailureException, no verdict on the pattern.
      */
-    case InternalPcreFailure = 'regex.internal.pcre_failure';
+    case InternalPcreFailure = 'regex.internal.pcreFailure';
 
     /**
      * The library reached a state it does not expect, which is a bug to report.
      */
-    case InternalUnexpectedState = 'regex.internal.unexpected_state';
+    case InternalUnexpectedState = 'regex.internal.unexpectedState';
 
     /**
      * "\K" is used inside a lookaround, which the targeted PHP refuses.
      */
-    case KeepInLookaround = 'regex.keep.in_lookaround';
+    case KeepInLookaround = 'regex.keep.inLookaround';
 
     /**
      * PCRE gave up measuring the lookbehinds: past 2,001 branches measured for all of them, a group counted again at each call after a branch reset.
      */
-    case LookbehindTooComplex = 'regex.lookbehind.too_complex';
+    case LookbehindTooComplex = 'regex.lookbehind.tooComplex';
 
     /**
      * A lookbehind is longer than PCRE allows.
      */
-    case LookbehindTooLong = 'regex.lookbehind.too_long';
+    case LookbehindTooLong = 'regex.lookbehind.tooLong';
 
     /**
      * A lookbehind can match text of unbounded length.
@@ -363,27 +364,27 @@ enum ErrorCode: string
     /**
      * A lookbehind of variable length needs a newer PCRE than the target.
      */
-    case LookbehindVariableLengthNotSupported = 'regex.lookbehind.variable_length_not_supported';
+    case LookbehindVariableLengthNotSupported = 'regex.lookbehind.variableLengthNotSupported';
 
     /**
      * The pattern nests deeper than the configured nesting limit.
      */
-    case NestingTooDeep = 'regex.nesting.too_deep';
+    case NestingTooDeep = 'regex.nesting.tooDeep';
 
     /**
      * An octal escape holds a digit that is not octal.
      */
-    case OctalInvalidDigit = 'regex.octal.invalid_digit';
+    case OctalInvalidDigit = 'regex.octal.invalidDigit';
 
     /**
      * "\o" is not followed by "{".
      */
-    case OctalMissingBrace = 'regex.octal.missing_brace';
+    case OctalMissingBrace = 'regex.octal.missingBrace';
 
     /**
      * An octal escape names a code point past the allowed maximum.
      */
-    case OctalOutOfRange = 'regex.octal.out_of_range';
+    case OctalOutOfRange = 'regex.octal.outOfRange';
 
     /**
      * The pattern is empty, or only whitespace.
@@ -393,17 +394,17 @@ enum ErrorCode: string
     /**
      * The pattern holds a NUL byte, which PHP refuses before 8.2.
      */
-    case PatternNulByte = 'regex.pattern.nul_byte';
+    case PatternNulByte = 'regex.pattern.nulByte';
 
     /**
      * The pattern compiles to more than PCRE's 64 KiB.
      */
-    case PatternTooLarge = 'regex.pattern.too_large';
+    case PatternTooLarge = 'regex.pattern.tooLarge';
 
     /**
      * The pattern is longer than the configured maximum length.
      */
-    case PatternTooLong = 'regex.pattern.too_long';
+    case PatternTooLong = 'regex.pattern.tooLong';
 
     /**
      * PHP refused to compile the pattern.
@@ -413,7 +414,7 @@ enum ErrorCode: string
     /**
      * A POSIX collating element such as "[.a.]" or "[=a=]" is not supported.
      */
-    case PosixCollatingElement = 'regex.posix.collating_element';
+    case PosixCollatingElement = 'regex.posix.collatingElement';
 
     /**
      * A POSIX class name is not one PCRE knows.
@@ -423,37 +424,37 @@ enum ErrorCode: string
     /**
      * A POSIX class is written outside a character class.
      */
-    case PosixOutsideClass = 'regex.posix.outside_class';
+    case PosixOutsideClass = 'regex.posix.outsideClass';
 
     /**
      * A "{min,max}" quantifier has its numbers out of order.
      */
-    case QuantifierInvalidRange = 'regex.quantifier.invalid_range';
+    case QuantifierInvalidRange = 'regex.quantifier.invalidRange';
 
     /**
      * A quantifier follows nothing it can repeat.
      */
-    case QuantifierNothingToRepeat = 'regex.quantifier.nothing_to_repeat';
+    case QuantifierNothingToRepeat = 'regex.quantifier.nothingToRepeat';
 
     /**
      * A quantifier number is above 65535.
      */
-    case QuantifierTooBig = 'regex.quantifier.too_big';
+    case QuantifierTooBig = 'regex.quantifier.tooBig';
 
     /**
      * A range in a character class runs from or to something that is not a character.
      */
-    case RangeInvalidBounds = 'regex.range.invalid_bounds';
+    case RangeInvalidBounds = 'regex.range.invalidBounds';
 
     /**
      * A range in a character class ends on more than one character.
      */
-    case RangeInvalidEnd = 'regex.range.invalid_end';
+    case RangeInvalidEnd = 'regex.range.invalidEnd';
 
     /**
      * A range in a character class starts on more than one character.
      */
-    case RangeInvalidStart = 'regex.range.invalid_start';
+    case RangeInvalidStart = 'regex.range.invalidStart';
 
     /**
      * A range in a character class runs from a higher code point to a lower one.
@@ -463,27 +464,27 @@ enum ErrorCode: string
     /**
      * The expanded explanation exceeds the rendering output budget.
      */
-    case RenderingOutputTooLarge = 'regex.rendering.output_too_large';
+    case RenderingOutputTooLarge = 'regex.rendering.outputTooLarge';
 
     /**
      * A scan substring assertion has no "(" to open its group list.
      */
-    case ScanSubstringMissingList = 'regex.scan_substring.missing_list';
+    case ScanSubstringMissingList = 'regex.scanSubstring.missingList';
 
     /**
      * A subroutine call is not written in a form PCRE reads.
      */
-    case SubroutineInvalidSyntax = 'regex.subroutine.invalid_syntax';
+    case SubroutineInvalidSyntax = 'regex.subroutine.invalidSyntax';
 
     /**
      * A subroutine call points to a group number the pattern does not have.
      */
-    case SubroutineMissingGroup = 'regex.subroutine.missing_group';
+    case SubroutineMissingGroup = 'regex.subroutine.missingGroup';
 
     /**
      * A subroutine call names a group the pattern does not have.
      */
-    case SubroutineMissingNamedGroup = 'regex.subroutine.missing_named_group';
+    case SubroutineMissingNamedGroup = 'regex.subroutine.missingNamedGroup';
 
     /**
      * A recursion condition points to a group the pattern does not have.
@@ -493,12 +494,12 @@ enum ErrorCode: string
     /**
      * A relative subroutine call points before the first group or past the last one.
      */
-    case SubroutineRelativeMissing = 'regex.subroutine.relative_missing';
+    case SubroutineRelativeMissing = 'regex.subroutine.relativeMissing';
 
     /**
      * A subroutine call holds the relative number zero.
      */
-    case SubroutineRelativeZero = 'regex.subroutine.relative_zero';
+    case SubroutineRelativeZero = 'regex.subroutine.relativeZero';
 
     /**
      * A token stands where the pattern cannot take it.
@@ -513,22 +514,22 @@ enum ErrorCode: string
     /**
      * A braced escape holds a character that is not a hexadecimal digit.
      */
-    case UnicodeInvalidDigit = 'regex.unicode.invalid_digit';
+    case UnicodeInvalidDigit = 'regex.unicode.invalidDigit';
 
     /**
      * A code point is past U+10FFFF, or past 0xFF outside UTF mode.
      */
-    case UnicodeOutOfRange = 'regex.unicode.out_of_range';
+    case UnicodeOutOfRange = 'regex.unicode.outOfRange';
 
     /**
      * A Unicode property is unknown, or needs a newer PCRE than the target.
      */
-    case UnicodePropertyInvalid = 'regex.unicode.property_invalid';
+    case UnicodePropertyInvalid = 'regex.unicode.propertyInvalid';
 
     /**
      * A "\p" or "\P" escape is not written in a form PCRE reads.
      */
-    case UnicodePropertyMalformed = 'regex.unicode.property_malformed';
+    case UnicodePropertyMalformed = 'regex.unicode.propertyMalformed';
 
     /**
      * A code point is a surrogate, which UTF mode does not allow.
@@ -538,12 +539,12 @@ enum ErrorCode: string
     /**
      * "\N{U+hhhh}" needs the "u" modifier.
      */
-    case UnicodeNamedRequiresUtf = 'regex.unicode_named.requires_utf';
+    case UnicodeNamedRequiresUtf = 'regex.unicodeNamed.requiresUtf';
 
     /**
      * "(*TURKISH_CASING)" goes with "(*CASELESS_RESTRICT)" or the "r" modifier.
      */
-    case VerbConflictingCasings = 'regex.verb.conflicting_casings';
+    case VerbConflictingCasings = 'regex.verb.conflictingCasings';
 
     /**
      * A verb, or an alphabetic assertion, is unknown or malformed.
@@ -553,12 +554,12 @@ enum ErrorCode: string
     /**
      * A "(*LIMIT_...)" value is larger than PCRE takes.
      */
-    case VerbLimitTooLarge = 'regex.verb.limit_too_large';
+    case VerbLimitTooLarge = 'regex.verb.limitTooLarge';
 
     /**
      * "(*MARK)" has no name.
      */
-    case VerbMarkNameMissing = 'regex.verb.mark_name_missing';
+    case VerbMarkNameMissing = 'regex.verb.markNameMissing';
 
     /**
      * A start-of-pattern verb is written past the start of the pattern.
@@ -568,12 +569,12 @@ enum ErrorCode: string
     /**
      * The name of a verb is longer than PCRE allows.
      */
-    case VerbNameTooLong = 'regex.verb.name_too_long';
+    case VerbNameTooLong = 'regex.verb.nameTooLong';
 
     /**
      * "(*TURKISH_CASING)" is used without UTF mode.
      */
-    case VerbTurkishCasingWithoutUtf = 'regex.verb.turkish_casing_without_utf';
+    case VerbTurkishCasingWithoutUtf = 'regex.verb.turkishCasingWithoutUtf';
 
     /**
      * A verb such as "(*MARK:name" is not closed by ")".

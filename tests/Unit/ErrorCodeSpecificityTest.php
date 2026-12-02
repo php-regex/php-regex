@@ -149,32 +149,32 @@ final class ErrorCodeSpecificityTest extends TestCase
         yield 'whitespace only' => ['pattern' => "  \t\n", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.pattern.empty'];
         yield 'unknown modifier' => ['pattern' => '/a/Q', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.unknown'];
         yield 'unknown modifier after a known one' => ['pattern' => '/a/iQ', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.unknown'];
-        yield 'removed e modifier' => ['pattern' => '/a/e', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.removed_e'];
-        yield 'removed e modifier after a known one' => ['pattern' => '/a/ie', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.removed_e'];
+        yield 'removed e modifier' => ['pattern' => '/a/e', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.removedE'];
+        yield 'removed e modifier after a known one' => ['pattern' => '/a/ie', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.flag.removedE'];
 
         // Encoding.
-        yield 'illegal byte under u' => ['pattern' => "/\xff/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalid_utf8'];
-        yield 'truncated sequence under u' => ['pattern' => "/a\xc3/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalid_utf8'];
-        yield 'overlong sequence under u' => ['pattern' => "/\xc0\xaf/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalid_utf8'];
+        yield 'illegal byte under u' => ['pattern' => "/\xff/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalidUtf8'];
+        yield 'truncated sequence under u' => ['pattern' => "/a\xc3/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalidUtf8'];
+        yield 'overlong sequence under u' => ['pattern' => "/\xc0\xaf/u", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.encoding.invalidUtf8'];
 
         // Groups.
         yield 'group left open' => ['pattern' => '/a(/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
         yield 'inner group closed, outer left open' => ['pattern' => '/((a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
         yield 'named group left open' => ['pattern' => '/(?<n>a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
         yield 'lookahead left open' => ['pattern' => '/(?=a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
-        yield 'unmatched closing parenthesis' => ['pattern' => '/a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unmatched_close'];
-        yield 'unmatched closing parenthesis under x' => ['pattern' => '/a) # c/x', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unmatched_close'];
-        yield 'duplicate name' => ['pattern' => '/(?<n>a)(?<n>b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicate_name'];
-        yield 'duplicate name, P syntax' => ['pattern' => '/(?P<n>a)(?P<n>b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicate_name'];
-        yield 'duplicate name, quoted syntax' => ['pattern' => "/(?'n'a)(?'n'b)/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicate_name'];
+        yield 'unmatched closing parenthesis' => ['pattern' => '/a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unmatchedClose'];
+        yield 'unmatched closing parenthesis under x' => ['pattern' => '/a) # c/x', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unmatchedClose'];
+        yield 'duplicate name' => ['pattern' => '/(?<n>a)(?<n>b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicateName'];
+        yield 'duplicate name, P syntax' => ['pattern' => '/(?P<n>a)(?P<n>b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicateName'];
+        yield 'duplicate name, quoted syntax' => ['pattern' => "/(?'n'a)(?'n'b)/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.duplicateName'];
 
         // Quantifiers with nothing to repeat.
-        yield 'quantifier at the start' => ['pattern' => '/+a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
-        yield 'question mark alone' => ['pattern' => '/?/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
-        yield 'braced count at the start' => ['pattern' => '/{2}a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
-        yield 'quantifier after an alternation bar' => ['pattern' => '/a|*b/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
-        yield 'quantifier opening a group' => ['pattern' => '/(+)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
-        yield 'quantifier on a quantifier' => ['pattern' => '/a**/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
+        yield 'quantifier at the start' => ['pattern' => '/+a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
+        yield 'question mark alone' => ['pattern' => '/?/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
+        yield 'braced count at the start' => ['pattern' => '/{2}a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
+        yield 'quantifier after an alternation bar' => ['pattern' => '/a|*b/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
+        yield 'quantifier opening a group' => ['pattern' => '/(+)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
+        yield 'quantifier on a quantifier' => ['pattern' => '/a**/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
 
         // Classes, comments, POSIX names.
         yield 'class left open' => ['pattern' => '/[a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.charclass.unclosed'];
@@ -189,10 +189,10 @@ final class ErrorCodeSpecificityTest extends TestCase
         yield 'word-boundary POSIX name in an extended class' => ['pattern' => '/(?[ [[:<:]] ])/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.posix.invalid'];
 
         // The library's own limits: PHP compiles these.
-        yield 'one character past the maximum length' => ['pattern' => '/abcdefghi/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.too_long'];
-        yield 'far past the maximum length' => ['pattern' => '/abcdefghijklmnop/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.too_long'];
-        yield 'one group past the nesting limit' => ['pattern' => '/(((((a)))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
-        yield 'ten groups against a nesting limit of five' => ['pattern' => '/((((((((((a))))))))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.too_deep'];
+        yield 'one character past the maximum length' => ['pattern' => '/abcdefghi/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.tooLong'];
+        yield 'far past the maximum length' => ['pattern' => '/abcdefghijklmnop/', 'options' => ['max_pattern_length' => 10], 'engineRefuses' => false, 'expected' => 'regex.pattern.tooLong'];
+        yield 'one group past the nesting limit' => ['pattern' => '/(((((a)))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.tooDeep'];
+        yield 'ten groups against a nesting limit of five' => ['pattern' => '/((((((((((a))))))))))/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.nesting.tooDeep'];
 
         // The code follows what PCRE reports, not the raise site: PHP says
         // "No ending delimiter" for a lone delimiter and "Delimiter must not
@@ -201,131 +201,131 @@ final class ErrorCodeSpecificityTest extends TestCase
         yield 'lone delimiter after whitespace' => ['pattern' => ' #', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.delimiter.unclosed'];
         yield 'lone letter' => ['pattern' => 'a', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.delimiter.invalid'];
         yield 'unescaped delimiter ending the pattern early' => ['pattern' => '/a/b/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.delimiter.unescaped'];
-        yield 'non-hex digit in \\N{U+}' => ['pattern' => '/\\N{U+zz}/u', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.unicode.invalid_digit'];
+        yield 'non-hex digit in \\N{U+}' => ['pattern' => '/\\N{U+zz}/u', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.unicode.invalidDigit'];
         yield 'mark shorthand with =' => ['pattern' => '/(*=x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.verb.invalid'];
-        yield 'empty property name' => ['pattern' => '/\\p{}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.unicode.property_invalid'];
+        yield 'empty property name' => ['pattern' => '/\\p{}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.unicode.propertyInvalid'];
 
         // PCRE reads a braced count before it asks whether the item before
         // it can repeat: "numbers out of order" / "number too big" wins.
-        yield 'reversed count on an assertion' => ['pattern' => '/^{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalid_range'];
-        yield 'reversed count on a word boundary' => ['pattern' => '/\\b{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalid_range'];
-        yield 'count too big on a word boundary' => ['pattern' => '/\\b{65536}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.too_big'];
-        yield 'reversed count on a quantifier' => ['pattern' => '/a*{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalid_range'];
-        yield 'reversed count on a callout' => ['pattern' => '/(?C1){2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalid_range'];
-        yield 'count on a quantifier, in order' => ['pattern' => '/a*{2}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
+        yield 'reversed count on an assertion' => ['pattern' => '/^{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalidRange'];
+        yield 'reversed count on a word boundary' => ['pattern' => '/\\b{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalidRange'];
+        yield 'count too big on a word boundary' => ['pattern' => '/\\b{65536}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.tooBig'];
+        yield 'reversed count on a quantifier' => ['pattern' => '/a*{2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalidRange'];
+        yield 'reversed count on a callout' => ['pattern' => '/(?C1){2,1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalidRange'];
+        yield 'count on a quantifier, in order' => ['pattern' => '/a*{2}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
 
         // "subpattern name expected": a condition that is no reference.
         yield 'sign with no number as a condition' => ['pattern' => '/(?(+a)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.invalid'];
         yield 'braced count as a condition' => ['pattern' => '/(?({2})a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.invalid'];
 
         // "subpattern name must start with a non-digit", as for "(?P=1a)".
-        yield '\\k<> name starting with a digit' => ['pattern' => '/\\k<1>/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
-        yield '\\k{} name starting with a digit' => ['pattern' => '/\\k{1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
-        yield '\\k\'\' name starting with a digit' => ['pattern' => "/\\k'1'/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
+        yield '\\k<> name starting with a digit' => ['pattern' => '/\\k<1>/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
+        yield '\\k{} name starting with a digit' => ['pattern' => '/\\k{1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
+        yield '\\k\'\' name starting with a digit' => ['pattern' => "/\\k'1'/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
         // PCRE measures a name before it looks for what closes it: past 128
         // code units the length is the fault, at 128 the missing terminator.
-        yield 'name past 128 units, then no terminator' => ['pattern' => '/(?<'.str_repeat('a', 129).' b>x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_too_long'];
-        yield 'name of 128 units, then no terminator' => ['pattern' => '/(?<'.str_repeat('a', 128).' b>x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_unterminated'];
-        yield 'subroutine name starting with a digit' => ['pattern' => '/(?&1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
-        yield 'P> subroutine name starting with a digit' => ['pattern' => '/(?P>1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
-        yield '\\g{} number with a letter in it' => ['pattern' => '/\\g{1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.backref.invalid_syntax'];
-        yield '\\k<> name starting with a digit inside a script run' => ['pattern' => '/(*pla:\\k<1>)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_invalid'];
+        yield 'name past 128 units, then no terminator' => ['pattern' => '/(?<'.str_repeat('a', 129).' b>x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameTooLong'];
+        yield 'name of 128 units, then no terminator' => ['pattern' => '/(?<'.str_repeat('a', 128).' b>x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameUnterminated'];
+        yield 'subroutine name starting with a digit' => ['pattern' => '/(?&1}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
+        yield 'P> subroutine name starting with a digit' => ['pattern' => '/(?P>1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
+        yield '\\g{} number with a letter in it' => ['pattern' => '/\\g{1a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.backref.invalidSyntax'];
+        yield '\\k<> name starting with a digit inside a script run' => ['pattern' => '/(*pla:\\k<1>)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameInvalid'];
 
         // An unclosed "(?" gets the code of what PCRE reports, as the
         // closed form does.
-        yield 'unclosed callout with an unknown delimiter' => ['pattern' => '/(?Cb/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.invalid_delimiter'];
-        yield 'unclosed callout number past 255' => ['pattern' => '/(?C300/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.out_of_range'];
-        yield 'unclosed callout string left open' => ['pattern' => '/(?C"a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.unclosed_string'];
-        yield 'unclosed relative call to no group' => ['pattern' => '/(?-1/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.subroutine.relative_missing'];
-        yield 'unclosed call number too big' => ['pattern' => '/(?70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
+        yield 'unclosed callout with an unknown delimiter' => ['pattern' => '/(?Cb/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.invalidDelimiter'];
+        yield 'unclosed callout number past 255' => ['pattern' => '/(?C300/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.outOfRange'];
+        yield 'unclosed callout string left open' => ['pattern' => '/(?C"a/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.unclosedString'];
+        yield 'unclosed relative call to no group' => ['pattern' => '/(?-1/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.subroutine.relativeMissing'];
+        yield 'unclosed call number too big' => ['pattern' => '/(?70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
         yield 'unclosed inline option' => ['pattern' => '/(?i/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
         yield 'unclosed call' => ['pattern' => '/(?1/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
-        yield 'second hyphen in an option setting' => ['pattern' => '/(?x-i-i)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.option_hyphen'];
-        yield 'extended class as a condition' => ['pattern' => '/(?(?[a])b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.assertion_expected'];
+        yield 'second hyphen in an option setting' => ['pattern' => '/(?x-i-i)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.optionHyphen'];
+        yield 'extended class as a condition' => ['pattern' => '/(?(?[a])b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.assertionExpected'];
 
         // "closing parenthesis for (?C expected".
         yield 'callout number followed by a letter' => ['pattern' => '/(?C1x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.unclosed'];
         yield 'callout string followed by a letter' => ['pattern' => '/(?C"a"b)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.unclosed'];
 
         // "quantifier does not follow a repeatable item".
-        yield 'lone (* at the end' => ['pattern' => '/(*/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothing_to_repeat'];
+        yield 'lone (* at the end' => ['pattern' => '/(*/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.nothingToRepeat'];
 
         // Group lists share their codes, whatever the construct holding them.
-        yield 'call list naming group zero' => ['pattern' => '/(?1(0))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.missing_group'];
-        yield 'call list with a relative zero' => ['pattern' => '/(?1(-0))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.relative_zero'];
-        yield 'recursion list with a letter' => ['pattern' => '/(?R(x))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.item_expected'];
-        yield 'call list naming a group past the last' => ['pattern' => '/(a)(?1(2))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.missing_group'];
-        yield 'call list with a relative reference past the first' => ['pattern' => '/(a)(?1(-2))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.missing_group'];
-        yield 'scan substring list naming group zero' => ['pattern' => '/(*scs:(0)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.missing_group'];
-        yield 'scan substring list with a relative zero' => ['pattern' => '/(*scs:(-0)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.relative_zero'];
-        yield 'scan substring list with a letter' => ['pattern' => '/(*scs:(x)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.item_expected'];
-        yield 'scan substring list naming a group past the last' => ['pattern' => '/(a)(*scs:(2)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group_list.missing_group'];
+        yield 'call list naming group zero' => ['pattern' => '/(?1(0))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.missingGroup'];
+        yield 'call list with a relative zero' => ['pattern' => '/(?1(-0))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.relativeZero'];
+        yield 'recursion list with a letter' => ['pattern' => '/(?R(x))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.itemExpected'];
+        yield 'call list naming a group past the last' => ['pattern' => '/(a)(?1(2))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.missingGroup'];
+        yield 'call list with a relative reference past the first' => ['pattern' => '/(a)(?1(-2))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.missingGroup'];
+        yield 'scan substring list naming group zero' => ['pattern' => '/(*scs:(0)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.missingGroup'];
+        yield 'scan substring list with a relative zero' => ['pattern' => '/(*scs:(-0)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.relativeZero'];
+        yield 'scan substring list with a letter' => ['pattern' => '/(*scs:(x)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.itemExpected'];
+        yield 'scan substring list naming a group past the last' => ['pattern' => '/(a)(*scs:(2)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.groupList.missingGroup'];
 
         // "subpattern number is too big", wherever the number stands.
-        yield '\\g number too big' => ['pattern' => '/\\g70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield 'call number too big' => ['pattern' => '/(?70000)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield 'backslash number too big' => ['pattern' => '/\\800000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield 'recursion condition number too big' => ['pattern' => '/(?(R70000)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield 'relative \\g number too big' => ['pattern' => '/\\g+70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield '\\g number too big after a missing name' => ['pattern' => '/\\k<a>\\g70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
+        yield '\\g number too big' => ['pattern' => '/\\g70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield 'call number too big' => ['pattern' => '/(?70000)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield 'backslash number too big' => ['pattern' => '/\\800000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield 'recursion condition number too big' => ['pattern' => '/(?(R70000)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield 'relative \\g number too big' => ['pattern' => '/\\g+70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield '\\g number too big after a missing name' => ['pattern' => '/\\k<a>\\g70000/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
         // 65535 is the largest group number: a missing group, not a number too big.
-        yield '\\g at the largest group number' => ['pattern' => '/\\g65535/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.backref.missing_group'];
-        yield '\\g one past the largest group number' => ['pattern' => '/\\g65536/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
-        yield 'call one past the largest group number' => ['pattern' => '/(?65536)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.number_too_big'];
+        yield '\\g at the largest group number' => ['pattern' => '/\\g65535/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.backref.missingGroup'];
+        yield '\\g one past the largest group number' => ['pattern' => '/\\g65536/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
+        yield 'call one past the largest group number' => ['pattern' => '/(?65536)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.numberTooBig'];
 
         // Callout number boundaries: 255 is read, then ")" is due; 256 is
         // out of range even when the callout is left open.
         yield 'callout 255 followed by a letter' => ['pattern' => '/(?C255x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.unclosed'];
-        yield 'unclosed callout 256' => ['pattern' => '/(?C256/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.out_of_range'];
+        yield 'unclosed callout 256' => ['pattern' => '/(?C256/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.callout.outOfRange'];
 
         // "syntax error or number too big in (?(VERSION condition".
-        yield 'version with a letter' => ['pattern' => '/(?(VERSION=10z)yes|no)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.version_syntax'];
-        yield 'version with no number' => ['pattern' => '/(?(VERSION=)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.version_syntax'];
-        yield 'version with no minor' => ['pattern' => '/(?(VERSION=10.)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.version_syntax'];
+        yield 'version with a letter' => ['pattern' => '/(?(VERSION=10z)yes|no)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.versionSyntax'];
+        yield 'version with no number' => ['pattern' => '/(?(VERSION=)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.versionSyntax'];
+        yield 'version with no minor' => ['pattern' => '/(?(VERSION=10.)a)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.versionSyntax'];
 
         // "subpattern name expected".
-        yield 'quoted group name at the end' => ['pattern' => "/(?'/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_expected'];
-        yield 'angle-bracketed group name at the end' => ['pattern' => '/(?</', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_expected'];
-        yield 'subroutine name starting with a comma' => ['pattern' => '/(?&,/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_expected'];
+        yield 'quoted group name at the end' => ['pattern' => "/(?'/", 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameExpected'];
+        yield 'angle-bracketed group name at the end' => ['pattern' => '/(?</', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameExpected'];
+        yield 'subroutine name starting with a comma' => ['pattern' => '/(?&,/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameExpected'];
 
         // "missing closing parenthesis" after a subroutine name.
         yield 'subroutine name followed by a brace' => ['pattern' => '/(?&L}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
         yield 'P> subroutine name followed by a brace' => ['pattern' => '/(?P>a}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.unclosed'];
 
         // "unmatched closing parenthesis" inside an extended class.
-        yield 'extended class: ) where an operand is due' => ['pattern' => '/(?[ ) ])/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extended_class.unmatched_close'];
-        yield 'extended class: ) right after (?[' => ['pattern' => '/(?[)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extended_class.unmatched_close'];
+        yield 'extended class: ) where an operand is due' => ['pattern' => '/(?[ ) ])/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extendedClass.unmatchedClose'];
+        yield 'extended class: ) right after (?[' => ['pattern' => '/(?[)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extendedClass.unmatchedClose'];
 
         // PCRE2 10.43 and later read a spaced count and "{,n}" as counts,
         // before they ask whether the item before can repeat.
-        yield 'reversed spaced count on an assertion' => ['pattern' => '/^{ 3,2 }/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalid_range'];
-        yield '{,n} count too big at the start' => ['pattern' => '/{,70000}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.too_big'];
-        yield 'spaced count too big at the start' => ['pattern' => '/{ 70000 }/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.too_big'];
+        yield 'reversed spaced count on an assertion' => ['pattern' => '/^{ 3,2 }/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.invalidRange'];
+        yield '{,n} count too big at the start' => ['pattern' => '/{,70000}/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.tooBig'];
+        yield 'spaced count too big at the start' => ['pattern' => '/{ 70000 }/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.quantifier.tooBig'];
 
         // "atomic assertion expected after (?( or (?(?C)".
-        yield 'lone (* as a condition' => ['pattern' => '/(?(*/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.assertion_expected'];
+        yield 'lone (* as a condition' => ['pattern' => '/(?(*/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.assertionExpected'];
 
         // "reference to non-existent subpattern" from a named condition.
-        yield 'angle-bracketed condition naming no group' => ['pattern' => '/(?(<a>)x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.missing_group'];
-        yield 'bare condition naming no group' => ['pattern' => '/(?(abc))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.missing_group'];
+        yield 'angle-bracketed condition naming no group' => ['pattern' => '/(?(<a>)x)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.missingGroup'];
+        yield 'bare condition naming no group' => ['pattern' => '/(?(abc))/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.conditional.missingGroup'];
 
         // "syntax error in subpattern name (missing terminator?)".
-        yield 'space inside a group name' => ['pattern' => '/(?<a b>)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_unterminated'];
-        yield 'P= name followed by a !' => ['pattern' => '/(?P=a!)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.name_unterminated'];
+        yield 'space inside a group name' => ['pattern' => '/(?<a b>)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameUnterminated'];
+        yield 'P= name followed by a !' => ['pattern' => '/(?P=a!)/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.group.nameUnterminated'];
 
         // "expected operand after operator in extended character class".
-        yield 'extended class: operator with nothing after it' => ['pattern' => '/(?[ [a] + ])/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extended_class.missing_operand'];
+        yield 'extended class: operator with nothing after it' => ['pattern' => '/(?[ [a] + ])/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.extendedClass.missingOperand'];
 
         // "PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u", in a class too.
         yield '\\N{} in a class' => ['pattern' => '/[\\N{4}]/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.escape.unsupported'];
 
         // "invalid range in character class": a collating element is no
         // range end.
-        yield 'collating element as a range end' => ['pattern' => '/[a-[.x.]]/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.range.invalid_bounds'];
+        yield 'collating element as a range end' => ['pattern' => '/[a-[.x.]]/', 'options' => [], 'engineRefuses' => true, 'expected' => 'regex.range.invalidBounds'];
 
         // The library's own budget: PHP compiles a flat extended class of
         // twelve operands; eleven operations run past a limit of five.
-        yield 'flat extended class past the operation budget' => ['pattern' => '/(?[ '.implode(' | ', array_fill(0, 12, '[a]')).' ])/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.extended_class.too_complex'];
+        yield 'flat extended class past the operation budget' => ['pattern' => '/(?[ '.implode(' | ', array_fill(0, 12, '[a]')).' ])/', 'options' => ['max_nesting_depth' => 5], 'engineRefuses' => false, 'expected' => 'regex.extendedClass.tooComplex'];
     }
 
     /**
@@ -341,7 +341,7 @@ final class ErrorCodeSpecificityTest extends TestCase
 
         $result = self::validator([])->validate($pattern);
 
-        $this->assertSame(ErrorCode::from('regex.group.number_too_big'), $result->errorCode, \sprintf('%s: %s', $pattern, (string) $result->error));
+        $this->assertSame(ErrorCode::from('regex.group.numberTooBig'), $result->errorCode, \sprintf('%s: %s', $pattern, (string) $result->error));
         $this->assertSame($offset, $result->offset, $pattern);
     }
 
@@ -385,27 +385,27 @@ final class ErrorCodeSpecificityTest extends TestCase
      */
     public static function provideFaultsWithTheirOffsetAndMessage(): iterable
     {
-        yield 'extended class as a condition' => ['pattern' => '/(?(?[a])b)/', 'code' => 'regex.conditional.assertion_expected', 'message' => 'a lookaround assertion is expected'];
-        yield 'reversed count on an option setting' => ['pattern' => '/(?i){2,1}/', 'code' => 'regex.quantifier.invalid_range', 'message' => 'out of order'];
-        yield 'reversed count on an option setting after a literal' => ['pattern' => '/a(?i){2,1}/', 'code' => 'regex.quantifier.invalid_range', 'message' => 'out of order'];
-        yield 'non-hex digit in \\N{U+}' => ['pattern' => '/\\N{U+zz}/u', 'code' => 'regex.unicode.invalid_digit', 'message' => '\\N{U+}'];
-        yield 'non-hex digit in \\x{}' => ['pattern' => '/\\x{zz}/u', 'code' => 'regex.unicode.invalid_digit', 'message' => '\\x{}'];
-        yield 'quoted list name left open' => ['pattern' => "/(*scs:('a/", 'code' => 'regex.group.name_unterminated', 'message' => 'Missing "\'"'];
-        yield 'angle list name left open' => ['pattern' => '/(*scs:(<a/', 'code' => 'regex.group.name_unterminated', 'message' => 'Missing ">"'];
-        yield 'name past 128 units' => ['pattern' => '/(?<'.str_repeat('a', 129).' b>x)/', 'code' => 'regex.group.name_too_long', 'message' => '129 code units'];
-        yield '\\k name starting with a digit, left open' => ['pattern' => "/\\k'1a/", 'code' => 'regex.group.name_invalid', 'message' => 'must not start with a digit'];
-        yield 'invalid UTF-8 under u' => ['pattern' => "/\xff/u", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
+        yield 'extended class as a condition' => ['pattern' => '/(?(?[a])b)/', 'code' => 'regex.conditional.assertionExpected', 'message' => 'a lookaround assertion is expected'];
+        yield 'reversed count on an option setting' => ['pattern' => '/(?i){2,1}/', 'code' => 'regex.quantifier.invalidRange', 'message' => 'out of order'];
+        yield 'reversed count on an option setting after a literal' => ['pattern' => '/a(?i){2,1}/', 'code' => 'regex.quantifier.invalidRange', 'message' => 'out of order'];
+        yield 'non-hex digit in \\N{U+}' => ['pattern' => '/\\N{U+zz}/u', 'code' => 'regex.unicode.invalidDigit', 'message' => '\\N{U+}'];
+        yield 'non-hex digit in \\x{}' => ['pattern' => '/\\x{zz}/u', 'code' => 'regex.unicode.invalidDigit', 'message' => '\\x{}'];
+        yield 'quoted list name left open' => ['pattern' => "/(*scs:('a/", 'code' => 'regex.group.nameUnterminated', 'message' => 'Missing "\'"'];
+        yield 'angle list name left open' => ['pattern' => '/(*scs:(<a/', 'code' => 'regex.group.nameUnterminated', 'message' => 'Missing ">"'];
+        yield 'name past 128 units' => ['pattern' => '/(?<'.str_repeat('a', 129).' b>x)/', 'code' => 'regex.group.nameTooLong', 'message' => '129 code units'];
+        yield '\\k name starting with a digit, left open' => ['pattern' => "/\\k'1a/", 'code' => 'regex.group.nameInvalid', 'message' => 'must not start with a digit'];
+        yield 'invalid UTF-8 under u' => ['pattern' => "/\xff/u", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
 
         // UTF mode set by a start-of-pattern verb checks the bytes as "u"
         // does, and PCRE reports the first byte that is no UTF-8.
-        yield 'illegal byte under (*UTF)' => ['pattern' => "/(*UTF)\xff/", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'illegal byte under (*UTF8)' => ['pattern' => "/(*UTF8)\xff/", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'truncated sequence under (*UTF)' => ['pattern' => "/(*UTF)a\xc3/", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield '(*UTF) after another setting' => ['pattern' => "/(*LIMIT_MATCH=10)(*UTF)\xff/", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'illegal byte under (*UTF) and u' => ['pattern' => "/(*UTF)\xff/u", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'isolated continuation byte after text' => ['pattern' => "/ab\x80/u", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'broken three-byte sequence after text' => ['pattern' => "/ab\xe2\x82z/u", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
-        yield 'surrogate after text' => ['pattern' => "/ab\xed\xa0\x80/u", 'code' => 'regex.encoding.invalid_utf8', 'message' => 'not valid UTF-8'];
+        yield 'illegal byte under (*UTF)' => ['pattern' => "/(*UTF)\xff/", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'illegal byte under (*UTF8)' => ['pattern' => "/(*UTF8)\xff/", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'truncated sequence under (*UTF)' => ['pattern' => "/(*UTF)a\xc3/", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield '(*UTF) after another setting' => ['pattern' => "/(*LIMIT_MATCH=10)(*UTF)\xff/", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'illegal byte under (*UTF) and u' => ['pattern' => "/(*UTF)\xff/u", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'isolated continuation byte after text' => ['pattern' => "/ab\x80/u", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'broken three-byte sequence after text' => ['pattern' => "/ab\xe2\x82z/u", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
+        yield 'surrogate after text' => ['pattern' => "/ab\xed\xa0\x80/u", 'code' => 'regex.encoding.invalidUtf8', 'message' => 'not valid UTF-8'];
         yield '(*UTF) not at the start' => ['pattern' => "/a(*UTF)\xff/", 'code' => 'regex.verb.misplaced', 'message' => '(*UTF)'];
         // The opening run ends at the first item that is no setting PCRE
         // knows, written as it takes it: a "(*UTF)" past that item turns no
@@ -449,9 +449,9 @@ final class ErrorCodeSpecificityTest extends TestCase
         yield 'condition on group one, then a space' => ['pattern' => '/(?(1 )a)/', 'code' => 'regex.conditional.unclosed', 'message' => 'Expected ) after condition'];
         yield 'condition on a relative one, then a letter' => ['pattern' => '/(?(+1x)a)/', 'code' => 'regex.conditional.unclosed', 'message' => 'Expected ) after condition'];
         // PCRE: "subpattern name expected", where the name should start.
-        yield '\\g brace with nothing in it' => ['pattern' => '/\\g{/', 'code' => 'regex.group.name_expected', 'message' => 'a group name or number is expected'];
-        yield '\\g brace holding only padding' => ['pattern' => '/(a)\\g{  }/', 'code' => 'regex.group.name_expected', 'message' => 'a group name or number is expected'];
-        yield '\\g brace holding a lone sign' => ['pattern' => '/(a)\\g{- 1}/', 'code' => 'regex.group.name_expected', 'message' => 'a group name or number is expected'];
+        yield '\\g brace with nothing in it' => ['pattern' => '/\\g{/', 'code' => 'regex.group.nameExpected', 'message' => 'a group name or number is expected'];
+        yield '\\g brace holding only padding' => ['pattern' => '/(a)\\g{  }/', 'code' => 'regex.group.nameExpected', 'message' => 'a group name or number is expected'];
+        yield '\\g brace holding a lone sign' => ['pattern' => '/(a)\\g{- 1}/', 'code' => 'regex.group.nameExpected', 'message' => 'a group name or number is expected'];
     }
 
     /**
@@ -479,9 +479,9 @@ final class ErrorCodeSpecificityTest extends TestCase
      */
     public static function provideCountsReadBeforeRepeatability(): iterable
     {
-        yield 'reversed spaced count on an assertion' => ['pattern' => '/^{ 3,2 }/', 'expected' => 'regex.quantifier.invalid_range', 'offset' => 6];
-        yield '{,n} count too big at the start' => ['pattern' => '/{,70000}/', 'expected' => 'regex.quantifier.too_big', 'offset' => 7];
-        yield 'spaced count too big at the start' => ['pattern' => '/{ 70000 }/', 'expected' => 'regex.quantifier.too_big', 'offset' => 7];
+        yield 'reversed spaced count on an assertion' => ['pattern' => '/^{ 3,2 }/', 'expected' => 'regex.quantifier.invalidRange', 'offset' => 6];
+        yield '{,n} count too big at the start' => ['pattern' => '/{,70000}/', 'expected' => 'regex.quantifier.tooBig', 'offset' => 7];
+        yield 'spaced count too big at the start' => ['pattern' => '/{ 70000 }/', 'expected' => 'regex.quantifier.tooBig', 'offset' => 7];
     }
 
     /**

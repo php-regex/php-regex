@@ -12,7 +12,7 @@ engine:
 codes:
   - regex.delimiter.unescaped
   - regex.flag.unknown
-  - regex.flag.removed_e
+  - regex.flag.removedE
 ---
 # Unknown modifier
 
@@ -97,7 +97,7 @@ PHPRegex reads the pattern as PHP does, and names the cause:
 
 - `regex.delimiter.unescaped` for `/^[a-z]+/[0-9]+$/`: "Unescaped delimiter "/" at position 7 ends the pattern early; what follows is read as modifiers. Escape it as "\/" or use another delimiter."
 - `regex.flag.unknown` for `/foo/g`: "Unknown regex flag(s) found: "g"."
-- `regex.flag.removed_e` for `/foo/e`: the `e` flag was removed in PHP 7.0, and `preg_replace_callback()` replaces it.
+- `regex.flag.removedE` for `/foo/e`: the `e` flag was removed in PHP 7.0, and `preg_replace_callback()` replaces it.
 
 [Open `/^[a-z]+/[0-9]+$/` in the playground](/#pattern=%2F%5E%5Ba-z%5D%2B%2F%5B0-9%5D%2B%24%2F&subject=ab12): the Diagnostics tab shows the code, its message, and what PHP says.
 

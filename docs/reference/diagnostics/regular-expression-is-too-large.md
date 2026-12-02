@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: regular expression is too large at offset 0"
   pattern: "/(?:a){8192}/"
 codes:
-  - regex.pattern.too_large
+  - regex.pattern.tooLarge
 ---
 # Regular expression is too large
 
@@ -79,7 +79,7 @@ Several patterns return the match of the first chunk that has one, not the leftm
 
 ## What PHPRegex reports
 
-- `regex.pattern.too_large` for `/(?:a){8192}/`: "Regular expression is too large: PCRE would compile it to more than 64 KiB." The hint follows: "A group repeated with a count is compiled once per repetition: lower the count, or repeat a single item."
+- `regex.pattern.tooLarge` for `/(?:a){8192}/`: "Regular expression is too large: PCRE would compile it to more than 64 KiB." The hint follows: "A group repeated with a count is compiled once per repetition: lower the count, or repeat a single item."
 
 [Open `/(?:a){8192}/` in the playground](/#pattern=%2F%28%3F%3Aa%29%7B8192%7D%2F&subject=a): the Diagnostics tab shows the code, its message, and what PHP says.
 

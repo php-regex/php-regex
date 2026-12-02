@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: POSIX named classes are supported only within a class at offset 9"
   pattern: "/[:alpha:]+/"
 codes:
-  - regex.posix.outside_class
+  - regex.posix.outsideClass
   - regex.posix.invalid
 ---
 # POSIX named classes are supported only within a class
@@ -66,7 +66,7 @@ preg_match('/^[[:alnum:]_]+$/', 'ab_9'); // matches "ab_9"
 
 ## What PHPRegex reports
 
-- `regex.posix.outside_class` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset, 9 here, and no hint.
+- `regex.posix.outsideClass` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset, 9 here, and no hint.
 - `regex.posix.invalid` for `/[[:foo:]]/`: "Invalid POSIX class: "foo"." The library gives the offset, 8 here, and no hint.
 
 [Open `/[:alpha:]+/` in the playground](/#pattern=%2F%5B%3Aalpha%3A%5D%2B%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.

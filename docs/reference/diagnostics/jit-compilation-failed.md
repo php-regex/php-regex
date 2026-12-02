@@ -77,7 +77,7 @@ In `php.ini`, for a whole installation: `pcre.jit = 0`. On the command line, for
 
 ## What PHPRegex reports
 
-Nothing for this pattern: it is sound, and the JIT of the host is not something the library reads. A pattern of more groups still is refused by the engine itself, as [regular expression is too large](regular-expression-is-too-large.md), and the library names that under `regex.pattern.too_large`.
+Nothing for this pattern: it is sound, and the JIT of the host is not something the library reads. A pattern of more groups still is refused by the engine itself, as [regular expression is too large](regular-expression-is-too-large.md), and the library names that under `regex.pattern.tooLarge`.
 
 No link opens the playground on this one: the tool takes a pattern of 2000 bytes at most, and the example is longer.
 

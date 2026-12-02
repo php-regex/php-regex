@@ -10,10 +10,10 @@ engine:
   message: "Compilation failed: reference to non-existent subpattern at offset 5"
   pattern: "/(a)\\2/"
 codes:
-  - regex.backref.missing_group
-  - regex.backref.missing_named_group
-  - regex.subroutine.missing_group
-  - regex.subroutine.missing_named_group
+  - regex.backref.missingGroup
+  - regex.backref.missingNamedGroup
+  - regex.subroutine.missingGroup
+  - regex.subroutine.missingNamedGroup
   - regex.backref.zero
 ---
 # Reference to non-existent subpattern
@@ -88,10 +88,10 @@ A number moves when a group is added before it: in `/(a)(x)(b)\2/`, `\2` refers 
 
 ## What PHPRegex reports
 
-- `regex.backref.missing_group` for `/(a)\2/`: `Backreference to non-existent group: \2.`
-- `regex.backref.missing_named_group` for `/(?<a>x)\k<b>/`: `Backreference to non-existent named group: "b". Did you mean: a?` The suggestion is the hint.
-- `regex.subroutine.missing_group` for `/(a)(?2)/`: `Subroutine call to non-existent group: 2.`
-- `regex.subroutine.missing_named_group` for `/(a)(?&b)/`: `Subroutine call to non-existent named group: "b".` The hint is: `Name a group "b" with (?<b>...), or call a group the pattern names.`
+- `regex.backref.missingGroup` for `/(a)\2/`: `Backreference to non-existent group: \2.`
+- `regex.backref.missingNamedGroup` for `/(?<a>x)\k<b>/`: `Backreference to non-existent named group: "b". Did you mean: a?` The suggestion is the hint.
+- `regex.subroutine.missingGroup` for `/(a)(?2)/`: `Subroutine call to non-existent group: 2.`
+- `regex.subroutine.missingNamedGroup` for `/(a)(?&b)/`: `Subroutine call to non-existent named group: "b".` The hint is: `Name a group "b" with (?<b>...), or call a group the pattern names.`
 - `regex.backref.zero` for `/(a)\g{0}/`: `Backreference \g{0} is not valid.` The hint is: `Use \g<0> for recursion to the whole pattern.`
 
 The library gives the same offset as PHP for each of them.

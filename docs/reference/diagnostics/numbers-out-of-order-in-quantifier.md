@@ -10,7 +10,7 @@ engine:
   message: "Compilation failed: numbers out of order in {} quantifier at offset 5"
   pattern: "/a{5,2}/"
 codes:
-  - regex.quantifier.invalid_range
+  - regex.quantifier.invalidRange
 ---
 # Numbers out of order in {} quantifier
 
@@ -80,7 +80,7 @@ preg_match('/a{' . min($min, $max) . ',' . max($min, $max) . '}/', $value);
 
 ## What PHPRegex reports
 
-- `regex.quantifier.invalid_range` for `/a{5,2}/`: `Invalid quantifier range "{5,2}": min > max.` The library gives the same offset as PHP, and the hint: `Write the smaller count first: "{2,5}".`
+- `regex.quantifier.invalidRange` for `/a{5,2}/`: `Invalid quantifier range "{5,2}": min > max.` The library gives the same offset as PHP, and the hint: `Write the smaller count first: "{2,5}".`
 
 [Open `/a{5,2}/` in the playground](/#pattern=%2Fa%7B5%2C2%7D%2F&subject=aaa): the Diagnostics tab shows the code, its message, and what PHP says.
 

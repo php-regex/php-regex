@@ -21,8 +21,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The error codes form one closed enum. Every value reads
- * "regex.<area>.<problem>" in snake_case, the codes callers already match on
- * keep their exact values, and the catch-all codes are gone.
+ * "regex.<area>.<problem>", each segment in camelCase as the lint
+ * identifiers are, the codes callers already match on keep their area and
+ * problem, and the catch-all codes are gone.
  */
 final class ErrorCodeTest extends TestCase
 {
@@ -51,11 +52,30 @@ final class ErrorCodeTest extends TestCase
             }
 
             $this->assertMatchesRegularExpression(
-                '/^regex\.[a-z0-9_]+(\.[a-z0-9_]+)+$/',
+                '/^regex\.[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/',
                 $case->value,
-                \sprintf('%s does not read "regex.<area>.<problem>" in snake_case.', $case->name),
+                \sprintf('%s does not read "regex.<area>.<problem>" in camelCase.', $case->name),
             );
         }
+    }
+
+    /**
+     * A segment of several words is written in camelCase, as the lint
+     * identifiers are: "regex.group.duplicateName", never "duplicate_name".
+     */
+    #[Test]
+    public function test_error_code_values_write_each_segment_in_camel_case(): void
+    {
+        foreach (ErrorCode::cases() as $case) {
+            $this->assertMatchesRegularExpression(
+                '/^regex(\.[a-z][a-zA-Z0-9]*)+$/',
+                $case->value,
+                \sprintf('%s writes a segment that is not camelCase.', $case->name),
+            );
+        }
+
+        $this->assertSame('regex.group.duplicateName', ErrorCode::GroupDuplicateName->value);
+        $this->assertSame('regex.controlChar.invalid', ErrorCode::ControlCharInvalid->value);
     }
 
     #[Test]
@@ -70,7 +90,7 @@ final class ErrorCodeTest extends TestCase
     public function test_error_code_two_segment_value_is_only_the_complexity_budget(): void
     {
         foreach (ErrorCode::cases() as $case) {
-            if (1 === preg_match('/^regex\.[a-z_]+$/', $case->value)) {
+            if (1 === preg_match('/^regex\.[a-zA-Z0-9_]+$/', $case->value)) {
                 $this->assertContains($case->value, self::TWO_SEGMENT_VALUES, \sprintf('%s names an area but no problem.', $case->name));
             }
         }

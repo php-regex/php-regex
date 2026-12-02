@@ -69,7 +69,7 @@
             }
         ]
     },
-    "regex.flag.removed_e": {
+    "regex.flag.removedE": {
         "findings": 3,
         "projects": 2,
         "docs": "/reference/diagnostics/unknown-modifier/",
@@ -1417,7 +1417,7 @@
         "docs": "/reference/rules/quantifier-after-a-multibyte-character/",
         "examples": []
     },
-    "regex.quantifier.nothing_to_repeat": {
+    "regex.quantifier.nothingToRepeat": {
         "findings": 1,
         "projects": 1,
         "docs": "/reference/diagnostics/quantifier-does-not-follow-a-repeatable-item/",

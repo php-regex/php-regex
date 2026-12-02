@@ -57,7 +57,7 @@ final class ValidateCommandRangeTest extends TestCase
             static fn (int $point): bool => false,
         );
         $refused = JsonContract::asArray(JsonContract::asArray($document['range'])[5]);
-        $this->assertSame(['8.5', 'regex.keep.in_lookaround'], [$refused['php'], $refused['error_code']]);
+        $this->assertSame(['8.5', 'regex.keep.inLookaround'], [$refused['php'], $refused['error_code']]);
     }
 
     #[Test]

@@ -57,9 +57,9 @@ final class AtomicScriptRunTest extends TestCase
     {
         yield 'unknown escape' => ['pattern' => '/(*asr:\\y)/', 'code' => 'regex.escape.unrecognized', 'offset' => 8];
         yield 'unknown escape, spelled out' => ['pattern' => '/(*atomic_script_run:\\y)/', 'code' => 'regex.escape.unrecognized', 'offset' => 22];
-        yield 'reference to a missing group' => ['pattern' => '/(*asr:(a)\\2)/', 'code' => 'regex.backref.missing_group', 'offset' => 11];
-        yield 'counts out of order' => ['pattern' => '/(*asr:a{2,1})/', 'code' => 'regex.quantifier.invalid_range', 'offset' => 11];
-        yield 'level 251' => ['pattern' => '/'.str_repeat('(', 250).'(*asr:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offset' => 256];
+        yield 'reference to a missing group' => ['pattern' => '/(*asr:(a)\\2)/', 'code' => 'regex.backref.missingGroup', 'offset' => 11];
+        yield 'counts out of order' => ['pattern' => '/(*asr:a{2,1})/', 'code' => 'regex.quantifier.invalidRange', 'offset' => 11];
+        yield 'level 251' => ['pattern' => '/'.str_repeat('(', 250).'(*asr:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offset' => 256];
     }
 
     #[Test]

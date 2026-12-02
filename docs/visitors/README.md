@@ -290,7 +290,7 @@ use PHPRegex\Toolkit\Regex;
 $result = Regex::create()->validate('/(?<n>a)\k<m>/');  // Invalid: no group "m"
 
 var_dump($result->isValid);       // bool(false)
-echo $result->errorCode?->value;  // regex.backref.missing_named_group
+echo $result->errorCode?->value;  // regex.backref.missingNamedGroup
 ```
 
 ---

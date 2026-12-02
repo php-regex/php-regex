@@ -229,12 +229,12 @@ final class ServerInlineIgnoreTest extends TestCase
         $this->initialize(['pcreVersion' => '10.49', 'locale' => 'fr_FR.ISO8859-1']);
         $this->send($this->didOpen($uri, $code));
 
-        $this->assertSame([[1, 'regex.pattern.too_large', 1], [2, 'regex.pattern.too_large', 1]], $this->diagnosed($uri));
+        $this->assertSame([[1, 'regex.pattern.tooLarge', 1], [2, 'regex.pattern.tooLarge', 1]], $this->diagnosed($uri));
 
         $this->initialize(['pcreVersion' => '10.49', 'locale' => 'C']);
         $this->send($this->didOpen($uri, $code));
 
-        $this->assertSame([], array_values(array_filter($this->diagnosed($uri), static fn (array $diagnostic): bool => 'regex.pattern.too_large' === $diagnostic[1])));
+        $this->assertSame([], array_values(array_filter($this->diagnosed($uri), static fn (array $diagnostic): bool => 'regex.pattern.tooLarge' === $diagnostic[1])));
     }
 
     /**

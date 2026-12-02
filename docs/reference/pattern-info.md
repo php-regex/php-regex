@@ -57,7 +57,7 @@ first, at the facade's target, and throws what `validate()` refuses: the
 exception `parse()` throws, or a `SemanticErrorException` carrying the
 validation error and its code. On PHP 8.5, which refuses `\K` in a
 lookaround, `Regex::create(['php_version' => '8.5'])->info('/(?<=a\Kb)c/')`
-throws a `SemanticErrorException` whose code is `regex.keep.in_lookaround`.
+throws a `SemanticErrorException` whose code is `regex.keep.inLookaround`.
 
 The same rule needs only the parser: `PatternInfoAnalyzer::analyzePattern()`
 takes a `RegexParser` and a pattern, reads the facts at the parser's target,
@@ -89,7 +89,7 @@ $regex = RegexParser::create(['php_version' => '8.0', 'pcre_version' => '10.33']
 The lookbehinds of one pattern are measured over 10,000 branches at most. No
 pattern PCRE2 compiles gets that far, as it gives up past 2,001 branches
 measured, and `analyzePattern()` refuses such a pattern with
-`regex.lookbehind.too_complex`. `analyze()` reads the tree without judging it:
+`regex.lookbehind.tooComplex`. `analyze()` reads the tree without judging it:
 on one of these patterns, the lookbehinds past that point count for nothing in
 `maxLookbehind`.
 

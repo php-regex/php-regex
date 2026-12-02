@@ -185,7 +185,7 @@ final class PlaygroundTraceInputTest extends TestCase
         $this->assertNotNull($payload['error']);
         $this->assertNull($payload['refusal']);
         $this->assertNull($payload['input']);
-        $this->assertSame('regex.flag.removed_e', $payload['error']['code']);
+        $this->assertSame('regex.flag.removedE', $payload['error']['code']);
         $analysis = PlaygroundDriver::analyze($driver, $root, $regex, '', null, [], false);
         $this->assertSame($analysis['errors'][0]['message'], $payload['error']['message'], 'The message is the one the analyze op reports for the same pattern.');
         $this->assertSame(3, $payload['protocol']);
@@ -245,7 +245,7 @@ final class PlaygroundTraceInputTest extends TestCase
         yield 'alphanumeric delimiter' => ['regex' => 'abc', 'code' => 'regex.delimiter.invalid'];
         yield 'no closing delimiter' => ['regex' => '/abc', 'code' => 'regex.delimiter.unclosed'];
         yield 'empty pattern' => ['regex' => '', 'code' => 'regex.pattern.empty'];
-        yield 'one byte past the pattern cap' => ['regex' => '/'.str_repeat('a', self::PATTERN_CAP - 1).'/', 'code' => 'regex.pattern.too_long'];
+        yield 'one byte past the pattern cap' => ['regex' => '/'.str_repeat('a', self::PATTERN_CAP - 1).'/', 'code' => 'regex.pattern.tooLong'];
     }
 
     /**

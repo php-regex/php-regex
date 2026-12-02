@@ -934,7 +934,7 @@
                 "regex.lint.range.useless",
                 "regex.lint.redos",
                 "regex.lint.unicode.multibyteInClassWithoutU",
-                "regex.quantifier.nothing_to_repeat"
+                "regex.quantifier.nothingToRepeat"
             ]
         },
         {
@@ -1557,7 +1557,7 @@
             "fail": 2,
             "warn": 2,
             "rules": [
-                "regex.flag.removed_e",
+                "regex.flag.removedE",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.s"
             ]
@@ -1597,7 +1597,7 @@
             "fail": 2,
             "warn": 17,
             "rules": [
-                "regex.flag.removed_e",
+                "regex.flag.removedE",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.s",

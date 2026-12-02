@@ -16,7 +16,7 @@ CHANGELOG
    does, as `preg_match()` takes `a` from `aaa` with the one and `aaa` with
    the other.
  * `TextExplainer` and `AsciiTreeRenderer` stop at 8 MiB of output and throw a
-   `ResourceLimitException` with the error code `regex.rendering.output_too_large`,
+   `ResourceLimitException` with the error code `regex.rendering.outputTooLarge`,
    so a short pattern whose nesting multiplies the indentation cannot exhaust memory.
  * `TextExplainer` and `AsciiTreeRenderer` write a comment, a callout string or a
    verb's name in display form: a control character is spelled out, so an explanation

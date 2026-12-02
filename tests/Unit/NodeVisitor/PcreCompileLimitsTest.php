@@ -64,27 +64,27 @@ final class PcreCompileLimitsTest extends TestCase
      */
     public static function provideRefusedPatterns(): iterable
     {
-        yield 'short mark name of 256' => ['pattern' => '/(*:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.name_too_long', 'offsets' => [259]];
-        yield 'mark name of 256' => ['pattern' => '/(*MARK:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.name_too_long', 'offsets' => [263]];
-        yield 'then name of 256' => ['pattern' => '/(*THEN:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.name_too_long', 'offsets' => [263]];
-        yield 'match limit past the maximum' => ['pattern' => '/(*LIMIT_MATCH=4294967290)a/', 'code' => 'regex.verb.limit_too_large', 'offsets' => [23, 24]];
-        yield 'heap limit of ten digits' => ['pattern' => '/(*LIMIT_HEAP=5000000000)a/', 'code' => 'regex.verb.limit_too_large', 'offsets' => [22, 23]];
-        yield 'depth limit past the maximum' => ['pattern' => '/(*LIMIT_DEPTH=4294967295)a/', 'code' => 'regex.verb.limit_too_large', 'offsets' => [23, 24]];
-        yield '251 capturing groups' => ['pattern' => '/'.str_repeat('(', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [251]];
-        yield '251 non-capturing groups' => ['pattern' => '/'.str_repeat('(?:', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [753]];
-        yield '251 lookaheads' => ['pattern' => '/'.str_repeat('(?=', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [753]];
-        yield '251 alphabetic lookaheads' => ['pattern' => '/'.str_repeat('(*pla:', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [1506]];
-        yield '251 conditionals' => ['pattern' => '/(a)'.str_repeat('(?(1)', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [1258]];
+        yield 'short mark name of 256' => ['pattern' => '/(*:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.nameTooLong', 'offsets' => [259]];
+        yield 'mark name of 256' => ['pattern' => '/(*MARK:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.nameTooLong', 'offsets' => [263]];
+        yield 'then name of 256' => ['pattern' => '/(*THEN:'.str_repeat('a', 256).')/', 'code' => 'regex.verb.nameTooLong', 'offsets' => [263]];
+        yield 'match limit past the maximum' => ['pattern' => '/(*LIMIT_MATCH=4294967290)a/', 'code' => 'regex.verb.limitTooLarge', 'offsets' => [23, 24]];
+        yield 'heap limit of ten digits' => ['pattern' => '/(*LIMIT_HEAP=5000000000)a/', 'code' => 'regex.verb.limitTooLarge', 'offsets' => [22, 23]];
+        yield 'depth limit past the maximum' => ['pattern' => '/(*LIMIT_DEPTH=4294967295)a/', 'code' => 'regex.verb.limitTooLarge', 'offsets' => [23, 24]];
+        yield '251 capturing groups' => ['pattern' => '/'.str_repeat('(', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [251]];
+        yield '251 non-capturing groups' => ['pattern' => '/'.str_repeat('(?:', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [753]];
+        yield '251 lookaheads' => ['pattern' => '/'.str_repeat('(?=', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [753]];
+        yield '251 alphabetic lookaheads' => ['pattern' => '/'.str_repeat('(*pla:', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [1506]];
+        yield '251 conditionals' => ['pattern' => '/(a)'.str_repeat('(?(1)', 251).'a'.str_repeat(')', 251).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [1258]];
         // pcre2test 10.48 and PHP: the level is refused once its opener is
         // read, before a space "x" skips; a conditional that an assertion
         // decides, on that assertion.
-        yield 'scoped options at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?i:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [254]];
-        yield 'space after the opener under x' => ['pattern' => '/'.str_repeat('(', 250).'( a)'.str_repeat(')', 250).'/x', 'code' => 'regex.group.nested_too_deep', 'offsets' => [251]];
-        yield 'conditional on an assertion at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?(?=a)b)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [252]];
-        yield 'assertion of a conditional at level 251' => ['pattern' => '/'.str_repeat('(', 249).'(?(?=a)b)'.str_repeat(')', 249).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [254]];
-        yield 'define at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?(DEFINE)a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [260]];
-        yield 'script run at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(*sr:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [255]];
-        yield 'an error inside the level comes after' => ['pattern' => '/'.str_repeat('(', 250).'(a\\y)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nested_too_deep', 'offsets' => [251]];
+        yield 'scoped options at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?i:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [254]];
+        yield 'space after the opener under x' => ['pattern' => '/'.str_repeat('(', 250).'( a)'.str_repeat(')', 250).'/x', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [251]];
+        yield 'conditional on an assertion at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?(?=a)b)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [252]];
+        yield 'assertion of a conditional at level 251' => ['pattern' => '/'.str_repeat('(', 249).'(?(?=a)b)'.str_repeat(')', 249).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [254]];
+        yield 'define at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(?(DEFINE)a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [260]];
+        yield 'script run at level 251' => ['pattern' => '/'.str_repeat('(', 250).'(*sr:a)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [255]];
+        yield 'an error inside the level comes after' => ['pattern' => '/'.str_repeat('(', 250).'(a\\y)'.str_repeat(')', 250).'/', 'code' => 'regex.group.nestedTooDeep', 'offsets' => [251]];
     }
 
     /**
