@@ -179,7 +179,11 @@ jobs:
     # which no Linux cell and no Windows cell reads.
     name: Tests (PHP ${{ matrix.php }}, latest PCRE2)
     runs-on: macos-latest
-    timeout-minutes: 45
+    # In November 2026 a cell ran in 14 to 22 minutes on most Mondays. On
+    # some, long pauses in the suite took one cell to 35 minutes and another
+    # to 43, and a third was cancelled at 45 with 96 % of its tests run. An
+    # hour lets such a cell finish and report what it found.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       # The organization runs five macOS jobs at once, for every open pull
