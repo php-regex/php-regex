@@ -32,6 +32,23 @@ final class PlaygroundTabsTest extends TestCase
     private const SCRIPT = PlaygroundDriver::ROOT.'/docs/assets/js/playground.js';
     private const STYLESHEET = PlaygroundDriver::ROOT.'/docs/assets/css/main.scss';
 
+    /**
+     * The icon each tool is known by: the tree a hierarchy of boxes, the
+     * verdict on backtracking a shield, the translation the two scripts
+     * of a dictionary, the diagram a network of nodes.
+     */
+    private const ICONS = [
+        'tree' => 'workflow',
+        'diagnostics' => 'triangle-alert',
+        'redos' => 'shield',
+        'transpile' => 'languages',
+        'samples' => 'dices',
+        'format' => 'list-indent-increase',
+        'diagram' => 'network',
+        'compare' => 'git-compare-arrows',
+        'trace' => 'step-forward',
+    ];
+
     // --- The strip -----------------------------------------------------------
 
     /**
@@ -57,6 +74,9 @@ final class PlaygroundTabsTest extends TestCase
             $icon = $xpath->query('./*[1][self::svg][contains(@class, "pg-tab-icon")][@aria-hidden="true"]', $tab);
             $this->assertNotFalse($icon);
             $this->assertSame(1, $icon->length, $tab->getAttribute('data-tool').' leads with its icon, hidden from a voice that reads its name.');
+            $glyph = $icon->item(0);
+            $this->assertInstanceOf(\DOMElement::class, $glyph);
+            $this->assertSame(self::ICONS[$tab->getAttribute('data-tool')], $glyph->getAttribute('data-icon'), $tab->getAttribute('data-tool').' draws the icon of its tool.');
         }
 
         $stylesheet = self::source(self::STYLESHEET);

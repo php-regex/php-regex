@@ -81,7 +81,7 @@ final class PlaygroundCallPanelTest extends TestCase
         }
         $this->assertSame(self::FUNCTIONS, array_keys($seen), 'The five functions, in the order of the table.');
         foreach ($seen as $function => $words) {
-            $this->assertNotSame('', $words, $function.' is said in words, not only as a value.');
+            $this->assertSame($function.'()', $words, $function.' reads as the call it writes, its parentheses included.');
         }
         $this->assertSame(1, self::nodes($xpath, '//select[@id="pg-function"]/option[@value="preg_match_all"][@selected]'), 'A first visit runs preg_match_all(), as the page always did.');
     }

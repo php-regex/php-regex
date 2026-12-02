@@ -5206,6 +5206,55 @@ body.search-open {
     transform: none;
   }
 }
+/* In the field's last corner, after the count, the one corner fact a
+   hand takes: the button that copies the pattern as written. The field
+   keeps room for it on both the input and its mirror, so no glyph of the
+   pattern runs under it; the count steps left of it. On a phone, where
+   the pattern wraps, it rides the field's first line. */
+.pg-pattern-copy {
+  position: absolute;
+  top: 50%;
+  right: .35rem;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.pg-pattern-copy .icon {
+  width: 15px;
+  height: 15px;
+}
+.pg-pattern-copy:hover {
+  color: var(--ink);
+}
+.pg-pattern-copy:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+.pg-pattern-copied-glyph,
+.pg-pattern-copy.is-copied .pg-pattern-copy-glyph {
+  display: none;
+}
+.pg-pattern-copy.is-copied .pg-pattern-copied-glyph {
+  display: inline;
+}
+.pg-pattern-copy.is-copied {
+  color: var(--ok);
+}
+@media (max-width: 639px) {
+  .pg-pattern-copy {
+    top: .35rem;
+    transform: none;
+  }
+}
 .pg-controls {
   display: inline-flex;
   justify-self: end;

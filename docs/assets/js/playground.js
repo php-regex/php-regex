@@ -98,6 +98,7 @@
     patternEditor: root.querySelector('.pg-editor-pattern'),
     patternMirror: root.querySelector('.pg-editor-pattern .pg-mirror'),
     patternCount: root.querySelector('#pg-pattern-count'),
+    patternCopy: root.querySelector('.pg-pattern-copy'),
     subject: root.querySelector('#pg-subject'),
     subjectMirror: root.querySelector('.pg-editor-subject .pg-mirror'),
     subjectCount: root.querySelector('#pg-subject-count'),
@@ -7966,6 +7967,31 @@
     compareKill();
     dropSubjectMarks();
     analyzeNow();
+  });
+  // The pattern leaves as it is written, delimiters and flags with it:
+  // what a hand pastes into a preg_* call. The glyph turns to a check a
+  // moment; a voice hears it. Where the clipboard is out of reach, the
+  // field itself is selected, for a hand to copy.
+  var patternCopiedTimer = null;
+  el.patternCopy.addEventListener('click', function () {
+    var done = function () {
+      el.patternCopy.classList.add('is-copied');
+      window.clearTimeout(patternCopiedTimer);
+      patternCopiedTimer = window.setTimeout(function () {
+        el.patternCopy.classList.remove('is-copied');
+      }, 1500);
+      announce('Copied: the pattern.');
+    };
+    var fallback = function () {
+      el.pattern.focus();
+      el.pattern.select();
+      announce('The clipboard is out of reach: the pattern is selected, copy it by hand.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.pattern.value).then(done, fallback);
+    } else {
+      fallback();
+    }
   });
   // The function chosen is a setting of the run, as the PHP version is:
   // remembered, measured, and answered at once. The marks of the function

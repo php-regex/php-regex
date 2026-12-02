@@ -94,12 +94,12 @@
 
 .pg-patternbar {
   gap: .625rem .75rem;
-  padding: 0 0 .75rem;
+  padding: 0 0 1.25rem;
 }
 
 .pg-editor.pg-editor-pattern .pg-input,
 .pg-editor.pg-editor-pattern .pg-mirror {
-  padding: .7rem .9rem;
+  padding: .7rem 2.75rem .7rem .9rem;
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -136,9 +136,32 @@
 }
 
 .pg-editor-pattern .pg-field-count {
-  right: .8rem;
+  right: 2.5rem;
   background: linear-gradient(to left, var(--pg-field) 38%, transparent);
   color: var(--mute);
+}
+
+/* The copy button sits in the well like the count beside it: quiet until
+   a hand comes near, then a step up from the field. */
+.pg-pattern-copy {
+  right: .4rem;
+  border-radius: var(--radius-m);
+  color: var(--mute);
+  transition: color .15s ease, background-color .15s ease;
+}
+
+.pg-pattern-copy:hover {
+  color: var(--ink);
+  background: var(--wash-strong);
+}
+
+.pg-pattern-copy:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--amber);
+}
+
+.pg-pattern-copy.is-copied {
+  color: var(--ok);
 }
 
 .pg-controls {
@@ -329,11 +352,11 @@
   color: var(--mute);
 }
 
-/* ---- Examples: pills under the toolbar ------------------------------------ */
+/* ---- Examples: pills above the toolbar, the pattern's first suggestions -- */
 
 .pg-quickbar {
   gap: .5rem .75rem;
-  padding: 0 0 1.25rem;
+  padding: 0 0 .75rem;
 }
 
 .pg-quick-label {
@@ -1005,11 +1028,15 @@
   }
 
   .pg-patternbar {
-    padding: 0 0 .625rem;
+    padding: 0 0 1rem;
   }
 
   .pg-quickbar {
-    padding: 0 0 1rem;
+    padding: 0 0 .625rem;
+  }
+
+  .pg-editor-pattern .pg-field-count {
+    right: .8rem;
   }
 
   .pg-body {
@@ -1090,8 +1117,16 @@
 
 .pg-editor-pattern.is-wrapped .pg-field-count {
   top: auto;
+  right: .8rem;
   bottom: .3rem;
   padding-left: .4rem;
+  transform: none;
+}
+
+/* Wrapped, the button rides the first line, the count the field's foot:
+   the count takes back the corner the button leaves. */
+.pg-editor-pattern.is-wrapped .pg-pattern-copy {
+  top: .4rem;
   transform: none;
 }
 

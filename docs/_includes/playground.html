@@ -95,86 +95,6 @@
 {% endcomment %}
 <div class="playground" id="playground" data-bundle="/assets/playground/bundle.json?v={{ site.time | date: '%s' | escape }}"{% if include.findings_repo %} data-findings-repo="{{ include.findings_repo | escape }}"{% endif %}>
   <script type="application/json" id="playground-data">{{ site.data.playground | jsonify | replace: '<', '\u003C' }}</script>
-  <div class="pg-patternbar">
-    <div class="pg-field">
-      <label class="visually-hidden" for="pg-pattern">Pattern</label>
-      {%- comment -%}A repository's page passes the pattern of the finding it
-        opens on: the field and the mirror under it hold it from the first
-        paint, so the field stands at the height of its text before the
-        script runs, and the page does not move when it does. Without one
-        the field is untouched: the home's sample arrives with the
-        script.{% endcomment %}
-      <div class="pg-editor pg-editor-pattern {% unless include.pattern %}is-untouched{% endunless %}">
-        <pre class="pg-mirror" aria-hidden="true">{% if include.pattern %}{{ include.pattern | escape }}{% endif %}</pre>
-        <textarea id="pg-pattern" class="pg-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="pg-pattern-count" placeholder="/pattern/flags">{% if include.pattern %}{{ include.pattern | escape }}{% endif %}</textarea>
-        <span class="pg-field-count" id="pg-pattern-count"></span>
-      </div>
-      <span class="visually-hidden" id="pg-pattern-error"></span>
-    </div>
-    <div class="pg-controls">
-      {%- comment -%}The flags, beside the pattern they close: the five a
-        reader of PHP code meets in the row, the rest behind a door, each
-        a toggle that writes its letter after the closing delimiter. The
-        field stays the truth: a toggle is pressed because the letter is
-        there, whoever wrote it. S and X are not offered: PHP has made
-        both no-ops.{% endcomment %}
-      <div class="pg-flags" role="group" aria-label="Flags">
-        <button type="button" class="pg-flag" data-flag="i" aria-pressed="false" aria-label="i, case-insensitive" data-tip="Case-insensitive">i</button>
-        <button type="button" class="pg-flag" data-flag="m" aria-pressed="false" aria-label="m, multiline: ^ and $ at every line" data-tip="Multiline: ^ and $ at every line">m</button>
-        <button type="button" class="pg-flag" data-flag="s" aria-pressed="false" aria-label="s, dot matches newlines" data-tip="Dot matches newlines">s</button>
-        <button type="button" class="pg-flag" data-flag="x" aria-pressed="false" aria-label="x, extended: spaces and # comments ignored" data-tip="Extended: spaces and # comments ignored">x</button>
-        <button type="button" class="pg-flag" data-flag="u" aria-pressed="false" aria-label="u, UTF-8: pattern and text read as Unicode" data-tip="UTF-8: pattern and text read as Unicode">u</button>
-        <details class="pg-flags-more">
-          <summary aria-label="More flags"><span class="pg-flags-more-count"></span></summary>
-          <div class="pg-flags-menu" role="group" aria-label="More flags">
-            <button type="button" class="pg-flag" data-flag="n" aria-pressed="false" aria-label="n, no auto-capture: plain groups stop capturing"><span class="pg-flag-letter">n</span><span class="pg-flag-name">No auto-capture</span><span class="pg-flag-note">PHP 8.2+</span></button>
-            <button type="button" class="pg-flag" data-flag="U" aria-pressed="false" aria-label="U, ungreedy: quantifiers lazy unless followed by ?"><span class="pg-flag-letter">U</span><span class="pg-flag-name">Ungreedy</span></button>
-            <button type="button" class="pg-flag" data-flag="D" aria-pressed="false" aria-label="D, dollar end only: $ never before a final newline"><span class="pg-flag-letter">D</span><span class="pg-flag-name">Dollar end only</span></button>
-            <button type="button" class="pg-flag" data-flag="A" aria-pressed="false" aria-label="A, anchored: the match starts where the search starts"><span class="pg-flag-letter">A</span><span class="pg-flag-name">Anchored</span></button>
-            <button type="button" class="pg-flag" data-flag="J" aria-pressed="false" aria-label="J, duplicate group names allowed"><span class="pg-flag-letter">J</span><span class="pg-flag-name">Duplicate names</span></button>
-          </div>
-        </details>
-      </div>
-      {%- comment -%}The function the visitor is writing: the five PHP has
-        for a pattern, as the options are written here, so the page opens
-        on preg_match_all() before any script runs and keeps the choice
-        from one visit to the next. The flags of the call, the replacement
-        and the limit are its own, on the row under this one.{% endcomment -%}
-      <label class="visually-hidden" for="pg-function">Function</label>
-      <select id="pg-function" class="pg-function">
-        <option value="preg_match">preg_match</option>
-        <option value="preg_match_all" selected>preg_match_all</option>
-        <option value="preg_replace">preg_replace</option>
-        <option value="preg_split">preg_split</option>
-        <option value="preg_grep">preg_grep</option>
-      </select>
-      <label class="visually-hidden" for="pg-version">PHP version</label>
-      <select id="pg-version" class="pg-version"></select>
-      <button type="button" class="pg-run" aria-keyshortcuts="Control+Enter Meta+Enter" data-tip="Run  Ctrl+↵"><svg class="icon pg-run-icon" data-icon="play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Run</button>
-      <span class="pg-state" role="status" aria-live="polite" title="Sample · press Run"><span class="pg-state-word">Sample · press Run</span></span>
-    </div>
-    {%- comment -%}The call of the pattern: what the chosen function takes
-      beside the pattern and the text. Its flags are chips, one per flag
-      PHP gives that function, pressed as the visitor ticked them; the
-      replacement is preg_replace()'s alone, the limit its own and
-      preg_split()'s. The script shows each for its function, so the chips
-      of the other functions and the two fields open hidden, as the page
-      opens on preg_match_all().{% endcomment -%}
-    <div class="pg-call-controls">
-      <div class="pg-call-flags" role="group" aria-label="Flags of the call">
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_OFFSET_CAPTURE" aria-pressed="true" title="Each match comes with the byte it starts at">PREG_OFFSET_CAPTURE</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_UNMATCHED_AS_NULL" aria-pressed="true" title="A group that took no part is null, not an empty string">PREG_UNMATCHED_AS_NULL</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_PATTERN_ORDER" aria-pressed="false" title="The results grouped by group: $matches[0] holds every match">PREG_PATTERN_ORDER</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_SET_ORDER" aria-pressed="true" title="The results grouped by match: $matches[0] is the first match">PREG_SET_ORDER</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_NO_EMPTY" aria-pressed="false" title="Empty pieces are left out" hidden>PREG_SPLIT_NO_EMPTY</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_DELIM_CAPTURE" aria-pressed="false" title="What a group of the separator captured is returned too" hidden>PREG_SPLIT_DELIM_CAPTURE</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_OFFSET_CAPTURE" aria-pressed="false" title="Each piece comes with the byte it starts at" hidden>PREG_SPLIT_OFFSET_CAPTURE</button>
-        <button type="button" class="pg-call-flag" data-call-flag="PREG_GREP_INVERT" aria-pressed="false" title="The lines that do not match are returned" hidden>PREG_GREP_INVERT</button>
-      </div>
-      <span class="pg-call-field" id="pg-replacement-field" hidden><label class="pg-call-label" for="pg-replacement">Replacement</label> <textarea id="pg-replacement" class="pg-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="the text written in place of each match" aria-describedby="pg-replacement-count" hidden></textarea> <span class="pg-count" id="pg-replacement-count"></span></span>
-      <span class="pg-call-field" id="pg-limit-field" hidden><label class="pg-call-label" for="pg-limit">Limit</label> <input id="pg-limit" class="pg-input" type="number" min="-1" step="1" aria-describedby="pg-limit-hint" hidden> <span class="pg-call-hint" id="pg-limit-hint">-1 or empty: no limit</span></span>
-    </div>
-  </div>
   <div class="pg-quickbar">
     <span class="pg-quick-label" aria-hidden="true">Examples</span>
     <ul class="pg-examples" aria-label="Example patterns">
@@ -217,6 +137,87 @@
         <p class="pg-findings-links"><a href="/findings/">All projects</a> <a href="https://github.com/php-regex/php-regex/issues/new?template=propose-project.yml">Propose a project</a></p>
       </div>
     </details>
+  </div>
+  <div class="pg-patternbar">
+    <div class="pg-field">
+      <label class="visually-hidden" for="pg-pattern">Pattern</label>
+      {%- comment -%}A repository's page passes the pattern of the finding it
+        opens on: the field and the mirror under it hold it from the first
+        paint, so the field stands at the height of its text before the
+        script runs, and the page does not move when it does. Without one
+        the field is untouched: the home's sample arrives with the
+        script.{% endcomment %}
+      <div class="pg-editor pg-editor-pattern {% unless include.pattern %}is-untouched{% endunless %}">
+        <pre class="pg-mirror" aria-hidden="true">{% if include.pattern %}{{ include.pattern | escape }}{% endif %}</pre>
+        <textarea id="pg-pattern" class="pg-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="pg-pattern-count" placeholder="/pattern/flags">{% if include.pattern %}{{ include.pattern | escape }}{% endif %}</textarea>
+        <span class="pg-field-count" id="pg-pattern-count"></span>
+        <button type="button" class="pg-pattern-copy" aria-label="Copy the pattern" title="Copy the pattern"><svg class="icon pg-pattern-copy-glyph" data-icon="copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><svg class="icon pg-pattern-copied-glyph" data-icon="check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg></button>
+      </div>
+      <span class="visually-hidden" id="pg-pattern-error"></span>
+    </div>
+    <div class="pg-controls">
+      {%- comment -%}The flags, beside the pattern they close: the five a
+        reader of PHP code meets in the row, the rest behind a door, each
+        a toggle that writes its letter after the closing delimiter. The
+        field stays the truth: a toggle is pressed because the letter is
+        there, whoever wrote it. S and X are not offered: PHP has made
+        both no-ops.{% endcomment %}
+      <div class="pg-flags" role="group" aria-label="Flags">
+        <button type="button" class="pg-flag" data-flag="i" aria-pressed="false" aria-label="i, case-insensitive" data-tip="Case-insensitive">i</button>
+        <button type="button" class="pg-flag" data-flag="m" aria-pressed="false" aria-label="m, multiline: ^ and $ at every line" data-tip="Multiline: ^ and $ at every line">m</button>
+        <button type="button" class="pg-flag" data-flag="s" aria-pressed="false" aria-label="s, dot matches newlines" data-tip="Dot matches newlines">s</button>
+        <button type="button" class="pg-flag" data-flag="x" aria-pressed="false" aria-label="x, extended: spaces and # comments ignored" data-tip="Extended: spaces and # comments ignored">x</button>
+        <button type="button" class="pg-flag" data-flag="u" aria-pressed="false" aria-label="u, UTF-8: pattern and text read as Unicode" data-tip="UTF-8: pattern and text read as Unicode">u</button>
+        <details class="pg-flags-more">
+          <summary aria-label="More flags"><span class="pg-flags-more-count"></span></summary>
+          <div class="pg-flags-menu" role="group" aria-label="More flags">
+            <button type="button" class="pg-flag" data-flag="n" aria-pressed="false" aria-label="n, no auto-capture: plain groups stop capturing"><span class="pg-flag-letter">n</span><span class="pg-flag-name">No auto-capture</span><span class="pg-flag-note">PHP 8.2+</span></button>
+            <button type="button" class="pg-flag" data-flag="U" aria-pressed="false" aria-label="U, ungreedy: quantifiers lazy unless followed by ?"><span class="pg-flag-letter">U</span><span class="pg-flag-name">Ungreedy</span></button>
+            <button type="button" class="pg-flag" data-flag="D" aria-pressed="false" aria-label="D, dollar end only: $ never before a final newline"><span class="pg-flag-letter">D</span><span class="pg-flag-name">Dollar end only</span></button>
+            <button type="button" class="pg-flag" data-flag="A" aria-pressed="false" aria-label="A, anchored: the match starts where the search starts"><span class="pg-flag-letter">A</span><span class="pg-flag-name">Anchored</span></button>
+            <button type="button" class="pg-flag" data-flag="J" aria-pressed="false" aria-label="J, duplicate group names allowed"><span class="pg-flag-letter">J</span><span class="pg-flag-name">Duplicate names</span></button>
+          </div>
+        </details>
+      </div>
+      {%- comment -%}The function the visitor is writing: the five PHP has
+        for a pattern, as the options are written here, so the page opens
+        on preg_match_all() before any script runs and keeps the choice
+        from one visit to the next. The flags of the call, the replacement
+        and the limit are its own, on the row under this one.{% endcomment -%}
+      <label class="visually-hidden" for="pg-function">Function</label>
+      <select id="pg-function" class="pg-function">
+        <option value="preg_match">preg_match()</option>
+        <option value="preg_match_all" selected>preg_match_all()</option>
+        <option value="preg_replace">preg_replace()</option>
+        <option value="preg_split">preg_split()</option>
+        <option value="preg_grep">preg_grep()</option>
+      </select>
+      <label class="visually-hidden" for="pg-version">PHP version</label>
+      <select id="pg-version" class="pg-version"></select>
+      <button type="button" class="pg-run" aria-keyshortcuts="Control+Enter Meta+Enter" data-tip="Run  Ctrl+↵"><svg class="icon pg-run-icon" data-icon="play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Run</button>
+      <span class="pg-state" role="status" aria-live="polite" title="Sample · press Run"><span class="pg-state-word">Sample · press Run</span></span>
+    </div>
+    {%- comment -%}The call of the pattern: what the chosen function takes
+      beside the pattern and the text. Its flags are chips, one per flag
+      PHP gives that function, pressed as the visitor ticked them; the
+      replacement is preg_replace()'s alone, the limit its own and
+      preg_split()'s. The script shows each for its function, so the chips
+      of the other functions and the two fields open hidden, as the page
+      opens on preg_match_all().{% endcomment -%}
+    <div class="pg-call-controls">
+      <div class="pg-call-flags" role="group" aria-label="Flags of the call">
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_OFFSET_CAPTURE" aria-pressed="true" title="Each match comes with the byte it starts at">PREG_OFFSET_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_UNMATCHED_AS_NULL" aria-pressed="true" title="A group that took no part is null, not an empty string">PREG_UNMATCHED_AS_NULL</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_PATTERN_ORDER" aria-pressed="false" title="The results grouped by group: $matches[0] holds every match">PREG_PATTERN_ORDER</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SET_ORDER" aria-pressed="true" title="The results grouped by match: $matches[0] is the first match">PREG_SET_ORDER</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_NO_EMPTY" aria-pressed="false" title="Empty pieces are left out" hidden>PREG_SPLIT_NO_EMPTY</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_DELIM_CAPTURE" aria-pressed="false" title="What a group of the separator captured is returned too" hidden>PREG_SPLIT_DELIM_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_SPLIT_OFFSET_CAPTURE" aria-pressed="false" title="Each piece comes with the byte it starts at" hidden>PREG_SPLIT_OFFSET_CAPTURE</button>
+        <button type="button" class="pg-call-flag" data-call-flag="PREG_GREP_INVERT" aria-pressed="false" title="The lines that do not match are returned" hidden>PREG_GREP_INVERT</button>
+      </div>
+      <span class="pg-call-field" id="pg-replacement-field" hidden><label class="pg-call-label" for="pg-replacement">Replacement</label> <textarea id="pg-replacement" class="pg-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="the text written in place of each match" aria-describedby="pg-replacement-count" hidden></textarea> <span class="pg-count" id="pg-replacement-count"></span></span>
+      <span class="pg-call-field" id="pg-limit-field" hidden><label class="pg-call-label" for="pg-limit">Limit</label> <input id="pg-limit" class="pg-input" type="number" min="-1" step="1" aria-describedby="pg-limit-hint" hidden> <span class="pg-call-hint" id="pg-limit-hint">-1 or empty: no limit</span></span>
+    </div>
   </div>
   <div class="pg-body">
     <div class="pg-main">
@@ -298,13 +299,13 @@
     </div>
     <div class="pg-results">
       <div class="pg-tabs" role="tablist" aria-label="Results">
-        <button type="button" class="pg-tab" role="tab" id="pg-tab-tree" aria-controls="pg-tool-tree" title="Tree" aria-selected="true" data-tool="tree"><svg class="icon pg-tab-icon" data-icon="list-tree" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5h13" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="M3 10a2 2 0 0 0 2 2h3" /><path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg>Tree</button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-tree" aria-controls="pg-tool-tree" title="Tree" aria-selected="true" data-tool="tree"><svg class="icon pg-tab-icon" data-icon="workflow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect width="8" height="8" x="13" y="13" rx="2" /></svg>Tree</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-diagnostics" aria-controls="pg-tool-diagnostics" title="Diagnostics" aria-selected="false" tabindex="-1" data-tool="diagnostics"><svg class="icon pg-tab-icon" data-icon="triangle-alert" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>Diagnostics<span class="pg-tab-badge"></span></button>
-        <button type="button" class="pg-tab" role="tab" id="pg-tab-redos" aria-controls="pg-tool-redos" title="ReDoS" aria-selected="false" tabindex="-1" data-tool="redos"><svg class="icon pg-tab-icon" data-icon="hourglass" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></svg>ReDoS<span class="pg-tab-badge"></span></button>
-        <button type="button" class="pg-tab" role="tab" id="pg-tab-transpile" aria-controls="pg-tool-transpile" title="Translate" aria-selected="false" tabindex="-1" data-tool="transpile"><svg class="icon pg-tab-icon" data-icon="arrow-left-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></svg>Translate</button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-redos" aria-controls="pg-tool-redos" title="ReDoS" aria-selected="false" tabindex="-1" data-tool="redos"><svg class="icon pg-tab-icon" data-icon="shield" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>ReDoS<span class="pg-tab-badge"></span></button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-transpile" aria-controls="pg-tool-transpile" title="Translate" aria-selected="false" tabindex="-1" data-tool="transpile"><svg class="icon pg-tab-icon" data-icon="languages" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></svg>Translate</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-samples" aria-controls="pg-tool-samples" title="Samples" aria-selected="false" tabindex="-1" data-tool="samples"><svg class="icon pg-tab-icon" data-icon="dices" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /><path d="M6 18h.01" /><path d="M10 14h.01" /><path d="M15 6h.01" /><path d="M18 9h.01" /></svg>Samples</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-format" aria-controls="pg-tool-format" title="Format" aria-selected="false" tabindex="-1" data-tool="format"><svg class="icon pg-tab-icon" data-icon="list-indent-increase" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 5H11" /><path d="M21 12H11" /><path d="M21 19H11" /><path d="m3 8 4 4-4 4" /></svg>Format</button>
-        <button type="button" class="pg-tab" role="tab" id="pg-tab-diagram" aria-controls="pg-tool-diagram" title="Diagram" aria-selected="false" tabindex="-1" data-tool="diagram"><svg class="icon pg-tab-icon" data-icon="workflow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="8" height="8" x="3" y="3" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect width="8" height="8" x="13" y="13" rx="2" /></svg>Diagram</button>
+        <button type="button" class="pg-tab" role="tab" id="pg-tab-diagram" aria-controls="pg-tool-diagram" title="Diagram" aria-selected="false" tabindex="-1" data-tool="diagram"><svg class="icon pg-tab-icon" data-icon="network" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16" y="16" width="6" height="6" rx="1" /><rect x="2" y="16" width="6" height="6" rx="1" /><rect x="9" y="2" width="6" height="6" rx="1" /><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" /><path d="M12 12V8" /></svg>Diagram</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-compare" aria-controls="pg-tool-compare" title="Compare" aria-selected="false" tabindex="-1" data-tool="compare"><svg class="icon pg-tab-icon" data-icon="git-compare-arrows" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="3" /><path d="M12 6h5a2 2 0 0 1 2 2v7" /><path d="m15 9-3-3 3-3" /><circle cx="19" cy="18" r="3" /><path d="M12 18H7a2 2 0 0 1-2-2V9" /><path d="m9 15 3 3-3 3" /></svg>Compare</button>
         <button type="button" class="pg-tab" role="tab" id="pg-tab-trace" aria-controls="pg-tool-trace" title="Step through" aria-selected="false" tabindex="-1" data-tool="trace"><svg class="icon pg-tab-icon" data-icon="step-forward" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.029 4.285A2 2 0 0 0 7 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /><path d="M3 4v16" /></svg>Step through</button>
       </div>

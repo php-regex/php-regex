@@ -124,6 +124,8 @@ final class PlaygroundLayoutTest extends TestCase
         $this->assertSame(0, self::nodes($xpath, $main.'//'.self::self('pg-examples')), 'The quick patterns are not a row of the text pane.');
         $this->assertSame(1, self::nodes($xpath, self::byClass('pg-quickbar').'/ul'.self::has('pg-examples')), 'They are the quick row\'s list, above the panes.');
         $this->assertSame(1, self::nodes($xpath, self::byClass('pg-quickbar').'/following-sibling::*'.self::has('pg-body').'/'.self::self('pg-main')), 'The panes follow the quick row.');
+        $this->assertSame(1, self::nodes($xpath, self::byClass('pg-quickbar').'/following-sibling::*[1]'.self::has('pg-patternbar')), 'The quick row heads the tool: the pattern row comes right under it.');
+        $this->assertSame(0, self::nodes($xpath, self::byClass('pg-patternbar').'/following-sibling::*'.self::has('pg-quickbar')), 'Never under the pattern it fills.');
         $this->assertSame(1, self::nodes($xpath, $main.'//textarea[@id="pg-subject"]'));
     }
 
@@ -155,9 +157,10 @@ final class PlaygroundLayoutTest extends TestCase
     }
 
     /**
-     * No window, no title bar: the pattern is the tool's first row, one
-     * line of it — a field as wide as the tool, its controls standing at
-     * the row's far end on the field's own middle. The delimiters are the
+     * No window, no title bar: the pattern has a row of its own, right
+     * under the examples, one line of it — a field as wide as the tool,
+     * its controls standing at the row's far end on the field's own
+     * middle. The delimiters are the
      * field's label: "Pattern" is said to a voice, never shown to the
      * eye, and the byte count reads inside the field's right corner,
      * under a veil, the way an editor shows its corner facts. The
@@ -189,6 +192,22 @@ final class PlaygroundLayoutTest extends TestCase
         $count = $xpath->query('//*[@id="pg-pattern-count"]/ancestor::*[contains(concat(" ", normalize-space(@class), " "), " pg-editor-pattern ")]');
         $this->assertNotFalse($count);
         $this->assertGreaterThan(0, $count->length, 'The count lives inside the field, an editor\'s corner fact.');
+
+        // Beside the count, one button takes the pattern away whole: the
+        // field's own corner, a glyph for the eye and a name for a voice.
+        $copy = $xpath->query(self::byClass('pg-editor-pattern').'/button'.self::has('pg-pattern-copy'));
+        $this->assertNotFalse($copy);
+        $this->assertCount(1, $copy, 'One copy button, inside the pattern field.');
+        $button = $copy->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $button);
+        $this->assertSame('button', $button->getAttribute('type'), 'It never submits.');
+        $this->assertSame('Copy the pattern', $button->getAttribute('aria-label'), 'Named for a voice.');
+        $this->assertSame(1, self::nodes($xpath, self::byClass('pg-pattern-copy').'/*[local-name()="svg"][@data-icon="copy"][@aria-hidden="true"]'), 'The glyph is Lucide\'s copy, for the eye alone.');
+        $this->assertSame(1, self::nodes($xpath, self::byClass('pg-pattern-copy').'/*[local-name()="svg"][@data-icon="check"][@aria-hidden="true"]'), 'And its check, shown once the pattern is on the clipboard.');
+        $script = self::source(self::SCRIPT);
+        $this->assertStringContainsString("patternCopy: root.querySelector('.pg-pattern-copy')", $script, 'The script holds the button.');
+        $this->assertStringContainsString("el.patternCopy.addEventListener('click',", $script, 'A click copies.');
+        $this->assertStringContainsString('navigator.clipboard.writeText(el.pattern.value)', $script, 'What is copied is the field as written, delimiters and flags.');
 
         $stylesheet = self::source(self::STYLESHEET);
         $this->assertSame(1, preg_match('/^\.pg-patternbar \{([^}]*)\}/m', $stylesheet, $bar), 'The pattern row\'s own rule exists.');
