@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Runtime;
 
-use PHPRegex\Cli\PcreRuntimeInfo;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Parser\RegexParser;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +25,8 @@ final class PcreRuntimeInfoTest extends TestCase
     {
         $info = PcreRuntimeInfo::fromIni();
 
-        $this->assertSame(\PCRE_VERSION, $info->version);
+        $this->assertSame(\PHP_VERSION, $info->phpVersion);
+        $this->assertSame(explode(' ', \PCRE_VERSION)[0], $info->pcreVersion, 'The release, without its date, as a target names it.');
         $this->assertSame((int) \ini_get('pcre.backtrack_limit'), $info->backtrackLimit);
         $this->assertSame((int) \ini_get('pcre.recursion_limit'), $info->recursionLimit);
     }
@@ -57,10 +58,11 @@ final class PcreRuntimeInfoTest extends TestCase
     #[Test]
     public function test_json_serialization_shape(): void
     {
-        $info = new PcreRuntimeInfo('10.42', '1', 1000000, 100000);
+        $info = new PcreRuntimeInfo('8.4.28', '10.42', '1', 1000000, 100000);
 
         $this->assertSame([
-            'version' => '10.42',
+            'php' => '8.4.28',
+            'pcre' => '10.42',
             'jit' => true,
             'backtrack_limit' => 1000000,
             'recursion_limit' => 100000,
@@ -70,11 +72,11 @@ final class PcreRuntimeInfoTest extends TestCase
     #[Test]
     public function test_nullable_ini_values_are_preserved(): void
     {
-        $info = new PcreRuntimeInfo('unknown', null, null, null);
+        $info = new PcreRuntimeInfo('8.4.28', '10.42', null, null, null);
 
         $this->assertNull($info->jitSetting);
         $this->assertNull($info->backtrackLimit);
         $this->assertNull($info->recursionLimit);
-        $this->assertSame('unknown', $info->version);
+        $this->assertSame(['php' => '8.4.28', 'pcre' => '10.42', 'jit' => null, 'backtrack_limit' => null, 'recursion_limit' => null], $info->jsonSerialize());
     }
 }

@@ -414,7 +414,7 @@ function witness(string $pattern, array $analysis): ?array
             'suffix' => (string) $spelled['suffix'],
             'n' => $n,
             'length' => $length,
-            'pcre' => explode(' ', (string) ($analysis['pcre_version'] ?? \PCRE_VERSION))[0],
+            'pcre' => explode(' ', (string) ($analysis['runtime']['pcre'] ?? \PCRE_VERSION))[0],
             'limit' => (int) ($analysis['confirmation']['backtrack_limit'] ?? 0),
         ],
         'raw' => $built->build($n),

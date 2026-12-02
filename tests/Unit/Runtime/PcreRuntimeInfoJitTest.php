@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Runtime;
 
-use PHPRegex\Cli\PcreRuntimeInfo;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +29,7 @@ final class PcreRuntimeInfoJitTest extends TestCase
     #[DataProvider('provideJitSettings')]
     public function test_jit_is_read_as_php_reads_the_ini_bool(?string $setting, ?bool $expected): void
     {
-        $info = new PcreRuntimeInfo('10.42', $setting, null, null);
+        $info = new PcreRuntimeInfo('8.4.28', '10.42', $setting, null, null);
 
         $this->assertSame($expected, $info->jsonSerialize()['jit']);
     }

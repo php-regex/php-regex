@@ -149,25 +149,32 @@ final class JsonFormatterTest extends TestCase
         $decoded = json_decode((new JsonFormatter(target: $target))->format($report), true);
 
         $this->assertIsArray($decoded);
-        $this->assertSame(['target', 'host', 'stats', 'results'], array_keys($decoded));
+        $this->assertSame(['target', 'runtime', 'stats', 'results'], array_keys($decoded));
         $this->assertSame($target, $decoded['target']);
     }
 
     /**
-     * The target says what the patterns were judged for; the host says what
-     * ran the judgement: the PCRE2 that compiled them and the PHP whose
-     * mbstring tables fold their case under "iu".
+     * The target says what the patterns were judged for; the runtime says
+     * what ran the judgement: the PCRE2 that compiled them, the PHP whose
+     * mbstring tables fold their case under "iu", and the engine settings,
+     * as the runtime of the analyze, debug and redos documents.
      */
     #[Test]
-    public function test_format_names_the_php_and_the_pcre_that_ran_the_lint(): void
+    public function test_format_names_the_runtime_that_ran_the_lint(): void
     {
         $report = new LintReport([], ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]);
 
         $decoded = json_decode($this->formatter->format($report), true);
 
         $this->assertIsArray($decoded);
-        $this->assertSame(['host', 'stats', 'results'], array_keys($decoded));
-        $this->assertSame(['php' => \PHP_VERSION, 'pcre' => explode(' ', \PCRE_VERSION)[0]], $decoded['host']);
+        $this->assertSame(['runtime', 'stats', 'results'], array_keys($decoded));
+        $this->assertSame([
+            'php' => \PHP_VERSION,
+            'pcre' => explode(' ', \PCRE_VERSION)[0],
+            'jit' => '1' === \ini_get('pcre.jit'),
+            'backtrack_limit' => (int) \ini_get('pcre.backtrack_limit'),
+            'recursion_limit' => (int) \ini_get('pcre.recursion_limit'),
+        ], $decoded['runtime']);
     }
 
     #[Test]

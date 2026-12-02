@@ -279,7 +279,7 @@ final class UpgradeMap
         'RegexParser\\RegexOptions' => 'PHPRegex\\Parser\\ParserOptions',
         'RegexParser\\RegexPattern' => 'PHPRegex\\Parser\\DelimitedPattern',
         'RegexParser\\RegexProblem' => 'PHPRegex\\Linter\\Diagnostic',
-        'RegexParser\\Runtime\\PcreRuntimeInfo' => 'PHPRegex\\Cli\\PcreRuntimeInfo',
+        'RegexParser\\Runtime\\PcreRuntimeInfo' => 'PHPRegex\\Linter\\PcreRuntimeInfo',
         'RegexParser\\Severity' => 'PHPRegex\\Linter\\LintSeverity',
         'RegexParser\\Token' => 'PHPRegex\\Parser\\Token\\Token',
         'RegexParser\\TokenStream' => 'PHPRegex\\Parser\\Token\\TokenStream',

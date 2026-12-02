@@ -15,8 +15,8 @@ namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Cli\ConsoleStyle;
 use PHPRegex\Cli\Output;
-use PHPRegex\Cli\PcreRuntimeInfo;
 use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Toolkit\Regex;

@@ -9,6 +9,11 @@ CHANGELOG
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.
+ * The `runtime` of `regex analyze`, `regex debug` and `regex redos` in JSON
+   is keyed as a target is, `{php, pcre, jit, backtrack_limit,
+   recursion_limit}`: `php` is the running PHP and `pcre` the PCRE2 release
+   without its date, as `10.49`, where `version` held `10.49 2026-09-28`.
+   The `PCRE` row of their console output drops the date too.
  * `regex highlight` shows the pattern as it is written, writes one that
    does not parse on stdout and its error on stderr, exit code 1, marks one
    that parses but the target refuses with exit code 0, and takes

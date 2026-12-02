@@ -511,7 +511,8 @@ final class JsonOutputContractTest extends TestCase
         $document = JsonContract::decodeDocument($stdout);
         $runtime = $document['runtime'] ?? null;
         $this->assertIsArray($runtime);
-        $this->assertIsString($runtime['version'] ?? null);
+        $this->assertSame(\PHP_VERSION, $runtime['php'] ?? null);
+        $this->assertSame(explode(' ', \PCRE_VERSION)[0], $runtime['pcre'] ?? null, 'The release, without its date, as the target names it.');
         $this->assertIsBool($runtime['jit'] ?? null);
         $this->assertIsInt($runtime['backtrack_limit'] ?? null);
         $this->assertIsInt($runtime['recursion_limit'] ?? null);
@@ -525,6 +526,7 @@ final class JsonOutputContractTest extends TestCase
         yield 'analyze' => ['arguments' => ['analyze', '/a+b/', '--format=json']];
         yield 'debug' => ['arguments' => ['debug', '/a+b/', '--format=json']];
         yield 'redos' => ['arguments' => ['redos', '/a+b/', ...self::REDOS]];
+        yield 'lint' => ['arguments' => self::LINT];
     }
 
     /**

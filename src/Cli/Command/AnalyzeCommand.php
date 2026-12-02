@@ -21,8 +21,8 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Cli\PcreRuntimeInfo;
 use PHPRegex\Linter\Config\ProjectTarget;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Exception\LexerException;
@@ -227,7 +227,7 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
     {
         $meta = $this->targetMeta($output, $range);
 
-        $meta['PCRE'] = $output->warning($runtime->version);
+        $meta['PCRE'] = $output->warning($runtime->pcreVersion);
         $meta['PCRE JIT'] = $output->warning($runtime->jitSetting ?? 'unknown');
         $meta['Backtrack'] = $output->warning((string) ($runtime->backtrackLimit ?? 'unknown'));
         $meta['Recursion'] = $output->warning((string) ($runtime->recursionLimit ?? 'unknown'));

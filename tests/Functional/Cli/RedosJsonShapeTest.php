@@ -40,7 +40,7 @@ final class RedosJsonShapeTest extends TestCase
         // The verdict.
         'complexity', 'degree', 'proof', 'witness', 'replayed', 'abstractions',
         // What was judged, then what computed it.
-        'target', 'pcre_version', 'php_version', 'analysis_version',
+        'target', 'runtime', 'analysis_version',
         // The search cost.
         'search_cost',
         // The ceiling on the steps of one attempt.
@@ -174,10 +174,7 @@ final class RedosJsonShapeTest extends TestCase
         }
 
         $this->assertSame(RedosAnalyzer::ANALYSIS_VERSION, $json['analysis_version']);
-        $this->assertIsString($json['pcre_version']);
-        $this->assertNotSame('', $json['pcre_version']);
-        $this->assertStringStartsWith($json['pcre_version'], \PCRE_VERSION);
-        $this->assertSame(\PHP_VERSION, $json['php_version']);
+        $this->assertSame(['php' => \PHP_VERSION, 'pcre' => explode(' ', \PCRE_VERSION)[0]], $json['runtime']);
         $this->assertSame(PcreTarget::runtime()->toArray(), $json['target']);
         $this->assertIsArray($json['abstractions']);
 

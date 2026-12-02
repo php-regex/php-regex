@@ -529,7 +529,7 @@ $analyzer->analyze('/(a)?(?(1)a|b)/')->isSafe();         // true:  no risk found
 $analyzer->analyze('/(a)?(?(1)a|b)/')->isProvenSafe();   // false
 ```
 
-The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`, `lint --format=json`) carries the same fields in snake case (`target`, `pcre_version`, `analysis_version`, `search_cost`, `upper_bound_degree`), and the witness as its three escaped parts; the [JSON output reference](../reference/json-output.md#redos-analysis-redos_analysis) lists every key:
+The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`, `lint --format=json`) carries the same fields in snake case (`target`, `analysis_version`, `search_cost`, `upper_bound_degree`), `$phpVersion` and `$pcreVersion` as `runtime`, keyed as the target is, and the witness as its three escaped parts; the [JSON output reference](../reference/json-output.md#redos-analysis-redos_analysis) lists every key:
 
 ```json
 "complexity": "exponential",
@@ -548,8 +548,10 @@ The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`
     "pcre": "10.49",
     "locale": "C"
 },
-"pcre_version": "10.49",
-"php_version": "8.4.26",
+"runtime": {
+    "php": "8.4.26",
+    "pcre": "10.49"
+},
 "analysis_version": "1",
 "search_cost": null,
 "upper_bound_degree": null

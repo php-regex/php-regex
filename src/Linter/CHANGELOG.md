@@ -11,6 +11,9 @@ CHANGELOG
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
    `changes` in the JSON report no longer say "Removed a flag nothing in
    the pattern reads.".
+ * The JSON report names the engine that ran the lint `runtime`, as the
+   documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
+   backtrack_limit, recursion_limit}`, the engine's settings included.
  * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The console reports colour a pattern with the highlighter of

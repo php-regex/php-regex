@@ -52,11 +52,12 @@ final class PlaygroundDefaultTest extends TestCase
         $this->assertSame($storedLint, $data['lint']);
 
         // The verdict names the PHP and PCRE2 that ran it: the machine's,
-        // not the sample's.
+        // not the sample's. A bundle built before 2.0.0 names them
+        // "pcre_version" and "php_version", one built since "runtime".
         $redos = PlaygroundDriver::tool($bundle['driver'], $bundle['root'], 'redos', $data['default']['regex'], [], $target);
         $verdict = $redos['redos'];
         $this->assertIsArray($verdict);
-        unset($verdict['pcre_version'], $verdict['php_version']);
+        unset($verdict['runtime'], $verdict['pcre_version'], $verdict['php_version']);
         $storedRedos = $redos;
         $storedRedos['redos'] = $verdict;
         unset($storedRedos['timing'], $storedRedos['notices']);

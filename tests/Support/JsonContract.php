@@ -44,15 +44,16 @@ final class JsonContract
      */
     public const OBJECTS = [
         // Shared objects.
-        'runtime' => ['version', 'jit', 'backtrack_limit', 'recursion_limit'],
+        'runtime' => ['php', 'pcre', 'jit', 'backtrack_limit', 'recursion_limit'],
         'validation' => ['is_valid', 'error', 'error_code', 'category', 'offset', 'caret_snippet', 'hint', 'complexity_score'],
         'redos_analysis' => [
             'severity', 'score', 'mode', 'confirmed', 'confidence', 'vulnerable_part',
             'trigger', 'false_positive_risk', 'suggested_rewrite', 'recommendations', 'error', 'findings',
             'hotspots', 'confirmation', 'complexity', 'degree', 'proof', 'witness', 'replayed', 'abstractions',
-            'target', 'pcre_version', 'php_version', 'analysis_version', 'search_cost', 'upper_bound_degree', 'every_match_search_cost',
+            'target', 'runtime', 'analysis_version', 'search_cost', 'upper_bound_degree', 'every_match_search_cost',
         ],
         'redos_analysis.target' => ['php', 'pcre', 'locale'],
+        'redos_analysis.runtime' => ['php', 'pcre'],
         'redos_analysis.findings[]' => ['severity', 'message', 'pattern', 'trigger', 'suggested_rewrite', 'confidence', 'false_positive_risk'],
         'redos_analysis.hotspots[]' => ['start', 'end', 'severity', 'pattern', 'trigger'],
         'redos_analysis.witness' => ['prefix', 'pump', 'suffix', 'call'],
@@ -74,8 +75,7 @@ final class JsonContract
         'error' => ['error', 'stage', 'validation'],
 
         // regex lint --format=json
-        'lint' => ['target', 'host', 'stats', 'results'],
-        'lint.host' => ['php', 'pcre'],
+        'lint' => ['target', 'runtime', 'stats', 'results'],
         'lint.target' => ['php', 'pcre', 'locale', 'source', 'pcre_source', 'locale_source', 'range'],
         'lint.target.range[]' => ['php', 'pcre'],
         'lint.stats' => [
@@ -161,6 +161,7 @@ final class JsonContract
      * Where a document embeds a shared object.
      */
     public const EMBEDDED = [
+        'lint.runtime' => 'runtime',
         'analyze.runtime' => 'runtime',
         'debug.runtime' => 'runtime',
         'redos.runtime' => 'runtime',

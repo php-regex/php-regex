@@ -17,6 +17,7 @@ use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintReport;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Parser\Exception\JsonEncodingException;
 use PHPRegex\Parser\Json\JsonDocument;
@@ -82,9 +83,11 @@ final class JsonFormatter extends AbstractOutputFormatter
     {
         $data = null === $this->target ? [] : ['target' => $this->target];
         $data += [
-            // What ran the judgement: the PCRE2 that compiled the patterns
-            // and the PHP whose mbstring tables fold their case under "iu".
-            'host' => ['php' => \PHP_VERSION, 'pcre' => explode(' ', \PCRE_VERSION)[0]],
+            // What ran the judgement: the PCRE2 that compiled the patterns,
+            // the PHP whose mbstring tables fold their case under "iu", and
+            // the engine settings, as the other documents of the command
+            // name them.
+            'runtime' => PcreRuntimeInfo::fromIni(),
             // A report reader finds every key on every run, the optional
             // counts included.
             'stats' => [

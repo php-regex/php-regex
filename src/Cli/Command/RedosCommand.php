@@ -18,7 +18,7 @@ use PHPRegex\Cli\Input;
 use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Cli\PcreRuntimeInfo;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Parser\Json\JsonDocument;
 
 /**
@@ -124,7 +124,7 @@ final class RedosCommand extends AbstractCommand implements JsonCommandInterface
 
         if ('json' !== $arguments->format) {
             $meta = $this->targetMeta($output, $range);
-            $meta['PCRE'] = $output->warning($runtime->version);
+            $meta['PCRE'] = $output->warning($runtime->pcreVersion);
             $meta['PCRE JIT'] = $output->warning($runtime->jitSetting ?? 'unknown');
             $meta['Backtrack'] = $output->warning((string) ($runtime->backtrackLimit ?? 'unknown'));
             $meta['Recursion'] = $output->warning((string) ($runtime->recursionLimit ?? 'unknown'));
