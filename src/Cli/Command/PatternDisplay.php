@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
-use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
@@ -47,8 +46,9 @@ final class PatternDisplay
      */
     public static function spelling(Regex $regex, string $pattern): \Closure
     {
-        $utf = (new Highlighter($regex->parser()))->isUtf($pattern);
+        $highlighter = new Highlighter($regex->parser());
+        $utf = $highlighter->isUtf($pattern);
 
-        return static fn (string $text): string => TokenText::shown($text, $utf);
+        return static fn (string $text): string => $highlighter->spell($text, $utf);
     }
 }

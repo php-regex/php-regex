@@ -60,6 +60,16 @@ final class Highlighter
         return TokenText::shown($regex, $this->isUtf($regex));
     }
 
+    /**
+     * A piece of a pattern, or a message that quotes it, as the pattern is
+     * shown: a control or a hidden character spelled in its mode, by code
+     * points under UTF ({@see isUtf()}), by bytes otherwise.
+     */
+    public function spell(string $text, bool $utf): string
+    {
+        return TokenText::shown($text, $utf);
+    }
+
     public function html(string $regex): string
     {
         return (new HtmlRenderer())->render($regex, $this->tokens($regex), $this->isUtf($regex));
