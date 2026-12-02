@@ -202,10 +202,7 @@ final class KeyedChildrenSweepTest extends TestCase
      */
     private static function issues(RegexNode $tree): array
     {
-        $linter = new PatternLinter();
-        $tree->accept($linter);
-
-        return array_map(static fn (RuleViolation $issue): array => [$issue->id, $issue->offset, $issue->end], $linter->getIssues());
+        return array_map(static fn (RuleViolation $issue): array => [$issue->id, $issue->offset, $issue->end], (new PatternLinter())->analyze($tree));
     }
 
     private static function print(mixed $node): string
