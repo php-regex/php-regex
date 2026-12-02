@@ -25,6 +25,11 @@ use PHPRegex\Parser\Printer\DisplayEscaper;
  * white space; a carriage return is spelled, as it would move the cursor
  * back over the text.
  *
+ * The text is spelled one character at a time, never read as a pattern:
+ * what looks like a setting, a comment or a quote in it changes nothing,
+ * so that a piece is spelled alone as it is in the whole. A backslash
+ * before a character spelled gives way to its escape, which stays one.
+ *
  * @internal the renderers write it
  */
 final class TokenText
@@ -34,31 +39,55 @@ final class TokenText
     // Printable ASCII, a tab and a newline: nothing in them to spell.
     private const PLAIN = "\t\n".self::PRINTABLE;
 
+    // What is written as it is, byte after byte: all of PLAIN but the
+    // backslash, which may stand before a character spelled.
+    private const AS_WRITTEN = "\t\n !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+
     private const PRINTABLE = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
-    public static function shown(string $text, bool $utf): string
+    /**
+     * @var array<string, int>|null the hidden characters, in UTF-8, read once
+     */
+    private static ?array $hidden = null;
+
+    /**
+     * @param bool      $utf  whether PCRE reads the pattern by code points
+     * @param bool|null $utf8 whether the pattern the text is cut from is UTF-8, or null to
+     *                        read the text alone: in a pattern no UTF-8 holds, each byte
+     *                        past ASCII is spelled
+     */
+    public static function shown(string $text, bool $utf, ?bool $utf8 = null): string
     {
-        if (strspn($text, self::PLAIN) === \strlen($text)) {
+        $length = \strlen($text);
+        if (strspn($text, self::PLAIN) === $length) {
             return $text;
         }
 
-        $shown = '';
-        $length = \strlen($text);
-        $offset = 0;
+        $utf8 ??= mb_check_encoding($text, 'UTF-8');
 
         try {
-            while ($offset < $length) {
-                $run = strcspn($text, self::KEPT, $offset);
-                $shown .= DisplayEscaper::escapeFragment(substr($text, $offset, $run), $utf);
-                $offset += $run;
-                $kept = strspn($text, self::KEPT, $offset);
-                $shown .= substr($text, $offset, $kept);
-                $offset += $kept;
-            }
+            $hidden = self::$hidden ??= array_flip(DisplayEscaper::hiddenCharacters());
         } catch (InternalFailureException) {
-            // The library's spelling gave up under PCRE limits PHP would
-            // not raise: the bytes are spelled without it.
+            // The library's regex that finds them gave up under PCRE limits
+            // PHP would not raise: the text is spelled without it.
             return self::bytes($text, self::KEPT);
+        }
+
+        $shown = '';
+        $offset = 0;
+        while ($offset < $length) {
+            $run = strspn($text, self::AS_WRITTEN, $offset);
+            $shown .= substr($text, $offset, $run);
+            $offset += $run;
+            if ($offset >= $length) {
+                break;
+            }
+
+            $escaping = '\\' === $text[$offset] && $offset + 1 < $length;
+            $at = $escaping ? $offset + 1 : $offset;
+            [$character, $spelling] = self::characterAt($text, $at, $utf, $utf8, $hidden);
+            $shown .= $spelling ?? ($escaping ? '\\' : '').$character;
+            $offset = $at + \strlen($character);
         }
 
         return $shown;
@@ -77,5 +106,49 @@ final class TokenText
         }
 
         return $shown;
+    }
+
+    /**
+     * The character at $offset, and its escape, or null where it is
+     * written as it is.
+     *
+     * @param array<string, int> $hidden
+     *
+     * @return array{string, ?string}
+     */
+    private static function characterAt(string $text, int $offset, bool $utf, bool $utf8, array $hidden): array
+    {
+        $byte = \ord($text[$offset]);
+        if ($byte < 0x80) {
+            return [$text[$offset], match (true) {
+                str_contains(self::PLAIN, $text[$offset]) => null,
+                0x0D === $byte => '\\r',
+                default => \sprintf('\\x%02X', $byte),
+            }];
+        }
+
+        $character = $utf8 && $byte >= 0xC0 ? substr($text, $offset, self::width($byte)) : $text[$offset];
+        if (1 === \strlen($character) || !mb_check_encoding($character, 'UTF-8')) {
+            // A byte no UTF-8 holds, or a character cut short.
+            return [$text[$offset], \sprintf('\\x%02X', $byte)];
+        }
+
+        if (!isset($hidden[$character])) {
+            return [$character, null];
+        }
+
+        return [$character, $utf ? \sprintf('\\x{%X}', mb_ord($character, 'UTF-8')) : self::bytes($character)];
+    }
+
+    /**
+     * How many bytes the character its lead byte opens holds.
+     */
+    private static function width(int $lead): int
+    {
+        return match (true) {
+            $lead >= 0xF0 => 4,
+            $lead >= 0xE0 => 3,
+            default => 2,
+        };
     }
 }

@@ -59,22 +59,31 @@ final class HighlightRenderingTest extends TestCase
     /**
      * Without colours nothing is classified: the text is the pattern, a
      * control byte or a hidden character spelled as its escape, as a
-     * coloured one spells it.
+     * coloured one spells it. The text is never read again as a pattern:
+     * a "(?x)" in it drops no comment and no white space, and a quote is
+     * spelled as a quote's token is. A pattern no UTF-8 holds is spelled
+     * byte by byte whole, the pieces that alone would be UTF-8 included.
      */
     #[Test]
     public function test_plain_text_is_the_pattern_spelled_without_classifying_it(): void
     {
         $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
 
-        foreach (["/a\rb\x01/", "/a\u{202E}b/u", '/(a|b)+c/', "/a\xFF/"] as $regex) {
+        foreach (["/a\rb\x01/", "/a\u{202E}b/u", '/(a|b)+c/', "/a\xFF/", "/(?x)a # c\x01/", "/(?x)a\r b/", "/\\Qa\x01b\\E/", "/a\\\x1Bb/", "/é(\xFF)/"] as $regex) {
             $plain = $highlighter->plain($regex);
 
             $this->assertSame(TokenText::shown($regex, $highlighter->isUtf($regex)), $plain);
             $this->assertSame($plain, $highlighter->console($regex, false, ColorDepth::None));
-            $this->assertSame($plain, (string) preg_replace('/\033\[[0-9;]*m/', '', $highlighter->console($regex, false, ColorDepth::TrueColor)));
+            $this->assertSame($plain, (string) preg_replace('/\033\[[0-9;]*m/', '', $highlighter->console($regex, false, ColorDepth::TrueColor)), $regex);
+            $this->assertSame($plain, html_entity_decode(strip_tags($highlighter->html($regex)), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'), $regex);
         }
 
         $this->assertSame('/a\rb\x01/', $highlighter->plain("/a\rb\x01/"));
+        $this->assertSame('/(?x)a # c\x01/', $highlighter->plain("/(?x)a # c\x01/"));
+        $this->assertSame('/(?x)a\r b/', $highlighter->plain("/(?x)a\r b/"));
+        $this->assertSame('/\Qa\x01b\E/', $highlighter->plain("/\\Qa\x01b\\E/"));
+        $this->assertSame('/a\x1Bb/', $highlighter->plain("/a\\\x1Bb/"), 'A backslash before a control stays one escape.');
+        $this->assertSame('/\xC3\xA9(\xFF)/', $highlighter->plain("/é(\xFF)/"));
     }
 
     /**

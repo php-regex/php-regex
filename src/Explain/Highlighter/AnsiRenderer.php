@@ -33,9 +33,11 @@ final class AnsiRenderer
         $out = '';
         /** @var array<string, string|null> $opening the sequence that opens each role, depth and weight */
         $opening = [];
+        // A pattern no UTF-8 holds is spelled byte by byte, each token alike.
+        $utf8 = mb_check_encoding($regex, 'UTF-8');
         foreach ($tokens as $token) {
             $text = substr($regex, $token->offset, $token->length);
-            $shown = TokenText::shown($text, $utf);
+            $shown = TokenText::shown($text, $utf, $utf8);
             $bold = self::isBold($token->role, $text);
             $key = $token->role->value.'/'.($token->depth ?? 0).'/'.($bold ? 1 : 0);
             if (!\array_key_exists($key, $opening)) {

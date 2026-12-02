@@ -26,3 +26,9 @@ CHANGELOG
  * The Mermaid source of a control escape `\cX`, a script run `(*sr:…)` and a
    version condition `(?(VERSION…))` is a whole drawing: each has its node,
    where the edge went nowhere.
+ * The highlighter spells a pattern one character at a time and never reads
+   it again as a pattern: a `(?x)` in a class, a quote or a comment drops
+   no `#` comment or white space after it, and without colours
+   `#(?x)café#iu` keeps its closing delimiter and its modifiers, where it
+   was shown `#(?x)café`. A pattern no UTF-8 holds is spelled byte by byte,
+   coloured or not.

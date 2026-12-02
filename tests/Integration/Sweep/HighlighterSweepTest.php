@@ -23,9 +23,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Sweeps through the highlighter: the constructs the lexer reads as one
- * token (a match limit, a callout, a script run, a version condition), and
- * every pattern of the PCRE2 suite. Each is shown as written, in HTML as in
- * a terminal.
+ * token (a match limit, a callout, a script run, a version condition), the
+ * text that only looks like a setting or a comment, and every pattern of
+ * the PCRE2 suite. Each is shown as written, in HTML, in a terminal and
+ * without colours.
  */
 final class HighlighterSweepTest extends TestCase
 {
@@ -40,6 +41,7 @@ final class HighlighterSweepTest extends TestCase
         $this->assertSame($regex, html_entity_decode(strip_tags($html), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));
         $this->assertStringContainsString($marked, $html);
         $this->assertSame($regex, preg_replace('/\e\[[\d;]*m/', '', $highlighter->console($regex)));
+        $this->assertSame($regex, $highlighter->plain($regex));
     }
 
     /**
@@ -51,12 +53,20 @@ final class HighlighterSweepTest extends TestCase
         yield 'a callout' => ['regex' => '/a(?C1)/', 'marked' => '<span class="rx-number">1</span>'];
         yield 'a script run' => ['regex' => '/(*script_run:\d+)/', 'marked' => '<span class="rx-keyword">(*script_run:</span><span class="rx-class">\d</span>'];
         yield 'a version condition' => ['regex' => '/(?(VERSION>=10.0)a|b)/', 'marked' => '<span class="rx-keyword">VERSION&gt;=</span><span class="rx-number">10.0</span>'];
+        // Each piece is shown as it is written, never read again as a
+        // pattern: "(?x)" in a class, a quote or a comment sets nothing, and
+        // "#" after it starts no comment.
+        yield 'a setting of x in a class' => ['regex' => '/[(?x) #é]/', 'marked' => 'rx-bracket'];
+        yield 'a setting of x in a quote' => ['regex' => '/\Q(?x) # é\E/u', 'marked' => 'rx-quote'];
+        yield 'a setting of x in a comment' => ['regex' => "/\\d+ # (?x) # is on — café\n/x", 'marked' => 'rx-comment'];
+        yield 'a setting of x before modifiers' => ['regex' => '#(?x)café#iu', 'marked' => 'rx-flag'];
     }
 
     /**
      * Every pattern of the PCRE2 suite the conformance tests read, valid or
-     * refused, comes back as written, but a character that hides or moves
-     * the text, which is shown as its escape.
+     * refused, comes back as written, coloured or not, but a character that
+     * hides or moves the text, which is shown as its escape; without
+     * colours, with "(?x)" in front of it too.
      */
     #[Test]
     public function test_the_pcre2_suite_comes_back_as_written(): void
@@ -87,6 +97,11 @@ final class HighlighterSweepTest extends TestCase
                 $id = \is_string($case['id'] ?? null) ? $case['id'] : '';
                 $this->assertSame($shown, preg_replace('/\033\[[0-9;]*m/', '', $highlighter->console($regex, false, ColorDepth::TrueColor)), $id);
                 $this->assertSame($shown, html_entity_decode(strip_tags($highlighter->html($regex)), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'), $id);
+                $this->assertSame($shown, $highlighter->plain($regex), $id);
+                // A setting of x in front reads nothing again without
+                // colours: each comment and each white space is still there.
+                $extended = $delimiter.'(?x)'.$pattern.($closers[$delimiter] ?? $delimiter).$flags;
+                $this->assertSame(self::spelled($extended, $highlighter->isUtf($extended)), $highlighter->plain($extended), $id);
                 $read++;
             }
         }
