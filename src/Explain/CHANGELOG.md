@@ -39,3 +39,6 @@ CHANGELOG
  * The `title` the HTML highlighter gives a failing token spells a control
    or a hidden character its message quotes from the pattern, as the
    pattern is spelled: a raw `ESC` reached the page.
+ * An invalid pattern is marked where PCRE reports its first fault:
+   `/a{3,2}[/` marks `{3,2}` with "numbers out of order", where it marked
+   the class left open after it.

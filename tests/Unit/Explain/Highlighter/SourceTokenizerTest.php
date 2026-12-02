@@ -231,6 +231,29 @@ final class SourceTokenizerTest extends TestCase
         yield 'a reference to no group' => ['regex' => '/(a)\2b/', 'failing' => '\2'];
         yield 'a reference to no name' => ['regex' => '/(?<n>a)\k<m>b/', 'failing' => '\k<m>'];
         yield 'a code point named without u' => ['regex' => '/a\N{U+41}b/', 'failing' => '\N{U+41}'];
+        // PCRE reports the first fault it meets, before the one the lexer
+        // stops on: "numbers out of order in {} quantifier at offset 5".
+        yield 'numbers out of order, then a class left open' => ['regex' => '/a{3,2}[/', 'failing' => '{3,2}'];
+        yield 'numbers out of order, then a comment left open' => ['regex' => '/a{3,2}(?#/', 'failing' => '{3,2}'];
+        yield 'a quantifier first, then a class left open' => ['regex' => '/*a[/', 'failing' => '*'];
+        yield 'an unknown property, then a class left open' => ['regex' => '/\p{Foo}[/', 'failing' => '\p{Foo}'];
+    }
+
+    /**
+     * Where PCRE meets a fault before the one the lexer stops on, the
+     * marker is on the first, with PCRE's message for it.
+     */
+    #[Test]
+    public function test_the_marker_follows_the_first_fault_pcre_reports(): void
+    {
+        $this->assertStringContainsString('numbers out of order in {} quantifier at offset 5', (string) EngineProbe::warning('/a{3,2}[/'));
+
+        $errors = array_values(array_filter(self::tokenizer()->tokenize('/a{3,2}[/'), static fn (HighlightToken $token): bool => HighlightRole::Error === $token->role));
+
+        $this->assertCount(1, $errors);
+        $this->assertSame([2, 5], [$errors[0]->offset, $errors[0]->length]);
+        $this->assertStringContainsString('{3,2}', (string) $errors[0]->message);
+        $this->assertSame('delimiter[/] literal[a] error[{3,2}] bracket[[] delimiter[/]', self::roles('/a{3,2}[/'));
     }
 
     /**

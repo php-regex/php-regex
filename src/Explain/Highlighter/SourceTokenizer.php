@@ -197,6 +197,21 @@ final class SourceTokenizer
             // The rest of the body, from the token the lexer refused or the
             // class left open, fails.
             $from = min($lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens), \strlen($body) - 1);
+
+            // Unless PCRE meets a fault before it, in what the lexer read:
+            // the error it reports is that one.
+            $validation = $this->parser->validate($regex);
+            $first = null === $validation->offset || $validation->offset > $from || $validation->errorCode === $lexerError->errorCode || $validation->isLimit()
+                ? null
+                : self::failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset);
+            if (null !== $first && $first->end() <= $from) {
+                $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $first->position);
+                $this->markFailing($first, $bodyStart, (string) $validation->error);
+                $this->keepMatchedPairs();
+
+                return;
+            }
+
             $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $from);
             $this->markError($bodyStart + $from, $bodyStart + \strlen($body), $lexerError->getMessage());
             $this->keepMatchedPairs();
