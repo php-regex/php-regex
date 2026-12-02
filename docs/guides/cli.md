@@ -478,7 +478,8 @@ vendor/bin/regex debug '/(a+)+$/'
 The carets under the pattern mark the hotspot. The pattern line, the error
 and a message quoting the pattern spell a control character as
 `regex highlight` does (`/x(\x1B|\x1B)+$/`), the carets under the hotspot
-as it is shown. A pattern proven safe, as
+as it is shown, counted in the columns the terminal shows: `é` takes one,
+`中` two. A pattern proven safe, as
 `/a+/`, gets no carets, no `Hotspots:`, `Culprit:` or `Trigger:` line, no
 `Findings` step and no generated `Input:` (one given with `--input` is still
 shown): the proof settles the verdict, and the analysis carries nothing of

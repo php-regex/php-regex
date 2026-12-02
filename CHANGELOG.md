@@ -273,6 +273,7 @@ Most fixes of 2.0 bring a verdict in line with what PCRE2 and PHP do. The packag
 - Where the library's regexes give up under PCRE limits PHP would not raise, `Regex::highlight()` spells a pattern under `u` or `(*UTF)` by code points (`/\x{E9}/u`), where it spelled `é` as the two characters `\xC3\xA9`.
 - The HTML of `Regex::highlight()`, `regex highlight` and `regex debug` spell a control character an error message quotes from the pattern, and `regex debug` the one its heatmap line shows: a raw `ESC` reached the page's `title` or the terminal.
 - `regex analyze`, `compare`, `diagram`, `explain`, `format`, `graph`, `parse` and `transpile` spell a control character their failure message quotes from the pattern, and `compare` and `transpile` the pattern they show: a raw `ESC` reached the terminal.
+- `regex debug` places its carets in the columns the terminal shows, where it counted bytes: under a pattern holding `é` or `中` before the hotspot they stood too far right.
 - `Regex::highlight()` marks the fault PCRE reports first: on `/a{3,2}[/` it marked the class left open, where PCRE refuses the numbers out of order before it.
 - `Regex::highlight()` cuts no character in two: `/(?#abé/u` and `/a/é` showed their `é` as `\xC3\xA9`, the failing token starting on its last byte.
 - `Regex::highlight()` marks the fault inside `(*atomic:…)`, `(*sr:…)` and `(?[…])`, where it marked the whole construct; a group's opening is its marker alone, without the white space `x` skips or a quote after it; and what stands before a group holding the fault keeps its roles.

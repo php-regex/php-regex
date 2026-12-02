@@ -232,12 +232,14 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
                 $heatmapPrefix = '  '.$label.':    ';
                 $output->write($heatmapPrefix.$heatmapPattern."\n");
 
-                // The caret marks the primary hotspot on the line right above it.
+                // The caret marks the primary hotspot on the line right above
+                // it, in the columns the terminal shows: "é" takes one, a
+                // wide character two.
                 $hotspot = $analysis->primaryHotspot();
                 if (null !== $hotspot) {
                     $start = max(0, $hotspot->start);
-                    $shownStart = \strlen($spell($patternInfo->delimiter.substr($patternInfo->pattern, 0, $start)));
-                    $length = max(1, \strlen($spell(substr($patternInfo->pattern, $start, max(0, $hotspot->end - $start)))));
+                    $shownStart = mb_strwidth($spell($patternInfo->delimiter.substr($patternInfo->pattern, 0, $start)), 'UTF-8');
+                    $length = max(1, mb_strwidth($spell(substr($patternInfo->pattern, $start, max(0, $hotspot->end - $start))), 'UTF-8'));
                     $caret = str_repeat(' ', \strlen($heatmapPrefix) + $shownStart).str_repeat('^', $length);
                     $caretColor = match ($hotspot->severity) {
                         RedosSeverity::Safe, RedosSeverity::Low => Output::GREEN,

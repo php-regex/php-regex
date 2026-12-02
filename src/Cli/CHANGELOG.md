@@ -99,6 +99,9 @@ CHANGELOG
    `parse` and `transpile` spell a control character their failure message
    quotes from the pattern the same way, and `compare` and `transpile` the
    pattern they show: a raw `ESC` reached the terminal.
+ * `regex debug` places its carets in the columns the terminal shows, where
+   it counted bytes: under a pattern holding `é` or `中` before the hotspot
+   they stood one or two columns too far right, and too many under one in it.
  * `regex lint` writes the warnings and errors it prints on stderr in display
    form: a line break, a tab or a control character quoted from the
    configuration is `\xHH`, so a value can no longer start a line of its own

@@ -106,6 +106,43 @@ final class DebugHeatmapCaretTest extends TestCase
     }
 
     /**
+     * The caret is placed in the columns the terminal shows: a character of
+     * several bytes takes one column, a wide one two, before the hotspot as
+     * in it.
+     */
+    #[Test]
+    #[DataProvider('providePatternsOfMultibyteCharacters')]
+    public function test_debug_caret_sits_under_the_hotspot_in_columns(string $pattern): void
+    {
+        $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
+        $hotspot = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Theoretical))->primaryHotspot();
+        $this->assertInstanceOf(Hotspot::class, $hotspot);
+        $marked = substr($pattern, 1 + $hotspot->start, max(1, $hotspot->end - $hotspot->start));
+
+        $lines = explode("\n", $this->runDebug([$pattern, '--redos-mode=theoretical']));
+        $buffer = implode("\n", $lines);
+        $carets = array_keys(array_filter($lines, static fn (string $line): bool => 1 === preg_match('/^ *\^+$/', $line)));
+        $this->assertCount(1, $carets, $buffer);
+        $patternLine = $lines[$carets[0] - 1] ?? '';
+        $at = strpos($patternLine, $pattern);
+        $this->assertNotFalse($at, $buffer);
+
+        $caret = $lines[$carets[0]];
+        $this->assertSame(mb_strwidth(substr($patternLine, 0, $at + 1 + $hotspot->start), 'UTF-8'), strspn($caret, ' '), $buffer);
+        $this->assertSame(max(1, mb_strwidth($marked, 'UTF-8')), substr_count($caret, '^'), $buffer);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePatternsOfMultibyteCharacters(): iterable
+    {
+        yield 'a letter of two bytes before the hotspot' => ['pattern' => '/é(a+)+$/u'];
+        yield 'a wide character before the hotspot' => ['pattern' => '/中(a+)+$/u'];
+        yield 'a letter of two bytes in the hotspot' => ['pattern' => '/x(é+)+$/u'];
+    }
+
+    /**
      * @param list<string> $arguments
      */
     private function runDebug(array $arguments): string
