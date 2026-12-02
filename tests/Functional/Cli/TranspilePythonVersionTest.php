@@ -28,11 +28,11 @@ final class TranspilePythonVersionTest extends TestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
-        [$refused, $before] = $this->runRegex(['transpile', '/(?>a)b/', '--target=python']);
+        [$refused, $before] = $this->runRegex(['transpile', '/(?>a)b/', '--dialect=python']);
         $this->assertSame(1, $refused, $before);
         $this->assertStringContainsString('Atomic groups', $before);
 
-        [$carried, $after] = $this->runRegex(['transpile', '/(?>a)b/', '--target=python', '--python-version=3.11']);
+        [$carried, $after] = $this->runRegex(['transpile', '/(?>a)b/', '--dialect=python', '--python-version=3.11']);
         $this->assertSame(0, $carried, $after);
         $this->assertStringContainsString('(?>a)b', $after);
     }
@@ -40,7 +40,7 @@ final class TranspilePythonVersionTest extends TestCase
     #[Test]
     public function test_a_python_version_that_names_no_release_is_a_usage_error(): void
     {
-        [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--target=python', '--python-version=three']);
+        [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=python', '--python-version=three']);
 
         $this->assertSame(2, $code);
         $this->assertStringContainsString('"pythonVersion" must be a Python release', $errors);

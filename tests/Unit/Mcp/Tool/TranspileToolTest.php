@@ -45,14 +45,14 @@ final class TranspileToolTest extends TestCase
      */
     public static function provideTranslations(): iterable
     {
-        yield 'javascript, /m' => ['arguments' => ['pattern' => '/^a$/m', 'dialect' => 'js'], 'cli' => ['transpile', '/^a$/m', '--target=js'], 'isError' => false];
-        yield 'html' => ['arguments' => ['pattern' => '/^[a-z]+$/i', 'dialect' => 'html'], 'cli' => ['transpile', '/^[a-z]+$/i', '--target=html'], 'isError' => false];
-        yield 'python 3.11, an atomic group' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.11'], 'cli' => ['transpile', '/(?>a+)b/', '--target=python', '--python-version=3.11'], 'isError' => false];
-        yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a+)b/', '--target=python', '--python-version=3.10'], 'isError' => true];
-        yield 'javascript, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?>a+)a/', '--target=js'], 'isError' => true];
-        yield 'javascript, a verb refused' => ['arguments' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/a(*SKIP)b/', '--target=js'], 'isError' => true];
-        yield 'an invalid pattern' => ['arguments' => ['pattern' => '/(a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(a/', '--target=js'], 'isError' => true];
-        yield 'a semantic error' => ['arguments' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?<=a+)b/', '--target=js'], 'isError' => true];
+        yield 'javascript, /m' => ['arguments' => ['pattern' => '/^a$/m', 'dialect' => 'js'], 'cli' => ['transpile', '/^a$/m', '--dialect=js'], 'isError' => false];
+        yield 'html' => ['arguments' => ['pattern' => '/^[a-z]+$/i', 'dialect' => 'html'], 'cli' => ['transpile', '/^[a-z]+$/i', '--dialect=html'], 'isError' => false];
+        yield 'python 3.11, an atomic group' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.11'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.11'], 'isError' => false];
+        yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.10'], 'isError' => true];
+        yield 'javascript, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?>a+)a/', '--dialect=js'], 'isError' => true];
+        yield 'javascript, a verb refused' => ['arguments' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/a(*SKIP)b/', '--dialect=js'], 'isError' => true];
+        yield 'an invalid pattern' => ['arguments' => ['pattern' => '/(a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(a/', '--dialect=js'], 'isError' => true];
+        yield 'a semantic error' => ['arguments' => ['pattern' => '/(?<=a+)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?<=a+)b/', '--dialect=js'], 'isError' => true];
     }
 
     #[Test]

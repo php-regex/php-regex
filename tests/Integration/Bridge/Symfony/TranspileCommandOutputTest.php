@@ -31,7 +31,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_prints_the_translation(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a+b/i', '--target' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => '/a+b/i', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString('Transpilation Result', $display);
@@ -46,7 +46,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[DataProvider('provideTranslationRemarks')]
     public function test_console_prints_the_warnings_and_the_notes(string $pattern, string $block, string $remark, string $absentBlock): void
     {
-        [$status, $display] = $this->transpile(['pattern' => $pattern, '--target' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => $pattern, '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString($block, $display);
@@ -84,12 +84,12 @@ final class TranspileCommandOutputTest extends TestCase
         $this->assertSame(0, preg_match('/^\S$/D', 'é'));
         $this->assertSame(1, preg_match('/^\S$/Du', 'é'));
 
-        [$status, $display] = $this->transpile(['pattern' => '/^\S$/D', '--target' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => '/^\S$/D', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString('[WARNING] Without the u flag "\S" at offset 1 takes one byte in PCRE', $display);
 
-        [$status, $display] = $this->transpile(['pattern' => '/^\S$/Du', '--target' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => '/^\S$/Du', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
         $this->assertStringNotContainsString('[WARNING]', $display);
@@ -142,7 +142,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_reports_a_construct_the_target_lacks(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--target' => 'javascript']);
+        [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString('Possessive quantifiers are not supported in JavaScript.', $display);
@@ -151,7 +151,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_console_reports_an_unknown_target(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a/', '--target' => 'perl']);
+        [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl']);
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('perl', $display);
@@ -171,7 +171,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_json_unknown_target_prints_the_usage_envelope(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a/', '--target' => 'perl', '--format' => 'json']);
+        [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl', '--format' => 'json']);
 
         $this->assertSame(2, $status);
         $this->assertStringEndsWith("}\n", $display);
@@ -184,7 +184,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_json_document_is_printed_under_quiet(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/<b>a+/', '--target' => 'javascript', '--format' => 'json'], OutputInterface::VERBOSITY_QUIET);
+        [$status, $display] = $this->transpile(['pattern' => '/<b>a+/', '--dialect' => 'javascript', '--format' => 'json'], OutputInterface::VERBOSITY_QUIET);
 
         $this->assertSame(0, $status);
         $document = json_decode($display, true, flags: \JSON_THROW_ON_ERROR);
@@ -193,40 +193,43 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
-     * As the CLI: --target with no value is a usage error, where it fell
+     * As the CLI: --dialect with no value is a usage error, where it fell
      * back to JavaScript in silence.
      */
     #[Test]
     public function test_a_target_option_without_a_value_is_a_usage_error(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a/', '--target' => null]);
+        [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null]);
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString('Missing value for --target.', $display);
+        $this->assertStringContainsString('Missing value for --dialect.', $display);
         $this->assertStringNotContainsString('Transpilation Result', $display);
     }
 
     #[Test]
     public function test_json_target_option_without_a_value_prints_the_usage_envelope(): void
     {
-        [$status, $display] = $this->transpile(['pattern' => '/a/', '--target' => null, '--format' => 'json']);
+        [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null, '--format' => 'json']);
 
         $this->assertSame(2, $status);
         $document = json_decode($display, true, flags: \JSON_THROW_ON_ERROR);
         $this->assertIsArray($document);
-        $this->assertSame('Missing value for --target.', $document['error'] ?? null);
+        $this->assertSame('Missing value for --dialect.', $document['error'] ?? null);
         $this->assertSame('usage', $document['stage'] ?? null);
     }
 
     /**
-     * The help names every target the transpiler takes, aliases included.
+     * The help names every dialect the transpiler takes, aliases included,
+     * under --dialect or -d: the PHP target has --php-version and friends.
      */
     #[Test]
-    public function test_the_target_option_lists_every_target(): void
+    public function test_the_dialect_option_lists_every_dialect(): void
     {
-        $description = (new TranspileCommand(Regex::create()))->getDefinition()->getOption('target')->getDescription();
+        $definition = (new TranspileCommand(Regex::create()))->getDefinition();
 
-        $this->assertSame('Target dialect ('.implode(', ', Dialect::names()).')', $description);
+        $this->assertSame('Dialect ('.implode(', ', Dialect::names()).')', $definition->getOption('dialect')->getDescription());
+        $this->assertSame('d', $definition->getOption('dialect')->getShortcut());
+        $this->assertFalse($definition->hasOption('target'));
     }
 
     /**
@@ -239,10 +242,10 @@ final class TranspileCommandOutputTest extends TestCase
     {
         $tester = new CommandTester(new TranspileCommand(Regex::create()));
 
-        $this->assertSame(1, $tester->execute(['pattern' => '/(?>a)b/', '--target' => 'python']));
-        $this->assertSame(0, $tester->execute(['pattern' => '/(?>a)b/', '--target' => 'python', '--python-version' => '3.11']));
+        $this->assertSame(1, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python']));
+        $this->assertSame(0, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
         $this->assertStringContainsString('(?>a)b', $tester->getDisplay());
-        $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--target' => 'python', '--python-version' => 'three']));
+        $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'python', '--python-version' => 'three']));
     }
 
     /**

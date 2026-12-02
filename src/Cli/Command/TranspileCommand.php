@@ -89,7 +89,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         try {
             $transpiler = new Transpiler($regex->parser());
 
-            $result = $transpiler->transpile($args['pattern'], $args['target'], new TranspileOptions(pythonVersion: $args['pythonVersion']));
+            $result = $transpiler->transpile($args['pattern'], $args['dialect'], new TranspileOptions(pythonVersion: $args['pythonVersion']));
 
             if ('json' === $args['format']) {
                 $points = $range->points($args['pattern']);
@@ -128,26 +128,26 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
     public static function options(): Options
     {
         return new Options(Arguments::Pattern, [
-            Option::value('--target', '<dialect>', 'Target dialect (js, html, python)'),
+            Option::value('--dialect', '<dialect>', 'Dialect (js, html, python)', ['-d']),
             Option::value('--python-version', '<x.y>', 'The Python release the pattern runs on (3.11 carries atomic groups)'),
             Option::value('--format', '<format>', 'Output format (console, json)'),
             Option::flag('--json', 'Same as --format=json'),
-        ], "Usage: regex transpile <pattern> [--target=js|html|python] [--python-version=<x.y>] [--format=json]\n");
+        ], "Usage: regex transpile <pattern> [--dialect=js|html|python] [--python-version=<x.y>] [--format=json]\n");
     }
 
     /**
      * @param array<int, string> $args
      *
-     * @return array{pattern: string, target: string, format: string, pythonVersion: ?string, error: ?string}
+     * @return array{pattern: string, dialect: string, format: string, pythonVersion: ?string, error: ?string}
      */
     private function parseArguments(array $args): array
     {
         $parsed = self::options()->parse($args);
         if (null !== $parsed->error) {
-            return ['pattern' => '', 'target' => '', 'format' => '', 'pythonVersion' => null, 'error' => $parsed->error];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => $parsed->error];
         }
 
-        $target = 'js';
+        $dialect = 'js';
         $format = 'console';
         $pythonVersion = null;
         foreach ($parsed->options as $option) {
@@ -158,24 +158,24 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
             } elseif ('--python-version' === $option->name) {
                 $pythonVersion = (string) $option->value;
             } else {
-                $target = Ascii::lower((string) $option->value);
+                $dialect = Ascii::lower((string) $option->value);
             }
         }
 
         if (!\in_array($format, ['console', 'json'], true)) {
-            return ['pattern' => '', 'target' => '', 'format' => '', 'pythonVersion' => null, 'error' => 'Invalid value for --format. Use console or json.'];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => 'Invalid value for --format. Use console or json.'];
         }
 
         try {
-            Dialect::fromName($target);
+            Dialect::fromName($dialect);
             new TranspileOptions(pythonVersion: $pythonVersion);
         } catch (InvalidRegexOptionException $e) {
-            return ['pattern' => '', 'target' => '', 'format' => '', 'pythonVersion' => null, 'error' => $e->getMessage()];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => $e->getMessage()];
         }
 
         return [
             'pattern' => $parsed->argument(),
-            'target' => $target,
+            'dialect' => $dialect,
             'format' => $format,
             'pythonVersion' => $pythonVersion,
             'error' => null,

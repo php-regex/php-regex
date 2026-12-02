@@ -112,6 +112,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `regex lint` refuses a path that does not exist (exit code 2). See [JSON output](UPGRADE-2.0.md#json-output).
 - Laravel's `regex:lint` fails on a file whose validation rules it cannot read, reported as `regex.lint.source.unreadable`. See [Exit codes and streams](UPGRADE-2.0.md#the-lint-commands-exit-codes-and-streams).
 - `--format` says `console` for the terminal on every command; `text`, `ascii` and `cli` are refused. See [--format](UPGRADE-2.0.md#--format-says-console-for-the-terminal).
+- `regex transpile` and the Symfony and Laravel `regex:transpile` name the dialect `--dialect` (`-d`); `--target` is gone, the PHP target being `--php-version`. See [--dialect](UPGRADE-2.0.md#transpile-names-the-dialect---dialect).
 - The JSON, Checkstyle and JUnit reports carry each pattern as written, escaping only invalid UTF-8 and what XML cannot hold; the console and GitHub reports escape the characters that hide or move text. See [JSON output](UPGRADE-2.0.md#json-output).
 - `lint --format=github` writes the pattern's column in the file as `col=`, and escapes `%`, `:` and `,` as GitHub requires; the Checkstyle `column` is that column. See [GitHub and Checkstyle](UPGRADE-2.0.md#github-and-checkstyle-reports-point-at-the-pattern).
 - The Checkstyle `source` is the issue identifier alone, without the `regex-parser.` prefix. See [GitHub and Checkstyle](UPGRADE-2.0.md#github-and-checkstyle-reports-point-at-the-pattern).
@@ -197,7 +198,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `TrivialMatchClassifier` (with `matchedLiteral()`) and `RequiredLiteralAnalyzer` find the `preg_*` calls a string function can do or prefilter. See [Prefilters](docs/reference/prefilters.md).
 - `Optimizer\Optimizer`, the optimization `Regex::optimize()` runs, on any `RegexParser`; `OptimizationResult::$changes` names each kind of rewrite made, `$kinds` the `RewriteKind` of each, and `$proven` whether the automata checked the rewrite.
 - `SampleGenerator::generate()` returns a sample the running engine matches.
-- The transpiler's `html_pattern` target (`regex transpile --target=html`), the value of an HTML `pattern` attribute.
+- The transpiler's `html_pattern` dialect (`regex transpile --dialect=html`), the value of an HTML `pattern` attribute.
 
 #### Integrations
 
@@ -302,7 +303,7 @@ Most fixes of 2.0 bring a verdict in line with what PCRE2 and PHP do. The packag
 - `regex redos` restores the ini settings it changed, and the CLI runs where `ini_get()` or `ini_set()` is disabled.
 - PHPStan reads a `preg_*` call with named arguments and each pattern of an array, and refuses a `phpRegex.phpVersion` it cannot read; the Rector rules require Rector 2.4.
 - Laravel: `redos.enabled`, the `automata` settings, every optimization setting and `php-regex.cache.store` are honoured; an unknown threshold no longer breaks `php artisan list`, `regex:lint` without a path lints `app/` and refuses a bad `--jobs`, and the rule extractor no longer backtracks on a run of backslashes.
-- Symfony: `regex:security` reads quoted firewall patterns, console output escapes `<` in patterns and values, `regex:transpile` refuses an empty `--target`, `regex:lint` no longer reports on a route requirement what the router adds to it, and `regex:routes` no longer calls a route shadowed on a host it did not read.
+- Symfony: `regex:security` reads quoted firewall patterns, console output escapes `<` in patterns and values, `regex:transpile` refuses an empty `--dialect`, `regex:lint` no longer reports on a route requirement what the router adds to it, and `regex:routes` no longer calls a route shadowed on a host it did not read.
 - The rewrite the lint suggests for a Symfony or Laravel route requirement keeps the flags the router adds and no longer names a flag removed, in its `kinds` or in the `changes` of the JSON report: `{^[0-9]+$}sD` is offered `{^\d+$}sD` for its `\d` alone.
 - `regex lint --redos`, and the bridges' `redos.enabled`, report ReDoS findings, which they never did; both PHP extractors read the same calls, arrays of patterns included.
 - The lint report: `--baseline` keeps columns, `--generate-baseline` with `--baseline` covers the full report, `--format=json` encodes byte-mode patterns, a file of invalid UTF-8 or of several megabytes no longer breaks the run.

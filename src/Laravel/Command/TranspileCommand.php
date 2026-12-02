@@ -42,7 +42,7 @@ final class TranspileCommand extends Command
      */
     protected $signature = 'regex:transpile
         {pattern : The regex pattern to transpile}
-        {--t|target=javascript : Target dialect (javascript, js, html_pattern, html-pattern, html, python, py)}
+        {--d|dialect=javascript : Dialect (javascript, js, html_pattern, html-pattern, html, python, py)}
         {--python-version= : The Python release the pattern runs on (3.11 carries atomic groups)}
         {--format=console : Output format (console, json)}';
 
@@ -64,7 +64,7 @@ final class TranspileCommand extends Command
     public function handle(): int
     {
         $pattern = $this->stringArgument('pattern');
-        $target = strtolower($this->stringOption('target'));
+        $dialect = strtolower($this->stringOption('dialect'));
         $format = strtolower($this->stringOption('format'));
         if ('json' !== $format && 'console' !== $format) {
             // As the CLI: an unknown format is a usage error, and JSON was not asked for.
@@ -76,14 +76,14 @@ final class TranspileCommand extends Command
         // The transpiler's own dialects, aliases included, as the regex
         // command reads them; the JSON envelope carries its very message.
         try {
-            Dialect::fromName($target);
+            Dialect::fromName($dialect);
         } catch (InvalidRegexOptionException $e) {
             if ('json' === $format) {
                 DocumentWriter::document($this->output, JsonDocument::error($e->getMessage(), JsonDocument::STAGE_USAGE));
             } else {
                 $this->error(\sprintf(
-                    "Invalid target '%s'. Supported targets: %s",
-                    $target,
+                    "Invalid dialect '%s'. Supported dialects: %s",
+                    $dialect,
                     implode(', ', Dialect::names()),
                 ));
             }
@@ -127,7 +127,7 @@ final class TranspileCommand extends Command
         }
 
         try {
-            $result = $this->regex->transpile($pattern, $target, $options);
+            $result = $this->regex->transpile($pattern, $dialect, $options);
 
             if ('json' === $format) {
                 DocumentWriter::document($this->output, JsonDocument::encode($result->jsonSerialize()));

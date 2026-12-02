@@ -224,7 +224,7 @@ Documentation
 -------------
 
 - [API reference](https://php-regex.com/reference/api/) — the `transpile()` entry point and the `TranspileResult` fields
-- [CLI guide](https://php-regex.com/guides/cli/) — the `regex transpile` command, its `--target` option and its exit codes
+- [CLI guide](https://php-regex.com/guides/cli/) — the `regex transpile` command, its `--dialect` option and its exit codes
 - [Backward compatibility promise](https://php-regex.com/reference/backward-compatibility/) — what stays stable across releases
 
 Resources

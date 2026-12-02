@@ -155,7 +155,7 @@ bin/console regex:routes --reachability
 bin/console regex:validator
 bin/console regex:analyze --only=routes --redos-threshold=medium
 bin/console regex:compare '/[a-z]+/' '/edit/' --method=subset
-bin/console regex:transpile '/^\d{4}$/' --target=python
+bin/console regex:transpile '/^\d{4}$/' --dialect=python
 ```
 
 `regex:security` and `regex:analyze` read the security configuration your application runs with, as `bin/console debug:config security` shows it, whatever the format of its files and with its parameters resolved; `--config=<file>` analyzes one YAML file instead, which needs `symfony/yaml`.

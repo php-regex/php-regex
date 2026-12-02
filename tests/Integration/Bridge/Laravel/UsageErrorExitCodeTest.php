@@ -43,7 +43,7 @@ final class UsageErrorExitCodeTest extends LaravelTestCase
     public static function provideUsageErrors(): iterable
     {
         yield 'regex:explain with an unknown --format' => ['regex:explain', ['pattern' => '/a/', '--format' => 'xml']];
-        yield 'regex:transpile with an unknown --target' => ['regex:transpile', ['pattern' => '/a/', '--target' => 'perl']];
+        yield 'regex:transpile with an unknown --dialect' => ['regex:transpile', ['pattern' => '/a/', '--dialect' => 'perl']];
         yield 'regex:compare with an unknown --method' => ['regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'union']];
         yield 'regex:compare with an unknown --minimizer' => ['regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--minimizer' => 'nosuch']];
         yield 'regex:compare with an unknown --determinizer, before judging the patterns' => ['regex:compare', ['pattern1' => '/(/', 'pattern2' => '/b/', '--determinizer' => 'nosuch']];

@@ -344,8 +344,8 @@ php artisan regex:lint
 php artisan regex:lint app/ --format=json
 php artisan regex:compare '/[a-z]+/' '/edit/'
 php artisan regex:compare '/[0-9]+/' '/\d+/' --method=equivalence
-php artisan regex:transpile '/^[a-z]+$/' -t python
-php artisan regex:transpile '/(?>a)b/' -t python --python-version=3.11
+php artisan regex:transpile '/^[a-z]+$/' -d python
+php artisan regex:transpile '/(?>a)b/' -d python --python-version=3.11
 ```
 
 `regex:lint` writes its banner and its report on stdout. Its steps, their
@@ -395,8 +395,8 @@ path given on the command line, `config` for one of `php-regex.paths`, which
 the message names.
 
 The commands take the options of the same command in the CLI and in the
-Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-t`
-for `--target`). What stays Laravel's own: `regex:routes` lists and
+Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-d`
+for `--dialect`). What stays Laravel's own: `regex:routes` lists and
 validates route constraints, where Symfony's analyzes the conflicts between
 routes, and there is no `regex:security` or `regex:analyze`, which read
 Symfony's router and `security.yaml`.

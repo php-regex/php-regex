@@ -129,7 +129,7 @@ final class HelpCommand extends AbstractCommand
             [[$binary, 'explain', "'/a+/'"], 'Explain a pattern'],
             [[$binary, 'diagram', "'/^a+$/'"], 'Text diagram'],
             [[$binary, 'diagram', "'/^a+$/'", '--format=svg'], 'SVG diagram'],
-            [[$binary, 'transpile', "'/^a+$/'", '--target=python'], 'Transpile to Python'],
+            [[$binary, 'transpile', "'/^a+$/'", '--dialect=python'], 'Transpile to Python'],
             [[$binary, 'format', "'/^(?<year>\\d{4})-(?<month>\\d{2})$/'", '--width=24'], 'Lay a pattern out over lines'],
             [[$binary, 'debug', "'/(a+)+$/'"], 'Heatmap + ReDoS details'],
             [[$binary, 'redos', "'/(a+)+$/'", '--safe', "'/a+$/'", '--input', "'a'", '--repeat=50000', "--suffix='!'"], 'Benchmark vulnerable vs safe'],
@@ -321,8 +321,8 @@ final class HelpCommand extends AbstractCommand
                 declaration: TranspileCommand::options(),
                 notes: [],
                 examples: [
-                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '--target=js'], 'Transpile to JavaScript'],
-                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '--target=python'], 'Transpile to Python'],
+                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '--dialect=js'], 'Transpile to JavaScript'],
+                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '-d', 'python'], 'Transpile to Python'],
                 ],
             ),
             'format' => self::commandHelp(

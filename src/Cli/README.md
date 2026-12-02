@@ -131,7 +131,7 @@ vendor/bin/regex lint src/ --format=github --no-visuals
 `transpile` writes the pattern for another engine:
 
 ```bash
-vendor/bin/regex transpile '/[a-z]+\d/' --target=js --no-visuals
+vendor/bin/regex transpile '/[a-z]+\d/' --dialect=js --no-visuals
 #   Target: JAVASCRIPT
 #   Source: /[a-z]+\d/
 #   ...

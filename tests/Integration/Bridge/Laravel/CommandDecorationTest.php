@@ -60,7 +60,7 @@ final class CommandDecorationTest extends LaravelTestCase
     {
         yield 'compare, first pattern' => ['command' => 'regex:compare', 'arguments' => ['pattern1' => '/(?<d>[0-9])+/', 'pattern2' => '/\d+/'], 'pattern' => '/(?<d>[0-9])+/'];
         yield 'compare, second pattern' => ['command' => 'regex:compare', 'arguments' => ['pattern1' => '/[0-9]+/', 'pattern2' => '/(?<d>\d)+/'], 'pattern' => '/(?<d>\d)+/'];
-        yield 'transpile' => ['command' => 'regex:transpile', 'arguments' => ['pattern' => '/(?<d>\d)+/', '--target' => 'javascript'], 'pattern' => '/(?<d>\d)+/'];
+        yield 'transpile' => ['command' => 'regex:transpile', 'arguments' => ['pattern' => '/(?<d>\d)+/', '--dialect' => 'javascript'], 'pattern' => '/(?<d>\d)+/'];
         yield 'explain' => ['command' => 'regex:explain', 'arguments' => ['pattern' => '/(?<d>\d)+/', '--highlight' => true], 'pattern' => '/(?<d>\d)+/'];
     }
 

@@ -34,7 +34,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         // Oracle: "\77" is the octal escape of "?".
         $this->assertSame(1, preg_match('/a\77/', 'a?'));
 
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a\77/', '--target' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a\77/', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
@@ -50,14 +50,14 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $this->assertSame(0, preg_match('/^\S$/', 'é'));
         $this->assertSame(1, preg_match('/^\S$/u', 'é'));
 
-        $status = Artisan::call('regex:transpile', ['pattern' => '/^\S$/', '--target' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/^\S$/', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString("Warnings:\n  ⚠ Without the u flag \"\\S\" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.\n", $output);
         $this->assertStringContainsString(' PARTIAL  Pattern transpiled with limitations.', $output);
 
-        $status = Artisan::call('regex:transpile', ['pattern' => '/^\S$/u', '--target' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/^\S$/u', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
@@ -68,7 +68,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_console_calls_a_translation_without_warnings_compatible(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--target' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
@@ -79,17 +79,17 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_console_reports_a_construct_the_target_lacks(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a++a/', '--target' => 'javascript']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
         $this->assertStringContainsString('Transpilation failed: Possessive quantifiers are not supported in JavaScript.', Newlines::lf(Artisan::output()));
     }
 
     #[Test]
-    public function test_target_help_names_the_transpiler_targets(): void
+    public function test_dialect_help_names_the_transpiler_dialects(): void
     {
         $command = $this->registeredCommand('regex:transpile');
-        $description = $command->getDefinition()->getOption('target')->getDescription();
+        $description = $command->getDefinition()->getOption('dialect')->getDescription();
 
         $this->assertSame(1, preg_match('/\(([^)]*)\)/', $description, $matches), $description);
         $this->assertSame(Dialect::names(), explode(', ', $matches[1]));
@@ -98,20 +98,20 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_console_names_the_target_of_an_alias(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--target' => 'js']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'js']);
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString('Target (Javascript)', Newlines::lf(Artisan::output()));
     }
 
     #[Test]
-    public function test_console_unknown_target_lists_the_transpiler_targets(): void
+    public function test_console_unknown_dialect_lists_the_transpiler_dialects(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--target' => 'ruby']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'ruby']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString("Invalid target 'ruby'. Supported targets: javascript, js, html_pattern, html-pattern, html, python, py", $output);
+        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py", $output);
     }
 
     #[Test]
@@ -138,7 +138,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_json_unknown_target_prints_the_usage_envelope(): void
     {
-        $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--target' => 'perl', '--format' => 'json']);
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'perl', '--format' => 'json']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
@@ -168,10 +168,10 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
-        $this->assertSame(1, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--target' => 'python']));
-        $this->assertSame(0, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--target' => 'python', '--python-version' => '3.11']));
+        $this->assertSame(1, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--dialect' => 'python']));
+        $this->assertSame(0, Artisan::call('regex:transpile', ['pattern' => '/(?>a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
         $this->assertStringContainsString('(?>a)b', Newlines::lf(Artisan::output()));
-        $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--target' => 'python', '--python-version' => 'three']));
+        $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'python', '--python-version' => 'three']));
     }
 
     protected function getPackageProviders($app): array

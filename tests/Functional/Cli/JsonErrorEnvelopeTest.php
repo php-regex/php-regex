@@ -79,7 +79,7 @@ final class JsonErrorEnvelopeTest extends TestCase
         yield 'redos, invalid --jit, --json last' => ['arguments' => ['redos', '/a/', '--jit=2', '--json']];
         yield 'redos, --input-file that does not exist, --json last' => ['arguments' => ['redos', '/a/', '--input-file=missing.txt', '--json']];
         yield 'redos, --input-file that is a directory, --format=json' => ['arguments' => ['redos', '/a/', '--input-file=src', '--format=json']];
-        yield 'transpile, unknown --target, --json last' => ['arguments' => ['transpile', '/a/', '--target=perl', '--json']];
+        yield 'transpile, unknown --dialect, --json last' => ['arguments' => ['transpile', '/a/', '--dialect=perl', '--json']];
         yield 'format, --width=0, --json last' => ['arguments' => ['format', '/a/', '--width=0', '--json']];
         yield 'format, --width that is not a number, --format=json before it' => ['arguments' => ['format', '--format=json', '/a/', '--width=abc']];
 

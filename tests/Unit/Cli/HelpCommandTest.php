@@ -117,7 +117,7 @@ final class HelpCommandTest extends TestCase
                 '--jit', '--backtrack-limit', '--recursion-limit', '--time-limit', '--format', '--show-input',
                 '--php-version', '--pcre-version', '--locale', '--json',
             ],
-            'transpile' => ['--target', '--format', '--json'],
+            'transpile' => ['--dialect', '-d', '--format', '--json'],
             'format' => ['--compact', '--width', '--format', '--json'],
         ];
 
@@ -548,15 +548,18 @@ final class HelpCommandTest extends TestCase
     }
 
     /**
-     * `transpile --target=html` writes an HTML pattern attribute: the page
-     * and the overview name the three targets, each one the command takes.
+     * `transpile --dialect=html` writes an HTML pattern attribute: the page
+     * and the overview name the three dialects, each one the command takes,
+     * in the row of the option with its short alias.
      */
     #[Test]
     public function test_transpile_help_names_every_target(): void
     {
-        $page = self::section(self::commandHelp('transpile'), 'Options')['--target <dialect>'] ?? null;
+        $rows = self::section(self::commandHelp('transpile'), 'Options');
+        $page = $rows['-d, --dialect <dialect>'] ?? null;
 
-        $this->assertSame('Target dialect (js, html, python)', $page);
+        $this->assertSame('Dialect (js, html, python)', $page);
+        $this->assertSame([], preg_grep('/--target\b/', array_keys($rows)));
 
         foreach (['js', 'html', 'python'] as $target) {
             $this->assertContains($target, Dialect::names());

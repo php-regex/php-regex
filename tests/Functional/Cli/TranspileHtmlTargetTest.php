@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * "regex transpile --target=html" prints the value of an HTML pattern
+ * "regex transpile --dialect=html" prints the value of an HTML pattern
  * attribute, and the command names the target in its help.
  */
 final class TranspileHtmlTargetTest extends TestCase
@@ -28,7 +28,7 @@ final class TranspileHtmlTargetTest extends TestCase
     #[Test]
     public function test_the_html_target_prints_the_attribute_value(): void
     {
-        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--target=html', '--format=json']);
+        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect=html', '--format=json']);
 
         $this->assertSame(0, $code);
         $report = json_decode($output, true, 512, \JSON_THROW_ON_ERROR);
@@ -45,7 +45,7 @@ final class TranspileHtmlTargetTest extends TestCase
         [$code, , $errors] = $this->runRegex(['transpile']);
 
         $this->assertNotSame(0, $code);
-        $this->assertStringContainsString('[--target=js|html|python]', $errors);
+        $this->assertStringContainsString('[--dialect=js|html|python]', $errors);
     }
 
     /**

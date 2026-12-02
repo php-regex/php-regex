@@ -9,6 +9,9 @@ CHANGELOG
  * `php_regex.automata.determinization_algorithm` and `regex:compare
    --determinizer` name the indexed construction `subset_indexed`, the
    default, and still read `subset-indexed`.
+ * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
+   transpile` does, where 1.x read `--target` or `-t`: both are unknown
+   options now.
  * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The reading of the security configuration says why a `port` or

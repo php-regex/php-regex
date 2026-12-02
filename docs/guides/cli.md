@@ -2216,7 +2216,7 @@ reproduce (`Not reproduced on PCRE2 …`), and a polynomial verdict, which is
 never replayed, leave 0 too.
 
 Code 2 covers an unknown command or option, an option without its value or
-with a value the command does not accept (an unknown `--format`, `--target`,
+with a value the command does not accept (an unknown `--format`, `--dialect`,
 `--method` or `--redos-mode`, an invalid `--php-version` or `--pcre-version`,
 a `--locale` this machine cannot set),
 a missing pattern, an argument the command does not take (one pattern more

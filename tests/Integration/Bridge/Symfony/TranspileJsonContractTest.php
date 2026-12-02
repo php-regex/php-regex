@@ -34,10 +34,10 @@ final class TranspileJsonContractTest extends TestCase
     #[DataProvider('provideTranspilations')]
     public function test_transpile_json_is_the_cli_json(string $pattern, string $target, int $exitCode, string $address): void
     {
-        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--target='.$target, '--format=json']);
+        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$target, '--format=json']);
 
         $tester = new CommandTester(new TranspileCommand(Regex::create()));
-        $status = $tester->execute(['pattern' => $pattern, '--target' => $target, '--format' => 'json']);
+        $status = $tester->execute(['pattern' => $pattern, '--dialect' => $target, '--format' => 'json']);
         $symfony = $tester->getDisplay();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
@@ -75,10 +75,10 @@ final class TranspileJsonContractTest extends TestCase
     #[DataProvider('provideFormatSpellings')]
     public function test_transpile_format_is_case_insensitive(string $format, string $pattern, string $target, int $exitCode, string $address): void
     {
-        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--target='.$target, '--format='.$format]);
+        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$target, '--format='.$format]);
 
         $tester = new CommandTester(new TranspileCommand(Regex::create()));
-        $status = $tester->execute(['pattern' => $pattern, '--target' => $target, '--format' => $format]);
+        $status = $tester->execute(['pattern' => $pattern, '--dialect' => $target, '--format' => $format]);
         $bridge = $tester->getDisplay();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
@@ -112,11 +112,11 @@ final class TranspileJsonContractTest extends TestCase
         $this->assertSame(1, preg_match('/^.,[^,]+$/u', 'é,b'));
 
         $tester = new CommandTester(new TranspileCommand(Regex::create()));
-        $tester->execute(['pattern' => '/^.,[^,]+$/', '--target' => 'javascript', '--format' => 'json']);
+        $tester->execute(['pattern' => '/^.,[^,]+$/', '--dialect' => 'javascript', '--format' => 'json']);
         $document = JsonContract::decodeDocument($tester->getDisplay());
         $this->assertSame(['Without the u flag "." at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.'], $document['warnings'] ?? null);
 
-        $tester->execute(['pattern' => '/^.,[^,]+$/u', '--target' => 'javascript', '--format' => 'json']);
+        $tester->execute(['pattern' => '/^.,[^,]+$/u', '--dialect' => 'javascript', '--format' => 'json']);
         $underU = JsonContract::decodeDocument($tester->getDisplay());
         $this->assertSame([], $underU['warnings'] ?? null);
     }
