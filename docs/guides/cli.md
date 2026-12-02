@@ -562,8 +562,12 @@ The colours follow the terminal: 24 bits where `COLORTERM` is `truecolor` or
 and takes the dark theme without it. Another value is a usage error, exit code
 2.
 
-An invalid pattern is shown too, the token where it fails marked: the
-pattern on stdout, the error on stderr, exit code 1.
+An invalid pattern is shown too, on stdout, the token where it fails marked.
+A pattern that does not parse, as `/a(b/`, has its error on stderr and exits
+with 1. One that parses but the target refuses, as `/x(?<=a*)b/` and its
+lookbehind of no bounded length, writes nothing on stderr and exits with 0:
+the marked token says why in its `title` under `--format=html`, and
+`regex validate` prints the error.
 
 **HTML output:**
 
