@@ -147,7 +147,10 @@ jobs:
     # The same engine as the coverage above: the mutations' scores answer
     # the PCRE2 the suite was calibrated on.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # The slowest shard mutated for 105 minutes on 2026-11-09 and for 108 on
+    # 2026-11-30, close to the two hours its step had. The step has two and
+    # a half, and the job half an hour more to set the runner up.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +185,7 @@ jobs:
           --shard="$SHARD/8" --list=var/coverage/mutated-paths src/Parser/
 
       - name: Mutate This Shard of the Parser
-        timeout-minutes: 120
+        timeout-minutes: 150
         run: |
           mapfile -t paths < var/coverage/mutated-paths
           tools/infection/vendor/bin/infection \
