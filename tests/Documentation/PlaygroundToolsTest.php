@@ -379,7 +379,7 @@ final class PlaygroundToolsTest extends TestCase
         yield 'a verb to JavaScript' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js', 'fields' => [], 'message' => 'PCRE verbs are not supported in JavaScript.'];
         yield '\K to JavaScript' => ['pattern' => '/(?<=a)b\K/', 'dialect' => 'js', 'fields' => [], 'message' => '\K is not supported in JavaScript.'];
         yield 'atomic group to Python 3.10' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'fields' => ['pythonVersion' => '3.10'], 'message' => 'Atomic groups are not supported in Python re.'];
-        yield 'an unknown dialect' => ['pattern' => '/a/', 'dialect' => 'ruby', 'fields' => [], 'message' => 'Unknown transpile dialect: ruby. Expected one of: javascript, js, html-pattern, html, python, py.'];
+        yield 'an unknown dialect' => ['pattern' => '/a/', 'dialect' => 'ruby', 'fields' => [], 'message' => 'Unknown transpile dialect: ruby. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py.'];
     }
 
     /**
