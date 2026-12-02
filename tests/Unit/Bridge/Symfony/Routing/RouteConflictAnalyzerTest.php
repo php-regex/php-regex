@@ -2469,11 +2469,17 @@ final class RouteConflictAnalyzerTest extends TestCase
      * router compiles a host with two variables into two possessive
      * repeats the solver refuses, and sends "www.x.example.com" to the
      * later route. A reorder is offered only where the later route, moved
-     * first, cannot take every path of the earlier one.
+     * first, cannot take every path of the earlier one. Where the dumper
+     * groups the routes on every variable of their host, before
+     * symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on 8.0, a pair whose
+     * shared end holds "app-{sub}" is skipped instead (see
+     * test_two_routes_the_dumper_may_reorder_on_a_host_variable_are_skipped()).
+     *
+     * @param list<string> $conflicts each conflict's type, and whether it notes the hosts were not read
      */
     #[Test]
     #[DataProvider('provideShadowsOnHostsTheSolverGivesUpOn')]
-    public function test_a_pair_on_hosts_the_solver_gives_up_on_is_an_overlap(Route $earlier, Route $later, string $host, string $path, bool $reorder): void
+    public function test_a_pair_on_hosts_the_solver_gives_up_on_is_an_overlap(Route $earlier, Route $later, string $host, string $path, array $conflicts, int $skipped, bool $reorder): void
     {
         $collection = new RouteCollection();
         $collection->add('earlier', $earlier);
@@ -2485,21 +2491,32 @@ final class RouteConflictAnalyzerTest extends TestCase
 
         $this->assertSame(1, $report->stats['host_skipped']);
         $this->assertSame(0, $report->stats['shadowed']);
-        $this->assertSame(['overlap'], array_column($report->conflicts, 'type'));
-        $this->assertContains('Host requirements were not evaluated.', $report->conflicts[0]['notes']);
+        $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame($conflicts, array_map(
+            static fn (array $conflict): string => $conflict['type'].(\in_array('Host requirements were not evaluated.', $conflict['notes'], true) ? ', hosts not read' : ''),
+            $report->conflicts,
+        ));
         $this->assertSame($reorder, \in_array('Reorder routes: move "later" before "earlier".', (new RouteConflictSuggestionBuilder())->collect($report->conflicts), true));
     }
 
     /**
-     * @return iterable<string, array{earlier: Route, later: Route, host: string, path: string, reorder: bool}>
+     * @return iterable<string, array{earlier: Route, later: Route, host: string, path: string, conflicts: list<string>, skipped: int, reorder: bool}>
      */
     public static function provideShadowsOnHostsTheSolverGivesUpOn(): iterable
     {
+        $groups = FrameworkMatcher::groupsHostsOnAnyVariable();
+        // The hosts the solver gives up on are a pair skipped, and so is,
+        // where the dumper groups on a variable, a pair it may reorder.
+        $overlap = $groups ? [] : ['overlap, hosts not read'];
+        $skipped = $groups ? 2 : 1;
+
         yield 'the same path' => [
             'earlier' => new Route('/p', host: 'app-{sub}.example.com'),
             'later' => new Route('/p', host: '{a}.{sub}.example.com'),
             'host' => 'www.x.example.com',
             'path' => '/p',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
             'reorder' => false,
         ];
         yield 'a path the variable of the earlier route takes' => [
@@ -2507,13 +2524,17 @@ final class RouteConflictAnalyzerTest extends TestCase
             'later' => new Route('/p', host: '{a}.{sub}.example.com'),
             'host' => 'www.x.example.com',
             'path' => '/p',
-            'reorder' => true,
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => !$groups,
         ];
         yield 'a path the earlier route redirects for the slash' => [
             'earlier' => new Route('/p/', host: 'app-{sub}.example.com', methods: ['GET']),
             'later' => new Route('/p', host: '{a}.{sub}.example.com', methods: ['GET']),
             'host' => 'www.x.example.com',
             'path' => '/p',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
             'reorder' => false,
         ];
         yield 'paths the earlier route matches in part and redirects for the rest' => [
@@ -2521,13 +2542,17 @@ final class RouteConflictAnalyzerTest extends TestCase
             'later' => new Route('/{y}/', requirements: ['y' => 'p|q'], host: '{a}.{sub}.example.com', methods: ['GET']),
             'host' => 'www.x.example.com',
             'path' => '/q/',
-            'reorder' => true,
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => !$groups,
         ];
         yield 'a conditional in a host requirement' => [
             'earlier' => new Route('/x', requirements: ['sub' => '(?(?=b)bb|c)'], host: '{sub}.example.com'),
             'later' => new Route('/x', host: '{name}.example.com'),
             'host' => 'b.example.com',
             'path' => '/x',
+            'conflicts' => ['overlap, hosts not read'],
+            'skipped' => 1,
             'reorder' => false,
         ];
     }

@@ -1,7 +1,7 @@
 {
     "repo": "phan/phan",
     "github": "phan/phan",
-    "sha": "e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6",
+    "sha": "1cc04d2467bdb50a8fbcf0134364c1f7daab48b9",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/.phan/plugins/WhitespacePlugin.php#L46-L52",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/.phan/plugins/WhitespacePlugin.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/emit_signature_map_for_php_version.php#L27-L33",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/emit_signature_map_for_php_version.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -332,7 +332,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleRealStubsSignatureDetector.php#L372-L378",
             "snippet": [
                 {
                     "number": 372,
@@ -528,7 +528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleStubsSignatureDetector.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -724,7 +724,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleXMLSignatureDetector.php#L778-L784",
             "snippet": [
                 {
                     "number": 778,
@@ -856,7 +856,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleXMLSignatureDetector.php#L802-L808",
             "snippet": [
                 {
                     "number": 802,
@@ -988,7 +988,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleXMLSignatureDetector.php#L985-L991",
             "snippet": [
                 {
                     "number": 985,
@@ -1120,7 +1120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/internal/lib/IncompatibleXMLSignatureDetector.php#L1039-L1045",
             "snippet": [
                 {
                     "number": 1039,
@@ -1464,7 +1464,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/AST/InlineVarComments.php#L536-L542",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/AST/InlineVarComments.php#L536-L542",
             "snippet": [
                 {
                     "number": 536,
@@ -1776,7 +1776,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/AST/InlineVarComments.php#L538-L544",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/AST/InlineVarComments.php#L538-L544",
             "snippet": [
                 {
                     "number": 538,
@@ -1853,7 +1853,7 @@
         {
             "id": "f-689657b9ab",
             "file": "src/Phan/BlockAnalysisVisitor.php",
-            "line": 612,
+            "line": 616,
             "column": 9,
             "pattern": "/@(phan-var(?:-force)?)\\b\\s*(((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*)\\s*&?\\$([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)/",
             "source": "preg_match_all()",
@@ -2088,48 +2088,8 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/BlockAnalysisVisitor.php#L609-L615",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/BlockAnalysisVisitor.php#L613-L619",
             "snippet": [
-                {
-                    "number": 609,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 610,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 611,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    private const PHAN_VAR_REGEX =",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 612,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        '/@(phan-var(?:-force)?)\\b\\s*(' . UnionType::union_type_regex . ')\\s*&?\\\\$' . Builder::WORD_REGEX . '/';",
-                            ""
-                        ]
-                    ]
-                },
                 {
                     "number": 613,
                     "focus": false,
@@ -2145,13 +2105,53 @@
                     "focus": false,
                     "runs": [
                         [
-                            "    private const PHAN_DEBUG_VAR_REGEX =",
+                            "",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 615,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private const PHAN_VAR_REGEX =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 616,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        '/@(phan-var(?:-force)?)\\b\\s*(' . UnionType::union_type_regex . ')\\s*&?\\\\$' . Builder::WORD_REGEX . '/';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 617,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 618,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private const PHAN_DEBUG_VAR_REGEX =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 619,
                     "focus": false,
                     "runs": [
                         [
@@ -2400,7 +2400,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L231-L237",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L231-L237",
             "snippet": [
                 {
                     "number": 231,
@@ -2705,7 +2705,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L346-L352",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L346-L352",
             "snippet": [
                 {
                     "number": 346,
@@ -3010,7 +3010,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L348-L354",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L348-L354",
             "snippet": [
                 {
                     "number": 348,
@@ -3105,7 +3105,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L403-L409",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -3448,7 +3448,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L479-L485",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L479-L485",
             "snippet": [
                 {
                     "number": 479,
@@ -3543,7 +3543,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L767-L773",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L767-L773",
             "snippet": [
                 {
                     "number": 767,
@@ -3672,7 +3672,7 @@
         {
             "id": "f-397110795d",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 965,
+            "line": 983,
             "column": 25,
             "pattern": "/(?:^|{)@((?i)param|deprecated|var|return|throws|throw|returns|inherits|extends|implements|use|require-extends|require-implements|suppress|unused-param|no-named-arguments|phan-[a-z0-9_-]*|(?:phpstan|psalm)-assert(?:-if-(?:true|false))?|(?:phpstan|psalm)-(?:import-)?type|phpstan-(?:return|param|var|use|extends|implements|require-extends|require-implements|template(?:-(?:co|contra)variant)?)|template-(?:use|extends|implements)|psalm-(?:use|extends|implements|template(?:-(?:co|contra)variant)?|param|var|return|require-extends|require-implements|immutable)(?-i)|method|property|property-read|property-write|abstract|template(?:-(?:co|contra)variant)?|PhanClosureScope|readonly|immutable|mixin|seal-(?:methods|properties))(?:[^a-zA-Z0-9_\\x7f-\\xff-]|$)/D",
             "source": "preg_match()",
@@ -3690,10 +3690,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L962-L968",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L980-L986",
             "snippet": [
                 {
-                    "number": 962,
+                    "number": 980,
                     "focus": false,
                     "runs": [
                         [
@@ -3703,7 +3703,7 @@
                     ]
                 },
                 {
-                    "number": 963,
+                    "number": 981,
                     "focus": false,
                     "runs": [
                         [
@@ -3713,7 +3713,7 @@
                     ]
                 },
                 {
-                    "number": 964,
+                    "number": 982,
                     "focus": false,
                     "runs": [
                         [
@@ -3723,7 +3723,7 @@
                     ]
                 },
                 {
-                    "number": 965,
+                    "number": 983,
                     "focus": true,
                     "runs": [
                         [
@@ -4573,7 +4573,7 @@
                     ]
                 },
                 {
-                    "number": 966,
+                    "number": 984,
                     "focus": false,
                     "runs": [
                         [
@@ -4583,7 +4583,7 @@
                     ]
                 },
                 {
-                    "number": 967,
+                    "number": 985,
                     "focus": false,
                     "runs": [
                         [
@@ -4593,7 +4593,7 @@
                     ]
                 },
                 {
-                    "number": 968,
+                    "number": 986,
                     "focus": false,
                     "runs": [
                         [
@@ -4607,7 +4607,7 @@
         {
             "id": "f-4303773e30",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 1275,
+            "line": 1293,
             "column": 42,
             "pattern": "/@phan-type\\s+([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)\\s*=\\s*(((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*)/",
             "source": "preg_match_all()",
@@ -4835,10 +4835,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L1272-L1278",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L1290-L1296",
             "snippet": [
                 {
-                    "number": 1272,
+                    "number": 1290,
                     "focus": false,
                     "runs": [
                         [
@@ -4848,7 +4848,7 @@
                     ]
                 },
                 {
-                    "number": 1273,
+                    "number": 1291,
                     "focus": false,
                     "runs": [
                         [
@@ -4858,7 +4858,7 @@
                     ]
                 },
                 {
-                    "number": 1274,
+                    "number": 1292,
                     "focus": false,
                     "runs": [
                         [
@@ -4868,7 +4868,7 @@
                     ]
                 },
                 {
-                    "number": 1275,
+                    "number": 1293,
                     "focus": true,
                     "runs": [
                         [
@@ -4878,7 +4878,7 @@
                     ]
                 },
                 {
-                    "number": 1276,
+                    "number": 1294,
                     "focus": false,
                     "runs": [
                         [
@@ -4888,7 +4888,7 @@
                     ]
                 },
                 {
-                    "number": 1277,
+                    "number": 1295,
                     "focus": false,
                     "runs": [
                         [
@@ -4898,7 +4898,7 @@
                     ]
                 },
                 {
-                    "number": 1278,
+                    "number": 1296,
                     "focus": false,
                     "runs": [
                         [
@@ -4912,7 +4912,7 @@
         {
             "id": "f-ca6b23ecb4-2",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 1403,
+            "line": 1421,
             "column": 46,
             "pattern": "/^\\/?[*\\s]+/",
             "source": "preg_replace()",
@@ -4930,10 +4930,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L1400-L1406",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L1418-L1424",
             "snippet": [
                 {
-                    "number": 1400,
+                    "number": 1418,
                     "focus": false,
                     "runs": [
                         [
@@ -4943,7 +4943,7 @@
                     ]
                 },
                 {
-                    "number": 1401,
+                    "number": 1419,
                     "focus": false,
                     "runs": [
                         [
@@ -4953,7 +4953,7 @@
                     ]
                 },
                 {
-                    "number": 1402,
+                    "number": 1420,
                     "focus": false,
                     "runs": [
                         [
@@ -4963,7 +4963,7 @@
                     ]
                 },
                 {
-                    "number": 1403,
+                    "number": 1421,
                     "focus": true,
                     "runs": [
                         [
@@ -5025,7 +5025,7 @@
                     ]
                 },
                 {
-                    "number": 1404,
+                    "number": 1422,
                     "focus": false,
                     "runs": [
                         [
@@ -5035,7 +5035,7 @@
                     ]
                 },
                 {
-                    "number": 1405,
+                    "number": 1423,
                     "focus": false,
                     "runs": [
                         [
@@ -5045,7 +5045,7 @@
                     ]
                 },
                 {
-                    "number": 1406,
+                    "number": 1424,
                     "focus": false,
                     "runs": [
                         [
@@ -5059,7 +5059,7 @@
         {
             "id": "f-c53428634e",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 2086,
+            "line": 2104,
             "column": 28,
             "pattern": "/^[\\s*]*([|&].*)$/D",
             "source": "preg_match()",
@@ -5077,10 +5077,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L2083-L2089",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L2101-L2107",
             "snippet": [
                 {
-                    "number": 2083,
+                    "number": 2101,
                     "focus": false,
                     "runs": [
                         [
@@ -5090,7 +5090,7 @@
                     ]
                 },
                 {
-                    "number": 2084,
+                    "number": 2102,
                     "focus": false,
                     "runs": [
                         [
@@ -5100,7 +5100,7 @@
                     ]
                 },
                 {
-                    "number": 2085,
+                    "number": 2103,
                     "focus": false,
                     "runs": [
                         [
@@ -5110,7 +5110,7 @@
                     ]
                 },
                 {
-                    "number": 2086,
+                    "number": 2104,
                     "focus": true,
                     "runs": [
                         [
@@ -5196,7 +5196,7 @@
                     ]
                 },
                 {
-                    "number": 2087,
+                    "number": 2105,
                     "focus": false,
                     "runs": [
                         [
@@ -5206,7 +5206,7 @@
                     ]
                 },
                 {
-                    "number": 2088,
+                    "number": 2106,
                     "focus": false,
                     "runs": [
                         [
@@ -5216,7 +5216,7 @@
                     ]
                 },
                 {
-                    "number": 2089,
+                    "number": 2107,
                     "focus": false,
                     "runs": [
                         [
@@ -5230,7 +5230,7 @@
         {
             "id": "f-fa31330e52",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 2816,
+            "line": 2834,
             "column": 25,
             "pattern": "/@(?:phan-|psalm-|phpstan-)?template(?:-(?P<variance>co|contra)variant)?\\s+(?P<identifier>([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*))(?:\\s+of\\s+(?P<constraint>((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*))?(?:\\s*=\\s*(?P<default>((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*))?/i",
             "source": "preg_match()",
@@ -5703,10 +5703,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L2813-L2819",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L2831-L2837",
             "snippet": [
                 {
-                    "number": 2813,
+                    "number": 2831,
                     "focus": false,
                     "runs": [
                         [
@@ -5716,7 +5716,7 @@
                     ]
                 },
                 {
-                    "number": 2814,
+                    "number": 2832,
                     "focus": false,
                     "runs": [
                         [
@@ -5726,7 +5726,7 @@
                     ]
                 },
                 {
-                    "number": 2815,
+                    "number": 2833,
                     "focus": false,
                     "runs": [
                         [
@@ -5736,7 +5736,7 @@
                     ]
                 },
                 {
-                    "number": 2816,
+                    "number": 2834,
                     "focus": true,
                     "runs": [
                         [
@@ -5746,7 +5746,7 @@
                     ]
                 },
                 {
-                    "number": 2817,
+                    "number": 2835,
                     "focus": false,
                     "runs": [
                         [
@@ -5756,7 +5756,7 @@
                     ]
                 },
                 {
-                    "number": 2818,
+                    "number": 2836,
                     "focus": false,
                     "runs": [
                         [
@@ -5766,7 +5766,7 @@
                     ]
                 },
                 {
-                    "number": 2819,
+                    "number": 2837,
                     "focus": false,
                     "runs": [
                         [
@@ -5780,7 +5780,7 @@
         {
             "id": "f-155e7afa42",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 2818,
+            "line": 2836,
             "column": 32,
             "pattern": "/(*NO_JIT)@(?:phan-|psalm-|phpstan-)?template(?:-(?P<variance>co|contra)variant)?\\s+(?P<identifier>([a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*))(?:\\s+of\\s+(?P<constraint>((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*))?(?:\\s*=\\s*(?P<default>((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*)(\\s*[|&]\\s*((?:\\??\\((?-1)(?:\\s*[|&]\\s*(?-1))*\\)|(?:\\??(?:pure-)?(?:\\\\?Closure|callable)(\\((?:[^()]|(?-1))*\\))(?:\\s*:\\s*(?:\\\\?(?:[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?)|\\((?-2)(?:\\s*[|&]\\s*(?-2))*\\)))?)|\\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)|'(?:[- ,.\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]|\\\\(?:['\\\\]|x[0-9a-fA-F]{2}))*'|\"(?:[- ,.\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff])*\")|((\\??)(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:-[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+|\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*(?:\\\\[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)*(?:::[a-zA-Z_*\\x7f-\\xff][a-zA-Z0-9_*\\x7f-\\xff]*)?))(?:<((?-5)(?:\\s*[|&]\\s*(?-5))*(?:\\s*,\\s*(?-5)(?:\\s*[|&]\\s*(?-5))*)*)>|\\{\\s*((?:(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?(?:,(?:\\s*(?:(?:[-.\\/^;$%*+_a-zA-Z0-9\\x7f-\\xff]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*'|\"(?:[^'\"\\\\\\n,{}<>()|&]|\\\\x7[bd])*\"))\\??\\s*:(?!:))?\\s*(?-6)(?:\\s*[|&]\\s*(?-6))*=?)*(?:\\s*,\\s*\\.\\.\\.(?:\\s*<[^<>{}]*>)?)?)?\\s*\\})?)(?:\\[\\])*))*))?/i",
             "source": "preg_match()",
@@ -6253,10 +6253,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L2815-L2821",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L2833-L2839",
             "snippet": [
                 {
-                    "number": 2815,
+                    "number": 2833,
                     "focus": false,
                     "runs": [
                         [
@@ -6266,7 +6266,7 @@
                     ]
                 },
                 {
-                    "number": 2816,
+                    "number": 2834,
                     "focus": false,
                     "runs": [
                         [
@@ -6276,7 +6276,7 @@
                     ]
                 },
                 {
-                    "number": 2817,
+                    "number": 2835,
                     "focus": false,
                     "runs": [
                         [
@@ -6286,7 +6286,7 @@
                     ]
                 },
                 {
-                    "number": 2818,
+                    "number": 2836,
                     "focus": true,
                     "runs": [
                         [
@@ -6296,7 +6296,7 @@
                     ]
                 },
                 {
-                    "number": 2819,
+                    "number": 2837,
                     "focus": false,
                     "runs": [
                         [
@@ -6306,7 +6306,7 @@
                     ]
                 },
                 {
-                    "number": 2820,
+                    "number": 2838,
                     "focus": false,
                     "runs": [
                         [
@@ -6316,7 +6316,7 @@
                     ]
                 },
                 {
-                    "number": 2821,
+                    "number": 2839,
                     "focus": false,
                     "runs": [
                         [
@@ -6330,7 +6330,7 @@
         {
             "id": "f-e2a0bf8161",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 3532,
+            "line": 3625,
             "column": 30,
             "pattern": "/[^- .\\/?:;!#%^*_+=a-zA-Z0-9_\\x80-\\xff]/",
             "source": "preg_match()",
@@ -6348,10 +6348,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L3529-L3535",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L3622-L3628",
             "snippet": [
                 {
-                    "number": 3529,
+                    "number": 3622,
                     "focus": false,
                     "runs": [
                         [
@@ -6361,7 +6361,7 @@
                     ]
                 },
                 {
-                    "number": 3530,
+                    "number": 3623,
                     "focus": false,
                     "runs": [
                         [
@@ -6371,7 +6371,7 @@
                     ]
                 },
                 {
-                    "number": 3531,
+                    "number": 3624,
                     "focus": false,
                     "runs": [
                         [
@@ -6381,7 +6381,7 @@
                     ]
                 },
                 {
-                    "number": 3532,
+                    "number": 3625,
                     "focus": true,
                     "runs": [
                         [
@@ -6451,7 +6451,7 @@
                     ]
                 },
                 {
-                    "number": 3533,
+                    "number": 3626,
                     "focus": false,
                     "runs": [
                         [
@@ -6461,7 +6461,7 @@
                     ]
                 },
                 {
-                    "number": 3534,
+                    "number": 3627,
                     "focus": false,
                     "runs": [
                         [
@@ -6471,7 +6471,7 @@
                     ]
                 },
                 {
-                    "number": 3535,
+                    "number": 3628,
                     "focus": false,
                     "runs": [
                         [
@@ -6485,7 +6485,7 @@
         {
             "id": "f-331daf17cd",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 3537,
+            "line": 3630,
             "column": 24,
             "pattern": "/[^- .\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]/",
             "source": "preg_replace_callback()",
@@ -6503,10 +6503,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L3534-L3540",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L3627-L3633",
             "snippet": [
                 {
-                    "number": 3534,
+                    "number": 3627,
                     "focus": false,
                     "runs": [
                         [
@@ -6516,7 +6516,7 @@
                     ]
                 },
                 {
-                    "number": 3535,
+                    "number": 3628,
                     "focus": false,
                     "runs": [
                         [
@@ -6526,7 +6526,7 @@
                     ]
                 },
                 {
-                    "number": 3536,
+                    "number": 3629,
                     "focus": false,
                     "runs": [
                         [
@@ -6536,7 +6536,7 @@
                     ]
                 },
                 {
-                    "number": 3537,
+                    "number": 3630,
                     "focus": true,
                     "runs": [
                         [
@@ -6606,7 +6606,7 @@
                     ]
                 },
                 {
-                    "number": 3538,
+                    "number": 3631,
                     "focus": false,
                     "runs": [
                         [
@@ -6616,7 +6616,7 @@
                     ]
                 },
                 {
-                    "number": 3539,
+                    "number": 3632,
                     "focus": false,
                     "runs": [
                         [
@@ -6626,7 +6626,7 @@
                     ]
                 },
                 {
-                    "number": 3540,
+                    "number": 3633,
                     "focus": false,
                     "runs": [
                         [
@@ -6640,7 +6640,7 @@
         {
             "id": "f-c282f24955",
             "file": "src/Phan/Language/Element/Comment/Builder.php",
-            "line": 3540,
+            "line": 3633,
             "column": 24,
             "pattern": "/\\\\(?:['\\\\]|x[0-9a-fA-F]{2})|[^- .\\/?:;\"!#$%^&*_+=a-zA-Z0-9_\\x80-\\xff]/",
             "source": "preg_replace_callback()",
@@ -6658,10 +6658,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Element/Comment/Builder.php#L3537-L3543",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Element/Comment/Builder.php#L3630-L3636",
             "snippet": [
                 {
-                    "number": 3537,
+                    "number": 3630,
                     "focus": false,
                     "runs": [
                         [
@@ -6671,7 +6671,7 @@
                     ]
                 },
                 {
-                    "number": 3538,
+                    "number": 3631,
                     "focus": false,
                     "runs": [
                         [
@@ -6681,7 +6681,7 @@
                     ]
                 },
                 {
-                    "number": 3539,
+                    "number": 3632,
                     "focus": false,
                     "runs": [
                         [
@@ -6691,7 +6691,7 @@
                     ]
                 },
                 {
-                    "number": 3540,
+                    "number": 3633,
                     "focus": true,
                     "runs": [
                         [
@@ -6833,7 +6833,7 @@
                     ]
                 },
                 {
-                    "number": 3541,
+                    "number": 3634,
                     "focus": false,
                     "runs": [
                         [
@@ -6843,7 +6843,7 @@
                     ]
                 },
                 {
-                    "number": 3542,
+                    "number": 3635,
                     "focus": false,
                     "runs": [
                         [
@@ -6853,7 +6853,7 @@
                     ]
                 },
                 {
-                    "number": 3543,
+                    "number": 3636,
                     "focus": false,
                     "runs": [
                         [
@@ -6899,7 +6899,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Type.php#L1289-L1295",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Type.php#L1289-L1295",
             "snippet": [
                 {
                     "number": 1289,
@@ -7009,7 +7009,7 @@
                 "limit": 100000
             },
             "subject": "KEY-OF<\\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* \\A::* !>",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Type.php#L1398-L1404",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Type.php#L1398-L1404",
             "snippet": [
                 {
                     "number": 1398,
@@ -7458,7 +7458,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Type.php#L2108-L2114",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Type.php#L2108-L2114",
             "snippet": [
                 {
                     "number": 2108,
@@ -7553,7 +7553,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Language/Type/LiteralStringType.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -7713,7 +7713,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Library/ConversionSpec.php#L55-L61",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Library/ConversionSpec.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -7788,6 +7788,237 @@
             ]
         },
         {
+            "id": "f-393d203f80",
+            "file": "src/Phan/Library/RegexKeyExtractor.php",
+            "line": 559,
+            "column": 21,
+            "pattern": "/\\G([A-Za-z_][A-Za-z0-9_]*|)(=[0-9]+)?/",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.empty",
+                    "message": "Alternation contains an empty alternative.",
+                    "hint": "Use a quantifier (e.g., \"?\") if the empty string should be allowed.",
+                    "docs": "https://php-regex.com/reference/rules/empty-alternatives/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Library/RegexKeyExtractor.php#L556-L562",
+            "snippet": [
+                {
+                    "number": 556,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 557,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $pattern = $this->pattern;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 558,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $this->offset++;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 559,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        \\preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\G",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "A",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Za",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "][",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "A",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Za",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "z0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "=",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $pattern, $match, 0, $this->offset);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 560,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $name = $match[1] ?? '';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 561,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $has_number = ($match[2] ?? '') !== '';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 562,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $this->offset += strlen($match[0] ?? '');",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-c39ec63727",
             "file": "src/Phan/Parse/ParseVisitor.php",
             "line": 578,
@@ -7808,7 +8039,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Parse/ParseVisitor.php#L575-L581",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Parse/ParseVisitor.php#L575-L581",
             "snippet": [
                 {
                     "number": 575,
@@ -8117,7 +8348,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Parse/ParseVisitor.php#L589-L595",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Parse/ParseVisitor.php#L589-L595",
             "snippet": [
                 {
                     "number": 589,
@@ -8422,7 +8653,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/src/Phan/Plugin/Internal/MethodSearcherPlugin.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -8517,7 +8748,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/tool/validate_stubs.php#L90-L96",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/tool/validate_stubs.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -8673,7 +8904,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/tool/validate_stubs.php#L92-L98",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/tool/validate_stubs.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -8829,7 +9060,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phan/phan/blob/e75e7e5e3e1a2d0cf080a20ca6d431e2a4e2c6b6/tool/validate_stubs.php#L93-L99",
+            "permalink": "https://github.com/phan/phan/blob/1cc04d2467bdb50a8fbcf0134364c1f7daab48b9/tool/validate_stubs.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,

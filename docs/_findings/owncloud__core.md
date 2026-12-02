@@ -11,7 +11,7 @@ findings_warn: 7
 findings_php: "8.3"
 findings_pcre: "10.42"
 findings_committed: 2026-11-30
-findings_rank: 161
+findings_rank: 162
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/\\d+\\.\\d+.*$/"

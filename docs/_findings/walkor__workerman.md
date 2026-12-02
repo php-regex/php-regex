@@ -11,7 +11,7 @@ findings_warn: 3
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2026-11-26
-findings_rank: 224
+findings_rank: 225
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "~^(?-i:GET|POST|OPTIONS|HEAD|DELETE|PUT|PATCH) /[^\\x00-\\x20\\x7f]* (?-i:HTTP)/1\\.(?<minor>[0-9])$~"
