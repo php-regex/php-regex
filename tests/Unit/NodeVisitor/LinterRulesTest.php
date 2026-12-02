@@ -183,10 +183,10 @@ final class LinterRulesTest extends TestCase
     {
         $regex = Regex::create()->parse('/[A-z]/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
         $issues = array_values(array_filter(
-            $linter->getIssues(),
+            $violations,
             static fn ($issue): bool => 'regex.lint.charclass.suspiciousRange' === $issue->id,
         ));
 
@@ -297,9 +297,9 @@ final class LinterRulesTest extends TestCase
         $this->assertFalse(Regex::create(['cache' => null])->validate($pattern)->isValid);
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($violations as $issue) {
             if ('regex.lint.escape.suspicious' === $issue->id) {
                 $messages[] = $issue->message;
             }
@@ -326,9 +326,9 @@ final class LinterRulesTest extends TestCase
         $this->assertSame(1, preg_match('/^\\N{U+41}$/u', 'A'), 'Oracle: \N{U+41} is "A" under /u.');
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse('/\\N{U+41}/u')->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse('/\\N{U+41}/u'));
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($violations as $issue) {
             if ('regex.lint.escape.suspicious' === $issue->id) {
                 $messages[] = $issue->message;
             }
@@ -554,9 +554,9 @@ final class LinterRulesTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        return array_map(static fn ($issue) => $issue->message, $linter->getIssues());
+        return array_map(static fn ($issue) => $issue->message, $violations);
     }
 
     /**
@@ -566,8 +566,8 @@ final class LinterRulesTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        return array_map(static fn ($issue) => $issue->id, $linter->getIssues());
+        return array_map(static fn ($issue) => $issue->id, $violations);
     }
 }

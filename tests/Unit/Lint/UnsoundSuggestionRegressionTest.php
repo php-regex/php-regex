@@ -84,9 +84,9 @@ final class UnsoundSuggestionRegressionTest extends TestCase
         // preg_match('/\p{L}/', "\xC3\xA9") is 1); what /u actually buys is
         // coverage beyond the first 256 code points.
         $visitor = new PatternLinter();
-        Regex::create()->parse('/\pL/')->accept($visitor);
+        $violations = $visitor->analyze(Regex::create()->parse('/\pL/'));
 
-        $messages = array_map(static fn (object $issue): string => $issue->message, $visitor->getIssues());
+        $messages = array_map(static fn (object $issue): string => $issue->message, $violations);
         $message = implode("\n", $messages);
 
         $this->assertStringContainsString('first 256 code points', $message);
@@ -97,9 +97,9 @@ final class UnsoundSuggestionRegressionTest extends TestCase
     public function test_unicode_property_message_keeps_the_braced_spelling(): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse('/\p{Greek}/')->accept($visitor);
+        $violations = $visitor->analyze(Regex::create()->parse('/\p{Greek}/'));
 
-        $messages = array_map(static fn (object $issue): string => $issue->message, $visitor->getIssues());
+        $messages = array_map(static fn (object $issue): string => $issue->message, $violations);
 
         $this->assertStringContainsString('"\\p{Greek}"', implode("\n", $messages));
     }

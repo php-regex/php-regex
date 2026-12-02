@@ -55,11 +55,11 @@ final class PatternLinterDispatchTest extends TestCase
         $registry->register($rule);
 
         $linter = PatternLinter::withRegistry($registry);
-        Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse('/(?[ [a-z] & [aeiou] ])/')->accept($linter);
+        $issues = $linter->analyze(Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse('/(?[ [a-z] & [aeiou] ])/'));
 
         $this->assertSame(
             ['ExtendedCharClassNode', 'ClassSetOperationNode', 'CharClassNode', 'CharClassNode'],
-            array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues()),
+            array_map(static fn (RuleViolation $issue): string => $issue->message, $issues),
         );
     }
 }

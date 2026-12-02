@@ -38,9 +38,9 @@ final class RuleViolationSpanTest extends TestCase
         $ids = [];
         foreach (self::PATTERNS as $pattern) {
             $linter = new PatternLinter(rules: ['unicode.shorthandWithoutU' => true, 'charclass.single' => true, 'literal.multipleSpaces' => true, 'quantifier.lazyToClass' => true]);
-            $parser->parse($pattern)->accept($linter);
+            $issues = $linter->analyze($parser->parse($pattern));
 
-            foreach ($linter->getIssues() as $issue) {
+            foreach ($issues as $issue) {
                 $ids[$issue->id] = true;
                 if (null === $issue->offset) {
                     $this->assertNull($issue->end, $issue->id.' on '.$pattern);
