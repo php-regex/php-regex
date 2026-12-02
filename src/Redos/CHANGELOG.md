@@ -245,9 +245,9 @@ CHANGELOG
    exhaust the backtrack limit on 20 units and `!` on the JIT or the
    interpreter, are critical, where they were safe (proven).
  * Under u, the proof reads an ASCII letter written alone, `i`, `\x69`,
-   `[i]` or `[^i]`, with the case the tables of the target's locale give
-   it, as PCRE2 compares it, where it read Unicode's: a class of several
-   characters still reads Unicode's cases. Under glibc's tr_TR.UTF-8,
+   `[i]`, `[i-i]` or `[^i]`, with the case the tables of the target's
+   locale give it, as PCRE2 compares it, where it read Unicode's: a class
+   of several characters still reads Unicode's cases. Under glibc's tr_TR.UTF-8,
    whose tables give `i` and `I` no other case and where `/^I$/iu` does
    not match `i`, `/(?:i|I)+$/iu` and `/(?:i+I)+$/iu`, which were
    critical, and `/i+I+$/iu`, which was medium, are safe (proven), and
@@ -258,6 +258,18 @@ CHANGELOG
    `/(?:[^i]+I)+$/iu` (2 under C). `k` and `s`, which Unicode pairs with
    the Kelvin sign and the long s, keep both cases. Nothing changes under
    C.
+ * Under u, the heuristics read a member of a class of several
+   characters, `[ij]`, `[ii]` or `[i-j]`, with Unicode's cases, as PCRE2
+   does, where they read the tables of the target's locale, and `k` and
+   `s` written alone with Unicode's too, the Kelvin sign and the long s
+   among them; a letter written alone, `[i-i]` included, keeps the case
+   the tables give it. Under glibc's tr_TR.UTF-8, whose tables give `i`
+   and `I` no other case, `/^(x)(?:[ij]|I)+\1$/iu`, on which one attempt
+   takes 1,024 steps on `x`, 8 `I` and `!`, and more than ten times as
+   many on 16, was safe and is critical, and `/^(x)[ij]+I+\1$/iu` and
+   `/^(x)i+[IJ]+\1$/iu`, which take 32, 124 then 500 and 38, 138 then 530
+   steps on 8, 16 then 32 letters, were safe and are medium. Nothing
+   changes under C.
  * One attempt is safe (proven) only when it tries 1,024 paths at once at
    most, every path counted along the whole attempt: each epsilon route,
    where a list of states held each one twice at most; each route that

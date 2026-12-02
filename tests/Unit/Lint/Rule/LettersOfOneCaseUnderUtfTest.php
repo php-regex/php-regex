@@ -146,6 +146,7 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
             'texts a small and a capital i start, as branches' => ['/(?:ix\d|Ix\w)+$/iu', ['i', 'I'], 'meet', $charset],
             'a class of two letters and a capital I, as branches' => ['/(?:[ij]|I)+$/iu', ['[ij]', 'I'], 'meet', $charset],
             'a class of a small i alone and a capital I, as branches' => ['/(?:[i]|I)+$/iu', ['[i]', 'I'], 'meet', $charset],
+            'a range of a small i alone and a capital I, as branches' => ['/(?:[i-i]|I)+$/iu', ['[i-i]', 'I'], 'meet', $charset],
             'an escaped small i and a capital I, as branches' => ['/(?:\x69\d|I)+$/iu', ['\x69', 'I'], 'meet', $charset],
             'anything but a small i and a capital I, as branches' => ['/(?:[^i]|I)+$/iu', ['[^i]', 'I'], 'meet', $charset],
             'anything but a small i and a small i, as branches' => ['/(?:[^i]|i)+$/iu', ['[^i]', 'i'], 'meet', $charset],
@@ -272,6 +273,8 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
         yield 'a small i in its own case and a capital read caselessly, as branches' => ['pattern' => '/(?:i|(?i:I))+$/u', 'rules' => []];
         yield 'a class of two letters and a capital I, as branches' => ['pattern' => '/(?:[ij]|I)+$/iu', 'rules' => [$charset]];
         yield 'a class of a small i alone and a capital I, as branches' => ['pattern' => '/(?:[i]|I)+$/iu', 'rules' => []];
+        yield 'a range of a small i alone and a capital I, as branches' => ['pattern' => '/(?:[i-i]|I)+$/iu', 'rules' => []];
+        yield 'a range of two letters and a capital I, as branches' => ['pattern' => '/(?:[i-j]|I)+$/iu', 'rules' => [$charset]];
         yield 'an escaped small i and a capital I, as branches' => ['pattern' => '/(?:\x69\d|I)+$/iu', 'rules' => []];
         yield 'anything but a small i and a capital I, as branches' => ['pattern' => '/(?:[^i]|I)+$/iu', 'rules' => [$charset]];
         yield 'anything but a small i and a small i, as branches' => ['pattern' => '/(?:[^i]|i)+$/iu', 'rules' => []];
@@ -299,6 +302,7 @@ final class LettersOfOneCaseUnderUtfTest extends TestCase
         yield 'a run of small i, then a run of two letters' => ['pattern' => '/i+[ij]+$/iu', 'rules' => [$runs]];
         yield 'a run of capital I, then a run of two small letters' => ['pattern' => '/I+[ij]+$/iu', 'rules' => [$runs]];
         yield 'a run of small i, then a run of a class of a capital I alone' => ['pattern' => '/i+[I]+$/iu', 'rules' => []];
+        yield 'a run of small i, then a run of a range of a capital I alone' => ['pattern' => '/i+[I-I]+$/iu', 'rules' => []];
         yield 'a run of an escaped small i, then a run of capitals' => ['pattern' => '/\x69+I+$/iu', 'rules' => []];
         yield 'a run of small i in a group, then a run of capitals' => ['pattern' => '/(?:i)+I+$/iu', 'rules' => []];
         yield 'a run of anything but a capital I, then a run of anything but a small i' => ['pattern' => '/[^I]+[^i]+$/iu', 'rules' => []];

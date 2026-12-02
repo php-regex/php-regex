@@ -32,8 +32,8 @@ CHANGELOG
  * Under u, `regex.lint.lookaround.impossible`,
    `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
    `regex.lint.quantifier.nested` and `regex.lint.quantifier.concatenation`
-   read an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`, with
-   the case the tables of the target's locale give it, as PCRE2 compares
+   read an ASCII letter written alone, `i`, `\x69`, `[i]`, `[i-i]` or
+   `[^i]`, with the case the tables of the target's locale give it, as PCRE2 compares
    it, where they read Unicode's: a class of several characters and a
    backreference still read Unicode's cases. Under glibc's tr_TR.UTF-8,
    whose tables give `i` and `I` no other case and where `/^I$/iu` does not

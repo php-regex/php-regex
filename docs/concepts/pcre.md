@@ -281,9 +281,10 @@ exponential there, as PHP exhausts the backtrack limit on 30 `"\xE9"` and a
 `"!"` under that locale.
 
 Under `u` the tables still give the case of an ASCII letter written alone,
-`i`, `\x69`, `[i]` or `[^i]`, which PCRE2 compares by them, where a class of
-several characters and a back-reference read Unicode's cases; the automata and
-the ReDoS proof read it so. Under glibc's `tr_TR.UTF-8`, whose tables give `i`
+`i`, `\x69`, `[i]`, `[i-i]` or `[^i]`, which PCRE2 compares by them, where a
+class of several characters, `[ij]`, `[ii]` or `[i-j]`, and a back-reference
+read Unicode's cases; the automata, the ReDoS proof and its heuristics read it
+so. Under glibc's `tr_TR.UTF-8`, whose tables give `i`
 and `I` no other case, `/^I$/iu` does not match `i`: there
 `LanguageSolver::equivalent('/^I$/iu', '/^I$/u')` holds, `/(?:i|I)+$/iu` is
 `safe (proven)` where it is exponential under `C`, and `/(?:[^i]+I)+$/iu`,

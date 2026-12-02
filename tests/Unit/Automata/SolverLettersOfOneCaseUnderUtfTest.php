@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Under UTF, PCRE2 compares a letter of ASCII written alone, "i", "\x69",
- * "[i]" or "[^i]", by the tables of the locale it compiles under, where a
+ * "[i]", "[i-i]" or "[^i]", by the tables of the locale it compiles under, where a
  * class of several characters reads Unicode's cases: under glibc's
  * tr_TR.UTF-8, whose tables give "i" and "I" no other case, "/^I$/iu"
  * matches "I" alone, as "/^I$/u" does, and "/^[^i]$/iu" takes "I". "k" and
@@ -128,6 +128,9 @@ final class SolverLettersOfOneCaseUnderUtfTest extends TestCase
             'a capital I alone' => true,
             'a capital I and the class of both cases' => false,
             'a class of a small i alone' => true,
+            'a range of a small i alone' => true,
+            'anything but a range of a small i alone' => true,
+            'a class of a small i twice' => true,
             'an escaped small i' => true,
             'anything but a small i' => true,
             'a class of two letters' => true,
@@ -153,6 +156,9 @@ final class SolverLettersOfOneCaseUnderUtfTest extends TestCase
             'a capital I alone' => ['/^I$/iu', '/^I$/u'],
             'a capital I and the class of both cases' => ['/^I$/iu', '/^[iI]$/u'],
             'a class of a small i alone' => ['/^[i]$/iu', '/^i$/u'],
+            'a range of a small i alone' => ['/^[i-i]$/iu', '/^i$/u'],
+            'anything but a range of a small i alone' => ['/^[^i-i]$/iu', '/^[^i]$/u'],
+            'a class of a small i twice' => ['/^[ii]$/iu', '/^[iI]$/u'],
             'an escaped small i' => ['/^\x69$/iu', '/^i$/u'],
             'anything but a small i' => ['/^[^i]$/iu', '/^[^i]$/u'],
             'a class of two letters' => ['/^[ij]$/iu', '/^[iIjJ]$/u'],

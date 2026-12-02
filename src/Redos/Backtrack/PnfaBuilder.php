@@ -1408,12 +1408,18 @@ final class PnfaBuilder
 
     /**
      * The letter a class holds alone, as a set, where it matches alone
-     * read caselessly: "[i]" and "[^i]" under u where the tables of the
-     * locale give "i" no other case. Null for any other class.
+     * read caselessly: "[i]", "[i-i]" and "[^i]" under u where the tables
+     * of the locale give "i" no other case. Null for any other class.
      */
     private function letterOfOneCase(CharClassNode $node): ?CharSet
     {
-        $codePoint = $node->expression instanceof AlternationNode ? null : $this->singleCodePoint($node->expression);
+        $expression = $node->expression;
+        if ($expression instanceof RangeNode) {
+            $codePoint = $this->singleCodePoint($expression->start);
+            $codePoint = $codePoint === $this->singleCodePoint($expression->end) ? $codePoint : null;
+        } else {
+            $codePoint = $expression instanceof AlternationNode ? null : $this->singleCodePoint($expression);
+        }
 
         return null !== $codePoint && isset($this->lettersOfOneCase[$codePoint]) ? $this->singles[$codePoint] ??= CharSet::single($codePoint) : null;
     }

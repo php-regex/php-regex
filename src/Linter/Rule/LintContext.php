@@ -32,6 +32,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
@@ -215,9 +216,9 @@ final class LintContext
     /**
      * The letter of lettersOfOneCase() the node writes alone, and whether
      * the node refuses it: a literal, an escape that names the letter,
-     * "\x69", a class of it alone, "[i]", or one that refuses it alone,
-     * "[^i]", through the groups and the repeats around it. Null for any
-     * other node.
+     * "\x69", a class of it alone, "[i]" or "[i-i]", or one that refuses it
+     * alone, "[^i]", through the groups and the repeats around it. Null for
+     * any other node.
      *
      * @return ?array{int, bool}
      */
@@ -233,11 +234,12 @@ final class LintContext
         }
 
         $letter = $node instanceof CharClassNode ? $node->expression : $node;
-        $byte = match (true) {
-            $letter instanceof LiteralNode && 1 === \strlen($letter->value) => \ord($letter->value),
-            $letter instanceof CharLiteralNode => $letter->codePoint,
-            default => null,
-        };
+        $byte = self::byteOf($letter);
+        // A range from a letter to itself, "[i-i]", is the letter.
+        if ($node instanceof CharClassNode && $letter instanceof RangeNode) {
+            $byte = self::byteOf($letter->start);
+            $byte = $byte === self::byteOf($letter->end) ? $byte : null;
+        }
 
         return null !== $byte && $byte <= 0x7F && $alone->intersects(ByteCharSet::fromRange($byte, $byte))
             ? [$byte, $node instanceof CharClassNode && $node->isNegated]
@@ -467,6 +469,18 @@ final class LintContext
     public function popAlternationBranch(): void
     {
         array_pop($this->alternationStack);
+    }
+
+    /**
+     * The character a literal of one byte or an escape writes.
+     */
+    private static function byteOf(NodeInterface $node): ?int
+    {
+        return match (true) {
+            $node instanceof LiteralNode && 1 === \strlen($node->value) => \ord($node->value),
+            $node instanceof CharLiteralNode => $node->codePoint,
+            default => null,
+        };
     }
 
     /**

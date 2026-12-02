@@ -463,9 +463,9 @@ final class HirTranslator
                 }
             }
 
-            // A class of a letter alone, "[i]" or "[^i]", is read as the
-            // letter alone (see character()).
-            $codePoint = 0 !== ($flags & self::CASELESS) && !$node->expression instanceof AlternationNode ? $this->singleCodePoint($node->expression) : null;
+            // A class of a letter alone, "[i]", "[i-i]" or "[^i]", is read
+            // as the letter alone (see character()).
+            $codePoint = 0 !== ($flags & self::CASELESS) ? $this->oneCharacterOf($node->expression) : null;
             if (null !== $codePoint && isset($this->lettersOfOneCase[$codePoint])) {
                 $letter = CharSet::single($codePoint);
 
@@ -691,6 +691,22 @@ final class HirTranslator
         }
 
         return null;
+    }
+
+    /**
+     * The character a class writes alone: "i", "\x69", or a range from it
+     * to itself, "i-i", which PCRE2 reads as the character. Null for any
+     * other.
+     */
+    private function oneCharacterOf(NodeInterface $expression): ?int
+    {
+        if ($expression instanceof RangeNode) {
+            $codePoint = $this->singleCodePoint($expression->start);
+
+            return $codePoint === $this->singleCodePoint($expression->end) ? $codePoint : null;
+        }
+
+        return $expression instanceof AlternationNode ? null : $this->singleCodePoint($expression);
     }
 
     private function alphabetEnd(): int

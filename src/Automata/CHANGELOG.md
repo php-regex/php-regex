@@ -50,10 +50,11 @@ CHANGELOG
    `ComplexityException`, where the answer held for one path alone. Under
    macOS's `tr_TR.ISO8859-9`, `intersection('/^\xFD$/i', '/^I$/')` was
    empty, though the JIT matches `I` with `/\xFD/i`.
- * Under u, an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`,
-   is read caselessly with the case the tables of the target's locale give
-   it, as PCRE2 compares it, where it was read with Unicode's; a class of
-   several characters still reads Unicode's cases. Under glibc's
+ * Under u, an ASCII letter written alone, `i`, `\x69`, `[i]`, `[i-i]` or
+   `[^i]`, is read caselessly with the case the tables of the target's
+   locale give it, as PCRE2 compares it, where it was read with Unicode's;
+   a class of several characters, `[ij]`, `[ii]` or `[i-j]`, still reads
+   Unicode's cases. Under glibc's
    tr_TR.UTF-8, whose tables give `i` and `I` no other case,
    `equivalent('/^I$/iu', '/^[iI]$/u')` held, though `/^I$/iu` does not
    match `i` there: `/^I$/iu` is now `/^I$/u`, and `/^[^i]$/iu` takes `I`.
