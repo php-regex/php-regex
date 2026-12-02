@@ -101,9 +101,9 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
 
         $ast = Regex::create(['cache' => null])->parse('/(?:\d+|[0-4]a)+/');
         $linter = new PatternLinter();
-        (new RegexNode($ast->pattern, $ast->flags, $ast->delimiter, $ast->startPosition, $ast->endPosition))->accept($linter);
+        $issues = $linter->analyze(new RegexNode($ast->pattern, $ast->flags, $ast->delimiter, $ast->startPosition, $ast->endPosition));
 
-        $messages = array_values(array_filter(array_map(static fn ($issue): string => $issue->message, $linter->getIssues()), static fn (string $message): bool => str_contains($message, 'have overlapping character sets')));
+        $messages = array_values(array_filter(array_map(static fn ($issue): string => $issue->message, $issues), static fn (string $message): bool => str_contains($message, 'have overlapping character sets')));
 
         $this->assertSame(['Alternation branches "\\d+" and "[0-4]a" have overlapping character sets, which may cause unnecessary backtracking.'], $messages);
     }
@@ -180,10 +180,10 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
     private function charsetOverlapMessages(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (str_contains($issue->message, 'have overlapping character sets')) {
                 $messages[] = $issue->message;
             }

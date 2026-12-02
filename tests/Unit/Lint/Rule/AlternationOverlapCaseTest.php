@@ -65,8 +65,8 @@ final class AlternationOverlapCaseTest extends TestCase
     private function ids(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_map(static fn ($issue): string => $issue->id, $linter->getIssues()));
+        return array_values(array_map(static fn ($issue): string => $issue->id, $issues));
     }
 }

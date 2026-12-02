@@ -46,8 +46,8 @@ final class AlternationOverlapLookaroundTest extends TestCase
         $this->assertSame($reported, [] !== $shared, \sprintf('Oracle: the branches of %s start a match with %s.', $pattern, implode(', ', $shared) ?: 'no shared character'));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn (object $issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertSame($reported, \in_array('regex.lint.overlap.charset', $ids, true), $pattern);
     }
@@ -136,8 +136,8 @@ final class AlternationOverlapLookaroundTest extends TestCase
         $this->assertContains('a', array_intersect(self::starts($branch), self::starts('a')), 'Oracle: '.$branch.' starts a match with "a".');
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse('/\A(?:'.$branch.'|a)+\z/')->accept($linter);
-        $ids = array_map(static fn (object $issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse('/\A(?:'.$branch.'|a)+\z/'));
+        $ids = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertNotContains('regex.lint.overlap.charset', $ids, $branch);
     }
@@ -169,8 +169,8 @@ final class AlternationOverlapLookaroundTest extends TestCase
         $this->assertSame($reported, [] !== $shared, \sprintf('Oracle: the branches of %s start a match with %s.', $pattern, implode(', ', $shared) ?: 'no shared character'));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn (object $issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertSame($reported, \in_array('regex.lint.overlap.charset', $ids, true), $pattern);
     }

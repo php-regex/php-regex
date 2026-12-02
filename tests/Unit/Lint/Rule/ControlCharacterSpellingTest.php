@@ -83,9 +83,9 @@ final class ControlCharacterSpellingTest extends TestCase
     private static function ids(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        $ids = array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $linter->getIssues())));
+        $ids = array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $issues)));
         sort($ids);
 
         return $ids;

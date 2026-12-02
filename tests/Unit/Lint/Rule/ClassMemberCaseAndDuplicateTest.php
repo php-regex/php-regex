@@ -120,9 +120,9 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
     private function violation(string $pattern, string $id): ?RuleViolation
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        foreach ($linter->getIssues() as $violation) {
+        foreach ($issues as $violation) {
             if ($id === $violation->id) {
                 return $violation;
             }

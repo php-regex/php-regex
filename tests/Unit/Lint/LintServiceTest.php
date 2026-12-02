@@ -604,8 +604,8 @@ final class LintServiceTest extends TestCase
         $this->assertSame($exponential ? RedosComplexity::Exponential : RedosComplexity::Linear, $verdict->complexity, $pattern);
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $this->assertContains($heuristic, array_map(static fn ($issue): string => $issue->id, $linter->getIssues()));
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $this->assertContains($heuristic, array_map(static fn ($issue): string => $issue->id, $violations));
 
         $issues = (new AnalysisService(RegexParser::create(), redosThreshold: 'low', redosEnabled: true))
             ->lint([new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')]);

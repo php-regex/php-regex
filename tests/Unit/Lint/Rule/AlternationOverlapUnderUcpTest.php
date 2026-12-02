@@ -70,9 +70,9 @@ final class AlternationOverlapUnderUcpTest extends TestCase
 
         $regex = Regex::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $pcre, 'locale' => CharacterTables::BUILT_IN]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
         $this->assertSame([1, 1] === $taken ? [self::ID] : [], array_values(array_intersect([OverlappingAlternationRule::ID_OVERLAP, self::ID], $ids)), $label);
     }
 

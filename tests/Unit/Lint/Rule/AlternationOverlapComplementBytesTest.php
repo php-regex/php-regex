@@ -88,9 +88,9 @@ final class AlternationOverlapComplementBytesTest extends TestCase
 
         $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => $locale]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
         $this->assertSame($reported ? [$rule] : [], array_values(array_intersect([OverlappingAlternationRule::ID_OVERLAP, self::ID], $ids)), addcslashes($pattern, "\200..\377").' under '.$locale);
     }
 
@@ -251,8 +251,8 @@ final class AlternationOverlapComplementBytesTest extends TestCase
     {
         $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => $locale]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        return array_values(array_intersect([OverlappingAlternationRule::ID_OVERLAP, self::ID], array_map(static fn ($issue): string => $issue->id, $linter->getIssues())));
+        return array_values(array_intersect([OverlappingAlternationRule::ID_OVERLAP, self::ID], array_map(static fn ($issue): string => $issue->id, $issues)));
     }
 }

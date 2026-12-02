@@ -446,9 +446,9 @@ final class AlternationPrecedenceRuleTest extends TestCase
     private function lint(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        return $linter->getIssues();
+        return $issues;
     }
 
     private function violation(string $pattern): ?RuleViolation

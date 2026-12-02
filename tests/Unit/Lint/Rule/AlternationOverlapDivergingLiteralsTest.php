@@ -101,10 +101,10 @@ final class AlternationOverlapDivergingLiteralsTest extends TestCase
     private static function charsetOverlapMessages(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (str_contains($issue->message, 'have overlapping character sets')) {
                 $messages[] = $issue->message;
             }
