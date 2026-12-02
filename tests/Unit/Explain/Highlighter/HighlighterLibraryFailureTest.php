@@ -77,6 +77,31 @@ final class HighlighterLibraryFailureTest extends TestCase
     }
 
     /**
+     * Under u, where PCRE reads code points, a character outside ASCII is
+     * spelled as its code point: "\xC3\xA9" would be two characters there.
+     * The modifiers are read without the library's regexes.
+     */
+    #[Test]
+    #[RunInSeparateProcess]
+    public function test_a_character_under_u_is_spelled_as_its_code_point_when_the_library_gives_up(): void
+    {
+        $this->assertSame(1, preg_match('/^\x{E9}\x01\x{202E}a$/u', "é\x01\u{202E}a"), 'Oracle: PCRE reads "\x{E9}" under u as "é".');
+        $this->assertSame(0, preg_match('/^\xC3\xA9$/u', 'é'), 'Oracle: PCRE reads "\xC3\xA9" under u as two characters.');
+
+        $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
+        $spelled = '/\x{E9}\x01\x{202E}a/u';
+
+        $this->underLimitsThatGiveUp(function () use ($spelled, $highlighter): void {
+            foreach (["/é\x01\u{202E}a/u", "/(*UTF)é\x01\u{202E}a/"] as $regex) {
+                $expected = str_starts_with($regex, '/(*UTF)') ? '/(*UTF)\x{E9}\x01\x{202E}a/' : $spelled;
+                $this->assertSame($expected, $highlighter->console($regex, false, ColorDepth::TrueColor), $regex);
+                $this->assertSame($expected, $highlighter->plain($regex), $regex);
+                $this->assertSame('<span class="rx">'.$expected.'</span>', $highlighter->html($regex), $regex);
+            }
+        });
+    }
+
+    /**
      * The pattern of a lint report is shown on one line, a tab and a
      * newline spelled too, whichever console formatter writes it.
      */

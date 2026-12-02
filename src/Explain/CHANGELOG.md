@@ -32,3 +32,7 @@ CHANGELOG
    `#(?x)café#iu` keeps its closing delimiter and its modifiers, where it
    was shown `#(?x)café`. A pattern no UTF-8 holds is spelled byte by byte,
    coloured or not.
+ * Where the library's regexes give up under PCRE limits PHP would not
+   raise, the highlighter spells a pattern under `u` or `(*UTF)` by code
+   points: `/é/u` is shown `/\x{E9}/u`, where `/\xC3\xA9/u` named two
+   characters.

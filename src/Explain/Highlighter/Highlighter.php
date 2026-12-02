@@ -29,6 +29,10 @@ use PHPRegex\Parser\Syntax\StartOptions;
  */
 final class Highlighter
 {
+    // The letters PHP reads as modifiers, and the white space it skips
+    // among them.
+    private const MODIFIERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ \n\r";
+
     public function __construct(private readonly RegexParser $parser) {}
 
     /**
@@ -70,6 +74,12 @@ final class Highlighter
     {
         try {
             $delimited = DelimitedPattern::fromDelimited($regex, $this->parser->target());
+        } catch (InternalFailureException) {
+            // A regex of the library gave up reading the modifiers: they
+            // are the letters that end the pattern, read without one.
+            $modifiers = strspn(strrev($regex), self::MODIFIERS);
+
+            return str_contains(substr($regex, \strlen($regex) - $modifiers), 'u') || StartOptions::turnUtfOn(substr($regex, strspn($regex, " \t\n\r\v\f") + 1));
         } catch (ExceptionInterface) {
             return mb_check_encoding($regex, 'UTF-8');
         }

@@ -70,7 +70,7 @@ final class TokenText
         } catch (InternalFailureException) {
             // The library's regex that finds them gave up under PCRE limits
             // PHP would not raise: the text is spelled without it.
-            return self::bytes($text, self::KEPT);
+            return self::bytes($text, self::KEPT, $utf && $utf8);
         }
 
         $shown = '';
@@ -96,13 +96,24 @@ final class TokenText
     /**
      * Each byte outside printable ASCII and $kept as "\xHH", read without
      * a regex: the spelling left where the library's regexes give up. PCRE
-     * reads each escape as the byte it spells.
+     * reads each escape as the byte it spells. Under $utf, where PCRE
+     * reads code points, a character of a text that is UTF-8 is its code
+     * point "\x{HEX}" instead.
      */
-    public static function bytes(string $text, string $kept = ''): string
+    public static function bytes(string $text, string $kept = '', bool $utf = false): string
     {
+        $utf = $utf && mb_check_encoding($text, 'UTF-8');
         $shown = '';
         for ($i = 0, $length = \strlen($text); $i < $length; $i++) {
-            $shown .= str_contains(self::PRINTABLE.$kept, $text[$i]) ? $text[$i] : \sprintf('\\x%02X', \ord($text[$i]));
+            $byte = \ord($text[$i]);
+            if ($utf && $byte >= 0xC0) {
+                // A lead byte: the character it opens is whole.
+                $character = substr($text, $i, self::width($byte));
+                $shown .= \sprintf('\\x{%X}', mb_ord($character, 'UTF-8'));
+                $i += \strlen($character) - 1;
+            } else {
+                $shown .= str_contains(self::PRINTABLE.$kept, $text[$i]) ? $text[$i] : \sprintf('\\x%02X', $byte);
+            }
         }
 
         return $shown;
