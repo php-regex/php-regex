@@ -54,7 +54,9 @@ final class QuantifierConcatenationRule extends AbstractLintRule
 
     public function check(NodeInterface $node, LintContext $context): array
     {
-        if (!$node instanceof SequenceNode) {
+        // Under Turkish casing the sets cannot tell "i" from "I", read
+        // caselessly (see LintContext::readsTurkishCases()): nothing is said.
+        if (!$node instanceof SequenceNode || $context->readsTurkishCases()) {
             return [];
         }
 

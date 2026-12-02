@@ -26,7 +26,9 @@ otherwise: under glibc's `tr_TR.ISO-8859-9`, which pairs `i` with `\xDD` and `I`
 bytes written as they are. Under `u` an ASCII letter written alone, `i`, `\x69`, `[i]` or
 `[^i]`, takes the cases those tables give it, where a class of several characters takes
 Unicode's: under glibc's `tr_TR.UTF-8`, which gives `i` and `I` no other case, `/i+I+$/iu`
-stays silent and `/i+[ij]+$/iu` is reported. Nor does it speak of a token
+stays silent and `/i+[ij]+$/iu` is reported. Under `(*TURKISH_CASING)`, which pairs `i` with `İ` and `I` with `ı`, two characters that start with one byte, the rule
+stays silent in a pattern that may read a letter caselessly:
+`/(*TURKISH_CASING)i+I+$/iu`, whose tokens never meet, is not reported. Nor does it speak of a token
 PCRE2 makes possessive before an atomic group, or a possessive repeat of a group, that may
 match nothing: dropped or fixed to a count, it gives back what PCRE2 took from the token
 before it, and `/[ab]{2,}a?(?:b){0,2}+a/` finds nothing in `aaa` where

@@ -189,6 +189,17 @@ final class LintContext
     }
 
     /**
+     * Whether the pattern may read "i" or "I" caselessly under
+     * "(*TURKISH_CASING)", which pairs them with the capital dotted I and
+     * the small dotless i: two characters that start with one byte, 0xC4,
+     * where the rules that compare bytes tell "i" from "I" by nothing else.
+     */
+    public function readsTurkishCases(): bool
+    {
+        return $this->readsCaselessly() && str_contains(StartOptions::of($this->pattern->source), '(*TURKISH_CASING)');
+    }
+
+    /**
      * The letters of ASCII that match themselves alone when they are read
      * alone under i and UTF, or null where every letter matches its other
      * case: those the tables of the target's locale give no case of their

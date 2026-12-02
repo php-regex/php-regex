@@ -60,6 +60,15 @@ CHANGELOG
    match `i` there: `/^I$/iu` is now `/^I$/u`, and `/^[^i]$/iu` takes `I`.
    `k` and `s`, which Unicode pairs with the Kelvin sign and the long s,
    keep both cases. Nothing changes under C.
+ * Under `(*TURKISH_CASING)`, `i` and `I` written alone and read
+   caselessly are paired with the capital dotted I and the small dotless
+   i, as PCRE2 10.45 and later pair them, where they were paired with each
+   other: `equivalent('/(*TURKISH_CASING)^I$/iu', '/^[Ii]$/u')` held,
+   though the engine matches `I` and `ı` and not `i`, and
+   `/(*TURKISH_CASING)^I$/iu` is now `/^[Iı]$/u`. Where `(?r)` turns the
+   verb off, they read the tables of the target's locale again. Run on a
+   PCRE2 older than 10.45, which refuses the verb, the solver reads no
+   such letter and throws a `ComplexityException`, where it answered.
  * `Language` gains a boolean algebra: `union()`, `intersect()`, `minus()`,
    `complement()`, `isSubsetOf()` and `shortestExample()`, the least of the
    shortest strings. A language read as UTF-8 and one read as bytes are

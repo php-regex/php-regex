@@ -160,12 +160,18 @@ final class HirTranslator
      * The letters of ASCII a caseless letter written alone under UTF
      * matches alone, as keys: those the tables of the locale give no case
      * of their own (see CharacterTables::lettersOfOneCase()). None without
-     * UTF, where every set is read under those tables, under C, nor under
-     * "(*TURKISH_CASING)", which reads "i" and "I" apart from them.
+     * UTF, where every set is read under those tables, nor under C.
      *
      * @var array<int, true>
      */
     private array $lettersOfOneCase = [];
+
+    /**
+     * Whether the pattern opens with "(*TURKISH_CASING)", which pairs "i"
+     * and "I" read caselessly with the capital dotted I and the small
+     * dotless i, whatever the tables say, but where "r" holds.
+     */
+    private bool $turkishCasing = false;
     /**
      */
     private ?PcreTarget $target = null;
@@ -189,9 +195,10 @@ final class HirTranslator
         $this->unicode = self::unicodeOf($regex);
         $locale = $this->locale ?? CharacterTables::current();
         $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== $locale;
-        $this->lettersOfOneCase = $this->unicode && CharacterTables::BUILT_IN !== $locale && false === strpos($this->startVerbs, '(*TURKISH_CASING)')
+        $this->lettersOfOneCase = $this->unicode && CharacterTables::BUILT_IN !== $locale
             ? CharacterTables::forLocale($locale)->lettersOfOneCase()
             : [];
+        $this->turkishCasing = false !== strpos($this->startVerbs, '(*TURKISH_CASING)');
         $this->unicodeFlag = false !== strpos($regex->flags, 'u');
         $this->dollarEndOnly = false !== strpos($regex->flags, 'D');
         $this->crLfNewline = 'CRLF' === StartOptions::newline($this->source) ? new LiteralHir([0x0D, 0x0A]) : null;
@@ -442,7 +449,7 @@ final class HirTranslator
         // Under UTF PCRE2 compares a letter of ASCII written alone by the
         // tables of the locale: one they give no other case matches alone,
         // "/^I$/iu" no "i" under glibc's tr_TR.UTF-8.
-        if (0 === ($flags & self::CASELESS) || isset($this->lettersOfOneCase[$codePoint])) {
+        if (0 === ($flags & self::CASELESS) || $this->readsAlone($codePoint, $flags)) {
             return new LiteralHir([$codePoint], $node->getStartPosition(), $node->getEndPosition());
         }
 
@@ -512,7 +519,7 @@ final class HirTranslator
             // A class of a letter alone, "[i]", "[i-i]" or "[^i]", is read
             // as the letter alone (see character()).
             $codePoint = 0 !== ($flags & self::CASELESS) ? $this->oneCharacterOf($node->expression) : null;
-            if (null !== $codePoint && isset($this->lettersOfOneCase[$codePoint])) {
+            if (null !== $codePoint && $this->readsAlone($codePoint, $flags)) {
                 $letter = CharSet::single($codePoint);
 
                 return new ClassHir($node->isNegated ? CharSet::universe($this->unicode)->subtract($letter) : $letter, $node->getStartPosition(), $node->getEndPosition());
@@ -520,6 +527,18 @@ final class HirTranslator
         }
 
         return $this->classOf($this->text($node), $node, $flags);
+    }
+
+    /**
+     * Whether a letter written alone and read caselessly matches itself
+     * alone: one the tables give no other case, but "i" and "I" under
+     * "(*TURKISH_CASING)" without "r", which PCRE2 pairs with the dotted I
+     * and the dotless i whatever the tables say.
+     */
+    private function readsAlone(int $codePoint, int $flags): bool
+    {
+        return isset($this->lettersOfOneCase[$codePoint])
+            && (!$this->turkishCasing || 0 !== ($flags & self::RESTRICT) || (0x49 !== $codePoint && 0x69 !== $codePoint));
     }
 
     /**
@@ -668,12 +687,12 @@ final class HirTranslator
         if ([] !== $codePoints) {
             $flat[] = new LiteralHir($codePoints, $literalStart, $literalEnd);
         }
-        $matchSubject675 = \count($flat);
+        $matchSubject694 = \count($flat);
 
         switch (true) {
-            case 0 === $matchSubject675:
+            case 0 === $matchSubject694:
                 return new EmptyHir($start, $end);
-            case 1 === $matchSubject675:
+            case 1 === $matchSubject694:
                 return $flat[0];
             default:
                 return new ConcatHir($flat, $start, $end);

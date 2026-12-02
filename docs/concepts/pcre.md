@@ -293,6 +293,16 @@ whose class takes `I`, is exponential where it is `safe (proven)` under `C`.
 both cases whatever the tables say, and macOS's `tr_TR.UTF-8` pairs `i` with
 `I`.
 
+Under `(*TURKISH_CASING)`, which PCRE2 reads from 10.45, `i` and `I` read
+caselessly under `u` pair with `İ` and `ı` whatever the tables say, and no
+longer with each other, written alone or in a class; where `(?r)` turns the
+verb off, they read the tables again. The automata read them so:
+`LanguageSolver::equivalent('/(*TURKISH_CASING)^I$/iu', '/^[I\x{131}]$/u')`
+holds. Run on an older PCRE2, which refuses the verb, the solver does not
+answer, and a target before 10.45 refuses the pattern. The ReDoS proof leaves
+such a pattern to its heuristics, and the lint rules that compare bytes, where
+`İ` and `ı` start with one byte, say nothing of it.
+
 A set is the characters the class matches, each alone, not those a search
 for it finds: `/(*UTF)\w/` finds no `é` in `"é"` under `fr_FR.ISO8859-1`, as
 PCRE2's start-up study leaves out its first byte, while `/(*UTF)^\w$/` and

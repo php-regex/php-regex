@@ -130,6 +130,12 @@ final class OverlappingAlternationRule extends AbstractLintRule
             return $issues;
         }
 
+        // Under Turkish casing the sets cannot tell "i" from "I", read
+        // caselessly (see LintContext::readsTurkishCases()): nothing is said.
+        if ($context->readsTurkishCases()) {
+            return $issues;
+        }
+
         // Each literal branch, once, with the case each of its characters
         // is read in: under i, or the options a group or a setting in the
         // branch gives where it stands. A branch written twice, the same
