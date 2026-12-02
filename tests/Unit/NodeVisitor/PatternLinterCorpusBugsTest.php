@@ -38,11 +38,11 @@ final class PatternLinterCorpusBugsTest extends TestCase
     ): void {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $issues = $linter->analyze($regex);
 
         $actualIssueIds = array_map(
             static fn ($issue): string => $issue->id,
-            $linter->getIssues(),
+            $issues,
         );
         $actualIssueIds = array_unique($actualIssueIds);
 
@@ -104,11 +104,11 @@ final class PatternLinterCorpusBugsTest extends TestCase
         $pattern = '/^[a-zA-z0-9_]+$/';
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $issues = $linter->analyze($regex);
 
         $issueIds = array_map(
             static fn ($issue): string => $issue->id,
-            $linter->getIssues(),
+            $issues,
         );
 
         $this->assertContains(
@@ -126,11 +126,11 @@ final class PatternLinterCorpusBugsTest extends TestCase
         $pattern = '/^[A-Za-z0-9_]+$/';
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $issues = $linter->analyze($regex);
 
         $issueIds = array_map(
             static fn ($issue): string => $issue->id,
-            $linter->getIssues(),
+            $issues,
         );
 
         $this->assertNotContains(

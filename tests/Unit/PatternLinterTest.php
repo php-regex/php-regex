@@ -27,9 +27,9 @@ final class PatternLinterTest extends TestCase
         $ast = $regex->parse('/abc/');
         $visitor = new PatternLinter();
 
-        $ast->accept($visitor);
+        $issues = $visitor->analyze($ast);
 
-        $this->assertSame([], $visitor->getIssues());
+        $this->assertSame([], $issues);
     }
 
     #[Test]
@@ -39,9 +39,9 @@ final class PatternLinterTest extends TestCase
 
         foreach (['/(?[ [aa] ])/', '/(?[ \\d - [bb] ])/', '/(?[ [dd] - \\d ])/', '/(?[ ![cc] ])/'] as $pattern) {
             $visitor = new PatternLinter();
-            $regex->parse($pattern)->accept($visitor);
+            $issues = $visitor->analyze($regex->parse($pattern));
 
-            $issueIds = array_map(static fn ($issue): string => $issue->id, $visitor->getIssues());
+            $issueIds = array_map(static fn ($issue): string => $issue->id, $issues);
             $this->assertContains('regex.lint.charclass.redundant', $issueIds, $pattern);
         }
     }
@@ -53,9 +53,9 @@ final class PatternLinterTest extends TestCase
         $ast = $regex->parse('/^use [^;{]+;$\n?/m');
         $visitor = new PatternLinter();
 
-        $ast->accept($visitor);
+        $issues = $visitor->analyze($ast);
 
-        $issueIds = array_map(static fn ($issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn ($issue): string => $issue->id, $issues);
         $this->assertNotContains('regex.lint.anchor.impossible.end', $issueIds);
     }
 
@@ -66,9 +66,9 @@ final class PatternLinterTest extends TestCase
         $ast = $regex->parse('/^foo$bar/');
         $visitor = new PatternLinter();
 
-        $ast->accept($visitor);
+        $issues = $visitor->analyze($ast);
 
-        $issueIds = array_map(static fn ($issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn ($issue): string => $issue->id, $issues);
         $this->assertContains('regex.lint.anchor.impossible.end', $issueIds);
     }
 }

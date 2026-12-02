@@ -59,9 +59,9 @@ final class PatternLinterEdgeCasesTest extends TestCase
         $linter = new PatternLinter();
 
         $node = new CharLiteralNode('\\777', 0x200, CharLiteralType::Octal, 0, 0);
-        $node->accept($linter);
+        $violations = $linter->analyze(new RegexNode($node, '', '/', 0, 0));
 
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
         $this->assertNotEmpty($warnings);
         $this->assertStringContainsString('Suspicious octal escape', $warnings[0]);
     }
@@ -72,9 +72,9 @@ final class PatternLinterEdgeCasesTest extends TestCase
         // "\666" is U+01B6 with "u"; without it PHP refuses it.
         $octalWarnings = static function (string $pattern): array {
             $linter = new PatternLinter();
-            Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+            $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-            return array_values(array_filter(array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues()), static fn (string $warning): bool => str_contains($warning, 'Suspicious octal escape')));
+            return array_values(array_filter(array_map(static fn (RuleViolation $issue): string => $issue->message, $violations), static fn (string $warning): bool => str_contains($warning, 'Suspicious octal escape')));
         };
 
         $this->assertSame([], $octalWarnings('/\\666/u'));
@@ -94,9 +94,9 @@ final class PatternLinterEdgeCasesTest extends TestCase
         );
 
         $regex = new RegexNode($conditional, '', '/', 0, 0);
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $this->assertSame([], $linter->getIssues());
+        $this->assertSame([], $violations);
     }
 
     #[Test]

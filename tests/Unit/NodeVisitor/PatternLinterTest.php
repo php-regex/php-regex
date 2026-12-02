@@ -28,8 +28,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^\d+$/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -39,8 +39,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/[a-z]/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         // Ensure we did not incorrectly emit the useless-flag warning when
         // case-sensitive characters are present.
@@ -52,8 +52,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^<(\\w+)>.*<\\/\\1>$/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -63,8 +63,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^<(?<tag>\\w+)>.*<\\/\\k<tag>>$/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -74,8 +74,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/\\x41/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -85,8 +85,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/[\\x41]/i');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -100,8 +100,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create(['pcre_version' => '10.45']);
         $linter = new PatternLinter($regex->target());
-        $regex->parse('/\\p{Lu}/iu')->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex->parse('/\\p{Lu}/iu'));
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 'i' is useless: the pattern contains no case-sensitive characters.", $warnings);
     }
@@ -111,8 +111,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^\d+$/s');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("Flag 's' is useless: the pattern contains no unescaped dot outside a character class.", $warnings);
     }
@@ -122,11 +122,11 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/.+/s');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Flag 's' is useless: the pattern contains no unescaped dot outside a character class.", $warnings);
-        $this->assertNotContains('regex.lint.flag.useless.s', array_map(static fn (RuleViolation $issue): string => $issue->id, $linter->getIssues()));
+        $this->assertNotContains('regex.lint.flag.useless.s', array_map(static fn (RuleViolation $issue): string => $issue->id, $violations));
     }
 
     /**
@@ -164,9 +164,9 @@ final class PatternLinterTest extends TestCase
     public function test_useless_flag_message_names_the_missing_construct(string $pattern, string $ruleId, string $message): void
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create()->parse($pattern));
 
-        $issue = $this->findIssueById($linter->getIssues(), $ruleId);
+        $issue = $this->findIssueById($violations, $ruleId);
 
         $this->assertInstanceOf(RuleViolation::class, $issue);
         $this->assertSame($message, $issue->message);
@@ -188,8 +188,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/\\d+/m');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $found = false;
         foreach ($warnings as $warning) {
@@ -209,12 +209,12 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^test$/m');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         // The message checked is the one the rule emits, so this can fail.
         $this->assertNotContains("Flag 'm' is useless: the pattern contains no ^ or $ anchor.", $warnings);
-        $this->assertNotContains('regex.lint.flag.useless.m', array_map(static fn (RuleViolation $issue): string => $issue->id, $linter->getIssues()));
+        $this->assertNotContains('regex.lint.flag.useless.m', array_map(static fn (RuleViolation $issue): string => $issue->id, $violations));
     }
 
     #[Test]
@@ -222,8 +222,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo^bar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -233,8 +233,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/$foo/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("End anchor '$' appears before consuming characters, making it impossible to match.", $warnings);
     }
@@ -244,9 +244,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo\\Abar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issueIds = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issueIds = array_map(static fn ($issue): string => $issue->id, $violations);
         $this->assertContains('regex.lint.anchor.impossible.start', $issueIds);
     }
 
@@ -255,9 +255,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo\\zbar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issueIds = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issueIds = array_map(static fn ($issue): string => $issue->id, $violations);
         $this->assertContains('regex.lint.anchor.impossible.end', $issueIds);
     }
 
@@ -266,8 +266,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^foo$/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Start anchor '^' appears after consuming characters", $warnings);
         $this->assertNotContains("End anchor '$' appears before consuming characters", $warnings);
@@ -278,8 +278,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/^header\n^body/m');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("Start anchor '^' appears after consuming characters", $warnings);
     }
@@ -289,8 +289,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo^bar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -300,8 +300,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo\\n^bar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
     }
@@ -311,8 +311,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/foo\\$bar/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains("End anchor '$' appears before consuming characters, making it impossible to match.", $warnings);
         $this->assertNotContains("Start anchor '^' appears after consuming characters, making it impossible to match.", $warnings);
@@ -324,8 +324,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $startMessage = "Start anchor '^' appears after consuming characters, making it impossible to match.";
         $endMessage = "End anchor '$' appears before consuming characters, making it impossible to match.";
@@ -375,9 +375,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.charclass.redundant');
+        $issue = $this->findIssueById($violations, 'regex.lint.charclass.redundant');
         $this->assertInstanceOf(RuleViolation::class, $issue);
         $this->assertNotNull($issue->hint);
         $this->assertStringContainsString($expectedHint, (string) $issue->hint);
@@ -421,8 +421,8 @@ final class PatternLinterTest extends TestCase
         $this->assertSame(0, preg_match('/^[k-z]+$/', 'a'));
 
         $linter = new PatternLinter();
-        Regex::create()->parse('/[a-mk-z]/')->accept($linter);
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.charclass.redundant');
+        $violations = $linter->analyze(Regex::create()->parse('/[a-mk-z]/'));
+        $issue = $this->findIssueById($violations, 'regex.lint.charclass.redundant');
 
         $this->assertInstanceOf(RuleViolation::class, $issue);
         $this->assertStringNotContainsString("range 'k'-'z' (overlaps 'a'-'m')", (string) $issue->hint);
@@ -432,9 +432,9 @@ final class PatternLinterTest extends TestCase
     public function test_adjacent_ranges_are_not_redundant(): void
     {
         $linter = new PatternLinter();
-        Regex::create()->parse('/[a-mn-z]/')->accept($linter);
+        $violations = $linter->analyze(Regex::create()->parse('/[a-mn-z]/'));
 
-        $this->assertNull($this->findIssueById($linter->getIssues(), 'regex.lint.charclass.redundant'));
+        $this->assertNull($this->findIssueById($violations, 'regex.lint.charclass.redundant'));
     }
 
     #[Test]
@@ -443,9 +443,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.flag.redundant');
+        $issue = $this->findIssueById($violations, 'regex.lint.flag.redundant');
         $this->assertInstanceOf(RuleViolation::class, $issue);
         $this->assertNotNull($issue->hint);
         $this->assertStringContainsString($expectedHint, (string) $issue->hint);
@@ -471,10 +471,10 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/[?:()]+/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issueIds = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $issueIds = array_map(static fn ($issue): string => $issue->id, $violations);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains('regex.lint.charclass.redundant', $issueIds);
         $this->assertNotContains("Start anchor '^' appears after consuming characters", $warnings);
@@ -486,8 +486,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/\\2/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains('Backreference \\2 refers to a non-existent capturing group.', $warnings);
     }
@@ -497,8 +497,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/(a)\\1/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains('Backreference \\1 refers to a non-existent capturing group.', $warnings);
     }
@@ -508,8 +508,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/\\g{2}/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains('Backreference \\2 refers to a non-existent capturing group.', $warnings);
     }
@@ -519,8 +519,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/(a)\\g{-1}/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains('Backreference \\1 refers to a non-existent capturing group.', $warnings);
     }
@@ -530,8 +530,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/\\k<foo>/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertContains('Backreference \\k<foo> refers to a non-existent named group.', $warnings);
     }
@@ -541,8 +541,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/(?<foo>a)\\k<foo>/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotContains('Backreference \\k<foo> refers to a non-existent named group.', $warnings);
     }
@@ -553,8 +553,8 @@ final class PatternLinterTest extends TestCase
         // Overlapping alternations should only be flagged when inside an unbounded quantifier
         $regex = Regex::create()->parse('/([a-c]|[b-d])+/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'A charset overlap is reported.');
     }
@@ -565,8 +565,8 @@ final class PatternLinterTest extends TestCase
         // Without a quantifier, overlapping alternations don't cause ReDoS
         $regex = Regex::create()->parse('/[a-c]|[b-d]/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -576,8 +576,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/[a-c]|[d-e]/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -587,8 +587,8 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse('/[0-9]/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -599,8 +599,8 @@ final class PatternLinterTest extends TestCase
         // Overlapping alternations should only be flagged when inside an unbounded quantifier
         $regex = Regex::create()->parse('/(\\d|[0-9])+/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'A charset overlap is reported.');
     }
@@ -611,8 +611,8 @@ final class PatternLinterTest extends TestCase
         // The canonical line-ending pattern should NOT be flagged as it's safe
         $regex = Regex::create()->parse('/\\r\\n|\\r|\\n/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -623,8 +623,8 @@ final class PatternLinterTest extends TestCase
         // Fixed-length literal alternations should NOT be flagged
         $regex = Regex::create()->parse('/^(978|979)/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -635,8 +635,8 @@ final class PatternLinterTest extends TestCase
         // Possessive quantifiers don't backtrack, so overlaps are safe
         $regex = Regex::create()->parse('/([a-c]|[b-d])++/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -647,8 +647,8 @@ final class PatternLinterTest extends TestCase
         // Atomic groups don't backtrack, so overlaps are safe
         $regex = Regex::create()->parse('/(?>[a-c]|[b-d])+/');
         $linter = new PatternLinter();
-        $regex->accept($linter);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $linter->getIssues());
+        $violations = $linter->analyze($regex);
+        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
         $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
     }
@@ -663,9 +663,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.charclass.backrefAsOctal');
+        $issue = $this->findIssueById($violations, 'regex.lint.charclass.backrefAsOctal');
 
         if ($expectWarning) {
             $this->assertInstanceOf(RuleViolation::class, $issue, "Expected backref_as_octal warning for: {$pattern}");
@@ -701,9 +701,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.charclass.literalMetachar');
+        $issue = $this->findIssueById($violations, 'regex.lint.charclass.literalMetachar');
 
         if ($expectWarning) {
             $this->assertInstanceOf(RuleViolation::class, $issue, "Expected literal_metachar warning for: {$pattern}");
@@ -753,9 +753,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.alternation.dotNewline');
+        $issue = $this->findIssueById($violations, 'regex.lint.alternation.dotNewline');
 
         if ($expectWarning) {
             $this->assertInstanceOf(RuleViolation::class, $issue, "Expected dot_newline warning for: {$pattern}");
@@ -789,9 +789,9 @@ final class PatternLinterTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        $issue = $this->findIssueById($linter->getIssues(), 'regex.lint.group.quantifiedCapture');
+        $issue = $this->findIssueById($violations, 'regex.lint.group.quantifiedCapture');
 
         if ($expectWarning) {
             $this->assertInstanceOf(RuleViolation::class, $issue, "Expected quantified_capture warning for: {$pattern}");

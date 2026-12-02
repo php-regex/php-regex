@@ -126,8 +126,8 @@ final class ScriptRunContentTest extends TestCase
     private function issueIds(string $pattern): array
     {
         $linter = new PatternLinter();
-        $this->tree($pattern)->accept($linter);
+        $issues = $linter->analyze($this->tree($pattern));
 
-        return array_values(array_map(static fn (RuleViolation $issue): string => $issue->id, $linter->getIssues()));
+        return array_values(array_map(static fn (RuleViolation $issue): string => $issue->id, $issues));
     }
 }

@@ -249,8 +249,8 @@ final class LinterUnicodeRulesTest extends TestCase
         $regex = Regex::create()->parse($pattern);
         $rules = $enableShorthandRule ? ['unicode.shorthandWithoutU' => true] : [];
         $linter = new PatternLinter(rules: $rules);
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        return $linter->getIssues();
+        return $violations;
     }
 }
