@@ -297,14 +297,14 @@ $regex = Regex::create([
 $ast1 = $regex->parse('/\d+/');
 $ast2 = $regex->parse('/\d+/');  // Should use cache
 
-echo "Cache enabled: " . ($regex->getCacheStats()['hits']) . " hits\n";
+echo "Cache enabled: " . ($regex->cacheStats()['hits']) . " hits\n";
 ```
 
 2. Clear the cache of a long-running process from your code (the `regex`
    binary keeps no cache between runs, so it has none to clear):
 
 ```php
-$cache = $regex->getCache();
+$cache = $regex->cache();
 if ($cache instanceof \PHPRegex\Parser\Cache\ClearableCacheInterface) {
     $cache->clear();
 }

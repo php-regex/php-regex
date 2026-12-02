@@ -46,7 +46,7 @@ $regex = Regex::create();
 
 $result = $regex->format($pattern);        // FormatResult
 echo $result->pattern;                     // the laid-out pattern
-$result->changed;                          // false when it already fit
+$result->isChanged();                      // false when it already fit
 
 echo $regex->compact($laidOut)->pattern;   // one line again
 ```

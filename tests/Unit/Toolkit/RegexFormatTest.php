@@ -107,8 +107,24 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->format(self::URL);
 
         $this->assertSame(self::URL_FORMATTED, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertNull($result->refusal);
+    }
+
+    /**
+     * Whether the pattern changed is asked, as of an OptimizationResult:
+     * isChanged(), and no property holds the answer in public.
+     */
+    #[Test]
+    public function test_whether_the_pattern_changed_is_asked_through_is_changed(): void
+    {
+        $result = new \ReflectionClass(FormatResult::class);
+
+        $this->assertTrue($result->hasMethod('isChanged'));
+        $this->assertSame('bool', (string) $result->getMethod('isChanged')->getReturnType());
+        $this->assertFalse($result->hasProperty('changed') && $result->getProperty('changed')->isPublic(), 'FormatResult::$changed is read through isChanged().');
+        $this->assertTrue(Regex::create()->format(self::URL)->isChanged());
+        $this->assertFalse(Regex::create()->format(self::DATE)->isChanged());
     }
 
     #[Test]
@@ -117,7 +133,7 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->format(self::DATE);
 
         $this->assertSame(self::DATE, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertNull($result->refusal);
     }
 
@@ -127,7 +143,7 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->format(self::DATE, 24);
 
         $this->assertSame(self::DATE_AT_24, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
     }
 
     #[Test]
@@ -138,7 +154,7 @@ final class RegexFormatTest extends TestCase
         $again = $regex->format($regex->format(self::URL)->pattern);
 
         $this->assertSame(self::URL_FORMATTED, $again->pattern);
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     #[Test]
@@ -147,7 +163,7 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->compact(self::LAID_OUT);
 
         $this->assertSame('/(?<year>\d{4})-(?<month>\d{2})/', $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertNull($result->refusal);
     }
 
@@ -165,7 +181,7 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->compact(self::URL);
 
         $this->assertSame(self::URL, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
     }
 
     #[Test]
@@ -176,7 +192,7 @@ final class RegexFormatTest extends TestCase
         $result = Regex::create()->format(self::SPACED_QUANTIFIER);
 
         $this->assertSame(self::SPACED_QUANTIFIER, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -192,7 +208,7 @@ final class RegexFormatTest extends TestCase
         $result = self::regexFor($pcreVersion)->format(self::SPACED_QUANTIFIER);
 
         $this->assertSame(self::SPACED_QUANTIFIER, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -206,7 +222,7 @@ final class RegexFormatTest extends TestCase
         $result = self::regexFor($pcreVersion)->compact($pattern);
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -225,7 +241,7 @@ final class RegexFormatTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame('/(?-x:a{ 1,2 })/', $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         foreach (['a', 'a{ 1,2 }', 'aa'] as $subject) {
             $this->assertSame(preg_match($pattern, $subject, $before), preg_match($result->pattern, $subject, $after), $subject);
             $this->assertSame($before, $after, $subject);
@@ -313,7 +329,7 @@ final class RegexFormatTest extends TestCase
     {
         $result = Regex::create()->format('/ab/', 1);
 
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSame("/\n    ab\n/x", $result->pattern);
     }
 
@@ -333,7 +349,7 @@ final class RegexFormatTest extends TestCase
 
         $formatted = $regex->format('/b{,2}/');
         $this->assertSame('/b{,2}/', $formatted->pattern, 'It fits: it comes back as written.');
-        $this->assertFalse($formatted->changed);
+        $this->assertFalse($formatted->isChanged());
         $this->assertNull($formatted->refusal);
 
         $compacted = $regex->compact('/b{,2}/');
@@ -341,7 +357,7 @@ final class RegexFormatTest extends TestCase
         $this->assertSame($literal, PatternEquivalence::structure($regex->parse($compacted->pattern)));
 
         $laidOut = $regex->format('/(?:ab)b{,2}(?:cd)/', 1);
-        $this->assertTrue($laidOut->changed);
+        $this->assertTrue($laidOut->isChanged());
         $this->assertSame(PatternEquivalence::structure($regex->parse('/(?:ab)b{,2}(?:cd)/')), PatternEquivalence::structure($regex->parse($laidOut->pattern)));
     }
 
@@ -358,7 +374,7 @@ final class RegexFormatTest extends TestCase
 
         $result = $regex->format($pattern);
 
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertGreaterThan(ParserOptions::DEFAULT_MAX_PATTERN_LENGTH, \strlen($result->pattern));
         // PCRE refuses to compile a pattern this large, so only the library
         // reads it: the limit under test is the library's own.

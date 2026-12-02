@@ -483,6 +483,8 @@ one.
 | `DfaCacheInterface::get()` | `DfaCacheInterface::load()` |
 | `DfaCacheInterface::set()` | `DfaCacheInterface::write()` |
 | `Regex::clearValidatorCaches()` | `Regex::clearCaches()` |
+| `Regex::getCache()` | `Regex::cache()` |
+| `Regex::getCacheStats()` | `Regex::cacheStats()` |
 | `Regex::new()` | `Regex::create()` |
 | `GroupNumbering::getCaptureCount()` | `GroupNumbering::getWrittenGroupCount()` |
 
@@ -615,7 +617,7 @@ never configured a persistent cache: every run parses with an in-memory cache
 that ends with the process, so the command had nothing to clear. Remove it
 from your scripts; `regex clear-cache` is now an unknown command and exits
 with 2. An application that configures a removable cache, such as
-`FilesystemCache`, clears it from its own code: `$regex->getCache()->clear()`
+`FilesystemCache`, clears it from its own code: `$regex->cache()->clear()`
 when the cache implements `ClearableCacheInterface`.
 
 #### A cache is emptied whole
@@ -1245,6 +1247,12 @@ line stays on one line, where every group and alternation was broken, and a
 `#` comment trails the line it was written on. Code that compares its output
 with a stored string needs that string written again. To format a pattern for
 a reader, keeping its spelling, use `Regex::format()` or `PatternFormatter`.
+
+#### `FormatResult` says whether the pattern changed through `isChanged()`
+
+`FormatResult::$changed` is `isChanged()`, as on `OptimizationResult`: write
+`$result->isChanged()` where you read `$result->changed`. The JSON of
+`regex format` and of the MCP `regex_format` tool keeps its `changed` key.
 
 #### `RedosRepair` has no `$complexity`
 

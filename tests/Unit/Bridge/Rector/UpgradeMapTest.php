@@ -87,6 +87,17 @@ final class UpgradeMapTest extends TestCase
         $this->assertSame([], $missing);
     }
 
+    /**
+     * The facade of 1.3 read its cache through getCache() and
+     * getCacheStats(), which 2.0 names cache() and cacheStats().
+     */
+    #[Test]
+    public function test_the_cache_readers_of_1_3_are_renamed(): void
+    {
+        $this->assertContains(['RegexParser\\Regex', 'getCache', 'cache'], UpgradeMap::METHODS);
+        $this->assertContains(['RegexParser\\Regex', 'getCacheStats', 'cacheStats'], UpgradeMap::METHODS);
+    }
+
     #[Test]
     public function test_the_upgrade_guide_carries_the_map(): void
     {

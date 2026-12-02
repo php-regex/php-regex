@@ -136,7 +136,7 @@ final class RegexParserTest extends TestCase
         $regex = Regex::create(['cache' => null, 'php_version' => '8.3']);
 
         $this->assertSame($regex->target(), $regex->parser()->target());
-        $this->assertInstanceOf(NullCache::class, $regex->parser()->getCache());
+        $this->assertInstanceOf(NullCache::class, $regex->parser()->cache());
     }
 
     /**
@@ -154,7 +154,7 @@ final class RegexParserTest extends TestCase
         $derived = $parser->withTarget($target);
 
         $this->assertSame($target, $derived->target());
-        $this->assertSame($cache, $derived->getCache());
+        $this->assertSame($cache, $derived->cache());
         $this->assertSame(10, (new \ReflectionProperty($derived, 'maxPatternLength'))->getValue($derived));
         $this->assertSame(7, (new \ReflectionProperty($derived, 'maxLookbehindLength'))->getValue($derived));
         $this->assertSame(64, (new \ReflectionProperty($derived, 'maxNestingDepth'))->getValue($derived));
@@ -179,7 +179,7 @@ final class RegexParserTest extends TestCase
             $derived = $origin->withoutCache();
 
             $this->assertNotSame($origin, $derived);
-            $this->assertInstanceOf(NullCache::class, $derived->getCache());
+            $this->assertInstanceOf(NullCache::class, $derived->cache());
             $this->assertSame($origin->target(), $derived->target());
             foreach (['maxPatternLength', 'maxLookbehindLength', 'maxNestingDepth', 'runtimePcreValidation', 'engine'] as $option) {
                 $this->assertSame((new \ReflectionProperty($origin, $option))->getValue($origin), (new \ReflectionProperty($derived, $option))->getValue($derived), $option);
@@ -210,7 +210,7 @@ final class RegexParserTest extends TestCase
         $derived = $regex->withTarget($target);
 
         $this->assertSame($target, $derived->target());
-        $this->assertSame($regex->parser()->getCache(), $derived->parser()->getCache());
+        $this->assertSame($regex->parser()->cache(), $derived->parser()->cache());
         $this->assertSame(['/a+/'], (new \ReflectionProperty($derived, 'redosIgnoredPatterns'))->getValue($derived));
         $this->assertSame($regex, $regex->withTarget($regex->target()));
     }

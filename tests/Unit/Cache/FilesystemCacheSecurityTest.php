@@ -47,9 +47,9 @@ final class FilesystemCacheSecurityTest extends TestCase
     #[Test]
     public function test_nothing_is_written_to_disk_unless_asked(): void
     {
-        $this->assertInstanceOf(ArrayCache::class, Regex::create()->getCache());
-        $this->assertInstanceOf(ArrayCache::class, Regex::create(['max_nesting_depth' => 512])->getCache());
-        $this->assertInstanceOf(FilesystemCache::class, Regex::create(['cache' => $this->directory])->getCache());
+        $this->assertInstanceOf(ArrayCache::class, Regex::create()->cache());
+        $this->assertInstanceOf(ArrayCache::class, Regex::create(['max_nesting_depth' => 512])->cache());
+        $this->assertInstanceOf(FilesystemCache::class, Regex::create(['cache' => $this->directory])->cache());
     }
 
     #[Test]

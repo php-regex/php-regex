@@ -58,7 +58,7 @@ final class PublicSurface
             'Analysis/LengthRangeCalculator', 'Analysis/LiteralExtractor', 'Analysis/LiteralExtractionResult',
             'Analysis/LiteralConfidence', 'Analysis/LiteralSet', 'Analysis/MetricsCollector',
             'Analysis/CaptureShapeAnalyzer', 'Analysis/CaptureShape', 'Analysis/CaptureGroupShape', 'Analysis/Participation',
-            'Analysis/RequiredLiteralAnalyzer', 'Analysis/InertCommitments',
+            'Analysis/RequiredLiteralAnalyzer',
             'Analysis/PatternInfoAnalyzer', 'Analysis/PatternInfo', 'NewlineConvention', 'BsrConvention',
             'Validation/CompatibilityChecker', 'Validation/PatternCompatibility', 'Validation/TargetVerdict', 'Validation/RangeDiff', 'Validation/RangeVerdict',
             'Cache/CacheInterface', 'Cache/ClearableCacheInterface', 'Cache/ArrayCache', 'Cache/NullCache',

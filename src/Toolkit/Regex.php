@@ -294,6 +294,9 @@ final class Regex
      * @param OptimizerOptions|null $options What may be rewritten; null reads the defaults. A config array becomes one
      *                                       through OptimizerOptions::fromArray()
      *
+     * @throws ParserException        when the pattern does not parse
+     * @throws SemanticErrorException when the engine refuses the pattern
+     *
      * @return OptimizationResult Optimization results with changes applied
      */
     public function optimize(string $regex, ?OptimizerOptions $options = null): OptimizationResult
@@ -367,6 +370,7 @@ final class Regex
      * @param string|ExplainFormat $format ExplainFormat::Text or ExplainFormat::Html, or its value, "text" or "html"
      *
      * @throws InvalidRegexOptionException when the format is a string other than text or html
+     * @throws ParserException             when the pattern does not parse
      *
      * @return string Formatted explanation
      */
@@ -439,6 +443,9 @@ final class Regex
      *
      * @param string $regex The regular expression to analyze
      *
+     * @throws ParserException        when the pattern does not parse
+     * @throws SemanticErrorException when the engine refuses the pattern
+     *
      * @return LiteralExtractionResult Extracted literals and search patterns
      */
     public function literals(string $regex): LiteralExtractionResult
@@ -460,7 +467,8 @@ final class Regex
      *
      * @param string $regex The regular expression to analyze
      *
-     * @throws ExceptionInterface when the pattern does not parse, as parse() throws
+     * @throws ExceptionInterface     when the pattern does not parse, as parse() throws
+     * @throws SemanticErrorException when the engine refuses the pattern
      */
     public function captureShape(string $regex): CaptureShape
     {
@@ -560,19 +568,19 @@ final class Regex
     }
 
     /**
-     * Get the cache instance.
+     * The cache the parser keeps its trees in.
      */
-    public function getCache(): CacheInterface
+    public function cache(): CacheInterface
     {
-        return $this->parser->getCache();
+        return $this->parser->cache();
     }
 
     /**
      * @return array{hits: int, misses: int} Cache hits and misses (zeroed if unsupported)
      */
-    public function getCacheStats(): array
+    public function cacheStats(): array
     {
-        return $this->parser->getCacheStats();
+        return $this->parser->cacheStats();
     }
 
     /**

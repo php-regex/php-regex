@@ -53,8 +53,10 @@ CHANGELOG
    for every PCRE2 release at once, both arms of a `(?(VERSION>=...)`
    condition kept.
  * `Printer\FormatResult` is a result object, built by the formatter
-   alone. `Validation\PatternCompatibility::$verdicts` holds the verdicts,
-   as `verdicts()` gives them.
+   alone, and says whether the pattern changed through `isChanged()`, as
+   `OptimizationResult` does, where `$changed` held it.
+   `Validation\PatternCompatibility::$verdicts` holds the verdicts, as
+   `verdicts()` gives them.
  * `Analysis\LengthRangeCalculator` takes the Unicode mode alone; the
    calculator that follows calls into the groups they run is internal, as
    is `PcreTarget::cacheKey()`.
@@ -73,13 +75,13 @@ CHANGELOG
    `preg_match()`'s order, then the limits: `match($regex, $subject, $flags,
    $offset, $limits)`. `Engine\PcreMatch::$pcreError` holds the
    `preg_last_error()` code. `matchAll()` is internal.
- * `Analysis\InertCommitments::of()` names the possessive quantifiers and
-   the atomic groups of a pattern searched that commit to nothing: nothing
-   that may follow one can take back a character it matched. A printer for
-   an engine without them prints those plain. It names none in a pattern
-   that calls a group, none in a script run or in a lookaround the match
-   may backtrack into, no run of runs, and, where a conditional tests a
-   group, none that holds a capture.
+ * `Analysis\InertCommitments::of()`, internal, names the possessive
+   quantifiers and the atomic groups of a pattern searched that commit to
+   nothing: nothing that may follow one can take back a character it
+   matched. The transpiler's JavaScript printer, its one reader, prints
+   those plain. It names none in a pattern that calls a group, none in a
+   script run or in a lookaround the match may backtrack into, no run of
+   runs, and, where a conditional tests a group, none that holds a capture.
  * Without UTF mode the tree holds a multibyte character of a class as its
    bytes, wherever it stands, as PCRE2 reads it: `/[à-é]/` is `\xC3`, the
    range `\xA0` to `\xC3`, then `\xA9`, where it was one range from `à` to
@@ -357,6 +359,8 @@ CHANGELOG
  * `RegexException::$pattern` holds the pattern the snippet is drawn from,
    null without one: `getPattern()` and `VisualContextTrait` are gone, and
    every exception that shows the pattern extends `RegexException`.
+ * `RegexParser::cache()` and `cacheStats()`, where they were `getCache()` and
+   `getCacheStats()`: a noun, as `target()`.
  * `Exception\InternalFailureException`: the library could not finish its own
    work, one of its regexes giving up under PCRE limits PHP would not raise.
    `parse()`, `parseTolerant()` and `validate()` throw it, where they

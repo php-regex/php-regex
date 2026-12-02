@@ -437,6 +437,8 @@ final class UpgradeMap
         ['RegexParser\\Automata\\Solver\\DfaCacheInterface', 'get', 'load'],
         ['RegexParser\\Automata\\Solver\\DfaCacheInterface', 'set', 'write'],
         ['RegexParser\\Regex', 'clearValidatorCaches', 'clearCaches'],
+        ['RegexParser\\Regex', 'getCache', 'cache'],
+        ['RegexParser\\Regex', 'getCacheStats', 'cacheStats'],
         ['RegexParser\\Regex', 'new', 'create'],
         ['RegexParser\\GroupNumbering', 'getCaptureCount', 'getWrittenGroupCount'],
     ];

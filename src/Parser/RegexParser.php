@@ -74,7 +74,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-6813eb10754d1b177602acb45739e49e';
+    public const CACHE_VERSION = 'ast-59767afc2ffa4e21be41b6cd0afbc00e';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -317,7 +317,10 @@ final class RegexParser
         );
     }
 
-    public function getCache(): CacheInterface
+    /**
+     * The cache the parser keeps its trees in.
+     */
+    public function cache(): CacheInterface
     {
         return $this->cache;
     }
@@ -327,7 +330,7 @@ final class RegexParser
      *
      * @return CacheStats Cache hits and misses (zeroed if unsupported)
      */
-    public function getCacheStats(): array
+    public function cacheStats(): array
     {
         $stats = $this->cache instanceof ClearableCacheInterface ? $this->cache->getStats() : ['hits' => 0, 'misses' => 0];
         if (null !== $this->front) {

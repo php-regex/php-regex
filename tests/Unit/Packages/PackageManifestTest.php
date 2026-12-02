@@ -357,6 +357,9 @@ final class PackageManifestTest extends TestCase
             // A repeat PCRE2 makes possessive before a group it may skip,
             // which the targets run as written, is warned of.
             'Automata\Transform\AutoPossession',
+            // The possessive quantifiers and the atomic groups that commit
+            // to nothing, which the JavaScript printer prints plain.
+            'Parser\Analysis\InertCommitments',
         ],
     ];
 

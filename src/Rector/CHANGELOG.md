@@ -15,7 +15,9 @@ CHANGELOG
    bundles. A project on PCRE2 10.43 or later keeps `/a{,3}/`, which its
    PHP 8.3 already reads as a quantifier.
  * The `RegexSetList::UPGRADE_2_0` set: code written for `yoeunes/regex-parser`
-   1.3 moves to the 2.0 names, every class, enum case and renamed method.
+   1.3 moves to the 2.0 names, every class, enum case and renamed method,
+   `Regex::getCache()` and `getCacheStats()` to `cache()` and `cacheStats()`
+   among them.
  * The rules judge the PHP the code targets under the locale Rector runs
    with, and keep a proof per locale.
  * `EscapeLiteralBraceRector` and the `RegexSetList::PCRE_UPGRADE` set: a

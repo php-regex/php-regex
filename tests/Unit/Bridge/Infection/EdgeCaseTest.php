@@ -195,7 +195,7 @@ final class EdgeCaseTest extends TestCase
 
         $parser = (new \ReflectionProperty(MutationPipeline::class, 'parser'))->getValue($pipeline);
         $this->assertInstanceOf(RegexParser::class, $parser);
-        $this->assertInstanceOf(NullCache::class, $parser->getCache());
+        $this->assertInstanceOf(NullCache::class, $parser->cache());
     }
 
     #[Test]

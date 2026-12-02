@@ -688,7 +688,7 @@ final class RegexTest extends TestCase
         $cache = new NullCache();
         $regex = Regex::create(['cache' => $cache]);
 
-        $this->assertSame($cache, $regex->getCache());
+        $this->assertSame($cache, $regex->cache());
     }
 
     #[Test]
@@ -697,7 +697,7 @@ final class RegexTest extends TestCase
         $cache = new NullCache();
         $regex = Regex::create(['cache' => $cache]);
 
-        $stats = $regex->getCacheStats();
+        $stats = $regex->cacheStats();
 
         $this->assertSame(['hits' => 0, 'misses' => 0], $stats);
     }
@@ -721,7 +721,7 @@ final class RegexTest extends TestCase
 
         $regex = Regex::create(['cache' => $cache]);
 
-        $stats = $regex->getCacheStats();
+        $stats = $regex->cacheStats();
 
         $this->assertSame(['hits' => 0, 'misses' => 0], $stats);
     }
@@ -735,7 +735,7 @@ final class RegexTest extends TestCase
         // Parse something to potentially generate stats
         $regex->parse('/test/');
 
-        $stats = $regex->getCacheStats();
+        $stats = $regex->cacheStats();
 
         $this->assertIsArray($stats);
         $this->assertArrayHasKey('hits', $stats);

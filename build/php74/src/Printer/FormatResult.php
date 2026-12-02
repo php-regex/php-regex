@@ -23,7 +23,7 @@ final class FormatResult
     public string $pattern;
     /**
      */
-    public bool $changed;
+    private bool $changed;
     /**
      */
     public ?FormatRefusal $refusal = null;
@@ -38,13 +38,18 @@ final class FormatResult
          * or the input as it was written.
          */
         $this->pattern = $pattern;
-        /**
-         * Whether the pattern differs from the input.
-         */
         $this->changed = $changed;
         /**
          * Why the input was given back as it was, when it was refused.
          */
         $this->refusal = $refusal;
+    }
+
+    /**
+     * Whether the pattern differs from the input.
+     */
+    public function isChanged(): bool
+    {
+        return $this->changed;
     }
 }

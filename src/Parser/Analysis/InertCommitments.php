@@ -24,6 +24,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  *
  * A printer for an engine without possessive quantifiers or atomic groups
  * asks it of a pattern searched, and prints the ones it names plain.
+ *
+ * @internal the JavaScript printer of the transpiler reads it
  */
 final class InertCommitments
 {

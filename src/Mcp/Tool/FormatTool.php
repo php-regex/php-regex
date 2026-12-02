@@ -67,7 +67,7 @@ final class FormatTool extends AbstractTool
         return ToolResult::document($text, [
             'pattern' => $pattern,
             'formatted' => $result->pattern,
-            'changed' => $result->changed,
+            'changed' => $result->isChanged(),
             'refusal' => $result->refusal?->value,
             ...$range,
         ]);

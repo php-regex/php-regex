@@ -229,7 +229,7 @@ $analysis->witness->render();         // '"a" x n . "!"', the input that trigger
 The facade mirrors the whole service — `create`, `fromOptions`, `parse`, `parseTolerant`, `parsePattern`,
 `parser`, `validate`, `analyze`, `lint`, `redos`, `optimize`, `transpile`, `explain`, `highlight`,
 `literals`, `captureShape`, `info`, `compatibility`, `generate`, `tokenize`, `target`,
-`getCache`, `getCacheStats` and `clearCaches`; [the API reference](../reference/api.md) documents each.
+`cache`, `cacheStats` and `clearCaches`; [the API reference](../reference/api.md) documents each.
 One of those bypasses the configured singleton: `Regex::create()` returns a fresh instance.
 Type-hinting
 `PHPRegex\Toolkit\Regex` injects the same service — no facade needed, and

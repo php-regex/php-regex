@@ -17,6 +17,7 @@ use PHPRegex\Parser\Analysis\CaptureShape;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -67,6 +68,33 @@ final class FacadeSurfaceTest extends TestCase
         // Named arguments make the name public: the facade calls what is read a PHP source.
         $this->assertSame('source', $patternsIn->getParameters()[0]->getName());
         $this->assertSame('array', (string) $patternsIn->getReturnType());
+    }
+
+    /**
+     * The cache is read by a noun, as target() and parser() are: cache()
+     * and cacheStats(), on the facade and on the parser alike.
+     *
+     * @param class-string $class
+     */
+    #[Test]
+    #[DataProvider('provideCacheReaders')]
+    public function test_the_cache_is_read_by_a_noun(string $class): void
+    {
+        $reflection = new \ReflectionClass($class);
+
+        $this->assertTrue($reflection->hasMethod('cache'), $class.'::cache()');
+        $this->assertTrue($reflection->hasMethod('cacheStats'), $class.'::cacheStats()');
+        $this->assertFalse($reflection->hasMethod('getCache'), $class.'::getCache()');
+        $this->assertFalse($reflection->hasMethod('getCacheStats'), $class.'::getCacheStats()');
+    }
+
+    /**
+     * @return iterable<string, array{class: class-string}>
+     */
+    public static function provideCacheReaders(): iterable
+    {
+        yield 'the facade' => ['class' => Regex::class];
+        yield 'the parser' => ['class' => RegexParser::class];
     }
 
     #[Test]
