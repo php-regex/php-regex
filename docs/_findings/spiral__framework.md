@@ -11,7 +11,7 @@ findings_warn: 1
 findings_php: "8.2"
 findings_pcre: "10.40"
 findings_committed: 2026-11-30
-findings_rank: 197
+findings_rank: 198
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "~<(style|script|textarea|title)\\b[^>]*+>(?>[^<]++|<(?!/\\1\\s*>))*+</\\1\\s*>(*SKIP)(*FAIL)|(?<!\\]>)<!--(?!\\[if\\b|<!|>)(?>[^-]++|-(?!->))*+-->~is"

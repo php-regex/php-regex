@@ -2,44 +2,36 @@
 
 ## Release 2.0.0
 
-`v2.0.0-RC1` is out (2026-11-14, a pre-release from `a680f3979a`): the
-phar, its signature and its checksum are attached and attested, the twenty
-split repositories carry the tag, and Packagist serves it for each of
-them. `2.x` keeps reporting `2.0.0-RC1` until the final bump:
-`bin/bump --next` refuses a development version below a pre-release.
-`yoeunes/regex-parser` is abandoned on Packagist in favour of
-`php-regex/php-regex`, and lists the `v2.*` tags of the monorepo too.
+By hand, in this order.
 
-In this order.
-
-1. **The final bump.** `bin/bump 2.0.0` sets `Regex::VERSION` and
-   `Regex::VERSION_ID`, dates the CHANGELOG section, and moves the install
-   story from `2.x-dev` to the stable release: `docs/_data/product.yml`
-   says `stable: true`, which the install include every page and article
-   reads; `README.md` and `docs/llms.txt` lose the two `composer config`
-   lines, the `:2.x-dev` suffix and the "2.0 is coming" section; and the
-   sample outputs of the docs report `2.0.0`. Read the diff, then commit
-   it on its own branch. `bin/release` refuses a final version whose docs
-   still install from the dev channel. Run `bin/playground-bundle` on that
-   branch too, after `wasm/pcre2-trace/build.sh` (it stops without the
-   trace module), so that the home runs the library of the release: the
-   bundle in `docs/assets/playground/` was built on 2026-12-01, from
-   `2.0.0-RC1`.
-2. **Before the tag**, check with `bin/status` that each of the twenty
-   split repositories (the nineteen packages and the PHP 7.4 twin) carries
-   a fresh 2.x head and a crawled dev version, and that every workflow
-   `bin/release` reads answers for HEAD: a `TODO.md` commit pushed on
-   `2.x` alone needs `gh workflow run spelling.yml --ref 2.x`.
-   The split pushes are not atomic: between the first and the last webhook
-   after the tag, a `^2.0` resolution fails on missing siblings.
-3. **Tag 2.0.0**: `bin/release --dry-run 2.0.0`, then `bin/release
-   2.0.0`, and check the assets, `gh attestation verify regex.phar --repo
-   php-regex/php-regex` and the phar on PHP 8.1, as for the RC. Then
-   `bin/status` and Packagist show `v2.0.0` for all nineteen packages
-   (they require each other at `self.version`: one missing tag leaves the
-   others uninstallable) and for the twin, and the "Latest" release
-   carries the 2.0 `regex.phar`, which `self-update` and `releases/latest`
-   serve.
-   Run `uses: php-regex/php-regex@v2.0.0` once on a test repository: the
-   action downloads that phar and checks its checksum.
-4. `bin/bump --next 2.0.1`.
+1. **Bump**, on a branch of its own: `bin/bump --dry-run 2.0.0`, then
+   `bin/bump 2.0.0`. It sets `Regex::VERSION` and `Regex::VERSION_ID`,
+   dates the CHANGELOG section, sets `stable: true` in
+   `docs/_data/product.yml`, and takes the dev-channel install story out
+   of `README.md` and `docs/llms.txt` (the two `composer config` lines,
+   the `:2.x-dev` suffix, the "2.0 is coming" section). Read the diff.
+2. **Rebuild the playground bundle** on the same branch:
+   `wasm/pcre2-trace/build.sh`, then `bin/playground-bundle` (it stops
+   without the trace module). The bundle in `docs/assets/playground/`
+   still runs `2.0.0-RC1`.
+3. **Merge that branch**, then run `bin/status`: the twenty split
+   repositories (the nineteen packages and the PHP 7.4 twin) carry the
+   new 2.x head and a crawled dev version, and `ci.yml`, `workflows.yml`,
+   `spelling.yml` and `demo.yml` answer for HEAD. A workflow that does not
+   answer for a commit pushed without a pull request runs with
+   `gh workflow run <file> --ref 2.x`.
+4. **Tag**: `bin/release --dry-run 2.0.0`, then `bin/release 2.0.0`. The
+   split pushes are not atomic: until the last webhook lands, a `^2.0`
+   resolution fails on missing siblings.
+5. **Check the release**:
+   - the assets: `regex.phar`, its signature and its checksum;
+     `gh attestation verify regex.phar --repo php-regex/php-regex`; the
+     phar runs on PHP 8.1;
+   - `bin/status` and Packagist show `v2.0.0` for the nineteen packages
+     and the twin (the packages require each other at `self.version`: one
+     missing tag leaves the others uninstallable);
+   - the "Latest" release carries the 2.0 `regex.phar`, which
+     `regex self-update` and `releases/latest` serve;
+   - `uses: php-regex/php-regex@v2.0.0` once on a test repository: the
+     action downloads that phar and checks its checksum.
+6. **Open 2.0.1**: `bin/bump --next 2.0.1`, and commit it.

@@ -1,7 +1,7 @@
 {
     "repo": "sabre-io/vobject",
     "github": "sabre-io/vobject",
-    "sha": "5e2f338811916c03927398bb24e527989de63194",
+    "sha": "07b55f458a4a2b4490766e666c07231d9d717bff",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/vobject/blob/5e2f338811916c03927398bb24e527989de63194/lib/DateTimeParser.php#L264-L270",
+            "permalink": "https://github.com/sabre-io/vobject/blob/07b55f458a4a2b4490766e666c07231d9d717bff/lib/DateTimeParser.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -134,7 +134,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/vobject/blob/5e2f338811916c03927398bb24e527989de63194/lib/Parameter.php#L206-L212",
+            "permalink": "https://github.com/sabre-io/vobject/blob/07b55f458a4a2b4490766e666c07231d9d717bff/lib/Parameter.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -278,7 +278,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/vobject/blob/5e2f338811916c03927398bb24e527989de63194/lib/Parser/MimeDir.php#L664-L670",
+            "permalink": "https://github.com/sabre-io/vobject/blob/07b55f458a4a2b4490766e666c07231d9d717bff/lib/Parser/MimeDir.php#L664-L670",
             "snippet": [
                 {
                     "number": 664,
@@ -378,7 +378,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/vobject/blob/5e2f338811916c03927398bb24e527989de63194/lib/StringUtil.php#L37-L43",
+            "permalink": "https://github.com/sabre-io/vobject/blob/07b55f458a4a2b4490766e666c07231d9d717bff/lib/StringUtil.php#L37-L43",
             "snippet": [
                 {
                     "number": 37,

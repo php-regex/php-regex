@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "8.3"
 findings_pcre: "10.42"
 findings_committed: 2026-11-29
-findings_rank: 131
+findings_rank: 132
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^\n        ([0-9])|\n        \\b(\n            (a(bstract|nd|rray|s))|\n            (c(a(llable|se|tch)|l(ass|one)|on(st|tinue)))|\n            (d(e(clare|fault)|ie|o))|\n            (e(cho|lse(if)?|mpty|nd(declare|for(each)?|if|switch|while)|val|x(it|tends)))|\n            (f(inal|or(each)?|unction))|\n            (g(lobal|oto))|\n            (i(f|mplements|n(clude(_once)?|st(anceof|eadof)|terface)|sset))|\n            (n(amespace|ew))|\n            (p(arent|r(i(nt|vate)|otected)|ublic))|\n            (re(quire(_once)?|turn))|\n            (s(elf|tatic|witch))|\n            (t(hrow|r(ait|y)))|\n            (u(nset|se))|\n            (__halt_compiler|break|list|(x)?or|var|while)\n        )\\b\n    /ix"

@@ -1,7 +1,7 @@
 {
     "repo": "wp-cli/wp-cli",
     "github": "wp-cli/wp-cli",
-    "sha": "86153fe97ac880271d4c7699853108badf91c910",
+    "sha": "92342ca37efc243f1e13fd17f9d758ed2f9185f6",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/bundle/rmccue/requests/src/IdnaEncoder.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -177,7 +177,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/bundle/rmccue/requests/src/Requests.php#L765-L771",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/bundle/rmccue/requests/src/Requests.php#L765-L771",
             "snippet": [
                 {
                     "number": 765,
@@ -339,7 +339,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\r\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/bundle/rmccue/requests/src/Requests.php#L853-L859",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/bundle/rmccue/requests/src/Requests.php#L853-L859",
             "snippet": [
                 {
                     "number": 853,
@@ -657,7 +657,7 @@
                 "limit": 100000
             },
             "subject": "0;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=;=!\r\n",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/bundle/rmccue/requests/src/Requests.php#L861-L867",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/bundle/rmccue/requests/src/Requests.php#L861-L867",
             "snippet": [
                 {
                     "number": 861,
@@ -948,7 +948,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Configurator.php#L155-L161",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Configurator.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -1043,7 +1043,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Configurator.php#L196-L202",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Configurator.php#L196-L202",
             "snippet": [
                 {
                     "number": 196,
@@ -1138,7 +1138,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Configurator.php#L276-L282",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Configurator.php#L276-L282",
             "snippet": [
                 {
                     "number": 276,
@@ -1233,7 +1233,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Configurator.php#L483-L489",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Configurator.php#L483-L489",
             "snippet": [
                 {
                     "number": 483,
@@ -1310,7 +1310,7 @@
         {
             "id": "f-404f9f9def",
             "file": "php/WP_CLI/Runner.php",
-            "line": 1133,
+            "line": 1151,
             "column": 18,
             "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
             "source": "preg_match()",
@@ -1328,10 +1328,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Runner.php#L1130-L1136",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Runner.php#L1148-L1154",
             "snippet": [
                 {
-                    "number": 1130,
+                    "number": 1148,
                     "focus": false,
                     "runs": [
                         [
@@ -1341,7 +1341,7 @@
                     ]
                 },
                 {
-                    "number": 1131,
+                    "number": 1149,
                     "focus": false,
                     "runs": [
                         [
@@ -1351,7 +1351,7 @@
                     ]
                 },
                 {
-                    "number": 1132,
+                    "number": 1150,
                     "focus": false,
                     "runs": [
                         [
@@ -1361,7 +1361,7 @@
                     ]
                 },
                 {
-                    "number": 1133,
+                    "number": 1151,
                     "focus": true,
                     "runs": [
                         [
@@ -1371,7 +1371,7 @@
                     ]
                 },
                 {
-                    "number": 1134,
+                    "number": 1152,
                     "focus": false,
                     "runs": [
                         [
@@ -1381,7 +1381,7 @@
                     ]
                 },
                 {
-                    "number": 1135,
+                    "number": 1153,
                     "focus": false,
                     "runs": [
                         [
@@ -1391,7 +1391,7 @@
                     ]
                 },
                 {
-                    "number": 1136,
+                    "number": 1154,
                     "focus": false,
                     "runs": [
                         [
@@ -1405,7 +1405,7 @@
         {
             "id": "f-d9f175e288",
             "file": "php/WP_CLI/Runner.php",
-            "line": 1136,
+            "line": 1154,
             "column": 21,
             "pattern": "#^--ssh(?:-args)?(?:=|$)|--alias=#",
             "source": "preg_match()",
@@ -1423,10 +1423,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Runner.php#L1133-L1139",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Runner.php#L1151-L1157",
             "snippet": [
                 {
-                    "number": 1133,
+                    "number": 1151,
                     "focus": false,
                     "runs": [
                         [
@@ -1436,7 +1436,7 @@
                     ]
                 },
                 {
-                    "number": 1134,
+                    "number": 1152,
                     "focus": false,
                     "runs": [
                         [
@@ -1446,7 +1446,7 @@
                     ]
                 },
                 {
-                    "number": 1135,
+                    "number": 1153,
                     "focus": false,
                     "runs": [
                         [
@@ -1456,7 +1456,7 @@
                     ]
                 },
                 {
-                    "number": 1136,
+                    "number": 1154,
                     "focus": true,
                     "runs": [
                         [
@@ -1538,7 +1538,7 @@
                     ]
                 },
                 {
-                    "number": 1137,
+                    "number": 1155,
                     "focus": false,
                     "runs": [
                         [
@@ -1548,7 +1548,7 @@
                     ]
                 },
                 {
-                    "number": 1138,
+                    "number": 1156,
                     "focus": false,
                     "runs": [
                         [
@@ -1558,7 +1558,7 @@
                     ]
                 },
                 {
-                    "number": 1139,
+                    "number": 1157,
                     "focus": false,
                     "runs": [
                         [
@@ -1572,7 +1572,7 @@
         {
             "id": "f-404f9f9def-2",
             "file": "php/WP_CLI/Runner.php",
-            "line": 1876,
+            "line": 1894,
             "column": 43,
             "pattern": "#^@[A-Za-z0-9-_\\.\\-]+$#",
             "source": "preg_match()",
@@ -1590,10 +1590,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/Runner.php#L1873-L1879",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/Runner.php#L1891-L1897",
             "snippet": [
                 {
-                    "number": 1873,
+                    "number": 1891,
                     "focus": false,
                     "runs": [
                         [
@@ -1603,7 +1603,7 @@
                     ]
                 },
                 {
-                    "number": 1874,
+                    "number": 1892,
                     "focus": false,
                     "runs": [
                         [
@@ -1613,7 +1613,7 @@
                     ]
                 },
                 {
-                    "number": 1875,
+                    "number": 1893,
                     "focus": false,
                     "runs": [
                         [
@@ -1623,7 +1623,7 @@
                     ]
                 },
                 {
-                    "number": 1876,
+                    "number": 1894,
                     "focus": true,
                     "runs": [
                         [
@@ -1633,7 +1633,7 @@
                     ]
                 },
                 {
-                    "number": 1877,
+                    "number": 1895,
                     "focus": false,
                     "runs": [
                         [
@@ -1643,7 +1643,7 @@
                     ]
                 },
                 {
-                    "number": 1878,
+                    "number": 1896,
                     "focus": false,
                     "runs": [
                         [
@@ -1653,7 +1653,7 @@
                     ]
                 },
                 {
-                    "number": 1879,
+                    "number": 1897,
                     "focus": false,
                     "runs": [
                         [
@@ -1685,7 +1685,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/WP_CLI/SynopsisParser.php#L21-L27",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/WP_CLI/SynopsisParser.php#L21-L27",
             "snippet": [
                 {
                     "number": 21,
@@ -1823,7 +1823,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/wp-cli/wp-cli/blob/86153fe97ac880271d4c7699853108badf91c910/php/utils.php#L1537-L1543",
+            "permalink": "https://github.com/wp-cli/wp-cli/blob/92342ca37efc243f1e13fd17f9d758ed2f9185f6/php/utils.php#L1537-L1543",
             "snippet": [
                 {
                     "number": 1537,

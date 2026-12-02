@@ -1,7 +1,7 @@
 {
     "repo": "shipmonk-rnd/dead-code-detector",
     "github": "shipmonk-rnd/dead-code-detector",
-    "sha": "6e6581e5de243673e3d000b2e8dec42d93a5448f",
+    "sha": "0ea12622b5e61c390a0695e08c67fedaa3d3dd30",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -11,7 +11,7 @@
         {
             "id": "f-7d00310abb",
             "file": "src/Provider/NetteUsageProvider.php",
-            "line": 182,
+            "line": 195,
             "column": 13,
             "pattern": "~^  [ \\t*]*  @property(|-read|-write|-deprecated)  [ \\t]+  [^\\s$]+  [ \\t]+  \\$  (\\w+)  ()~mx",
             "source": "preg_match_all()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/shipmonk-rnd/dead-code-detector/blob/6e6581e5de243673e3d000b2e8dec42d93a5448f/src/Provider/NetteUsageProvider.php#L179-L185",
+            "permalink": "https://github.com/shipmonk-rnd/dead-code-detector/blob/0ea12622b5e61c390a0695e08c67fedaa3d3dd30/src/Provider/NetteUsageProvider.php#L192-L198",
             "snippet": [
                 {
-                    "number": 179,
+                    "number": 192,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 180,
+                    "number": 193,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 181,
+                    "number": 194,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 182,
+                    "number": 195,
                     "focus": true,
                     "runs": [
                         [
@@ -244,7 +244,7 @@
                     ]
                 },
                 {
-                    "number": 183,
+                    "number": 196,
                     "focus": false,
                     "runs": [
                         [
@@ -254,7 +254,7 @@
                     ]
                 },
                 {
-                    "number": 184,
+                    "number": 197,
                     "focus": false,
                     "runs": [
                         [
@@ -264,7 +264,7 @@
                     ]
                 },
                 {
-                    "number": 185,
+                    "number": 198,
                     "focus": false,
                     "runs": [
                         [

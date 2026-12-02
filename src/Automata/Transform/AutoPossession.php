@@ -328,9 +328,10 @@ final class AutoPossession
             }
         }
 
+        $places = self::places($pattern);
         foreach ($skippable as $skipped) {
             foreach ($repeats as $repeat) {
-                if (self::beside($repeat, $skipped, $ancestors) && ($repeat === $made || self::beside($repeat, $group, $ancestors))) {
+                if (self::beside($repeat, $skipped, $ancestors, $places) && ($repeat === $made || self::beside($repeat, $group, $ancestors, $places))) {
                     return true;
                 }
             }
@@ -361,8 +362,6 @@ final class AutoPossession
     public static function repeatBesideSkippableGroup(RegexNode $regex, array $greedy): ?array
     {
         $pattern = $regex->pattern;
-        $ancestors = null;
-        $inForce = null;
         $repeats = [];
         $skippable = [];
         foreach (self::nodes($pattern) as $node) {
@@ -375,20 +374,48 @@ final class AutoPossession
             }
         }
 
+        // Read once a repeat and a group are both there, as few patterns
+        // hold the two.
+        if ([] === $repeats || [] === $skippable) {
+            return null;
+        }
+
+        $ancestors = self::ancestors($pattern);
+        $places = self::places($pattern);
+        // The groups under a node stand together in the list, in the order
+        // the pattern writes them: the first and the last of them.
+        /** @var \WeakMap<NodeInterface, array{int, int}> $under */
+        $under = new \WeakMap();
+        foreach ($skippable as $index => $skipped) {
+            foreach ([...$ancestors[$skipped], $skipped] as $above) {
+                $under[$above] = [isset($under[$above]) ? $under[$above][0] : $index, $index];
+            }
+        }
+
+        $inForce = null;
         foreach ($repeats as $repeat) {
-            foreach ($skippable as $skipped) {
-                // Read once a repeat and a group are both there, as few
-                // patterns hold the two.
-                if (!self::beside($repeat, $skipped, $ancestors ??= self::ancestors($pattern))) {
-                    continue;
-                }
+            // The first part read from the repeat on that holds a group
+            // decides whether the group stands beside it (see beside());
+            // the first group of the pattern beside it is named.
+            $named = null;
+            $decided = [];
+            foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
+                [$first, $last] = $under[$part] ?? [1, 0];
+                for ($index = $first; $index <= $last && (null === $named || $index < $named); $index++) {
+                    if (isset($decided[$index])) {
+                        continue;
+                    }
 
-                // What follows the repeat decides for every group beside it.
-                if (self::mayGiveBack($pattern, $repeat, $ancestors, $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($pattern))) {
-                    return [$repeat, $skipped];
+                    $decided[$index] = true;
+                    if (self::readFromItsStart($part, $skippable[$index], $ancestors)) {
+                        $named = $index;
+                    }
                 }
+            }
 
-                continue 2;
+            // What follows the repeat decides for every group beside it.
+            if (null !== $named && self::mayGiveBack($pattern, $repeat, $ancestors, $places, $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($pattern))) {
+                return [$repeat, $skippable[$named]];
             }
         }
 
@@ -481,9 +508,10 @@ final class AutoPossession
      * in a part a call runs, which gives back to what follows the call.
      *
      * @param \WeakMap<NodeInterface, list<NodeInterface>>      $ancestors
+     * @param \WeakMap<NodeInterface, int>                      $places
      * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer> $inForce
      */
-    private static function mayGiveBack(NodeInterface $pattern, QuantifierNode $repeat, \WeakMap $ancestors, \SplObjectStorage $inForce): bool
+    private static function mayGiveBack(NodeInterface $pattern, QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $places, \SplObjectStorage $inForce): bool
     {
         if (self::standsWhereACallRunsARepeat($pattern, $repeat)) {
             return true;
@@ -493,16 +521,11 @@ final class AutoPossession
         $from = $repeat;
         foreach (array_reverse($ancestors[$repeat]) as $parent) {
             if ($parent instanceof SequenceNode) {
-                $after = [];
-                $passed = false;
-                foreach ($parent->children as $child) {
-                    if ($passed) {
-                        $after[] = $child;
-                    }
-
-                    $passed = $passed || $child === $from;
+                // What follows, up to the first item that cannot match nothing.
+                $read = true;
+                for ($place = $places[$from] + 1, $count = \count($parent->children); true === $read && $place < $count; $place++) {
+                    $read = self::firstChars($parent->children[$place], $inForce, $following);
                 }
-                $read = self::addFirstChars($after, $inForce, $following);
             } elseif ($parent instanceof QuantifierNode) {
                 // Another round of the body, or what follows the repeat;
                 // nothing past a possessive one gives back into it.
@@ -718,6 +741,27 @@ final class AutoPossession
     }
 
     /**
+     * The place of each item of a sequence among the items of its
+     * sequence.
+     *
+     * @return \WeakMap<NodeInterface, int>
+     */
+    private static function places(NodeInterface $pattern): \WeakMap
+    {
+        /** @var \WeakMap<NodeInterface, int> $places */
+        $places = new \WeakMap();
+        foreach (self::nodes($pattern) as $node) {
+            if ($node instanceof SequenceNode) {
+                foreach ($node->children as $place => $child) {
+                    $places[$child] = $place;
+                }
+            }
+        }
+
+        return $places;
+    }
+
+    /**
      * The nodes above each node of the tree, the pattern first.
      *
      * @return \WeakMap<NodeInterface, list<NodeInterface>>
@@ -756,35 +800,54 @@ final class AutoPossession
      * again, "(?:...)+" too, which PCRE2 compiles once.
      *
      * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
+     * @param \WeakMap<NodeInterface, int>                 $places
      */
-    private static function beside(QuantifierNode $repeat, NodeInterface $node, \WeakMap $ancestors): bool
+    private static function beside(QuantifierNode $repeat, NodeInterface $node, \WeakMap $ancestors, \WeakMap $places): bool
     {
         $lineage = [...$ancestors[$node], $node];
+        foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
+            if (\in_array($part, $lineage, true)) {
+                return self::readFromItsStart($part, $node, $ancestors);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The parts PCRE2, judging the repeat against what stands after it,
+     * reads from their start, in the order it reads them (see beside()):
+     * each item after the repeat up to the first that must take a
+     * character, then those after each group around it, and the body of
+     * each repeat around it that may run again.
+     *
+     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
+     * @param \WeakMap<NodeInterface, int>                 $places
+     *
+     * @return list<NodeInterface>
+     */
+    private static function partsReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $places): array
+    {
+        $parts = [];
         $from = $repeat;
         foreach (array_reverse($ancestors[$repeat]) as $parent) {
             if ($parent instanceof SequenceNode) {
-                $passed = false;
-                foreach ($parent->children as $next) {
-                    if ($passed && \in_array($next, $lineage, true)) {
-                        return self::readFromItsStart($next, $node, $ancestors);
+                for ($place = $places[$from] + 1, $count = \count($parent->children); $place < $count; $place++) {
+                    $parts[] = $next = $parent->children[$place];
+                    if (!self::mayMatchNothing($next)) {
+                        return $parts;
                     }
-
-                    if ($passed && !self::mayMatchNothing($next)) {
-                        return false;
-                    }
-
-                    $passed = $passed || $next === $from;
                 }
             }
 
-            if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent) && \in_array($parent->node, $lineage, true)) {
-                return self::readFromItsStart($parent->node, $node, $ancestors);
+            if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent)) {
+                $parts[] = $parent->node;
             }
 
             $from = $parent;
         }
 
-        return false;
+        return $parts;
     }
 
     /**
