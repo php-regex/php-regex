@@ -193,17 +193,6 @@ final class PatternLinter extends AbstractNodeVisitor
     }
 
     /**
-     * The findings of the last pattern read, by analyze() or by accept()
-     * on the root of its tree.
-     *
-     * @return list<RuleViolation>
-     */
-    public function getIssues(): array
-    {
-        return $this->issues;
-    }
-
-    /**
      * @internal the walk analyze() runs
      */
     #[\Override]

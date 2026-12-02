@@ -11,6 +11,8 @@ CHANGELOG
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
    `changes` in the JSON report no longer say "Removed a flag nothing in
    the pattern reads.".
+ * `PatternLinter::getIssues()` is gone: `analyze()` returns the findings of
+   the pattern it reads, and nothing gives them again.
  * The JSON report names the engine that ran the lint `runtime`, as the
    documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
    backtrack_limit, recursion_limit}`, the engine's settings included.
@@ -725,8 +727,8 @@ CHANGELOG
    `$column` and `$source`, the five an extractor of your own gives
    `found()`; its other properties are `@internal`.
  * `PatternLinter::analyze($ast)` returns the findings of the rules on the
-   tree `parse()` gives, and `getIssues()` those of the last tree read; the
-   `visit*()` methods of the linter are `@internal`.
+   tree `parse()` gives; the `visit*()` methods of the linter are
+   `@internal`.
  * `LintException` is `@internal`: only the lint commands' own services
    throw it, a formatter they do not know or a worker that failed. Catch
    `ExceptionInterface` around them.

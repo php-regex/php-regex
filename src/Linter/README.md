@@ -94,9 +94,9 @@ regex.lint.quantifier.nested: Nested quantifiers in capturing group 1 "(a+)" can
 regex.lint.group.quantifiedCapture: Quantified capturing group 1 "(a+)" with "+": only the last iteration's capture is retained.
 ```
 
-`getIssues()` gives the findings of the last pattern read again. The linter walks the tree as a node visitor, so
-`$ast->accept($linter)` on the root reads it as `analyze()` does; its `visit*()` methods are `@internal`, and a node
-below the root is no pattern to lint: the rules read its groups and flags from the root.
+`analyze()` is the way in: it returns the findings of the pattern it reads, and nothing gives them again. The linter
+walks the tree as a node visitor, but its `visit*()` methods are `@internal`, and a node below the root is no pattern to
+lint: the rules read its groups and flags from the root.
 
 The constructor takes the target first, `new PatternLinter($parser->target())`: a rule that asks what a
 part of the pattern matches then reads it as that PHP and PCRE2 read it, the running ones without it. With the

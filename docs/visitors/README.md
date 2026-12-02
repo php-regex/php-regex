@@ -324,8 +324,8 @@ foreach ($linter->analyze(Regex::create()->parse('/(a+)+b/')) as $issue) {
 ```
 
 `analyze()` takes the root of the tree, the `RegexNode` `parse()` gives: the rules read the groups and the flags of
-the whole pattern, so a node below the root is no pattern to lint. `getIssues()` gives the findings of the last pattern
-read again, and the `visit*()` methods are `@internal`.
+the whole pattern, so a node below the root is no pattern to lint. It returns the findings, which nothing gives again,
+and the `visit*()` methods are `@internal`.
 
 The lint rules read the shape of the pattern. The ReDoS verdict comes from `Regex::redos()`, below.
 

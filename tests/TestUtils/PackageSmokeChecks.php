@@ -89,9 +89,9 @@ final class PackageSmokeChecks
             'Mcp' => [McpApplication::class, static fn (): bool => 'Valid.' === ToolCatalog::create()->get('regex_validate')->tool->execute(['pattern' => '/a+/'])->text],
             'Linter' => [PatternLinter::class, static function (): bool {
                 $linter = new PatternLinter();
-                RegexParser::create()->parse('/[aa]/')->accept($linter);
+                $issues = $linter->analyze(RegexParser::create()->parse('/[aa]/'));
 
-                return [] !== $linter->getIssues();
+                return [] !== $issues;
             }],
             'Optimizer' => [Optimizer::class, static fn (): bool => '/[ab]/' === (new Optimizer(RegexParser::create()))->optimize('/a|b/')->optimized],
             'Parser' => [RegexParser::class, static fn (): bool => RegexParser::create()->validate('/a+/')->isValid],

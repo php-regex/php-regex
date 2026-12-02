@@ -1178,7 +1178,7 @@ instead.
 | `RegexPattern::fromRaw($pattern, $flags, $delimiter)`, `toString()` | `new DelimitedPattern($pattern, $flags, $delimiter)`, `(string) $pattern` |
 | `RegexException::getErrorCode()`, `getPosition()`, `getSnippet()` | `$errorCode`, `$offset`, `$caretSnippet` |
 | `SemanticErrorException::getHint()` | `$hint` |
-| `LinterNodeVisitor::getWarnings()`, `getFullPattern()` | `PatternLinter::getIssues()`, each issue's `$message`; the pattern you linted |
+| `LinterNodeVisitor::getWarnings()`, `getFullPattern()` | the issues `PatternLinter::analyze($ast)` returns, each issue's `$message`; the pattern you linted |
 | `ReDoSAnalysis::confidenceLevel()` | `RedosAnalysis::$confidence`, never null (`Low` when nothing raised it) |
 | `ReDoSAnalysis::getCulpritNode()` | `RedosAnalysis::$culpritNode` |
 | `ReDoSAnalysis::getPrimaryHotspot()` | `RedosAnalysis::primaryHotspot()` |
