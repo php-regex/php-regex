@@ -60,7 +60,7 @@ Every key is optional and lives under `php_regex` in `config/packages/php_regex.
 | `extraction.interop`, `extraction.functions` | every preset, `[]` | The libraries whose calls `regex:lint` reads patterns from (a list for exactly those, `[]` for none of them), and your own helpers carrying a pattern, as `extraction` of `regex.json`; unused with `extractor_service` |
 | `redos.enabled`, `redos.threshold`, `redos.ignored_patterns` | `false`, `'high'`, `[]` | ReDoS analysis on or off, minimum severity reported, patterns skipped |
 | `complexity.enabled`, `complexity.threshold` | `false`, `50` | `regex:lint` reports the patterns whose complexity score reaches the threshold (1 or more), as `regex lint` does under `checks.complexity` |
-| `automata.minimization_algorithm`, `automata.determinization_algorithm` | `'hopcroft'`, `'subset-indexed'` | Algorithms behind the automata comparisons |
+| `automata.minimization_algorithm`, `automata.determinization_algorithm` | `'hopcroft'`, `'subset_indexed'` | Algorithms behind the automata comparisons |
 | `optimizations.enabled`, `optimizations.min_savings` | `true`, `1` | `regex:lint` suggests the rewrites saving at least `min_savings` characters (`--min-savings` overrides it), as `regex lint` does under `checks.optimizations` |
 | `optimizations.options.*` | `digits`, `ranges`, `canonicalize_char_classes` `true`; `possessive`, `factorize` `false`; `min_quantifier_count` `4` | What the optimizer may rewrite |
 | `paths`, `exclude` | `['src']`, `['vendor']` | Directories `regex:lint` scans, and skips, read from `%kernel.project_dir%` whatever directory it runs from; paths given on the command line are read from the working directory |

@@ -671,7 +671,8 @@ echo $result->constructor; // re.compile(r'(?P<word>\w+)', re.ASCII | re.IGNOREC
 
 Notes:
 - The dialect is a case of `PHPRegex\Transpiler\Dialect` (`JavaScript`, `HtmlPattern`, `Python`), or a name
-  `Dialect::fromName()` takes: `javascript` or `js`, `html-pattern` or `html`, `python` or `py`, in any case.
+  `Dialect::fromName()` takes: `javascript` or `js`, `html_pattern`, `html-pattern` or `html`, `python` or `py`,
+  in any case.
   `Dialect::names()` lists them. A name no dialect answers to throws `InvalidRegexOptionException`, before the
   pattern is read.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
@@ -708,7 +709,7 @@ Notes:
   pattern holds something else `u` refuses (`/[é](?<=\C)/`), it says to rewrite that construct before adding `u`.
   Adding `u` changes what the pattern matches, characters instead of bytes (`/[é]/` matches `à` through its first byte,
   `/[é]/u` does not): confirm that matching characters is what the pattern means before taking the advice.
-  A set takes one byte in PCRE, one UTF-16 code unit in JavaScript, one code point in Python and in `html-pattern`,
+  A set takes one byte in PCRE, one UTF-16 code unit in JavaScript, one code point in Python and in `html_pattern`,
   matched under `v`. While the set stays in ASCII (`\d`, `\w`, `\s`, `[a-z]`, `[^\D]`) PCRE and the target agree on
   every subject. Once it reaches past ASCII they differ on a subject holding a character outside it: the dot, a negated
   class, `\D`, `\W` and `\S` take every byte above `0x7F` (`/^\S$/` fails `U+00A0`, two bytes, where `/^[^\t-\r ]$/`
@@ -744,7 +745,7 @@ Notes:
   target before PCRE2 10.40 (PHP 8.1), which reads `\p{Han}` as the script alone, it is `\p{Script=Han}`.
 - `/x` is dropped after comments/whitespace are normalized; `/m` and `/D` are dropped once `^` and `$` are written
   for them, each with a note.
-- `/S` is dropped with a note in the JavaScript, `html-pattern` and Python targets: PHP has ignored it since 7.3.
+- `/S` is dropped with a note in the JavaScript, `html_pattern` and Python targets: PHP has ignored it since 7.3.
 - `/U` and `(?U)` are carried by swapping greedy and lazy in the quantifiers they govern (`/<.+>/U` is `/<[^\n]+?>/`);
   a possessive quantifier is left alone. JavaScript also takes `(?s)`, `(?m)` and `(?x)`, written out, and
   `(?i)` where it changes nothing; Python takes `(?i)` too, each atom it governs written `(?i:…)` or `(?-i:…)`.
@@ -757,8 +758,8 @@ Notes:
   and is written so where Python's own goes wrong: before 3.11.5, where a possessive repetition inside another runs
   past its end (`/a++/` is `(?>a+)` for `'3.11'`, `a++` for `'3.11.5'`), and over a group, which Python 3.11 to 3.12.7
   and 3.13.0 lose the capture of (`/(a|b)++/` is `(?>(a|b)+)`).
-- Available targets: `javascript` (alias: `js`), `html-pattern` (alias: `html`) and `python` (alias: `py`).
-- `html-pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
+- Available targets: `javascript` (alias: `js`), `html_pattern` (alias: `html`) and `python` (alias: `py`).
+- `html_pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
   (`new RegExp("^(?:" + value + ")$", "v")`): an unanchored side is padded with `[\s\S]*`, so the attribute accepts
   what `preg_match()` finds, `\A`, `\z` and `\Z` become `^` and `$`, and classes escape what the `v` flag reserves.
   No flag can be passed: `/i`, `(?i)` and `(?i:…)` are spelled out, each atom written with the characters the running

@@ -78,7 +78,7 @@ final class LanguageSolverSoundnessTest extends TestCase
     public static function provideDeterminizationAlgorithms(): \Generator
     {
         yield 'subset' => [DeterminizationAlgorithm::Subset];
-        yield 'subset-indexed' => [DeterminizationAlgorithm::SubsetIndexed];
+        yield 'subset_indexed' => [DeterminizationAlgorithm::SubsetIndexed];
     }
 
     /**

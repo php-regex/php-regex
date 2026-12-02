@@ -111,7 +111,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString("Invalid target 'ruby'. Supported targets: javascript, js, html-pattern, html, python, py", $output);
+        $this->assertStringContainsString("Invalid target 'ruby'. Supported targets: javascript, js, html_pattern, html-pattern, html, python, py", $output);
     }
 
     #[Test]

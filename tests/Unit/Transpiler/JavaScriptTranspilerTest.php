@@ -89,7 +89,7 @@ final class JavaScriptTranspilerTest extends TestCase
     public static function provideUnicodeNamedReferences(): iterable
     {
         foreach (['\\k<é>', '\\k{é}', "\\k'é'", '\\g{é}'] as $reference) {
-            foreach (['javascript', 'html-pattern'] as $target) {
+            foreach (['javascript', 'html_pattern'] as $target) {
                 yield $target.' '.$reference => ['reference' => $reference, 'target' => $target];
             }
         }

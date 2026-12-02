@@ -46,12 +46,14 @@ final class DialectTest extends TestCase
     {
         yield 'javascript' => ['name' => 'javascript', 'expected' => Dialect::JavaScript];
         yield 'js' => ['name' => 'js', 'expected' => Dialect::JavaScript];
-        yield 'html-pattern' => ['name' => 'html-pattern', 'expected' => Dialect::HtmlPattern];
+        yield 'html_pattern' => ['name' => 'html_pattern', 'expected' => Dialect::HtmlPattern];
+        yield 'html-pattern, with a dash' => ['name' => 'html-pattern', 'expected' => Dialect::HtmlPattern];
         yield 'html' => ['name' => 'html', 'expected' => Dialect::HtmlPattern];
         yield 'python' => ['name' => 'python', 'expected' => Dialect::Python];
         yield 'py' => ['name' => 'py', 'expected' => Dialect::Python];
         yield 'an alias in capitals' => ['name' => 'JS', 'expected' => Dialect::JavaScript];
-        yield 'a name in mixed case' => ['name' => 'Html-Pattern', 'expected' => Dialect::HtmlPattern];
+        yield 'a name in mixed case' => ['name' => 'Html_Pattern', 'expected' => Dialect::HtmlPattern];
+        yield 'the dashed name in mixed case' => ['name' => 'Html-Pattern', 'expected' => Dialect::HtmlPattern];
         yield 'a name between spaces' => ['name' => " python\n", 'expected' => Dialect::Python];
     }
 
@@ -60,7 +62,7 @@ final class DialectTest extends TestCase
     public function test_a_name_no_dialect_answers_to_is_an_invalid_option(string $name): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains(\sprintf('Unknown transpile dialect: %s. Expected one of: javascript, js, html-pattern, html, python, py.', $name));
+        $this->expectExceptionMessageIsOrContains(\sprintf('Unknown transpile dialect: %s. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py.', $name));
 
         Dialect::fromName($name);
     }
@@ -76,18 +78,27 @@ final class DialectTest extends TestCase
         yield 'nothing' => ['name' => ''];
     }
 
+    /**
+     * The name of a dialect is a JSON value, in snake_case as every other.
+     */
+    #[Test]
+    public function test_each_dialect_is_named_in_snake_case(): void
+    {
+        $this->assertSame(['javascript', 'html_pattern', 'python'], array_map(static fn (Dialect $dialect): string => $dialect->value, Dialect::cases()));
+    }
+
     #[Test]
     public function test_each_dialect_lists_its_aliases(): void
     {
         $this->assertSame(['js'], Dialect::JavaScript->aliases());
-        $this->assertSame(['html'], Dialect::HtmlPattern->aliases());
+        $this->assertSame(['html-pattern', 'html'], Dialect::HtmlPattern->aliases());
         $this->assertSame(['py'], Dialect::Python->aliases());
     }
 
     #[Test]
     public function test_the_names_list_each_dialect_then_its_aliases(): void
     {
-        $this->assertSame(['javascript', 'js', 'html-pattern', 'html', 'python', 'py'], Dialect::names());
+        $this->assertSame(['javascript', 'js', 'html_pattern', 'html-pattern', 'html', 'python', 'py'], Dialect::names());
 
         foreach (Dialect::names() as $name) {
             $this->assertContains(Dialect::fromName($name), Dialect::cases());

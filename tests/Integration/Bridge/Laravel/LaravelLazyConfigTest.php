@@ -188,7 +188,7 @@ final class LaravelLazyConfigTest extends LaravelTestCase
 
         $this->assertSame(0, $status);
         $this->assertIsArray($json);
-        $this->assertSame(['minimizer' => 'hopcroft', 'determinizer' => 'subset-indexed'], $json['algorithms'] ?? null);
+        $this->assertSame(['minimizer' => 'hopcroft', 'determinizer' => 'subset_indexed'], $json['algorithms'] ?? null);
     }
 
     /**

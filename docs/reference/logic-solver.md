@@ -757,7 +757,7 @@ The strategy is the solver's own choice: `Options\SolverStrategy` and
 PHPRegex determinizes NFAs using a selectable strategy:
 
 - **subset**: classic powerset construction.
-- **subset-indexed** (default): pre-indexes the moves by classes of the alphabet, the ranges that every set of
+- **subset_indexed** (default): pre-indexes the moves by classes of the alphabet, the ranges that every set of
   the automaton holds alike, and reads each class once for each state rather than each range.
 
 The indexed strategy typically runs faster at the cost of a slightly higher memory footprint.
@@ -767,7 +767,7 @@ The indexed strategy typically runs faster at the cost of a slightly higher memo
 CLI:
 
 ```bash
-vendor/bin/regex compare '/foo/' '/bar/' --determinizer=subset-indexed
+vendor/bin/regex compare '/foo/' '/bar/' --determinizer=subset_indexed
 ```
 
 Symfony bundle:
@@ -776,7 +776,7 @@ Symfony bundle:
 # config/packages/php_regex.yaml
 php_regex:
   automata:
-    determinization_algorithm: subset-indexed
+    determinization_algorithm: subset_indexed
 ```
 
 You can also set it programmatically:

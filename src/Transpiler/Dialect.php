@@ -31,7 +31,7 @@ enum Dialect: string
      * The value of an HTML pattern attribute, which the browser matches
      * whole under the v flag.
      */
-    case HtmlPattern = 'html-pattern';
+    case HtmlPattern = 'html_pattern';
 
     /**
      * A pattern for Python's re module.
@@ -40,8 +40,8 @@ enum Dialect: string
 
     /**
      * The dialect a name or an alias stands for: "javascript" or "js",
-     * "html-pattern" or "html", "python" or "py"; case and surrounding space
-     * are forgiven.
+     * "html_pattern", "html-pattern" or "html", "python" or "py"; case and
+     * surrounding space are forgiven.
      *
      * @throws InvalidRegexOptionException when no dialect answers to the name
      */
@@ -74,7 +74,8 @@ enum Dialect: string
     }
 
     /**
-     * The short names the dialect also answers to.
+     * The other names the dialect also answers to: a short one, and for the
+     * HTML pattern attribute the name written with a dash.
      *
      * @return list<string>
      */
@@ -82,7 +83,7 @@ enum Dialect: string
     {
         return match ($this) {
             self::JavaScript => ['js'],
-            self::HtmlPattern => ['html'],
+            self::HtmlPattern => ['html-pattern', 'html'],
             self::Python => ['py'],
         };
     }

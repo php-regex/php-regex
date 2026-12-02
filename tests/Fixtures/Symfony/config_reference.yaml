@@ -76,8 +76,8 @@ php_regex:
         # DFA minimization strategy for automata comparisons (hopcroft|moore).
         minimization_algorithm: hopcroft
 
-        # NFA determinization strategy for automata comparisons (subset|subset-indexed).
-        determinization_algorithm: subset-indexed
+        # NFA determinization strategy for automata comparisons (subset|subset_indexed).
+        determinization_algorithm: subset_indexed
 
     # The optimization suggestions of regex:lint, as regex.json's "checks.optimizations".
     optimizations:

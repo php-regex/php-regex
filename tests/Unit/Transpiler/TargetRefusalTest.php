@@ -86,8 +86,8 @@ final class TargetRefusalTest extends TestCase
         yield 'JavaScript: a relative backreference' => ['target' => 'javascript', 'pattern' => '#(a)\g{-1}#', 'body' => '(a)\g{-1}', 'position' => 3];
         yield 'Python: a match start reset' => ['target' => 'python', 'pattern' => '~ab\Kc~', 'body' => 'ab\Kc', 'position' => 2];
         yield 'Python: a reference to an open group' => ['target' => 'python', 'pattern' => '/(a\1)/', 'body' => '(a\1)', 'position' => 2];
-        yield 'HTML: an inline flag the attribute cannot take' => ['target' => 'html-pattern', 'pattern' => '/a(?n)(b)+/', 'body' => 'a(?n)(b)+', 'position' => 1];
-        yield 'HTML: an atom the engine cannot probe' => ['target' => 'html-pattern', 'pattern' => ProbeDelimiters::caselessPatternOfEveryOne(), 'body' => substr(ProbeDelimiters::caselessPatternOfEveryOne(), 1, -2), 'position' => 1];
+        yield 'HTML: an inline flag the attribute cannot take' => ['target' => 'html_pattern', 'pattern' => '/a(?n)(b)+/', 'body' => 'a(?n)(b)+', 'position' => 1];
+        yield 'HTML: an atom the engine cannot probe' => ['target' => 'html_pattern', 'pattern' => ProbeDelimiters::caselessPatternOfEveryOne(), 'body' => substr(ProbeDelimiters::caselessPatternOfEveryOne(), 1, -2), 'position' => 1];
     }
 
     /**
@@ -173,7 +173,7 @@ final class TargetRefusalTest extends TestCase
     public static function provideTargetsReadingTheLookbehindOption(): iterable
     {
         yield 'JavaScript' => ['target' => 'javascript'];
-        yield 'the HTML pattern attribute' => ['target' => 'html-pattern'];
+        yield 'the HTML pattern attribute' => ['target' => 'html_pattern'];
     }
 
     #[Test]

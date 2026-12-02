@@ -225,9 +225,9 @@ final class RegexConstraintAnalyzer
             }
 
             $message .= match (true) {
-                null !== $regex->normalizer => ' The html-pattern target writes this htmlPattern; the server normalizes the value first, which the audit does not model.',
+                null !== $regex->normalizer => ' The html_pattern target writes this htmlPattern; the server normalizes the value first, which the audit does not model.',
                 $verified => ' This htmlPattern matches the same values.',
-                default => ' The html-pattern target writes this htmlPattern; the solver could not prove it matches the same values.',
+                default => ' The html_pattern target writes this htmlPattern; the solver could not prove it matches the same values.',
             };
 
             return [self::finding($subject, $pattern, 'html_pattern.dropped', 'warning', $message, ['suggestion' => $suggestion])];
@@ -643,7 +643,7 @@ final class RegexConstraintAnalyzer
     }
 
     /**
-     * The htmlPattern the html-pattern target writes for the pattern, one a
+     * The htmlPattern the html_pattern target writes for the pattern, one a
      * browser compiles, and whether the solver proved the browser reads it
      * as the server reads the pattern; null when it reads it otherwise.
      *

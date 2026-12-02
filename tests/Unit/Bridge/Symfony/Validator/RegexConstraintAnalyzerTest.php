@@ -788,7 +788,7 @@ final class RegexConstraintAnalyzerTest extends TestCase
     }
 
     /**
-     * The html-pattern target drops an inert possessive, but the solver
+     * The html_pattern target drops an inert possessive, but the solver
      * reads no possessive in a partial match: the suggestion stands
      * unproved, and the message says so.
      */
@@ -845,7 +845,7 @@ final class RegexConstraintAnalyzerTest extends TestCase
 
         $this->assertSame('html_pattern.dropped', $finding['check']);
         $this->assertSame('^[a-zA-Z]+$', $finding['suggestion'] ?? null);
-        $this->assertStringEndsWith(' The html-pattern target writes this htmlPattern; the server normalizes the value first, which the audit does not model.', $finding['message']);
+        $this->assertStringEndsWith(' The html_pattern target writes this htmlPattern; the server normalizes the value first, which the audit does not model.', $finding['message']);
     }
 
     /**

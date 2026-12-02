@@ -61,7 +61,7 @@ final class SetsWithoutUtfOracleTest extends TestCase
         $this->assertTrue($engine->isAvailable(), \sprintf('The %s oracle needs %s: TRANSPILER_ORACLE_NODE and TRANSPILER_ORACLE_PYTHON name other binaries.', $target, 'python' === $target ? 'Python 3.11 or later' : 'Node 20 or later'));
 
         $regex = Regex::create();
-        $whole = 'html-pattern' === $target;
+        $whole = 'html_pattern' === $target;
         $cases = [];
         $expected = [];
         foreach (self::SETS as $set => ['character' => $character, 'ascii' => $ascii, 'takesAscii' => $takesAscii]) {
@@ -107,7 +107,7 @@ final class SetsWithoutUtfOracleTest extends TestCase
     public static function provideTargets(): iterable
     {
         yield 'javascript' => ['target' => 'javascript'];
-        yield 'html-pattern' => ['target' => 'html-pattern'];
+        yield 'html_pattern' => ['target' => 'html_pattern'];
         yield 'python' => ['target' => 'python'];
     }
 }

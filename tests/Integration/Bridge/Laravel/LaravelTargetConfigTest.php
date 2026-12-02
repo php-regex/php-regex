@@ -334,6 +334,44 @@ final class LaravelTargetConfigTest extends LaravelTestCase
     }
 
     /**
+     * A configuration written with the dashed name of the indexed
+     * construction is still read, and the document names it in snake_case.
+     */
+    #[Test]
+    #[WithConfig('php-regex.automata.determinization_algorithm', 'subset-indexed')]
+    public function test_the_dashed_name_of_the_indexed_determinizer_is_read(): void
+    {
+        $status = Artisan::call('regex:compare', ['pattern1' => '/[0-9]+/', 'pattern2' => '/\d+/', '--method' => 'equivalence', '--format' => 'json']);
+        $json = json_decode(Artisan::output(), true);
+
+        $this->assertSame(0, $status);
+        $this->assertIsArray($json);
+        $this->assertSame(['minimizer' => 'hopcroft', 'determinizer' => 'subset_indexed'], $json['algorithms'] ?? null);
+    }
+
+    #[Test]
+    public function test_the_determinizer_option_takes_the_dashed_name(): void
+    {
+        $status = Artisan::call('regex:compare', ['pattern1' => '/[0-9]+/', 'pattern2' => '/\d+/', '--method' => 'equivalence', '--determinizer' => 'Subset-Indexed', '--format' => 'json']);
+        $json = json_decode(Artisan::output(), true);
+
+        $this->assertSame(0, $status);
+        $this->assertIsArray($json);
+        $this->assertSame(['minimizer' => 'hopcroft', 'determinizer' => 'subset_indexed'], $json['algorithms'] ?? null);
+    }
+
+    #[Test]
+    public function test_an_unknown_determinizer_names_the_two_algorithms(): void
+    {
+        $status = Artisan::call('regex:compare', ['pattern1' => '/a/', 'pattern2' => '/a/', '--determinizer' => 'powerset', '--format' => 'json']);
+        $json = json_decode(Artisan::output(), true);
+
+        $this->assertSame(2, $status);
+        $this->assertIsArray($json);
+        $this->assertSame("Invalid determinizer 'powerset'. Supported: subset, subset_indexed", $json['error'] ?? null);
+    }
+
+    /**
      * @return array<class-string>
      */
     protected function getPackageProviders($app): array

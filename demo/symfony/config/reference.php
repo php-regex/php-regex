@@ -729,7 +729,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     automata?: array{
  *         minimization_algorithm?: scalar|Param|null, // DFA minimization strategy for automata comparisons (hopcroft|moore). // Default: "hopcroft"
- *         determinization_algorithm?: scalar|Param|null, // NFA determinization strategy for automata comparisons (subset|subset-indexed). // Default: "subset-indexed"
+ *         determinization_algorithm?: scalar|Param|null, // NFA determinization strategy for automata comparisons (subset|subset_indexed). // Default: "subset_indexed"
  *     },
  *     optimizations?: array{ // The optimization suggestions of regex:lint, as regex.json's "checks.optimizations".
  *         enabled?: bool|Param, // Whether regex:lint suggests optimizations. Setting min_savings or options does not switch them on. // Default: true

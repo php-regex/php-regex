@@ -86,10 +86,10 @@ final class CompareCommand extends AbstractCommand
     {
         return new Options(Arguments::Patterns, [
             Option::value('--method', '<method>', 'intersection (default), subset, or equivalence'),
-            Option::value('--determinizer', '<algo>', 'subset-indexed (default) or subset'),
+            Option::value('--determinizer', '<algo>', 'subset_indexed (default) or subset'),
             Option::value('--minimizer', '<algo>', 'hopcroft (default) or moore'),
             ...GlobalOptionsParser::target(),
-        ], "Usage: regex compare <pattern1> <pattern2> [--method intersection|subset|equivalence] [--minimizer hopcroft|moore] [--determinizer subset|subset-indexed]\n");
+        ], "Usage: regex compare <pattern1> <pattern2> [--method intersection|subset|equivalence] [--minimizer hopcroft|moore] [--determinizer subset|subset_indexed]\n");
     }
 
     /**
@@ -254,8 +254,9 @@ final class CompareCommand extends AbstractCommand
             return $this->errorResult('Invalid value for --minimizer. Use hopcroft or moore.');
         }
 
-        if (!\in_array($determinizer, [DeterminizationAlgorithm::Subset->value, DeterminizationAlgorithm::SubsetIndexed->value], true)) {
-            return $this->errorResult('Invalid value for --determinizer. Use subset or subset-indexed.');
+        $algorithm = DeterminizationAlgorithm::tryFromName($determinizer);
+        if (null === $algorithm) {
+            return $this->errorResult('Invalid value for --determinizer. Use subset or subset_indexed.');
         }
 
         if (\count($patterns) < 2) {
@@ -271,7 +272,7 @@ final class CompareCommand extends AbstractCommand
             'pattern2' => $patterns[1],
             'method' => $method,
             'minimizer' => $minimizer,
-            'determinizer' => $determinizer,
+            'determinizer' => $algorithm->value,
             'error' => null,
         ];
     }

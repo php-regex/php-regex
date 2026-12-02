@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `php-regex.automata.determinization_algorithm` and `regex:compare
+   --determinizer` name the indexed construction `subset_indexed`, the
+   default, and still read `subset-indexed`; the JSON `algorithms` names it
+   `subset_indexed`.
  * `php-regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * `extractor` names a class, or a binding of the container, implementing

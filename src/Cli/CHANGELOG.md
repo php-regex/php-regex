@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex compare --determinizer` names the indexed construction
+   `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
+   `subset-indexed`.
  * `regex highlight` shows the pattern as it is written, writes one that
    does not parse on stdout and its error on stderr, exit code 1, marks one
    that parses but the target refuses with exit code 0, and takes

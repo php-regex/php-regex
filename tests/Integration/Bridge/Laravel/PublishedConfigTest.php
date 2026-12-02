@@ -79,7 +79,7 @@ final class PublishedConfigTest extends LaravelTestCase
         $this->assertSame([], config('php-regex.redos.ignored_patterns'));
         $this->assertSame(50, config('php-regex.complexity.threshold'));
         $this->assertFalse(config('php-regex.complexity.enabled'));
-        $this->assertSame('subset-indexed', config('php-regex.automata.determinization_algorithm'));
+        $this->assertSame('subset_indexed', config('php-regex.automata.determinization_algorithm'));
         $this->assertSame('regex_', config('php-regex.cache.prefix'));
         $this->assertTrue(config('php-regex.optimizations.enabled'));
         $this->assertSame(1, config('php-regex.optimizations.min_savings'));
@@ -107,7 +107,7 @@ final class PublishedConfigTest extends LaravelTestCase
 
         $this->assertSame(0, $status);
         $this->assertIsArray($json);
-        $this->assertSame(['minimizer' => 'moore', 'determinizer' => 'subset-indexed'], $json['algorithms'] ?? null);
+        $this->assertSame(['minimizer' => 'moore', 'determinizer' => 'subset_indexed'], $json['algorithms'] ?? null);
     }
 
     #[Test]

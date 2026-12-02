@@ -4,6 +4,10 @@ CHANGELOG
 2.0
 ---
 
+ * `DeterminizationAlgorithm::SubsetIndexed` is `subset_indexed`, in
+   snake_case as every value of the JSON documents, where 1.x said
+   `subset-indexed`; `DeterminizationAlgorithm::tryFromName()` reads either
+   spelling, in any case.
  * `DfaCacheInterface::get()` and `set()` are `load()` and `write()`, the
    words of the parser's `CacheInterface`.
  * `ComplexityException::isLimitReached()` tells a budget that ran out from a

@@ -48,7 +48,7 @@ final class CompareCommand extends Command
         {pattern2 : The second regex pattern}
         {--method=intersection : Comparison (intersection, subset, equivalence)}
         {--minimizer= : DFA minimization algorithm (hopcroft, moore); config php-regex.automata.minimization_algorithm by default}
-        {--determinizer= : NFA determinization algorithm (subset, subset-indexed); config php-regex.automata.determinization_algorithm by default}
+        {--determinizer= : NFA determinization algorithm (subset, subset_indexed); config php-regex.automata.determinization_algorithm by default}
         {--format=console : Output format (console, json)}';
 
     /**
@@ -71,7 +71,7 @@ final class CompareCommand extends Command
         $pattern1 = $this->stringArgument('pattern1');
         $pattern2 = $this->stringArgument('pattern2');
         $minimizer = strtolower($this->optionOrConfig('minimizer', 'minimization_algorithm', 'hopcroft'));
-        $determinizer = strtolower($this->optionOrConfig('determinizer', 'determinization_algorithm', 'subset-indexed'));
+        $determinizer = strtolower($this->optionOrConfig('determinizer', 'determinization_algorithm', 'subset_indexed'));
         $method = strtolower($this->stringOption('method'));
         $format = strtolower($this->stringOption('format'));
 
@@ -86,9 +86,12 @@ final class CompareCommand extends Command
             return $this->refuse($json, "Invalid minimizer '{$minimizer}'. Supported: hopcroft, moore", JsonDocument::STAGE_USAGE, self::INVALID);
         }
 
-        if (!\in_array($determinizer, ['subset', 'subset-indexed'], true)) {
-            return $this->refuse($json, "Invalid determinizer '{$determinizer}'. Supported: subset, subset-indexed", JsonDocument::STAGE_USAGE, self::INVALID);
+        $determinization = DeterminizationAlgorithm::tryFromName($determinizer);
+        if (null === $determinization) {
+            return $this->refuse($json, "Invalid determinizer '{$determinizer}'. Supported: subset, subset_indexed", JsonDocument::STAGE_USAGE, self::INVALID);
         }
+        // The document names the algorithm as the enum does, whatever the spelling read.
+        $determinizer = $determinization->value;
 
         foreach (['first' => $pattern1, 'second' => $pattern2] as $which => $pattern) {
             $validation = $this->regex->validate($pattern);
@@ -103,7 +106,7 @@ final class CompareCommand extends Command
             $solver = new LanguageSolver($this->regex->parser());
             $options = new SolverOptions(
                 minimizationAlgorithm: MinimizationAlgorithm::from($minimizer),
-                determinizationAlgorithm: DeterminizationAlgorithm::from($determinizer),
+                determinizationAlgorithm: $determinization,
             );
 
             $outcome = match ($method) {

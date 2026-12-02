@@ -6,6 +6,8 @@ CHANGELOG
 
  * First release as its own package; see the
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex_transpile` names the HTML pattern attribute `html_pattern` in its
+   `dialect`, and still reads `html-pattern` and `html`.
  * `Application::run()` serves the catalog `ToolCatalog::create()` builds
    for the target, and `Application::serve()` a catalog built beforehand;
    the constructor takes the logger only. `ToolCatalog::with()`, the
@@ -27,7 +29,7 @@ CHANGELOG
  * Every structured answer ends with `target`, the PHP versions judged, and
    `range`, the verdict of each version on the pattern. The output schemas
    declare both. `regex_transpile` takes its dialect in `dialect`
-   (`javascript` or `js`, `html-pattern` or `html`, `python` or `py`) and
+   (`javascript` or `js`, `html_pattern` or `html`, `python` or `py`) and
    names it `dialect` in its answer.
  * Each tool's output schema is an object at its root (`"type": "object"`
    beside the `oneOf` of the success document and the error envelope), as

@@ -60,7 +60,7 @@ final class RepeatMadePossessiveOracleTest extends TestCase
         $this->assertTrue($engine->isAvailable(), \sprintf('The %s oracle needs %s: TRANSPILER_ORACLE_NODE and TRANSPILER_ORACLE_PYTHON name other binaries.', $target, 'python' === $target ? 'Python 3.11 or later' : 'Node 20 or later'));
 
         $regex = Regex::create();
-        $whole = 'html-pattern' === $target;
+        $whole = 'html_pattern' === $target;
         $cases = [];
         foreach (self::PATTERNS as $pattern => ['subject' => $subject, 'warned' => $warned, 'pcre' => $pcre]) {
             $result = $regex->transpile($pattern, $target, new TranspileOptions(pythonVersion: $pythonVersion));
@@ -87,7 +87,7 @@ final class RepeatMadePossessiveOracleTest extends TestCase
     public static function provideTargets(): iterable
     {
         yield 'javascript' => ['target' => 'javascript'];
-        yield 'html-pattern' => ['target' => 'html-pattern'];
+        yield 'html_pattern' => ['target' => 'html_pattern'];
         yield 'python 3.11' => ['target' => 'python', 'pythonVersion' => '3.11'];
         yield 'python 3.11.5' => ['target' => 'python', 'pythonVersion' => '3.11.5'];
     }

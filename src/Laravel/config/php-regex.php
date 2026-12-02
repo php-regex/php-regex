@@ -164,9 +164,9 @@ return [
 
         /*
         | NFA determinization strategy for automata comparisons.
-        | Options: subset, subset-indexed
+        | Options: subset, subset_indexed
         */
-        'determinization_algorithm' => 'subset-indexed',
+        'determinization_algorithm' => 'subset_indexed',
     ],
 
     /*

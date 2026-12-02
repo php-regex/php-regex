@@ -1541,6 +1541,13 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `rust`, `java`, `csharp` and `swift` were listed but never translated: 1.x
   accepted them, then failed with exit code 1. They are an unknown target
   now, a usage error with exit code 2, stage `usage` in JSON.
+- Enum values are in snake_case, as every other value: the indexed
+  determinizer is `subset_indexed` (`DeterminizationAlgorithm::SubsetIndexed`,
+  `regex compare --determinizer`, `automata.determinization_algorithm` in the
+  Symfony and Laravel configurations, Laravel's `algorithms.determinizer`),
+  where 1.x wrote `subset-indexed`, and the transpiler's HTML dialect is
+  `html_pattern`. `subset-indexed` and `html-pattern` are still read wherever
+  a name is typed.
 - Symfony's and Laravel's `regex:lint` print a failure in JSON as the
   envelope with its stage (`usage`, `config`, `collect` or `analyze`), where they
   printed `{"error": "..."}`, or a text error for an option Symfony could not

@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `php_regex.automata.determinization_algorithm` and `regex:compare
+   --determinizer` name the indexed construction `subset_indexed`, the
+   default, and still read `subset-indexed`.
  * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The reading of the security configuration says why a `port` or

@@ -51,7 +51,7 @@ final class JavaScriptCommitmentTest extends TestCase
         $this->assertSame($literal, $result->literal);
         $this->assertMatchesRegularExpression('/^Printed (the atomic group|the possessive quantifier|\\\R) without its commitment: nothing that follows it can take back what it matched\.$/m', implode("\n", $result->notes));
 
-        $this->assertSame($attribute, $regex->transpile($pattern, 'html-pattern')->pattern);
+        $this->assertSame($attribute, $regex->transpile($pattern, 'html_pattern')->pattern);
     }
 
     /**
@@ -93,7 +93,7 @@ final class JavaScriptCommitmentTest extends TestCase
     {
         $this->assertNotSame(self::span($plain, $subject), self::span($pattern, $subject), $pattern.' on '.json_encode($subject));
 
-        foreach (['javascript', 'html-pattern'] as $target) {
+        foreach (['javascript', 'html_pattern'] as $target) {
             try {
                 Regex::create(['cache' => null])->transpile($pattern, $target);
                 $this->fail($pattern.' was printed for '.$target.'.');
@@ -136,7 +136,7 @@ final class JavaScriptCommitmentTest extends TestCase
             $this->assertSame(self::span($plain, $subject), self::span($pattern, $subject), $pattern.' on '.json_encode($subject));
         }
 
-        foreach (['javascript', 'html-pattern'] as $target) {
+        foreach (['javascript', 'html_pattern'] as $target) {
             try {
                 Regex::create(['cache' => null])->transpile($pattern, $target);
                 $this->fail($pattern.' was printed for '.$target.'.');
@@ -170,7 +170,7 @@ final class JavaScriptCommitmentTest extends TestCase
         $interpreted = static fn (string $pattern): string => $pattern[0].'(*NO_JIT)'.substr($pattern, 1);
         $this->assertNotSame(self::span($interpreted($plain), $subject), self::span($interpreted($pattern), $subject), $pattern.' on '.json_encode($subject));
 
-        foreach (['javascript', 'html-pattern'] as $target) {
+        foreach (['javascript', 'html_pattern'] as $target) {
             try {
                 Regex::create(['cache' => null])->transpile($pattern, $target);
                 $this->fail($pattern.' was printed for '.$target.'.');

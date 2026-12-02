@@ -80,7 +80,7 @@ final class RouteConflictAnalyzer
         private readonly Regex $regex,
         private readonly string $minimizationAlgorithm = 'hopcroft',
         ?LanguageSolver $solver = null,
-        private readonly string $determinizationAlgorithm = 'subset-indexed',
+        private readonly string $determinizationAlgorithm = 'subset_indexed',
     ) {
         $this->solver = $solver ?? new LanguageSolver($this->regex->parser(), new InMemoryDfaCache());
     }
@@ -1702,9 +1702,6 @@ final class RouteConflictAnalyzer
 
     private function resolveDeterminizationAlgorithm(): DeterminizationAlgorithm
     {
-        $normalized = \strtolower(\trim($this->determinizationAlgorithm, " \t\n\r\0\x0B"));
-        $algorithm = DeterminizationAlgorithm::tryFrom($normalized);
-
-        return $algorithm ?? DeterminizationAlgorithm::SubsetIndexed;
+        return DeterminizationAlgorithm::tryFromName($this->determinizationAlgorithm) ?? DeterminizationAlgorithm::SubsetIndexed;
     }
 }

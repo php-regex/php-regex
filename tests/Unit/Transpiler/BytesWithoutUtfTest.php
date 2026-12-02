@@ -135,7 +135,7 @@ final class BytesWithoutUtfTest extends TestCase
      */
     public static function provideMultibyteClasses(): iterable
     {
-        foreach (['javascript', 'python', 'html-pattern'] as $target) {
+        foreach (['javascript', 'python', 'html_pattern'] as $target) {
             foreach (['/[é]/', '/^[^é]+$/', '/[aé]/'] as $pattern) {
                 yield $target.': '.$pattern => ['pattern' => $pattern, 'target' => $target];
             }

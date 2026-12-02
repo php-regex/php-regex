@@ -503,7 +503,7 @@ final class AutomataBench
     {
         return [
             'subset' => ['algorithm' => 'subset'],
-            'subset-indexed' => ['algorithm' => 'subset-indexed'],
+            'subset_indexed' => ['algorithm' => 'subset_indexed'],
         ];
     }
 
