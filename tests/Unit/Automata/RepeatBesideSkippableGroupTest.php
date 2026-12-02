@@ -17,6 +17,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,6 +33,14 @@ use PHPUnit\Framework\TestCase;
 final class RepeatBesideSkippableGroupTest extends TestCase
 {
     use LinearTimeAssertions;
+    use PcreGates;
+
+    /**
+     * Before PCRE2 10.44 the interpreter finds "xaa" in "yxaa" as written
+     * too, where the JIT finds "yxaa": in 10.40 and 10.42, no longer in
+     * 10.44 and 10.49.
+     */
+    private const NEWER_RELEASES = ['10.44' => ['/xa+(?:b)?+|y(?R)a/']];
 
     /**
      * @param list<string>         $subjects  the subjects the oracle reads
@@ -42,6 +51,8 @@ final class RepeatBesideSkippableGroupTest extends TestCase
     #[DataProvider('provideRepeats')]
     public function test_a_repeat_that_may_give_back_is_named(string $pattern, array $subjects, bool $toldApart, ?array $named): void
     {
+        $this->requiresPcre2For($pattern, self::NEWER_RELEASES);
+
         // Oracle, PHP 8.4.28 / PCRE2 10.49: with and without
         // "(*NO_AUTO_POSSESS)", with and without the JIT.
         $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
