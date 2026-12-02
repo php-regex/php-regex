@@ -105,6 +105,13 @@ final class SourceTokenizerTest extends TestCase
         yield 'types and a POSIX class in an extended class' => ['regex' => '/(?[\d + \p{Lu} - [:upper:]])/u', 'roles' => 'delimiter[/] bracket[(?[] class[\d] whitespace[ ] bracket[+] whitespace[ ] class[\p{Lu}] whitespace[ ] bracket[-] whitespace[ ] class[[:upper:]] bracket[])] delimiter[/] flag[u]', 'since' => '10.45'];
         yield 'an ampersand in a class of an extended class' => ['regex' => '/(?[[a&b]&[&]])/', 'roles' => 'delimiter[/] bracket[(?[] bracket[[] literal[a&b] bracket[]] bracket[&] bracket[[] literal[&] bracket[]] bracket[])] delimiter[/]', 'since' => '10.45'];
         yield 'a complement and parentheses in an extended class' => ['regex' => '/(?[ !([a] | [b]) ])/', 'roles' => 'delimiter[/] bracket[(?[] whitespace[ ] bracket[!(] bracket[[] literal[a] bracket[]] whitespace[ ] bracket[|] whitespace[ ] bracket[[] literal[b] bracket[]] bracket[)] whitespace[ ] bracket[])] delimiter[/]', 'since' => '10.45'];
+        // A group's opening is its marker alone: the white space x skips and
+        // a quote after it keep their role.
+        yield 'a named group under x' => ['regex' => '/(?<year> \d{4})/x', 'roles' => 'delimiter[/] group[(?<] name[year] group[>] whitespace[ ] class[\d] quantifier[{4}] group[)] delimiter[/] flag[x]'];
+        yield 'a named group on lines of its own' => ['regex' => "/(?P<year>\n  \\d{4}\n)/x", 'roles' => "delimiter[/] group[(?P<] name[year] group[>] whitespace[\n  ] class[\\d] quantifier[{4}] whitespace[\n] group[)] delimiter[/] flag[x]"];
+        yield 'a quote in a group' => ['regex' => '/(\Qa\E)/', 'roles' => 'delimiter[/] group[(] quote[\Q] literal[a] quote[\E] group[)] delimiter[/]'];
+        yield 'inline flags and white space' => ['regex' => '/(?x: a)/', 'roles' => 'delimiter[/] group[(?] flag[x] group[:] whitespace[ ] literal[a] group[)] delimiter[/]'];
+        yield 'an atomic group of letters under x' => ['regex' => '/(*atomic: a )/x', 'roles' => 'delimiter[/] group[(*atomic:] whitespace[ ] literal[a] whitespace[ ] group[)] delimiter[/] flag[x]'];
     }
 
     /**
@@ -237,6 +244,29 @@ final class SourceTokenizerTest extends TestCase
         yield 'numbers out of order, then a comment left open' => ['regex' => '/a{3,2}(?#/', 'failing' => '{3,2}'];
         yield 'a quantifier first, then a class left open' => ['regex' => '/*a[/', 'failing' => '*'];
         yield 'an unknown property, then a class left open' => ['regex' => '/\p{Foo}[/', 'failing' => '\p{Foo}'];
+        // In a construct the lexer reads whole, the fault is marked, not
+        // the construct.
+        yield 'numbers out of order in an atomic group of letters' => ['regex' => '/(*atomic:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'numbers out of order in a script run' => ['regex' => '/(*sr:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'numbers out of order in a lookahead of letters' => ['regex' => '/(*pla:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'a reference to no name in an atomic group of letters' => ['regex' => '/(*atomic:(?<n>a)\k<m>)/', 'failing' => '\k<m>'];
+        yield 'an unknown property in an extended class' => ['regex' => '/(?[ [a] & \p{Foo} ])/', 'failing' => '\p{Foo}'];
+        yield 'an atomic group of letters left open' => ['regex' => '/(*atomic:a(b)/', 'failing' => '(*atomic:'];
+    }
+
+    /**
+     * What stands before a group the fault is in is read as the pattern it
+     * would be alone: the groups before it, a comment and white space.
+     */
+    #[Test]
+    public function test_what_stands_before_a_failing_group_keeps_its_roles(): void
+    {
+        $this->assertStringContainsString('quantifier does not follow a repeatable item at offset 11', (string) EngineProbe::warning('/(?<n>a)(b**)/'));
+        $this->assertStringContainsString('quantifier does not follow a repeatable item at offset 10', (string) EngineProbe::warning("/a # c\n(b**)/x"));
+
+        $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/(?<n>a)(b**)/'));
+        $this->assertSame("delimiter[/] literal[a] whitespace[ ] comment[# c\n] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/] flag[x]", self::roles("/a # c\n(b**)/x"));
+        $this->assertStringStartsWith('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)]', self::roles('/(?<n>a)(b[/'));
     }
 
     /**

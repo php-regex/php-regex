@@ -46,3 +46,9 @@ CHANGELOG
    body left open fails whole, and a modifier PHP refuses is a whole
    character, so `/(?#abé/u` and `/a/é` show their `é`, where it was cut
    into `\xC3\xA9`.
+ * The highlighter marks the fault inside `(*atomic:…)`, `(*sr:…)`,
+   `(*pla:…)` and `(?[…])`, where it marked the whole construct, and an
+   atomic group of letters left open at its opening. A group's opening is
+   its marker alone: the white space `x` skips and a quote after it keep
+   their role (`(?<year> \d{4})` under `x`). What stands before a group
+   holding the fault keeps its roles: `/(?<n>a)(b**)/` shows its name.
