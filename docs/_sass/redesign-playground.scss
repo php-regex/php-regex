@@ -490,6 +490,154 @@
   color: var(--mute);
 }
 
+/* ---- The text card: a head, the editor, a foot ---------------------------
+   One card, three bands: the label, the count of matches in its pill and
+   the bytes; the editor, full bleed between two hairlines; the
+   disclosure of the matches and what the run measured. */
+
+.pg-field-text {
+  row-gap: 0;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--pg-surface);
+  box-shadow: inset 0 0 0 1px var(--line-soft), var(--shadow-1);
+}
+
+.pg-field-text > .pg-label {
+  padding: .7rem 0 .7rem 1rem;
+}
+
+.pg-field-text > .pg-count {
+  padding: .7rem 1rem .7rem 0;
+}
+
+/* The count of matches, a pill once it says something: the accent of
+   success when something matched, the quiet ink otherwise. */
+.pg-field-text > .pg-match-summary:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  justify-self: start;
+  max-width: 100%;
+  padding: .1rem .6rem;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--line-mid);
+}
+
+.pg-field-text > .pg-match-summary:not(:empty)::before {
+  content: '';
+  flex: none;
+  width: .4rem;
+  height: .4rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .7;
+}
+
+.pg-field-text > .pg-match-summary.is-matched {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.pg-field-text > .pg-match-summary.is-matched::before {
+  opacity: 1;
+}
+
+/* The editor runs from edge to edge of the card, a step darker, its
+   hairlines above and under it; focus rings it in the accent. */
+.pg-field-text .pg-editor-subject .pg-mirror,
+.pg-field-text .pg-editor-subject .pg-input {
+  border-radius: 0;
+}
+
+.pg-field-text .pg-editor-subject .pg-mirror {
+  background: var(--pg-field);
+}
+
+.pg-field-text .pg-editor-subject .pg-input {
+  box-shadow: inset 0 1px 0 var(--line-soft), inset 0 -1px 0 var(--line-soft);
+}
+
+.pg-field-text .pg-editor-subject .pg-input:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+
+/* The foot: the disclosure on its band, and on the same line, at its
+   end, what the run measured. Without a disclosure the facts carry the
+   band themselves. */
+.pg-field-text > .pg-match-details,
+.pg-field-text > .pg-run-facts {
+  grid-row: 3;
+  grid-column: 1 / -1;
+}
+
+.pg-field-text > .pg-match-details {
+  align-self: stretch;
+  padding: .45rem 1rem;
+  background: var(--wash);
+}
+
+.pg-field-text > .pg-match-details[open] {
+  padding-bottom: .75rem;
+}
+
+.pg-run-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-self: start;
+  justify-self: end;
+  /* The facts leave the disclosure its words, and wrap under one another,
+     at the end of the line, when the column is narrow. */
+  max-width: calc(100% - 8.5rem);
+  gap: .25rem .875rem;
+  margin: 0;
+  padding: .55rem 1rem;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.pg-run-facts[hidden] {
+  display: none;
+}
+
+.pg-field-text > .pg-match-details[hidden] + .pg-run-facts {
+  justify-self: stretch;
+  max-width: none;
+  background: var(--wash);
+}
+
+.pg-run-fact {
+  white-space: nowrap;
+}
+
+.pg-run-fact-label {
+  color: var(--mute);
+}
+
+.pg-run-fact-value {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.pg-run-fact-value.is-on {
+  color: var(--ok);
+}
+
+.pg-run-fact-value.is-time {
+  color: var(--amber);
+}
+
 /* What the call returned: a card under the text's, its wells the tool's
    own — the code in a quiet wash, ringed by the hairline. */
 
@@ -514,7 +662,50 @@
 }
 
 .pg-call-title {
-  font-size: .875rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* What the search returned, beside the title, as var_dump() says it. */
+.pg-call-return {
+  margin-right: auto;
+  padding: .1rem .45rem;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  color: var(--ink-soft);
+  border-radius: var(--radius-s);
+  background: var(--wash-strong);
+}
+
+.pg-call-return[hidden] {
+  display: none;
+}
+
+/* The foot of the card, on its own band: where the call ran. */
+.pg-call-foot {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .375rem -1.125rem -1rem;
+  padding: .7rem 1.125rem;
+  font-size: .78rem;
+  color: var(--ink-soft);
+  background: var(--wash);
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+
+.pg-call-foot[hidden] {
+  display: none;
+}
+
+.pg-call-foot .icon {
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  color: var(--ok);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
 .pg-call-aside,
@@ -535,7 +726,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem .75rem;
+  gap: .5rem .6rem;
   min-height: 2.125rem;
 }
 
@@ -594,7 +785,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: .5rem .8rem .45rem;
+  padding: .6rem .9rem .55rem;
   text-align: left;
   font-weight: 500;
   white-space: nowrap;
@@ -634,7 +825,7 @@
 
 .pg-call-table tbody td,
 .pg-call-table tbody th {
-  padding: .4rem .8rem;
+  padding: .6rem .9rem;
   vertical-align: baseline;
   border-top: 1px solid var(--line-soft);
 }
@@ -669,7 +860,7 @@
 }
 
 .pg-call-caught {
-  padding: .1rem .35rem;
+  padding: .2rem .5rem;
   font-family: var(--font-mono);
   font-size: .8125rem;
   color: var(--ink);

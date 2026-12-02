@@ -763,6 +763,35 @@ final class PlaygroundLayoutTest extends TestCase
      * aria-hidden mirror cannot serve. Neither is live: the live line keeps
      * to the count.
      */
+    /**
+     * Under the text, on the line of the disclosure, what the engine that
+     * matched says of the run it made — and only what it measured: the
+     * JIT as it was (off in the browser's build), the time the match
+     * took, the backtrack limit it ran under. Nothing is said before a
+     * run, and a keystroke takes the line away with the marks it speaks
+     * of.
+     */
+    #[Test]
+    public function test_the_text_card_says_what_the_run_measured(): void
+    {
+        $xpath = self::include();
+        $field = self::byClass('pg-field-text');
+
+        $this->assertSame(1, self::nodes($xpath, $field.'/details'.self::has('pg-match-details').'/following-sibling::*[1][self::p][@id="pg-run-facts"][@hidden]'), 'The facts of the run share the disclosure\'s line, hidden until a run.');
+
+        $script = self::source(self::SCRIPT);
+        $this->assertStringContainsString("runFacts: root.querySelector('#pg-run-facts')", $script);
+        $facts = self::between($script, 'function renderRunFacts(payload) {', "\n  }\n");
+        $this->assertStringContainsString('payload.timing.matchMs', $facts, 'The time is the driver\'s own measure of the match.');
+        $this->assertStringContainsString("engine.jit ? 'on' : 'off'", $facts, 'The JIT is said as it was, never assumed.');
+        $this->assertStringContainsString("'Execution'", $facts);
+        $this->assertStringContainsString("'Backtrack limit'", $facts);
+        $this->assertStringNotContainsString('Memory', $facts, 'Nothing is said that nothing measured.');
+        $this->assertStringNotContainsString('Steps', $facts, 'Nothing is said that nothing measured.');
+        $this->assertStringContainsString('el.runFacts.hidden = true;', self::between($script, 'function dropSubjectMarks() {', "\n  }\n"), 'A keystroke takes the line away with the marks.');
+        $this->assertStringContainsString('current.payload.timing = ', $script, 'The match answer brings its timing to the answer it completes.');
+    }
+
     #[Test]
     public function test_the_matches_are_counted_and_detailed_beside_the_text_field(): void
     {

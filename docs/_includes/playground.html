@@ -233,6 +233,7 @@
           <summary>Match details</summary>
           <ol class="pg-subject-matches" aria-labelledby="pg-match-summary"></ol>
         </details>
+        <p class="pg-run-facts" id="pg-run-facts" hidden></p>
       </div>{%- comment -%}A repository's page brings the card of the
         finding it opens on, drawn by the report as the script draws it:
         the drawn card stands in the place of the empty boxes the script
@@ -286,6 +287,7 @@
       <div class="pg-call" hidden>
         <div class="pg-call-head">
           <p class="pg-call-title" id="pg-call-title"></p>
+          <span class="pg-call-return" hidden></span>
           <div class="pg-voice pg-call-views" role="radiogroup" aria-label="How the result is shown" hidden>
             <button type="button" class="pg-voice-option pg-call-view" role="radio" aria-checked="true" data-call-view="table">Table</button>
             <button type="button" class="pg-voice-option pg-call-view" role="radio" aria-checked="false" tabindex="-1" data-call-view="php">PHP</button>
@@ -293,6 +295,7 @@
         </div>
         <div class="pg-call-grid" id="pg-call-grid" tabindex="0" aria-labelledby="pg-call-title" hidden></div>
         <pre class="pg-call-dump" id="pg-call-dump" tabindex="0" aria-labelledby="pg-call-title"></pre>
+        <p class="pg-call-foot" hidden><svg class="icon" data-icon="check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg><span class="pg-call-foot-text"></span></p>
       </div>
       <p class="pg-finding-left" hidden><span class="pg-finding-left-text"></span> <button type="button" class="pg-finding-back">Back to the finding</button></p>
       <p class="pg-status" role="status" aria-live="polite"></p>

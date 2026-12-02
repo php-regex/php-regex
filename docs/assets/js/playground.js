@@ -103,6 +103,7 @@
     subjectMirror: root.querySelector('.pg-editor-subject .pg-mirror'),
     subjectCount: root.querySelector('#pg-subject-count'),
     matchSummary: root.querySelector('#pg-match-summary'),
+    runFacts: root.querySelector('#pg-run-facts'),
     subjectMatches: root.querySelector('.pg-subject-matches'),
     matchDetails: root.querySelector('.pg-match-details'),
     version: root.querySelector('#pg-version'),
@@ -171,6 +172,9 @@
     findingCard: root.querySelector('.pg-finding-card'),
     call: root.querySelector('.pg-call'),
     callTitle: root.querySelector('#pg-call-title'),
+    callReturn: root.querySelector('.pg-call-return'),
+    callFoot: root.querySelector('.pg-call-foot'),
+    callFootText: root.querySelector('.pg-call-foot-text'),
     callDump: root.querySelector('#pg-call-dump'),
     callHead: root.querySelector('.pg-call-head'),
     callViews: root.querySelector('.pg-call-views'),
@@ -1124,11 +1128,13 @@
           current.payload.call = payload.call;
           current.payload.callError = payload.callError;
           current.payload.input = payload.input || current.payload.input;
+          current.payload.timing = payload.timing ? Object.assign({}, current.payload.timing, payload.timing) : current.payload.timing;
           renderCaption(current.payload, false);
           // A keystroke since the request dropped the marks: the answer to
           // the old input is kept, not drawn; the new input's answer draws.
           if (fieldsRead(request)) {
             renderSubjectMarks(current.payload, request.subject);
+            renderRunFacts(current.payload);
           }
           // What the call returned is drawn under the same guard: it answered
           // the function, the flags, the replacement and the limit asked for.
@@ -1428,6 +1434,11 @@
     // still say what was asked, like a match answer.
     if (fieldsRead(request)) {
       renderSubjectMarks(payload, request.subject);
+      if (prerendered) {
+        el.runFacts.hidden = true;
+      } else {
+        renderRunFacts(payload);
+      }
     }
     renderExplain(payload.explain);
     renderErrors(payload);
@@ -1678,6 +1689,37 @@
   // text, while grep reads the text line by line — and the lines it kept
   // are marked instead. Without a call (the sample, a refusal) the sets are
   // the occurrences of no function asked.
+  // The run, as the engine that matched measured it, on the line of the
+  // disclosure: the JIT as it was (the browser's build runs without it),
+  // the time the driver measured for the match, the backtrack limit it
+  // ran under. Only what was measured is said, and only of a finished
+  // match. The pill of the count turns to the accent of success when
+  // something matched.
+  function renderRunFacts(payload) {
+    clear(el.runFacts);
+    var engine = payload.engine;
+    var matches = payload.matches;
+    var ran = !!(engine && matches && !matches.pending && payload.timing && typeof payload.timing.matchMs === 'number');
+    el.runFacts.hidden = !ran;
+    el.matchSummary.classList.toggle('is-matched', ran && !payload.engineError && matches.count > 0);
+    if (!ran) {
+      return;
+    }
+    var fact = function (label, value, className) {
+      var item = text('span', 'pg-run-fact');
+      item.appendChild(text('span', 'pg-run-fact-label', label + ':'));
+      item.appendChild(document.createTextNode(' '));
+      item.appendChild(text('span', 'pg-run-fact-value' + (className ? ' ' + className : ''), value));
+      el.runFacts.appendChild(item);
+    };
+    fact('JIT', engine.jit ? 'on' : 'off', engine.jit ? 'is-on' : 'is-off');
+    var ms = payload.timing.matchMs;
+    fact('Execution', ms < 0.01 ? '< 0.01 ms' : ms.toFixed(2) + ' ms', 'is-time');
+    if (engine.backtrackLimit) {
+      fact('Backtrack limit', String(engine.backtrackLimit).replace(/\B(?=(\d{3})+$)/g, '\u202f'));
+    }
+  }
+
   function renderSubjectMarks(payload, subject) {
     var matches = payload.matches;
     var ranges = [];
@@ -1947,6 +1989,13 @@
     }
     var fn = call ? call.function : el.callFunction.value;
     el.callTitle.textContent = 'What ' + fn + '() returns';
+    // What the search returned, beside its title: the count is the return
+    // of preg_match() and preg_match_all(), false when PHP gave up. The
+    // other three return what the block draws under it.
+    var counted = !!call && (call.function === 'preg_match' || call.function === 'preg_match_all');
+    el.callReturn.hidden = !counted;
+    el.callReturn.textContent = counted ? (typeof call.count === 'number' ? 'int(' + call.count + ')' : 'false') : '';
+    el.callFoot.hidden = true;
     el.callDump.hidden = !call;
     el.callDump.textContent = call ? call.dump : '';
     el.callViews.hidden = true;
@@ -2000,6 +2049,12 @@
         el.matchSummary.textContent = said;
       }
     }
+    // The foot says where the call ran, once it ran to the end: a run that
+    // gave up says why on the status line.
+    var engine = payload.engine;
+    el.callFoot.hidden = !!gaveUp || !engine;
+    el.callFootText.textContent = el.callFoot.hidden ? '' : 'Ran on PHP ' + engine.php + ' · PCRE2 ' + engine.pcre + ' in WebAssembly, in this browser';
+    el.call.appendChild(el.callFoot);
   }
 
   // --- the two views of what the call returned -----------------------------
@@ -2357,7 +2412,18 @@
       cell.appendChild(text('code', 'pg-call-caught', phpFlat(node, 0) || ''));
     }
     if (at !== null) {
-      cell.appendChild(text('span', 'pg-call-at' + (at === '-1' ? ' is-unset' : ''), '@' + at));
+      // Where the value starts, and where it ends, in bytes as PHP counts
+      // them. A value the dump could not give back whole (bytes that are
+      // no UTF-8, read back as U+FFFD) keeps its start alone.
+      var end = null;
+      if (at !== '-1' && node.type === 'string' && node.value.indexOf('\ufffd') === -1) {
+        end = Number(at) + new TextEncoder().encode(node.value).length;
+      }
+      var place = text('span', 'pg-call-at' + (at === '-1' ? ' is-unset' : ''), end === null ? '@' + at : at + ' \u2192 ' + end);
+      if (end !== null) {
+        place.title = 'Bytes ' + at + ' to ' + end;
+      }
+      cell.appendChild(place);
     }
     return cell;
   }
@@ -2562,6 +2628,8 @@
   // them.
   function dropSubjectMarks() {
     el.matchSummary.textContent = '';
+    el.matchSummary.classList.remove('is-matched');
+    el.runFacts.hidden = true;
     clear(el.subjectMatches);
     el.matchDetails.hidden = true;
     clear(el.subjectMirror);

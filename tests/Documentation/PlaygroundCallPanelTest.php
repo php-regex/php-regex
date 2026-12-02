@@ -270,6 +270,30 @@ final class PlaygroundCallPanelTest extends TestCase
         $this->assertSame(1, self::nodes($xpath, $block.'//pre[@id="pg-call-dump"]'), 'And the dump has its place in a pre.');
     }
 
+    /**
+     * The head says what the search returned beside its title — int(2),
+     * or false — for the two functions whose return is the count; the
+     * others return what the block draws. The foot says where it ran,
+     * once it ran to the end: a run that gave up says why in the status
+     * line, not here.
+     */
+    #[Test]
+    public function test_the_call_block_says_its_return_and_where_it_ran(): void
+    {
+        $xpath = self::include();
+        $block = '//div'.self::has('pg-call');
+
+        $this->assertSame(1, self::nodes($xpath, $block.'/div'.self::has('pg-call-head').'/*[@id="pg-call-title"]/following-sibling::*[1][self::span]'.self::has('pg-call-return').'[@hidden]'), 'The return value follows the title.');
+        $this->assertSame(1, self::nodes($xpath, $block.'/p'.self::has('pg-call-foot').'[@hidden]'), 'The foot is the block\'s own, hidden until a call ran.');
+
+        $script = self::source(self::SCRIPT);
+        $render = self::between($script, 'function renderCall(payload) {', "\n  }\n");
+        $this->assertStringContainsString("'int(' + call.count + ')'", $render, 'The count is what preg_match() and preg_match_all() return.');
+        $this->assertStringContainsString("call.function === 'preg_match' || call.function === 'preg_match_all'", $render, 'Only for the two whose return is the count.');
+        $this->assertStringContainsString('el.callFoot.hidden = !!gaveUp', $render, 'A run that gave up has no foot.');
+        $this->assertStringContainsString("' in WebAssembly, in this browser'", $render, 'Where it ran, as it ran.');
+    }
+
     #[Test]
     public function test_the_call_block_shows_what_the_function_returned(): void
     {
