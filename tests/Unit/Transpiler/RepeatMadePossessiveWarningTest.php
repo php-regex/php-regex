@@ -70,6 +70,28 @@ final class RepeatMadePossessiveWarningTest extends TestCase
         yield 'a repeat written lazy under U' => ['pattern' => '/a+?(?:b)?+a/U', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?a/', 'warning' => $before('a+?', 0, '(?:b)?+', 3)];
         yield 'a repeat written lazy under an inline U' => ['pattern' => '/(?U)a+?(?:b)?+a/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?a/', 'warning' => $before('a+?', 4, '(?:b)?+', 7)];
         yield 'a greedy repeat before an inline U' => ['pattern' => '/a+(?:b)?+a(?U)/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?a/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        // What follows the group may start with a character the repeat
+        // takes, which the repeat must then give back.
+        yield 'an atomic group with an empty branch, for Python 3.11' => ['pattern' => '/a+(?>|b)a/', 'subject' => 'aa', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>|b)a'", 'warning' => $before('a+', 0, '(?>|b)', 2)];
+        yield 'a class after the group that holds the letter' => ['pattern' => '/a+(?:b)?+[ax]/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?[ax]/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'a negated class after the group that holds the letter' => ['pattern' => '/a+(?:b)?+[^b]/u', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?[^b]/u', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'an alternation after the group, a branch of which starts with the letter' => ['pattern' => '/a+(?:b)?+(?:c|a)/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?:c|a)/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'the letter in the other case under i' => ['pattern' => '/a+(?:b)?+A/i', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?A/i', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'the letter in the other case under an inline i, for Python 3.11' => ['pattern' => '/(?i)a+(?:b)?+A/', 'subject' => 'aa', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(?i:a)+(?>(?:(?i:b))?)(?i:A)'", 'warning' => $before('a+', 4, '(?:b)?+', 6)];
+        yield 'the Kelvin sign after a repeated k under iu' => ['pattern' => '/k+(?:b)?+\x{212A}/iu', 'subject' => 'kk', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/k+(?:b)?\u212A/iu', 'warning' => $before('k+', 0, '(?:b)?+', 2)];
+        yield 'a letter of several bytes under u' => ['pattern' => '/é+(?:b)?+é/u', 'subject' => 'éé', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/é+(?:b)?é/u', 'warning' => $before('é+', 0, '(?:b)?+', 3)];
+        yield 'the letter behind an optional letter' => ['pattern' => '/a+(?:b)?+c?a/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?c?a/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'the letter behind a letter repeated from zero' => ['pattern' => '/a+(?:b)?+c*a/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?c*a/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'the letter behind a second group the engine may skip' => ['pattern' => '/a+(?:b)?+(?:c)?+a/', 'subject' => 'aa', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?:c)?a/', 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'a digit after a repeated word character' => ['pattern' => '/\w+(?:!)?+\d/', 'subject' => 'a1', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/\w+(?:!)?\d/', 'warning' => $before('\w+', 0, '(?:!)?+', 3)];
+        yield 'a line end under m after repeated white space' => ['pattern' => '/\s+(?:b)?+$/m', 'subject' => " \nx", 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/[\t-\r ]+(?:b)?(?=\n|$)/', 'warning' => $before('\s+', 0, '(?:b)?+', 3)];
+        yield 'a dot under s after a repeated newline, for Python 3.11' => ['pattern' => '/\n+(?:b)?+./su', 'subject' => "\n\n", 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?s)\\n+(?>(?:b)?).'", 'warning' => $before('\n+', 0, '(?:b)?+', 3)];
+        yield 'the repeat of the next round of a counted group' => ['pattern' => '/(?:a+(?:b)?+){2}c/', 'subject' => 'aac', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/(?:a+(?:b)?){2}c/', 'warning' => $before('a+', 3, '(?:b)?+', 5)];
+        // What is not read exactly after the group keeps the warning.
+        yield 'a lookahead after the group, for Python 3.11' => ['pattern' => '/a+(?:b)?+(?!c)/', 'subject' => 'aac', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>(?:b)?)(?!c)'", 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'a word boundary after the group, for Python 3.11' => ['pattern' => '/a+(?:b)?+\B/', 'subject' => 'aa', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>(?:b)?)(?:\\B|\\A\\Z)'", 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'an alternation after the group, a branch of which looks ahead, for Python 3.11' => ['pattern' => '/a+(?:b)?+(?:c|(?=a))/', 'subject' => 'aa', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>(?:b)?)(?:c|(?=a))'", 'warning' => $before('a+', 0, '(?:b)?+', 2)];
+        yield 'a backreference after the group, for Python 3.11' => ['pattern' => '/(a)a+(?:b)?+\1/', 'subject' => 'aaa', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(a)a+(?>(?:b)?)\\1'", 'warning' => $before('a+', 3, '(?:b)?+', 5)];
     }
 
     /**
@@ -109,5 +131,86 @@ final class RepeatMadePossessiveWarningTest extends TestCase
         yield 'a repeat written possessive under U' => ['pattern' => '/a++(?:b)?+c/U', 'literal' => '/a+(?:b)?c/'];
         yield 'a letter counted, which runs one way' => ['pattern' => '/a{2}(?:b)?+a/', 'literal' => '/a{2}(?:b)?a/'];
         yield 'no repeat before the group' => ['pattern' => '/x(?:b)?+a+/', 'literal' => '/x(?:b)?a+/'];
+    }
+
+    /**
+     * No warning where the repeat PCRE2 makes possessive has nothing to
+     * give back: what may follow the group never starts with a character
+     * the repeat takes, or nothing follows it up to the end of the pattern
+     * or of an atomic group around it.
+     *
+     * @param string $alphabet the characters of the subjects the oracle reads
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsWithNothingToGiveBack')]
+    public function test_a_repeat_with_nothing_to_give_back_is_not_warned_of(string $pattern, string $alphabet, string $dialect, ?string $pythonVersion, string $literal): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49: with and without
+        // "(*NO_AUTO_POSSESS)", with and without the JIT, the engine finds
+        // the same match in every subject of up to four characters.
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        foreach (self::subjectsOver($alphabet, 4) as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $made, \PREG_OFFSET_CAPTURE), preg_match($asWritten, $subject, $written, \PREG_OFFSET_CAPTURE), 'Oracle: '.$subject);
+            $this->assertSame($made, $written, 'Oracle: '.$subject);
+            $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject, $made, \PREG_OFFSET_CAPTURE), preg_match(PcreInterpreter::pattern($asWritten), $subject, $written, \PREG_OFFSET_CAPTURE), 'Oracle, interpreter: '.$subject);
+            $this->assertSame($made, $written, 'Oracle, interpreter: '.$subject);
+        }
+
+        $result = (new Transpiler(RegexParser::create(['cache' => null])))->transpile($pattern, $dialect, new TranspileOptions(pythonVersion: $pythonVersion));
+
+        $this->assertSame($literal, $result->literal);
+        $this->assertSame([], array_values(array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'as if that group could not be skipped'))));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, alphabet: string, dialect: string, pythonVersion: string|null, literal: string}>
+     */
+    public static function provideRepeatsWithNothingToGiveBack(): iterable
+    {
+        yield 'a letter the repeat does not take' => ['pattern' => '/a+(?:b)?+c/', 'alphabet' => 'abcx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?c/'];
+        yield 'the end of the pattern' => ['pattern' => '/a+(?:b)?+/', 'alphabet' => 'abx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?/'];
+        yield 'a dollar' => ['pattern' => '/a+(?:b)?+$/', 'alphabet' => "abx\n", 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?=\n?$)/'];
+        yield 'a dollar under m' => ['pattern' => '/a+(?:b)?+$/m', 'alphabet' => "abx\n", 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?=\n|$)/'];
+        yield 'the end of the subject or before its last newline' => ['pattern' => '/a+(?:b)?+\Z/', 'alphabet' => "abx\n", 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?=\n?$)/'];
+        yield 'the very end of the subject, for Python 3.11' => ['pattern' => '/a+(?:b)?+\z/', 'alphabet' => "abx\n", 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>(?:b)?)\\Z'"];
+        yield 'a negated class without the letter, for Python 3.11' => ['pattern' => '/a+(?:b)?+[^a]/', 'alphabet' => "abx\n", 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)a+(?>(?:b)?)[^a]'"];
+        yield 'a class of letters after repeated digits, for Python 3.11' => ['pattern' => '/\d+(?:x)?+[a-z]/', 'alphabet' => '1xa?', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)\\d+(?>(?:x)?)[a-z]'"];
+        yield 'a non-word character after repeated word characters, for Python 3.11' => ['pattern' => '/\w+(?:!)?+\W/', 'alphabet' => 'a1!?', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)\\w+(?>(?:!)?)\\W'"];
+        yield 'the letter in the other case without i' => ['pattern' => '/a+(?:b)?+A/', 'alphabet' => 'abAB', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?A/'];
+        yield 'the repeat under a scoped i, the letter after it without, for Python 3.11' => ['pattern' => '/(?i:a+)(?:b)?+C/', 'alphabet' => 'abcAC', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(?:(?i:a)+)(?>(?:b)?)C'"];
+        yield 'a letter of several bytes under u' => ['pattern' => '/é+(?:b)?+a/u', 'alphabet' => 'éba', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/é+(?:b)?a/u'];
+        yield 'a dot without s after a repeated newline, for Python 3.11' => ['pattern' => '/\n+(?:b)?+./', 'alphabet' => "\nabx", 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)\\n+(?>(?:b)?).'"];
+        yield 'a newline after a repeated dot without s, for Python 3.11' => ['pattern' => '/.+(?:\n)?+\n/', 'alphabet' => "a\nb", 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a).+(?>(?:\\n)?)\\n'"];
+        yield 'a letter the repeat does not take behind a letter repeated from zero' => ['pattern' => '/a+(?:b)?+c*d/', 'alphabet' => 'abcd', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?c*d/'];
+        yield 'a letter the repeat does not take behind a second group the engine may skip' => ['pattern' => '/a+(?:b)?+(?:c)?+d/', 'alphabet' => 'abcd', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/a+(?:b)?(?:c)?d/'];
+        yield 'an optional letter between the repeat and the group' => ['pattern' => '/xa+c?(?:b)?+d/', 'alphabet' => 'xabcd', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/xa+c?(?:b)?d/'];
+        yield 'the end of an atomic group around the repeat, for Python 3.11' => ['pattern' => '/(?>a+(?:b)?+)a/', 'alphabet' => 'abx', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(?>a+(?>(?:b)?))a'"];
+        yield 'an optional letter then the end of an atomic group, for Python 3.11' => ['pattern' => '/(?>a+(?:b)?+c?)a/', 'alphabet' => 'abcx', 'dialect' => 'python', 'pythonVersion' => '3.11', 'literal' => "r'(?a)(?>a+(?>(?:b)?)c?)a'"];
+        yield 'the end of the branch the repeat ends' => ['pattern' => '/(?:x|a+)(?:b)?+c/', 'alphabet' => 'abcx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/(?:x|a+)(?:b)?c/'];
+        yield 'the end of an optional group around the repeat' => ['pattern' => '/(?:a+(?:b)?+)?c/', 'alphabet' => 'abcx', 'dialect' => 'javascript', 'pythonVersion' => null, 'literal' => '/(?:a+(?:b)?)?c/'];
+    }
+
+    /**
+     * Every subject of up to $longest characters of the alphabet.
+     *
+     * @return list<string>
+     */
+    private static function subjectsOver(string $alphabet, int $longest): array
+    {
+        $characters = mb_str_split($alphabet);
+        $subjects = [''];
+        $last = [''];
+        for ($length = 1; $length <= $longest; $length++) {
+            $next = [];
+            foreach ($last as $prefix) {
+                foreach ($characters as $character) {
+                    $next[] = $prefix.$character;
+                }
+            }
+            array_push($subjects, ...$next);
+            $last = $next;
+        }
+
+        return $subjects;
     }
 }

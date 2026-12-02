@@ -83,6 +83,10 @@ final class AstFingerprint
         'src/Parser/Analysis/GroupNumberingCollector.php',
         'src/Parser/Analysis/GroupIndex.php',
         'src/Parser/Analysis/LookbehindLength.php',
+        // Read where a repeat PCRE2 makes possessive before a group it may
+        // skip meets what follows it (src/Automata/Transform).
+        'src/Parser/Analysis/ByteCharSet.php',
+        'src/Parser/Analysis/CharSetAnalyzer.php',
         'src/Parser/Engine/LibraryPcre.php',
         'src/Parser/Engine/IniFlag.php',
         // The character tables of the locale judged decide the size verdict.

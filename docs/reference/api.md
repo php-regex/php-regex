@@ -734,7 +734,11 @@ Notes:
   possessive before "(?:b)?+" at offset 2, as if that group could not be skipped, and this target does not: the two
   differ on a subject where the repeat must give back to what follows the group.` PCRE2 reads the repeat against what
   stands after it, no further than the first character that must be there, and leaves a lazy repeat as written:
-  `/a+x(?:b)?+a/` and `/a+?(?:b)?+a/` get no warning, and under `U` the repeat written lazy is the one named.
+  `/a+x(?:b)?+a/` and `/a+?(?:b)?+a/` get no warning, and under `U` the repeat written lazy is the one named. Nor
+  does a repeat with nothing to give back, where nothing that may follow it, up to the end of the pattern or of an
+  atomic group around it, starts with a character it takes: `/a+(?:b)?+c/`, `/a+(?:b)?+$/` and `/a+(?:b)?+/` get no
+  warning, `/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` get one, and so does a repeat followed by a lookaround, a
+  backreference or an assertion other than `$`, `\Z` and `\z`, which are not read that closely.
 - A script property takes the name JavaScript reads: PCRE2 reads `\p{Han}` as the script's extensions, so it is
   `\p{Script_Extensions=Han}`, and `\p{sc:Han}` is `\p{Script=Han}`; a Bidi_Class (`\p{bc:L}`) is refused. For a
   target before PCRE2 10.40 (PHP 8.1), which reads `\p{Han}` as the script alone, it is `\p{Script=Han}`.

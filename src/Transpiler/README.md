@@ -205,11 +205,20 @@ echo $result->literal;     // /a+(?:b)?a/
 echo $result->warnings[0]; // PCRE2 makes "a+" at offset 0 possessive before "(?:b)?+" at offset 2, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.
 
 var_dump($transpiler->transpile('/a+x(?:b)?+a/', 'javascript')->hasWarnings()); // bool(false)
+var_dump($transpiler->transpile('/a+(?:b)?+c/', 'javascript')->hasWarnings()); // bool(false)
 ```
 
 PCRE2 reads the repeat against what stands after it, no further than the first
 character that must be there, and leaves a lazy repeat as written: neither
 `/a+x(?:b)?+a/` nor `/a+?(?:b)?+a/` is warned of.
+
+Nor is a repeat with nothing to give back: where nothing that may follow it, up
+to the end of the pattern or of an atomic group around it, starts with a
+character it takes, the two find the same match in every subject.
+`/a+(?:b)?+c/`, `/a+(?:b)?+$/` and `/a+(?:b)?+/` get no warning;
+`/a+(?:b)?+A/i` and `/a+(?:b)?+c?a/` do, and so does a repeat followed by what
+is not read that closely: a lookaround, a backreference, an assertion other than
+`$`, `\Z` and `\z`.
 
 Documentation
 -------------

@@ -123,6 +123,11 @@ final class PackageManifestTest extends TestCase
             // of any: a possessive proven past ASCII against a class they
             // decide is refused.
             'Parser\Engine\CharacterTables',
+            // A repeat PCRE2 makes possessive before a group it may skip is
+            // named only where what follows it may start with a character
+            // it takes, read with the character sets the optimizer reads
+            // what follows a repetition with.
+            'Parser\Analysis\ByteCharSet', 'Parser\Analysis\CharSetAnalyzer',
         ],
         // The CLI, the PHPStan rule and the Psalm plugin name the directory
         // where the class sets PCRE2 answered are kept between runs. The

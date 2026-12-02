@@ -14,14 +14,19 @@ declare(strict_types=1);
 namespace PHPRegex\Automata\Transform;
 
 use PHPRegex\Automata\Solver\RewriteSites;
+use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
+use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\ControlCharNode;
 use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
@@ -52,6 +57,13 @@ use PHPRegex\Parser\PcreTarget;
  */
 final class AutoPossession
 {
+    /**
+     * The groups read as their body on the way from a repeat to what
+     * follows it. Nothing past the end of an atomic one gives back into
+     * it: what follows the repeat is read no further.
+     */
+    private const READ_THROUGH = [GroupType::NonCapturing, GroupType::Capturing, GroupType::Named, GroupType::InlineFlags, GroupType::BranchReset, GroupType::Atomic];
+
     /**
      * Whether each pattern asked about holds a repeat PCRE2 may make
      * possessive as if the byte 0xFF were no word character, each group a
@@ -337,15 +349,20 @@ final class AutoPossession
      * finds nothing. It leaves a repeat that runs lazy as written,
      * "/a+?(?:b)?+a/" finding "aa", from PCRE2 10.39 to 10.49: only the
      * repeats written as the caller says the greedy ones are count, "a+?"
-     * under "U".
+     * under "U". A repeat that has nothing to give back (see
+     * mayGiveBack()) runs alike either way: "/a+(?:b)?+c/" finds what
+     * "/(*NO_AUTO_POSSESS)a+(?:b)?+c/" finds in every subject, with and
+     * without the JIT, in PCRE2 10.49.
      *
      * @param list<QuantifierType> $greedy how a repeat that runs greedy may be written
      *
      * @return array{QuantifierNode, NodeInterface}|null the repeat, then the group
      */
-    public static function repeatBesideSkippableGroup(NodeInterface $pattern, array $greedy): ?array
+    public static function repeatBesideSkippableGroup(RegexNode $regex, array $greedy): ?array
     {
+        $pattern = $regex->pattern;
         $ancestors = null;
+        $inForce = null;
         $repeats = [];
         $skippable = [];
         foreach (self::nodes($pattern) as $node) {
@@ -362,9 +379,16 @@ final class AutoPossession
             foreach ($skippable as $skipped) {
                 // Read once a repeat and a group are both there, as few
                 // patterns hold the two.
-                if (self::beside($repeat, $skipped, $ancestors ??= self::ancestors($pattern))) {
+                if (!self::beside($repeat, $skipped, $ancestors ??= self::ancestors($pattern))) {
+                    continue;
+                }
+
+                // What follows the repeat decides for every group beside it.
+                if (self::mayGiveBack($pattern, $repeat, $ancestors, $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($pattern))) {
                     return [$repeat, $skipped];
                 }
+
+                continue 2;
             }
         }
 
@@ -437,6 +461,160 @@ final class AutoPossession
         }
 
         return false;
+    }
+
+    /**
+     * Whether the repeat, made possessive, may miss a match it finds as
+     * written: what follows it, up to the end of the pattern or of an
+     * atomic group or a possessive repeat around it, may start with a
+     * character it takes, or is not read here. A repeat that gives a
+     * character back stands before that character, which what follows must
+     * then start with: nothing in "/a+(?:b)?+c/" takes an "a" after "a+",
+     * and "$" holds before a line end alone. Through what may match nothing
+     * at any place what follows it is read as well: "c?" and "(?:c)?+",
+     * then the end of the pattern or of an atomic group, past which nothing
+     * gives back into it. Read where it is read exactly: a character, a
+     * class, a type, a dot or a literal under the options in force, a group
+     * that captures, an atomic one, a repeat, an alternation, a comment,
+     * "$", "\Z" and "\z". A lookaround, any other assertion, a
+     * backreference, a call, a conditional or a verb is not, nor a repeat
+     * in a part a call runs, which gives back to what follows the call.
+     *
+     * @param \WeakMap<NodeInterface, list<NodeInterface>>      $ancestors
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer> $inForce
+     */
+    private static function mayGiveBack(NodeInterface $pattern, QuantifierNode $repeat, \WeakMap $ancestors, \SplObjectStorage $inForce): bool
+    {
+        if (self::standsWhereACallRunsARepeat($pattern, $repeat)) {
+            return true;
+        }
+
+        $following = ByteCharSet::empty();
+        $from = $repeat;
+        foreach (array_reverse($ancestors[$repeat]) as $parent) {
+            if ($parent instanceof SequenceNode) {
+                $after = [];
+                $passed = false;
+                foreach ($parent->children as $child) {
+                    if ($passed) {
+                        $after[] = $child;
+                    }
+
+                    $passed = $passed || $child === $from;
+                }
+                $read = self::addFirstChars($after, $inForce, $following);
+            } elseif ($parent instanceof QuantifierNode) {
+                // Another round of the body, or what follows the repeat;
+                // nothing past a possessive one gives back into it.
+                $nextRoundRead = !self::runsMoreThanOnce($parent) || null !== self::addFirstChars([$parent->node], $inForce, $following);
+                $read = $nextRoundRead ? QuantifierType::Possessive !== $parent->type : null;
+            } elseif ($parent instanceof GroupNode && \in_array($parent->type, self::READ_THROUGH, true)) {
+                $read = GroupType::Atomic !== $parent->type;
+            } else {
+                $read = $parent instanceof AlternationNode ? true : null;
+            }
+
+            if (null === $read) {
+                return true;
+            }
+
+            if (false === $read) {
+                break;
+            }
+
+            $from = $parent;
+        }
+
+        return $following->intersects($inForce[$repeat->node]->lastChars($repeat->node));
+    }
+
+    /**
+     * Adds the characters the items may start with to the set, up to the
+     * first that cannot match nothing at any place: whether each may, or
+     * null where one is not read here (see firstChars()).
+     *
+     * @param array<NodeInterface>                              $items
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer> $inForce
+     *
+     * @param-out ByteCharSet $chars
+     */
+    private static function addFirstChars(array $items, \SplObjectStorage $inForce, ByteCharSet &$chars): ?bool
+    {
+        foreach ($items as $item) {
+            $empty = self::firstChars($item, $inForce, $chars);
+            if (true !== $empty) {
+                return $empty;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Adds the characters the node may start with to the set: whether it
+     * may match nothing at any place; false where it holds only where one
+     * of them stands, as a character, a class or "$" before a line end
+     * does, or where no character does, as "\z"; null where it is not read
+     * here.
+     *
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer> $inForce
+     *
+     * @param-out ByteCharSet $chars
+     */
+    private static function firstChars(NodeInterface $node, \SplObjectStorage $inForce, ByteCharSet &$chars): ?bool
+    {
+        if (self::oneCharacter($node)) {
+            $chars = $chars->union($inForce[$node]->firstChars($node));
+
+            return false;
+        }
+
+        if (($node instanceof AnchorNode && '$' === $node->value) || ($node instanceof AssertionNode && 'Z' === $node->value)) {
+            $chars = $chars->union(self::lineEnds());
+
+            return false;
+        }
+
+        if ($node instanceof QuantifierNode) {
+            $body = self::addFirstChars([$node->node], $inForce, $chars);
+
+            return null === $body || null === $node->bounds ? null : 0 === $node->bounds->min || $body;
+        }
+
+        if ($node instanceof AlternationNode) {
+            $empty = false;
+            foreach ($node->alternatives as $alternative) {
+                $read = self::addFirstChars([$alternative], $inForce, $chars);
+                if (null === $read) {
+                    return null;
+                }
+
+                $empty = $empty || $read;
+            }
+
+            return $empty;
+        }
+
+        return match (true) {
+            $node instanceof SequenceNode => self::addFirstChars($node->children, $inForce, $chars),
+            $node instanceof GroupNode && \in_array($node->type, self::READ_THROUGH, true) => self::addFirstChars([$node->child], $inForce, $chars),
+            $node instanceof LiteralNode, $node instanceof CommentNode => true,
+            $node instanceof AssertionNode && 'z' === $node->value => false,
+            default => null,
+        };
+    }
+
+    /**
+     * The bytes a line may end with, whatever the newline convention: NUL,
+     * LF to CR and NEL, and the bytes UTF-8 starts NEL, LS and PS with.
+     */
+    private static function lineEnds(): ByteCharSet
+    {
+        return ByteCharSet::fromBytes(0x00, 0x00)
+            ->union(ByteCharSet::fromBytes(0x0A, 0x0D))
+            ->union(ByteCharSet::fromBytes(0x85, 0x85))
+            ->union(ByteCharSet::fromBytes(0xC2, 0xC2))
+            ->union(ByteCharSet::fromBytes(0xE2, 0xE2));
     }
 
     /**
