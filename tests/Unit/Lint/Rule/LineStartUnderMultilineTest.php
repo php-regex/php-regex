@@ -138,9 +138,9 @@ final class LineStartUnderMultilineTest extends TestCase
     private function messages(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_map(static fn ($issue): string => $issue->message, $linter->getIssues());
+        return array_map(static fn ($issue): string => $issue->message, $issues);
     }
 
     /**

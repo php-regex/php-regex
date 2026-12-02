@@ -168,8 +168,8 @@ final class LintRuleExamplesTest extends TestCase
     private function lint(string $pattern): array
     {
         $visitor = new PatternLinter(rules: self::ENABLE_ALL);
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
-        return array_values(array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues()));
+        return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }
 }

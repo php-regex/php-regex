@@ -154,11 +154,11 @@ final class ImpossibleBoundaryRuleTest extends TestCase
             $cache = self::countingCache();
             $linter = PatternLinter::withDfaCache($cache);
 
-            Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+            $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
             $this->assertCount($automata, KeptNfas::beside($cache), \sprintf('The automata of %d boundaries.', $times));
             $this->assertSame(0, $cache->lookups, \sprintf('The DFAs looked up for %d boundaries.', $times));
-            $this->assertCount(null === $subject ? $times : 0, array_filter($linter->getIssues(), static fn (RuleViolation $violation): bool => self::ID === $violation->id));
+            $this->assertCount(null === $subject ? $times : 0, array_filter($issues, static fn (RuleViolation $violation): bool => self::ID === $violation->id));
         }
     }
 
@@ -208,9 +208,9 @@ final class ImpossibleBoundaryRuleTest extends TestCase
     private function violation(string $pattern): ?RuleViolation
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        foreach ($linter->getIssues() as $violation) {
+        foreach ($issues as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

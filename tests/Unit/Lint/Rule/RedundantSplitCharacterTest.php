@@ -52,8 +52,8 @@ final class RedundantSplitCharacterTest extends TestCase
         $this->assertSame([0 => true, 1 => true], $results, 'The subjects hold a match and a non-match.');
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $reported = array_values(array_unique(array_map(static fn (object $issue): string => $issue->id, $linter->getIssues())));
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $reported = array_values(array_unique(array_map(static fn (object $issue): string => $issue->id, $violations)));
         sort($reported);
 
         $this->assertSame($issues, $reported, $pattern);

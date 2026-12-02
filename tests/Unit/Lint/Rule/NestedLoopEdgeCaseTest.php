@@ -886,9 +886,9 @@ final class NestedLoopEdgeCaseTest extends TestCase
     private static function lint(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        return array_values(array_map(static fn ($issue): string => $issue->id, $linter->getIssues()));
+        return array_values(array_map(static fn ($issue): string => $issue->id, $issues));
     }
 
     /**

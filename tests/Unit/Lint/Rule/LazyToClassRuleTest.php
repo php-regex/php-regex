@@ -149,9 +149,9 @@ final class LazyToClassRuleTest extends TestCase
     private function violation(string $pattern, array $rules): ?RuleViolation
     {
         $linter = new PatternLinter(rules: $rules);
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        foreach ($linter->getIssues() as $violation) {
+        foreach ($issues as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

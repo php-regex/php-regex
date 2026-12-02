@@ -127,18 +127,18 @@ final class DollarNewlineTest extends TestCase
     public function test_the_rule_is_off_by_default(): void
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse('/^\d+$/')->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse('/^\d+$/'));
 
-        $this->assertSame([], array_values(array_filter($linter->getIssues(), static fn (object $issue): bool => self::RULE === $issue->id)));
+        $this->assertSame([], array_values(array_filter($violations, static fn (object $issue): bool => self::RULE === $issue->id)));
     }
 
     #[Test]
     public function test_the_rule_can_be_turned_off(): void
     {
         $linter = new PatternLinter(rules: ['anchor.dollarNewline' => false]);
-        Regex::create(['cache' => null])->parse('/^\d+$/')->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse('/^\d+$/'));
 
-        $this->assertSame([], array_values(array_filter($linter->getIssues(), static fn (object $issue): bool => self::RULE === $issue->id)));
+        $this->assertSame([], array_values(array_filter($violations, static fn (object $issue): bool => self::RULE === $issue->id)));
     }
 
     /**
@@ -147,8 +147,8 @@ final class DollarNewlineTest extends TestCase
     private function issues(string $pattern): array
     {
         $linter = new PatternLinter(rules: ['anchor.dollarNewline' => true]);
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_filter($linter->getIssues(), static fn (object $issue): bool => self::RULE === $issue->id));
+        return array_values(array_filter($violations, static fn (object $issue): bool => self::RULE === $issue->id));
     }
 }

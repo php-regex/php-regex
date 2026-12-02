@@ -122,8 +122,8 @@ final class InlineFlagScopeTest extends TestCase
         $this->assertSame($redundant ? 1 : 0, preg_match($withoutSecond, 'yz'));
 
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertSame($redundant, \in_array('regex.lint.flag.redundant', $ids, true), $pattern);
     }
@@ -167,11 +167,11 @@ final class InlineFlagScopeTest extends TestCase
         $registry->register($rule);
 
         $linter = PatternLinter::withRegistry($registry);
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
         return array_values(array_map(
             static fn ($issue): string => $issue->message,
-            array_filter($linter->getIssues(), static fn ($issue): bool => 'test.flags' === $issue->id),
+            array_filter($issues, static fn ($issue): bool => 'test.flags' === $issue->id),
         ));
     }
 }

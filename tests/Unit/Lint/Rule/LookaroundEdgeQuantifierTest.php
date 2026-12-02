@@ -168,10 +168,10 @@ final class LookaroundEdgeQuantifierTest extends TestCase
     private function messages(string $pattern, bool $enabled): array
     {
         $linter = new PatternLinter(rules: $enabled ? ['lookaround.edgeQuantifier' => true] : []);
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (self::RULE === $issue->id) {
                 $messages[] = $issue->message;
             }

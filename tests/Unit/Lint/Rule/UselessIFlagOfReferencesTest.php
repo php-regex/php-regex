@@ -56,8 +56,8 @@ final class UselessIFlagOfReferencesTest extends TestCase
         $this->assertSame($useless, [] === $differs, \sprintf('Oracle: %s answers otherwise without i on %s.', $pattern, json_encode($differs)));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertSame($useless, \in_array(UselessIFlagRule::ID, $ids, true), $pattern);
     }
@@ -118,8 +118,8 @@ final class UselessIFlagOfReferencesTest extends TestCase
         $this->assertSame($useless, [] === $differs, \sprintf('Oracle: %s answers otherwise without i on %s.', $pattern, json_encode(\array_slice($differs, 0, 5), \JSON_UNESCAPED_UNICODE)));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertSame($reported, \in_array(UselessIFlagRule::ID, $ids, true), $pattern);
     }
@@ -204,8 +204,8 @@ final class UselessIFlagOfReferencesTest extends TestCase
 
         $regex = Regex::create(['cache' => null, 'locale' => self::LATIN1]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze($regex->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertNotContains(UselessIFlagRule::ID, $ids, $pattern.' under '.self::LATIN1);
     }

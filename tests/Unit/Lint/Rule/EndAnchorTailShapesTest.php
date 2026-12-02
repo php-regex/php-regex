@@ -113,8 +113,8 @@ final class EndAnchorTailShapesTest extends TestCase
     private static function ids(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_map(static fn ($violation): string => $violation->id, $linter->getIssues()));
+        return array_values(array_map(static fn ($violation): string => $violation->id, $issues));
     }
 }

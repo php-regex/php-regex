@@ -39,13 +39,13 @@ final class LongSequenceLintTimeTest extends TestCase
         $linter = new PatternLinter(rules: array_fill_keys(RuleCatalog::lintRuleIds(), true));
 
         $seconds = CpuClock::time(static function () use ($tree, $linter): void {
-            $tree->accept($linter);
+            $linter->analyze($tree);
         });
 
         // About 6 s for the lazy quantifiers, 1 s for the others, when each
         // item read the rest of its sequence again.
         $this->assertLessThan(1.0, $seconds, \sprintf('%.2f s', $seconds));
-        $this->assertCount($issues, $linter->getIssues());
+        $this->assertCount($issues, $linter->analyze($tree));
     }
 
     /**

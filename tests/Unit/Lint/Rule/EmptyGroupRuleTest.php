@@ -232,8 +232,8 @@ final class EmptyGroupRuleTest extends TestCase
     private function lint(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create()->parse($pattern));
 
-        return $linter->getIssues();
+        return $violations;
     }
 }

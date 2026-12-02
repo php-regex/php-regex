@@ -79,8 +79,8 @@ final class UselessCharClassRangeSeverityTest extends TestCase
     private static function rangeIssues(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_filter($linter->getIssues(), static fn (object $issue): bool => self::RULE === $issue->id));
+        return array_values(array_filter($violations, static fn (object $issue): bool => self::RULE === $issue->id));
     }
 }

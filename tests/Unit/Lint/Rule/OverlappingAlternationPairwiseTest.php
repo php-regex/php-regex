@@ -257,10 +257,10 @@ final class OverlappingAlternationPairwiseTest extends TestCase
             $this->assertNotFalse(@preg_match($pattern, ''), $pattern);
 
             $linter = new PatternLinter();
-            Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+            $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
             $found = [];
-            foreach ($linter->getIssues() as $issue) {
+            foreach ($issues as $issue) {
                 if (\in_array($issue->id, [OverlappingAlternationRule::ID_OVERLAP, OverlappingAlternationRule::ID_CHARSET], true)) {
                     $found[] = $issue->id.': '.$issue->message;
                 }
