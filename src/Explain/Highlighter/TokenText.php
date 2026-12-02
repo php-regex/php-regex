@@ -22,15 +22,15 @@ use PHPRegex\Parser\Printer\DisplayEscaper;
  * its escape, so that nothing in a pattern moves the cursor or hides: a
  * code point "\x{HEX}" in a UTF pattern, each byte "\xHH" otherwise, as
  * PCRE reads it. A tab and a newline stay as they are, which x reads as
- * white space; a carriage return is spelled, as it would move the cursor
- * back over the text.
+ * white space, but in the text a message quotes on one line; a carriage
+ * return is spelled, as it would move the cursor back over the text.
  *
  * The text is spelled one character at a time, never read as a pattern:
  * what looks like a setting, a comment or a quote in it changes nothing,
  * so that a piece is spelled alone as it is in the whole. A backslash
  * before a character spelled gives way to its escape, which stays one.
  *
- * @internal the renderers write it
+ * @internal the renderers write it, and the lint quotes pieces of a pattern with it
  */
 final class TokenText
 {
@@ -39,9 +39,10 @@ final class TokenText
     // Printable ASCII, a tab and a newline: nothing in them to spell.
     private const PLAIN = "\t\n".self::PRINTABLE;
 
-    // What is written as it is, byte after byte: all of PLAIN but the
-    // backslash, which may stand before a character spelled.
-    private const AS_WRITTEN = "\t\n !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    // What is written as it is, byte after byte, beside what a text keeps:
+    // printable ASCII but the backslash, which may stand before a
+    // character spelled.
+    private const AS_WRITTEN = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
     private const PRINTABLE = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
@@ -58,39 +59,26 @@ final class TokenText
      */
     public static function shown(string $text, bool $utf, ?bool $utf8 = null): string
     {
-        $length = \strlen($text);
-        if (strspn($text, self::PLAIN) === $length) {
+        if (strspn($text, self::PLAIN) === \strlen($text)) {
             return $text;
         }
 
-        $utf8 ??= mb_check_encoding($text, 'UTF-8');
+        return self::spell($text, $utf, $utf8 ?? mb_check_encoding($text, 'UTF-8'), self::KEPT);
+    }
 
-        try {
-            $hidden = self::$hidden ??= array_flip(DisplayEscaper::hiddenCharacters());
-        } catch (InternalFailureException) {
-            // The library's regex that finds them gave up under PCRE limits
-            // PHP would not raise: the text is spelled without it.
-            return self::bytes($text, self::KEPT, $utf && $utf8);
+    /**
+     * The text on one line, as a message quotes a piece of a pattern: as
+     * shown(), a tab and a line feed spelled "\t" and "\n" too.
+     *
+     * @param bool $utf whether PCRE reads the pattern by code points
+     */
+    public static function line(string $text, bool $utf): string
+    {
+        if (strspn($text, self::PRINTABLE) === \strlen($text)) {
+            return $text;
         }
 
-        $shown = '';
-        $offset = 0;
-        while ($offset < $length) {
-            $run = strspn($text, self::AS_WRITTEN, $offset);
-            $shown .= substr($text, $offset, $run);
-            $offset += $run;
-            if ($offset >= $length) {
-                break;
-            }
-
-            $escaping = '\\' === $text[$offset] && $offset + 1 < $length;
-            $at = $escaping ? $offset + 1 : $offset;
-            [$character, $spelling] = self::characterAt($text, $at, $utf, $utf8, $hidden);
-            $shown .= $spelling ?? ($escaping ? '\\' : '').$character;
-            $offset = $at + \strlen($character);
-        }
-
-        return $shown;
+        return self::spell($text, $utf, mb_check_encoding($text, 'UTF-8'), '');
     }
 
     /**
@@ -120,6 +108,41 @@ final class TokenText
     }
 
     /**
+     * @param string $kept the controls written as they are, a tab and a line feed or none
+     */
+    private static function spell(string $text, bool $utf, bool $utf8, string $kept): string
+    {
+        try {
+            $hidden = self::$hidden ??= array_flip(DisplayEscaper::hiddenCharacters());
+        } catch (InternalFailureException) {
+            // The library's regex that finds them gave up under PCRE limits
+            // PHP would not raise: the text is spelled without it.
+            return self::bytes($text, $kept, $utf && $utf8);
+        }
+
+        $asWritten = $kept.self::AS_WRITTEN;
+        $length = \strlen($text);
+        $shown = '';
+        $offset = 0;
+        while ($offset < $length) {
+            $run = strspn($text, $asWritten, $offset);
+            $shown .= substr($text, $offset, $run);
+            $offset += $run;
+            if ($offset >= $length) {
+                break;
+            }
+
+            $escaping = '\\' === $text[$offset] && $offset + 1 < $length;
+            $at = $escaping ? $offset + 1 : $offset;
+            [$character, $spelling] = self::characterAt($text, $at, $utf, $utf8, $hidden, $kept);
+            $shown .= $spelling ?? ($escaping ? '\\' : '').$character;
+            $offset = $at + \strlen($character);
+        }
+
+        return $shown;
+    }
+
+    /**
      * The character at $offset, and its escape, or null where it is
      * written as it is.
      *
@@ -127,12 +150,14 @@ final class TokenText
      *
      * @return array{string, ?string}
      */
-    private static function characterAt(string $text, int $offset, bool $utf, bool $utf8, array $hidden): array
+    private static function characterAt(string $text, int $offset, bool $utf, bool $utf8, array $hidden, string $kept): array
     {
         $byte = \ord($text[$offset]);
         if ($byte < 0x80) {
             return [$text[$offset], match (true) {
-                str_contains(self::PLAIN, $text[$offset]) => null,
+                str_contains(self::PRINTABLE.$kept, $text[$offset]) => null,
+                0x09 === $byte => '\\t',
+                0x0A === $byte => '\\n',
                 0x0D === $byte => '\\r',
                 default => \sprintf('\\x%02X', $byte),
             }];

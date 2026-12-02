@@ -925,3 +925,8 @@ CHANGELOG
    delimiters and modifiers included, in the order they are written. A
    snippet may omit its opening tag; a bare literal, an interpolated
    string and an attribute whose alias is not imported are not patterns.
+ * A finding that quotes a piece of the pattern, and a report line or
+   snippet of it, spells the piece one character at a time, as the
+   highlighter does: a `(?x)` in quoted text or in a branch no longer drops
+   the `# ...` after it nor turns its white space into spaces
+   (`\Q(?x)a # c\E` was quoted `(?x)a`).

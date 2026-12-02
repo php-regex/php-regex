@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Formatter;
 
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
-use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Syntax\Delimiters;
 use PHPRegex\Parser\Syntax\PatternParser;
 use PHPRegex\Parser\Syntax\StartOptions;
@@ -121,12 +121,13 @@ final class ReportSpelling
     /**
      * One line of a pattern in display form, spelled in the mode of the
      * whole pattern: under u or a leading (*UTF), a hidden character is
-     * "\x{HEX}", otherwise each of its bytes is "\xHH". The line is never
-     * reflowed, x or not.
+     * "\x{HEX}", otherwise each of its bytes is "\xHH". The line is spelled
+     * one character at a time, never read as a pattern: a "(?x)" in it
+     * drops no comment and reflows nothing.
      */
     public static function displayFragment(string $fragment, ?string $pattern): string
     {
-        return DisplayEscaper::escapeFragment($fragment, self::isUtf($pattern));
+        return TokenText::line($fragment, self::isUtf($pattern));
     }
 
     /**

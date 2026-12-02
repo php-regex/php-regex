@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\Rule\Support\BranchOverlaps;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -41,7 +42,6 @@ use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
-use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
@@ -1179,10 +1179,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
     /**
      * A branch's text as the pattern could hold it: a backslash doubled, a
      * hidden character "\x{HEX}" in UTF mode and its bytes "\xHH"
-     * otherwise.
+     * otherwise. The text is never read as a pattern: a "(?x)" in it drops
+     * nothing after it.
      */
     private static function spell(string $text, LintContext $context): string
     {
-        return DisplayEscaper::escapeFragment(str_replace('\\', '\\\\', $text), $context->pattern->unicodeMode);
+        return TokenText::line(str_replace('\\', '\\\\', $text), $context->pattern->unicodeMode);
     }
 }

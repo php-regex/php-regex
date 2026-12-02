@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule\Support;
 
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CommentNode;
 use PHPRegex\Parser\Node\NodeInterface;
-use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Printer\PatternPrinter;
 
 /**
@@ -39,7 +39,9 @@ final class SourceQuote
      * hidden character "\x{HEX}" under u and each byte past ASCII "\xHH"
      * otherwise; the printed form when the body does not hold the node.
      * The layout x skips and the comments are left out, as they would fill
-     * the columns before the first atom of a node laid out over lines.
+     * the columns before the first atom of a node laid out over lines. The
+     * piece is spelled one character at a time, never read again as a
+     * pattern: a "(?x)" in quoted text drops nothing after it.
      */
     public static function of(NodeInterface $node, LintContext $context): string
     {
@@ -48,7 +50,7 @@ final class SourceQuote
             $text = $node->accept(PatternPrinter::asWritten());
         }
 
-        $shown = DisplayEscaper::escapeFragment($text, $context->pattern->unicodeMode);
+        $shown = TokenText::line($text, $context->pattern->unicodeMode);
         if (mb_strlen($shown, 'UTF-8') <= self::COLUMNS) {
             return $shown;
         }
