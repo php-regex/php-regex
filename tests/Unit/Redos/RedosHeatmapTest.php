@@ -57,6 +57,23 @@ final class RedosHeatmapTest extends TestCase
         $this->assertSame('', $output);
     }
 
+    /**
+     * The caller's spelling is applied to each run of one colour, and to
+     * the whole body without colours: the colours stay where they were.
+     */
+    #[Test]
+    public function test_highlight_spells_each_run_of_one_colour(): void
+    {
+        $heatmap = new Heatmap();
+        $spell = static fn (string $text): string => strtoupper($text);
+        $hotspots = [new Hotspot(1, 3, RedosSeverity::High, 'bc', null)];
+
+        $this->assertSame("\033[32mA\033[0m\033[31mBC\033[0m\033[32mD\033[0m", $heatmap->highlight('abcd', $hotspots, true, $spell));
+        $this->assertSame("\033[32mABCD\033[0m", $heatmap->highlight('abcd', [], true, $spell));
+        $this->assertSame('ABCD', $heatmap->highlight('abcd', $hotspots, false, $spell));
+        $this->assertSame("\033[32ma\033[0m\033[31mbc\033[0m\033[32md\033[0m", $heatmap->highlight('abcd', $hotspots, true));
+    }
+
     #[Test]
     public function test_highlight_uses_red_for_high_severity(): void
     {

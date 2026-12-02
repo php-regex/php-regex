@@ -281,6 +281,48 @@ final class AnsiPatternHighlightTest extends TestCase
     }
 
     /**
+     * The error of a pattern that does not parse quotes the pattern as the
+     * pattern is shown: a control in it is spelled on stderr, coloured or
+     * not, and in the title of the HTML.
+     */
+    #[Test]
+    public function test_highlight_spells_a_control_its_error_quotes(): void
+    {
+        $pattern = "/a\e[2Jb";
+        $this->assertFalse(EngineProbe::compiles($pattern), 'Oracle: PHP finds no closing delimiter.');
+
+        foreach ([['highlight', $pattern], ['highlight', $pattern, '--format=html']] as $arguments) {
+            foreach ([true, false] as $terminal) {
+                [$code, $written] = $this->runRegex($arguments, $terminal);
+                $plain = (string) preg_replace('/\x1B\[[0-9;]*m/', '', $written);
+
+                $this->assertSame(1, $code);
+                $this->assertSame(0, preg_match('/[\x00-\x08\x0B-\x1F\x7F]/', $plain), bin2hex($written));
+                $this->assertStringContainsString('e.g. #a\x1B[2Jb#.', $plain);
+            }
+        }
+    }
+
+    /**
+     * The heatmap of "regex debug" spells a control of the pattern, on a
+     * terminal that takes colours too.
+     */
+    #[Test]
+    public function test_debug_spells_a_control_on_the_heatmap_line(): void
+    {
+        $pattern = "/(\e|\e)+$/";
+        $this->assertTrue(EngineProbe::compiles($pattern), 'Oracle: PCRE2 compiles '.json_encode($pattern).'.');
+
+        foreach ([true, false] as $terminal) {
+            [, $written] = $this->runRegex(['debug', $pattern, '--redos-mode=theoretical'], $terminal);
+            $plain = (string) preg_replace('/\x1B\[[0-9;]*m/', '', $written);
+
+            $this->assertSame(0, preg_match('/[\x00-\x08\x0B-\x1F\x7F]/', $plain), bin2hex($written));
+            $this->assertMatchesRegularExpression('#(?:Heatmap|Pattern): +/\(\\\\x1B\|\\\\x1B\)\+\$/\n#', $plain);
+        }
+    }
+
+    /**
      * Explain echoes the pattern beside its banner alone, which a run
      * without colours leaves out.
      *

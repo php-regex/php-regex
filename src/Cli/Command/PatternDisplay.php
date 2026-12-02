@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
 use PHPRegex\Toolkit\Regex;
@@ -35,5 +36,19 @@ final class PatternDisplay
         }
 
         return (new Highlighter($regex->parser()))->plain($pattern);
+    }
+
+    /**
+     * How a piece of the pattern, or a message that quotes it, is shown: as
+     * the pattern is, a control or a hidden character spelled in the
+     * pattern's mode.
+     *
+     * @return \Closure(string): string
+     */
+    public static function spelling(Regex $regex, string $pattern): \Closure
+    {
+        $utf = (new Highlighter($regex->parser()))->isUtf($pattern);
+
+        return static fn (string $text): string => TokenText::shown($text, $utf);
     }
 }

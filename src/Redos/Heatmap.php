@@ -28,16 +28,19 @@ final class Heatmap
     private const GRAY = "\033[90m";
 
     /**
-     * @param array<Hotspot> $hotspots
+     * @param array<Hotspot>                  $hotspots
+     * @param (\Closure(string): string)|null $spell    how a piece of the body is shown, a run of one
+     *                                                  colour at a time: as written when null
      */
-    public function highlight(string $body, array $hotspots, bool $ansi = true): string
+    public function highlight(string $body, array $hotspots, bool $ansi = true, ?\Closure $spell = null): string
     {
+        $spell ??= static fn (string $text): string => $text;
         if (!$ansi) {
-            return $body;
+            return $spell($body);
         }
 
         if ([] === $hotspots) {
-            return '' === $body ? $body : self::GREEN.$body.self::RESET;
+            return '' === $body ? $body : self::GREEN.$spell($body).self::RESET;
         }
 
         $length = \strlen($body);
@@ -63,18 +66,21 @@ final class Heatmap
 
         $output = '';
         $currentLevel = null;
+        $run = '';
         for ($i = 0; $i < $length; $i++) {
             $level = $this->levelFor($levels[$i]);
             if (null === $currentLevel || $level !== $currentLevel) {
                 if (null !== $currentLevel) {
-                    $output .= self::RESET;
+                    $output .= $spell($run).self::RESET;
                 }
                 $output .= $this->colorForLevel($level);
                 $currentLevel = $level;
+                $run = '';
             }
 
-            $output .= $body[$i];
+            $run .= $body[$i];
         }
+        $output .= $spell($run);
 
         return $output.self::RESET;
     }

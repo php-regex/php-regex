@@ -19,6 +19,7 @@ use PHPRegex\Explain\Highlighter\HighlightRole;
 use PHPRegex\Explain\Highlighter\Palette;
 use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -224,6 +225,34 @@ final class HighlightRenderingTest extends TestCase
         $html = self::highlighter()->html('/a(b/');
 
         $this->assertMatchesRegularExpression('#^<span class="rx"><span class="rx-delimiter">/</span>a<span class="rx-error" title="[^"]+">\(</span>b<span class="rx-delimiter">/</span></span>$#', $html);
+    }
+
+    /**
+     * A message that quotes the pattern quotes it as the pattern is shown:
+     * a control or a hidden character in the title is spelled as its
+     * escape, never written raw into the page.
+     */
+    #[Test]
+    #[DataProvider('provideMessagesQuotingTheirPattern')]
+    public function test_the_title_of_a_failing_token_spells_what_it_quotes(string $regex, string $quoted): void
+    {
+        $this->assertFalse(EngineProbe::compiles($regex), 'Oracle: PCRE2 refuses '.json_encode($regex).'.');
+
+        $html = self::highlighter()->html($regex);
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]|\xC2[\x80-\x9F]|\xE2\x80[\xAA-\xAE]/', $html);
+        $this->assertMatchesRegularExpression('/ title="[^"]*'.preg_quote(htmlspecialchars($quoted, \ENT_QUOTES), '/').'/', $html);
+    }
+
+    /**
+     * @return iterable<string, array{regex: string, quoted: string}>
+     */
+    public static function provideMessagesQuotingTheirPattern(): iterable
+    {
+        yield 'a pattern with no closing delimiter' => ['regex' => "/a\e[2Jb", 'quoted' => '#a\x1B[2Jb#'];
+        yield 'a group name' => ['regex' => "/(?<\e>a)/", 'quoted' => 'found "\x1B"'];
+        yield 'a C1 control' => ['regex' => "/a\u{9B}b", 'quoted' => '#a\x{9B}b#'];
+        yield 'a bidirectional control' => ['regex' => "/a\u{202E}b", 'quoted' => '#a\x{202E}b#'];
     }
 
     /**

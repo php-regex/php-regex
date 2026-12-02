@@ -90,6 +90,10 @@ CHANGELOG
  * `regex highlight` spells a control character of the pattern as an escape,
    coloured or not, so a pattern can no longer send the terminal a sequence
    of its own; without colours the pattern is spelled in its own mode.
+ * `regex highlight` spells a control character its error quotes from the
+   pattern on stderr, and `regex debug` the one its heatmap line, its error
+   and its failure show, the carets under the hotspot as it is shown: a
+   pattern with no closing delimiter sent its raw `ESC` to the terminal.
  * `regex lint` writes the warnings and errors it prints on stderr in display
    form: a line break, a tab or a control character quoted from the
    configuration is `\xHH`, so a value can no longer start a line of its own

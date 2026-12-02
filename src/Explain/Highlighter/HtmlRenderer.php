@@ -51,9 +51,10 @@ final class HtmlRenderer
                 $out .= $text;
             } else {
                 // Only a group's tokens carry a depth; an error, which carries
-                // its message, never carries a pair.
+                // its message, never carries a pair. The message quotes the
+                // pattern as the pattern is shown.
                 $class = 'rx-'.$token->role->value.(null !== $token->depth ? ' rx-depth-'.(($token->depth - 1) % 3 + 1) : '');
-                $attributes = (null !== $token->pair ? ' data-pair="'.$token->pair.'"' : '').(null !== $token->message ? ' title="'.self::escape($token->message).'"' : '');
+                $attributes = (null !== $token->pair ? ' data-pair="'.$token->pair.'"' : '').(null !== $token->message ? ' title="'.self::escape(TokenText::shown($token->message, $utf)).'"' : '');
 
                 $out .= '<span class="'.$class.'"'.$attributes.'>'.$text.'</span>';
             }

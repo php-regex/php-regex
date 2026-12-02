@@ -36,3 +36,6 @@ CHANGELOG
    raise, the highlighter spells a pattern under `u` or `(*UTF)` by code
    points: `/é/u` is shown `/\x{E9}/u`, where `/\xC3\xA9/u` named two
    characters.
+ * The `title` the HTML highlighter gives a failing token spells a control
+   or a hidden character its message quotes from the pattern, as the
+   pattern is spelled: a raw `ESC` reached the page.
