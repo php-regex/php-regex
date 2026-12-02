@@ -1,7 +1,7 @@
 {
     "repo": "nette/latte",
     "github": "nette/latte",
-    "sha": "640b8a8f5da951383d7a202a13c5b0b1aaa0402c",
+    "sha": "c969a0bf5fac42760524df7b83e9ff225cda23c8",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-e0da99428f",
             "file": "src/Latte/Compiler/PrintContext.php",
-            "line": 59,
+            "line": 58,
             "column": 4,
             "pattern": "#% (\\d+) \\. (escape|modify(?:Content)?) ( \\( ([^()]*+|(?-2))+ \\) )#xi",
             "source": "preg_replace_callback()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/latte/blob/640b8a8f5da951383d7a202a13c5b0b1aaa0402c/src/Latte/Compiler/PrintContext.php#L56-L62",
+            "permalink": "https://github.com/nette/latte/blob/c969a0bf5fac42760524df7b83e9ff225cda23c8/src/Latte/Compiler/PrintContext.php#L55-L61",
             "snippet": [
                 {
-                    "number": 56,
+                    "number": 55,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 57,
+                    "number": 56,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 58,
+                    "number": 57,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 59,
+                    "number": 58,
                     "focus": true,
                     "runs": [
                         [
@@ -236,7 +236,7 @@
                     ]
                 },
                 {
-                    "number": 60,
+                    "number": 59,
                     "focus": false,
                     "runs": [
                         [
@@ -246,7 +246,7 @@
                     ]
                 },
                 {
-                    "number": 61,
+                    "number": 60,
                     "focus": false,
                     "runs": [
                         [
@@ -256,7 +256,7 @@
                     ]
                 },
                 {
-                    "number": 62,
+                    "number": 61,
                     "focus": false,
                     "runs": [
                         [
@@ -288,7 +288,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/latte/blob/640b8a8f5da951383d7a202a13c5b0b1aaa0402c/src/Latte/Compiler/TemplateParser.php#L457-L463",
+            "permalink": "https://github.com/nette/latte/blob/c969a0bf5fac42760524df7b83e9ff225cda23c8/src/Latte/Compiler/TemplateParser.php#L457-L463",
             "snippet": [
                 {
                     "number": 457,
@@ -439,7 +439,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nette/latte/blob/640b8a8f5da951383d7a202a13c5b0b1aaa0402c/src/Latte/Runtime/HtmlHelpers.php#L231-L237",
+            "permalink": "https://github.com/nette/latte/blob/c969a0bf5fac42760524df7b83e9ff225cda23c8/src/Latte/Runtime/HtmlHelpers.php#L231-L237",
             "snippet": [
                 {
                     "number": 231,

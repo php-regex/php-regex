@@ -11,7 +11,7 @@ findings_warn: 2
 findings_php: "7.4"
 findings_pcre: "10.33"
 findings_committed: 2026-11-13
-findings_rank: 198
+findings_rank: 199
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^\\s*WITH\\s+(?:RECURSIVE\\s+)?[`\"\\w]+\\s*(?:\\([^)]*\\))?\\s*AS\\s*(\\((?:[^()]|(?1))*\\))(?:\\s*,\\s*[`\"\\w]+\\s*(?:\\([^)]*\\))?\\s*AS\\s*(?1))*\\s*(SELECT|INSERT|UPDATE|DELETE|REPLACE)\\b/i"

@@ -1,7 +1,7 @@
 {
     "repo": "sabre-io/dav",
     "github": "sabre-io/dav",
-    "sha": "be1d58d6bce7ca33313b02909f9088c93c35db02",
+    "sha": "7617c7a83fa62b4c7eba85264e1af14a3e8817c1",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/dav/blob/be1d58d6bce7ca33313b02909f9088c93c35db02/lib/CalDAV/ICSExportPlugin.php#L257-L263",
+            "permalink": "https://github.com/sabre-io/dav/blob/7617c7a83fa62b4c7eba85264e1af14a3e8817c1/lib/CalDAV/ICSExportPlugin.php#L257-L263",
             "snippet": [
                 {
                     "number": 257,
@@ -186,7 +186,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/dav/blob/be1d58d6bce7ca33313b02909f9088c93c35db02/lib/CardDAV/VCFExportPlugin.php#L88-L94",
+            "permalink": "https://github.com/sabre-io/dav/blob/7617c7a83fa62b4c7eba85264e1af14a3e8817c1/lib/CardDAV/VCFExportPlugin.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -333,7 +333,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/dav/blob/be1d58d6bce7ca33313b02909f9088c93c35db02/lib/DAV/PartialUpdate/Plugin.php#L187-L193",
+            "permalink": "https://github.com/sabre-io/dav/blob/7617c7a83fa62b4c7eba85264e1af14a3e8817c1/lib/DAV/PartialUpdate/Plugin.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -605,7 +605,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/sabre-io/dav/blob/be1d58d6bce7ca33313b02909f9088c93c35db02/lib/DAV/Server.php#L1576-L1582",
+            "permalink": "https://github.com/sabre-io/dav/blob/7617c7a83fa62b4c7eba85264e1af14a3e8817c1/lib/DAV/Server.php#L1576-L1582",
             "snippet": [
                 {
                     "number": 1576,
