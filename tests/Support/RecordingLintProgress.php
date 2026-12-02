@@ -21,8 +21,11 @@ use PHPRegex\Linter\LintProgress;
  * workers announced, the steps finished.
  *
  * It doubles as a watchdog: the run calls tick() while it waits on its
- * workers, so a run that waits longer than the budget fails the test
- * instead of hanging the suite.
+ * workers, so a run that hears nothing for longer than the budget fails the
+ * test instead of hanging the suite. The budget is a silence, not the
+ * length of the run: forking the process that runs the whole suite takes
+ * seconds on some runners, and an extraction on workers forks up to twelve
+ * times, so a run that goes on reporting is slow, not stuck.
  */
 final class RecordingLintProgress implements LintProgress
 {
@@ -31,35 +34,53 @@ final class RecordingLintProgress implements LintProgress
      */
     private array $calls = [];
 
-    private readonly float $startedAt;
+    /**
+     * @var \Closure(): float
+     */
+    private readonly \Closure $clock;
 
-    public function __construct(private readonly float $budgetSeconds = 60.0)
+    /**
+     * When the run last reported: created, a step started or finished,
+     * items done, the workers started.
+     */
+    private float $heardAt;
+
+    /**
+     * @param float                    $budgetSeconds the longest the run may wait with nothing reported
+     * @param (\Closure(): float)|null $clock         the time in seconds; microtime(true) when null
+     */
+    public function __construct(private readonly float $budgetSeconds = 60.0, ?\Closure $clock = null)
     {
-        $this->startedAt = microtime(true);
+        $this->clock = $clock ?? static fn (): float => microtime(true);
+        $this->heardAt = ($this->clock)();
     }
 
     public function step(string $step, ?int $total): void
     {
         $this->calls[] = ['step', [$step, $total]];
+        $this->heard();
     }
 
     public function advance(int $count = 1): void
     {
         $this->calls[] = ['advance', [$count]];
+        $this->heard();
     }
 
     public function tick(): void
     {
         $this->calls[] = ['tick', []];
 
-        if (microtime(true) - $this->startedAt > $this->budgetSeconds) {
-            throw new \RuntimeException(\sprintf('The run is still waiting after %.0f seconds: it looks stuck.', $this->budgetSeconds));
+        $silent = ($this->clock)() - $this->heardAt;
+        if ($silent > $this->budgetSeconds) {
+            throw new \RuntimeException(\sprintf('The run has waited %.0f seconds with nothing reported: it looks stuck.', $silent));
         }
     }
 
     public function workers(int $count): void
     {
         $this->calls[] = ['workers', [$count]];
+        $this->heard();
     }
 
     public function stalled(string $file, int $seconds): void
@@ -70,6 +91,7 @@ final class RecordingLintProgress implements LintProgress
     public function finish(): void
     {
         $this->calls[] = ['finish', []];
+        $this->heard();
     }
 
     /**
@@ -240,5 +262,10 @@ final class RecordingLintProgress implements LintProgress
         }
 
         return $sums;
+    }
+
+    private function heard(): void
+    {
+        $this->heardAt = ($this->clock)();
     }
 }

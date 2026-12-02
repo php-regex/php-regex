@@ -69,6 +69,19 @@ final class LintFunctionOverrides
      */
     public static ?int $pcntlForkFailAfter = null;
 
+    /**
+     * How many seconds each real fork moves the worker pool's clock on, as
+     * forking a large process takes on a slow machine, without the test
+     * waiting for them: the clock of the parent moves on, and the workers
+     * forked after it read it moved on too.
+     */
+    public static float $pcntlForkSeconds = 0.0;
+
+    /**
+     * How far the worker pool's clock is ahead of the real one.
+     */
+    public static float $poolClockOffset = 0.0;
+
     public static int $pcntlForkRealCount = 0;
 
     /**
@@ -114,6 +127,8 @@ final class LintFunctionOverrides
         self::$streamSocketPairSequence = [];
         self::$pcntlForkFailAfter = null;
         self::$pcntlForkRealCount = 0;
+        self::$pcntlForkSeconds = 0.0;
+        self::$poolClockOffset = 0.0;
         self::$tempnamDirectory = null;
         self::$tempnamDelayMicroseconds = 0;
         self::$countFileGetContents = false;
@@ -172,7 +187,22 @@ final class LintFunctionOverrides
             self::$pcntlForkRealCount++;
         }
 
-        return pcntl_fork();
+        $pid = pcntl_fork();
+        if ($pid > 0) {
+            self::$poolClockOffset += self::$pcntlForkSeconds;
+        }
+
+        return $pid;
+    }
+
+    /**
+     * @return ($asFloat is true ? float : string)
+     */
+    public static function poolMicrotime(bool $asFloat = false): string|float
+    {
+        $now = microtime(true) + self::$poolClockOffset;
+
+        return $asFloat ? $now : \sprintf('%.8F %d', $now - floor($now), (int) floor($now));
     }
 
     public static function functionExists(string $function): bool
@@ -322,6 +352,14 @@ use PHPRegex\Tests\Support\LintFunctionOverrides;
 function pcntl_fork(): int
 {
     return LintFunctionOverrides::pcntlFork();
+}
+
+/**
+ * @return ($asFloat is true ? float : string)
+ */
+function microtime(bool $asFloat = false): string|float
+{
+    return LintFunctionOverrides::poolMicrotime($asFloat);
 }
 
 /**

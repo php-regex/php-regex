@@ -752,18 +752,6 @@ final class PlaygroundLayoutTest extends TestCase
     }
 
     /**
-     * A mark alone says neither an empty match (it underlines nothing) nor
-     * a capped list (the marks stop at the engine's cap): the line right
-     * after the field's label counts the matches in sight, and says how
-     * many of them the marks show when the sets were capped. Under the
-     * field, a folded disclosure holds every match one by one — its text,
-     * where it sits, each group's name or number, value and position, and
-     * the mark the match left on a line of its own, since a mark is no
-     * group — in sight once opened, and in reach of a screen reader the
-     * aria-hidden mirror cannot serve. Neither is live: the live line keeps
-     * to the count.
-     */
-    /**
      * Under the text, on the line of the disclosure, what the engine that
      * matched says of the run it made — and only what it measured: the
      * JIT as it was (off in the browser's build), the time the match
@@ -792,6 +780,18 @@ final class PlaygroundLayoutTest extends TestCase
         $this->assertStringContainsString('current.payload.timing = ', $script, 'The match answer brings its timing to the answer it completes.');
     }
 
+    /**
+     * A mark alone says neither an empty match (it underlines nothing) nor
+     * a capped list (the marks stop at the engine's cap): the line right
+     * after the field's label counts the matches in sight, and says how
+     * many of them the marks show when the sets were capped. Under the
+     * field, a folded disclosure holds every match one by one — its text,
+     * where it sits, each group's name or number, value and position, and
+     * the mark the match left on a line of its own, since a mark is no
+     * group — in sight once opened, and in reach of a screen reader the
+     * aria-hidden mirror cannot serve. Neither is live: the live line keeps
+     * to the count.
+     */
     #[Test]
     public function test_the_matches_are_counted_and_detailed_beside_the_text_field(): void
     {
@@ -845,10 +845,10 @@ final class PlaygroundLayoutTest extends TestCase
         // A match answer that lands after a keystroke belongs to the old
         // text: it is kept, not drawn, so the dropped marks stay dropped.
         $answered = self::between($script, "} else if (request.type === 'match') {", "} else if (request.type === 'lint') {");
-        $this->assertSame(1, preg_match('/if \(fieldsRead\(request\)\) \{\s*renderSubjectMarks\(current\.payload, request\.subject\);\s*\}/', $answered), 'A late answer does not draw the marks back over a newer text, nor over another PHP version.');
+        $this->assertSame(1, preg_match('/if \(fieldsRead\(request\)\) \{\s*renderSubjectMarks\(current\.payload, request\.subject\);\s*renderRunFacts\(current\.payload\);\s*\}/', $answered), 'A late answer does not draw the marks back over a newer text, nor over another PHP version, nor the facts of its run.');
         // An analysis carries match sets of its own: the same guard holds.
         $rendered = self::between($script, 'function render(payload, request, prerendered) {', "\n  }\n");
-        $this->assertSame(1, preg_match('/if \(fieldsRead\(request\)\) \{\s*renderSubjectMarks\(payload, request\.subject\);\s*\}/', $rendered), 'A late analysis does not draw the marks back either.');
+        $this->assertSame(1, preg_match('/if \(fieldsRead\(request\)\) \{\s*renderSubjectMarks\(payload, request\.subject\);\s*if \(prerendered\) \{\s*el\.runFacts\.hidden = true;\s*\} else \{\s*renderRunFacts\(payload\);\s*\}\s*\}/', $rendered), 'A late analysis does not draw the marks back either, nor the facts of its run; a page rendered ahead has no run to tell of.');
         // The pattern, the text and the PHP version still say what was
         // asked; the function and its flags, the replacement, the limit and
         // the second pattern are read there too — the call panel's and the

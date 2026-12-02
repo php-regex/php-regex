@@ -56,10 +56,29 @@ final class ForkedWorkerPoolTest extends TestCase
      */
     private array $events = [];
 
+    /**
+     * Files a worker and its parent tell each other through, removed once
+     * the test is over.
+     *
+     * @var list<string>
+     */
+    private array $markers = [];
+
+    /**
+     * The markers the progress recorder creates when it is told a call: a
+     * worker waits for one instead of sleeping for a time a busy machine
+     * may outlast.
+     *
+     * @var list<array{method: string, file: string|null, path: string}>
+     */
+    private array $createdOnCall = [];
+
     protected function setUp(): void
     {
         LintFunctionOverrides::reset();
         $this->events = [];
+        $this->markers = [];
+        $this->createdOnCall = [];
         $this->tempDirectory = sys_get_temp_dir().'/regexparser_pool_test_'.bin2hex(random_bytes(6));
         mkdir($this->tempDirectory);
         LintFunctionOverrides::$tempnamDirectory = $this->tempDirectory;
@@ -72,6 +91,9 @@ final class ForkedWorkerPoolTest extends TestCase
             @unlink($file);
         }
         @rmdir($this->tempDirectory);
+        foreach ($this->markers as $marker) {
+            @unlink($marker);
+        }
 
         // A test that failed may leave a worker behind (a deadline hit
         // mid-run): reap it here, so the next test, whatever the order,
@@ -146,9 +168,11 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
-     * One worker sleeps on the first chunk; the other works through the
-     * rest. Its progress shows up before the slow chunk ends, not after the
-     * last worker is reaped, and every item is counted exactly once.
+     * One worker holds the first chunk until the parent is told of some
+     * progress; the other works through the rest. Its reports reach the
+     * parent while the first chunk runs, not once the last worker is
+     * reaped, however long the machine takes to fork the workers, and every
+     * item is counted exactly once.
      */
     #[Test]
     #[RequiresFunction('pcntl_fork')]
@@ -156,17 +180,18 @@ final class ForkedWorkerPoolTest extends TestCase
     {
         $pool = new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1);
         $progress = $this->recorder();
-        $start = microtime(true);
+        $reported = $this->fileCreatedOn('advance');
+        $ended = $this->marker();
 
         $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => $pool->run(
             range(0, 5),
             2,
-            static function (array $chunk, \Closure $done): array {
+            static function (array $chunk, \Closure $done) use ($reported, $ended): array {
                 foreach ($chunk as $item) {
-                    // Long enough that forking the process running the
-                    // whole suite, a second on the macOS runners, ends first.
                     if (0 === $item) {
-                        usleep(3_000_000);
+                        self::awaitFile($reported, 'No progress reached the parent while the slowest chunk ran.');
+                        // When the slowest chunk ended, for the parent to compare.
+                        file_put_contents($ended, (string) microtime(true));
                     }
                     $done(1);
                 }
@@ -183,23 +208,25 @@ final class ForkedWorkerPoolTest extends TestCase
         $advances = $this->calls('advance');
         $this->assertNotSame([], $advances);
         $this->assertSame(6, array_sum(array_map(static fn (array $call): int => (int) $call['count'], $advances)));
-        $this->assertLessThan($start + 3.0, $advances[0]['at'], 'The first progress waited for the slowest chunk.');
+        $this->assertLessThan((float) file_get_contents($ended), $advances[0]['at'], 'The first progress waited for the slowest chunk.');
     }
 
     /**
-     * Nothing to report for 300 ms: the clock is still redrawn.
+     * The workers have nothing to report until the clock is redrawn: it is,
+     * while they are silent, before the first progress.
      */
     #[Test]
     #[RequiresFunction('pcntl_fork')]
     public function test_run_ticks_the_clock_while_a_worker_is_silent(): void
     {
         $progress = $this->recorder();
+        $ticked = $this->fileCreatedOn('tick');
 
         $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => (new ForkedWorkerPool())->run(
             ['a', 'b'],
             2,
-            static function (array $chunk, \Closure $done): array {
-                usleep(300_000);
+            static function (array $chunk, \Closure $done) use ($ticked): array {
+                self::awaitFile($ticked, 'The clock was never redrawn while the workers were silent.');
                 $done(\count($chunk));
 
                 return $chunk;
@@ -211,31 +238,32 @@ final class ForkedWorkerPoolTest extends TestCase
         ));
 
         $this->assertSame(['a', 'b'], $results);
-        $ticks = $this->calls('tick');
-        $advances = $this->calls('advance');
-        $this->assertNotSame([], $ticks, 'The clock was never redrawn while the workers slept.');
-        $this->assertNotSame([], $advances);
-        $this->assertLessThan($advances[0]['at'], $ticks[0]['at'], 'No tick before the first progress.');
+        $methods = array_column($this->events, 'method');
+        $this->assertContains('tick', $methods, 'The clock was never redrawn while the workers were silent.');
+        $this->assertContains('advance', $methods);
+        $this->assertLessThan(array_search('advance', $methods, true), array_search('tick', $methods, true), 'No tick before the first progress.');
     }
 
     /**
      * No worker reports for a while: the progress is told the first file of
      * the chunk in flight the longest, once, so that a pattern holding the
-     * run is named while it holds it.
+     * run is named while it holds it. The slow worker holds its chunk until
+     * it is named.
      */
     #[Test]
     #[RequiresFunction('pcntl_fork')]
     public function test_run_names_the_file_a_silent_worker_is_on(): void
     {
         $progress = $this->recorder();
+        $named = $this->fileCreatedOn('stalled', 'slow.php');
         $pool = new ForkedWorkerPool(chunkFactor: 1, maxChunkSize: 1, stallAfter: 0.2);
 
         $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => $pool->run(
             ['fast', 'slow'],
             2,
-            static function (array $chunk, \Closure $done): array {
+            static function (array $chunk, \Closure $done) use ($named): array {
                 if (['slow'] === $chunk) {
-                    usleep(700_000);
+                    self::awaitFile($named, 'The silent worker was never named.');
                 }
                 $done(\count($chunk));
 
@@ -257,7 +285,9 @@ final class ForkedWorkerPoolTest extends TestCase
         $this->assertNotSame([], $stalls);
         $last = $stalls[\count($stalls) - 1];
         $this->assertSame('slow.php', $last['file']);
-        $this->assertSame(0, $last['count'], 'Under a second without a report.');
+        // Whole seconds of silence: the 0.2 asked gives a few at most on a
+        // busy machine; the default threshold, or another unit, ten or more.
+        $this->assertLessThan(10, $last['count'], 'Named after the silence asked, not the default ten seconds.');
     }
 
     #[Test]
@@ -1151,7 +1181,10 @@ final class ForkedWorkerPoolTest extends TestCase
             }
             $this->assertCount(1100, $handles, 'Not enough files could be opened to push the channels past FD_SETSIZE.');
 
-            $results = $this->withDeadline(5, static fn (): ?array => (new ForkedWorkerPool())->run(
+            // The deadline the other runs have: forking the process that
+            // runs the whole suite takes seconds on a slow runner, and a run
+            // that spins never ends, whatever the deadline.
+            $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => (new ForkedWorkerPool())->run(
                 range(0, 9),
                 2,
                 static fn (array $chunk, \Closure $done): array => $chunk,
@@ -1416,12 +1449,59 @@ final class ForkedWorkerPoolTest extends TestCase
     }
 
     /**
-     * A progress that records every call it gets, with the time it got it.
+     * A path no file has yet, for a worker and its parent to tell each
+     * other through. Outside the directory of the payload files, which
+     * stays empty.
+     */
+    private function marker(): string
+    {
+        $path = sys_get_temp_dir().'/regexparser_pool_marker_'.bin2hex(random_bytes(6));
+        $this->markers[] = $path;
+
+        return $path;
+    }
+
+    /**
+     * A marker the progress recorder creates once it is told $method (on
+     * $file, when one is given).
+     */
+    private function fileCreatedOn(string $method, ?string $file = null): string
+    {
+        $path = $this->marker();
+        $this->createdOnCall[] = ['method' => $method, 'file' => $file, 'path' => $path];
+
+        return $path;
+    }
+
+    /**
+     * Waits, in a worker, for a marker its parent creates. Half the deadline
+     * at most: a marker that never comes fails the run with $failure, named,
+     * before the deadline ends it.
+     */
+    private static function awaitFile(string $path, string $failure): void
+    {
+        for ($waits = 0; $waits < 50 * self::DEADLINE && !is_file($path); $waits++) {
+            usleep(10_000);
+        }
+
+        if (!is_file($path)) {
+            throw new \RuntimeException($failure);
+        }
+    }
+
+    /**
+     * A progress that records every call it gets, with the time it got it,
+     * and creates the markers asked for that call.
      */
     private function recorder(): LintProgress
     {
         $record = function (string $method, ?int $count, ?string $file = null): void {
             $this->events[] = ['method' => $method, 'count' => $count, 'at' => microtime(true), 'file' => $file];
+            foreach ($this->createdOnCall as $created) {
+                if ($method === $created['method'] && (null === $created['file'] || $file === $created['file'])) {
+                    touch($created['path']);
+                }
+            }
         };
 
         return new class($record) implements LintProgress {
