@@ -105,7 +105,7 @@ corpus/Automattic/jetpack/projects/packages/connection/src/class-manager.php:234
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The first quantifier can match zero times already: consider dropping the whole quantified term.
 
-corpus/Automattic/jetpack/projects/packages/connection/src/identity-crisis/class-identity-crisis.php:1046:5
+corpus/Automattic/jetpack/projects/packages/connection/src/identity-crisis/class-identity-crisis.php:1118:5
     → /define ?\( ?['"](?:WP_SITEURL|WP_HOME).+(?:HTTP_HOST).+\);/
    TIP 
        - /define ?\( ?['"](?:WP_SITEURL|WP_HOME).+(?:HTTP_HOST).+\);/
@@ -150,7 +150,7 @@ corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:3777:35
+corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:3845:35
     → /.*Array\s\( (.*)\)/msx
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
@@ -158,19 +158,19 @@ corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact
        ---
        + /.*Array\s\( (.*)\)/sx
 
-corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:3786:21
+corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:3854:21
     → /^\s*\[([^\]]+)\] =\&gt\; (.*)(?=^\s*(\[[^\]]+\] =\&gt\;)|\z)/msU
    TIP 
        - /^\s*\[([^\]]+)\] =\&gt\; (.*)(?=^\s*(\[[^\]]+\] =\&gt\;)|\z)/msU
        + /^\s*\[([^\]]+)\] =&gt; (.*)(?=^\s*(\[[^\]]+\] =&gt;)|\z)/msU
 
-corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:3997:20
+corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-contact-form-plugin.php:4182:20
     → /^\s{4}\[(.+?)\] \=\> /m
    TIP 
        - /^\s{4}\[(.+?)\] \=\> /m
        + /^\s{4}\[(.+?)\] => /m
 
-corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-feedback.php:2128:33
+corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-feedback.php:2137:33
     → /.*Array\s\( (.*)\)/msx
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
@@ -178,7 +178,7 @@ corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-feedbac
        ---
        + /.*Array\s\( (.*)\)/sx
 
-corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-feedback.php:2131:19
+corpus/Automattic/jetpack/projects/packages/forms/src/contact-form/class-feedback.php:2140:19
     → /^\s*\[([^\]]+)\] =\&gt\; (.*)(?=^\s*(\[[^\]]+\] =\&gt\;)|\z)/msU
    TIP 
        - /^\s*\[([^\]]+)\] =\&gt\; (.*)(?=^\s*(\[[^\]]+\] =\&gt\;)|\z)/msU
@@ -222,7 +222,7 @@ corpus/Automattic/jetpack/projects/packages/image-cdn/src/class-image-cdn.php:12
        - #^i[\d]{1}.wp.com$#i
        + #^i[\d].wp.com$#i
 
-corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/common/index.php:31:29
+corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/common/index.php:32:29
     → /([-_].*)$/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
@@ -850,21 +850,21 @@ corpus/CarbonPHP/carbon/phpdoc.php:47:44
        - /(\/\/ <methods[\s\S]*>)([\s\S]+)(<\/methods>)/mU
        + /(\/\/ <methods[\s\S]*>)([\s\S]+)(<\/methods>)/U
 
-corpus/CarbonPHP/carbon/phpdoc.php:763:43
+corpus/CarbonPHP/carbon/phpdoc.php:767:43
     → /(<autodoc[\s\S]*>)([\s\S]+)(<\/autodoc>)/mU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /(<autodoc[\s\S]*>)([\s\S]+)(<\/autodoc>)/mU
        + /(<autodoc[\s\S]*>)([\s\S]+)(<\/autodoc>)/U
 
-corpus/CarbonPHP/carbon/phpdoc.php:882:5
+corpus/CarbonPHP/carbon/phpdoc.php:886:5
     → /(\/\/ <methods[\s\S]*>)([\s\S]+)(<\/methods>)/mU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /(\/\/ <methods[\s\S]*>)([\s\S]+)(<\/methods>)/mU
        + /(\/\/ <methods[\s\S]*>)([\s\S]+)(<\/methods>)/U
 
-corpus/CarbonPHP/carbon/phpdoc.php:900:9
+corpus/CarbonPHP/carbon/phpdoc.php:904:9
     → /(<autodoc[\s\S]*>)([\s\S]+)(<\/autodoc>)/mU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
@@ -2482,6 +2482,15 @@ corpus/OskarStark/doctor-rst/src/Helper/PhpHelper.php:35:34
    TIP 
        - /[\\]{1}/
        + /[\\]/
+
+
+
+### corpus/PHP-CMSIG/search — Target: PHP 8.1, PCRE2 10.39 (--php-version, fallback: no require.php) — exit 0
+corpus/PHP-CMSIG/search/packages/seal/src/Schema/Index.php:170:35
+    → /^([a-z]|[A-Z])\w+$/
+   TIP 
+       - /^([a-z]|[A-Z])\w+$/
+       + /^([a-zA-Z])\w+$/
 
 
 
@@ -4117,23 +4126,17 @@ corpus/PhpCodeArcheology/PhpCodeArcheology/src/Application/Service/TestCoversVis
 
 
 ### corpus/PrestaShop/PrestaShop — Target: PHP 8.1, PCRE2 10.39 (composer.json config.platform.php) — exit 1
-corpus/PrestaShop/PrestaShop/.ai/bin/check-conventions.php:54:5
-    → #^src/Core/Grid/|/Grid/#
-   ↳ via $regex
-   WARN  An anchor holds for its own alternative only: "/Grid/" matches anywhere in the subject.
-       ↳ If the anchors are meant for every alternative, group them: "^(?:src/Core/Grid/|/Grid/)".
-
-corpus/PrestaShop/PrestaShop/.ai/bin/check-conventions.php:358:25
-    → #^paths:\s*\n((?:\s+-\s+.*\n?)+)#m
-   WARN  An unbounded quantifier wraps a dot-star, which can cause severe backtracking.
-       ↳ Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything
-         you need.
-
-corpus/PrestaShop/PrestaShop/.ai/bin/check-conventions.php:571:24
+corpus/PrestaShop/PrestaShop/.ai/bin/check-conventions.php:353:24
     → #^(final |abstract |readonly )*(class|interface|trait|enum) #
    INFO  Quantified capturing group 1 "(final |abstract |readonly )" with "*": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+corpus/PrestaShop/PrestaShop/.ai/bin/context-index.php:174:25
+    → #^paths:\s*\n((?:\s+-\s+.*\n?)+)#m
+   WARN  An unbounded quantifier wraps a dot-star, which can cause severe backtracking.
+       ↳ Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything
+         you need.
 
 corpus/PrestaShop/PrestaShop/classes/AddressFormat.php:97:37
     → #([^\w:_]+)#i
@@ -5178,7 +5181,7 @@ corpus/TYPO3/typo3/typo3/sysext/core/Classes/Utility/CsvUtility.php:143:29
    INFO  Quantified capturing group 1 "([\t\v=+*%/@-]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/TYPO3/typo3/typo3/sysext/core/Classes/Utility/GeneralUtility.php:1498:24
+corpus/TYPO3/typo3/typo3/sysext/core/Classes/Utility/GeneralUtility.php:1500:24
     → /^(?:http|ftp)s?|s(?:ftp|cp):/
    WARN  An anchor holds for its own alternative only: "s(?:ftp|cp):" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:(?:http|ftp)s?|s(?:ftp|cp):)".
@@ -7321,13 +7324,13 @@ corpus/cakephp/cakephp/src/TestSuite/TestCase.php:807:45
        + /\s+/
 
 corpus/cakephp/cakephp/src/Utility/Text.php:626:28
-    → /(<\/?([\w+]+)[^>]*>)?([^<>]*)/
+    → /(<\/?([\w+-]+)[^>]*>)?([^<>]*)/
    WARN  "+" is a literal character inside a character class, not a quantifier.
        ↳ Inside [...], "+" matches a literal "+". If you meant to quantify a shorthand like \w, use \w+ outside the
          class.
 
-corpus/cakephp/cakephp/src/Utility/Text.php:640:40
-    → /<[\w]+[^>]*>/
+corpus/cakephp/cakephp/src/Utility/Text.php:641:40
+    → /<[\w-]+[^>]*>/
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ Consider tightening the first quantifier to its minimum.
 
@@ -7973,7 +7976,7 @@ corpus/composer/composer/src/Composer/Util/ProcessExecutor.php:131:56
 
 
 ### corpus/composer/packagist — Target: PHP 8.4.11, PCRE2 10.49 (composer.json config.platform.php) — exit 0
-corpus/composer/packagist/src/Controller/PackageController.php:1532:40
+corpus/composer/packagist/src/Controller/PackageController.php:1537:40
     → {\.9999999$}
    TIP 
        - {\.9999999$}
@@ -18100,31 +18103,39 @@ corpus/mpdf/mpdf/src/Mpdf.php:13436:19
        - /<(.*?)>/ms
        + /<(.*?)>/s
 
-corpus/mpdf/mpdf/src/Mpdf.php:13793:17
-    → | (\w+?)=([^\s>"]+)|si
+corpus/mpdf/mpdf/src/Mpdf.php:13791:16
+    → |='([^'"]*)'|s
+   ↳ via $regexp
+   WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
+   TIP 
+       - |='([^'"]*)'|s
+       + |='([^'"]*)'|
+
+corpus/mpdf/mpdf/src/Mpdf.php:13795:17
+    → | (\w+?)=((?!['"])[^\s>"]+)|si
    ↳ via $regexp
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
-       - | (\w+?)=([^\s>"]+)|si
-       + | (\w+?)=([^\s>"]+)|i
+       - | (\w+?)=((?!['"])[^\s>"]+)|si
+       + | (\w+?)=((?!['"])[^\s>"]+)|i
 
-corpus/mpdf/mpdf/src/Mpdf.php:13797:24
+corpus/mpdf/mpdf/src/Mpdf.php:13799:24
     → / (\S+?)\s*=\s*"/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/mpdf/mpdf/src/Mpdf.php:13825:21
+corpus/mpdf/mpdf/src/Mpdf.php:13827:21
     → /\S{1,32}=['][^']*[']/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/mpdf/mpdf/src/Mpdf.php:17645:132
+corpus/mpdf/mpdf/src/Mpdf.php:17648:132
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:18124:13
+corpus/mpdf/mpdf/src/Mpdf.php:18127:13
     → / (\w+?)=([^\s>"]+)/si
    ↳ via $regexp
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
@@ -18133,83 +18144,83 @@ corpus/mpdf/mpdf/src/Mpdf.php:18124:13
        - / (\w+?)=([^\s>"]+)/si
        + / (\w+?)=([^\s>"]+)/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:18224:30
+corpus/mpdf/mpdf/src/Mpdf.php:18227:30
     → /["']*(.*?)["']*/
    WARN  Lazy quantifier "*?" is followed only by what may match nothing, so it always matches its minimum.
        ↳ Remove the quantified item, make the quantifier greedy, or anchor what must follow it.
 
-corpus/mpdf/mpdf/src/Mpdf.php:18242:31
+corpus/mpdf/mpdf/src/Mpdf.php:18245:31
     → /["']*(.*?)["']*/
    WARN  Lazy quantifier "*?" is followed only by what may match nothing, so it always matches its minimum.
        ↳ Remove the quantified item, make the quantifier greedy, or anchor what must follow it.
 
-corpus/mpdf/mpdf/src/Mpdf.php:18826:23
+corpus/mpdf/mpdf/src/Mpdf.php:18829:23
     → /[\"']([a-zA-Z0-9]{4})[\"']\s*(on|off|\d*){0,1}/
    TIP 
        - /[\"']([a-zA-Z0-9]{4})[\"']\s*(on|off|\d*){0,1}/
        + /["']([a-zA-Z0-9]{4})["']\s*(on|off|\d*)?/
 
-corpus/mpdf/mpdf/src/Mpdf.php:22375:68
+corpus/mpdf/mpdf/src/Mpdf.php:22378:68
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:22733:111
+corpus/mpdf/mpdf/src/Mpdf.php:22736:111
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:23079:79
+corpus/mpdf/mpdf/src/Mpdf.php:23082:79
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:23294:111
+corpus/mpdf/mpdf/src/Mpdf.php:23297:111
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:24514:26
+corpus/mpdf/mpdf/src/Mpdf.php:24531:26
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:24768:96
+corpus/mpdf/mpdf/src/Mpdf.php:24785:96
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:24892:23
+corpus/mpdf/mpdf/src/Mpdf.php:24909:23
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:25625:20
+corpus/mpdf/mpdf/src/Mpdf.php:25642:20
     → /(<.*?>)/ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /(<.*?>)/ms
        + /(<.*?>)/s
 
-corpus/mpdf/mpdf/src/Mpdf.php:26801:19
+corpus/mpdf/mpdf/src/Mpdf.php:26818:19
     → /<(.*?)>/ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /<(.*?)>/ms
        + /<(.*?)>/s
 
-corpus/mpdf/mpdf/src/Mpdf.php:27042:25
+corpus/mpdf/mpdf/src/Mpdf.php:27059:25
     → /\n/si
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -18217,59 +18228,59 @@ corpus/mpdf/mpdf/src/Mpdf.php:27042:25
        - /\n/si
        + /\n/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27088:24
+corpus/mpdf/mpdf/src/Mpdf.php:27105:24
     → /<br \/>\s*/is
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<br \/>\s*/is
        + /<br \/>\s*/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27090:24
+corpus/mpdf/mpdf/src/Mpdf.php:27107:24
     → /<wbr[ \/]*>\s*/is
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<wbr[ \/]*>\s*/is
        + /<wbr[ \/]*>\s*/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27125:24
+corpus/mpdf/mpdf/src/Mpdf.php:27142:24
     → /<([^!\/a-zA-Z_:])/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/mpdf/mpdf/src/Mpdf.php:27178:24
+corpus/mpdf/mpdf/src/Mpdf.php:27195:24
     → /<textarea([^>]*)><\/textarea>/si
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<textarea([^>]*)><\/textarea>/si
        + /<textarea([^>]*)><\/textarea>/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27182:31
+corpus/mpdf/mpdf/src/Mpdf.php:27199:31
     → /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/si
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/si
        + /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27192:24
+corpus/mpdf/mpdf/src/Mpdf.php:27209:24
     → /(&#[x]{0,1}[0-9a-f]{1,5})</i
    TIP 
        - /(&#[x]{0,1}[0-9a-f]{1,5})</i
        + /(&#[x]?[0-9a-f]{1,5})</i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27248:18
+corpus/mpdf/mpdf/src/Mpdf.php:27265:18
     → /(\d+) 0 R /s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /(\d+) 0 R /s
        + /(\d+) 0 R /
 
-corpus/mpdf/mpdf/src/Mpdf.php:27313:14
+corpus/mpdf/mpdf/src/Mpdf.php:27330:14
     → /startxref\n(\d+)\n%%EOF/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /startxref\n(\d+)\n%%EOF/s
        + /startxref\n(\d+)\n%%EOF/
 
-corpus/mpdf/mpdf/src/Mpdf.php:27316:23
+corpus/mpdf/mpdf/src/Mpdf.php:27333:23
     → /startxref\n(\d+)\n%%EOF/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -18571,7 +18582,7 @@ corpus/nelmio/alice/src/Parser/Chainable/YamlParser.php:31:26
 ### corpus/nette/application — Target: PHP 8.4, PCRE2 10.49 (composer.json require.php) — exit 0
 
 ### corpus/nette/latte — Target: PHP 8.2, PCRE2 10.40 (composer.json require.php) — exit 0
-corpus/nette/latte/src/Latte/Compiler/PrintContext.php:59:4
+corpus/nette/latte/src/Latte/Compiler/PrintContext.php:58:4
     → #% (\d+) \. (escape|modify(?:Content)?) ( \( ([^()]*+|(?-2))+ \) )#xi
    INFO  Quantified capturing group 4 "([^()]*+|(?-2))" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -19497,7 +19508,7 @@ corpus/phan/phan/src/Phan/AST/TolerantASTConverter/TolerantASTConverterWithNodeM
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:608:9
+corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:612:9
     → /@phan-file-suppress\s+(([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*)(,\s*([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*))*)/
    ↳ via self::PHAN_FILE_SUPPRESS_REGEX
    INFO  Quantified capturing group 3 "(-[a-zA-Z0-9_\x7f-\xff]+)" with "*": only the last iteration's capture is
@@ -19510,7 +19521,7 @@ corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:608:9
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:612:9
+corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:616:9
     → /@(phan-var(?:-force)?)\b\s*(((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*)\s*&?\$([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)/
    ↳ via self::PHAN_VAR_REGEX
    WARN  Nested quantifiers in "(?:\s*[|&]\s*(?-1))" at offset 42 can cause catastrophic backtracking.
@@ -19612,14 +19623,14 @@ corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:612:9
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:615:9
+corpus/phan/phan/src/Phan/BlockAnalysisVisitor.php:619:9
     → /@phan-debug-var\s+\$(([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)(,\s*\$([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*))*)/
    ↳ via self::PHAN_DEBUG_VAR_REGEX
    INFO  Quantified capturing group 3 "(,\s*\$([a-zA-Z_\x7f-\xff][a-z…" with "*": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/CLI.php:2638:40
+corpus/phan/phan/src/Phan/CLI.php:2674:40
     → @^(\.[/\\]+)+@
    INFO  Quantified capturing group 1 "(\.[/\\]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -19629,16 +19640,11 @@ corpus/phan/phan/src/Phan/Config.php:1732:35
    INFO  Quantified capturing group 1 "(\./)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/Config/Initializer.php:118:29
+corpus/phan/phan/src/Phan/Config/Initializer.php:126:29
     → /^        (['"])([a-z0-9A-Z_]+)\1\s*=>/
    TIP 
        - /^        (['"])([a-z0-9A-Z_]+)\1\s*=>/
        + /^ {8}(['"])([a-z0-9A-Z_]+)\1\s*=>/
-
-corpus/phan/phan/src/Phan/Config/Initializer.php:589:61
-    → @(/+\.)+$@D
-   INFO  Quantified capturing group 1 "(/+\.)" with "+": only the last iteration's capture is retained.
-       ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
 corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:234:9
     → /@(?:phan-|psalm-|(?i:phpstan-))?(param|var)\b\s*(((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*)?(?:\s*(\.\.\.)?\s*&?(?:\$([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)))?/
@@ -19959,12 +19965,12 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:770:38
        ↳ Inside [...], "*" matches a literal "*". If you meant to quantify a shorthand like \w, use \w* outside the
          class.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:965:25
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:983:25
     → /(?:^|{)@((?i)param|deprecated|var|return|throws|throw|returns|inherits|extends|implements|use|require-extends|require-implements|suppress|unused-param|no-named-arguments|phan-[a-z0-9_-]*|(?:phpstan|psalm)-assert(?:-if-(?:true|false))?|(?:phpstan|psalm)-(?:import-)?type|phpstan-(?:return|param|var|use|extends|implements|require-extends|require-implements|template(?:-(?:co|contra)variant)?)|template-(?:use|extends|implements)|psalm-(?:use|extends|implements|template(?:-(?:co|contra)variant)?|param|var|return|require-extends|require-implements|immutable)(?-i)|method|property|property-read|property-write|abstract|template(?:-(?:co|contra)variant)?|PhanClosureScope|readonly|immutable|mixin|seal-(?:methods|properties))(?:[^a-zA-Z0-9_\x7f-\xff-]|$)/D
    WARN  Inline flag '-i' overrides a flag set by an earlier inline flag group.
        ↳ Consider removing the outer flag or limiting it to specific groups.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:1275:42
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:1293:42
     → /@phan-type\s+([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)\s*=\s*(((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*)/
    ↳ via Builder::PHAN_TYPE_ALIAS_REGEX
    WARN  Nested quantifiers in "(?:\s*[|&]\s*(?-1))" at offset 77 can cause catastrophic backtracking.
@@ -20063,19 +20069,19 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:1275:42
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:1403:46
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:1421:46
     → /^\/?[*\s]+/
    WARN  "*" is a literal character inside a character class, not a quantifier.
        ↳ Inside [...], "*" matches a literal "*". If you meant to quantify a shorthand like \w, use \w* outside the
          class.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2086:28
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2104:28
     → /^[\s*]*([|&].*)$/D
    WARN  "*" is a literal character inside a character class, not a quantifier.
        ↳ Inside [...], "*" matches a literal "*". If you meant to quantify a shorthand like \w, use \w* outside the
          class.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2816:25
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2834:25
     → /@(?:phan-|psalm-|phpstan-)?template(?:-(?P<variance>co|contra)variant)?\s+(?P<identifier>([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*))(?:\s+of\s+(?P<constraint>((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*))?(?:\s*=\s*(?P<default>((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*))?/i
    WARN  Nested quantifiers in "(?:\s*[|&]\s*(?-1))" at offset 172 can cause catastrophic backtracking.
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
@@ -20282,7 +20288,7 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2816:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2818:32
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2836:32
     → /(*NO_JIT)@(?:phan-|psalm-|phpstan-)?template(?:-(?P<variance>co|contra)variant)?\s+(?P<identifier>([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*))(?:\s+of\s+(?P<constraint>((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*))?(?:\s*=\s*(?P<default>((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*)(\s*[|&]\s*((?:\??\((?-1)(?:\s*[|&]\s*(?-1))*\)|(?:\??(?:pure-)?(?:\\?Closure|callable)(\((?:[^()]|(?-1))*\))(?:\s*:\s*(?:\\?(?:[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?)|\((?-2)(?:\s*[|&]\s*(?-2))*\)))?)|\??(?:-?(?:(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)|'(?:[- ,.\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]|\\(?:['\\]|x[0-9a-fA-F]{2}))*'|"(?:[- ,.\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff])*")|((\??)(?:\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:-[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)+|\\?[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(?:\\[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*)*(?:::[a-zA-Z_*\x7f-\xff][a-zA-Z0-9_*\x7f-\xff]*)?))(?:<((?-5)(?:\s*[|&]\s*(?-5))*(?:\s*,\s*(?-5)(?:\s*[|&]\s*(?-5))*)*)>|\{\s*((?:(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?(?:,(?:\s*(?:(?:[-.\/^;$%*+_a-zA-Z0-9\x7f-\xff]|\\(?:[nrt\\]|x[0-9a-fA-F]{2}))+|(?:'(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*'|"(?:[^'"\\\n,{}<>()|&]|\\x7[bd])*"))\??\s*:(?!:))?\s*(?-6)(?:\s*[|&]\s*(?-6))*=?)*(?:\s*,\s*\.\.\.(?:\s*<[^<>{}]*>)?)?)?\s*\})?)(?:\[\])*))*))?/i
    WARN  Nested quantifiers in "(?:\s*[|&]\s*(?-1))" at offset 181 can cause catastrophic backtracking.
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
@@ -20489,7 +20495,7 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2818:32
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2886:40
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2904:40
     → /@(?:phan-)?suppress\s+(([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*)(,\s*([a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*(-[a-zA-Z0-9_\x7f-\xff]+)*))*)/
    ↳ via self::PHAN_SUPPRESS_REGEX
    INFO  Quantified capturing group 3 "(-[a-zA-Z0-9_\x7f-\xff]+)" with "*": only the last iteration's capture is
@@ -20502,18 +20508,18 @@ corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:2886:40
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3532:30
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3625:30
     → /[^- .\/?:;!#%^*_+=a-zA-Z0-9_\x80-\xff]/
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '_' (duplicate)
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3537:24
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3630:24
     → /[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]/
    ↳ via $pattern
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '_' (duplicate)
 
-corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3540:24
+corpus/phan/phan/src/Phan/Language/Element/Comment/Builder.php:3633:24
     → /\\(?:['\\]|x[0-9a-fA-F]{2})|[^- .\/?:;"!#$%^&*_+=a-zA-Z0-9_\x80-\xff]/
    ↳ via $pattern
    WARN  Redundant elements detected in character class.
@@ -20608,6 +20614,11 @@ corpus/phan/phan/src/Phan/Library/PhaseTimer.php:705:46
     → @^(\./)+@
    INFO  Quantified capturing group 1 "(\./)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+corpus/phan/phan/src/Phan/Library/RegexKeyExtractor.php:559:21
+    → /\G([A-Za-z_][A-Za-z0-9_]*|)(=[0-9]+)?/
+   WARN  Alternation contains an empty alternative.
+       ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
 corpus/phan/phan/src/Phan/Parse/ParseVisitor.php:578:47
     → /(?:^|\n)[\s\/*]*@(?:phan-|phpstan-|psalm-|template-)?use\s/i
@@ -22068,7 +22079,7 @@ corpus/phpstan/phpdoc-parser/src/Ast/ConstExpr/ConstExprStringNode.php:56:12
 
 
 ### corpus/phpstan/phpstan-src — Target: PHP 8.2.99, PCRE2 10.40 (composer.json config.platform.php) — exit 0
-corpus/phpstan/phpstan-src/build/PHPStan/Build/TurboDeclarationGenerator.php:370:18
+corpus/phpstan/phpstan-src/build/PHPStan/Build/TurboDeclarationGenerator.php:373:18
     → ~^\t+use ([\w\\,\s]+?)\s*(?:;|\{)~m
    TIP 
        - ~^\t+use ([\w\\,\s]+?)\s*(?:;|\{)~m
@@ -22101,7 +22112,7 @@ corpus/phpstan/phpstan-src/src/Reflection/ClassNameHelper.php:19:63
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/phpstan/phpstan-src/src/Type/Constant/ConstantArrayType.php:3962:36
+corpus/phpstan/phpstan-src/src/Type/Constant/ConstantArrayType.php:3969:36
     → ~^(?:[\\]?+[a-z_\x80-\xFF][0-9a-z_\x80-\xFF-]*+)++$~si
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -22689,7 +22700,7 @@ corpus/rectorphp/rector-src/scoper.php:123:17
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ Consider tightening the second quantifier to its minimum.
 
-corpus/rectorphp/rector-src/scripts/check-before-after-same-fixtures.php:56:62
+corpus/rectorphp/rector-src/scripts/check-before-after-same-fixtures.php:54:62
     → #^\s*-----\s*$#m
    TIP 
        - #^\s*-----\s*$#m
@@ -24608,9 +24619,44 @@ corpus/scrivo/highlight.php/tools/get_language_definitions.php:74:33
 
 
 
+### corpus/sebastianbergmann/comparator — Target: PHP 8.4.1, PCRE2 10.49 (composer.json config.platform.php) — exit 0
+
+### corpus/sebastianbergmann/object-graph — Target: PHP 8.4.27, PCRE2 10.49 (composer.json config.platform.php) — exit 0
+
+### corpus/sebastianbergmann/php-code-coverage — Target: PHP 8.4.1, PCRE2 10.49 (composer.json config.platform.php) — exit 0
+
+### corpus/sebastianbergmann/php-timer — Target: PHP 8.4.1, PCRE2 10.49 (composer.json config.platform.php) — exit 0
+
 ### corpus/sebastianbergmann/phpcpd — Target: PHP 8.1, PCRE2 10.39 (composer.json config.platform.php) — exit 0
 
 ### corpus/sebastianbergmann/phploc — Target: PHP 8.2, PCRE2 10.40 (composer.json config.platform.php) — exit 0
+
+### corpus/sebastianbergmann/phpunit — Target: PHP 8.5.12, PCRE2 10.44 (composer.json config.platform.php) — exit 1
+corpus/sebastianbergmann/phpunit/build/scripts/phar-manifest.php:666:23
+    → {^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$}iD
+   FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
+       ↳ Attack: "EXT-0" . "-00" x n . "!"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 51 (backtrack_limit 100000, JIT off).
+       ↳ The risky part is: [a-z0-9]+
+       ↳ Hotspot offsets: 71-80
+       ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
+         (*+) or using atomic groups (?>...).
+       ↳ Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups
+         (?>...) or possessive quantifiers (*+, ++).
+       ↳ Suggested (verify behavior):
+           - Consider using possessive quantifiers or atomic groups to limit backtracking.
+           - Replace inner quantifiers with possessive variants or wrap them in (?>...).
+       ↳ Test with adversarial inputs like repeated strings followed by a non-matching character.
+   WARN  Nested quantifiers in "(?:[_.-]?[a-z0-9]+)" at offset 62 can cause catastrophic backtracking.
+       ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
+         need.
+
+corpus/sebastianbergmann/phpunit/src/Util/Color.php:206:17
+    → /(\x1B\[[^m]*m)+(\x1B\[0m)/
+   INFO  Quantified capturing group 1 "(\x1B\[[^m]*m)" with "+": only the last iteration's capture is retained.
+       ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+
 
 ### corpus/segmentio/analytics-php — Target: PHP 8.1, PCRE2 10.39 (composer.json config.platform.php) — exit 0
 
@@ -24655,12 +24701,12 @@ corpus/shipmonk-rnd/composer-dependency-analyser/src/Config/Configuration.php:70
 ### corpus/shipmonk-rnd/coverage-guard — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
 
 ### corpus/shipmonk-rnd/dead-code-detector — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
-corpus/shipmonk-rnd/dead-code-detector/src/Provider/NetteUsageProvider.php:182:13
+corpus/shipmonk-rnd/dead-code-detector/src/Provider/NetteUsageProvider.php:195:13
     → ~^  [ \t*]*  @property(|-read|-write|-deprecated)  [ \t]+  [^\s$]+  [ \t]+  \$  (\w+)  ()~mx
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/shipmonk-rnd/dead-code-detector/src/Provider/NetteUsageProvider.php:346:24
+corpus/shipmonk-rnd/dead-code-detector/src/Provider/NetteUsageProvider.php:529:24
     → /^\\?[A-Za-z_][A-Za-z0-9_]*(\\[A-Za-z_][A-Za-z0-9_]*)*$/
    INFO  Quantified capturing group 1 "(\\[A-Za-z_][A-Za-z0-9_]*)" with "*": only the last iteration's capture is
        retained.
@@ -25088,7 +25134,7 @@ corpus/slevomat/coding-standard/SlevomatCodingStandard/Helpers/TypeHelper.php:23
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/slevomat/coding-standard/SlevomatCodingStandard/Sniffs/Commenting/InlineDocCommentDeclarationSniff.php:176:19
+corpus/slevomat/coding-standard/SlevomatCodingStandard/Sniffs/Commenting/InlineDocCommentDeclarationSniff.php:177:19
     → ~(\$\w+)(?:\s+(.+))?$~i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
@@ -29138,23 +29184,23 @@ corpus/wp-cli/wp-cli/php/WP_CLI/Configurator.php:486:21
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '-' (duplicate)
 
-corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1133:18
+corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1151:18
     → #^@[A-Za-z0-9-_\.\-]+$#
    ↳ via $alias_regex
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '-' (duplicate)
 
-corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1136:21
+corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1154:21
     → #^--ssh(?:-args)?(?:=|$)|--alias=#
    WARN  An anchor holds for its own alternative only: "--alias=" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:--ssh(?:-args)?(?:=|$)|--alias=)".
 
-corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1524:43
+corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1542:43
     → /^\d+(\s+\d+)+$/
    INFO  Quantified capturing group 1 "(\s+\d+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1876:43
+corpus/wp-cli/wp-cli/php/WP_CLI/Runner.php:1894:43
     → #^@[A-Za-z0-9-_\.\-]+$#
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '-' (duplicate)

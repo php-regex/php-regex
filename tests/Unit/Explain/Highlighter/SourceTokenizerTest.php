@@ -266,8 +266,11 @@ final class SourceTokenizerTest extends TestCase
     #[Test]
     public function test_what_stands_before_a_failing_group_keeps_its_roles(): void
     {
-        $this->assertStringContainsString('quantifier does not follow a repeatable item at offset 11', (string) EngineProbe::warning('/(?<n>a)(b**)/'));
-        $this->assertStringContainsString('quantifier does not follow a repeatable item at offset 10', (string) EngineProbe::warning("/a # c\n(b**)/x"));
+        // Oracle: the engine stops on the second star, reported at its
+        // offset in PCRE2 10.40, 10.42 and 10.44, and at the offset after it
+        // in 10.49.
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[01]$/', (string) EngineProbe::warning('/(?<n>a)(b**)/'));
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset (?:9|10)$/', (string) EngineProbe::warning("/a # c\n(b**)/x"));
 
         $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/(?<n>a)(b**)/'));
         $this->assertSame("delimiter[/] literal[a] whitespace[ ] comment[# c\n] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/] flag[x]", self::roles("/a # c\n(b**)/x"));
