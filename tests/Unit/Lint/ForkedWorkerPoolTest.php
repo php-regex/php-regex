@@ -1181,7 +1181,10 @@ final class ForkedWorkerPoolTest extends TestCase
             }
             $this->assertCount(1100, $handles, 'Not enough files could be opened to push the channels past FD_SETSIZE.');
 
-            $results = $this->withDeadline(5, static fn (): ?array => (new ForkedWorkerPool())->run(
+            // The deadline the other runs have: forking the process that
+            // runs the whole suite takes seconds on a slow runner, and a run
+            // that spins never ends, whatever the deadline.
+            $results = $this->withDeadline(self::DEADLINE, static fn (): ?array => (new ForkedWorkerPool())->run(
                 range(0, 9),
                 2,
                 static fn (array $chunk, \Closure $done): array => $chunk,
