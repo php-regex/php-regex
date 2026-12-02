@@ -752,18 +752,6 @@ final class PlaygroundLayoutTest extends TestCase
     }
 
     /**
-     * A mark alone says neither an empty match (it underlines nothing) nor
-     * a capped list (the marks stop at the engine's cap): the line right
-     * after the field's label counts the matches in sight, and says how
-     * many of them the marks show when the sets were capped. Under the
-     * field, a folded disclosure holds every match one by one — its text,
-     * where it sits, each group's name or number, value and position, and
-     * the mark the match left on a line of its own, since a mark is no
-     * group — in sight once opened, and in reach of a screen reader the
-     * aria-hidden mirror cannot serve. Neither is live: the live line keeps
-     * to the count.
-     */
-    /**
      * Under the text, on the line of the disclosure, what the engine that
      * matched says of the run it made — and only what it measured: the
      * JIT as it was (off in the browser's build), the time the match
@@ -792,6 +780,18 @@ final class PlaygroundLayoutTest extends TestCase
         $this->assertStringContainsString('current.payload.timing = ', $script, 'The match answer brings its timing to the answer it completes.');
     }
 
+    /**
+     * A mark alone says neither an empty match (it underlines nothing) nor
+     * a capped list (the marks stop at the engine's cap): the line right
+     * after the field's label counts the matches in sight, and says how
+     * many of them the marks show when the sets were capped. Under the
+     * field, a folded disclosure holds every match one by one — its text,
+     * where it sits, each group's name or number, value and position, and
+     * the mark the match left on a line of its own, since a mark is no
+     * group — in sight once opened, and in reach of a screen reader the
+     * aria-hidden mirror cannot serve. Neither is live: the live line keeps
+     * to the count.
+     */
     #[Test]
     public function test_the_matches_are_counted_and_detailed_beside_the_text_field(): void
     {
