@@ -1,7 +1,7 @@
 {
     "repo": "mpdf/mpdf",
     "github": "mpdf/mpdf",
-    "sha": "7690522b13cfadfb80479c44d0ca1ca703b57c3f",
+    "sha": "8914680e76a2df7251f60de68f9ceca4397df056",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -35,7 +35,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/CssLoader.php#L88-L94",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -260,7 +260,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/CssLoader.php#L93-L99",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -497,7 +497,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/CssLoader.php#L140-L146",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L140-L146",
             "snippet": [
                 {
                     "number": 140,
@@ -748,7 +748,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/CssParser.php#L164-L170",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssParser.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -880,7 +880,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/CssParser.php#L167-L173",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssParser.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -1019,7 +1019,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/InlineStyleParser.php#L39-L45",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/InlineStyleParser.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -1198,7 +1198,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/NormalizeProperties.php#L971-L977",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/NormalizeProperties.php#L971-L977",
             "snippet": [
                 {
                     "number": 971,
@@ -1349,7 +1349,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Css/NormalizeProperties.php#L982-L988",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/NormalizeProperties.php#L982-L988",
             "snippet": [
                 {
                     "number": 982,
@@ -1536,7 +1536,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Gradient.php#L682-L688",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L682-L688",
             "snippet": [
                 {
                     "number": 682,
@@ -1679,7 +1679,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Gradient.php#L691-L697",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -1822,7 +1822,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Gradient.php#L822-L828",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L822-L828",
             "snippet": [
                 {
                     "number": 822,
@@ -1965,7 +1965,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Gradient.php#L830-L836",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L830-L836",
             "snippet": [
                 {
                     "number": 830,
@@ -2120,7 +2120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L1040-L1046",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1040-L1046",
             "snippet": [
                 {
                     "number": 1040,
@@ -2255,7 +2255,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L1096-L1102",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1096-L1102",
             "snippet": [
                 {
                     "number": 1096,
@@ -2418,7 +2418,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L1097-L1103",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1097-L1103",
             "snippet": [
                 {
                     "number": 1097,
@@ -2581,7 +2581,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L1352-L1358",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1352-L1358",
             "snippet": [
                 {
                     "number": 1352,
@@ -2736,7 +2736,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L2881-L2887",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2881-L2887",
             "snippet": [
                 {
                     "number": 2881,
@@ -2919,7 +2919,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L2954-L2960",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2954-L2960",
             "snippet": [
                 {
                     "number": 2954,
@@ -3078,7 +3078,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L2972-L2978",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2972-L2978",
             "snippet": [
                 {
                     "number": 2972,
@@ -3242,7 +3242,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3034-L3040",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3034-L3040",
             "snippet": [
                 {
                     "number": 3034,
@@ -3445,7 +3445,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3096-L3102",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3096-L3102",
             "snippet": [
                 {
                     "number": 3096,
@@ -3580,7 +3580,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3099-L3105",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3099-L3105",
             "snippet": [
                 {
                     "number": 3099,
@@ -3744,7 +3744,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3113-L3119",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3113-L3119",
             "snippet": [
                 {
                     "number": 3113,
@@ -3872,7 +3872,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3122-L3128",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3122-L3128",
             "snippet": [
                 {
                     "number": 3122,
@@ -4012,7 +4012,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3155-L3161",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3155-L3161",
             "snippet": [
                 {
                     "number": 3155,
@@ -4268,7 +4268,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3169-L3175",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3169-L3175",
             "snippet": [
                 {
                     "number": 3169,
@@ -4528,7 +4528,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3224-L3230",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3224-L3230",
             "snippet": [
                 {
                     "number": 3224,
@@ -4800,7 +4800,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Image/Svg.php#L3332-L3338",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3332-L3338",
             "snippet": [
                 {
                     "number": 3332,
@@ -4949,7 +4949,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L10051-L10057",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L10051-L10057",
             "snippet": [
                 {
                     "number": 10051,
@@ -5118,7 +5118,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L10052-L10058",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L10052-L10058",
             "snippet": [
                 {
                     "number": 10052,
@@ -5266,7 +5266,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13239-L13245",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13239-L13245",
             "snippet": [
                 {
                     "number": 13239,
@@ -5457,7 +5457,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13243-L13249",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13243-L13249",
             "snippet": [
                 {
                     "number": 13243,
@@ -5645,7 +5645,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13248-L13254",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13248-L13254",
             "snippet": [
                 {
                     "number": 13248,
@@ -5821,7 +5821,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13251-L13257",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13251-L13257",
             "snippet": [
                 {
                     "number": 13251,
@@ -5985,7 +5985,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13251-L13257",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13251-L13257",
             "snippet": [
                 {
                     "number": 13251,
@@ -6156,7 +6156,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13254-L13260",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13254-L13260",
             "snippet": [
                 {
                     "number": 13254,
@@ -6324,7 +6324,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13260-L13266",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13260-L13266",
             "snippet": [
                 {
                     "number": 13260,
@@ -6488,7 +6488,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13433-L13439",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13433-L13439",
             "snippet": [
                 {
                     "number": 13433,
@@ -6611,11 +6611,167 @@
             ]
         },
         {
-            "id": "f-ee5252109d",
+            "id": "f-851b622e10",
             "file": "src/Mpdf.php",
-            "line": 13793,
+            "line": 13791,
+            "column": 16,
+            "pattern": "|='([^'\"]*)'|s",
+            "source": "preg_replace()",
+            "location": "via $regexp",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.s",
+                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "|='([^'\"]*)'|",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13788-L13794",
+            "snippet": [
+                {
+                    "number": 13788,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t/* -- END CSS-POSITION -- */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13789,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t// single quoted values containing double quotes are kept as they are, see the",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13790,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t// attribute extraction below, which would truncate them",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13791,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$regexp = ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "=\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\'\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "\\'",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "s",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13792,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t$e = preg_replace($regexp, \"=\\\"\\$1\\\"\", $e);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13793,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\t// changes anykey=anyvalue to anykey=\"anyvalue\" (only do this inside [some] tags)",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 13794,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "\t\t\t\t\tif (substr($e, 0, 10) != 'pageheader' && substr($e, 0, 10) != 'pagefooter' && substr($e, 0, 12) != 'tocpagebreak' && substr($e, 0, 10) != 'indexentry' && substr($e, 0, 8) != 'tocentry') { // mPDF 6  (ZZZ99H)",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-3defe2f736",
+            "file": "src/Mpdf.php",
+            "line": 13795,
             "column": 17,
-            "pattern": "| (\\w+?)=([^\\s>\"]+)|si",
+            "pattern": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|si",
             "source": "preg_replace()",
             "location": "via $regexp",
             "level": "warn",
@@ -6636,17 +6792,17 @@
                 }
             ],
             "rewrite": {
-                "optimized": "| (\\w+?)=([^\\s>\"]+)|i",
+                "optimized": "| (\\w+?)=((?!['\"])[^\\s>\"]+)|i",
                 "changes": [
                     "Removed a flag nothing in the pattern reads."
                 ]
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13790-L13796",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13792-L13798",
             "snippet": [
                 {
-                    "number": 13790,
+                    "number": 13792,
                     "focus": false,
                     "runs": [
                         [
@@ -6656,7 +6812,7 @@
                     ]
                 },
                 {
-                    "number": 13791,
+                    "number": 13793,
                     "focus": false,
                     "runs": [
                         [
@@ -6666,7 +6822,7 @@
                     ]
                 },
                 {
-                    "number": 13792,
+                    "number": 13794,
                     "focus": false,
                     "runs": [
                         [
@@ -6676,7 +6832,7 @@
                     ]
                 },
                 {
-                    "number": 13793,
+                    "number": 13795,
                     "focus": true,
                     "runs": [
                         [
@@ -6716,7 +6872,23 @@
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            "(",
+                            "((?!",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\'\"",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
@@ -6762,7 +6934,7 @@
                     ]
                 },
                 {
-                    "number": 13794,
+                    "number": 13796,
                     "focus": false,
                     "runs": [
                         [
@@ -6772,7 +6944,7 @@
                     ]
                 },
                 {
-                    "number": 13795,
+                    "number": 13797,
                     "focus": false,
                     "runs": [
                         [
@@ -6782,7 +6954,7 @@
                     ]
                 },
                 {
-                    "number": 13796,
+                    "number": 13798,
                     "focus": false,
                     "runs": [
                         [
@@ -6796,7 +6968,7 @@
         {
             "id": "f-78f3582d36",
             "file": "src/Mpdf.php",
-            "line": 13797,
+            "line": 13799,
             "column": 24,
             "pattern": "/ (\\S+?)\\s*=\\s*\"/i",
             "source": "preg_replace()",
@@ -6814,10 +6986,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13794-L13800",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13796-L13802",
             "snippet": [
                 {
-                    "number": 13794,
+                    "number": 13796,
                     "focus": false,
                     "runs": [
                         [
@@ -6827,7 +6999,7 @@
                     ]
                 },
                 {
-                    "number": 13795,
+                    "number": 13797,
                     "focus": false,
                     "runs": [
                         [
@@ -6837,7 +7009,7 @@
                     ]
                 },
                 {
-                    "number": 13796,
+                    "number": 13798,
                     "focus": false,
                     "runs": [
                         [
@@ -6847,7 +7019,7 @@
                     ]
                 },
                 {
-                    "number": 13797,
+                    "number": 13799,
                     "focus": true,
                     "runs": [
                         [
@@ -6925,7 +7097,7 @@
                     ]
                 },
                 {
-                    "number": 13798,
+                    "number": 13800,
                     "focus": false,
                     "runs": [
                         [
@@ -6935,7 +7107,7 @@
                     ]
                 },
                 {
-                    "number": 13799,
+                    "number": 13801,
                     "focus": false,
                     "runs": [
                         [
@@ -6945,7 +7117,7 @@
                     ]
                 },
                 {
-                    "number": 13800,
+                    "number": 13802,
                     "focus": false,
                     "runs": [
                         [
@@ -6959,7 +7131,7 @@
         {
             "id": "f-fdbaebe5fe",
             "file": "src/Mpdf.php",
-            "line": 13825,
+            "line": 13827,
             "column": 21,
             "pattern": "/\\S{1,32}=['][^']*[']/i",
             "source": "preg_match_all()",
@@ -6977,10 +7149,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L13822-L13828",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13824-L13830",
             "snippet": [
                 {
-                    "number": 13822,
+                    "number": 13824,
                     "focus": false,
                     "runs": [
                         [
@@ -6990,7 +7162,7 @@
                     ]
                 },
                 {
-                    "number": 13823,
+                    "number": 13825,
                     "focus": false,
                     "runs": [
                         [
@@ -7000,7 +7172,7 @@
                     ]
                 },
                 {
-                    "number": 13824,
+                    "number": 13826,
                     "focus": false,
                     "runs": [
                         [
@@ -7010,7 +7182,7 @@
                     ]
                 },
                 {
-                    "number": 13825,
+                    "number": 13827,
                     "focus": true,
                     "runs": [
                         [
@@ -7088,7 +7260,7 @@
                     ]
                 },
                 {
-                    "number": 13826,
+                    "number": 13828,
                     "focus": false,
                     "runs": [
                         [
@@ -7098,17 +7270,17 @@
                     ]
                 },
                 {
-                    "number": 13827,
+                    "number": 13829,
                     "focus": false,
                     "runs": [
                         [
-                            "\t\t\t\t\t$contents = array_merge($contents1, $contents2);",
+                            "\t\t\t\t\t$contents = array_merge($contents1[0], $contents2[0]);",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 13828,
+                    "number": 13830,
                     "focus": false,
                     "runs": [
                         [
@@ -7122,7 +7294,7 @@
         {
             "id": "f-ae09f009b5",
             "file": "src/Mpdf.php",
-            "line": 18124,
+            "line": 18127,
             "column": 13,
             "pattern": "/ (\\w+?)=([^\\s>\"]+)/si",
             "source": "preg_replace()",
@@ -7152,10 +7324,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L18121-L18127",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18124-L18130",
             "snippet": [
                 {
-                    "number": 18121,
+                    "number": 18124,
                     "focus": false,
                     "runs": [
                         [
@@ -7165,7 +7337,7 @@
                     ]
                 },
                 {
-                    "number": 18122,
+                    "number": 18125,
                     "focus": false,
                     "runs": [
                         [
@@ -7175,7 +7347,7 @@
                     ]
                 },
                 {
-                    "number": 18123,
+                    "number": 18126,
                     "focus": false,
                     "runs": [
                         [
@@ -7185,7 +7357,7 @@
                     ]
                 },
                 {
-                    "number": 18124,
+                    "number": 18127,
                     "focus": true,
                     "runs": [
                         [
@@ -7271,7 +7443,7 @@
                     ]
                 },
                 {
-                    "number": 18125,
+                    "number": 18128,
                     "focus": false,
                     "runs": [
                         [
@@ -7281,7 +7453,7 @@
                     ]
                 },
                 {
-                    "number": 18126,
+                    "number": 18129,
                     "focus": false,
                     "runs": [
                         [
@@ -7291,7 +7463,7 @@
                     ]
                 },
                 {
-                    "number": 18127,
+                    "number": 18130,
                     "focus": false,
                     "runs": [
                         [
@@ -7305,7 +7477,7 @@
         {
             "id": "f-c991043aa6",
             "file": "src/Mpdf.php",
-            "line": 18224,
+            "line": 18227,
             "column": 30,
             "pattern": "/[\"']*(.*?)[\"']*/",
             "source": "preg_replace()",
@@ -7323,10 +7495,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L18221-L18227",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18224-L18230",
             "snippet": [
                 {
-                    "number": 18221,
+                    "number": 18224,
                     "focus": false,
                     "runs": [
                         [
@@ -7336,7 +7508,7 @@
                     ]
                 },
                 {
-                    "number": 18222,
+                    "number": 18225,
                     "focus": false,
                     "runs": [
                         [
@@ -7346,7 +7518,7 @@
                     ]
                 },
                 {
-                    "number": 18223,
+                    "number": 18226,
                     "focus": false,
                     "runs": [
                         [
@@ -7356,7 +7528,7 @@
                     ]
                 },
                 {
-                    "number": 18224,
+                    "number": 18227,
                     "focus": true,
                     "runs": [
                         [
@@ -7430,7 +7602,7 @@
                     ]
                 },
                 {
-                    "number": 18225,
+                    "number": 18228,
                     "focus": false,
                     "runs": [
                         [
@@ -7440,7 +7612,7 @@
                     ]
                 },
                 {
-                    "number": 18226,
+                    "number": 18229,
                     "focus": false,
                     "runs": [
                         [
@@ -7450,7 +7622,7 @@
                     ]
                 },
                 {
-                    "number": 18227,
+                    "number": 18230,
                     "focus": false,
                     "runs": [
                         [
@@ -7464,7 +7636,7 @@
         {
             "id": "f-c991043aa6-2",
             "file": "src/Mpdf.php",
-            "line": 18242,
+            "line": 18245,
             "column": 31,
             "pattern": "/[\"']*(.*?)[\"']*/",
             "source": "preg_replace()",
@@ -7482,10 +7654,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L18239-L18245",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18242-L18248",
             "snippet": [
                 {
-                    "number": 18239,
+                    "number": 18242,
                     "focus": false,
                     "runs": [
                         [
@@ -7495,7 +7667,7 @@
                     ]
                 },
                 {
-                    "number": 18240,
+                    "number": 18243,
                     "focus": false,
                     "runs": [
                         [
@@ -7505,7 +7677,7 @@
                     ]
                 },
                 {
-                    "number": 18241,
+                    "number": 18244,
                     "focus": false,
                     "runs": [
                         [
@@ -7515,7 +7687,7 @@
                     ]
                 },
                 {
-                    "number": 18242,
+                    "number": 18245,
                     "focus": true,
                     "runs": [
                         [
@@ -7589,7 +7761,7 @@
                     ]
                 },
                 {
-                    "number": 18243,
+                    "number": 18246,
                     "focus": false,
                     "runs": [
                         [
@@ -7599,7 +7771,7 @@
                     ]
                 },
                 {
-                    "number": 18244,
+                    "number": 18247,
                     "focus": false,
                     "runs": [
                         [
@@ -7609,7 +7781,7 @@
                     ]
                 },
                 {
-                    "number": 18245,
+                    "number": 18248,
                     "focus": false,
                     "runs": [
                         [
@@ -7623,7 +7795,7 @@
         {
             "id": "f-ca8f80cf63",
             "file": "src/Mpdf.php",
-            "line": 25625,
+            "line": 25642,
             "column": 20,
             "pattern": "/(<.*?>)/ms",
             "source": "preg_split()",
@@ -7646,10 +7818,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L25622-L25628",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L25639-L25645",
             "snippet": [
                 {
-                    "number": 25622,
+                    "number": 25639,
                     "focus": false,
                     "runs": [
                         [
@@ -7659,7 +7831,7 @@
                     ]
                 },
                 {
-                    "number": 25623,
+                    "number": 25640,
                     "focus": false,
                     "runs": [
                         [
@@ -7669,7 +7841,7 @@
                     ]
                 },
                 {
-                    "number": 25624,
+                    "number": 25641,
                     "focus": false,
                     "runs": [
                         [
@@ -7679,7 +7851,7 @@
                     ]
                 },
                 {
-                    "number": 25625,
+                    "number": 25642,
                     "focus": true,
                     "runs": [
                         [
@@ -7737,7 +7909,7 @@
                     ]
                 },
                 {
-                    "number": 25626,
+                    "number": 25643,
                     "focus": false,
                     "runs": [
                         [
@@ -7747,7 +7919,7 @@
                     ]
                 },
                 {
-                    "number": 25627,
+                    "number": 25644,
                     "focus": false,
                     "runs": [
                         [
@@ -7757,7 +7929,7 @@
                     ]
                 },
                 {
-                    "number": 25628,
+                    "number": 25645,
                     "focus": false,
                     "runs": [
                         [
@@ -7771,7 +7943,7 @@
         {
             "id": "f-2a9e5316a2-2",
             "file": "src/Mpdf.php",
-            "line": 26801,
+            "line": 26818,
             "column": 19,
             "pattern": "/<(.*?)>/ms",
             "source": "preg_split()",
@@ -7794,10 +7966,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L26798-L26804",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L26815-L26821",
             "snippet": [
                 {
-                    "number": 26798,
+                    "number": 26815,
                     "focus": false,
                     "runs": [
                         [
@@ -7807,7 +7979,7 @@
                     ]
                 },
                 {
-                    "number": 26799,
+                    "number": 26816,
                     "focus": false,
                     "runs": [
                         [
@@ -7817,7 +7989,7 @@
                     ]
                 },
                 {
-                    "number": 26800,
+                    "number": 26817,
                     "focus": false,
                     "runs": [
                         [
@@ -7827,7 +7999,7 @@
                     ]
                 },
                 {
-                    "number": 26801,
+                    "number": 26818,
                     "focus": true,
                     "runs": [
                         [
@@ -7885,7 +8057,7 @@
                     ]
                 },
                 {
-                    "number": 26802,
+                    "number": 26819,
                     "focus": false,
                     "runs": [
                         [
@@ -7895,7 +8067,7 @@
                     ]
                 },
                 {
-                    "number": 26803,
+                    "number": 26820,
                     "focus": false,
                     "runs": [
                         [
@@ -7905,7 +8077,7 @@
                     ]
                 },
                 {
-                    "number": 26804,
+                    "number": 26821,
                     "focus": false,
                     "runs": [
                         [
@@ -7919,7 +8091,7 @@
         {
             "id": "f-1eeed24518",
             "file": "src/Mpdf.php",
-            "line": 27042,
+            "line": 27059,
             "column": 25,
             "pattern": "/\n/si",
             "source": "preg_replace()",
@@ -7949,10 +8121,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27039-L27045",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27056-L27062",
             "snippet": [
                 {
-                    "number": 27039,
+                    "number": 27056,
                     "focus": false,
                     "runs": [
                         [
@@ -7962,7 +8134,7 @@
                     ]
                 },
                 {
-                    "number": 27040,
+                    "number": 27057,
                     "focus": false,
                     "runs": [
                         [
@@ -7972,7 +8144,7 @@
                     ]
                 },
                 {
-                    "number": 27041,
+                    "number": 27058,
                     "focus": false,
                     "runs": [
                         [
@@ -7982,7 +8154,7 @@
                     ]
                 },
                 {
-                    "number": 27042,
+                    "number": 27059,
                     "focus": true,
                     "runs": [
                         [
@@ -8020,7 +8192,7 @@
                     ]
                 },
                 {
-                    "number": 27043,
+                    "number": 27060,
                     "focus": false,
                     "runs": [
                         [
@@ -8030,7 +8202,7 @@
                     ]
                 },
                 {
-                    "number": 27044,
+                    "number": 27061,
                     "focus": false,
                     "runs": [
                         [
@@ -8040,7 +8212,7 @@
                     ]
                 },
                 {
-                    "number": 27045,
+                    "number": 27062,
                     "focus": false,
                     "runs": [
                         [
@@ -8054,7 +8226,7 @@
         {
             "id": "f-7a62f51d47",
             "file": "src/Mpdf.php",
-            "line": 27088,
+            "line": 27105,
             "column": 24,
             "pattern": "/<br \\/>\\s*/is",
             "source": "preg_replace()",
@@ -8077,10 +8249,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27085-L27091",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27102-L27108",
             "snippet": [
                 {
-                    "number": 27085,
+                    "number": 27102,
                     "focus": false,
                     "runs": [
                         [
@@ -8090,7 +8262,7 @@
                     ]
                 },
                 {
-                    "number": 27086,
+                    "number": 27103,
                     "focus": false,
                     "runs": [
                         [
@@ -8100,7 +8272,7 @@
                     ]
                 },
                 {
-                    "number": 27087,
+                    "number": 27104,
                     "focus": false,
                     "runs": [
                         [
@@ -8110,7 +8282,7 @@
                     ]
                 },
                 {
-                    "number": 27088,
+                    "number": 27105,
                     "focus": true,
                     "runs": [
                         [
@@ -8156,7 +8328,7 @@
                     ]
                 },
                 {
-                    "number": 27089,
+                    "number": 27106,
                     "focus": false,
                     "runs": [
                         [
@@ -8166,7 +8338,7 @@
                     ]
                 },
                 {
-                    "number": 27090,
+                    "number": 27107,
                     "focus": false,
                     "runs": [
                         [
@@ -8176,7 +8348,7 @@
                     ]
                 },
                 {
-                    "number": 27091,
+                    "number": 27108,
                     "focus": false,
                     "runs": [
                         [
@@ -8190,7 +8362,7 @@
         {
             "id": "f-5c89c0e2a8",
             "file": "src/Mpdf.php",
-            "line": 27090,
+            "line": 27107,
             "column": 24,
             "pattern": "/<wbr[ \\/]*>\\s*/is",
             "source": "preg_replace()",
@@ -8213,10 +8385,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27087-L27093",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27104-L27110",
             "snippet": [
                 {
-                    "number": 27087,
+                    "number": 27104,
                     "focus": false,
                     "runs": [
                         [
@@ -8226,7 +8398,7 @@
                     ]
                 },
                 {
-                    "number": 27088,
+                    "number": 27105,
                     "focus": false,
                     "runs": [
                         [
@@ -8236,7 +8408,7 @@
                     ]
                 },
                 {
-                    "number": 27089,
+                    "number": 27106,
                     "focus": false,
                     "runs": [
                         [
@@ -8246,7 +8418,7 @@
                     ]
                 },
                 {
-                    "number": 27090,
+                    "number": 27107,
                     "focus": true,
                     "runs": [
                         [
@@ -8312,7 +8484,7 @@
                     ]
                 },
                 {
-                    "number": 27091,
+                    "number": 27108,
                     "focus": false,
                     "runs": [
                         [
@@ -8322,7 +8494,7 @@
                     ]
                 },
                 {
-                    "number": 27092,
+                    "number": 27109,
                     "focus": false,
                     "runs": [
                         [
@@ -8332,7 +8504,7 @@
                     ]
                 },
                 {
-                    "number": 27093,
+                    "number": 27110,
                     "focus": false,
                     "runs": [
                         [
@@ -8346,7 +8518,7 @@
         {
             "id": "f-fc71c95f9f",
             "file": "src/Mpdf.php",
-            "line": 27125,
+            "line": 27142,
             "column": 24,
             "pattern": "/<([^!\\/a-zA-Z_:])/i",
             "source": "preg_replace()",
@@ -8364,10 +8536,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27122-L27128",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27139-L27145",
             "snippet": [
                 {
-                    "number": 27122,
+                    "number": 27139,
                     "focus": false,
                     "runs": [
                         [
@@ -8377,7 +8549,7 @@
                     ]
                 },
                 {
-                    "number": 27123,
+                    "number": 27140,
                     "focus": false,
                     "runs": [
                         [
@@ -8387,7 +8559,7 @@
                     ]
                 },
                 {
-                    "number": 27124,
+                    "number": 27141,
                     "focus": false,
                     "runs": [
                         [
@@ -8397,7 +8569,7 @@
                     ]
                 },
                 {
-                    "number": 27125,
+                    "number": 27142,
                     "focus": true,
                     "runs": [
                         [
@@ -8471,7 +8643,7 @@
                     ]
                 },
                 {
-                    "number": 27126,
+                    "number": 27143,
                     "focus": false,
                     "runs": [
                         [
@@ -8481,7 +8653,7 @@
                     ]
                 },
                 {
-                    "number": 27127,
+                    "number": 27144,
                     "focus": false,
                     "runs": [
                         [
@@ -8491,7 +8663,7 @@
                     ]
                 },
                 {
-                    "number": 27128,
+                    "number": 27145,
                     "focus": false,
                     "runs": [
                         [
@@ -8505,7 +8677,7 @@
         {
             "id": "f-66c8df4471",
             "file": "src/Mpdf.php",
-            "line": 27178,
+            "line": 27195,
             "column": 24,
             "pattern": "/<textarea([^>]*)><\\/textarea>/si",
             "source": "preg_replace()",
@@ -8528,10 +8700,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27175-L27181",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27192-L27198",
             "snippet": [
                 {
-                    "number": 27175,
+                    "number": 27192,
                     "focus": false,
                     "runs": [
                         [
@@ -8541,7 +8713,7 @@
                     ]
                 },
                 {
-                    "number": 27176,
+                    "number": 27193,
                     "focus": false,
                     "runs": [
                         [
@@ -8551,7 +8723,7 @@
                     ]
                 },
                 {
-                    "number": 27177,
+                    "number": 27194,
                     "focus": false,
                     "runs": [
                         [
@@ -8561,7 +8733,7 @@
                     ]
                 },
                 {
-                    "number": 27178,
+                    "number": 27195,
                     "focus": true,
                     "runs": [
                         [
@@ -8627,7 +8799,7 @@
                     ]
                 },
                 {
-                    "number": 27179,
+                    "number": 27196,
                     "focus": false,
                     "runs": [
                         [
@@ -8637,7 +8809,7 @@
                     ]
                 },
                 {
-                    "number": 27180,
+                    "number": 27197,
                     "focus": false,
                     "runs": [
                         [
@@ -8647,7 +8819,7 @@
                     ]
                 },
                 {
-                    "number": 27181,
+                    "number": 27198,
                     "focus": false,
                     "runs": [
                         [
@@ -8661,7 +8833,7 @@
         {
             "id": "f-9d91535274",
             "file": "src/Mpdf.php",
-            "line": 27182,
+            "line": 27199,
             "column": 31,
             "pattern": "/<(h[1-6])([^>]*(?<!\\/))(>[^>]*<\\/\\1>\\s*<table)/si",
             "source": "preg_replace()",
@@ -8684,10 +8856,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27179-L27185",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27196-L27202",
             "snippet": [
                 {
-                    "number": 27179,
+                    "number": 27196,
                     "focus": false,
                     "runs": [
                         [
@@ -8697,7 +8869,7 @@
                     ]
                 },
                 {
-                    "number": 27180,
+                    "number": 27197,
                     "focus": false,
                     "runs": [
                         [
@@ -8707,7 +8879,7 @@
                     ]
                 },
                 {
-                    "number": 27181,
+                    "number": 27198,
                     "focus": false,
                     "runs": [
                         [
@@ -8717,7 +8889,7 @@
                     ]
                 },
                 {
-                    "number": 27182,
+                    "number": 27199,
                     "focus": true,
                     "runs": [
                         [
@@ -8863,7 +9035,7 @@
                     ]
                 },
                 {
-                    "number": 27183,
+                    "number": 27200,
                     "focus": false,
                     "runs": [
                         [
@@ -8873,7 +9045,7 @@
                     ]
                 },
                 {
-                    "number": 27184,
+                    "number": 27201,
                     "focus": false,
                     "runs": [
                         [
@@ -8883,7 +9055,7 @@
                     ]
                 },
                 {
-                    "number": 27185,
+                    "number": 27202,
                     "focus": false,
                     "runs": [
                         [
@@ -8897,7 +9069,7 @@
         {
             "id": "f-b0a6d6b90e",
             "file": "src/Mpdf.php",
-            "line": 27248,
+            "line": 27265,
             "column": 18,
             "pattern": "/(\\d+) 0 R /s",
             "source": "preg_match_all()",
@@ -8920,10 +9092,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27245-L27251",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27262-L27268",
             "snippet": [
                 {
-                    "number": 27245,
+                    "number": 27262,
                     "focus": false,
                     "runs": [
                         [
@@ -8933,7 +9105,7 @@
                     ]
                 },
                 {
-                    "number": 27246,
+                    "number": 27263,
                     "focus": false,
                     "runs": [
                         [
@@ -8943,7 +9115,7 @@
                     ]
                 },
                 {
-                    "number": 27247,
+                    "number": 27264,
                     "focus": false,
                     "runs": [
                         [
@@ -8953,7 +9125,7 @@
                     ]
                 },
                 {
-                    "number": 27248,
+                    "number": 27265,
                     "focus": true,
                     "runs": [
                         [
@@ -9007,7 +9179,7 @@
                     ]
                 },
                 {
-                    "number": 27249,
+                    "number": 27266,
                     "focus": false,
                     "runs": [
                         [
@@ -9017,7 +9189,7 @@
                     ]
                 },
                 {
-                    "number": 27250,
+                    "number": 27267,
                     "focus": false,
                     "runs": [
                         [
@@ -9027,7 +9199,7 @@
                     ]
                 },
                 {
-                    "number": 27251,
+                    "number": 27268,
                     "focus": false,
                     "runs": [
                         [
@@ -9041,7 +9213,7 @@
         {
             "id": "f-c1e695c457",
             "file": "src/Mpdf.php",
-            "line": 27313,
+            "line": 27330,
             "column": 14,
             "pattern": "/startxref\n(\\d+)\n%%EOF/s",
             "source": "preg_match()",
@@ -9064,10 +9236,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27310-L27316",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27327-L27333",
             "snippet": [
                 {
-                    "number": 27310,
+                    "number": 27327,
                     "focus": false,
                     "runs": [
                         [
@@ -9077,7 +9249,7 @@
                     ]
                 },
                 {
-                    "number": 27311,
+                    "number": 27328,
                     "focus": false,
                     "runs": [
                         [
@@ -9087,7 +9259,7 @@
                     ]
                 },
                 {
-                    "number": 27312,
+                    "number": 27329,
                     "focus": false,
                     "runs": [
                         [
@@ -9097,7 +9269,7 @@
                     ]
                 },
                 {
-                    "number": 27313,
+                    "number": 27330,
                     "focus": true,
                     "runs": [
                         [
@@ -9155,7 +9327,7 @@
                     ]
                 },
                 {
-                    "number": 27314,
+                    "number": 27331,
                     "focus": false,
                     "runs": [
                         [
@@ -9165,7 +9337,7 @@
                     ]
                 },
                 {
-                    "number": 27315,
+                    "number": 27332,
                     "focus": false,
                     "runs": [
                         [
@@ -9175,7 +9347,7 @@
                     ]
                 },
                 {
-                    "number": 27316,
+                    "number": 27333,
                     "focus": false,
                     "runs": [
                         [
@@ -9189,7 +9361,7 @@
         {
             "id": "f-c1e695c457-2",
             "file": "src/Mpdf.php",
-            "line": 27316,
+            "line": 27333,
             "column": 23,
             "pattern": "/startxref\n(\\d+)\n%%EOF/s",
             "source": "preg_replace()",
@@ -9212,10 +9384,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Mpdf.php#L27313-L27319",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27330-L27336",
             "snippet": [
                 {
-                    "number": 27313,
+                    "number": 27330,
                     "focus": false,
                     "runs": [
                         [
@@ -9225,7 +9397,7 @@
                     ]
                 },
                 {
-                    "number": 27314,
+                    "number": 27331,
                     "focus": false,
                     "runs": [
                         [
@@ -9235,7 +9407,7 @@
                     ]
                 },
                 {
-                    "number": 27315,
+                    "number": 27332,
                     "focus": false,
                     "runs": [
                         [
@@ -9245,7 +9417,7 @@
                     ]
                 },
                 {
-                    "number": 27316,
+                    "number": 27333,
                     "focus": true,
                     "runs": [
                         [
@@ -9303,7 +9475,7 @@
                     ]
                 },
                 {
-                    "number": 27317,
+                    "number": 27334,
                     "focus": false,
                     "runs": [
                         [
@@ -9313,7 +9485,7 @@
                     ]
                 },
                 {
-                    "number": 27318,
+                    "number": 27335,
                     "focus": false,
                     "runs": [
                         [
@@ -9323,7 +9495,7 @@
                     ]
                 },
                 {
-                    "number": 27319,
+                    "number": 27336,
                     "focus": false,
                     "runs": [
                         [
@@ -9355,7 +9527,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Otl.php#L1254-L1260",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Otl.php#L1254-L1260",
             "snippet": [
                 {
                     "number": 1254,
@@ -9542,7 +9714,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Shaper/Myanmar.php#L271-L277",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Shaper/Myanmar.php#L271-L277",
             "snippet": [
                 {
                     "number": 271,
@@ -10206,7 +10378,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Utils/UtfString.php#L16-L22",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Utils/UtfString.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -10354,7 +10526,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/7690522b13cfadfb80479c44d0ca1ca703b57c3f/src/Utils/UtfString.php#L19-L25",
+            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Utils/UtfString.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

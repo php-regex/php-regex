@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "7.3"
 findings_pcre: "10.32"
 findings_committed: 2026-11-20
-findings_rank: 231
+findings_rank: 232
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "`(?:\n\t\t(?<![^%]%)                     # Don't match a literal % (%%), including when it could overlap with a placeholder.\n\t\t(?:\n\t\t\t%                          # Start of placeholder.\n\t\t\t(?:[0-9]+\\\\?\\$)?         # Optional ordering of the placeholders.\n\t\t\t[+-]?                      # Optional sign specifier.\n\t\t\t(?:\n\t\t\t\t(?:0|'.)?                 # Optional padding specifier - excluding the space.\n\t\t\t\t-?                         # Optional alignment specifier.\n\t\t\t\t[0-9]*                     # Optional width specifier.\n\t\t\t\t(?:\\.(?:[ 0]|'.)?[0-9]+)? # Optional precision specifier with optional padding character.\n\t\t\t\t|                      # Only recognize the space as padding in combination with a width specifier.\n\t\t\t\t(?:[ ])?                   # Optional space padding specifier.\n\t\t\t\t-?                         # Optional alignment specifier.\n\t\t\t\t[0-9]+                     # Width specifier.\n\t\t\t\t(?:\\.(?:[ 0]|'.)?[0-9]+)? # Optional precision specifier with optional padding character.\n\t\t\t)\n\t\t\t[dfFsi]                    # Type specifier.\n\t\t)\n\t)`x"
