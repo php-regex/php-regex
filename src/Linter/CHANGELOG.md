@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The rewrite suggested for a route requirement, which keeps the flags the
+   router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
+   `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
+   `changes` in the JSON report no longer say "Removed a flag nothing in
+   the pattern reads.".
  * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The console reports colour a pattern with the highlighter of
