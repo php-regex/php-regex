@@ -80,6 +80,7 @@ final class PcreRuntimeInfo implements \JsonSerializable
 
         $value = ini_get($key);
         if (false === $value) {
+            // Reached only for a setting PHP does not know: the pcre ones are always registered.
             return null;
         }
 
@@ -90,6 +91,7 @@ final class PcreRuntimeInfo implements \JsonSerializable
     {
         $value = self::iniValue($key);
         if (null === $value) {
+            // Reached only where ini_get() is disabled; the tests run that case in a child PHP process.
             return null;
         }
 

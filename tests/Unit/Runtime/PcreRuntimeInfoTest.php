@@ -55,6 +55,27 @@ final class PcreRuntimeInfoTest extends TestCase
         $this->assertSame(50, $info->recursionLimit);
     }
 
+    /**
+     * A limit PHP holds without a digit names no limit: the report says
+     * null, as where ini_get() is disabled, never 0.
+     */
+    #[Test]
+    public function test_from_ini_reads_a_limit_without_digits_as_unknown(): void
+    {
+        $backtrack = \ini_get('pcre.backtrack_limit');
+        \ini_set('pcre.backtrack_limit', '');
+
+        try {
+            $this->assertSame('', \ini_get('pcre.backtrack_limit'), 'control: PHP holds the empty setting');
+            $info = PcreRuntimeInfo::fromIni();
+        } finally {
+            \ini_set('pcre.backtrack_limit', false === $backtrack ? '1000000' : $backtrack);
+        }
+
+        $this->assertNull($info->backtrackLimit);
+        $this->assertSame((int) \ini_get('pcre.recursion_limit'), $info->recursionLimit);
+    }
+
     #[Test]
     public function test_json_serialization_shape(): void
     {
