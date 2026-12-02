@@ -25,8 +25,7 @@ final class SampleGeneratorTest extends TestCase
     {
         $regex = Regex::create();
         $ast = $regex->parse('/a[bc]/');
-        $visitor = new SampleGenerator();
-        $visitor->setSeed(123);
+        $visitor = new SampleGenerator(seed: 123);
 
         $sample = $ast->accept($visitor);
 

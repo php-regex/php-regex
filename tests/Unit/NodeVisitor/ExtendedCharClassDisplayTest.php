@@ -228,9 +228,8 @@ final class ExtendedCharClassDisplayTest extends TestCase
 
         $difference = $regex->parse('/(?[ [ab] - [a] ])/');
         $slash = $regex->parse('#(?[ [/a] - [a] ])#');
-        $generator = new SampleGenerator();
         for ($seed = 0; $seed < 8; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $this->assertSame('b', $difference->accept($generator));
             $this->assertSame('/', $slash->accept($generator));
         }

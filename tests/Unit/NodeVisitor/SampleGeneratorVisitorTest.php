@@ -37,8 +37,7 @@ final class SampleGeneratorVisitorTest extends TestCase
     protected function setUp(): void
     {
         $this->regex = Regex::create();
-        $this->generator = new SampleGenerator();
-        $this->generator->setSeed(42); // Deterministic
+        $this->generator = new SampleGenerator(seed: 42); // Deterministic
     }
 
     #[Test]
@@ -151,8 +150,7 @@ final class SampleGeneratorVisitorTest extends TestCase
     public function test_a_range_across_the_surrogates_gives_no_surrogate(): void
     {
         $ast = $this->regex->parse('/[\\x{D7FF}-\\x{E000}]/u');
-        $generator = new SampleGenerator();
-        $generator->setSeed(1);
+        $generator = new SampleGenerator(seed: 1);
 
         for ($try = 0; $try < 8; $try++) {
             $sample = $ast->accept($generator);
@@ -167,8 +165,7 @@ final class SampleGeneratorVisitorTest extends TestCase
         // the first code point instead.
         $ast = $this->regex->parse('/[\\x{D7FF}-\\x{E000}]/u');
         foreach ([748, 1635] as $seed) {
-            $generator = new SampleGenerator();
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $this->assertSame("\u{D7FF}", $ast->accept($generator), (string) $seed);
         }
     }
@@ -198,11 +195,10 @@ final class SampleGeneratorVisitorTest extends TestCase
     public function test_a_range_gives_more_than_its_first_character(string $pattern): void
     {
         $ast = $this->regex->parse($pattern);
-        $generator = new SampleGenerator();
 
         $samples = [];
         for ($try = 0; $try < 24; $try++) {
-            $generator->setSeed($try);
+            $generator = new SampleGenerator(seed: $try);
             $sample = $ast->accept($generator);
             $lastSlash = strrpos($pattern, '/');
             $this->assertNotFalse($lastSlash);
@@ -258,12 +254,11 @@ final class SampleGeneratorVisitorTest extends TestCase
     #[Test]
     public function test_a_lookaround_with_branches_is_judged_whole(): void
     {
-        $generator = new SampleGenerator();
         $ahead = $this->regex->parse('/(?=a|b)cb/');
         $behind = $this->regex->parse('/bc(?<=b|x)d/');
 
         for ($try = 0; $try < 8; $try++) {
-            $generator->setSeed($try);
+            $generator = new SampleGenerator(seed: $try);
             $this->assertMatchesRegularExpression('/^[ab]b$/', $ahead->accept($generator));
             $this->assertMatchesRegularExpression('/^b[bx]d$/', $behind->accept($generator));
         }
@@ -272,14 +267,13 @@ final class SampleGeneratorVisitorTest extends TestCase
     #[Test]
     public function test_groups_are_numbered_through_script_runs_and_shared_names(): void
     {
-        $generator = new SampleGenerator();
         $shared = '/^(?:(?<n>a)|(?<n>b))\\k<n>$/J';
         $inRun = '/^(*sr:(a))(b)(?2)$/';
         // In a branch reset, a call to a shared number runs the first group.
         $reset = '/^(?|(a)|(b))(?1)$/';
 
         for ($seed = 0; $seed < 8; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $this->assertSame(1, preg_match($shared, $this->regex->parse($shared)->accept($generator)), (string) $seed);
             $this->assertSame('abb', $this->regex->parse($inRun)->accept($generator));
             $this->assertSame(1, preg_match($reset, $this->regex->parse($reset)->accept($generator)), (string) $seed);
@@ -291,12 +285,11 @@ final class SampleGeneratorVisitorTest extends TestCase
     {
         // In the branch reset, group 1 is "(.)", inside the scan's body.
         $pattern = '/x(?|(*scs:(1)(?<=(.)))|()){8}/';
-        $generator = new SampleGenerator();
 
         $checked = '/(*NO_JIT)'.substr($pattern, 1);
         $readable = false !== @preg_match($checked, '');
         for ($seed = 0; $seed < 8; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             // A PCRE2 before 10.45 reads no substring scan: nothing checks the sample.
             $this->assertSame($readable ? 1 : false, @preg_match($checked, $this->regex->parse($pattern)->accept($generator)));
         }
@@ -310,12 +303,11 @@ final class SampleGeneratorVisitorTest extends TestCase
     public function test_every_draw_matches(string $pattern): void
     {
         $ast = $this->regex->parse($pattern);
-        $generator = new SampleGenerator();
 
         $checked = '/(*NO_JIT)'.substr($pattern, 1);
         $readable = false !== @preg_match($checked, '');
         for ($seed = 0; $seed < 16; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $ast->accept($generator);
             // A PCRE2 before 10.45 reads no substring scan: nothing checks the sample.
             $this->assertSame($readable ? 1 : false, @preg_match($checked, $sample), $seed.': '.json_encode($sample));
@@ -393,12 +385,11 @@ final class SampleGeneratorVisitorTest extends TestCase
     {
         $regex = Regex::create();
         $ast = $regex->parse('/[a-z]{10}/');
-        $generator = new SampleGenerator();
 
-        $generator->setSeed(12345);
+        $generator = new SampleGenerator(seed: 12345);
         $sample1 = $ast->accept($generator);
 
-        $generator->setSeed(12345);
+        $generator = new SampleGenerator(seed: 12345);
         $sample2 = $ast->accept($generator);
 
         $this->assertSame($sample1, $sample2, 'Seeding should produce deterministic results');
@@ -531,17 +522,17 @@ final class SampleGeneratorVisitorTest extends TestCase
     }
 
     #[Test]
-    public function test_reset_seed(): void
+    public function test_an_unseeded_generator_after_a_seeded_one(): void
     {
         $regex = '/[a-z]/';
         $ast = $this->regex->parse($regex);
 
-        $this->generator->setSeed(123);
+        $this->generator = new SampleGenerator(seed: 123);
         $val1 = $ast->accept($this->generator);
 
-        $this->generator->resetSeed();
+        $this->generator = new SampleGenerator();
         // Statistically, it *could* be the same, but unlikely with enough runs.
-        // Mostly just testing the method runs without error.
+        // Mostly just testing that an unseeded generator draws.
         $val2 = $ast->accept($this->generator);
 
         $this->assertIsString($val1);

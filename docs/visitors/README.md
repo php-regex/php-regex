@@ -488,8 +488,8 @@ Visiting the tree draws a sample from the tree alone: an assertion, a condition 
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
 draws again and checks each sample with the running engine, as `Regex::generate()` does, and
 throws `SampleGenerationException` when none matches. It reads and judges the pattern with the
-parser the generator was built with, the last argument of
-`new SampleGenerator(int $maxRepetition = 3, ?int $seed = null, ?RegexParser $parser = null)`,
+parser the generator was built with, the first argument of
+`new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
 or with one for the running PHP:
 
 ```php

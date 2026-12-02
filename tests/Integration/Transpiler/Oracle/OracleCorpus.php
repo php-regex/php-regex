@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Integration\Transpiler\Oracle;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\RegexParser;
 
 /**
  * The patterns and subjects the target engines are checked on.
@@ -77,22 +78,20 @@ final class OracleCorpus
     /**
      * @return list<string> the subjects the pattern is checked on, once each
      */
-    public function subjects(string $regex, bool $unicode, SampleGenerator $generator): array
+    public function subjects(string $regex, bool $unicode, RegexParser $parser): array
     {
-        return $this->drawn[$regex] ??= $this->draw($regex, $unicode, $generator);
+        return $this->drawn[$regex] ??= $this->draw($regex, $unicode, $parser);
     }
 
     /**
      * @return list<string>
      */
-    private function draw(string $regex, bool $unicode, SampleGenerator $generator): array
+    private function draw(string $regex, bool $unicode, RegexParser $parser): array
     {
         $subjects = [...self::EDGES, ...$this->fixtureSubjects[$regex] ?? []];
         for ($seed = 1; $seed <= 3; $seed++) {
-            $generator->setSeed($seed);
-
             try {
-                $sample = $generator->generate($regex);
+                $sample = (new SampleGenerator($parser, seed: $seed))->generate($regex);
             } catch (SampleGenerationException|ExceptionInterface) {
                 continue;
             }

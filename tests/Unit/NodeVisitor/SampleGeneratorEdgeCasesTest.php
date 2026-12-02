@@ -181,13 +181,12 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     #[Test]
     public function test_is_condition_satisfied_branches(): void
     {
-        $generator = new SampleGenerator();
 
         // A lookaround may hold or not, depending on the text around the
         // sample: over enough tries, both branches are taken.
         $negative = new GroupNode(new LiteralNode('a', 0, 0), GroupType::LookaheadNegative, null, null, 0, 0);
         $positive = new GroupNode(new LiteralNode('a', 0, 0), GroupType::LookaheadPositive, null, null, 0, 0);
-        $generator->setSeed(7);
+        $generator = new SampleGenerator(seed: 7);
         $taken = ['negative' => [], 'positive' => []];
         for ($try = 0; $try < 32; $try++) {
             foreach (['negative' => $negative, 'positive' => $positive] as $kind => $condition) {

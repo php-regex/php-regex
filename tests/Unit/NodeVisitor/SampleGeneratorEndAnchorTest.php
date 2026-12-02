@@ -33,10 +33,9 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     public function test_no_alternative_ends_the_subject_before_the_text_that_follows(string $pattern): void
     {
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
 
             $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s for %s.', $seed, json_encode($sample), $pattern));
@@ -66,11 +65,10 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     public function test_an_end_before_optional_text_is_still_drawn(): void
     {
         $tree = Regex::create(['cache' => null])->parse('/^(?:a|$)\n?$/');
-        $generator = new SampleGenerator();
 
         $samples = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
             $this->assertSame(1, preg_match('/^(?:a|$)\n?$/', $sample), json_encode($sample) ?: '');
             $samples[$sample[0] ?? ''] = true;
@@ -87,11 +85,10 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     public function test_a_branch_is_drawn_when_every_one_ends_the_subject(): void
     {
         $tree = Regex::create(['cache' => null])->parse('/(?:x$|y$)\n/');
-        $generator = new SampleGenerator();
 
         $samples = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $samples[$tree->accept($generator)] = true;
         }
 
@@ -132,11 +129,10 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     {
         $pattern = '/(\w+)(*scs:(1)\d+(?:,|$))!/';
         $tree = Regex::create(['cache' => null, 'pcre_version' => '10.47'])->parse($pattern);
-        $generator = new SampleGenerator();
         $compiles = false !== @preg_match($pattern, '');
 
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
 
             // Before PCRE2 10.47, no engine reads a scan.
@@ -151,11 +147,10 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     public function test_the_last_repeat_may_end_the_subject(): void
     {
         $tree = Regex::create(['cache' => null])->parse('/^(?:\d(?:,|$)){3}/');
-        $generator = new SampleGenerator();
 
         $endings = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
             $this->assertMatchesRegularExpression('/^\d,\d,\d,?$/', $sample);
             $endings[str_ends_with($sample, ',') ? 'comma' : 'end'] = true;
@@ -171,11 +166,10 @@ final class SampleGeneratorEndAnchorTest extends TestCase
     public function test_a_line_end_is_drawn_before_more_text(): void
     {
         $tree = Regex::create(['cache' => null])->parse('/(?:a|$)b/m');
-        $generator = new SampleGenerator();
 
         $samples = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $samples[$tree->accept($generator)] = true;
         }
 

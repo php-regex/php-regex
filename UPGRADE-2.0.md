@@ -969,6 +969,7 @@ Reading and judging a pattern moved from the `Regex` facade into
   - `new LanguageSolver(?RegexParser $parser, ...)`, which replaces `RegexSolver` and `RegexLanguageSolver` (see below)
   - `new Transpiler(?RegexParser $parser = null, ...)` and `new Optimizer(?RegexParser $parser = null)`, null building `RegexParser::create()`
   - `new AnalysisService(RegexParser $parser, ...)`, whose `getRegex()` is now `getParser()`
+  - `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)` (1.x `SampleGeneratorNodeVisitor`, which took the repetition cap first): the seed is the constructor's, `setSeed()` and `resetSeed()` are gone, so build one generator per seed, and `new SampleGeneratorNodeVisitor(5)` is `new SampleGenerator(maxRepetition: 5)`
 
 Pass `$regex->parser()` where you passed a `Regex`, or build one with
 `RegexParser::create()`, which takes the options `Regex::create()` takes but

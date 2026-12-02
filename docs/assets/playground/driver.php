@@ -2720,7 +2720,7 @@ if (!\function_exists('phpregex_playground_run')) {
         $matching = [];
         foreach ([0, 1, 2] as $draw) {
             try {
-                $matching[] = (new SampleGenerator(3, $seed + $draw, $library->parser()))->generate($regex);
+                $matching[] = (new SampleGenerator($library->parser(), 3, $seed + $draw))->generate($regex);
             } catch (RegexException $e) {
                 break;
             }

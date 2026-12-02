@@ -169,8 +169,7 @@ final class KeyedChildrenSweepTest extends TestCase
             'javascript' => static fn (): object => $regex->transpile($pattern, 'javascript'),
             'python' => static fn (): object => $regex->transpile($pattern, 'python'),
             'sample' => static function () use ($regex, $pattern): string {
-                $generator = new SampleGenerator(parser: $regex->parser());
-                $generator->setSeed(42);
+                $generator = new SampleGenerator(parser: $regex->parser(), seed: 42);
 
                 return $generator->generate($pattern);
             },

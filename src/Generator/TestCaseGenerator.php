@@ -114,7 +114,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             $samples = [];
             foreach ([1, 2, 3] as $seed) {
                 try {
-                    $samples[] = (new SampleGenerator(seed: $seed, parser: $this->parser))->generate($pattern);
+                    $samples[] = (new SampleGenerator($this->parser, seed: $seed))->generate($pattern);
                 } catch (RegexException) {
                     break;
                 }

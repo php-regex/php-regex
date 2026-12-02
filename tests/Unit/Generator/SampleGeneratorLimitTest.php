@@ -232,10 +232,9 @@ final class SampleGeneratorLimitTest extends TestCase
     {
         $this->requiresPcre2('10.45', 'A substring scan');
         $ast = RegexParser::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
         $drawn = [];
         foreach (array_keys($samples) as $seed) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $drawn[] = $ast->accept($generator);
         }
 

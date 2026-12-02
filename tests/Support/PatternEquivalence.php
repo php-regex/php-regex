@@ -84,10 +84,9 @@ final class PatternEquivalence
     public static function subjects(RegexNode $regex): array
     {
         $subjects = ['', ' ', '#', "\n", 'a b', 'a#b', "\t"];
-        $generator = new SampleGenerator();
         for ($seed = 1; $seed <= 4; $seed++) {
             try {
-                $generator->setSeed($seed);
+                $generator = new SampleGenerator(seed: $seed);
                 $sample = $regex->accept($generator);
             } catch (\Throwable) {
                 // Some patterns have no sample (an impossible branch, a

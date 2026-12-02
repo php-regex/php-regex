@@ -473,9 +473,8 @@ final class ExtendedCharClassTest extends TestCase
         }
 
         $ast = Regex::create(['cache' => null, 'pcre_version' => '10.45'])->parse($pattern);
-        $generator = new SampleGenerator();
         for ($seed = 0; $seed < 8; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $this->assertSame(1, preg_match($pattern, $ast->accept($generator)));
         }
     }

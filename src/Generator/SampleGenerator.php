@@ -102,8 +102,6 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private const COMMON_CHARACTERS = "aZ09_ .,!+\t\n\x00\u{7f}éÀÿ×αΩЖжאب٣कক中あアク한ก\u{301}\u{200b}\u{2028}\u{a0}\u{3000}€∑«»¿\u{e000}\u{378}😀Ａ\u{ff10}";
 
-    private ?int $seed = null;
-
     private MersenneTwister $randomizer;
 
     /**
@@ -254,32 +252,19 @@ final class SampleGenerator extends AbstractNodeVisitor
     private readonly PcreEngine $engine;
 
     /**
-     * @param int              $maxRepetition Maximum repetitions for quantifiers like `*` or `+`
-     * @param int|null         $seed          Locks the random source, as setSeed() does: each sample starts again
-     *                                        from it
      * @param RegexParser|null $parser        Reads and judges every pattern generate() takes; one for the running PHP,
      *                                        built on the first of them and kept, when null
+     * @param int              $maxRepetition Maximum repetitions for quantifiers like `*` or `+`
+     * @param int|null         $seed          Locks the random source of the instance: each sample starts again from
+     *                                        it; null draws from a random one
      */
     public function __construct(
-        private readonly int $maxRepetition = 3,
-        ?int $seed = null,
         private ?RegexParser $parser = null,
+        private readonly int $maxRepetition = 3,
+        private readonly ?int $seed = null,
     ) {
         $this->engine = new PcreEngine();
-        $this->seed = $seed;
         $this->resetRandomizer($seed);
-    }
-
-    public function setSeed(int $seed): void
-    {
-        $this->seed = $seed;
-        $this->resetRandomizer($seed);
-    }
-
-    public function resetSeed(): void
-    {
-        $this->seed = null;
-        $this->resetRandomizer();
     }
 
     /**
@@ -1716,7 +1701,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->emptyRepeats = 0;
     }
 
-    private function resetRandomizer(?int $seed = null): void
+    private function resetRandomizer(?int $seed): void
     {
         $this->randomizer = new MersenneTwister($seed);
     }

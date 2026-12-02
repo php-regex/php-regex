@@ -15,6 +15,7 @@ namespace PHPRegex\Infection\Judge;
 
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Exception\ExceptionInterface;
+use PHPRegex\Parser\RegexParser;
 
 /**
  * Subjects to try when the automata found none: strings each pattern
@@ -32,7 +33,18 @@ final class DifferentialFallback
      */
     public const SAMPLES = 4;
 
-    public function __construct(private readonly SampleGenerator $generator = new SampleGenerator()) {}
+    /**
+     * Reads every pattern a sample is drawn from.
+     */
+    private readonly RegexParser $parser;
+
+    /**
+     * @param RegexParser|null $parser Reads the patterns; one for the running PHP when null
+     */
+    public function __construct(?RegexParser $parser = null)
+    {
+        $this->parser = $parser ?? RegexParser::create();
+    }
 
     /**
      * @return list<string>
@@ -44,10 +56,8 @@ final class DifferentialFallback
         $subjects = [];
         foreach ([$original, $mutant] as $pattern) {
             for ($i = 0; $i < self::SAMPLES; $i++) {
-                $this->generator->setSeed($seed + $i);
-
                 try {
-                    $subject = $this->generator->generate($pattern);
+                    $subject = (new SampleGenerator($this->parser, seed: $seed + $i))->generate($pattern);
                 } catch (ExceptionInterface) {
                     break;
                 }

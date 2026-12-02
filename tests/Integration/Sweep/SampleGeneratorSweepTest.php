@@ -43,8 +43,7 @@ final class SampleGeneratorSweepTest extends TestCase
     #[Test]
     public function test_sample_generator_with_seed(): void
     {
-        $generator = new SampleGenerator();
-        $generator->setSeed(12345);
+        $generator = new SampleGenerator(seed: 12345);
 
         $regex = Regex::create();
         $ast = $regex->parse('/[a-z]/');
@@ -53,11 +52,9 @@ final class SampleGeneratorSweepTest extends TestCase
     }
 
     #[Test]
-    public function test_sample_generator_reset_seed(): void
+    public function test_sample_generator_without_seed(): void
     {
         $generator = new SampleGenerator();
-        $generator->setSeed(12345);
-        $generator->resetSeed();
 
         $regex = Regex::create();
         $ast = $regex->parse('/[a-z]/');
@@ -282,13 +279,13 @@ final class SampleGeneratorSweepTest extends TestCase
     }
 
     #[Test]
-    public function test_sample_generator_set_seed(): void
+    public function test_sample_generator_seed(): void
     {
-        $this->sampleVisitor->setSeed(12345);
+        $this->sampleVisitor = new SampleGenerator(seed: 12345);
         $ast = $this->regexService->parse('/[a-z]+/');
         $sample1 = $ast->accept($this->sampleVisitor);
 
-        $this->sampleVisitor->setSeed(12345);
+        $this->sampleVisitor = new SampleGenerator(seed: 12345);
         $sample2 = $ast->accept($this->sampleVisitor);
 
         // Same seed should produce same result
@@ -296,16 +293,16 @@ final class SampleGeneratorSweepTest extends TestCase
     }
 
     #[Test]
-    public function test_sample_generator_reset_seed_2(): void
+    public function test_sample_generator_without_seed_after_a_seeded_one(): void
     {
-        $this->sampleVisitor->setSeed(12345);
+        $this->sampleVisitor = new SampleGenerator(seed: 12345);
         $ast = $this->regexService->parse('/[a-z]+/');
         $ast->accept($this->sampleVisitor);
 
-        $this->sampleVisitor->resetSeed();
+        $this->sampleVisitor = new SampleGenerator();
         $sample2 = $ast->accept($this->sampleVisitor);
 
-        // After reset, results may differ
+        // Without a seed, the results may differ
         $this->assertIsString($sample2);
     }
 
