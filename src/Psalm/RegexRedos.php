@@ -17,7 +17,7 @@ use Psalm\Issue\PluginIssue;
 
 /**
  * A preg_* pattern one match attempt of which backtracks at or above the
- * ReDoS threshold: the PHPStan extension's regex.redos. Psalm names the
+ * ReDoS threshold: the PHPStan extension's regex.lint.redos. Psalm names the
  * issue after the short class name: configurations, suppressions and
  * baselines spell "RegexRedos", so the name stays for 2.x wherever the class
  * moves.

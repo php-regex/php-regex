@@ -846,8 +846,10 @@ The configuration is `phpVersion`, `pcreVersion` and `checks` only:
 
 The identifiers `regex.syntax.invalid`, `regex.syntax.delimiter` and
 `regex.syntax.empty` are gone (PHPStan reports those patterns as
-`regexp.pattern`), and ReDoS findings are reported as `regex.redos` whatever
-their severity, instead of `regex.redos.critical` and the like. Update
+`regexp.pattern`), and ReDoS findings are reported as `regex.lint.redos` whatever
+their severity, the identifier `regex lint` and the language server give
+them, instead of `regex.redos.critical` and the like; the cost of an
+unanchored search is `regex.lint.redos.search`. Update
 `ignoreErrors` and baselines accordingly. PHPStan builds the rules from
 `extension.neon`, and their constructors are `@internal`: configure them
 through `phpRegex`, never with `new RegexPatternRule(...)`. The
@@ -876,7 +878,7 @@ covers it, and falls back to the 1.x heuristics elsewhere (see
   are reported does not: when the analysis improves, an error may appear,
   disappear or change class (Exponential, Polynomial, Potential), so
   regenerate the baseline after an upgrade that changes the analysis. An
-  `ignoreErrors` entry on the identifier `regex.redos` keeps working; one
+  `ignoreErrors` entry on the identifier `regex.lint.redos` keeps working; one
   matching the 1.x message text does not. The `<pattern>` of the message is
   the pattern as the console shows it, escaped and on one line, cut after 50
   characters: a baseline entry written for a pattern holding a control

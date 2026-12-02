@@ -19,7 +19,7 @@ final class SearchCostFixture
     {
         preg_match('/\s+$/', $subject); // one attempt linear, the search quadratic
         preg_match('/^\s+$/', $subject); // anchored: no search cost
-        preg_match('/(a+)+$/', $subject); // exponential attempt: regex.redos only
+        preg_match('/(a+)+$/', $subject); // exponential attempt: regex.lint.redos only
         preg_match('/\s+$/', 'constant subject'); // no attacker-controlled subject
     }
 }

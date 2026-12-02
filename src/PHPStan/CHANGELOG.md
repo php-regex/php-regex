@@ -6,18 +6,23 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * ReDoS findings are reported as `regex.lint.redos` and
+   `regex.lint.redos.search`, the identifiers `regex lint` and the language
+   server give them: one `ignoreErrors` entry or baseline identifier serves
+   every tool. `RegexPatternRule::IDENTIFIER_REDOS` and
+   `IDENTIFIER_REDOS_SEARCH` hold them.
  * the `checks.optimizations.options.word` parameter is gone, as the optimizer's `word` option is: an unknown key
    is refused.
- * `regex.redos.search` at the calls that look for every match also covers
+ * `regex.lint.redos.search` at the calls that look for every match also covers
    short matches, as `/a*b|a/` on a run of `a`, whose attempt reads to the
    end of the run before each one; the tip then starts with `Quadratic
    search over short matches`.
- * `regex.redos.search` is reported at a nette/utils `Strings::matchAll()`
+ * `regex.lint.redos.search` is reported at a nette/utils `Strings::matchAll()`
    whose `lazy` is `true`, by its value or its type, for the cost of the
    loop it runs itself through `preg_match()`, with no retry after an empty
    match: `/(?:a+\d)?/` is reported there, `/(?:a+\d)??/` is not. A `lazy`
    that may be `true` or `false` names neither loop, and stays unreported.
- * `regex.redos.search`, with its message `Quadratic search (ReDoS): %s`,
+ * `regex.lint.redos.search`, with its message `Quadratic search (ReDoS): %s`,
    also covers the calls of `preg_match_all()`, `preg_replace()`,
    `preg_filter()`, `preg_replace_callback()`, `preg_replace_callback_array()`
    and `preg_split()`, their `Safe\` drop-ins and the composer/pcre,
@@ -79,7 +84,7 @@ CHANGELOG
    running engine refuses, `regex.invalidForTarget`, then lint and ReDoS as
    for `preg_*()` calls. On a PHPStan older than 2.1.31 that offers no
    parameter attributes, no parameter is read.
- * `regex.redos.search`, `Quadratic search (ReDoS): <pattern>`: the quadratic
+ * `regex.lint.redos.search`, `Quadratic search (ReDoS): <pattern>`: the quadratic
    cost of an unanchored search whose every attempt is proven linear, under the
    ReDoS setting, from `threshold: medium`.
  * `regex.replacement.undefinedGroup`, always reported: a constant replacement

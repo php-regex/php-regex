@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 /**
  * The search cost of the functions that look for every match in PHPStan:
- * the existing regex.redos.search and its frozen message, at the calls that
+ * the existing regex.lint.redos.search and its frozen message, at the calls that
  * run their loop, the tip naming the retry. preg_match() and preg_grep()
  * stop at the first match, a literal limit bounds the loop, and a constant
  * subject carries no attack.

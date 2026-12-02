@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Test;
  * The search cost of the functions that look for every match when each
  * match is short and not empty: the attempt that finds it first reads to
  * the end of the run, and the loop starts a call where it ends. Reported
- * as regex.redos.search at the calls that run the loop, the tip in the
+ * as regex.lint.redos.search at the calls that run the loop, the tip in the
  * words of short matches.
  *
  * @extends RuleTestCase<RegexPatternRule>

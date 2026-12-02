@@ -55,7 +55,7 @@ final class RegexPatternArgumentRuleChecksTest extends RuleTestCase
         $this->assertSame([
             '30 regex.lint.group.quantifiedCapture',
             '30 regex.lint.quantifier.nested',
-            '30 regex.redos',
+            '30 regex.lint.redos',
             '31 regex.lint.group.redundant',
             '34 regex.lint.literal.invisible',
         ], $identifiers);
@@ -68,7 +68,7 @@ final class RegexPatternArgumentRuleChecksTest extends RuleTestCase
             static fn (Error $error): string => $error->getMessage(),
             array_filter(
                 $this->gatherAnalyserErrors([__DIR__.'/Fixtures/RegexPatternArgumentChecksFixture.php']),
-                static fn (Error $error): bool => 'regex.redos' === $error->getIdentifier(),
+                static fn (Error $error): bool => 'regex.lint.redos' === $error->getIdentifier(),
             ),
         );
 

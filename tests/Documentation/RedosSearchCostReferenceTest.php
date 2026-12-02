@@ -36,7 +36,7 @@ final class RedosSearchCostReferenceTest extends TestCase
 
         $this->assertNotNull($row, 'docs/reference/rules.md has no id table row naming `regex.lint.redos.search`.');
         $this->assertCount(4, $row, 'An id table row has four cells: category, ids, severity, fix.');
-        $this->assertStringContainsString('`regex.redos.search`', $row[1], 'The row names the PHPStan identifier.');
+        $this->assertStringContainsString('`regex.lint.redos.search`', $row[1], 'The row names the PHPStan identifier.');
         $this->assertStringContainsString('warning', $row[2]);
         $this->assertStringNotContainsString('error', $row[2], 'A search cost is never an error.');
     }
@@ -47,7 +47,7 @@ final class RedosSearchCostReferenceTest extends TestCase
         $guide = (string) file_get_contents(self::GUIDE);
 
         $this->assertStringContainsString('`regex.lint.redos.search`', $guide);
-        $this->assertStringContainsString('`regex.redos.search`', $guide);
+        $this->assertStringContainsString('`regex.lint.redos.search`', $guide);
     }
 
     /**

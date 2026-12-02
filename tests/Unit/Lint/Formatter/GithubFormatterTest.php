@@ -114,7 +114,7 @@ final class GithubFormatterTest extends TestCase
     #[Test]
     public function test_format_with_critical_problem(): void
     {
-        $problem = LintIssueFixtures::redos(LintSeverity::Critical, 'Critical security issue', 'regex.redos');
+        $problem = LintIssueFixtures::redos(LintSeverity::Critical, 'Critical security issue', 'regex.lint.redos');
 
         $result = [
             'file' => 'critical.php',
@@ -129,7 +129,7 @@ final class GithubFormatterTest extends TestCase
         $output = $this->formatter->format($report);
 
         // The position in the pattern is not a column in the file.
-        $this->assertStringContainsString('::error file=critical.php,line=8,title=Security (regex.redos)::', $output);
+        $this->assertStringContainsString('::error file=critical.php,line=8,title=Security (regex.lint.redos)::', $output);
         $this->assertStringContainsString('Critical security issue', $output);
         $this->assertStringContainsString(LintIssueFixtures::REDOS_EVIDENCE, $output);
         $this->assertStringContainsString('Suggestion: '.LintIssueFixtures::redosAdvice(), $output);

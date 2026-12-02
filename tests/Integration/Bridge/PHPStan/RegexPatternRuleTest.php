@@ -154,7 +154,7 @@ final class RegexPatternRuleTest extends RuleTestCase
         // The class lives in the message ("Exponential …", "Polynomial …"), not in the identifier.
         // Line 28, /[0-9]+/, is proven linear and no longer reported.
         $this->assertSame(
-            [[23, 'regex.redos'], [24, 'regex.redos']],
+            [[23, 'regex.lint.redos'], [24, 'regex.lint.redos']],
             [
                 ...$this->identifiersOf(__DIR__.'/Fixtures/MyClass.php', 'Exponential backtracking (ReDoS): '),
                 ...$this->identifiersOf(__DIR__.'/Fixtures/MyClass.php', 'Polynomial backtracking (ReDoS): '),

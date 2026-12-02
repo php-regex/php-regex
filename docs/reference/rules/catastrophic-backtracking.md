@@ -9,7 +9,7 @@ rule_ids:
 ---
 # Catastrophic Backtracking
 
-**Identifier:** `regex.lint.redos`; `regex.redos` in PHPStan, whatever the severity; the message names it
+**Identifier:** `regex.lint.redos`, in PHPStan too, whatever the severity; the message names it
 
 **When it triggers:** The ReDoS analyzer proves how one match attempt grows with the input, by following PCRE's backtracking order, and hands back the input that triggers it. Patterns outside that model (backreferences, conditionals, recursion, an analysis over budget) are judged by heuristics, and the report says which of the two decided. The message prefix names the class: `Exponential backtracking (ReDoS)`, `Polynomial backtracking (ReDoS)` or `Potential backtracking (ReDoS)`.
 

@@ -444,7 +444,7 @@ so it is off unless asked for, as in PHPStan:
 it reads any file.
 
 A pattern one attempt of which backtracks at or above the threshold is
-`RegexRedos`, the extension's `regex.redos`. Its message is the extension's,
+`RegexRedos`, the extension's `regex.lint.redos`. Its message is the extension's,
 `Exponential backtracking (ReDoS): <pattern>`, `Polynomial backtracking (ReDoS): <pattern>`
 or `Potential backtracking (ReDoS): <pattern>`, followed by what the extension
 prints in its tip: the severity and how it was reached, the attack, and a
@@ -465,7 +465,7 @@ ERROR: RegexRedos - app/Validator.php:5:29 - Exponential backtracking (ReDoS): /
 
 A pattern one attempt of which is proven linear while its unanchored search
 is quadratic in PCRE2's interpreter is `RegexRedosSearch`, the extension's
-`regex.redos.search`: `Quadratic search (ReDoS): <pattern>`, followed by what
+`regex.lint.redos.search`: `Quadratic search (ReDoS): <pattern>`, followed by what
 the cost means and its attack (see
 [the cost of an unanchored search](redos.md#the-cost-of-an-unanchored-search)).
 It is `medium`, so `<redosThreshold>medium</redosThreshold>` or `low` shows it.

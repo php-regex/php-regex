@@ -66,7 +66,7 @@ final class ErrorFactoryTest extends TestCase
     {
         $this->assertError(
             'Quadratic search (ReDoS): /\s+$/',
-            'regex.redos.search',
+            'regex.lint.redos.search',
             5,
             "Quadratic search: \\x3C.\nAttack \\x3Cb>.\n\nRead more about catastrophic backtracking: https://php-regex.com/reference/rules/catastrophic-backtracking/",
             ErrorFactory::searchCost('/\s+$/', 'Quadratic search: <.', 'Attack <b>.', 5),

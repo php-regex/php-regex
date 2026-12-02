@@ -152,7 +152,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
         $errors = $rule->processNode($node, $scope);
 
         $this->assertCount(1, $errors);
-        $this->assertSame('regex.redos', $errors[0]->getIdentifier());
+        $this->assertSame('regex.lint.redos', $errors[0]->getIdentifier());
     }
 
     /**
@@ -250,7 +250,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
 
         $hasRedos = false;
         foreach ($errors as $error) {
-            if (str_starts_with($error->getIdentifier(), 'regex.redos')) {
+            if (str_starts_with($error->getIdentifier(), 'regex.lint.redos')) {
                 $hasRedos = true;
 
                 break;
@@ -320,7 +320,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
         $redosErrors = $this->errorsFor($rule, '/(a+)+$/', 5);
         $hasRedos = false;
         foreach ($redosErrors as $error) {
-            if (str_starts_with($error->getIdentifier(), 'regex.redos')) {
+            if (str_starts_with($error->getIdentifier(), 'regex.lint.redos')) {
                 $hasRedos = true;
 
                 break;
@@ -382,7 +382,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
         $errors = $this->errorsFor($rule, '/(a+)+/', 5);
 
         foreach ($errors as $error) {
-            $this->assertStringStartsNotWith('regex.redos', (string) $error->getIdentifier());
+            $this->assertStringStartsNotWith('regex.lint.redos', (string) $error->getIdentifier());
         }
     }
 
@@ -395,7 +395,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
         // the model: the heuristics judge /a(?R)?b/ low (a…a! never fails on PCRE2 10.49).
         $errors = $this->errorsFor($rule, '/a(?R)?b/', 12);
 
-        $this->assertSame(['regex.redos'], $this->identifiersOf($errors));
+        $this->assertSame(['regex.lint.redos'], $this->identifiersOf($errors));
         $this->assertSame(
             'Potential backtracking (ReDoS): /a(?R)?b/',
             $errors[0]->getMessage(),
@@ -475,7 +475,7 @@ final class RegexPatternRuleEdgeCasesTest extends TestCase
         $errors = $this->errorsFor($rule, '/(x+)+$/', 12);
 
         // One identifier whatever the class; the class is in the message.
-        $this->assertSame(['regex.redos'], $this->identifiersOf($errors));
+        $this->assertSame(['regex.lint.redos'], $this->identifiersOf($errors));
         $this->assertSame(
             'Exponential backtracking (ReDoS): /(x+)+$/',
             $errors[0]->getMessage(),

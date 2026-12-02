@@ -75,7 +75,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   attempt from matching the bare run (`"!"` for `/^\s+|\s+$/`). The unanchored search then costs about n²/2 steps in
   PCRE2's interpreter (`pcre.jit=0`, a build without JIT, `(*NO_JIT)`). It is reported as `search_cost`, the lint issue
   [`regex.lint.redos.search`](rules.md) and the PHPStan identifier
-  [`regex.redos.search`](../guides/phpstan.md), at severity `medium`, a warning.
+  [`regex.lint.redos.search`](../guides/phpstan.md), at severity `medium`, a warning.
 - **Guarantee:** None in the other direction: `search_cost: null` means no witness was found, not that the search is
   linear. A reported witness holds on the model; confirmed mode, from a threshold of `medium` or lower, replays it
   without the JIT and counts the steps of attempts pinned at two offsets (`replayed`), under the backtrack and
@@ -124,7 +124,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   (`ext/pcre/php_pcre.c`, since PHP 5.6.13), then move one character on: about n² steps. Each search of the loop
   starts where the last match ended, so `\G`, the `A` modifier and a leading `.*` tie nothing; `^` without `m` and
   `\A` do. It is reported as `every_match_search_cost`, and as the lint issue `regex.lint.redos.search` and the
-  PHPStan identifier `regex.redos.search` at the calls that run the loop of one of those functions, wrappers and `RegexIterator` modes included, that no literal limit bounds, at severity
+  PHPStan identifier `regex.lint.redos.search` at the calls that run the loop of one of those functions, wrappers and `RegexIterator` modes included, that no literal limit bounds, at severity
   `medium`, a warning. Measured with PHP 8.4.28 and PCRE2 10.49, `/(?:a+\d)?/` on `"a" x n`, n = 2,000 / 4,000 /
   8,000 / 16,000: `preg_match_all()` 2.3 / 8.6 / 34 / 131 ms with `pcre.jit=0`, 1.8 / 6.8 / 27 / 106 ms with
   `pcre.jit=1`; `preg_match()` 0.01 ms.

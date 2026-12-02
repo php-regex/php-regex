@@ -504,8 +504,8 @@ It is a plugin issue: set its level, or suppress it, as any other.
 
 With `<redos>true</redos>`, a pattern one attempt of which backtracks at or
 above `<redosThreshold>` is `RegexRedos`, the PHPStan extension's
-`regex.redos`; one whose attempt is linear while its search is quadratic is
-`RegexRedosSearch`, the extension's `regex.redos.search`, at severity
+`regex.lint.redos`; one whose attempt is linear while its search is quadratic is
+`RegexRedosSearch`, the extension's `regex.lint.redos.search`, at severity
 `medium`, so `<redosThreshold>medium</redosThreshold>` shows it. The message is
 the extension's, followed by what its tip says: the severity, the attack and
 a proven repair, or what the search cost means. In `app/Validator.php`:
