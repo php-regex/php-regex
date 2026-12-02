@@ -146,6 +146,8 @@ final class PackageManifestTest extends TestCase
             // The commands that read one pattern judge and word a range as
             // lint does.
             'Linter\RangeFindings', 'Linter\RangePoints',
+            // The documents name the engine that ran as the lint report does.
+            'Linter\PcreRuntimeInfo',
             'Linter\Extraction\InteropPresets',
             'Linter\Extraction\PatternFunctionRegistry', 'Linter\LintIssue',
             'Linter\Formatter\ConsoleFormatter', 'Linter\Formatter\FormatterRegistry', 'Linter\Formatter\JsonFormatter',
@@ -244,6 +246,8 @@ final class PackageManifestTest extends TestCase
             // The lint skips the patterns of its ReDoS ignore list as the
             // analyzer does.
             'Redos\IgnoreList',
+            // The runtime of a report reads pcre.jit as the engine does.
+            'Parser\Engine\IniFlag',
         ],
         // The tools answer the document the CLI prints: the same encoder
         // spells every string, an invalid byte as \xNN.
