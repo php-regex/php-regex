@@ -193,6 +193,10 @@ final class ForkedWorkerPool
             }
 
             $progress?->workers(\count($this->pids));
+            // The silence of the workers starts with their first chunk:
+            // forking a large process takes seconds on a slow machine, and
+            // no chunk is on its way while the workers are forked.
+            $this->reportedAt = microtime(true);
             foreach (array_keys($this->channels) as $worker) {
                 $this->dispatch($worker, \count($chunks));
             }
