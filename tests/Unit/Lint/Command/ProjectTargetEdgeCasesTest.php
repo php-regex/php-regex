@@ -515,7 +515,7 @@ final class ProjectTargetEdgeCasesTest extends TestCase
 
         $this->assertSame('8.3.7', $resolved->php());
         // php and the range both name the patch the flag gives.
-        $this->assertSame(['php' => '8.3.7', 'pcre' => '10.42', 'locale' => 'C', 'source' => '--php-version', 'pcre_source' => '--pcre-version', 'locale_source' => null, 'range' => [['php' => '8.3.7', 'pcre' => '10.42']]], $resolved->toArray());
+        $this->assertSame(['php' => '8.3.7', 'pcre' => '10.42', 'locale' => 'C', 'php_source' => '--php-version', 'pcre_source' => '--pcre-version', 'locale_source' => null, 'range' => [['php' => '8.3.7', 'pcre' => '10.42']]], $resolved->toArray());
         $this->assertSame(['php_version' => 80307, 'pcre_version' => '10.42', 'locale' => 'C'], $resolved->regexOptions());
     }
 
@@ -701,8 +701,8 @@ final class ProjectTargetEdgeCasesTest extends TestCase
     private static function sources(ProjectTarget $target): array
     {
         $described = $target->toArray();
-        self::assertSame([$target->source(), $target->pcreSource(), $target->localeSource()], [$described['source'], $described['pcre_source'], $described['locale_source']]);
+        self::assertSame([$target->source(), $target->pcreSource(), $target->localeSource()], [$described['php_source'], $described['pcre_source'], $described['locale_source']]);
 
-        return [$described['source'], $described['pcre_source'], $described['locale_source']];
+        return [$described['php_source'], $described['pcre_source'], $described['locale_source']];
     }
 }

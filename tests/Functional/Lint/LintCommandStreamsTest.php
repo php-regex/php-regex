@@ -506,7 +506,7 @@ final class LintCommandStreamsTest extends TestCase
         $this->assertStringContainsString('Note: PCRE2 10.32 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.', $stderr);
         $document = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
         $this->assertIsArray($document);
-        $this->assertSame(['php' => '7.3', 'pcre' => '10.32', 'locale' => 'C', 'source' => '--php-version', 'pcre_source' => null, 'locale_source' => null, 'range' => [['php' => '7.3', 'pcre' => '10.32']]], $document['target'] ?? null);
+        $this->assertSame(['php' => '7.3', 'pcre' => '10.32', 'locale' => 'C', 'php_source' => '--php-version', 'pcre_source' => null, 'locale_source' => null, 'range' => [['php' => '7.3', 'pcre' => '10.32']]], $document['target'] ?? null);
     }
 
     /**
@@ -543,7 +543,7 @@ final class LintCommandStreamsTest extends TestCase
         $this->assertIsArray($document);
         $target = $document['target'] ?? null;
         $this->assertIsArray($target);
-        $this->assertSame(['7.3', '10.32', 'composer.json require.php'], [$target['php'] ?? null, $target['pcre'] ?? null, $target['source'] ?? null]);
+        $this->assertSame(['7.3', '10.32', 'composer.json require.php'], [$target['php'] ?? null, $target['pcre'] ?? null, $target['php_source'] ?? null]);
     }
 
     #[Test]

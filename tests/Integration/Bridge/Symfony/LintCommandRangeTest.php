@@ -103,7 +103,7 @@ final class LintCommandRangeTest extends TestCase
 
         $this->assertSame(Command::FAILURE, $status);
         $this->assertSame(
-            ['php' => '8.2', 'pcre' => self::judgedPcre(80200), 'locale' => 'C', 'source' => 'php_regex.php_version', 'pcre_source' => null, 'locale_source' => null, 'range' => self::rangeRows([80200, 80300, 80400, 80425, 80500, 80510])],
+            ['php' => '8.2', 'pcre' => self::judgedPcre(80200), 'locale' => 'C', 'php_source' => 'php_regex.php_version', 'pcre_source' => null, 'locale_source' => null, 'range' => self::rangeRows([80200, 80300, 80400, 80425, 80500, 80510])],
             $document['target'] ?? null,
         );
         $issues = self::issues($document);
@@ -178,7 +178,7 @@ final class LintCommandRangeTest extends TestCase
 
         $this->assertSame(Command::SUCCESS, $status);
         $this->assertSame(self::rangeRows($points), JsonContract::asArray($document['target'] ?? null)['range'] ?? null);
-        $this->assertSame('php_regex.php_version', JsonContract::asArray($document['target'] ?? null)['source'] ?? null);
+        $this->assertSame('php_regex.php_version', JsonContract::asArray($document['target'] ?? null)['php_source'] ?? null);
     }
 
     /**

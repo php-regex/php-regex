@@ -428,7 +428,7 @@ supports. It picks the target in this order:
    (`"8.2"`, `"8.2.4"`, `80200`) is judged alone. A Composer constraint
    (`">=8.1"`, `"^8.1 <8.7"`) is judged as a `require.php` range: from its
    lowest PHP, then at every later PHP it allows, and the report names
-   `php_regex.php_version` as its source. A constraint that names no lowest
+   `php_regex.php_version` as its `php_source`. A constraint that names no lowest
    version (`"<8.4"`, `"*"`), or a PHP_VERSION_ID inside a constraint
    (`">=80100"`), stops the container compile, see
    [Naming a range](cli.md#naming-a-range). A single version hides the wider
@@ -468,16 +468,17 @@ as a top-level `target` object:
 
 ```json
 {
-    "target": {"php": "8.2", "pcre": "10.40", "locale": "C", "source": "php_regex.php_version", "pcre_source": null, "locale_source": null, "range": [{"php": "8.2", "pcre": "10.40"}]},
+    "target": {"php": "8.2", "pcre": "10.40", "locale": "C", "php_source": "php_regex.php_version", "pcre_source": null, "locale_source": null, "range": [{"php": "8.2", "pcre": "10.40"}]},
     "stats": {"errors": 0, "warnings": 0, "optimizations": 0, "redos_errors": 0, "infos": 0, "lint_errors": 0, "parser_fallbacks": 0, "not_analyzed": 0, "arguments_constant": 0, "arguments_finite_set": 0, "arguments_quoted_shell": 0, "arguments_raw_shell": 0, "arguments_opaque": 0},
     "results": []
 }
 ```
 
-`source` names where each version came from: `php_regex.php_version`,
+`php_source` names where the PHP version came from: `php_regex.php_version`,
 `composer.json require.php`, `composer.json config.platform.php` or
-`running PHP`, followed by `php_regex.pcre_version` when the PCRE2 release
-came from there and `php_regex.locale` when the locale did.
+`running PHP`; `pcre_source` names `php_regex.pcre_version` when the PCRE2
+release came from there, and `locale_source` `php_regex.locale` when the
+locale did.
 
 The report is the one `vendor/bin/regex lint --format=json` prints, and
 `regex:transpile --format=json` prints the same document as

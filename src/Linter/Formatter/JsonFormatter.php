@@ -69,7 +69,7 @@ use PHPRegex\Redos\RedosAnalysis;
 final class JsonFormatter extends AbstractOutputFormatter
 {
     /**
-     * @param array{php: string, pcre: string, locale?: string, source: string, pcre_source?: string|null, locale_source?: string|null, range?: list<TargetDescription>}|null $target the PHP, PCRE2 and locale the patterns were judged for, where each came from, and every PHP and PCRE2 they were validated at
+     * @param array{php: string, pcre: string, locale?: string, php_source: string, pcre_source?: string|null, locale_source?: string|null, range?: list<TargetDescription>}|null $target the PHP, PCRE2 and locale the patterns were judged for, where each came from, and every PHP and PCRE2 they were validated at
      */
     public function __construct(OutputConfiguration $config = new OutputConfiguration(), private readonly ?array $target = null)
     {

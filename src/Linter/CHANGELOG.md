@@ -933,8 +933,10 @@ CHANGELOG
    `regex.pcre.runtime`, as the language server reports it, and baselined
    under it.
  * The target of the JSON report names where each of its parts came from:
-   `source` the PHP's alone, `pcre_source` the PCRE2 release's and
-   `locale_source` the locale's, `null` when nothing named them.
+   `php_source` the PHP's, `pcre_source` the PCRE2 release's and
+   `locale_source` the locale's, the last two `null` when nothing named
+   them.
+   `ProjectTarget::toArray()` writes them so.
  * `SourcePatterns::read(string $source)` is the public door on the regex
    patterns a PHP source hands to the functions the linter reads,
    delimiters and modifiers included, in the order they are written. A

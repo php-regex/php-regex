@@ -250,15 +250,15 @@ final class ToolRangeTest extends TestCase
     private static function assertTargetFrom81(array $structured, string $tool): void
     {
         $expected = ProjectTarget::fromSources(['--php-version' => '>=8.1'], [], null, [])->toArray();
-        unset($expected['source']);
+        unset($expected['php_source']);
 
         if ('regex_transpile' === $tool) {
             self::assertSame('javascript', $structured['dialect'] ?? null, 'transpile names its dialect apart from the target.');
         }
 
         $target = JsonContract::asArray($structured['target'] ?? null, $tool.' has no target.');
-        self::assertIsString($target['source'] ?? null, $tool);
-        unset($target['source']);
+        self::assertIsString($target['php_source'] ?? null, $tool);
+        unset($target['php_source']);
         self::assertSame($expected, $target, $tool);
     }
 

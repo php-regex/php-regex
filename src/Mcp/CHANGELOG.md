@@ -8,6 +8,9 @@ CHANGELOG
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `regex_transpile` names the HTML pattern attribute `html_pattern` in its
    `dialect`, and still reads `html-pattern` and `html`.
+ * The `target` of every structured answer names where the PHP came from
+   `php_source`, beside `pcre_source` and `locale_source`, and the output
+   schemas declare it so.
  * `Application::run()` serves the catalog `ToolCatalog::create()` builds
    for the target, and `Application::serve()` a catalog built beforehand;
    the constructor takes the logger only. `ToolCatalog::with()`, the

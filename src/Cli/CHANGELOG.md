@@ -9,6 +9,8 @@ CHANGELOG
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.
+ * The `target` of the JSON documents names where the PHP came from
+   `php_source`, beside `pcre_source` and `locale_source`.
  * The `runtime` of `regex analyze`, `regex debug` and `regex redos` in JSON
    is keyed as a target is, `{php, pcre, jit, backtrack_limit,
    recursion_limit}`: `php` is the running PHP and `pcre` the PCRE2 release

@@ -445,7 +445,7 @@ final class ProjectTarget
     }
 
     /**
-     * @return array{php: string, pcre: string, locale: string, source: string, pcre_source: string|null, locale_source: string|null, range: list<TargetDescription>}
+     * @return array{php: string, pcre: string, locale: string, php_source: string, pcre_source: string|null, locale_source: string|null, range: list<TargetDescription>}
      */
     public function toArray(): array
     {
@@ -453,7 +453,7 @@ final class ProjectTarget
             'php' => $this->php(),
             'pcre' => $this->target->pcreVersion,
             'locale' => $this->target->locale,
-            'source' => $this->source,
+            'php_source' => $this->source,
             'pcre_source' => $this->pcreSource,
             'locale_source' => $this->localeSource,
             'range' => array_map(self::describe(...), $this->range),

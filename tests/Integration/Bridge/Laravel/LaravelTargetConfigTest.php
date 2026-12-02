@@ -199,7 +199,7 @@ final class LaravelTargetConfigTest extends LaravelTestCase
 
         $target = $json['target'] ?? null;
         $this->assertIsArray($target, (string) json_encode($json));
-        $this->assertSame('config php-regex.php_version', $target['source'] ?? null);
+        $this->assertSame('config php-regex.php_version', $target['php_source'] ?? null);
         $range = $target['range'] ?? null;
         $this->assertIsArray($range);
         $this->assertSame($points, array_map(static fn (mixed $row): mixed => \is_array($row) ? ($row['php'] ?? null) : null, $range));
@@ -270,7 +270,7 @@ final class LaravelTargetConfigTest extends LaravelTestCase
         [, $json] = $this->lintJson();
 
         $this->assertSame('fr_FR.ISO8859-1', $json['target']['locale'] ?? null);
-        $this->assertSame('running PHP', $json['target']['source'] ?? null);
+        $this->assertSame('running PHP', $json['target']['php_source'] ?? null);
         $this->assertSame('config php-regex.locale', $json['target']['locale_source'] ?? null);
         $this->assertSame(PcreTarget::runtime()->locale, $this->regexService()->target()->locale);
     }

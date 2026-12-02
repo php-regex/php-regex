@@ -626,12 +626,12 @@ final class FindingsReportTest extends TestCase
         $report = json_decode((string) file_get_contents($part), true, 512, \JSON_THROW_ON_ERROR);
         $this->assertIsArray($report);
         $this->assertIsArray($report['target']);
-        $report['target']['source'] = '/tmp/John Doe/corpus/acme/tool/composer.json require.php';
+        $report['target']['php_source'] = '/tmp/John Doe/corpus/acme/tool/composer.json require.php';
         file_put_contents($part, json_encode($report, \JSON_THROW_ON_ERROR));
         $this->report();
         $this->assertSame('composer.json require.php', $this->index()['repos'][0]['target']['source']);
 
-        $report['target']['source'] = '--php-version';
+        $report['target']['php_source'] = '--php-version';
         file_put_contents($part, json_encode($report, \JSON_THROW_ON_ERROR));
         $this->report();
         $this->assertSame('fallback: no require.php', $this->index()['repos'][0]['target']['source'], 'The log\'s own words for a repository without a floor.');

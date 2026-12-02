@@ -41,7 +41,7 @@ final class ToolCatalog
             'php' => ['type' => 'string'],
             'pcre' => ['type' => 'string'],
             'locale' => ['type' => 'string'],
-            'source' => ['type' => 'string'],
+            'php_source' => ['type' => 'string'],
             'pcre_source' => ['type' => ['string', 'null']],
             'locale_source' => ['type' => ['string', 'null']],
             'range' => [
@@ -55,7 +55,7 @@ final class ToolCatalog
                 'minItems' => 1,
             ],
         ],
-        'required' => ['php', 'pcre', 'locale', 'source', 'pcre_source', 'locale_source', 'range'],
+        'required' => ['php', 'pcre', 'locale', 'php_source', 'pcre_source', 'locale_source', 'range'],
         'additionalProperties' => false,
     ];
 

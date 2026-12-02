@@ -102,7 +102,7 @@
                                 "locale": {
                                     "type": "string"
                                 },
-                                "source": {
+                                "php_source": {
                                     "type": "string"
                                 },
                                 "pcre_source": {
@@ -142,7 +142,7 @@
                                 "php",
                                 "pcre",
                                 "locale",
-                                "source",
+                                "php_source",
                                 "pcre_source",
                                 "locale_source",
                                 "range"
@@ -331,7 +331,7 @@
                                 "locale": {
                                     "type": "string"
                                 },
-                                "source": {
+                                "php_source": {
                                     "type": "string"
                                 },
                                 "pcre_source": {
@@ -371,7 +371,7 @@
                                 "php",
                                 "pcre",
                                 "locale",
-                                "source",
+                                "php_source",
                                 "pcre_source",
                                 "locale_source",
                                 "range"
@@ -578,7 +578,7 @@
                                 "locale": {
                                     "type": "string"
                                 },
-                                "source": {
+                                "php_source": {
                                     "type": "string"
                                 },
                                 "pcre_source": {
@@ -618,7 +618,7 @@
                                 "php",
                                 "pcre",
                                 "locale",
-                                "source",
+                                "php_source",
                                 "pcre_source",
                                 "locale_source",
                                 "range"
@@ -851,7 +851,7 @@
                                 "locale": {
                                     "type": "string"
                                 },
-                                "source": {
+                                "php_source": {
                                     "type": "string"
                                 },
                                 "pcre_source": {
@@ -891,7 +891,7 @@
                                 "php",
                                 "pcre",
                                 "locale",
-                                "source",
+                                "php_source",
                                 "pcre_source",
                                 "locale_source",
                                 "range"
@@ -1104,7 +1104,7 @@
                                 "locale": {
                                     "type": "string"
                                 },
-                                "source": {
+                                "php_source": {
                                     "type": "string"
                                 },
                                 "pcre_source": {
@@ -1144,7 +1144,7 @@
                                 "php",
                                 "pcre",
                                 "locale",
-                                "source",
+                                "php_source",
                                 "pcre_source",
                                 "locale_source",
                                 "range"

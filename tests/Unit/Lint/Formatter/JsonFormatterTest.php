@@ -143,7 +143,7 @@ final class JsonFormatterTest extends TestCase
     #[Test]
     public function test_format_leads_with_the_target_when_given(): void
     {
-        $target = ['php' => '8.2', 'pcre' => '10.40', 'source' => 'composer.json require.php'];
+        $target = ['php' => '8.2', 'pcre' => '10.40', 'php_source' => 'composer.json require.php'];
         $report = new LintReport([], ['errors' => 0, 'warnings' => 0, 'optimizations' => 0]);
 
         $decoded = json_decode((new JsonFormatter(target: $target))->format($report), true);

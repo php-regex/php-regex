@@ -1350,7 +1350,7 @@ judge one version, name it with `--php-version`. See
 [Several PHP versions](docs/guides/cli.md#several-php-versions).
 
 The JSON report gains a `target` key (`{"php": "8.2", "pcre": "10.40",
-"source": "composer.json require.php", "range": [...]}`), and each issue a
+"php_source": "composer.json require.php", "range": [...]}`), and each issue a
 `target` naming the later PHP that refuses its pattern, `null` for the
 others; the console banner shows the target
 as a `Target` row under `Runtime`, and the GitHub, Checkstyle and JUnit
@@ -1506,6 +1506,10 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   directory with `/`. `stats` gains `redos_errors`, `infos`, `lint_errors`
   and `parser_fallbacks`; the report gains `target` and `runtime`, the
   engine that ran the lint, as `analyze`, `debug` and `redos` name it.
+- The `target` of every document names where each of its versions came
+  from: `php_source` for the PHP, `pcre_source` for the PCRE2 release and
+  `locale_source` for the locale, the last two `null` when nothing named
+  them.
 - A ReDoS analysis gains `target`, the `{php, pcre, locale}` it was computed
   for, in every document that carries one (`analyze.redos`, `debug.redos`,
   the `analysis` of a lint issue) and in `json_encode($redosAnalysis)`, and

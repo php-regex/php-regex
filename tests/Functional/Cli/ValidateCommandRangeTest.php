@@ -118,7 +118,7 @@ final class ValidateCommandRangeTest extends TestCase
         $target = JsonContract::decodeDocument($stdout)['target'] ?? null;
         $this->assertSame(JsonContract::decodeDocument($lint)['target'] ?? null, $target);
         $this->assertSame(ProjectTarget::resolve('>=8.1', null, [], $directory, [])->toArray(), $target);
-        $this->assertSame('--php-version', JsonContract::asArray($target)['source'] ?? null);
+        $this->assertSame('--php-version', JsonContract::asArray($target)['php_source'] ?? null);
     }
 
     /**
