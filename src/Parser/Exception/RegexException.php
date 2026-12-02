@@ -29,6 +29,11 @@ class RegexException extends \Exception implements ExceptionInterface
         public readonly ?int $offset = null,
         public readonly ?string $caretSnippet = null,
         ?\Throwable $previous = null,
+        /**
+         * The pattern the caret snippet is drawn from, as written; null
+         * when the exception was built without one.
+         */
+        public readonly ?string $pattern = null,
     ) {
         parent::__construct($message, 0, $previous);
     }

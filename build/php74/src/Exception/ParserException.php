@@ -20,7 +20,7 @@ namespace PHPRegex\Parser\Exception;
  *
  * @phpstan-consistent-constructor
  */
-class ParserException extends RegexException implements ExceptionInterface, VisualContextInterface
+class ParserException extends RegexException implements ExceptionInterface
 {
     use PatternContextTrait;
 }

@@ -1183,14 +1183,14 @@ pattern. Its usual cause is a host where PHP refuses to raise
 the library reads patterns with then gives up. `$pcreError` holds the
 `preg_last_error()` code. Raise the limits, or allow `ini_set()`.
 
-`VisualContextInterface` marks the exceptions that carry the failing pattern
-with a caret under the offending character, in `RegexException::$caretSnippet`, and
-the pattern it is drawn from, `getPattern()`: `ParserException` and its
-subclasses, `LimitException` (and its recursion and resource subclasses),
-`SemanticErrorException`, `TranspileException` and the
-automata `ComplexityException`. Test for it with `instanceof` to render the
-snippet when the caught exception has one. A line longer than 80 bytes is cut
-around the caret, never inside a UTF-8 character.
+A `RegexException` that shows the failing pattern holds a caret under the
+offending character in `$caretSnippet`, and the pattern it is drawn from in
+`$pattern`: `ParserException` and its subclasses, `LimitException` (and its
+nesting and resource subclasses), `SemanticErrorException`,
+`TranspileException` and the automata `ComplexityException`. `$pattern` is
+null when the exception was built without one, as a `SampleGenerationException`
+is. A line longer than 80 bytes is cut around the caret, never inside a UTF-8
+character.
 
 Which one to catch: `ParserException` holds every malformed pattern, one
 `parse()` refuses. Its subclasses `LexerException` and `SyntaxErrorException`

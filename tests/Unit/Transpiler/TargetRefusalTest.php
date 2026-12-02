@@ -72,7 +72,7 @@ final class TargetRefusalTest extends TestCase
             $this->fail('Transpiled '.$pattern.' to '.$target.'.');
         } catch (TranspileException $e) {
             $this->assertSame($position, $e->offset);
-            $this->assertSame($body, $e->getPattern());
+            $this->assertSame($body, $e->pattern);
             $this->assertSame('Line 1: '.$body."\n".str_repeat(' ', 8 + $position).'^', $e->caretSnippet);
         }
     }

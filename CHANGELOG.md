@@ -56,7 +56,8 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - The `category` of a validation the running engine refuses is `pcre_runtime`, in snake_case as every other value of the JSON documents, where it was `pcre-runtime`.
 - Enum values are in snake_case too: `DeterminizationAlgorithm::SubsetIndexed` is `subset_indexed` (`regex compare --determinizer`, `automata.determinization_algorithm` in the Symfony and Laravel configurations), where it was `subset-indexed`, and the transpiler's `Dialect::HtmlPattern` is `html_pattern`; both dashed names are still read. See [JSON output](UPGRADE-2.0.md#json-output).
 - `LexerException` extends `ParserException`: one `catch (ParserException)` holds every pattern `parse()` refuses as malformed. See [A lexer error](UPGRADE-2.0.md#a-lexer-error-is-a-parserexception).
-- An exception holds its snippet once, in `RegexException::$caretSnippet`: `VisualContextInterface::getVisualSnippet()` is gone. See [The snippet](UPGRADE-2.0.md#the-snippet-of-an-exception-is-caretsnippet).
+- An exception holds its snippet once, in `RegexException::$caretSnippet`: `getVisualSnippet()` is gone. See [The snippet](UPGRADE-2.0.md#the-snippet-of-an-exception-is-caretsnippet).
+- `RegexException::$pattern` holds the pattern the snippet is drawn from: `getPattern()` and `VisualContextTrait` are gone, and `ComplexityException::getDiagnostic()` is the readonly `$diagnostic`. See [The snippet](UPGRADE-2.0.md#the-snippet-of-an-exception-is-caretsnippet).
 - What the library throws says whose mistake it is: a caller's mistake implements `PHPRegex\Parser\Exception\ExceptionInterface` (new `LintException`, `CliException`), a bug of the library is a plain `\LogicException`. See [Exceptions](UPGRADE-2.0.md#exceptions-say-whose-mistake-it-is).
 - `validate()` lets an exception that is not the library's through, where it turned it into an invalid-pattern result. See [Exceptions](UPGRADE-2.0.md#exceptions-say-whose-mistake-it-is).
 - `RedosAnalyzer` reports a pattern as not analysed only when the library refuses it; any other error surfaces instead of an `Unknown` verdict. See [Exceptions](UPGRADE-2.0.md#exceptions-say-whose-mistake-it-is).
@@ -153,7 +154,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `CaptureShapeAnalyzer` and `Regex::captureShape()`: per group, whether it is set, its length bounds and values, and facts such as `digitsOnly`, `decimalInt`, `lowercase`; `matchShape()` and `matchAllShape()` write PHPStan types. See [Capture Shapes](docs/reference/capture-shapes.md).
 - `JsonDumper` exports a tree for `json_encode()`, described by `ast.schema.json`.
 - `NodeInterface::getChildren()`, `NodeFinder` and `AbstractTraversingVisitor`; the visitor bases default their `TReturn` to `null`.
-- `RegexNode::isUnicode()`, `ValidationResult::render()` and `jsonSerialize()`, `VisualContextInterface`, `LintSeverity::level()` and `failsRun()`, and named PHPStan type aliases for the arrays the library returns.
+- `RegexNode::isUnicode()`, `ValidationResult::render()` and `jsonSerialize()`, `LintSeverity::level()` and `failsRun()`, and named PHPStan type aliases for the arrays the library returns.
 - `PatternPrinter::asWritten()`, `normalized()` and `pretty()`; a parsed pattern prints back byte for byte, spelling and `/x` layout included.
 - `regex format`, `Regex::format()`, `regex format --compact` and `Regex::compact()`.
 - `validate()` fills `hint` for the common mistakes, and a "Did you mean" for a near group or property name.

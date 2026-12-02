@@ -352,8 +352,11 @@ CHANGELOG
    PHP_VERSION_ID is at least `ParserOptions::OLDEST_PHP_VERSION_ID`, 70000;
    the constructor of `ParserOptions` checks the ranges of the limits.
  * `RegexException::$caretSnippet` is the one snippet accessor:
-   `VisualContextInterface::getVisualSnippet()` is gone, the interface declares
-   `getPattern()`. A snippet is never cut inside a UTF-8 character.
+   `getVisualSnippet()` is gone. A snippet is never cut inside a UTF-8
+   character.
+ * `RegexException::$pattern` holds the pattern the snippet is drawn from,
+   null without one: `getPattern()` and `VisualContextTrait` are gone, and
+   every exception that shows the pattern extends `RegexException`.
  * `Exception\InternalFailureException`: the library could not finish its own
    work, one of its regexes giving up under PCRE limits PHP would not raise.
    `parse()`, `parseTolerant()` and `validate()` throw it, where they

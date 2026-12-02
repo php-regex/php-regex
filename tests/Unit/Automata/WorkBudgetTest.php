@@ -53,7 +53,7 @@ final class WorkBudgetTest extends TestCase
             $this->fail('Expected the comparison to explore more pairs than the limit.');
         } catch (ComplexityException $exception) {
             $this->assertStringContainsString('The comparison explored more than 40 pairs of DFA states.', $exception->getMessage());
-            $this->assertSame(['phase' => 'comparison', 'limit' => 40], $exception->getDiagnostic());
+            $this->assertSame(['phase' => 'comparison', 'limit' => 40], $exception->diagnostic);
         }
     }
 
@@ -81,8 +81,8 @@ final class WorkBudgetTest extends TestCase
             $solver->$method('/a/', '/b/', new SolverOptions(maxTransitionsProcessed: 1));
             $this->fail('Expected comparison work to exceed its budget.');
         } catch (ComplexityException $exception) {
-            $this->assertSame('comparison', $exception->getDiagnostic()['phase'] ?? null);
-            $this->assertSame(2, $exception->getDiagnostic()['consumed'] ?? null);
+            $this->assertSame('comparison', $exception->diagnostic['phase'] ?? null);
+            $this->assertSame(2, $exception->diagnostic['consumed'] ?? null);
         }
     }
 
@@ -119,8 +119,8 @@ final class WorkBudgetTest extends TestCase
             (new LanguageSolver(dfaCache: $cache))->equivalent('/a/', '/b/', new SolverOptions(maxTransitionsProcessed: 1));
             $this->fail('Expected the second search to exceed its budget.');
         } catch (ComplexityException $exception) {
-            $this->assertSame('comparison', $exception->getDiagnostic()['phase'] ?? null);
-            $this->assertSame(1, $exception->getDiagnostic()['limit'] ?? null);
+            $this->assertSame('comparison', $exception->diagnostic['phase'] ?? null);
+            $this->assertSame(1, $exception->diagnostic['limit'] ?? null);
         }
     }
 
@@ -144,7 +144,7 @@ final class WorkBudgetTest extends TestCase
             $solver->intersection('/a/', '/a/', $options);
             $this->fail('Expected a ComplexityException to be thrown.');
         } catch (ComplexityException $exception) {
-            $diagnostic = $exception->getDiagnostic();
+            $diagnostic = $exception->diagnostic;
             $this->assertNotNull($diagnostic);
             $this->assertSame('determinize', $diagnostic['phase'] ?? null);
             $this->assertSame(0, $diagnostic['limit'] ?? null);
@@ -183,7 +183,7 @@ final class WorkBudgetTest extends TestCase
             (new LanguageSolver())->compile($pattern, new SolverOptions(minimizeDfa: false, maxTransitionsProcessed: $written - 1, determinizationAlgorithm: $algorithm));
             $this->fail('Expected a ComplexityException to be thrown.');
         } catch (ComplexityException $exception) {
-            $diagnostic = $exception->getDiagnostic();
+            $diagnostic = $exception->diagnostic;
             $this->assertNotNull($diagnostic);
             $this->assertSame('determinize', $diagnostic['phase'] ?? null);
             $this->assertSame($written - 1, $diagnostic['limit'] ?? null);
@@ -213,7 +213,7 @@ final class WorkBudgetTest extends TestCase
             (new LanguageSolver())->compile(self::urlValidatorPattern(), new SolverOptions(determinizationAlgorithm: DeterminizationAlgorithm::Subset));
             $this->fail('Expected a ComplexityException to be thrown.');
         } catch (ComplexityException $exception) {
-            $diagnostic = $exception->getDiagnostic();
+            $diagnostic = $exception->diagnostic;
             $this->assertNotNull($diagnostic);
             $this->assertSame('determinize', $diagnostic['phase'] ?? null);
             $this->assertSame(1_000_000, $diagnostic['limit'] ?? null);
@@ -262,7 +262,7 @@ final class WorkBudgetTest extends TestCase
             $minimizer->minimize($dfa, $options);
             $this->fail('Expected a ComplexityException to be thrown.');
         } catch (ComplexityException $exception) {
-            $diagnostic = $exception->getDiagnostic();
+            $diagnostic = $exception->diagnostic;
             $this->assertNotNull($diagnostic);
             $this->assertSame('minimize', $diagnostic['phase'] ?? null);
             $this->assertSame(0, $diagnostic['limit'] ?? null);

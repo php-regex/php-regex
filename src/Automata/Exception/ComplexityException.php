@@ -16,20 +16,17 @@ namespace PHPRegex\Automata\Exception;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\RegexException;
-use PHPRegex\Parser\Exception\VisualContextInterface;
-use PHPRegex\Parser\Exception\VisualContextTrait;
+use PHPRegex\Parser\Exception\Snippet;
 
 /**
  * Raised when a pattern is outside what the automata read, or when a budget
  * ran out on the way to an answer: isLimitReached() tells the two apart, and
  * $phase and $limit name the budget.
  */
-final class ComplexityException extends RegexException implements ExceptionInterface, VisualContextInterface
+final class ComplexityException extends RegexException implements ExceptionInterface
 {
-    use VisualContextTrait;
-
     /**
-     * The step the solver was at when it gave up, as getDiagnostic() names
+     * The step the solver was at when it gave up, as $diagnostic names
      * it ("determinization", "comparison", "match exploration"…); null when
      * the diagnostic names none, as for most constructs the automata do
      * not read.
@@ -53,17 +50,21 @@ final class ComplexityException extends RegexException implements ExceptionInter
         ?\Throwable $previous = null,
         ErrorCode $errorCode = ErrorCode::Complexity,
         /**
-         * @var array<string, int|string>|null
+         * Where the solver stood when it gave up: the phase it was in, the
+         * budget that ran out and, for a budget of work, the states, the
+         * transitions and the alphabet it had built and the units of work
+         * it had spent; null when nothing was measured.
+         *
+         * @var array{phase?: string, limit?: int, states?: int, transitions?: int, alphabet?: int, consumed?: int}|null
          */
-        private ?array $diagnostic = null,
+        public readonly ?array $diagnostic = null,
     ) {
-        $caretSnippet = $this->initializeContext($offset, $pattern);
         $phase = $diagnostic['phase'] ?? null;
         $this->phase = \is_string($phase) ? $phase : null;
         $limit = $diagnostic['limit'] ?? null;
         $this->limit = \is_int($limit) ? $limit : null;
 
-        parent::__construct($message, $errorCode, $offset, $caretSnippet, $previous);
+        parent::__construct($message, $errorCode, $offset, Snippet::render($pattern, $offset), $previous, $pattern);
     }
 
     /**
@@ -74,13 +75,5 @@ final class ComplexityException extends RegexException implements ExceptionInter
     public function isLimitReached(): bool
     {
         return null !== $this->limit;
-    }
-
-    /**
-     * @return array<string, int|string>|null
-     */
-    public function getDiagnostic(): ?array
-    {
-        return $this->diagnostic;
     }
 }

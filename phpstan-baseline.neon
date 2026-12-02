@@ -1050,11 +1050,6 @@ parameters:
 			count: 1
 			path: tests/Unit/Parser/LimitOutcomeTest.php
 
-		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertInstanceOf() with ''PHPRegex\\Parser\\Exception\\VisualContextInterface'' and PHPRegex\Parser\Exception\LimitException will always evaluate to true.'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Unit/Parser/LimitOutcomeTest.php
 
 		-
 			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''3'' and ''3'' will always evaluate to true.'
@@ -1075,11 +1070,6 @@ parameters:
 			count: 1
 			path: tests/Unit/Parser/ScanSubstringTest.php
 
-		-
-			rawMessage: 'Call to function is_a() with arguments ''PHPRegex\\Parser\\Exception\\ParserException'', ''PHPRegex\\Parser\\Exception\\VisualContextInterface'' and true will always evaluate to true.'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: tests/Unit/ParserExceptionTest.php
 
 		-
 			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertInstanceOf() with ''PHPRegex\\Parser\\Node\\SequenceNode'' and PHPRegex\Parser\Node\SequenceNode will always evaluate to true.'

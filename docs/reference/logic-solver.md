@@ -880,7 +880,7 @@ $options = new SolverOptions(maxTransitionsProcessed: 200000);
 try {
     $solver->subsetOf('/[a-z]+/', '/[a-z0-9]+/', $options);
 } catch (ComplexityException $exception) {
-    $diagnostic = $exception->getDiagnostic();
+    $diagnostic = $exception->diagnostic;
     // ['phase' => 'determinize'|'minimize'|'comparison'|'lookaround bodies'|'lookaround product'|'match exploration', 'states' => ..., 'transitions' => ..., 'alphabet' => ..., 'consumed' => ..., 'limit' => ...]
 }
 ```

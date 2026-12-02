@@ -35,7 +35,6 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Exception\Snippet;
-use PHPRegex\Parser\Exception\VisualContextInterface;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
@@ -103,7 +102,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-d7b926995a4be2b9f69300b6b9bd4cfc';
+    public const CACHE_VERSION = 'ast-6813eb10754d1b177602acb45739e49e';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -660,7 +659,7 @@ final class RegexParser
     private function buildValidationFailure(ExceptionInterface $exception): ValidationResult
     {
         $errorMessage = $exception->getMessage();
-        $visualSnippet = $exception instanceof VisualContextInterface && $exception instanceof RegexException ? (string) $exception->caretSnippet : '';
+        $visualSnippet = $exception instanceof RegexException ? (string) $exception->caretSnippet : '';
         $position = null;
         $errorCode = null;
         $hint = null;

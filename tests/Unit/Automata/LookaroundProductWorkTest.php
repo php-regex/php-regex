@@ -44,7 +44,7 @@ final class LookaroundProductWorkTest extends TestCase
 
         $refusal = self::refusal($pattern, $budget);
         $this->assertSame('NFA state limit exceeded (5000).', $refusal->getMessage());
-        $this->assertSame(['phase' => 'nfa construction', 'limit' => 5000], $refusal->getDiagnostic());
+        $this->assertSame(['phase' => 'nfa construction', 'limit' => 5000], $refusal->diagnostic);
     }
 
     /**
@@ -72,9 +72,9 @@ final class LookaroundProductWorkTest extends TestCase
         $refusal = self::refusal($pattern, 12_000);
         $this->assertSame('Automata work budget exceeded during lookaround product (limit 12000, consumed 12001).', $refusal->getMessage());
         // One transition, ".*", read on thirteen classes: a to l, and the rest.
-        $this->assertSame(['phase' => 'lookaround product', 'states' => 3902, 'transitions' => 1, 'alphabet' => 13, 'consumed' => 12_001, 'limit' => 12_000], $refusal->getDiagnostic());
+        $this->assertSame(['phase' => 'lookaround product', 'states' => 3902, 'transitions' => 1, 'alphabet' => 13, 'consumed' => 12_001, 'limit' => 12_000], $refusal->diagnostic);
 
-        $this->assertSame(['phase' => 'nfa construction', 'limit' => 5000], self::refusal($pattern, 14_000)->getDiagnostic());
+        $this->assertSame(['phase' => 'nfa construction', 'limit' => 5000], self::refusal($pattern, 14_000)->diagnostic);
     }
 
     /**
@@ -90,8 +90,8 @@ final class LookaroundProductWorkTest extends TestCase
         $this->assertSame(1, preg_match($pattern, 'a'.str_repeat('b', 39)));
         $this->assertSame(0, preg_match($pattern, str_repeat('b', 40)));
 
-        $this->assertSame(['phase' => 'lookaround product', 'states' => 83, 'transitions' => 40, 'alphabet' => 2, 'consumed' => 128, 'limit' => 127], self::refusal($pattern, 127)->getDiagnostic());
-        $this->assertSame('determinize', self::refusal($pattern, 128)->getDiagnostic()['phase'] ?? null);
+        $this->assertSame(['phase' => 'lookaround product', 'states' => 83, 'transitions' => 40, 'alphabet' => 2, 'consumed' => 128, 'limit' => 127], self::refusal($pattern, 127)->diagnostic);
+        $this->assertSame('determinize', self::refusal($pattern, 128)->diagnostic['phase'] ?? null);
 
         $this->assertCount(42, (new LanguageSolver())->compile($pattern, new SolverOptions(maxTransitionsProcessed: 2000))->states);
     }
@@ -109,9 +109,9 @@ final class LookaroundProductWorkTest extends TestCase
         $this->assertSame(0, preg_match($pattern, 'bbcdefghijklmnopqrstuvwxy'));
 
         // No state is built yet, and the classes are not known.
-        $this->assertSame(['phase' => 'lookaround product', 'states' => 0, 'transitions' => 25, 'alphabet' => 0, 'consumed' => 377, 'limit' => 376], self::refusal($pattern, 376)->getDiagnostic());
+        $this->assertSame(['phase' => 'lookaround product', 'states' => 0, 'transitions' => 25, 'alphabet' => 0, 'consumed' => 377, 'limit' => 376], self::refusal($pattern, 376)->diagnostic);
         // The first move is the 378th unit: one state, twenty-six classes.
-        $this->assertSame(['phase' => 'lookaround product', 'states' => 1, 'transitions' => 25, 'alphabet' => 26, 'consumed' => 378, 'limit' => 377], self::refusal($pattern, 377)->getDiagnostic());
+        $this->assertSame(['phase' => 'lookaround product', 'states' => 1, 'transitions' => 25, 'alphabet' => 26, 'consumed' => 378, 'limit' => 377], self::refusal($pattern, 377)->diagnostic);
 
         $this->assertCount(27, (new LanguageSolver())->compile($pattern)->states);
     }
@@ -131,8 +131,8 @@ final class LookaroundProductWorkTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $matched));
         $this->assertSame(0, preg_match($pattern, $refused));
 
-        $this->assertSame($lastMove, self::refusal($pattern, $lastMove['limit'])->getDiagnostic());
-        $this->assertSame('determinize', self::refusal($pattern, $lastMove['consumed'])->getDiagnostic()['phase'] ?? null);
+        $this->assertSame($lastMove, self::refusal($pattern, $lastMove['limit'])->diagnostic);
+        $this->assertSame('determinize', self::refusal($pattern, $lastMove['consumed'])->diagnostic['phase'] ?? null);
 
         $dfa = (new LanguageSolver())->compile($pattern);
         $this->assertTrue(self::accepts($dfa, $matched, true));

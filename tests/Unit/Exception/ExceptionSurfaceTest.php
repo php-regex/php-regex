@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Exception;
 
+use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
@@ -22,6 +23,7 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +57,13 @@ final class ExceptionSurfaceTest extends TestCase
         yield 'offset' => ['class' => ParserException::class, 'getter' => 'getOffset', 'property' => 'offset'];
         yield 'caret snippet' => ['class' => RegexException::class, 'getter' => 'getCaretSnippet', 'property' => 'caretSnippet'];
         yield 'hint' => ['class' => SemanticErrorException::class, 'getter' => 'getHint', 'property' => 'hint'];
+        yield 'pattern' => ['class' => RegexException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'pattern of a parse error' => ['class' => ParserException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'pattern of a limit' => ['class' => LimitException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'pattern of a semantic error' => ['class' => SemanticErrorException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'pattern of a transpile refusal' => ['class' => TranspileException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'pattern of an automata refusal' => ['class' => ComplexityException::class, 'getter' => 'getPattern', 'property' => 'pattern'];
+        yield 'diagnostic of an automata refusal' => ['class' => ComplexityException::class, 'getter' => 'getDiagnostic', 'property' => 'diagnostic'];
     }
 
     #[Test]
@@ -134,7 +143,7 @@ final class ExceptionSurfaceTest extends TestCase
 
         $this->assertInstanceOf($class, $shifted);
         $this->assertSame(5, $shifted->offset);
-        $this->assertSame('/abcdefgh/', $shifted->getPattern());
+        $this->assertSame('/abcdefgh/', $shifted->pattern);
         $this->assertSame($atTwo->caretSnippet, $shifted->caretSnippet);
         $this->assertNotSame($atFive->caretSnippet, $shifted->caretSnippet);
         $this->assertStringEndsWith(str_repeat(' ', 13).'^', (string) $atFive->caretSnippet);

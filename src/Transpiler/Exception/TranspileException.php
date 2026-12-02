@@ -16,16 +16,13 @@ namespace PHPRegex\Transpiler\Exception;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\RegexException;
-use PHPRegex\Parser\Exception\VisualContextInterface;
-use PHPRegex\Parser\Exception\VisualContextTrait;
+use PHPRegex\Parser\Exception\Snippet;
 
 /**
  * Raised when a regex cannot be safely transpiled to a target dialect.
  */
-final class TranspileException extends RegexException implements ExceptionInterface, VisualContextInterface
+final class TranspileException extends RegexException implements ExceptionInterface
 {
-    use VisualContextTrait;
-
     /**
      * @internal the library throws its exceptions; catch them, read them
      */
@@ -36,8 +33,6 @@ final class TranspileException extends RegexException implements ExceptionInterf
         ?\Throwable $previous = null,
         ErrorCode $errorCode = ErrorCode::TranspileUnsupported,
     ) {
-        $caretSnippet = $this->initializeContext($offset, $pattern);
-
-        parent::__construct($message, $errorCode, $offset, $caretSnippet, $previous);
+        parent::__construct($message, $errorCode, $offset, Snippet::render($pattern, $offset), $previous, $pattern);
     }
 }

@@ -171,7 +171,7 @@ final class LanguageAlgebraTest extends TestCase
             $left->intersect($right);
             $this->fail('The product is refused.');
         } catch (ComplexityException $exception) {
-            $this->assertSame('product', $exception->getDiagnostic()['phase'] ?? null);
+            $this->assertSame('product', $exception->diagnostic['phase'] ?? null);
         }
     }
 
@@ -195,7 +195,7 @@ final class LanguageAlgebraTest extends TestCase
             $left->intersect($right);
             $this->fail('The product is refused.');
         } catch (ComplexityException $exception) {
-            $this->assertSame(['phase' => 'product', 'limit' => 100_000], $exception->getDiagnostic());
+            $this->assertSame(['phase' => 'product', 'limit' => 100_000], $exception->diagnostic);
         }
     }
 

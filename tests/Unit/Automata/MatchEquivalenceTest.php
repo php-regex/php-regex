@@ -187,8 +187,8 @@ final class MatchEquivalenceTest extends TestCase
             (new LanguageSolver())->matchEquivalent('/(?:'.$branches.')/', '/(?:'.$branches.'|zz)/', new SolverOptions(maxTransitionsProcessed: 100));
             $this->fail('The search went past its transition budget.');
         } catch (ComplexityException $e) {
-            $this->assertSame('match exploration', $e->getDiagnostic()['phase'] ?? null);
-            $this->assertSame(100, $e->getDiagnostic()['limit'] ?? null);
+            $this->assertSame('match exploration', $e->diagnostic['phase'] ?? null);
+            $this->assertSame(100, $e->diagnostic['limit'] ?? null);
         }
 
         $this->assertFalse((new LanguageSolver())->matchEquivalent('/(?:'.$branches.')/', '/(?:'.$branches.'|zz)/')->isEquivalent, 'The default budget settles it.');

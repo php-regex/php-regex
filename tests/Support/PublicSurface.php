@@ -67,7 +67,7 @@ final class PublicSurface
             'Exception/ExceptionInterface', 'Exception/RegexException', 'Exception/LexerException',
             'Exception/ParserException', 'Exception/SyntaxErrorException', 'Exception/SemanticErrorException',
             'Exception/LimitException', 'Exception/NestingLimitException', 'Exception/ResourceLimitException',
-            'Exception/InvalidRegexOptionException', 'Exception/CacheException', 'Exception/InternalFailureException', 'Exception/FormattingException', 'Exception/JsonEncodingException', 'Exception/VisualContextInterface',
+            'Exception/InvalidRegexOptionException', 'Exception/CacheException', 'Exception/InternalFailureException', 'Exception/FormattingException', 'Exception/JsonEncodingException',
             'Node/*',
         ],
         'PHPStan' => ['RegexPatternRule', 'RegexPatternArgumentRule'],

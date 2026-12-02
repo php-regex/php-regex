@@ -20,7 +20,6 @@ use PHPRegex\Parser\Exception\NestingLimitException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
-use PHPRegex\Parser\Exception\VisualContextInterface;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -108,7 +107,8 @@ final class LimitOutcomeTest extends TestCase
             $this->assertInstanceOf($exception, $limit);
             $this->assertInstanceOf(RegexException::class, $limit);
             $this->assertInstanceOf(ExceptionInterface::class, $limit);
-            $this->assertInstanceOf(VisualContextInterface::class, $limit);
+            $this->assertNotNull($limit->pattern, 'A limit shows the pattern it stopped on.');
+            $this->assertStringContainsString((string) $limit->pattern, $regex);
             $this->assertSame($code, $limit->errorCode);
 
             return;

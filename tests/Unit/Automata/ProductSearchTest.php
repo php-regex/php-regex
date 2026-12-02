@@ -90,7 +90,7 @@ final class ProductSearchTest extends TestCase
             (new ProductSearch(new SolverOptions(maxDfaStates: 1_000)))->intersection($left, $right);
             $this->fail('Expected the search to keep more pairs than the limit.');
         } catch (ComplexityException $exception) {
-            $this->assertSame(['phase' => 'comparison', 'limit' => 1_000], $exception->getDiagnostic());
+            $this->assertSame(['phase' => 'comparison', 'limit' => 1_000], $exception->diagnostic);
         }
 
         $grown = memory_get_peak_usage() - $before;
@@ -115,7 +115,7 @@ final class ProductSearchTest extends TestCase
             (new ProductSearch(new SolverOptions(maxDfaStates: 1_000)))->intersection($left, $right);
             $this->fail('Expected the search to keep more pairs than the limit.');
         } catch (ComplexityException $exception) {
-            $this->assertSame(['phase' => 'comparison', 'limit' => 1_000], $exception->getDiagnostic());
+            $this->assertSame(['phase' => 'comparison', 'limit' => 1_000], $exception->diagnostic);
         }
 
         $grown = memory_get_peak_usage() - $before;

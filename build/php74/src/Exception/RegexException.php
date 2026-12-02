@@ -29,6 +29,9 @@ class RegexException extends \Exception implements ExceptionInterface
     /**
      */
     public ?string $caretSnippet = null;
+    /**
+     */
+    public ?string $pattern = null;
 
     /**
      * @internal the library throws its exceptions; catch them, read them
@@ -38,11 +41,17 @@ class RegexException extends \Exception implements ExceptionInterface
         ErrorCode $errorCode,
         ?int $offset = null,
         ?string $caretSnippet = null,
-        ?\Throwable $previous = null
+        ?\Throwable $previous = null,
+        ?string $pattern = null
     ) {
         $this->errorCode = $errorCode;
         $this->offset = $offset;
         $this->caretSnippet = $caretSnippet;
+        /**
+         * The pattern the caret snippet is drawn from, as written; null
+         * when the exception was built without one.
+         */
+        $this->pattern = $pattern;
         parent::__construct($message, 0, $previous);
     }
 }

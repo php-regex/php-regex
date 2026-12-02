@@ -181,7 +181,7 @@ final class PossessiveBesideLookaroundTest extends TestCase
         } catch (ComplexityException $refusal) {
             $this->assertSame(PriorityNfaBuilder::LOOKAROUND_MESSAGE, $refusal->getMessage());
             $this->assertSame($offset, $refusal->offset);
-            $this->assertSame($holder, $refusal->getPattern());
+            $this->assertSame($holder, $refusal->pattern);
         }
     }
 
