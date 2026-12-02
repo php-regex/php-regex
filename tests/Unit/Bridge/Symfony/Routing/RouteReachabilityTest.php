@@ -428,6 +428,46 @@ final class RouteReachabilityTest extends TestCase
         $this->assertSame(1, $report->stats['refused']);
     }
 
+    /**
+     * No route is unreachable on a host the analysis did not read: the
+     * router compiles a host with two variables into two possessive
+     * repeats the solver refuses. A route on such a host has no verdict,
+     * though "any_host" takes no request "either" does not, and takes
+     * nothing from the routes after it, alone or with another: "either"
+     * keeps "/n/1" on any host but those "digits" takes.
+     */
+    #[Test]
+    public function test_a_route_on_a_host_the_solver_gives_up_on_shadows_nothing_and_has_no_verdict(): void
+    {
+        $routes = self::collection([
+            'digits' => new Route('/n/{x}', requirements: ['x' => '\d+'], host: '{a}.{sub}.example.com'),
+            'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+            'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
+            'any_host' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+'], host: '{a}.{sub}.example.com'),
+        ]);
+
+        $this->assertSame('digits', FrameworkMatcher::reached($routes, 'GET', '/n/1', 'http', 'www.x.example.com'));
+        $this->assertSame('either', FrameworkMatcher::reached($routes, 'GET', '/n/1', 'http', 'example.com'));
+
+        $report = self::analyzer()->analyzeReachability($routes);
+
+        foreach (['digits', 'any_host'] as $name) {
+            $route = self::route($report->routes, $name);
+            $this->assertNull($route['reachable'], $name);
+            $this->assertNotNull($route['refused'], $name);
+        }
+
+        $either = self::route($report->routes, 'either');
+        $this->assertTrue($either['reachable']);
+        $this->assertFalse($either['cumulative']);
+        $this->assertSame(['letters'], array_column($either['takenBy'], 'name'));
+        $this->assertNotNull($either['example']);
+        $this->assertSame('either', FrameworkMatcher::reached($routes, $either['example']['method'], $either['example']['path'], 'http', $either['example']['host']));
+        $this->assertSame([], $report->unreachable());
+        $this->assertSame(0, $report->stats['cumulative']);
+        $this->assertSame(2, $report->stats['refused']);
+    }
+
     #[Test]
     public function test_a_hundred_routes_are_read_in_time(): void
     {

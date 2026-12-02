@@ -184,7 +184,8 @@ final class RoutesAnalyzerTest extends TestCase
     /**
      * What the analysis could not read is a warning each: the routes it
      * left out, those whose condition it did not evaluate, and those whose
-     * host it could not read, each route counted once.
+     * host it could not read, each route counted once. A pair on a host it
+     * could not read is an overlap, never a shadow.
      */
     #[Test]
     public function test_what_the_analysis_could_not_read_is_warned_about(): void
@@ -205,14 +206,15 @@ final class RoutesAnalyzerTest extends TestCase
         $collection->add('odd_host', $oddHost->setHost('example.com'));
         $collection->add('plain_host', (new Route('/w'))->setHost('example.com'));
 
-        $section = $this->analyze($collection, new AnalysisContext(null, null));
+        $section = $this->analyze($collection, new AnalysisContext(null, null, includeOverlaps: true));
 
         $this->assertSame([
             ['warn', '1 routes skipped due to unsupported regex features.'],
             ['warn', '2 routes use conditions; conditions are not evaluated during analysis.'],
             ['warn', '1 routes use host requirements that could not be analyzed.'],
         ], self::notices($section->warnings));
-        $this->assertSame(['Host requirements were not evaluated.', 'Equivalent route patterns.', 'Less specific route declared BEFORE more specific route.'], $section->issues[0]->notes);
+        $this->assertSame('overlap', $section->issues[0]->kind);
+        $this->assertSame(['Host requirements were not evaluated.', 'The earlier route wins every path both routes match.'], $section->issues[0]->notes);
     }
 
     /**
