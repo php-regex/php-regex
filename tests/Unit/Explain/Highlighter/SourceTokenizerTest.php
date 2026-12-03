@@ -252,6 +252,14 @@ final class SourceTokenizerTest extends TestCase
         yield 'a reference to no name in an atomic group of letters' => ['regex' => '/(*atomic:(?<n>a)\k<m>)/', 'failing' => '\k<m>'];
         yield 'an unknown property in an extended class' => ['regex' => '/(?[ [a] & \p{Foo} ])/', 'failing' => '\p{Foo}'];
         yield 'an atomic group of letters left open' => ['regex' => '/(*atomic:a(b)/', 'failing' => '(*atomic:'];
+        yield 'a group left open in an atomic group of letters left open' => ['regex' => '/(*atomic:a(b/', 'failing' => '('];
+        yield 'numbers out of order in an atomic group of letters, then a class left open' => ['regex' => '/(*atomic:a{3,2})[/', 'failing' => '{3,2}'];
+        // The first and the last token an extended class holds; PCRE names
+        // its closing "])" where an operand is missing before it.
+        yield 'an operator first in an extended class' => ['regex' => '/(?[&[a]])/', 'failing' => '&'];
+        yield 'an unknown property first in an extended class' => ['regex' => '/(?[\p{Foo}&[a]])/', 'failing' => '\p{Foo}'];
+        yield 'an unknown property last in an extended class' => ['regex' => '/(?[[a]&\p{Foo}])/', 'failing' => '\p{Foo}'];
+        yield 'an operand missing before the end of an extended class' => ['regex' => '/(?[[a]&])/', 'failing' => '(?[[a]&])'];
         // Under the x the modifiers set, the fault in it is marked; under the
         // "(?x)" set before it, its text read alone is no pattern ("#["
         // opens a class), so the construct is marked whole.
@@ -275,6 +283,23 @@ final class SourceTokenizerTest extends TestCase
         $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/(?<n>a)(b**)/'));
         $this->assertSame("delimiter[/] literal[a] whitespace[ ] comment[# c\n] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/] flag[x]", self::roles("/a # c\n(b**)/x"));
         $this->assertStringStartsWith('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)]', self::roles('/(?<n>a)(b[/'));
+
+        // A class closed before the group counts no more than a group
+        // closed; where the lexer stops past the fault PCRE reports, on a
+        // class left open, what stands before it is read alike.
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[34]$/', (string) EngineProbe::warning('/[a](?<n>b)(c**)/'));
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[01]$/', (string) EngineProbe::warning('/(?<n>a)(b**)[/'));
+
+        $this->assertSame('delimiter[/] bracket[[] literal[a] bracket[]] group[(?<] name[n] group[>] literal[b] group[)] group[(] literal[c] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/[a](?<n>b)(c**)/'));
+        $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] bracket[[] delimiter[/]', self::roles('/(?<n>a)(b**)[/'));
+
+        // The parentheses that close pair; the class left open pairs with
+        // nothing.
+        $pairs = [];
+        foreach (self::tokenizer()->tokenize('/(?<n>a)(b**)[/') as $token) {
+            $pairs[] = substr('/(?<n>a)(b**)[/', $token->offset, $token->length).(null === $token->pair ? '' : '#'.$token->pair);
+        }
+        $this->assertSame(['/', '(?<#1', 'n', '>', 'a', ')#1', '(#2', 'b', '*', '*', ')#2', '[', '/'], $pairs);
     }
 
     /**
@@ -338,6 +363,27 @@ final class SourceTokenizerTest extends TestCase
         $this->assertNull(self::modifierWarning('/a(b)/i x'), 'Oracle: PHP skips the white space among the modifiers.');
 
         $this->assertSame('delimiter[/] literal[a] group[(] literal[b] group[)] delimiter[/] flag[i] error[Z] whitespace[ ] flag[x]', self::roles('/a(b)/iZ x'));
+    }
+
+    /**
+     * After a modifier PHP refuses, each character is a token of its own,
+     * two, three or four bytes long: a byte that opens none, or that ends
+     * the pattern before its character does, is one alone.
+     */
+    #[Test]
+    public function test_each_modifier_after_a_refused_one_is_a_whole_character(): void
+    {
+        $regex = "/a/é\u{A0}\u{800}€😀\xC3x\xA9\xE2\x82";
+        $this->assertNotNull(self::modifierWarning($regex), 'Oracle: PHP refuses the modifier.');
+
+        $modifiers = [];
+        foreach (self::tokenizer()->tokenize($regex) as $token) {
+            if ($token->offset >= 3) {
+                $modifiers[] = $token->role->value.'['.substr($regex, $token->offset, $token->length).']';
+            }
+        }
+
+        $this->assertSame(['error[é]', "flag[\u{A0}]", "flag[\u{800}]", 'flag[€]', 'flag[😀]', "flag[\xC3]", 'flag[x]', "flag[\xA9]", "flag[\xE2]", "flag[\x82]"], $modifiers);
     }
 
     /**
