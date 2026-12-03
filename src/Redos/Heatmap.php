@@ -39,10 +39,6 @@ final class Heatmap
             return $spell($body);
         }
 
-        if ([] === $hotspots) {
-            return '' === $body ? $body : self::GREEN.$spell($body).self::RESET;
-        }
-
         $length = \strlen($body);
         if (0 === $length) {
             return $body;
