@@ -103,6 +103,10 @@ final class SolverLettersOfOneCaseUnderUtfTest extends TestCase
      * Under tables a test gives, as few machines hold a locale that gives
      * a letter no other case: "i" and "I" match themselves alone there,
      * every other letter both its cases.
+     * The engine cannot be asked: preg_match reads only the tables of a
+     * locale the machine holds. The same pairs are checked against it under
+     * the installed locales, in
+     * test_a_letter_written_alone_is_read_as_the_engine_reads_it_under_the_locale().
      */
     #[Test]
     #[DataProvider('providePairsUnderGivenTables')]
