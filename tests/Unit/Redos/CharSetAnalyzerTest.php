@@ -1289,6 +1289,14 @@ final class CharSetAnalyzerTest extends TestCase
      * with 0x80; 0xB5 is read otherwise by the interpreter, and 0xFF by
      * the tables before 10.43.
      *
+     * The engine cannot be asked: preg_match reads only the tables of a
+     * locale the machine holds, and none pairs an ASCII character with 0x7F
+     * or 0x80. The classes of letters, "[i]" and "[ij]" among them, are
+     * checked against it under the installed locales, in
+     * RedosLettersOfOneCaseUnderUtfTest::test_a_set_holds_the_letters_the_engine_matches_under_the_locale();
+     * the range across the bound of ASCII is a class of several characters,
+     * read as "[ij]" is.
+     *
      * @param list<array{0: int, 1: int}>|null $ranges the bytes of the set, null where it is not known
      */
     #[Test]
