@@ -48,6 +48,8 @@ final class RepeatMadePossessiveOracleTest extends TestCase
         '/(?:a)+(?:b)?+a/' => ['subject' => 'aa', 'warned' => false, 'pcre' => 1],
         '/a+?(?:b)?+a/' => ['subject' => 'aa', 'warned' => false, 'pcre' => 1],
         '/a+(?:b)?+a/U' => ['subject' => 'aa', 'warned' => false, 'pcre' => 1],
+        '/a+(?:b)?+c/' => ['subject' => 'aac', 'warned' => false, 'pcre' => 1],
+        '/a+(?:b)?+A/i' => ['subject' => 'aa', 'warned' => true, 'pcre' => 0],
     ];
 
     #[Test]

@@ -75,9 +75,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
         // A target that reads the rows below, the extended classes among
         // them (PCRE2 10.45), whatever engine runs the suite.
         $visitor = new PatternLinter();
-        Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse($pattern));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertNotContains($ruleId, $issueIds, $pattern);
     }
@@ -86,9 +86,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_conditional_branches_report_redundant_class_elements(): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse('/(\d)(?(1)a[bb]|)/')->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse('/(\d)(?(1)a[bb]|)/'));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertContains('regex.lint.charclass.redundant', $issueIds);
     }
@@ -97,9 +97,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_define_groups_count_as_capturing_groups(): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse('/(?(DEFINE)(a))(b)\2/')->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse('/(?(DEFINE)(a))(b)\2/'));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertNotContains('regex.lint.backref.undefined', $issueIds);
     }
@@ -130,9 +130,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_concatenated_quantifiers_respect_the_s_flag_for_dot(string $pattern, bool $reported): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $reported
             ? $this->assertContains('regex.lint.quantifier.concatenation', $issueIds, $pattern)
@@ -217,8 +217,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
         $hints = [];
         foreach (['/[a-z]*[a-z0-9_]*\z/', '/[a-z]+[a-z0-9_]*\z/'] as $pattern) {
             $visitor = new PatternLinter();
-            Regex::create()->parse($pattern)->accept($visitor);
-            foreach ($visitor->getIssues() as $issue) {
+            $issues = $visitor->analyze(Regex::create()->parse($pattern));
+            foreach ($issues as $issue) {
                 if ('regex.lint.quantifier.concatenation' === $issue->id) {
                     $hints[$pattern] = (string) $issue->hint;
                 }
@@ -235,10 +235,10 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_concatenated_quantifiers_hint_matches_each_shape(string $pattern, string $hint): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
         $hints = [];
-        foreach ($visitor->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if ('regex.lint.quantifier.concatenation' === $issue->id) {
                 $hints[] = (string) $issue->hint;
             }
@@ -437,9 +437,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_define_body_is_not_linted_for_anchor_impossibility(): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse('/(?(DEFINE)a$b)/')->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse('/(?(DEFINE)a$b)/'));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertNotContains('regex.lint.anchor.impossible.end', $issueIds);
     }
@@ -451,9 +451,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
         // A target that reads the rows below, the extended classes among
         // them (PCRE2 10.45), whatever engine runs the suite.
         $visitor = new PatternLinter();
-        Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create(['php_version' => '8.4', 'pcre_version' => '10.45'])->parse($pattern));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertNotContains('regex.lint.anchor.impossible.end', $issueIds, $pattern);
     }
@@ -639,9 +639,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     public function test_end_anchor_still_reports_impossible_tails(string $pattern): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
-        $issueIds = array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues());
+        $issueIds = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertContains('regex.lint.anchor.impossible.end', $issueIds, $pattern);
     }
@@ -706,8 +706,8 @@ final class LinterFalsePositiveRegressionTest extends TestCase
 
         $hints = [];
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
-        foreach ($visitor->getIssues() as $issue) {
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
+        foreach ($issues as $issue) {
             if ('regex.lint.quantifier.concatenation' === $issue->id) {
                 $hints[] = (string) $issue->hint;
             }
@@ -882,9 +882,9 @@ final class LinterFalsePositiveRegressionTest extends TestCase
     private function issueIds(string $pattern): array
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
-        return array_values(array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues()));
+        return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }
 
     /**

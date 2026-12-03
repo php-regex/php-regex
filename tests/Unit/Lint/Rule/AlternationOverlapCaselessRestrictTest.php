@@ -43,8 +43,8 @@ final class AlternationOverlapCaselessRestrictTest extends TestCase
         $this->assertSame($reported, [] !== $shared, \sprintf('Oracle: the branches of %s both take %s.', $pattern, json_encode($shared)));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn (object $issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn (object $issue): string => $issue->id, $issues);
 
         $this->assertSame($reported, \in_array('regex.lint.overlap.charset', $ids, true), $pattern);
     }

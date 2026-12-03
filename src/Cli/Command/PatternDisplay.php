@@ -36,4 +36,35 @@ final class PatternDisplay
 
         return (new Highlighter($regex->parser()))->plain($pattern);
     }
+
+    /**
+     * How a piece of the pattern, or a message that quotes it, is shown: as
+     * the pattern is, a control or a hidden character spelled in the
+     * pattern's mode.
+     *
+     * @return \Closure(string): string
+     */
+    public static function spelling(Regex $regex, string $pattern): \Closure
+    {
+        $highlighter = new Highlighter($regex->parser());
+        $utf = $highlighter->isUtf($pattern);
+
+        return static fn (string $text): string => $highlighter->spell($text, $utf);
+    }
+
+    /**
+     * A message a command prints when it fails on patterns, which may quote
+     * one of them: spelled as the patterns are shown, by code points when
+     * one of them is read so.
+     */
+    public static function message(Regex $regex, string $message, string ...$patterns): string
+    {
+        $highlighter = new Highlighter($regex->parser());
+        $utf = false;
+        foreach ($patterns as $pattern) {
+            $utf = $utf || $highlighter->isUtf($pattern);
+        }
+
+        return $highlighter->spell($message, $utf);
+    }
 }

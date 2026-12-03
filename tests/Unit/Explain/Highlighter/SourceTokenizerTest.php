@@ -105,6 +105,13 @@ final class SourceTokenizerTest extends TestCase
         yield 'types and a POSIX class in an extended class' => ['regex' => '/(?[\d + \p{Lu} - [:upper:]])/u', 'roles' => 'delimiter[/] bracket[(?[] class[\d] whitespace[ ] bracket[+] whitespace[ ] class[\p{Lu}] whitespace[ ] bracket[-] whitespace[ ] class[[:upper:]] bracket[])] delimiter[/] flag[u]', 'since' => '10.45'];
         yield 'an ampersand in a class of an extended class' => ['regex' => '/(?[[a&b]&[&]])/', 'roles' => 'delimiter[/] bracket[(?[] bracket[[] literal[a&b] bracket[]] bracket[&] bracket[[] literal[&] bracket[]] bracket[])] delimiter[/]', 'since' => '10.45'];
         yield 'a complement and parentheses in an extended class' => ['regex' => '/(?[ !([a] | [b]) ])/', 'roles' => 'delimiter[/] bracket[(?[] whitespace[ ] bracket[!(] bracket[[] literal[a] bracket[]] whitespace[ ] bracket[|] whitespace[ ] bracket[[] literal[b] bracket[]] bracket[)] whitespace[ ] bracket[])] delimiter[/]', 'since' => '10.45'];
+        // A group's opening is its marker alone: the white space x skips and
+        // a quote after it keep their role.
+        yield 'a named group under x' => ['regex' => '/(?<year> \d{4})/x', 'roles' => 'delimiter[/] group[(?<] name[year] group[>] whitespace[ ] class[\d] quantifier[{4}] group[)] delimiter[/] flag[x]'];
+        yield 'a named group on lines of its own' => ['regex' => "/(?P<year>\n  \\d{4}\n)/x", 'roles' => "delimiter[/] group[(?P<] name[year] group[>] whitespace[\n  ] class[\\d] quantifier[{4}] whitespace[\n] group[)] delimiter[/] flag[x]"];
+        yield 'a quote in a group' => ['regex' => '/(\Qa\E)/', 'roles' => 'delimiter[/] group[(] quote[\Q] literal[a] quote[\E] group[)] delimiter[/]'];
+        yield 'inline flags and white space' => ['regex' => '/(?x: a)/', 'roles' => 'delimiter[/] group[(?] flag[x] group[:] whitespace[ ] literal[a] group[)] delimiter[/]'];
+        yield 'an atomic group of letters under x' => ['regex' => '/(*atomic: a )/x', 'roles' => 'delimiter[/] group[(*atomic:] whitespace[ ] literal[a] whitespace[ ] group[)] delimiter[/] flag[x]'];
     }
 
     /**
@@ -231,6 +238,85 @@ final class SourceTokenizerTest extends TestCase
         yield 'a reference to no group' => ['regex' => '/(a)\2b/', 'failing' => '\2'];
         yield 'a reference to no name' => ['regex' => '/(?<n>a)\k<m>b/', 'failing' => '\k<m>'];
         yield 'a code point named without u' => ['regex' => '/a\N{U+41}b/', 'failing' => '\N{U+41}'];
+        // PCRE reports the first fault it meets, before the one the lexer
+        // stops on: "numbers out of order in {} quantifier at offset 5".
+        yield 'numbers out of order, then a class left open' => ['regex' => '/a{3,2}[/', 'failing' => '{3,2}'];
+        yield 'numbers out of order, then a comment left open' => ['regex' => '/a{3,2}(?#/', 'failing' => '{3,2}'];
+        yield 'a quantifier first, then a class left open' => ['regex' => '/*a[/', 'failing' => '*'];
+        yield 'an unknown property, then a class left open' => ['regex' => '/\p{Foo}[/', 'failing' => '\p{Foo}'];
+        // In a construct the lexer reads whole, the fault is marked, not
+        // the construct.
+        yield 'numbers out of order in an atomic group of letters' => ['regex' => '/(*atomic:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'numbers out of order in a script run' => ['regex' => '/(*sr:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'numbers out of order in a lookahead of letters' => ['regex' => '/(*pla:a{3,2})/', 'failing' => '{3,2}'];
+        yield 'a reference to no name in an atomic group of letters' => ['regex' => '/(*atomic:(?<n>a)\k<m>)/', 'failing' => '\k<m>'];
+        yield 'an unknown property in an extended class' => ['regex' => '/(?[ [a] & \p{Foo} ])/', 'failing' => '\p{Foo}'];
+        yield 'an atomic group of letters left open' => ['regex' => '/(*atomic:a(b)/', 'failing' => '(*atomic:'];
+        yield 'a group left open in an atomic group of letters left open' => ['regex' => '/(*atomic:a(b/', 'failing' => '('];
+        yield 'numbers out of order in an atomic group of letters, then a class left open' => ['regex' => '/(*atomic:a{3,2})[/', 'failing' => '{3,2}'];
+        // The first and the last token an extended class holds; PCRE names
+        // its closing "])" where an operand is missing before it.
+        yield 'an operator first in an extended class' => ['regex' => '/(?[&[a]])/', 'failing' => '&'];
+        yield 'an unknown property first in an extended class' => ['regex' => '/(?[\p{Foo}&[a]])/', 'failing' => '\p{Foo}'];
+        yield 'an unknown property last in an extended class' => ['regex' => '/(?[[a]&\p{Foo}])/', 'failing' => '\p{Foo}'];
+        yield 'an operand missing before the end of an extended class' => ['regex' => '/(?[[a]&])/', 'failing' => '(?[[a]&])'];
+        // Under the x the modifiers set, the fault in it is marked; under the
+        // "(?x)" set before it, its text read alone is no pattern ("#["
+        // opens a class), so the construct is marked whole.
+        yield 'numbers out of order in an atomic group of letters under x' => ['regex' => "/(*atomic:#[\n a{3,2})/x", 'failing' => '{3,2}'];
+        yield 'numbers out of order in an atomic group of letters after (?x)' => ['regex' => "/(?x)(*atomic:#[\n a{3,2})/", 'failing' => "(*atomic:#[\n a{3,2})"];
+    }
+
+    /**
+     * What stands before a group the fault is in is read as the pattern it
+     * would be alone: the groups before it, a comment and white space.
+     */
+    #[Test]
+    public function test_what_stands_before_a_failing_group_keeps_its_roles(): void
+    {
+        // Oracle: the engine stops on the second star, reported at its
+        // offset in PCRE2 10.40, 10.42 and 10.44, and at the offset after it
+        // in 10.49.
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[01]$/', (string) EngineProbe::warning('/(?<n>a)(b**)/'));
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset (?:9|10)$/', (string) EngineProbe::warning("/a # c\n(b**)/x"));
+
+        $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/(?<n>a)(b**)/'));
+        $this->assertSame("delimiter[/] literal[a] whitespace[ ] comment[# c\n] group[(] literal[b] quantifier[*] error[*] group[)] delimiter[/] flag[x]", self::roles("/a # c\n(b**)/x"));
+        $this->assertStringStartsWith('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)]', self::roles('/(?<n>a)(b[/'));
+
+        // A class closed before the group counts no more than a group
+        // closed; where the lexer stops past the fault PCRE reports, on a
+        // class left open, what stands before it is read alike.
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[34]$/', (string) EngineProbe::warning('/[a](?<n>b)(c**)/'));
+        $this->assertMatchesRegularExpression('/quantifier does not follow a repeatable item at offset 1[01]$/', (string) EngineProbe::warning('/(?<n>a)(b**)[/'));
+
+        $this->assertSame('delimiter[/] bracket[[] literal[a] bracket[]] group[(?<] name[n] group[>] literal[b] group[)] group[(] literal[c] quantifier[*] error[*] group[)] delimiter[/]', self::roles('/[a](?<n>b)(c**)/'));
+        $this->assertSame('delimiter[/] group[(?<] name[n] group[>] literal[a] group[)] group[(] literal[b] quantifier[*] error[*] group[)] bracket[[] delimiter[/]', self::roles('/(?<n>a)(b**)[/'));
+
+        // The parentheses that close pair; the class left open pairs with
+        // nothing.
+        $pairs = [];
+        foreach (self::tokenizer()->tokenize('/(?<n>a)(b**)[/') as $token) {
+            $pairs[] = substr('/(?<n>a)(b**)[/', $token->offset, $token->length).(null === $token->pair ? '' : '#'.$token->pair);
+        }
+        $this->assertSame(['/', '(?<#1', 'n', '>', 'a', ')#1', '(#2', 'b', '*', '*', ')#2', '[', '/'], $pairs);
+    }
+
+    /**
+     * Where PCRE meets a fault before the one the lexer stops on, the
+     * marker is on the first, with PCRE's message for it.
+     */
+    #[Test]
+    public function test_the_marker_follows_the_first_fault_pcre_reports(): void
+    {
+        $this->assertStringContainsString('numbers out of order in {} quantifier at offset 5', (string) EngineProbe::warning('/a{3,2}[/'));
+
+        $errors = array_values(array_filter(self::tokenizer()->tokenize('/a{3,2}[/'), static fn (HighlightToken $token): bool => HighlightRole::Error === $token->role));
+
+        $this->assertCount(1, $errors);
+        $this->assertSame([2, 5], [$errors[0]->offset, $errors[0]->length]);
+        $this->assertStringContainsString('{3,2}', (string) $errors[0]->message);
+        $this->assertSame('delimiter[/] literal[a] error[{3,2}] bracket[[] delimiter[/]', self::roles('/a{3,2}[/'));
     }
 
     /**
@@ -277,6 +363,44 @@ final class SourceTokenizerTest extends TestCase
         $this->assertNull(self::modifierWarning('/a(b)/i x'), 'Oracle: PHP skips the white space among the modifiers.');
 
         $this->assertSame('delimiter[/] literal[a] group[(] literal[b] group[)] delimiter[/] flag[i] error[Z] whitespace[ ] flag[x]', self::roles('/a(b)/iZ x'));
+    }
+
+    /**
+     * After a modifier PHP refuses, each character is a token of its own,
+     * two, three or four bytes long: a byte that opens none, or that ends
+     * the pattern before its character does, is one alone.
+     */
+    #[Test]
+    public function test_each_modifier_after_a_refused_one_is_a_whole_character(): void
+    {
+        $regex = "/a/é\u{A0}\u{800}€😀\xC3x\xA9\xE2\x82";
+        $this->assertNotNull(self::modifierWarning($regex), 'Oracle: PHP refuses the modifier.');
+
+        $modifiers = [];
+        foreach (self::tokenizer()->tokenize($regex) as $token) {
+            if ($token->offset >= 3) {
+                $modifiers[] = $token->role->value.'['.substr($regex, $token->offset, $token->length).']';
+            }
+        }
+
+        $this->assertSame(['error[é]', "flag[\u{A0}]", "flag[\u{800}]", 'flag[€]', 'flag[😀]', "flag[\xC3]", 'flag[x]', "flag[\xA9]", "flag[\xE2]", "flag[\x82]"], $modifiers);
+    }
+
+    /**
+     * A token ends on a character boundary: a modifier PHP refuses is a
+     * whole character, and under u the failing token of a body is too.
+     * Without u, where PCRE reads bytes, the last byte fails alone.
+     */
+    #[Test]
+    public function test_a_failing_token_is_a_whole_character(): void
+    {
+        $this->assertStringContainsString('missing ) after (?# comment at offset 7', (string) EngineProbe::warning('/(?#abé/u'));
+        $this->assertNotNull(self::modifierWarning('/a/éx'), 'Oracle: PHP refuses the modifier.');
+
+        $this->assertSame('delimiter[/] comment[(?#] literal[ab] error[é] delimiter[/] flag[u]', self::roles('/(?#abé/u'));
+        $this->assertSame('delimiter[/] keyword[(*UTF)] comment[(?#] literal[ab] error[é] delimiter[/]', self::roles('/(*UTF)(?#abé/'), 'The leading option reads code points.');
+        $this->assertSame('delimiter[/] literal[a] delimiter[/] error[é] flag[x]', self::roles('/a/éx'));
+        $this->assertSame("delimiter[/] comment[(?#] literal[ab\xC3] error[\xA9] delimiter[/]", self::roles('/(?#abé/'));
     }
 
     /**

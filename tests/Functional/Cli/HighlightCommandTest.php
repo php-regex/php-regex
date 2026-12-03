@@ -23,8 +23,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * `regex highlight` writes the pattern as it is written on stdout, coloured
- * on a terminal: the delimiters and the modifiers, a comment under x, and an
- * invalid pattern, whose error goes to stderr with exit code 1.
+ * on a terminal: the delimiters and the modifiers, a comment under x, a
+ * pattern that does not parse, whose error goes to stderr with exit code 1,
+ * and one the target refuses, marked with exit code 0.
  */
 final class HighlightCommandTest extends TestCase
 {
@@ -101,6 +102,29 @@ final class HighlightCommandTest extends TestCase
         [$code, $stdout] = $this->runRegex(['highlight', '/a(b/'], true);
         $this->assertSame(1, $code);
         $this->assertSame(Regex::create()->highlight('/a(b/')."\n", $stdout);
+    }
+
+    /**
+     * A pattern that parses but the target refuses is marked, never an
+     * error: stderr stays empty, the exit code 0, and the marked token
+     * carries the message in its title under HTML.
+     */
+    #[Test]
+    public function test_a_pattern_the_target_refuses_is_marked_with_exit_code_zero(): void
+    {
+        $pattern = '/x(?<=a*)b/';
+        $this->assertFalse(EngineProbe::compiles($pattern), 'Oracle: PCRE2 refuses a lookbehind of no bounded length.');
+
+        [$code, $stdout, $stderr] = $this->runRegex(['highlight', $pattern], true);
+        $this->assertSame(0, $code);
+        $this->assertSame(Regex::create()->highlight($pattern)."\n", $stdout);
+        $this->assertStringContainsString("\e[4;", $stdout);
+        $this->assertSame('', $stderr);
+
+        [$code, $stdout, $stderr] = $this->runRegex(['highlight', $pattern, '--format=html'], false);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('<span class="rx-error" title="Lookbehind is unbounded. PCRE requires a bounded maximum length.">(?</span>', $stdout);
+        $this->assertSame('', $stderr);
     }
 
     /**

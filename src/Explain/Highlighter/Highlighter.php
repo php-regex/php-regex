@@ -29,6 +29,10 @@ use PHPRegex\Parser\Syntax\StartOptions;
  */
 final class Highlighter
 {
+    // The letters PHP reads as modifiers, and the white space it skips
+    // among them.
+    private const MODIFIERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ \n\r";
+
     public function __construct(private readonly RegexParser $parser) {}
 
     /**
@@ -56,6 +60,16 @@ final class Highlighter
         return TokenText::shown($regex, $this->isUtf($regex));
     }
 
+    /**
+     * A piece of a pattern, or a message that quotes it, as the pattern is
+     * shown: a control or a hidden character spelled in its mode, by code
+     * points under UTF ({@see isUtf()}), by bytes otherwise.
+     */
+    public function spell(string $text, bool $utf): string
+    {
+        return TokenText::shown($text, $utf);
+    }
+
     public function html(string $regex): string
     {
         return (new HtmlRenderer())->render($regex, $this->tokens($regex), $this->isUtf($regex));
@@ -70,6 +84,12 @@ final class Highlighter
     {
         try {
             $delimited = DelimitedPattern::fromDelimited($regex, $this->parser->target());
+        } catch (InternalFailureException) {
+            // A regex of the library gave up reading the modifiers: they
+            // are the letters that end the pattern, read without one.
+            $modifiers = strspn(strrev($regex), self::MODIFIERS);
+
+            return str_contains(substr($regex, \strlen($regex) - $modifiers), 'u') || StartOptions::turnUtfOn(substr($regex, strspn($regex, " \t\n\r\v\f") + 1));
         } catch (ExceptionInterface) {
             return mb_check_encoding($regex, 'UTF-8');
         }

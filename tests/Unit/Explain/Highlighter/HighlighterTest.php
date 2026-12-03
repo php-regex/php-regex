@@ -102,6 +102,31 @@ final class HighlighterTest extends TestCase
         );
     }
 
+    /**
+     * A message that quotes the pattern is spelled as the pattern is shown,
+     * in its mode: a hidden character as its code point under "u", as its
+     * bytes without it.
+     */
+    #[Test]
+    #[DataProvider('provideTextsInTheModeOfAPattern')]
+    public function test_a_text_is_spelled_as_the_pattern_is_shown(string $text, bool $utf, string $spelled): void
+    {
+        $highlighter = new Highlighter(RegexParser::create(['cache' => null]));
+
+        $this->assertSame($spelled, $highlighter->spell($text, $utf));
+    }
+
+    /**
+     * @return iterable<string, array{text: string, utf: bool, spelled: string}>
+     */
+    public static function provideTextsInTheModeOfAPattern(): iterable
+    {
+        yield 'a control' => ['text' => "found \"\e\"", 'utf' => false, 'spelled' => 'found "\x1B"'];
+        yield 'a hidden character under u' => ['text' => "#a\u{202E}b#", 'utf' => true, 'spelled' => '#a\x{202E}b#'];
+        yield 'a hidden character without u' => ['text' => "#a\u{202E}b#", 'utf' => false, 'spelled' => '#a\xE2\x80\xAEb#'];
+        yield 'a tab, a newline and a letter' => ['text' => "a\tb\né", 'utf' => true, 'spelled' => "a\tb\né"];
+    }
+
     #[Test]
     public function test_highlight_cli_complex_pattern(): void
     {

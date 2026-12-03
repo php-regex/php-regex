@@ -404,10 +404,10 @@ final class AlternationOverlapSharedStartTest extends TestCase
 
         $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => $locale]);
         $linter = new PatternLinter($regex->target(), $others);
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
         $findings = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (\in_array($issue->id, [OverlappingAlternationRule::ID_OVERLAP, OverlappingAlternationRule::ID_CHARSET], true)) {
                 $findings[$issue->id] = $issue->message;
             }

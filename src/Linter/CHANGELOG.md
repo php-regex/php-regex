@@ -6,6 +6,11 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The rewrite suggested for a route requirement, which keeps the flags the
+   router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
+   `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
+   `changes` in the JSON report no longer say "Removed a flag nothing in
+   the pattern reads.".
  * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The console reports colour a pattern with the highlighter of
@@ -920,3 +925,8 @@ CHANGELOG
    delimiters and modifiers included, in the order they are written. A
    snippet may omit its opening tag; a bare literal, an interpolated
    string and an attribute whose alias is not imported are not patterns.
+ * A finding that quotes a piece of the pattern, and a report line or
+   snippet of it, spells the piece one character at a time, as the
+   highlighter does: a `(?x)` in quoted text or in a branch no longer drops
+   the `# ...` after it nor turns its white space into spaces
+   (`\Q(?x)a # c\E` was quoted `(?x)a`).

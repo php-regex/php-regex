@@ -222,10 +222,10 @@ final class CaptureWitnessTest extends TestCase
         $registry->register($rule);
 
         $linter = PatternLinter::withRegistry($registry);
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $seen = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if ('test.witness' === $issue->id) {
                 /** @var array{bool, ?bool} $answers */
                 $answers = json_decode($issue->message, true, 512, \JSON_THROW_ON_ERROR);

@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\DiagnosticType;
+use PHPRegex\Linter\Formatter\JsonFormatter;
 use PHPRegex\Linter\LintIssue;
 use PHPRegex\Linter\LintProgress;
 use PHPRegex\Linter\LintReport;
@@ -603,8 +604,8 @@ final class LintServiceTest extends TestCase
         $this->assertSame($exponential ? RedosComplexity::Exponential : RedosComplexity::Linear, $verdict->complexity, $pattern);
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $this->assertContains($heuristic, array_map(static fn ($issue): string => $issue->id, $linter->getIssues()));
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $this->assertContains($heuristic, array_map(static fn ($issue): string => $issue->id, $violations));
 
         $issues = (new AnalysisService(RegexParser::create(), redosThreshold: 'low', redosEnabled: true))
             ->lint([new PatternOccurrence($pattern, 'test.php', 1, 'preg_match')]);
@@ -833,6 +834,50 @@ final class LintServiceTest extends TestCase
         $this->assertSame([RewriteKind::Digits], $optimizations[0]['optimization']->kinds);
         $this->assertSame([RewriteKind::Digits->message()], $optimizations[0]['optimization']->changes);
         $this->assertTrue($optimizations[0]['optimization']->proven);
+    }
+
+    /**
+     * The "s" nothing in "{^[0-9]+$}sD" reads is dropped from its rewrite,
+     * and put back for a route requirement: that suggestion names no flag
+     * removed, neither in its kinds nor in the changes the JSON report
+     * prints, and keeps its other kinds, its proof and its savings.
+     */
+    #[Test]
+    public function test_a_route_optimization_names_no_flag_removed_once_the_router_flags_are_put_back(): void
+    {
+        foreach (['42' => 1, "42\n" => 0, "\n42" => 0, '4a' => 0] as $subject => $matches) {
+            $this->assertSame($matches, preg_match('{^[0-9]+$}sD', (string) $subject));
+            $this->assertSame($matches, preg_match('{^\d+$}sD', (string) $subject));
+        }
+
+        $service = new LintService($this->analysis, $this->sources);
+        $control = $service->analyze([new PatternOccurrence('{^[0-9]+$}sD', 'test.php', 1, 'php:preg_match()')], new LintRequest(['.'], [], 1), null);
+        $controlOptimizations = array_merge(...array_map(static fn (array $item): array => $item['optimizations'], array_values($control->results)));
+        $this->assertCount(1, $controlOptimizations, 'control');
+        $this->assertSame('{^\d+$}D', $controlOptimizations[0]['optimization']->optimized, 'control');
+        $this->assertSame([RewriteKind::Digits, RewriteKind::UnusedFlag], $controlOptimizations[0]['optimization']->kinds, 'control');
+
+        $report = $service->analyze([new PatternOccurrence('{^[0-9]+$}sD', 'test.php', 1, 'route:home:id')], new LintRequest(['.'], [], 1), null);
+        $optimizations = array_merge(...array_map(static fn (array $item): array => $item['optimizations'], array_values($report->results)));
+        $this->assertCount(1, $optimizations);
+        $this->assertSame('{^\d+$}sD', $optimizations[0]['optimization']->optimized);
+        $this->assertSame([RewriteKind::Digits], $optimizations[0]['optimization']->kinds);
+        $this->assertSame([RewriteKind::Digits->message()], $optimizations[0]['optimization']->changes);
+        $this->assertSame($controlOptimizations[0]['optimization']->proven, $optimizations[0]['optimization']->proven);
+        $this->assertSame(3, $optimizations[0]['savings']);
+
+        $output = (new JsonFormatter())->format($report);
+        $json = json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertIsArray($json);
+        $results = $json['results'] ?? null;
+        $this->assertIsArray($results, $output);
+        $result = $results[0] ?? null;
+        $this->assertIsArray($result, $output);
+        $this->assertIsArray($result['optimizations'] ?? null, $output);
+        $first = $result['optimizations'][0] ?? null;
+        $this->assertIsArray($first, $output);
+        $this->assertIsArray($first['optimization'] ?? null, $output);
+        $this->assertSame([RewriteKind::Digits->message()], $first['optimization']['changes'] ?? null, $output);
     }
 
     /**

@@ -31,6 +31,7 @@ use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\ExtendedCharClassNode;
 use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -40,6 +41,7 @@ use PHPRegex\Parser\Node\ScriptRunNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Token\Token;
 use PHPRegex\Parser\Token\TokenType;
 
@@ -157,12 +159,33 @@ final class SourceTokenizer
         // any pattern.
         $tokens = (new self($this->parser))->tokenize(substr($regex, 0, $at));
 
-        $tokens[] = new HighlightToken(HighlightRole::Error, $at, 1, message: $exception->getMessage());
-        for ($i = $at + 1; $i < $length; $i++) {
-            $tokens[] = new HighlightToken(str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag, $i, 1);
+        // PHP names the byte; the character it opens is shown whole.
+        $width = self::characterLength($regex, $at);
+        $tokens[] = new HighlightToken(HighlightRole::Error, $at, $width, message: $exception->getMessage());
+        for ($i = $at + $width; $i < $length; $i += $width) {
+            $width = self::characterLength($regex, $i);
+            $tokens[] = new HighlightToken(str_contains(self::WHITESPACE, $regex[$i]) ? HighlightRole::Whitespace : HighlightRole::Flag, $i, $width);
         }
 
         return $tokens;
+    }
+
+    /**
+     * How many bytes the character at $offset holds: one for ASCII, and for
+     * a byte that opens no UTF-8 character.
+     */
+    private static function characterLength(string $text, int $offset): int
+    {
+        $lead = \ord($text[$offset]);
+        // 0xC0 and 0xC1 open no character: UTF-8 writes none so short.
+        $width = match (true) {
+            $lead >= 0xF0 => 4,
+            $lead >= 0xE0 => 3,
+            $lead >= 0xC2 => 2,
+            default => 1,
+        };
+
+        return 1 === $width || !mb_check_encoding(substr($text, $offset, $width), 'UTF-8') ? 1 : $width;
     }
 
     private function cutDelimiters(string $regex, int $bodyStart, int $bodyEnd): void
@@ -197,7 +220,35 @@ final class SourceTokenizer
             // The rest of the body, from the token the lexer refused or the
             // class left open, fails.
             $from = min($lexer->refusedTokenStart() ?? self::lastUnclosedClass($tokens, $unclosed) ?? self::endOfTokens($tokens), \strlen($body) - 1);
-            $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $from);
+            if (str_contains($flags, 'u') || StartOptions::turnUtfOn($body)) {
+                // Read by code points, the last byte fails with its character.
+                while ($from > 0 && 0x80 === (\ord($body[$from]) & 0xC0)) {
+                    $from--;
+                }
+            }
+
+            // Unless PCRE meets a fault before it, in what the lexer read:
+            // the error it reports is that one. A group of letters left
+            // open, "(*atomic:", is named by its opening, as any group.
+            $validation = $this->parser->validate($regex);
+            $first = null === $validation->offset || $validation->offset > $from + 1 || $validation->errorCode === $lexerError->errorCode || $validation->isLimit()
+                ? null
+                : $this->failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset, $body, $lexer, $flags);
+            $message = (string) $validation->error;
+            if (ErrorCode::GroupUnclosed === $lexerError->errorCode && ErrorCode::GroupUnclosed === $validation->errorCode) {
+                $first = self::innermostOpen($tokens, $unclosed);
+                $message = $lexerError->getMessage();
+            }
+
+            if (null !== $first && $first->position < $from) {
+                $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $first->position, $tokens);
+                $this->markFailing($first, $bodyStart, $message);
+                $this->keepMatchedPairs();
+
+                return;
+            }
+
+            $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $from, $tokens);
             $this->markError($bodyStart + $from, $bodyStart + \strlen($body), $lexerError->getMessage());
             $this->keepMatchedPairs();
 
@@ -230,7 +281,7 @@ final class SourceTokenizer
             // lookbehind of no bounded length, numbers out of order in a
             // quantifier, a reference to no group.
             if (!$validation->isLimit()) {
-                $this->markFailing(self::failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset ?? \strlen($body)), $bodyStart, (string) $validation->error);
+                $this->markFailing($this->failingToken($tokens, $unclosed, $validation->errorCode, $validation->offset ?? \strlen($body), $body, $lexer, $flags), $bodyStart, (string) $validation->error);
             }
 
             $this->keepMatchedPairs();
@@ -238,42 +289,143 @@ final class SourceTokenizer
             return;
         }
 
-        $failing = self::failingToken($tokens, $unclosed, $error->errorCode, $error->offset ?? \strlen($body));
-        $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $failing->position ?? 0);
+        $failing = $this->failingToken($tokens, $unclosed, $error->errorCode, $error->offset ?? \strlen($body), $body, $lexer, $flags);
+        $this->refinePrefix($regex, $body, $bodyStart, $lexer, $flags, $failing->position ?? 0, $tokens);
         $this->markFailing($failing, $bodyStart, $error->getMessage());
         $this->keepMatchedPairs();
     }
 
     /**
      * What stands before the failing token is read as the pattern it would
-     * be alone, when it is one; what follows keeps the lexer's roles.
+     * be alone, when it is one, or else what stands before the outermost
+     * group or class open there; what follows keeps the lexer's roles.
+     *
+     * @param list<Token> $tokens
      */
-    private function refinePrefix(string $regex, string $body, int $bodyStart, Lexer $lexer, string $flags, int $until): void
+    private function refinePrefix(string $regex, string $body, int $bodyStart, Lexer $lexer, string $flags, int $until, array $tokens): void
     {
-        $prefix = $this->parser->parseTolerant(substr($regex, 0, $bodyStart + $until).$regex[$bodyStart + \strlen($body)].$flags);
-        if (!$prefix->hasErrors()) {
-            $this->refine($prefix->ast, $body, $bodyStart, $lexer, $flags, $until);
+        foreach (array_unique([$until, self::outermostOpenAt($tokens, $until)]) as $cut) {
+            $prefix = $this->parser->parseTolerant(substr($regex, 0, $bodyStart + $cut).$regex[$bodyStart + \strlen($body)].$flags);
+            if (!$prefix->hasErrors()) {
+                $this->refine($prefix->ast, $body, $bodyStart, $lexer, $flags, $cut);
+
+                return;
+            }
         }
+    }
+
+    /**
+     * Where the outermost group or class still open at $offset starts, an
+     * atomic group of letters "(*atomic:" left open included: $offset where
+     * none is.
+     *
+     * @param list<Token> $tokens
+     */
+    private static function outermostOpenAt(array $tokens, int $offset): int
+    {
+        /** @var list<array{int, bool}> $open where each opens, and whether it is a group */
+        $open = [];
+        foreach ($tokens as $token) {
+            if ($token->position >= $offset) {
+                break;
+            }
+
+            if (\in_array($token->type, [TokenType::GroupOpen, TokenType::GroupModifierOpen, TokenType::CommentOpen], true) || self::opensALetterGroup($token)) {
+                $open[] = [$token->position, true];
+            } elseif (TokenType::CharClassOpen === $token->type) {
+                $open[] = [$token->position, false];
+            } elseif ((TokenType::GroupClose === $token->type || TokenType::CharClassClose === $token->type) && [] !== $open && $open[\count($open) - 1][1] === (TokenType::GroupClose === $token->type)) {
+                array_pop($open);
+            }
+        }
+
+        return [] === $open ? $offset : $open[0][0];
+    }
+
+    /**
+     * "(*atomic:" the lexer read alone: its group is left open.
+     */
+    private static function opensALetterGroup(Token $token): bool
+    {
+        return TokenType::PcreVerb === $token->type && str_ends_with($token->value, ':');
     }
 
     /**
      * The token PCRE names: a group left open is its innermost opening
      * parenthesis. PCRE's offset is past the fault, but for a lookbehind,
      * which it names by where the lookbehind starts, and for a character
-     * after "(?" that opens no group, which it names where it stands.
+     * after "(?" that opens no group, which it names where it stands. In a
+     * construct the lexer reads whole, the token it holds there.
      *
      * @param list<Token> $tokens
      * @param list<int>   $unclosed
      */
-    private static function failingToken(array $tokens, array $unclosed, ?ErrorCode $code, int $offset): ?Token
+    private function failingToken(array $tokens, array $unclosed, ?ErrorCode $code, int $offset, string $body, Lexer $lexer, string $flags): ?Token
     {
-        if (ErrorCode::GroupUnclosed === $code && [] !== $unclosed) {
-            return $tokens[$unclosed[\count($unclosed) - 1]];
+        $open = ErrorCode::GroupUnclosed === $code ? self::innermostOpen($tokens, $unclosed) : null;
+        if (null !== $open) {
+            return $open;
         }
 
-        $atTheFault = ErrorCode::GroupSyntax === $code || (null !== $code && str_starts_with($code->value, 'regex.lookbehind.'));
+        $at = ErrorCode::GroupSyntax === $code || (null !== $code && str_starts_with($code->value, 'regex.lookbehind.')) ? $offset : max(0, $offset - 1);
+        $token = self::tokenAt($tokens, $at);
 
-        return self::tokenAt($tokens, $atTheFault ? $offset : max(0, $offset - 1));
+        return null === $token ? null : $this->tokenWithin($token, $at, $body, $lexer, $flags);
+    }
+
+    /**
+     * The innermost group or class left open: an opening parenthesis, a
+     * bracket, or "(*atomic:" the lexer read alone.
+     *
+     * @param list<Token> $tokens
+     * @param list<int>   $unclosed
+     */
+    private static function innermostOpen(array $tokens, array $unclosed): ?Token
+    {
+        $open = [] !== $unclosed ? $tokens[$unclosed[\count($unclosed) - 1]] : null;
+        foreach ($tokens as $token) {
+            if (self::opensALetterGroup($token) && (null === $open || $token->position > $open->position)) {
+                $open = $token;
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * The token at $at in what a construct the lexer reads whole holds,
+     * "(*atomic:...)", "(*sr:...)" or "(?[...])"; the construct itself
+     * where $at is on its marker.
+     */
+    private function tokenWithin(Token $token, int $at, string $body, Lexer $lexer, string $flags): Token
+    {
+        $text = substr($body, $token->position, $token->sourceLength);
+        $colon = strpos($text, ':');
+        if (TokenType::PcreVerb === $token->type && false !== $colon && $colon > 2 && str_ends_with($text, ')') && strspn($text, 'abcdefghijklmnopqrstuvwxyz_', 2) === $colon - 2) {
+            // A group of letters; a verb's name is in capitals.
+            $from = $token->position + $colon + 1;
+            $to = $token->end() - 1;
+        } elseif (TokenType::ExtendedClass === $token->type && str_ends_with($text, '])')) {
+            $from = $token->position + 3;
+            $to = $token->end() - 2;
+        } else {
+            return $token;
+        }
+
+        if ($at < $from || $at >= $to) {
+            return $token;
+        }
+
+        try {
+            /** @var list<Token> $inner */
+            $inner = LibraryPcre::run(static fn (): array => $lexer->tokenizePart($body, $from, $to - $from, $flags)->getTokens());
+        } catch (LexerException) {
+            return $token;
+        }
+
+        $found = self::tokenAt($inner, $at - $from);
+
+        return null === $found ? $token : $this->tokenWithin(new Token($found->type, $found->value, $from + $found->position, $found->sourceLength), $at, $body, $lexer, $flags);
     }
 
     private function markFailing(?Token $failing, int $bodyStart, string $message): void
@@ -523,26 +675,34 @@ final class SourceTokenizer
     private function refineGroup(GroupNode $node, string $body, int $bodyStart, Lexer $lexer, string $flags): void
     {
         $start = $node->getStartPosition();
-        $childStart = $node->child->getStartPosition();
+        $end = $node->getEndPosition();
         $childEnd = $node->child->getEndPosition();
-        $opening = substr($body, $start, $childStart - $start);
-        $closing = substr($body, $childEnd, $node->getEndPosition() - $childEnd);
+        // The marker of the group's kind, "(", "(?<n>" or "(*atomic:", and its
+        // ")": the white space x skips, a comment or a quote between them and
+        // what the group holds keep their role. The groups a scan names
+        // follow its marker.
+        $opening = substr($body, $start, $node->child->getStartPosition() - $start);
+        if (GroupType::ScanSubstring !== $node->type) {
+            $opening = substr($opening, 0, 1 + strcspn($opening, self::WHITESPACE.'#\\(', 1));
+        }
+        $closeAt = $childEnd < $end ? $end - 1 : $end;
         $this->assign($bodyStart + $start, $opening, HighlightRole::Group);
-        $this->assign($bodyStart + $childEnd, $closing, HighlightRole::Group);
+        $this->assignLength($bodyStart + $closeAt, $end - $closeAt, HighlightRole::Group);
 
-        if (str_starts_with($opening, '(*') && '' !== $closing) {
+        if (str_starts_with($opening, '(*') && $closeAt < $end) {
             // "(*atomic:a+)" is one lexer token: its parentheses pair here,
             // and what it holds is read again.
             $depth = ($this->depths[$bodyStart + $start] ?? 0) + 1;
             $this->pairs[$bodyStart + $start] = ++$this->pair;
-            $this->pairs[$bodyStart + $childEnd] = $this->pair;
-            $this->closes[$bodyStart + $childEnd + \strlen($closing) - 1] = true;
-            foreach ([[$start, $opening], [$childEnd, $closing]] as [$from, $text]) {
-                for ($i = $bodyStart + $from, $end = $i + \strlen($text); $i < $end; $i++) {
-                    $this->depths[$i] = $depth;
-                }
+            $this->pairs[$bodyStart + $closeAt] = $this->pair;
+            $this->closes[$bodyStart + $closeAt] = true;
+            for ($i = $bodyStart + $start, $last = $i + \strlen($opening); $i < $last; $i++) {
+                $this->depths[$i] = $depth;
             }
-            $this->readPart($body, $childStart, $childEnd, $bodyStart, $depth, $lexer, $flags);
+            $this->depths[$bodyStart + $closeAt] = $depth;
+            $from = $start + \strlen($opening);
+            $this->assignLength($bodyStart + $from, $closeAt - $from, HighlightRole::Literal);
+            $this->readPart($body, $from, $closeAt, $bodyStart, $depth, $lexer, $flags);
         }
 
         if (null !== $node->name && '' !== $node->name && str_starts_with($opening, '(?')) {

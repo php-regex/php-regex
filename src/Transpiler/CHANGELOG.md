@@ -18,8 +18,11 @@ CHANGELOG
    where the repeat must give back to what follows the group.` No warning
    where a character that must be there parts the repeat from the group,
    `/a+x(?:b)?+a/`, nor for a repeat that runs lazy, which PCRE2 leaves as
-   written. The package requires `php-regex/regex-automata`, which reads
-   where PCRE2 makes such a repeat possessive.
+   written, nor for one with nothing to give back, where nothing that may
+   follow it starts with a character it takes: `/a+(?:b)?+c/` finds what
+   `/a+(?:b)?c/` finds in every subject. The package requires
+   `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
+   possessive.
  * `TranspileResult::$dialect` is the `Dialect` the pattern was written
    for, where `$target` held its name; its name is `$dialect->value`.
  * The `Dialect` enum names the dialects a pattern transpiles to:

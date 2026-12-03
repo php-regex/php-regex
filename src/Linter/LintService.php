@@ -22,6 +22,7 @@ use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Source\PatternSourceCollection;
 use PHPRegex\Linter\Source\PatternSourceContext;
 use PHPRegex\Optimizer\OptimizationResult;
+use PHPRegex\Optimizer\RewriteKind;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Resolution\ArgumentState;
@@ -519,7 +520,8 @@ final class LintService
      * A route requirement is matched under the flags the router adds: its
      * rewrite keeps them, and one that only drops them is no rewrite. The
      * body was rewritten under those flags, and only a flag it no longer
-     * reads was dropped, so putting them back changes nothing.
+     * reads was dropped, so putting them back changes nothing but the
+     * kinds: no flag is removed, and the rewrite names none.
      *
      * @phpstan-param list<OptimizationEntry> $optimizations
      *
@@ -545,7 +547,9 @@ final class LintService
                 continue;
             }
 
-            $entry['optimization'] = new OptimizationResult($entry['optimization']->original, $rewritten, $entry['optimization']->changes, $entry['optimization']->kinds, $entry['optimization']->proven);
+            // The changes are the messages of the kinds left.
+            $kinds = array_values(array_filter($entry['optimization']->kinds, static fn (RewriteKind $kind): bool => RewriteKind::UnusedFlag !== $kind));
+            $entry['optimization'] = new OptimizationResult($entry['optimization']->original, $rewritten, kinds: $kinds, proven: $entry['optimization']->proven);
             $entry['savings'] = $savings;
             $kept[] = $entry;
         }

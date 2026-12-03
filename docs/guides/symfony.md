@@ -581,7 +581,9 @@ route takes all of its requests: the route is reported **shadowed by
 several earlier routes together**, each with a request it takes. A route
 for `GET` also takes the `GET` and `HEAD` requests whose path differs from
 one of its own by the trailing slash alone, which the matcher redirects;
-a route with a condition, or a host the analysis cannot read, takes none.
+a route with a condition takes none, nor does a route on a host the
+analysis cannot read or the solver gives up on, which has no verdict of
+its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -678,8 +680,16 @@ narrower by path or with all its requests among the later route's, is a
 `https` before one for any scheme, a route for a host before one for any
 host. Two hosts the analysis cannot compare,
 a host it cannot read or one the solver gives up on (a conditional in a
-host requirement, say), leave the paths to decide, and the finding notes
-`Host requirements were not evaluated.` Two routes whose hosts part on
+host requirement, say, or `{a}.{sub}.example.com`, whose two variables
+the router compiles into possessive repeats), leave the paths to decide
+whether the routes conflict, and the finding notes
+`Host requirements were not evaluated.` No verdict calls a route
+unreachable on a host the analysis did not read: a pair the paths alone
+would make shadowed is an overlap, as `/p` on `app-{sub}.example.com`
+before `/p` on `{a}.{sub}.example.com` is, `www.x.example.com/p` reaching
+the later route. An earlier route that names no host takes every one, so
+it shadows a later route whose host was not read as the paths say. Two
+routes whose hosts part on
 letter case alone, `A.COM` and `a.com`, or `A.{sub}.example.com` and
 `a.{sub}.example.com`, are counted among the pairs
 skipped: the router sorts the routes that name a host by the end of it,

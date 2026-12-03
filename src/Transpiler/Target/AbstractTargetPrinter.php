@@ -471,16 +471,18 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
      * in "aa", where JavaScript finds it with "a+(?:b)?a" and Python with
      * "a+(?:b)?+a". Such a pattern is not refused, most subjects leaving
      * the repeat nothing to give back: the first such repeat is named,
-     * once per pattern. PCRE2 leaves a repeat that runs lazy as written:
-     * under "U" the repeats written lazy are the greedy ones, and where an
-     * inline option names "U" either may be.
+     * once per pattern. A repeat with nothing to give back runs alike
+     * either way, and is not named: "/a+(?:b)?+c/", where nothing after
+     * "a+" may start with an "a". PCRE2 leaves a repeat that runs lazy as
+     * written: under "U" the repeats written lazy are the greedy ones, and
+     * where an inline option names "U" either may be.
      */
     private function warnOfARepeatMadePossessive(RegexNode $node): void
     {
         $greedy = self::namesUngreedy($node->pattern)
             ? [QuantifierType::Greedy, QuantifierType::Lazy]
             : [$this->ungreedy ? QuantifierType::Lazy : QuantifierType::Greedy];
-        $read = AutoPossession::repeatBesideSkippableGroup($node->pattern, $greedy);
+        $read = AutoPossession::repeatBesideSkippableGroup($node, $greedy);
         if (null === $read) {
             return;
         }

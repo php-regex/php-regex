@@ -26,3 +26,29 @@ CHANGELOG
  * The Mermaid source of a control escape `\cX`, a script run `(*sr:…)` and a
    version condition `(?(VERSION…))` is a whole drawing: each has its node,
    where the edge went nowhere.
+ * The highlighter spells a pattern one character at a time and never reads
+   it again as a pattern: a `(?x)` in a class, a quote or a comment drops
+   no `#` comment or white space after it, and without colours
+   `#(?x)café#iu` keeps its closing delimiter and its modifiers, where it
+   was shown `#(?x)café`. A pattern no UTF-8 holds is spelled byte by byte,
+   coloured or not.
+ * Where the library's regexes give up under PCRE limits PHP would not
+   raise, the highlighter spells a pattern under `u` or `(*UTF)` by code
+   points: `/é/u` is shown `/\x{E9}/u`, where `/\xC3\xA9/u` named two
+   characters.
+ * The `title` the HTML highlighter gives a failing token spells a control
+   or a hidden character its message quotes from the pattern, as the
+   pattern is spelled: a raw `ESC` reached the page.
+ * An invalid pattern is marked where PCRE reports its first fault:
+   `/a{3,2}[/` marks `{3,2}` with "numbers out of order", where it marked
+   the class left open after it.
+ * A failing token ends on a character: under `u` the last character of a
+   body left open fails whole, and a modifier PHP refuses is a whole
+   character, so `/(?#abé/u` and `/a/é` show their `é`, where it was cut
+   into `\xC3\xA9`.
+ * The highlighter marks the fault inside `(*atomic:…)`, `(*sr:…)`,
+   `(*pla:…)` and `(?[…])`, where it marked the whole construct, and an
+   atomic group of letters left open at its opening. A group's opening is
+   its marker alone: the white space `x` skips and a quote after it keep
+   their role (`(?<year> \d{4})` under `x`). What stands before a group
+   holding the fault keeps its roles: `/(?<n>a)(b**)/` shows its name.

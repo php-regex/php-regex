@@ -59,6 +59,12 @@ CHANGELOG
    before a variable they share, `A.{sub}.example.com` and
    `a.{sub}.example.com`, as it skips `A.COM` and `a.com`: the router may
    try the later one first, which was reported shadowed.
+ * `regex:routes` no longer calls a route shadowed on a host it did not
+   read: on a host it cannot read, or two the solver gives up on, as
+   `{a}.{sub}.example.com`, a pair the paths alone would make shadowed is
+   an overlap, noted `Host requirements were not evaluated.`: `/p` on
+   `app-{sub}.example.com` before `/p` on `{a}.{sub}.example.com` was
+   reported shadowed, though `www.x.example.com/p` reaches the later route.
  * `regex:validator`, and the `validator` section of `regex:analyze`, audit
    the `Regex` constraints of the validated classes: a pattern with flags,
    or a pair of delimiters, whose HTML pattern `getHtmlPattern()` drops,

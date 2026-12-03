@@ -185,8 +185,11 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             // culprit in the analysis: what it holds is printed as it is.
             $hotspots = $analysis->hotspots;
             $heatmap = new Heatmap();
-            $heatmapBody = $heatmap->highlight($patternInfo->pattern, $hotspots, $output->isAnsi());
-            $heatmapPattern = $patternInfo->delimiter.$heatmapBody.$patternInfo->delimiter.$patternInfo->flags;
+            // The pattern is shown as the highlighter shows it, a control
+            // spelled; the caret counts what is shown.
+            $spell = PatternDisplay::spelling($regex, $pattern);
+            $heatmapBody = $heatmap->highlight($patternInfo->pattern, $hotspots, $output->isAnsi(), $spell);
+            $heatmapPattern = $spell($patternInfo->delimiter).$heatmapBody.$spell($patternInfo->delimiter.$patternInfo->flags);
             $showSyntaxPattern = $output->isAnsi() && $style->visualsEnabled();
             $highlightedPattern = $showSyntaxPattern ? PatternDisplay::of($regex, $pattern, true) : $pattern;
 
@@ -229,12 +232,15 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
                 $heatmapPrefix = '  '.$label.':    ';
                 $output->write($heatmapPrefix.$heatmapPattern."\n");
 
-                // The caret marks the primary hotspot on the line right above it.
+                // The caret marks the primary hotspot on the line right above
+                // it, in the columns the terminal shows: "é" takes one, a
+                // wide character two.
                 $hotspot = $analysis->primaryHotspot();
                 if (null !== $hotspot) {
                     $start = max(0, $hotspot->start);
-                    $length = max(1, $hotspot->end - $hotspot->start);
-                    $caret = str_repeat(' ', \strlen($heatmapPrefix) + \strlen($patternInfo->delimiter) + $start).str_repeat('^', $length);
+                    $shownStart = mb_strwidth($spell($patternInfo->delimiter.substr($patternInfo->pattern, 0, $start)), 'UTF-8');
+                    $length = max(1, mb_strwidth($spell(substr($patternInfo->pattern, $start, max(0, $hotspot->end - $start))), 'UTF-8'));
+                    $caret = str_repeat(' ', \strlen($heatmapPrefix) + $shownStart).str_repeat('^', $length);
                     $caretColor = match ($hotspot->severity) {
                         RedosSeverity::Safe, RedosSeverity::Low => Output::GREEN,
                         RedosSeverity::Medium => Output::YELLOW,
@@ -249,7 +255,7 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
             // the other commands report it.
             $error = $validation->isValid ? $analysis->error : $validation->error;
             if (null !== $error) {
-                $output->write('  Error:      '.$output->error($error)."\n");
+                $output->write('  Error:      '.$output->error($spell($error))."\n");
             }
 
             $severityOutput = $this->formatRedosSeverity($analysis, $output);
@@ -325,7 +331,8 @@ final class DebugCommand extends AbstractCommand implements JsonCommandInterface
                 return self::FAILURE;
             }
 
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Debug failed: '.$e->getMessage())."\n");
+            // The message may quote the pattern, shown as the pattern is.
+            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Debug failed: '.PatternDisplay::spelling($regex, $pattern)($e->getMessage()))."\n");
 
             return self::FAILURE;
         }

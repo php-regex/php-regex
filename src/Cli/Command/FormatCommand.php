@@ -102,7 +102,7 @@ final class FormatCommand extends AbstractCommand implements JsonCommandInterfac
             if ($json) {
                 $output->writeDocument(JsonDocument::error($e->getMessage(), JsonDocument::STAGE_PATTERN));
             } else {
-                $output->writeError($output->error('Error: '.$e->getMessage())."\n");
+                $output->writeError($output->error('Error: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
             }
 
             return self::FAILURE;

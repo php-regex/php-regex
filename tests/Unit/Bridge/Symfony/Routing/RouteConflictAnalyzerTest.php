@@ -2463,6 +2463,122 @@ final class RouteConflictAnalyzerTest extends TestCase
     }
 
     /**
+     * A verdict never says a route is unreachable on hosts the analysis
+     * did not read: a pair whose paths would make the later route shadowed
+     * is an overlap when the solver gives up on the two hosts, noted. The
+     * router compiles a host with two variables into two possessive
+     * repeats the solver refuses, and sends "www.x.example.com" to the
+     * later route. A reorder is offered only where the later route, moved
+     * first, cannot take every path of the earlier one. Where the dumper
+     * groups the routes on every variable of their host, before
+     * symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on 8.0, a pair whose
+     * shared end holds "app-{sub}" is skipped instead (see
+     * test_two_routes_the_dumper_may_reorder_on_a_host_variable_are_skipped()).
+     *
+     * @param list<string> $conflicts each conflict's type, and whether it notes the hosts were not read
+     */
+    #[Test]
+    #[DataProvider('provideShadowsOnHostsTheSolverGivesUpOn')]
+    public function test_a_pair_on_hosts_the_solver_gives_up_on_is_an_overlap(Route $earlier, Route $later, string $host, string $path, array $conflicts, int $skipped, bool $reorder): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('earlier', $earlier);
+        $collection->add('later', $later);
+
+        $this->assertSame('later', FrameworkMatcher::reached($collection, 'GET', $path, 'http', $host));
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame(1, $report->stats['host_skipped']);
+        $this->assertSame(0, $report->stats['shadowed']);
+        $this->assertSame($skipped, $report->stats['skipped_pairs']);
+        $this->assertSame($conflicts, array_map(
+            static fn (array $conflict): string => $conflict['type'].(\in_array('Host requirements were not evaluated.', $conflict['notes'], true) ? ', hosts not read' : ''),
+            $report->conflicts,
+        ));
+        $this->assertSame($reorder, \in_array('Reorder routes: move "later" before "earlier".', (new RouteConflictSuggestionBuilder())->collect($report->conflicts), true));
+    }
+
+    /**
+     * @return iterable<string, array{earlier: Route, later: Route, host: string, path: string, conflicts: list<string>, skipped: int, reorder: bool}>
+     */
+    public static function provideShadowsOnHostsTheSolverGivesUpOn(): iterable
+    {
+        $groups = FrameworkMatcher::groupsHostsOnAnyVariable();
+        // The hosts the solver gives up on are a pair skipped, and so is,
+        // where the dumper groups on a variable, a pair it may reorder.
+        $overlap = $groups ? [] : ['overlap, hosts not read'];
+        $skipped = $groups ? 2 : 1;
+
+        yield 'the same path' => [
+            'earlier' => new Route('/p', host: 'app-{sub}.example.com'),
+            'later' => new Route('/p', host: '{a}.{sub}.example.com'),
+            'host' => 'www.x.example.com',
+            'path' => '/p',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => false,
+        ];
+        yield 'a path the variable of the earlier route takes' => [
+            'earlier' => new Route('/{x}', host: 'app-{sub}.example.com'),
+            'later' => new Route('/p', host: '{a}.{sub}.example.com'),
+            'host' => 'www.x.example.com',
+            'path' => '/p',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => !$groups,
+        ];
+        yield 'a path the earlier route redirects for the slash' => [
+            'earlier' => new Route('/p/', host: 'app-{sub}.example.com', methods: ['GET']),
+            'later' => new Route('/p', host: '{a}.{sub}.example.com', methods: ['GET']),
+            'host' => 'www.x.example.com',
+            'path' => '/p',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => false,
+        ];
+        yield 'paths the earlier route matches in part and redirects for the rest' => [
+            'earlier' => new Route('/{x}/', requirements: ['x' => 'p|q/'], host: 'app-{sub}.example.com', methods: ['GET']),
+            'later' => new Route('/{y}/', requirements: ['y' => 'p|q'], host: '{a}.{sub}.example.com', methods: ['GET']),
+            'host' => 'www.x.example.com',
+            'path' => '/q/',
+            'conflicts' => $overlap,
+            'skipped' => $skipped,
+            'reorder' => !$groups,
+        ];
+        yield 'a conditional in a host requirement' => [
+            'earlier' => new Route('/x', requirements: ['sub' => '(?(?=b)bb|c)'], host: '{sub}.example.com'),
+            'later' => new Route('/x', host: '{name}.example.com'),
+            'host' => 'b.example.com',
+            'path' => '/x',
+            'conflicts' => ['overlap, hosts not read'],
+            'skipped' => 1,
+            'reorder' => false,
+        ];
+    }
+
+    /**
+     * Nor on a host the analysis cannot read, whichever of the two routes
+     * names it.
+     */
+    #[Test]
+    #[DataProvider('provideUnreadableHosts')]
+    public function test_a_pair_on_a_host_the_analysis_cannot_read_is_an_overlap(?string $hostRegex): void
+    {
+        foreach ([['odd_host', 'plain'], ['plain', 'odd_host']] as $order) {
+            $collection = new RouteCollection();
+            foreach ($order as $name) {
+                $collection->add($name, ('odd_host' === $name ? new CompiledAsRoute('/x', new CompiledRoute('/x', '{^/x$}sD', [], [], $hostRegex)) : new Route('/x'))->setHost('example.com'));
+            }
+
+            $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+            $this->assertSame(0, $report->stats['shadowed'], implode(' before ', $order));
+            $this->assertSame(['overlap'], array_column($report->conflicts, 'type'), implode(' before ', $order));
+        }
+    }
+
+    /**
      * A path regex under a flag the solver does not read leaves the route
      * out, the flag named.
      */

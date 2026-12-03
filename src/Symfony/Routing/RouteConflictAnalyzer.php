@@ -255,11 +255,13 @@ final class RouteConflictAnalyzer
                 // path overlaps: each route keeps some requests, or may, as
                 // PCRE captures the variable the earlier route ends on. So
                 // does a later route that keeps a path its regex does not
-                // match, the one the "/?" of the dumper ends.
+                // match, the one the "/?" of the dumper ends, and a pair on
+                // hosts the analysis did not read, which no verdict calls
+                // unreachable or a carve-out.
                 $laterPathInEarlier = null === $equivalence->rightOnlyExample;
                 $earlierPathInLater = null === $equivalence->leftOnlyExample;
-                $laterTakesEarlier = $earlierPathInLater && $this->takesEveryRequestOf($later, $earlier, $options);
-                $takesEveryRequest = $laterPathInEarlier && !$passesSomeOn && $this->takesEveryRequestOf($earlier, $later, $options);
+                $laterTakesEarlier = $earlierPathInLater ? $this->takesEveryRequestOf($later, $earlier, $options) : false;
+                $takesEveryRequest = $laterPathInEarlier && !$passesSomeOn && true === $this->takesEveryRequestOf($earlier, $later, $options);
                 if ($takesEveryRequest && !$keepsAPath) {
                     $shadowed++;
                     $conflictType = 'shadowed';
@@ -268,7 +270,7 @@ final class RouteConflictAnalyzer
                         $notes[] = 'Equivalent route patterns.';
                     }
                     $notes[] = 'Less specific route declared BEFORE more specific route.';
-                } elseif (!$takesEveryRequest && (($earlierPathInLater && !$laterPathInEarlier) || $laterTakesEarlier)) {
+                } elseif (!$takesEveryRequest && (($earlierPathInLater && !$laterPathInEarlier) || true === $laterTakesEarlier)) {
                     // A carve-out, but the earlier route redirects for the
                     // trailing slash a GET or HEAD request of the later one
                     // it does not match: "/admin" before a catch-all takes
@@ -313,7 +315,7 @@ final class RouteConflictAnalyzer
                     'schemes' => $this->intersectSchemes($earlier['schemes'], $later['schemes']),
                     'notes' => $notes,
                     'redirected' => false,
-                    'laterFirstTakesEarlier' => $laterTakesEarlier || $laterFirstRedirectsEarlier,
+                    'laterFirstTakesEarlier' => false !== $laterTakesEarlier || $laterFirstRedirectsEarlier,
                 ];
             }
         }
@@ -1039,7 +1041,7 @@ final class RouteConflictAnalyzer
 
         $everyPath = $this->solver->subsetOf($this->pathsTakenAsIs($later, $options), $earlier['slashPattern'], $options)->isSubset;
         $schemes = $everyPath && self::endsOnAVariable($earlier['path']) && $this->lastVariableMayEndOnTheSlash($earlier, $options) ? $earlier['schemes'] : [];
-        $shadowed = $everyPath && $this->takesEveryRequestOf(['methods' => ['GET', 'HEAD'], 'schemes' => $schemes] + $earlier, $later, $options);
+        $shadowed = $everyPath && true === $this->takesEveryRequestOf(['methods' => ['GET', 'HEAD'], 'schemes' => $schemes] + $earlier, $later, $options);
 
         return $this->redirected($earlier, $later, $shadowed ? 'shadowed' : 'overlap', $redirected->example, $hostsUnread);
     }
@@ -1155,15 +1157,15 @@ final class RouteConflictAnalyzer
      * takes only GET and HEAD requests, on schemes and hosts the earlier
      * route takes, and each path it may take, those the "/?" of the dumper
      * ends included, is a path of the earlier route or differs from one by
-     * a trailing slash alone. A redirect the solver gives up on leaves the
-     * pair to the paths both match.
+     * a trailing slash alone. A redirect the solver gives up on, or hosts
+     * the analysis did not read, leave the pair to the paths both match.
      *
      * @phpstan-param RouteDescriptor $earlier
      * @phpstan-param RouteDescriptor $later
      */
     private function redirectTakesTheRest(array $earlier, array $later, SolverOptions $options): bool
     {
-        if (!$this->redirects($earlier, $later) || !$this->takesEveryRequestOf(['methods' => ['GET', 'HEAD']] + $earlier, $later, $options)) {
+        if (!$this->redirects($earlier, $later) || true !== $this->takesEveryRequestOf(['methods' => ['GET', 'HEAD']] + $earlier, $later, $options)) {
             return false;
         }
 
@@ -1204,10 +1206,10 @@ final class RouteConflictAnalyzer
 
     /**
      * Whether the later route, declared first, would take every request of
-     * the earlier one through its trailing slash: it takes the earlier
-     * route's methods, schemes and host, these are GET and HEAD alone, and
-     * each path of the earlier route is one it matches or redirects to one
-     * of its own.
+     * the earlier one through its trailing slash, or may on hosts the
+     * analysis did not read: it takes the earlier route's methods, schemes
+     * and host, these are GET and HEAD alone, and each path of the earlier
+     * route is one it matches or redirects to one of its own.
      *
      * @phpstan-param RouteDescriptor $later
      * @phpstan-param RouteDescriptor $earlier
@@ -1217,7 +1219,7 @@ final class RouteConflictAnalyzer
     private function redirectsEveryPathOf(array $later, array $earlier, SolverOptions $options): bool
     {
         return $this->listHolds(['GET', 'HEAD'], $earlier['methods'])
-            && $this->takesEveryRequestOf($later, $earlier, $options)
+            && false !== $this->takesEveryRequestOf($later, $earlier, $options)
             && $this->solver->subsetOf($earlier['pathPattern'], $later['slashPattern'], $options)->isSubset;
     }
 
@@ -1437,14 +1439,15 @@ final class RouteConflictAnalyzer
      * Whether every request the inner route takes, the outer route takes
      * too, but for the path: no method, scheme or host of its own, or one
      * that holds the inner route's. The matchers send a HEAD request to a
-     * route for GET. A host the analysis cannot read, or one the solver
-     * gives up on, leaves the paths to decide, as it does when the hosts
-     * are intersected.
+     * route for GET. Null when the answer turns on a host the analysis
+     * cannot read, or on two hosts the solver gives up on: the outer route
+     * may take every request of the inner one, and the inner route is never
+     * said unreachable for it.
      *
      * @phpstan-param RouteDescriptor $outer
      * @phpstan-param RouteDescriptor $inner
      */
-    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options): bool
+    private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options): ?bool
     {
         $methods = \in_array('GET', $outer['methods'], true) ? [...$outer['methods'], 'HEAD'] : $outer['methods'];
         if (!$this->listHolds($methods, $inner['methods']) || !$this->listHolds($outer['schemes'], $inner['schemes'])) {
@@ -1460,13 +1463,13 @@ final class RouteConflictAnalyzer
         }
 
         if ($outer['hostUnsupported'] || $inner['hostUnsupported']) {
-            return true;
+            return null;
         }
 
         try {
             return null === $this->solver->equivalent($outer['hostPattern'], $inner['hostPattern'], $options)->rightOnlyExample;
         } catch (ComplexityException|SemanticErrorException) {
-            return true;
+            return null;
         }
     }
 

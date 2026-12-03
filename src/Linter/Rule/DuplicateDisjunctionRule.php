@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
@@ -25,7 +26,6 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\SequenceNode;
-use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Printer\PatternPrinter;
 
 /**
@@ -68,10 +68,11 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
             $signature = $alt->accept($compiler);
             if (isset($seen[$signature])) {
                 // The branch as written, a piece of the body spelled in the
-                // pattern's mode; the printed form when the body is unknown.
+                // pattern's mode, never read again as a pattern; the printed
+                // form when the body is unknown.
                 $start = $alt->getStartPosition();
                 $written = substr($context->pattern->source, $start, $alt->getEndPosition() - $start);
-                $display = DisplayEscaper::escapeFragment('' !== $written ? $written : $signature, $context->pattern->unicodeMode);
+                $display = TokenText::line('' !== $written ? $written : $signature, $context->pattern->unicodeMode);
 
                 return [new RuleViolation(
                     self::ID,

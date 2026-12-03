@@ -33,6 +33,8 @@ final class HtmlRenderer
         $out = '<span class="rx">';
         /** @var array<int, int> $opened where each pair opens */
         $opened = [];
+        // A pattern no UTF-8 holds is spelled byte by byte, each token alike.
+        $utf8 = mb_check_encoding($regex, 'UTF-8');
         foreach ($tokens as $token) {
             $closes = false;
             if (null !== $token->pair) {
@@ -44,14 +46,15 @@ final class HtmlRenderer
                 }
             }
 
-            $text = self::escape(TokenText::shown(substr($regex, $token->offset, $token->length), $utf));
+            $text = self::escape(TokenText::shown(substr($regex, $token->offset, $token->length), $utf, $utf8));
             if (HighlightRole::Literal === $token->role || HighlightRole::Whitespace === $token->role) {
                 $out .= $text;
             } else {
                 // Only a group's tokens carry a depth; an error, which carries
-                // its message, never carries a pair.
+                // its message, never carries a pair. The message quotes the
+                // pattern as the pattern is shown.
                 $class = 'rx-'.$token->role->value.(null !== $token->depth ? ' rx-depth-'.(($token->depth - 1) % 3 + 1) : '');
-                $attributes = (null !== $token->pair ? ' data-pair="'.$token->pair.'"' : '').(null !== $token->message ? ' title="'.self::escape($token->message).'"' : '');
+                $attributes = (null !== $token->pair ? ' data-pair="'.$token->pair.'"' : '').(null !== $token->message ? ' title="'.self::escape(TokenText::shown($token->message, $utf)).'"' : '');
 
                 $out .= '<span class="'.$class.'"'.$attributes.'>'.$text.'</span>';
             }

@@ -32,10 +32,10 @@ final class AlternationOverlapSpellingTest extends TestCase
     public function test_the_message_spells_a_hidden_character_as_the_pattern_could_hold_it(string $pattern, string $spelled): void
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if ('regex.lint.alternation.overlap' === $issue->id) {
                 $messages[] = $issue->message;
             }

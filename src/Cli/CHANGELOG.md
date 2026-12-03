@@ -6,8 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
- * `regex highlight` shows the pattern as it is written, writes an invalid
-   one on stdout and its error on stderr, exit code 1, and takes
+ * `regex highlight` shows the pattern as it is written, writes one that
+   does not parse on stdout and its error on stderr, exit code 1, marks one
+   that parses but the target refuses with exit code 0, and takes
    `--theme=auto|dark|light`; the other commands show the pattern they read
    the same way.
  * `regex self-update` reads the version of the latest release from the
@@ -90,6 +91,17 @@ CHANGELOG
  * `regex highlight` spells a control character of the pattern as an escape,
    coloured or not, so a pattern can no longer send the terminal a sequence
    of its own; without colours the pattern is spelled in its own mode.
+ * `regex highlight` spells a control character its error quotes from the
+   pattern on stderr, and `regex debug` the one its heatmap line, its error
+   and its failure show, the carets under the hotspot as it is shown: a
+   pattern with no closing delimiter sent its raw `ESC` to the terminal.
+ * `regex analyze`, `compare`, `diagram`, `explain`, `format`, `graph`,
+   `parse` and `transpile` spell a control character their failure message
+   quotes from the pattern the same way, and `compare` and `transpile` the
+   pattern they show: a raw `ESC` reached the terminal.
+ * `regex debug` places its carets in the columns the terminal shows, where
+   it counted bytes: under a pattern holding `é` or `中` before the hotspot
+   they stood one or two columns too far right, and too many under one in it.
  * `regex lint` writes the warnings and errors it prints on stderr in display
    form: a line break, a tab or a control character quoted from the
    configuration is `\xHH`, so a value can no longer start a line of its own

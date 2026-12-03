@@ -318,8 +318,8 @@ tasks:
       - php bin/findings-report
       - git add corpus.json var/log/corpus.log
       - git diff --cached --quiet -- corpus.json var/log/corpus.log || git commit -m "[Corpus] Refresh the pins and relog the findings" -- corpus.json var/log/corpus.log
-      - git add docs/_findings docs/assets/findings
-      - git diff --cached --quiet -- docs/_findings docs/assets/findings || git commit -m "[Corpus] Refresh the findings pages" -- docs/_findings docs/assets/findings
+      - git add docs/_findings docs/assets/findings docs/_data/finding_rules.json
+      - git diff --cached --quiet -- docs/_findings docs/assets/findings docs/_data/finding_rules.json || git commit -m "[Corpus] Refresh the findings pages" -- docs/_findings docs/assets/findings docs/_data/finding_rules.json
 
   serve:
     desc: Serve the docs site at localhost:4000 with live reload

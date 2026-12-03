@@ -47,9 +47,9 @@ final class AlternationOverlapCaseOfEachCharacterTest extends TestCase
 
         $pattern = '/(?:'.implode('|', $branches).')+/'.$flags;
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        $this->assertContains($message, array_map(static fn ($issue): string => $issue->message, $linter->getIssues()), $pattern);
+        $this->assertContains($message, array_map(static fn ($issue): string => $issue->message, $issues), $pattern);
     }
 
     /**

@@ -431,8 +431,8 @@ final class ReDoSRegressionTest extends TestCase
     public function test_impossible_end_anchor_names_an_end_anchor_lookahead(): void
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse('/a(?=$)b/')->accept($visitor);
-        $messages = array_map(static fn (object $issue): string => $issue->message, $visitor->getIssues());
+        $issues = $visitor->analyze(Regex::create()->parse('/a(?=$)b/'));
+        $messages = array_map(static fn (object $issue): string => $issue->message, $issues);
 
         $this->assertContains("End anchor '(?=\$)' appears before consuming characters, making it impossible to match.", $messages);
     }
@@ -447,8 +447,8 @@ final class ReDoSRegressionTest extends TestCase
     private function issueIds(string $pattern): array
     {
         $visitor = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create()->parse($pattern));
 
-        return array_values(array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues()));
+        return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }
 }

@@ -475,7 +475,11 @@ vendor/bin/regex debug '/(a+)+$/'
       Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...).
 ```
 
-The carets under the pattern mark the hotspot. A pattern proven safe, as
+The carets under the pattern mark the hotspot. The pattern line, the error
+and a message quoting the pattern spell a control character as
+`regex highlight` does (`/x(\x1B|\x1B)+$/`), the carets under the hotspot
+as it is shown, counted in the columns the terminal shows: `é` takes one,
+`中` two. A pattern proven safe, as
 `/a+/`, gets no carets, no `Hotspots:`, `Culprit:` or `Trigger:` line, no
 `Findings` step and no generated `Input:` (one given with `--input` is still
 shown): the proof settles the verdict, and the analysis carries nothing of
@@ -549,7 +553,8 @@ structure is coloured, the literal text keeps the terminal's colour. A control
 character, a comment's included, never reaches the terminal raw: it is spelled
 as an escape in the pattern's mode (`\x1B`, `\r`, per byte without `u`,
 `\x{202E}` under it), a tab and a newline staying as they are, and a backslash
-before a raw control stays one escape (`/a\x1Bb/`).
+before a raw control stays one escape (`/a\x1Bb/`). An error that quotes the
+pattern spells it the same way, on stderr as in the `title` of the HTML.
 
 The colours follow the terminal: 24 bits where `COLORTERM` is `truecolor` or
 `24bit`, 16 under `TERM=dumb`, 256 otherwise, none under `NO_COLOR` or
@@ -558,8 +563,12 @@ The colours follow the terminal: 24 bits where `COLORTERM` is `truecolor` or
 and takes the dark theme without it. Another value is a usage error, exit code
 2.
 
-An invalid pattern is shown too, the token where it fails marked: the
-pattern on stdout, the error on stderr, exit code 1.
+An invalid pattern is shown too, on stdout, the token where it fails marked.
+A pattern that does not parse, as `/a(b/`, has its error on stderr and exits
+with 1. One that parses but the target refuses, as `/x(?<=a*)b/` and its
+lookbehind of no bounded length, writes nothing on stderr and exits with 0:
+the marked token says why in its `title` under `--format=html`, and
+`regex validate` prints the error.
 
 **HTML output:**
 

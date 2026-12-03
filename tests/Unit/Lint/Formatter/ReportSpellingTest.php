@@ -261,6 +261,36 @@ final class ReportSpellingTest extends TestCase
             'snippet' => "near \u{202E}here",
             'expected' => 'near \x{202E}here',
         ];
+        // The excerpt is never read as a pattern: after "(?x)" the comment
+        // stays, and the caret stands under the character it points at.
+        yield 'a setting of x before a comment' => [
+            'snippet' => "Line 1: (?x)a # c b{3,2}\n".str_repeat(' ', 20).'^',
+            'expected' => "Line 1: (?x)a # c b{3,2}\n".str_repeat(' ', 20).'^',
+        ];
+    }
+
+    /**
+     * A line is spelled one character at a time, never read as a pattern:
+     * a "(?x)" in it drops no comment and lays out no white space, a tab
+     * and a line feed are spelled as the one line holds them.
+     */
+    #[Test]
+    #[DataProvider('provideLinesWithASettingOfX')]
+    public function test_display_fragment_never_reads_the_line_as_a_pattern(string $fragment, string $expected): void
+    {
+        $this->assertSame($expected, ReportSpelling::displayFragment($fragment, '/(?x)a/'));
+    }
+
+    /**
+     * @return iterable<string, array{fragment: string, expected: string}>
+     */
+    public static function provideLinesWithASettingOfX(): iterable
+    {
+        yield 'a comment' => ['fragment' => '(?x)a # c', 'expected' => '(?x)a # c'];
+        yield 'a tab' => ['fragment' => "(?x)a\tb", 'expected' => '(?x)a\tb'];
+        yield 'a carriage return' => ['fragment' => "(?x)a\r b", 'expected' => '(?x)a\r b'];
+        yield 'a line feed' => ['fragment' => "(?x)a # c\n d", 'expected' => '(?x)a # c\n d'];
+        yield 'a control in a comment' => ['fragment' => "(?x)a # \e[2J", 'expected' => '(?x)a # \x1B[2J'];
     }
 
     /**

@@ -44,9 +44,9 @@ final class ConcatenationBeforeAPossessiveGroupTest extends TestCase
         $this->assertSame($answers, [preg_match('/(*NO_JIT)'.substr($pattern, 1), $subject), preg_match('/(*NO_JIT)'.substr($rewrite, 1), $subject)]);
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
         $found = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (QuantifierConcatenationRule::ID === $issue->id) {
                 $found[] = $issue->offset;
             }

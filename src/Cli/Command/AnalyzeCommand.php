@@ -160,7 +160,7 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
 
             return $exitCode;
         } catch (LexerException|LimitException|ParserException $e) {
-            return $this->handleAnalysisError($output, $parsed['format'], $e->getMessage());
+            return $this->handleAnalysisError($output, $parsed['format'], $e->getMessage(), PatternDisplay::message($regex, $e->getMessage(), $parsed['pattern']));
         }
     }
 
@@ -357,7 +357,10 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
         }
     }
 
-    private function handleAnalysisError(Output $output, string $format, string $errorMessage): int
+    /**
+     * @param string $shown the message as the terminal shows it, the pattern it quotes spelled
+     */
+    private function handleAnalysisError(Output $output, string $format, string $errorMessage, string $shown): int
     {
         // Not reached in JSON mode today: an invalid pattern is reported in the payload,
         // and parse(), redos() and explain() repeat the parse validate() accepted.
@@ -367,7 +370,7 @@ final class AnalyzeCommand extends AbstractCommand implements JsonCommandInterfa
             return self::FAILURE;
         }
 
-        $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Analyze failed: '.$errorMessage)."\n");
+        $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Analyze failed: '.$shown)."\n");
 
         return self::FAILURE;
     }
