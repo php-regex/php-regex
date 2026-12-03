@@ -86,6 +86,72 @@ final class RepeatBesideSkippableGroupTest extends TestCase
         // The group stands after "x" in the part read after the repeat, and
         // in the next round, read once already.
         yield 'a group after a character, in the next round too' => ['pattern' => '/(?:a+(?:x(?:b)?+)?)+/', 'subjects' => ['a', 'aa', 'ax', 'axb', 'axba', 'aaxbaxa', 'axbb'], 'toldApart' => false, 'named' => null];
+        // Where the group stands: under a group read after the repeat, at
+        // its start, beside other groups, or after a part that holds none.
+        yield 'a group under a group read after the repeat' => ['pattern' => '/a+(?:(?:b)?+|c)a/', 'subjects' => ['aa', 'aaa', 'aca', 'aacca'], 'toldApart' => true, 'named' => [0, 5]];
+        yield 'a group at the start of the group that follows' => ['pattern' => '/a+(?:(?:b)?+a)c/', 'subjects' => ['aac', 'aaac', 'abac'], 'toldApart' => true, 'named' => [0, 5]];
+        yield 'the first of three groups beside the repeat' => ['pattern' => '/a+(?:(?:b)?+(?:c)?+(?:d)?+)a/', 'subjects' => ['aa', 'aaa', 'aca', 'aabcda'], 'toldApart' => true, 'named' => [0, 5]];
+        yield 'a group after a part that holds none' => ['pattern' => '/a+c?(?:b)?+a/', 'subjects' => ['aa', 'aaa', 'aca', 'aacba'], 'toldApart' => true, 'named' => [0, 4]];
+        yield 'a branch of an alternation, read past its end' => ['pattern' => '/(?:a+(?:b)?+|x)a/', 'subjects' => ['aa', 'aaa', 'xa', 'aaba'], 'toldApart' => true, 'named' => [3, 5]];
+        // What follows the group, read up to the first item that cannot
+        // match nothing: past a repeat or an alternation that may.
+        yield 'a repeat of what may match nothing, read past' => ['pattern' => '/a+(?:b)?+(?:c?)+a/', 'subjects' => ['aa', 'aaa', 'aca', 'aaca'], 'toldApart' => true, 'named' => [0, 2]];
+        yield 'an alternation that may match nothing, read past' => ['pattern' => '/a+(?:b)?+(?:c|)a/', 'subjects' => ['aa', 'aaa', 'aca', 'aaca'], 'toldApart' => true, 'named' => [0, 2]];
+        yield 'a repeat that matches once at least' => ['pattern' => '/a+(?:b)?+c+a/', 'subjects' => ['aca', 'aaca', 'acca', 'aa'], 'toldApart' => false, 'named' => null];
+        yield 'an alternation of characters' => ['pattern' => '/a+(?:b)?+(?:c|d)a/', 'subjects' => ['aca', 'aada', 'aa', 'abca'], 'toldApart' => false, 'named' => null];
+        yield 'a sequence in a group' => ['pattern' => '/a+(?:b)?+(?:cd)a/', 'subjects' => ['acda', 'aacda', 'aa'], 'toldApart' => false, 'named' => null];
+        yield 'an empty group' => ['pattern' => '/a+(?:b)?+(?:)c/', 'subjects' => ['ac', 'aac', 'abc'], 'toldApart' => false, 'named' => null];
+        yield 'a comment' => ['pattern' => '/a+(?:b)?+(?#x)c/', 'subjects' => ['ac', 'aac', 'abc'], 'toldApart' => false, 'named' => null];
+        // "$" holds before a line end alone, "\z" before no character.
+        yield 'a dollar, then a letter' => ['pattern' => '/a+(?:b)?+$a/', 'subjects' => ['a', 'aa', "aa\n", 'aaa'], 'toldApart' => false, 'named' => null];
+        yield 'the very end, then a letter' => ['pattern' => '/a+(?:b)?+\za/', 'subjects' => ['a', 'aa', 'aaa'], 'toldApart' => false, 'named' => null];
+        // What is not read may start with what the repeat takes.
+        yield 'a repeat of a lookahead, which is not read' => ['pattern' => '/a+(?:b)?+(?:(?=a))?c/', 'subjects' => ['ac', 'aac', 'abc'], 'toldApart' => false, 'named' => [0, 2]];
+    }
+
+    /**
+     * "$" holds before a line end alone: a repeat of a byte some newline
+     * convention ends a line with may have to give it back to "$" and what
+     * follows, a repeat of any other byte never does. The bytes are read
+     * whatever the mode: the first byte of a character that ends a line
+     * under "u" counts as well. The group's own letter is left out, as the
+     * repeat may give it back to the group.
+     */
+    #[Test]
+    public function test_a_repeat_before_a_dollar_is_named_where_a_line_may_end_with_what_it_takes(): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49: the bytes, and the first bytes
+        // of the characters under "u", before which "$" holds under some
+        // newline convention, with and without the JIT.
+        $ends = [];
+        foreach (['(*ANY)', '(*NUL)'] as $newline) {
+            for ($byte = 0; $byte <= 0xFF; $byte++) {
+                $pattern = \sprintf('/%s\x%02X+(?:z)?+$\x%02X/', $newline, $byte, $byte);
+                if ($this->findsAnotherMatchAsWritten($pattern, \chr($byte).\chr($byte))) {
+                    $ends[$byte] = true;
+                }
+            }
+        }
+
+        $parser = RegexParser::create(['cache' => null]);
+        foreach ([...range(0x80, 0xFF), ...range(0x2000, 0x206F)] as $codePoint) {
+            $pattern = \sprintf('/(*ANY)\x{%X}+(?:z)?+$\x{%X}/u', $codePoint, $codePoint);
+            if ($this->findsAnotherMatchAsWritten($pattern, mb_chr($codePoint, 'UTF-8').mb_chr($codePoint, 'UTF-8'))) {
+                $ends[\ord(mb_chr($codePoint, 'UTF-8'))] = true;
+                $this->assertNotNull(AutoPossession::repeatBesideSkippableGroup($parser->parse($pattern), [QuantifierType::Greedy]), $pattern);
+            }
+        }
+        ksort($ends);
+        $this->assertSame([0x00, 0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0xC2, 0xE2], array_keys($ends));
+
+        $named = [];
+        for ($byte = 0; $byte <= 0xFF; $byte++) {
+            $pattern = \sprintf('/(*ANY)\x%02X+(?:z)?+$\x%02X/', $byte, $byte);
+            if ('z' !== \chr($byte) && null !== AutoPossession::repeatBesideSkippableGroup($parser->parse($pattern), [QuantifierType::Greedy])) {
+                $named[] = $byte;
+            }
+        }
+        $this->assertSame(array_keys($ends), $named);
     }
 
     /**
@@ -130,5 +196,22 @@ final class RepeatBesideSkippableGroupTest extends TestCase
     {
         yield 'repeats with nothing to give back, each beside a group' => ['unit' => 'a+(?:b)?+c', 'subjects' => ['', 'ac', 'aac', 'abc', 'aabc', 'acacac', 'aabcacabc', 'aacaabcac']];
         yield 'repeats that may give back, beside no group' => ['unit' => 'a+a(?:b)?+', 'subjects' => ['', 'aa', 'aaa', 'aab', 'aaba', 'aabaab', 'aaaaaa', 'aabaaaaab']];
+    }
+
+    /**
+     * Whether the engine finds another match in the subject as the pattern
+     * is written, under "(*NO_AUTO_POSSESS)": the interpreter finds what
+     * the JIT finds, either way.
+     */
+    private function findsAnotherMatchAsWritten(string $pattern, string $subject): bool
+    {
+        $asWritten = $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+        preg_match($pattern, $subject, $made, \PREG_OFFSET_CAPTURE);
+        preg_match($asWritten, $subject, $written, \PREG_OFFSET_CAPTURE);
+        preg_match(PcreInterpreter::pattern($pattern), $subject, $interpreted, \PREG_OFFSET_CAPTURE);
+        preg_match(PcreInterpreter::pattern($asWritten), $subject, $interpretedAsWritten, \PREG_OFFSET_CAPTURE);
+        $this->assertSame([$made, $written], [$interpreted, $interpretedAsWritten], 'Oracle, interpreter: '.$pattern);
+
+        return $made !== $written;
     }
 }
