@@ -400,7 +400,11 @@ final class AutoPossession
             $named = null;
             $decided = [];
             foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
-                [$first, $last] = $under[$part] ?? [1, 0];
+                if (!isset($under[$part])) {
+                    continue;
+                }
+
+                [$first, $last] = $under[$part];
                 for ($index = $first; $index <= $last && (null === $named || $index < $named); $index++) {
                     if (isset($decided[$index])) {
                         continue;
