@@ -63,6 +63,66 @@ final class FailureMessageSpellingTest extends TestCase
     }
 
     /**
+     * A command that fails on a pattern says so on a line of its own, in
+     * its own words, then the message, spelled as the pattern is read: a
+     * hidden character by its code point under "u", by its bytes otherwise.
+     * Whatever the reader refused: a delimiter, a class, a name or a depth.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideFailureLines')]
+    public function test_a_failure_is_reported_on_its_own_line_as_the_pattern_is_read(string $pattern, array $arguments, string $line, bool $onStderr): void
+    {
+        $this->assertFalse(EngineProbe::compiles($pattern), 'Oracle: PCRE2 refuses '.json_encode($pattern).'.');
+
+        [$code, $stdout, $stderr] = $this->runRegex($arguments);
+
+        $this->assertSame(1, $code, $stdout.$stderr);
+        $this->assertStringContainsString("\n".$line."\n", "\n".($onStderr ? $stderr : $stdout));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, arguments: list<string>, line: string, onStderr: bool}>
+     */
+    public static function provideFailureLines(): iterable
+    {
+        $patterns = [
+            'a pattern left open' => ["/a\e[2Jb", 'No closing delimiter "/" found. You opened with "/"; expected closing "/". Tip: escape "/" inside the pattern (\/) or use a different delimiter, e.g. #a\x1B[2Jb#.', []],
+            'a class left open' => ["/[a\e/", 'Unclosed character class "]" at end of input.', []],
+            'a hidden character in a name, read by bytes' => ["/(?<n\u{200B}>a)/", 'Invalid group name "n\xE2\x80\x8B": the name ends at position 4, and nothing closes it there.', []],
+            'a hidden character in a name, read by code points' => ["/(?<n\u{200B}>a)/u", 'Invalid group name "n\x{200B}": the name ends at position 4, and nothing closes it there.', []],
+            // The translation reads the depth PCRE2 allows first.
+            'groups nested past the limit' => ['/'.str_repeat('(?:', 600).'a'.str_repeat(')', 600).'/', 'Nesting limit of 512 exceeded.', ['transpile' => 'Parentheses are nested too deeply: PCRE allows at most 250 levels.']],
+        ];
+        $lines = [
+            'analyze' => ['  FAIL Analyze failed: %s', false],
+            'diagram' => ['  FAIL Diagram failed: %s', false],
+            'explain' => ['  FAIL Explain failed: %s', false],
+            'format' => ['Error: %s', true],
+            'graph' => ['Error: %s', false],
+            'highlight' => ['Error: %s', true],
+            'parse' => ['  FAIL Parse failed: %s', false],
+            'transpile' => ['  Transpile failed: %s', false],
+        ];
+        foreach ($patterns as $name => [$pattern, $message, $own]) {
+            foreach ($lines as $command => [$line, $onStderr]) {
+                yield $command.', '.$name => ['pattern' => $pattern, 'arguments' => [$command, $pattern], 'line' => \sprintf($line, $own[$command] ?? $message), 'onStderr' => $onStderr];
+            }
+            yield 'compare, '.$name.' first' => ['pattern' => $pattern, 'arguments' => ['compare', $pattern, '/b/'], 'line' => 'Comparison failed: '.$message, 'onStderr' => false];
+            yield 'compare, '.$name.' second' => ['pattern' => $pattern, 'arguments' => ['compare', '/b/', $pattern], 'line' => 'Comparison failed: '.$message, 'onStderr' => false];
+        }
+
+        // The other pattern read by code points, the message is spelled so.
+        yield 'compare, a hidden character in a name, beside a pattern read by code points' => ['pattern' => "/(?<n\u{200B}>a)/", 'arguments' => ['compare', "/(?<n\u{200B}>a)/", '/b/u'], 'line' => 'Comparison failed: Invalid group name "n\x{200B}": the name ends at position 4, and nothing closes it there.', 'onStderr' => false];
+        // Where the pattern cannot be closed, the analysis is not run.
+        yield 'debug, a pattern left open' => ['pattern' => "/a\e[2Jb", 'arguments' => ['debug', "/a\e[2Jb"], 'line' => '  FAIL Debug failed: '.$patterns['a pattern left open'][1], 'onStderr' => false];
+        // Otherwise the heatmap says why the pattern was not analyzed.
+        yield 'debug, a hidden character in a name, read by bytes' => ['pattern' => "/(?<n\u{200B}>a)/", 'arguments' => ['debug', "/(?<n\u{200B}>a)/"], 'line' => '  Error:      '.$patterns['a hidden character in a name, read by bytes'][1], 'onStderr' => false];
+        yield 'debug, a hidden character in a name, read by code points' => ['pattern' => "/(?<n\u{200B}>a)/u", 'arguments' => ['debug', "/(?<n\u{200B}>a)/u"], 'line' => '  Error:      '.$patterns['a hidden character in a name, read by code points'][1], 'onStderr' => false];
+    }
+
+    /**
      * A valid pattern a command shows, or one the command cannot carry out,
      * is spelled too: the control never reaches the terminal raw.
      *
@@ -95,8 +155,9 @@ final class FailureMessageSpellingTest extends TestCase
         yield 'transpile, a construct the target lacks' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--target=python'], 'code' => 1, 'shown' => null];
         yield 'compare, the first pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', "/\e/", '/b/'], 'code' => 0, 'shown' => '/\x1B/'];
         yield 'compare, the second pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', '/b/', "/\e/"], 'code' => 0, 'shown' => '/\x1B/'];
-        // A backreference is no language an automaton draws.
-        yield 'graph, a construct no automaton draws' => ['pattern' => "/(\e)\\1/", 'arguments' => ['graph', "/(\e)\\1/"], 'code' => 1, 'shown' => null];
+        // A backreference is no language an automaton draws, nor compares.
+        yield 'graph, a construct no automaton draws' => ['pattern' => "/(\e)\\1/", 'arguments' => ['graph', "/(\e)\\1/"], 'code' => 1, 'shown' => "Graph generation failed: Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.\n"];
+        yield 'compare, a construct no automaton compares' => ['pattern' => "/(\e)\\1/", 'arguments' => ['compare', "/(\e)\\1/", '/b/'], 'code' => 1, 'shown' => "\nComparison not supported: Pattern contains advanced features (e.g., backreferences).\n"];
     }
 
     /**

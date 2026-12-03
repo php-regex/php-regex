@@ -177,14 +177,15 @@ final class SourceTokenizer
     private static function characterLength(string $text, int $offset): int
     {
         $lead = \ord($text[$offset]);
+        // 0xC0 and 0xC1 open no character: UTF-8 writes none so short.
         $width = match (true) {
             $lead >= 0xF0 => 4,
             $lead >= 0xE0 => 3,
-            $lead >= 0xC0 => 2,
+            $lead >= 0xC2 => 2,
             default => 1,
         };
 
-        return $width > 1 && mb_check_encoding(substr($text, $offset, $width), 'UTF-8') ? $width : 1;
+        return 1 === $width || !mb_check_encoding(substr($text, $offset, $width), 'UTF-8') ? 1 : $width;
     }
 
     private function cutDelimiters(string $regex, int $bodyStart, int $bodyEnd): void
