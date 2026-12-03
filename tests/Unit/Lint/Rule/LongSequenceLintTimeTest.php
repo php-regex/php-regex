@@ -127,6 +127,10 @@ final class LongSequenceLintTimeTest extends TestCase
     {
         yield 'lazy quantifiers' => ['item' => 'a*?'];
         yield 'optional capturing groups' => ['item' => '(a)?'];
+        // Each loop asks whether the pattern reads "i" caselessly under
+        // "(*TURKISH_CASING)": 16 000 loops after "(?s)" took 3.7 s when
+        // each one searched the whole pattern for an option again.
+        yield 'loops after option settings' => ['item' => '(?s)i+'];
     }
 
     /**
