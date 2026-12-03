@@ -110,6 +110,10 @@ final class SolverTurkishCasingTest extends TestCase
     /**
      * Under tables a test gives, which give "i" and "I" no other case:
      * Turkish casing reads them as under C, and r as the tables say.
+     * The engine cannot be asked: preg_match reads only the tables of a
+     * locale the machine holds. The same pairs are checked against it under
+     * the installed locales, in
+     * test_a_letter_under_turkish_casing_is_read_as_the_engine_reads_it().
      */
     #[Test]
     #[DataProvider('providePairsUnderGivenTables')]
