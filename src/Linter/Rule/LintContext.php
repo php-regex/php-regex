@@ -90,6 +90,12 @@ final class LintContext
     private ?bool $comparesEveryByte = null;
 
     /**
+     * Whether the pattern may read "i" or "I" caselessly under Turkish
+     * casing, read once: every loop and every alternation asks.
+     */
+    private ?bool $readsTurkishCases = null;
+
+    /**
      * The letters of ASCII that match themselves alone, once read.
      */
     private ?ByteCharSet $lettersOfOneCase = null;
@@ -196,7 +202,7 @@ final class LintContext
      */
     public function readsTurkishCases(): bool
     {
-        return $this->readsCaselessly() && str_contains(StartOptions::of($this->pattern->source), '(*TURKISH_CASING)');
+        return $this->readsTurkishCases ??= $this->readsCaselessly() && str_contains(StartOptions::of($this->pattern->source), '(*TURKISH_CASING)');
     }
 
     /**
