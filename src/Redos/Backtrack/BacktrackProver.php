@@ -281,10 +281,7 @@ final class BacktrackProver
             $verdict = null === $pnfa->parent && null !== $pattern && [] !== $pnfa->marks
                 ? self::throughLookarounds($pattern, $searches, $index, $finder, $contexts, $budget, $literals, $target?->locale)
                 : $finder->find($literals);
-            // The search cost reads a search by the sets of its characters: a
-            // dot or "\N" under "(*CRLF)" is none, and a leading ".*" would
-            // read as unanchored, where PCRE2 starts it at line starts only.
-            if (null === $pnfa->parent && !$builder->readsLineCharacters()) {
+            if (null === $pnfa->parent) {
                 $search = [$automaton, $budget];
             }
 

@@ -210,8 +210,9 @@ final class SearchCostProver
 
     /**
      * The characters a line starts after, by newline convention (pcre2pattern,
-     * "Newline conventions"): what the dot without s leaves out, the line
-     * feed of a CRLF pair.
+     * "Newline conventions"): what the dot without s leaves out. Under CRLF,
+     * the line feed of a pair, after a carriage return only; the dot there
+     * leaves out a carriage return a line feed follows.
      */
     private const LINE_ENDS = [
         'LF' => [[0x0A, 0x0A]],
@@ -345,10 +346,18 @@ final class SearchCostProver
         // Most patterns open with no option: nothing is read for them.
         $source = $regex->source ?? '';
         $startOptions = str_starts_with($source, '(*') ? StartOptions::items($source) : [];
-        $lineEnds = CharSet::fromRanges(self::LINE_ENDS[[] === $startOptions ? 'LF' : StartOptions::newline($source)] ?? self::LINE_ENDS['LF']);
+        $newline = [] === $startOptions ? 'LF' : StartOptions::newline($source);
+        $lineEnds = CharSet::fromRanges(self::LINE_ENDS[$newline] ?? self::LINE_ENDS['LF']);
+        // Under "(*CRLF)" a line starts after a line feed only where a
+        // carriage return comes before it. The dot without s and "\N" are
+        // read there as a character other than a carriage return, or a
+        // carriage return and a look at the next character: their first
+        // state leaves the carriage return out.
+        $afterReturn = 'CRLF' === $newline;
+        $dotLeaves = $afterReturn ? CharSet::single(0x0D) : $lineEnds;
         $anchorsDotStar = !\in_array('NO_DOTSTAR_ANCHOR', $startOptions, true);
         $startsAtLines = $anchorsDotStar && !\in_array('NO_START_OPT', $startOptions, true);
-        $start = self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $lineEnds : null, $everyMatch);
+        $start = self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null, $everyMatch);
         if (null === $start || $start[0]) {
             return null;
         }
@@ -358,7 +367,7 @@ final class SearchCostProver
         // alone under the A modifier, and where a search would be tied to
         // its start, as behind "\G": the loop ends where one fails.
         $tied = $everyMatch && (str_contains($regex->flags, 'A')
-            || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $lineEnds : null)[0] ?? null));
+            || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null)[0] ?? null));
         $jumps = [];
         self::jumps($regex->pattern, $sets, $unicode, $caseless, $jumps);
         // "(*NOTEMPTY)" refuses an empty match at every attempt,
@@ -386,7 +395,7 @@ final class SearchCostProver
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
             // nor does a loop that calls preg_match() itself.
-            $found = null === $refused || $matchLoop ? null : $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $jumps, $pnfa->readsFinalNewline, $refused, $starts);
+            $found = null === $refused || $matchLoop ? null : $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts);
             // preg_match() stops at an empty match inside the run, where the
             // loop of every match retries: without one, every call pays the
             // run.
@@ -808,22 +817,23 @@ final class SearchCostProver
      *
      * @param array<int, CharSet> $sets           the set the automaton reads for the atom at each offset
      * @param bool                $anchorsDotStar whether PCRE2 ties a leading ".*" under s to the search start
-     * @param CharSet|null        $lineEnds       the characters a line starts after, where PCRE2 starts a
-     *                                            leading ".*" without s; null when it starts it anywhere
+     * @param CharSet|null        $dotLeaves      what the first state of the dot without s leaves out,
+     *                                            where PCRE2 starts a leading ".*" without s at line
+     *                                            starts; null when it starts it anywhere
      * @param bool                $everyCall      whether each attempt starts a call of its own, as in the
      *                                            loop of every match: "\G" and a leading ".*" then tie
      *                                            nothing, PCRE2 tries them at the offset it is given
      *
      * @return array{bool, bool}|null
      */
-    private static function start(NodeInterface $node, array $sets, bool $multiline, bool $unicode, bool $caseless, bool $atomic, bool $anchorsDotStar, ?CharSet $lineEnds, bool $everyCall = false): ?array
+    private static function start(NodeInterface $node, array $sets, bool $multiline, bool $unicode, bool $caseless, bool $atomic, bool $anchorsDotStar, ?CharSet $dotLeaves, bool $everyCall = false): ?array
     {
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $child) {
                 if (self::isOptionSetting($child)) {
                     $multiline = self::multilineUnder((string) $child->flags, $multiline);
                 } elseif (!$child instanceof CommentNode && !$child instanceof PcreVerbNode && !$child instanceof LimitMatchNode && !($child instanceof LiteralNode && '' === $child->value)) {
-                    return self::start($child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $lineEnds, $everyCall);
+                    return self::start($child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
                 }
             }
 
@@ -834,7 +844,7 @@ final class SearchCostProver
             $anchored = true;
             $lineStart = true;
             foreach ($node->alternatives as $alternative) {
-                $start = self::start($alternative, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $lineEnds, $everyCall);
+                $start = self::start($alternative, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
                 if (null === $start) {
                     return null;
                 }
@@ -851,9 +861,9 @@ final class SearchCostProver
 
         if ($node instanceof GroupNode) {
             return match ($node->type) {
-                GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset => self::start($node->child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $lineEnds, $everyCall),
-                GroupType::InlineFlags => self::start($node->child, $sets, self::multilineUnder((string) $node->flags, $multiline), $unicode, $caseless, $atomic, $anchorsDotStar, $lineEnds, $everyCall),
-                GroupType::Atomic => self::start($node->child, $sets, $multiline, $unicode, $caseless, true, $anchorsDotStar, $lineEnds, $everyCall),
+                GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset => self::start($node->child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
+                GroupType::InlineFlags => self::start($node->child, $sets, self::multilineUnder((string) $node->flags, $multiline), $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
+                GroupType::Atomic => self::start($node->child, $sets, $multiline, $unicode, $caseless, true, $anchorsDotStar, $dotLeaves, $everyCall),
                 default => [false, false],
             };
         }
@@ -874,7 +884,7 @@ final class SearchCostProver
 
         $bounds = $node->bounds;
         if (null !== $bounds && $bounds->min > 0) {
-            return self::start($node->node, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $lineEnds, $everyCall);
+            return self::start($node->node, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
         }
 
         // A leading ".*": PCRE2 anchors it under s, and starts it after a
@@ -898,7 +908,7 @@ final class SearchCostProver
 
         $dot = $node->node instanceof DotNode || ($node->node instanceof CharTypeNode && 'N' === $node->node->value);
 
-        return [false, $dot && null !== $lineEnds && $set->key() === $universe->subtract($lineEnds)->key()];
+        return [false, $dot && null !== $dotLeaves && $set->key() === $universe->subtract($dotLeaves)->key()];
     }
 
     /**
@@ -1183,6 +1193,8 @@ final class SearchCostProver
      *                                            when PCRE2 looks for either
      * @param CharSet|null          $lineStart    the characters a line starts after, when attempts start
      *                                            only at line starts; null when they start anywhere
+     * @param bool                  $afterReturn  whether a line starts after one of them only where a
+     *                                            carriage return comes before it, as under "(*CRLF)"
      * @param array<int, true>      $jumps        where the repeats that jump to the end read
      * @param bool                  $finalNewline whether "$" or "\Z" may hold before a final newline
      * @param int                   $refused      the attempts that refuse an empty match
@@ -1193,7 +1205,7 @@ final class SearchCostProver
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
      */
-    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, array $jumps, bool $finalNewline, int $refused, ?array $starts): ?array
+    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts): ?array
     {
         $prefixes = [[]];
         for ($class = 0; $class < $automaton->classCount() && \count($prefixes) <= self::MAX_PREFIXES; $class++) {
@@ -1201,8 +1213,12 @@ final class SearchCostProver
         }
 
         foreach ($this->runWords($automaton, $budget, $jumps) as $word) {
-            $last = $automaton->representatives[$word[\count($word) - 1]];
-            if (null !== $lineStart && !$lineStart->contains($last)) {
+            $length = \count($word);
+            $last = $automaton->representatives[$word[$length - 1]];
+            // The word, repeated, ends each round with a newline: under
+            // "(*CRLF)" its last two characters, round to its start when it
+            // has one.
+            if (null !== $lineStart && (!$lineStart->contains($last) || ($afterReturn && 0x0D !== $automaton->representatives[$word[(2 * $length - 2) % $length]]))) {
                 continue;
             }
 

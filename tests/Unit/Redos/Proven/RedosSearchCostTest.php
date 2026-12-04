@@ -30,6 +30,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\SearchCostCause;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
@@ -795,11 +796,6 @@ final class RedosSearchCostTest extends TestCase
         yield 'leading dot-star under s with (*NO_START_OPT)' => ['pattern' => '/(*NO_START_OPT).*[xy]/s'];
         yield 'leading dot-star under (*CR), newline-free run' => ['pattern' => '/(*CR).*[xy]/'];
         yield 'leading dot-star under (*ANY), newline-free run' => ['pattern' => '/(*ANY).*[xy]/'];
-        // Under (*CRLF) a line starts after a carriage return and a line
-        // feed (without the JIT, 0.14 then 0.50 ms on 10,000 then 40,000
-        // "!").
-        yield 'leading dot-star under (*CRLF), newline-free run' => ['pattern' => '/(*CRLF).*[xy]/'];
-        yield 'leading \N-star under (*CRLF), newline-free run' => ['pattern' => '/(*CRLF)\N*[xy]/'];
         yield 'leading dot-star after (*UCP), before a top-level alternation' => ['pattern' => '/(*UCP).*[xy]|^z/s'];
         // Without u, a class of every character is PCRE2's any character:
         // the leading [\s\S]* is anchored like ".*" under s (pcre2test 10.49:
@@ -848,6 +844,88 @@ final class RedosSearchCostTest extends TestCase
         // PCRE2 anchors these too; under i a class whose gaps the other
         // cases may fill is not read: undecided, no witness.
         yield 'leading caseless class whose gap the other case fills under u' => ['pattern' => '/[\x00-\x40\x42-\x{10FFFF}]*\d$/iu'];
+    }
+
+    /**
+     * Under (*CRLF) the dot without s and "\N" take any character but a
+     * carriage return a line feed follows. PCRE2 starts a leading ".*" or
+     * "\N*" at the subject's start and after "\r\n" only, never after a
+     * lone line feed, which the dot reads: "/(*CRLF).*[xy]/" reads a run of
+     * "!" or of "!\n" in one attempt. After a literal, or where the pattern
+     * reads on past the newline a line starts after, an attempt starts
+     * inside the run and reads the rest of it, as in "/a.*[xy]/". The oracle
+     * times the search in the interpreter on n then 4n run words and a "!":
+     * some four times as long when it is linear, sixteen times when it is
+     * quadratic (PHP 8.4, PCRE2 10.49: 1.4 then 22 ms on 500 then 2,000 "a"
+     * for "/(*CRLF)a.*[xy]/", 0.12 then 0.47 ms on 5,000 then 20,000 "!\n"
+     * for "/(*CRLF).*[xy]/").
+     */
+    #[Test]
+    #[DataProvider('provideSearchesUnderCrlf')]
+    public function test_search_cost_reads_the_dot_and_n_under_crlf(string $pattern, string $run, int $words, bool $quadratic): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = self::searchSeconds($counted, str_repeat($run, $words).'!');
+        $long = self::searchSeconds($counted, str_repeat($run, 4 * $words).'!');
+        $this->assertSame($quadratic, $long >= 10 * $short, \sprintf('Oracle disagrees with the row %s: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern);
+        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
+        $this->assertSame($quadratic, $analysis->hasQuadraticSearch(), $pattern);
+        $this->assertSame(!$quadratic, $analysis->isProvenSafe(), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int, quadratic: bool}>
+     */
+    public static function provideSearchesUnderCrlf(): iterable
+    {
+        yield 'a dot-star after a literal' => ['pattern' => '/(*CRLF)a.*[xy]/', 'run' => 'a', 'words' => 500, 'quadratic' => true];
+        yield 'a \N-star after a literal' => ['pattern' => '/(*CRLF)a\N*[xy]/', 'run' => 'a', 'words' => 500, 'quadratic' => true];
+        yield 'a leading dot-star' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => '!', 'words' => 20000, 'quadratic' => false];
+        yield 'a leading \N-star' => ['pattern' => '/(*CRLF)\N*[xy]/', 'run' => '!', 'words' => 20000, 'quadratic' => false];
+        yield 'a leading dot-star over lone line feeds' => ['pattern' => '/(*CRLF).*[xy]/', 'run' => "!\n", 'words' => 10000, 'quadratic' => false];
+        yield 'a leading dot-star read on past each newline' => ['pattern' => '/(*CRLF).*(?:\r\n.*)*[xy]/', 'run' => "!\r\n", 'words' => 300, 'quadratic' => true];
+    }
+
+    /**
+     * An atomic group or a possessive repeat whose body is no run of one
+     * set is kept with every way through it, and a witness through it is
+     * reported only once the replay confirms it. A run of the dot or "\N"
+     * is one under (*CRLF), where it stops before a carriage return a line
+     * feed follows: in the theoretical mode its search would go unread, and
+     * the pattern keeps the heuristics' verdict. The engine reads the rest
+     * of the run at each attempt (in the interpreter, some sixteen times as
+     * long on four times the run: 0.18 then 2.6 ms on 500 then 2,000 "a"
+     * for "/(*CRLF)a.*+[xy]/").
+     */
+    #[Test]
+    #[DataProvider('provideRunsKeptWholeUnderCrlf')]
+    public function test_a_run_of_the_dot_or_n_kept_whole_under_crlf_is_not_proven(string $pattern, string $run, int $words): void
+    {
+        $counted = PcreAttemptSteps::counted($pattern);
+        $short = self::searchSeconds($counted, str_repeat($run, $words).'!');
+        $long = self::searchSeconds($counted, str_repeat($run, 4 * $words).'!');
+        $this->assertGreaterThanOrEqual(10 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosProof::Heuristic, $analysis->proof, $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int}>
+     */
+    public static function provideRunsKeptWholeUnderCrlf(): iterable
+    {
+        yield 'a possessive dot-star' => ['pattern' => '/(*CRLF)a.*+[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'a possessive \N-plus' => ['pattern' => '/(*CRLF)a\N++[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'an atomic \N-star' => ['pattern' => '/(*CRLF)a(?>\N*)[xy]/', 'run' => 'a', 'words' => 500];
+        yield 'a possessive repeat of a dot or a newline' => ['pattern' => '/(*CRLF)a(?:.|\r\n)*+[xy]/', 'run' => 'a', 'words' => 300];
+        yield 'possessive dot-stars over lines' => ['pattern' => '/(*CRLF)\r\n.*+(?:\r\n.*+)*[xy]/', 'run' => "\r\naa", 'words' => 200];
     }
 
     /**
@@ -1262,5 +1340,20 @@ final class RedosSearchCostTest extends TestCase
         self::assertObjectHasProperty('searchCost', $analysis, 'RedosAnalysis has no searchCost property.');
 
         return $analysis->searchCost;
+    }
+
+    /**
+     * The CPU time of the search, the least of three runs.
+     */
+    private static function searchSeconds(string $pattern, string $subject): float
+    {
+        $seconds = \INF;
+        for ($run = 0; $run < 3; $run++) {
+            $seconds = min($seconds, CpuClock::time(static function () use ($pattern, $subject): void {
+                preg_match($pattern, $subject);
+            }));
+        }
+
+        return $seconds;
     }
 }

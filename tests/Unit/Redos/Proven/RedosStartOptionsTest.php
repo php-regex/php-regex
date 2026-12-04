@@ -305,10 +305,10 @@ final class RedosStartOptionsTest extends TestCase
 
     /**
      * Under (*CRLF) the dot and "\N" take a carriage return that ends the
-     * subject, and a possessive run of them stops before a carriage return
-     * a line feed follows: "/(*CRLF)^(?:\r|\r)+./" gives a carriage return
-     * back and matches it, where "/(*CRLF)^(?:a|a)+.*+$/D" tries every way
-     * through the loop on a line that ends in "\r\n".
+     * subject, and a run of them stops before a carriage return a line feed
+     * follows: "/(*CRLF)^(?:\r|\r)+./" gives a carriage return back and
+     * matches it, where "/(*CRLF)^(?:a|a)+.*$/D" tries every way through the
+     * loop on a line that ends in "\r\n".
      */
     #[Test]
     #[DataProvider('provideLineCharactersAtTheEndOfALine')]
@@ -330,8 +330,8 @@ final class RedosStartOptionsTest extends TestCase
     {
         yield 'the dot takes a carriage return that ends the subject' => ['pattern' => '/(*CRLF)^(?:\r|\r)+./', 'unit' => "\r", 'tail' => '', 'complexity' => RedosComplexity::Linear];
         yield '\N takes a carriage return that ends the subject' => ['pattern' => '/(*CRLF)^(?:\r|\r)+\N/', 'unit' => "\r", 'tail' => '', 'complexity' => RedosComplexity::Linear];
-        yield 'a possessive run of dots stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+.*+$/D', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
-        yield 'a possessive run of \N stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+\N*+\z/', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'a run of dots stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+.*$/D', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'a run of \N stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+\N*\z/', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
     }
 
     /**
