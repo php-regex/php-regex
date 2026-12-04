@@ -674,7 +674,8 @@ Notes:
   `Dialect::fromName()` takes: `javascript` or `js`, `html_pattern`, `html-pattern` or `html`, `python` or `py`,
   in any case.
   `Dialect::names()` lists them. A name no dialect answers to throws `InvalidRegexOptionException`, before the
-  pattern is read.
+  pattern is read. `$dialect->label()` is the name the console commands show it under: `JavaScript`,
+  `HTML pattern attribute` or `Python`.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match

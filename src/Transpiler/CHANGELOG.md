@@ -37,6 +37,8 @@ CHANGELOG
    them. A name no
    dialect answers to throws `InvalidRegexOptionException` before the
    pattern is read, where 1.x threw `TranspileException`.
+   `Dialect::label()` is the name a console shows the dialect under:
+   `JavaScript`, `HTML pattern attribute` or `Python`.
  * `VModeCompatibility::check()` lists what a browser does wrong with a
    pattern written for PCRE and read as is under the `v` flag, as the HTML
    `pattern` attribute reads it, one `VModeFinding` per construct, with its
