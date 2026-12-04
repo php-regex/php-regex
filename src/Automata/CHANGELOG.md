@@ -395,7 +395,15 @@ CHANGELOG
    `preg_match()` finds no match in `\tb` with the one and `b` with the other.
    `matchEquivalent()` refuses a verb, a callout or a conditional there too, as
    it does anywhere else. The optimizer and the Infection judge no longer take
-   such a pair as proven.
+   such a pair as proven. Both solvers, in every method, refuse a dot repeated
+   from zero without bound in an alternative after the first of such a
+   group: PCRE2 passes over the first alternative alone and reads the second
+   as what the pattern opens with, a dot repeated there making every match
+   start at the start of the subject or of a line, so `/(?:x|.*){0}a/` finds
+   nothing in `ba` from PCRE2 10.39 to 10.49, with the JIT and without, where
+   `compile()` read it as `/a/`. A class that leaves out no character but the
+   newlines counts as a dot, `[\s\S]*` and `[^\n]*`; `/(?:x|a*){0}a/` and
+   `/(?:x|.+){0}a/` are still read.
  * The lookaround bodies of a pattern share one allowance: their states count
    together against `maxNfaStates` and `maxDfaStates`, and their work against
    one `maxTransitionsProcessed` budget, whose diagnostic names the

@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\ParserException;
@@ -73,6 +74,17 @@ final class Optimizer
     {
         $options ??= new OptimizerOptions();
         $ast = $this->parser->parse($regex);
+
+        // PCRE2 reads the second alternative of a group repeated no time as
+        // the item the pattern opens with, where nothing it reads comes
+        // first: dropping that group, an item before it or a flag a dot
+        // there reads moves where a match may start, "/(?:x|.*){0}a/"
+        // finding nothing in "ba" where "/a/" finds "a". Such a repeat writes
+        // its bound with zeros only, the last before its closing brace.
+        if (1 === preg_match('/0\s*+}/', $regex) && ZeroRepeatReading::movesTheStart($ast->pattern)) {
+            return new OptimizationResult($regex, $regex, []);
+        }
+
         $optimizer = self::rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 

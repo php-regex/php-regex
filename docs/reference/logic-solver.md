@@ -130,7 +130,12 @@ dead branch writes a `\n`, finds `"\na"`: the second is read); `(*NOTEMPTY)` and
 followed by more of the pattern, another turn of the loop it stands
 in included (`/(?:a$)*\n/`, `/(?:a$)*/`); an anchor, an assertion or a lookaround in a group
 repeated no time, which PCRE2 still reads to choose where it tries a match (`/(?:x|(?=a)){0}\w/`
-finds no match in `"\tb"`, where `/\w/` finds `b`); and two patterns of which one
+finds no match in `"\tb"`, where `/\w/` finds `b`), and so a dot repeated from zero without
+bound in an alternative after the first of such a group: PCRE2 passes over the first alternative
+alone and reads the second as what the pattern opens with, a dot repeated there making every
+match start at the start of the subject or of a line (`/(?:x|.*){0}a/` finds no match in `"ba"`,
+with the JIT and without), and a class that leaves out no character but the newlines counts as
+a dot (`[\s\S]*`, `[^\n]*`); and two patterns of which one
 reads UTF-8 and the other bytes. Groups count by number and by name: `/(?<n>a)/` and `/(a)/`
 write different `$matches`, and so do `/(?<n>a){0}b/` and `/b/`, as a group repeated no time
 still takes its number, and `/(?(DEFINE)(?<n>x))a/` and `/a/`, as a group a DEFINE holds does.
@@ -630,6 +635,7 @@ verbatim:
 | without `u`, unless the target names a locale whose tables leave 0xFF out of `\w`, a repeat of the byte 0xFF with `\w` after it, or of `\w` with that byte after it, `\xFF+\w` | `Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the automata solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".` |
 | a dot or `\N` repeated some number of times with `\R` right after it, or `\R` repeated with a dot or `\N` right after it, under any newline convention but `(*ANY)`: `.*\R`, `(.+)\R`, `\R?.` | `PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot or "\N", as if "\R" took no character the dot takes, which the automata solver does not read.` |
 | an anchor, an assertion or a lookaround in a group repeated no time, <code>(?:x&#124;(?=a)){0}</code> | `An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the automata solver does not read.` |
+| a dot, or a class that leaves out no character but the newlines, repeated from zero without bound in an alternative after the first of a group repeated no time, <code>(?:x&#124;.*){0}</code>, which PCRE2 reads as the item the pattern opens with | <code>A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x&#124;.*){0}a/" finding nothing in "ba", which the automata solver does not read.</code> |
 | a surrogate code point the pattern names under `/u` | `PCRE refuses any pattern that names a surrogate code point, which the automata solver cannot read as a pure language.` |
 | under `(*CRLF)`, a dot without `/s` or `\N` inside a lookaround | `Under (*CRLF) the dot reads a "\r" alone but not one before a "\n", which the automata solver does not read inside a lookaround.` |
 | a search under `(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` that may find a match only from between a `\r` and a `\n` | `A search under (*CRLF), (*ANYCRLF) or (*ANY) may skip a match that starts between "\r" and "\n", which the solvers do not read.` |

@@ -16,6 +16,7 @@ namespace PHPRegex\Automata\Match;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Automata\Transform\LocaleBoundClasses;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\Analysis\GroupIndex;
 use PHPRegex\Parser\Hir\AlternationHir;
 use PHPRegex\Parser\Hir\AssertionHir;
@@ -82,6 +83,8 @@ final class PriorityNfaBuilder
     public const TRAILING_ANCHOR_MESSAGE = 'An end anchor followed by more of the pattern cannot be read by the match solver.';
 
     public const ZERO_REPEAT_ASSERTION_MESSAGE = 'An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the match solver does not read.';
+
+    public const ZERO_REPEAT_ALTERNATIVE_MESSAGE = 'A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x|.*){0}a/" finding nothing in "ba", which the match solver does not read.';
 
     public const SKIPPED_GROUP_MESSAGE = 'PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the match solver does not read.';
 
@@ -512,6 +515,14 @@ final class PriorityNfaBuilder
         // preg_match_all() writes an empty group 1 for "(a){0}b".
         if (0 === $hir->max) {
             $this->countGroupsIn($hir->body);
+
+            // PCRE2 reads its second alternative as the item the pattern
+            // opens with: "/(?:x|.*){0}a/" finds no "a" in "ba" (see
+            // ZeroRepeatReading).
+            $repeat = ZeroRepeatReading::laterAlternativeDotRepeat($hir->body);
+            if (null !== $repeat) {
+                throw new ComplexityException(self::ZERO_REPEAT_ALTERNATIVE_MESSAGE, $repeat->startPosition, $this->pattern);
+            }
 
             return $next;
         }

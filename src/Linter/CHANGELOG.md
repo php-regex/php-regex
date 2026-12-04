@@ -13,6 +13,12 @@ CHANGELOG
    the pattern reads.".
  * `PatternLinter::getIssues()` is gone: `analyze()` returns the findings of
    the pattern it reads, and nothing gives them again.
+ * `regex.lint.quantifier.zero` reports no repeat of zero copies in a
+   pattern where a group repeated no time holds, in an alternative after its
+   first, a repeat from zero without bound, an anchor, an assertion or a
+   lookahead: PCRE2 reads that alternative as the item the pattern opens
+   with, so `/(?:x|.*){0}a/` finds nothing in `ba`, where `/a/`, the rewrite
+   it offered, finds `a`.
  * The JSON report names the engine that ran the lint `runtime`, as the
    documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
    backtrack_limit, recursion_limit}`, the engine's settings included.
