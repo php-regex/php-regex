@@ -29,7 +29,8 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * pattern without the lazy marker matches as written; never under U, where
  * "+?" is the greedy one, nor where nothing that can fail follows a
  * variable count (quantifier.lazyEnd speaks for it), nor in a pattern that
- * may match the empty string or sets a match limit.
+ * may match the empty string, sets a match limit, or whose calls run a part
+ * that repeats something (see LintContext::aCallRunsARepeat()).
  *
  * @internal
  */
@@ -89,7 +90,11 @@ final class UselessLazyRule extends AbstractLintRule
             return [];
         }
 
-        if (!$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $end - 1, $end, '')) {
+        // The automata read PCRE2's interpreter. In a pattern whose calls
+        // run a repeat its JIT reads the greedy form otherwise:
+        // "/b*?(a*b)c(?1)d/" finds "abcabd" in "abcabcabd", "/b*(a*b)c(?1)d/"
+        // finds "bcabd".
+        if ($context->aCallRunsARepeat($node) || !$this->questions->allows() || true !== LanguageQuestions::matchTheSameFromAnyOffset($context, $end - 1, $end, '')) {
             return [];
         }
 

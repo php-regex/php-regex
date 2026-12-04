@@ -177,7 +177,8 @@ final class EmptyRepeatRule extends AbstractLintRule
      * one greedy repeat from zero of an item that reads a character, and
      * both repeats are greedy: "(?:a*)+", "(?:a?)*" and "(?:a{0,2})+" are
      * each "a*", where "(?:a{0})+" reads nothing. Null when no rewrite of
-     * that shape applies.
+     * that shape applies, or in a pattern whose calls run a part that
+     * repeats something (see LintContext::aCallRunsARepeat()).
      */
     private static function rewrite(QuantifierNode $node, LintContext $context): ?string
     {
@@ -210,7 +211,10 @@ final class EmptyRepeatRule extends AbstractLintRule
 
         $rewrite = $operand.'*';
 
-        return EscapeJoin::separates($node, $rewrite, $context) ? null : $rewrite;
+        // In a pattern whose calls run a repeat, PCRE2's JIT reads the
+        // rewrite otherwise: "/((?:a*)+b)c(?1)d/" finds "abcabd" in
+        // "abcabcabd", "/(a*b)c(?1)d/" nothing.
+        return EscapeJoin::separates($node, $rewrite, $context) || $context->aCallRunsARepeat($node) ? null : $rewrite;
     }
 
     /**

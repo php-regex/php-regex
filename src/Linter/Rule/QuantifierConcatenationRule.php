@@ -34,7 +34,9 @@ use PHPRegex\Parser\Node\SequenceNode;
 
 /**
  * Detects concatenated variable quantifiers where one character set is a
- * subset of the other and the quantifier can be tightened.
+ * subset of the other and the quantifier can be tightened. Not in a pattern
+ * whose calls run a part that repeats something (see
+ * LintContext::aCallRunsARepeat()).
  *
  * @internal
  */
@@ -122,7 +124,10 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // each: it does when one of them still follows (the other side
             // keeps at least one) and what the guard refuses cannot start
             // with a character of that set.
-            if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards) {
+            // In a pattern whose calls run a repeat neither run changes:
+            // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
+            // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
+            if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards && !$context->aCallRunsARepeat($node)) {
                 $issues[] = new RuleViolation(
                     self::ID,
                     'Concatenated quantifiers can be optimized when one character set is a subset of the other.',
@@ -142,6 +147,7 @@ final class QuantifierConcatenationRule extends AbstractLintRule
 
             if (null === $leftMax && $this->isKnownSubset($right->node, $rightSet, $left->node, $leftSet, $context, $flags[$i])
                 && ([] === $leftGuards || ($rightMin > 0 && $this->guardsHoldBefore($leftGuards, $rightSet, $context, $flags[$i])))
+                && !$context->aCallRunsARepeat($node)
             ) {
                 // A run PCRE2 may make possessive before a group it may skip
                 // stays as written: dropped or fixed to a count, it gives

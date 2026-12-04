@@ -14,6 +14,11 @@ rule_ids:
 **Identifier:** `regex.lint.alternation.empty`
 
 **When it triggers:** An alternation contains an empty branch (e.g., trailing `|` or `||`).
+The hint offers a quantifier instead, except in a pattern whose calls run a group that repeats
+something, or that calls itself whole: PCRE2 compiles such a pattern by how all of it is
+written, and its JIT then misses matches its interpreter finds. `/(?:a*(?:b)?a)(a++b)c(?1)d/`
+finds `aabcaabd` in `aabcaabcaabd` with the JIT, where `/(?:a*(?:b|)a)(a++b)c(?1)d/` finds
+nothing, from PCRE2 10.39 to 10.49.
 
 **Example:**
 ```php
