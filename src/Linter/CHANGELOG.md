@@ -18,7 +18,10 @@ CHANGELOG
    first, a repeat from zero without bound, an anchor, an assertion or a
    lookahead: PCRE2 reads that alternative as the item the pattern opens
    with, so `/(?:x|.*){0}a/` finds nothing in `ba`, where `/a/`, the rewrite
-   it offered, finds `a`.
+   it offered, finds `a`. Nor do `regex.lint.group.empty` and
+   `regex.lint.group.redundant` report a group in such a pattern:
+   `/(?:)(?:x|.*){0}a/` finds `a` in `ba`, where `/(?:x|.*){0}a/` finds
+   nothing.
  * The JSON report names the engine that ran the lint `runtime`, as the
    documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
    backtrack_limit, recursion_limit}`, the engine's settings included.

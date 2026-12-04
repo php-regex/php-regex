@@ -44,7 +44,11 @@ still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat. For a target be
 10.44 a group also stays in a pattern that holds an atomic group a branch of which, after
 the first, may match nothing: the JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters
 that branch again once an earlier one matched with a repeated character in it, so
-`/(?>b*+..+|)b/` finds `b` in `bbaa` where `/(?>(?:b)*+..+|)b/` finds nothing.
+`/(?>b*+..+|)b/` finds `b` in `bbaa` where `/(?>(?:b)*+..+|)b/` finds nothing. A group stays,
+with the JIT and without, in a pattern where a group repeated no time holds, in an
+alternative after its first, a repeat from zero without bound, an anchor, an assertion or a
+lookahead: PCRE2 reads that alternative as the item the pattern opens with, and
+`/(?:(?:x|^)){0}a/` finds `a` in `ba` where `/(?:x|^){0}a/` finds nothing.
 
 **Example:**
 ```php

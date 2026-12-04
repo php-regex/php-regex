@@ -293,6 +293,37 @@ final class EmptyGroupRuleTest extends TestCase
     }
 
     /**
+     * PCRE2 reads the second alternative of a group repeated no time as the
+     * item the pattern opens with, once it has passed over what stands
+     * before it: an empty group there keeps the group repeated no time from
+     * opening the pattern, and its removal moves where a match may start.
+     * In a pattern holding such a group, no empty group is reported.
+     */
+    #[Test]
+    #[DataProvider('provideEmptyGroupsWhereAZeroRepeatMovesTheStart')]
+    public function test_an_empty_group_in_a_pattern_whose_zero_repeat_moves_the_start_is_not_reported(string $pattern, string $without): void
+    {
+        // Oracle, PCRE2 10.39, 10.44 and 10.49, with the JIT and without.
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
+        $this->assertSame(0, JitInAFreshProcess::matched($without, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $without));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'ba'), \sprintf('Oracle, interpreter: %s finds nothing in "ba".', $pattern));
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($without), 'ba'), \sprintf('Oracle, interpreter: %s finds something in "ba".', $without));
+
+        $this->assertNull($this->violation($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideEmptyGroupsWhereAZeroRepeatMovesTheStart(): iterable
+    {
+        yield 'before a dot repeated in a later alternative' => ['pattern' => '/(?:)(?:x|.*){0}a/', 'without' => '/(?:x|.*){0}a/'];
+        yield 'before an anchor in a later alternative' => ['pattern' => '/(?:)(?:x|^){0}a/', 'without' => '/(?:x|^){0}a/'];
+        yield 'an atomic one before a lookahead in a later alternative' => ['pattern' => '/(?>)(?:x|(?=b)){0}a/', 'without' => '/(?:x|(?=b)){0}a/'];
+        yield 'inside the later alternative, before its anchor' => ['pattern' => '/(?:x|(?:)^){0}a/', 'without' => '/(?:x|^){0}a/'];
+    }
+
+    /**
      * What preg_match() answers, with the text and the offset of the match
      * and of each group.
      *

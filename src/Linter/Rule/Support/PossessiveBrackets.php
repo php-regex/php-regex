@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -55,13 +56,14 @@ final class PossessiveBrackets
 
     /**
      * Whether the calls of each pattern asked about run a repeat (see
-     * AutoPossession::repeatingPartsACallRuns()), and whether it holds an
+     * AutoPossession::repeatingPartsACallRuns()), whether it holds an
      * atomic group the JIT of PCRE2 10.39 to 10.42 enters again (see
      * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
-     * kept as long as its tree is: a rule asks at each group it would
-     * report.
+     * and whether a group repeated no time in it moves where a match may
+     * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
+     * tree is: a rule asks at each group it would report.
      *
-     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool, bool}>|null
      */
     private static ?\WeakMap $readWhole = null;
 
@@ -89,7 +91,11 @@ final class PossessiveBrackets
      * For a target before 10.44 so does a group in a pattern that holds an
      * atomic group the JIT of 10.39 to 10.42 enters again (see
      * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
-     * "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only.
+     * "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only. No group goes
+     * from a pattern where a group repeated no time moves where a match may
+     * start (see ZeroRepeatReading::movesTheStart()), with the JIT and
+     * without: "/(?:)(?:x|.*){0}a/" finds "a" in "ba", where
+     * "/(?:x|.*){0}a/" finds nothing.
      */
     public static function groupDecides(GroupNode $group, LintContext $context): bool
     {
@@ -103,7 +109,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || self::jitReadsWhole($pattern, $context);
+            || self::engineReadsWhole($pattern, $context);
     }
 
     /**
@@ -128,7 +134,7 @@ final class PossessiveBrackets
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || self::jitReadsWhole($pattern, $context);
+            || self::engineReadsWhole($pattern, $context);
     }
 
     /**
@@ -149,15 +155,16 @@ final class PossessiveBrackets
     }
 
     /**
-     * Whether the JIT judged may read the pattern otherwise once any group
-     * is out, wherever it stands: its calls run a repeat, or, before PCRE2
-     * 10.44, it holds an atomic group the JIT enters again.
+     * Whether the engine judged may read the pattern otherwise once any
+     * group is out, wherever it stands: its calls run a repeat, a group
+     * repeated no time in it moves where a match may start, or, before
+     * PCRE2 10.44, it holds an atomic group the JIT enters again.
      */
-    private static function jitReadsWhole(NodeInterface $pattern, LintContext $context): bool
+    private static function engineReadsWhole(NodeInterface $pattern, LintContext $context): bool
     {
         self::$readWhole ??= new \WeakMap();
-        [$calls, $atomic] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern)];
+        [$calls, $atomic, $start] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
 
-        return $calls || ($atomic && !$context->target->pcreAtLeast('10.44'));
+        return $calls || $start || ($atomic && !$context->target->pcreAtLeast('10.44'));
     }
 }
