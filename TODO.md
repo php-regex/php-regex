@@ -2,8 +2,7 @@
 
 ## Before the tag
 
-- **Merge #501**, then retarget #502 on 2.x, merge `origin/2.x` into
-  `pre-tag-leftovers-2`, push and merge it.
+- **Merge #502**: #501 is in, #502 targets 2.x and holds `origin/2.x`.
 - **Refresh the findings pages** once #502 is in: `quantifier.lazyEnd` no
   longer reports eight published findings, where the rewrite it offered
   changes what `preg_replace()` returns (WordPress `canonical.php` lines
@@ -14,7 +13,29 @@
 - **ReDoS verdicts the engine contradicts**: `/(?:[^b]|b(?!c)|a)*/` and
   `/(?:\r(?!\n)|a|a)*/` are reported exponential though neither can fail,
   and `/\A.+[\s\S]*+x/` quadratic though PCRE2 passes the possessive run
-  in one step.
+  in one step. The other way round, `/(?=a*(?:b)?+a)(?:a+\d)?/` is proven
+  linear where PHP's search is quadratic (99 then 299 ms on 20,000 then
+  40,000 `a` and `!`): PCRE2 makes `a*` possessive before `(?:b)?+a`, so
+  the lookahead fails at every offset after reading the rest of the run
+  (`/a+(?:b)?+a/` finds nothing in `aa`, 10.39 to 10.49). The prover reads
+  the pattern without that auto-possession; written `b?+`, it is linear.
+- **Gate the JIT in the older tests**: eight test files ask the
+  fresh-process JIT helper with no `requiresJit()` and fail on a PHP
+  built without the JIT (#502 fixed its own): `Automata/`
+  `LookaheadBeforeRequiredCharacterTest`, `RepeatBesideNewlineSequenceTest`,
+  `MatchEquivalenceTest`, `PossessiveProofLimitsTest`,
+  `NewlineConventionAnchorsTest`, `DotUnderCrLfTest`, and `Redos/Proven/`
+  `FirstCodeUnitTest`, `LastCodeUnitLastByteTest`.
+- **Documentation examples that print otherwise than their comments**:
+  five wrong predictions (`troubleshooting.md:158` has no closing
+  delimiter, `faq-glossary.md:139` `/a+b/` is not proven safe,
+  `src/Transpiler/README.md:123` throws nothing, `nodes/README.md:204`
+  `/(?=foo)bar/` never matches, `jit-compilation-failed.md:29` dies under
+  the default `memory_limit`), one fence a `?>` in a comment cuts
+  (`src/Transpiler/README.md:64`), 222 comments that quote what echo
+  prints bare or leave out its line end (tutorial 07 among them), 31
+  compile offsets of PCRE2 10.49 alone in the diagnostics pages. Then
+  widen the pages `GuideExamplesTest` runs.
 
 - **`quantifier.emptyRepeat` in quadratic time**: a pattern of 1,000
   copies of `x(?:a*)+` takes some 22 s to lint with that rule alone, four
