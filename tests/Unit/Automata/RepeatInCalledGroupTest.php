@@ -27,9 +27,12 @@ use PHPUnit\Framework\TestCase;
  * the repeat is written as a group, the brackets after it or around it,
  * whether a class is compiled as a class or as "\d". Inside a group a call
  * runs, its JIT then misses matches its interpreter finds, and in a pattern
- * that calls itself whole the interpreter too, from PCRE2 10.44. The match
- * solver reads neither: it proves no rewrite of a pattern that repeats
- * something but a call some number of times inside a group a call runs.
+ * that calls itself whole the interpreter too, from PCRE2 10.44. What the
+ * pattern writes before such a group counts as well: "/(?:x){0}(a+b)c(?1)d/"
+ * finds "abcabd" in "abcabcabd" with the JIT, "/(a+b)c(?1)d/" nothing. The
+ * match solver reads neither: it proves alike to no other spelling a
+ * pattern that repeats something but a call some number of times inside a
+ * group a call runs.
  */
 final class RepeatInCalledGroupTest extends TestCase
 {
@@ -53,7 +56,7 @@ final class RepeatInCalledGroupTest extends TestCase
 
         // A pattern that calls itself whole is refused for the call first.
         $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageMatches('/^(?:A rewrite of what a pattern repeats some number of times where a call runs is not proven|A call that may run its own group again)/');
+        $this->expectExceptionMessageMatches('/^(?:A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling|A call that may run its own group again)/');
         $solver->matchEquivalent($pattern, $rewrite);
     }
 
@@ -72,6 +75,11 @@ final class RepeatInCalledGroupTest extends TestCase
         yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'rewrite' => '/x(?R)a|a*/', 'subject' => 'xaa'];
         yield 'a group written out where the rewrite calls it' => ['pattern' => '/(a+b)c(a+b)d/', 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a call written out' => ['pattern' => '/(a+b)c(?1)d/', 'rewrite' => '/(a+b)c(a+b)d/', 'subject' => 'abcabcabd'];
+        // The text before the group a call runs, the group itself alike.
+        yield 'a repeat counted no time before the group' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'rewrite' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'a repeat counted no time before a letter before the group' => ['pattern' => '/(?:x){0}a(a+b)c(?1)d/', 'rewrite' => '/a(a+b)c(?1)d/', 'subject' => 'aabcaabcaabd'];
+        yield 'a lazy repeat written as a group before the group' => ['pattern' => '/a+?a+?(a*b)(?:b)?c\g<1>d/', 'rewrite' => '/(?:a)+?a+?(a*b)(?:b)?c\g<1>d/', 'subject' => 'aabcaaaabcabd'];
+        yield 'an optional letter written as a group before a group called by name' => ['pattern' => '/\d*a?(?<n>a+b)(?:x){0}c\g<n>b?d/', 'rewrite' => '/\d*(?:a)?(?<n>a+b)(?:x){0}c\g<n>b?d/', 'subject' => 'aabcaaaabcabd'];
     }
 
     /**

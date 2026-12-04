@@ -76,7 +76,13 @@ original pattern returned. The proof builds automata for both patterns: on some
 and a half times as slow on average, about a second for the slowest, and
 withdrew none of the rewrites. Turned off, the rewrites ship as the rewriter
 writes them, but one that adds a possessive quantifier or an atomic group,
-which is proven whatever the option says. A rewrite whose possessive
+which is proven whatever the option says. A pattern whose calls run a group
+that repeats something some number of times, or that calls itself whole, is
+not rewritten at all, whatever the options say, but for a useless `s` or `m`:
+PCRE2 compiles such a pattern by how all of it is written, and its JIT then
+misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
+repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
+the pattern finds `abcabd`. A rewrite whose possessive
 quantifiers are not proven is made again without them, and the other rewrites
 ship: the proof reads no possessive quantifier in a pattern that holds `\b`
 or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.

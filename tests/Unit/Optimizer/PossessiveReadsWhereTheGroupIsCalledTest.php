@@ -33,8 +33,9 @@ use PHPUnit\Framework\TestCase;
  * "(?&n)a(?(DEFINE)(?<n>a++b?))" matches nothing. A repetition inside a
  * group a call runs, or anywhere in a pattern that calls itself whole,
  * stays greedy whatever follows it: PCRE2's JIT misses matches of a
- * possessive quantifier there that its interpreter finds. A repetition
- * outside every group a call runs reads what follows it as before.
+ * possessive quantifier there that its interpreter finds. In a pattern
+ * whose calls run groups that repeat nothing, a repetition outside them
+ * reads what follows it as before.
  */
 final class PossessiveReadsWhereTheGroupIsCalledTest extends TestCase
 {
@@ -239,13 +240,12 @@ final class PossessiveReadsWhereTheGroupIsCalledTest extends TestCase
     public static function provideFirstRewrites(): iterable
     {
         yield 'the group defined, nothing else to rewrite' => ['pattern' => '/(?&n)a(?(DEFINE)(?<n>a+b?))/', 'possessive' => '/(?&n)a(?(DEFINE)(?<n>a++b?))/', 'subject' => 'aa', 'optimized' => '/(?&n)a(?(DEFINE)(?<n>a+b?))/', 'changes' => []];
-        yield 'the group defined, a class written as a shorthand' => ['pattern' => '/(?&n)a[0-9](?(DEFINE)(?<n>a+b?))/', 'possessive' => '/(?&n)a[0-9](?(DEFINE)(?<n>a++b?))/', 'subject' => 'aa1', 'optimized' => '/(?&n)a\d(?(DEFINE)(?<n>a+b?))/', 'changes' => [Rewriter::DIGITS]];
     }
 
     /**
      * A repetition in a group a call runs stays greedy, a group a DEFINE
-     * holds included: the other rewrites of the pattern ship with the first
-     * rewrite.
+     * holds included, and nothing else of the pattern is rewritten either
+     * (see RepeatInCalledGroupTest).
      *
      * @param list<string> $changes
      */
@@ -272,10 +272,10 @@ final class PossessiveReadsWhereTheGroupIsCalledTest extends TestCase
         yield 'a call by name' => ['pattern' => '/(?<n>a+b?)c(?&n)d/', 'optimized' => '/(?<n>a+b?)c(?&n)d/', 'changes' => []];
         yield 'a call of a group named R' => ['pattern' => '/(?<R>a+b?)c(?&R)d/', 'optimized' => '/(?<R>a+b?)c(?&R)d/', 'changes' => []];
         yield 'a call at the end of the pattern' => ['pattern' => '/(a+b?)c(?1)/', 'optimized' => '/(a+b?)c(?1)/', 'changes' => []];
-        yield 'a call beside another rewrite' => ['pattern' => '/(a+b?)c(?1)(?:d)/', 'optimized' => '/(a+b?)c(?1)d/', 'changes' => [Rewriter::GROUP_REMOVED]];
+        yield 'a call beside another rewrite' => ['pattern' => '/(a+b?)c(?1)(?:d)/', 'optimized' => '/(a+b?)c(?1)(?:d)/', 'changes' => []];
         yield 'a call of a group a DEFINE holds' => ['pattern' => '/(?&n)c(?(DEFINE)(?<n>a+b?))/', 'optimized' => '/(?&n)c(?(DEFINE)(?<n>a+b?))/', 'changes' => []];
         yield 'a call by number of a group a DEFINE holds' => ['pattern' => '/(?1)c(?(DEFINE)(a+b?))/', 'optimized' => '/(?1)c(?(DEFINE)(a+b?))/', 'changes' => []];
-        yield 'a call of a group a DEFINE holds, beside another rewrite' => ['pattern' => '/(?&n)c(?:d)(?(DEFINE)(?<n>a+b?))/', 'optimized' => '/(?&n)cd(?(DEFINE)(?<n>a+b?))/', 'changes' => [Rewriter::GROUP_REMOVED]];
+        yield 'a call of a group a DEFINE holds, beside another rewrite' => ['pattern' => '/(?&n)c(?:d)(?(DEFINE)(?<n>a+b?))/', 'optimized' => '/(?&n)c(?:d)(?(DEFINE)(?<n>a+b?))/', 'changes' => []];
         yield 'a call of a group a DEFINE holds, from another it holds' => ['pattern' => '/(?&o)c(?(DEFINE)(?<o>x(?&i))(?<i>a+b?))/', 'optimized' => '/(?&o)c(?(DEFINE)(?<o>x(?&i))(?<i>a+b?))/', 'changes' => []];
         yield 'a group a DEFINE holds calling itself' => ['pattern' => '/(?&n)c(?(DEFINE)(?<n>x(?&n)?ca+b?))/', 'optimized' => '/(?&n)c(?(DEFINE)(?<n>x(?&n)?ca+b?))/', 'changes' => []];
         yield 'a group calling itself' => ['pattern' => '/(x(?1)?ca+b?)c/', 'optimized' => '/(x(?1)?ca+b?)c/', 'changes' => []];

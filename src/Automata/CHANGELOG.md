@@ -154,17 +154,21 @@ CHANGELOG
    `acacad` from PCRE2 10.34 to 10.49, where `/(a+)c(?1)d/` and the
    interpreter match `acad`. `/(a+b?)c(?1)d/` and `/(a++b?)c(?1)d/` are
    refused too, though no subject was found on which they differ.
- * `matchEquivalent()` refuses two patterns that write apart a group a
-   call runs that repeats something some number of times, or a pattern
-   that calls itself whole, and `runsOfEveryCall()` names no run for them:
-   PCRE2 makes such a repeat possessive by the brackets and the classes
-   written around it, and its JIT then misses matches. `/((?:a)+b)c(?1)d/`
-   and `/(a+b)c(?1)d/` were proven alike, yet with the JIT the second finds
+ * `matchEquivalent()` proves a pattern whose calls run a group that
+   repeats something some number of times, or a pattern that calls itself
+   whole, alike to no other spelling, and `runsOfEveryCall()` names no run
+   for it: PCRE2 makes such a repeat possessive by how the whole pattern
+   is written, and its JIT then misses matches. `/((?:a)+b)c(?1)d/` and
+   `/(a+b)c(?1)d/` were proven alike, yet with the JIT the second finds
    nothing in `abcabcabd` where the first finds `abcabd`, from PCRE2 10.39
    to 10.49; so were `/([0-9]+b)c(?1)d/` and `/(\d+b)c(?1)d/`, and
    `/x(?R)a|(?:a)*/` and `/x(?R)a|a*/`, which the interpreter too reads
-   apart from PCRE2 10.44. The same parts, spelled alike, are read as
-   before, whatever stands outside them: `/(?:a)+b(?1)(c)/` and
+   apart from PCRE2 10.44. What stands outside the group counts too:
+   `/(?:x){0}(a+b)c(?1)d/` finds `abcabd` there as well, and
+   `/a+?a+?(a*b)(?:b)?c\g<1>d/` nothing in `aabcaaaabcabd` where
+   `/(?:a)+?a+?(a*b)(?:b)?c\g<1>d/` finds `aaaabcabd`. Such a pattern is
+   still proven alike to itself, and one whose calls run groups that
+   repeat nothing is read as before: `/(?:a)+b(?1)(c)/` and
    `/a+b(?1)(c)/` are proven alike.
  * `matchEquivalent()` runs a group a `(?(DEFINE)...)` holds where a call
    of it stands, under the options in force where the DEFINE stands, not

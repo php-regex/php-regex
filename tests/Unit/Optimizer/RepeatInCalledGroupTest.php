@@ -27,9 +27,12 @@ use PHPUnit\Framework\TestCase;
  * PCRE2 makes a repeat possessive by how the pattern writes what stands
  * around it, and inside a group a call runs its JIT then misses matches its
  * interpreter finds: "/(a+b)c(?1)d/" finds nothing in "abcabcabd" with the
- * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". A group a call runs that
- * repeats something some number of times, or the whole pattern where it
- * calls itself whole, is rewritten nowhere; the rest of the pattern is.
+ * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". PCRE2 compiles such a
+ * pattern by how the whole of it is written: "/(?:x){0}(a+b)c(?1)d/" finds
+ * "abcabd" there too, the zero repeat standing outside the group. A pattern
+ * whose calls run a group that repeats something some number of times, or
+ * that calls itself whole, is rewritten nowhere; one whose calls run groups
+ * that repeat nothing is rewritten as before.
  */
 final class RepeatInCalledGroupTest extends TestCase
 {
@@ -70,8 +73,42 @@ final class RepeatInCalledGroupTest extends TestCase
     }
 
     /**
-     * What stands outside every group a call runs is rewritten as before,
-     * whatever those groups repeat.
+     * Nor is what stands outside the group, under any options.
+     *
+     * @param string $subject one the pattern and the rewrite once offered tell apart with the JIT
+     */
+    #[Test]
+    #[DataProvider('provideRewritesOutsideAGroupACallRunsThatRepeats')]
+    public function test_what_stands_outside_a_group_a_call_runs_that_repeats_is_not_rewritten(string $pattern, OptimizerOptions $options, string $former, string $subject): void
+    {
+        $this->requiresJit($former);
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
+        $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($former), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $former, $subject));
+        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($former, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $former, $subject));
+
+        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, $options);
+
+        $this->assertSame($pattern, $result->optimized);
+        $this->assertSame([], $result->changes);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, options: OptimizerOptions, former: string, subject: string}>
+     */
+    public static function provideRewritesOutsideAGroupACallRunsThatRepeats(): iterable
+    {
+        yield 'a zero repeat before the group' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'options' => new OptimizerOptions(), 'former' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'the same, unchecked' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'options' => new OptimizerOptions(verifyWithAutomata: false), 'former' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'a zero repeat before a letter before the group' => ['pattern' => '/(?:x){0}a(a+b)c(?1)d/', 'options' => new OptimizerOptions(), 'former' => '/a(a+b)c(?1)d/', 'subject' => 'aabcaabcaabd'];
+        yield 'a zero repeat after a repeat, caseless' => ['pattern' => '/a*(?:x){0}(a*b)c(?1)d/i', 'options' => new OptimizerOptions(), 'former' => '/a*(a*b)c(?1)d/i', 'subject' => 'abcabcabd'];
+        yield 'an alternation factorized before the group' => ['pattern' => '/(?:a?[abcd](?:ab|a))(a*b)c(?1)d/i', 'options' => new OptimizerOptions(factorize: true, minQuantifierCount: 2), 'former' => '/(?:a?[a-d](?:a(?:b)?))(a*b)c(?1)d/i', 'subject' => 'aabcaabcaabd'];
+        yield 'a repeat made possessive before the group' => ['pattern' => '/(?:b+(?i)a(?:b)?|a*a)(a+?b)c(?1)d/', 'options' => new OptimizerOptions(possessive: true), 'former' => '/(?:b++(?i)ab?|a*a)(a+?b)c(?1)d/', 'subject' => 'aabcaabcaabd'];
+    }
+
+    /**
+     * What stands outside every group a call runs is rewritten as before
+     * where those groups repeat nothing, or repeat it a fixed count.
      *
      * @param non-empty-list<string> $subjects
      * @param list<string>           $changes
@@ -100,7 +137,7 @@ final class RepeatInCalledGroupTest extends TestCase
     public static function provideRewritesOutsideTheGroupsACallRuns(): iterable
     {
         yield 'a repeat written as a group before a call' => ['pattern' => '/(?:a)+b(?1)(c)/', 'optimized' => '/a+b(?1)(c)/', 'subjects' => ['abcc', 'aabcc', 'bcc', 'abc', ''], 'changes' => ['Removed a group that changes nothing.']];
-        yield 'the same before a group a call runs that repeats' => ['pattern' => '/(?:a)+b(?1)(c+d)/', 'optimized' => '/a+b(?1)(c+d)/', 'subjects' => ['abcdcd', 'aabccdcd', 'bcdccd', 'abcd', ''], 'changes' => ['Removed a group that changes nothing.']];
+        yield 'the same before a group a call runs that repeats a fixed count' => ['pattern' => '/(?:a)+b(?1)(c{2}d)/', 'optimized' => '/a+b(?1)(c{2}d)/', 'subjects' => ['abccdccd', 'aabccdccd', 'bccdccd', 'abccd', ''], 'changes' => ['Removed a group that changes nothing.']];
     }
 
     /**
