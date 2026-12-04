@@ -91,7 +91,7 @@ final class TranspileCommand extends Command
             return self::INVALID;
         }
 
-        // The Python release the target runs on, a usage error when it names
+        // The Python release the pattern runs on, a usage error when it names
         // none, as the CLI reads it.
         try {
             $options = new TranspileOptions(pythonVersion: '' === $this->stringOption('python-version') ? null : $this->stringOption('python-version'));
@@ -143,12 +143,12 @@ final class TranspileCommand extends Command
             $this->line('  '.ConsoleWriter::pattern($this->regex, $this->output, $pattern));
             $this->newLine();
 
-            $this->line('<fg=white;options=bold>Target ('.ucfirst($result->dialect->value).'):</>');
-            $targetPattern = $result->pattern;
+            $this->line('<fg=white;options=bold>Transpiled ('.$result->dialect->label().'):</>');
+            $translation = $result->pattern;
             if ('' !== $result->flags) {
-                $targetPattern .= ' <fg=gray>(flags: '.$result->flags.')</>';
+                $translation .= ' <fg=gray>(flags: '.$result->flags.')</>';
             }
-            $this->line('  <fg=green>'.$targetPattern.'</>');
+            $this->line('  <fg=green>'.$translation.'</>');
             $this->newLine();
 
             if (!empty($result->warnings)) {
@@ -168,7 +168,7 @@ final class TranspileCommand extends Command
 
             return self::SUCCESS;
         } catch (LexerException|ParserException|TranspileException $e) {
-            // A valid pattern the target cannot express.
+            // A valid pattern the dialect cannot express.
             if ('json' === $format) {
                 DocumentWriter::document($this->output, JsonDocument::error($e->getMessage(), JsonDocument::STAGE_PATTERN));
             } else {

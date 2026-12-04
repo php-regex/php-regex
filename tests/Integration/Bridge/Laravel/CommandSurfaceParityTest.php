@@ -101,7 +101,7 @@ final class CommandSurfaceParityTest extends LaravelTestCase
     {
         $this->command('regex:transpile', ['pattern' => '/^[a-z]+$/', '-d' => 'python'])
             ->assertSuccessful()
-            ->expectsOutputToContain('Target (Python):');
+            ->expectsOutputToContain('Transpiled (Python):');
     }
 
     /**

@@ -18,6 +18,7 @@ use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\Newlines;
 use PHPRegex\Tests\Support\ResetsShellVerbosity;
 use PHPRegex\Transpiler\Dialect;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -101,7 +102,34 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'js']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('Target (Javascript)', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString('Transpiled (JavaScript):', Newlines::lf(Artisan::output()));
+    }
+
+    /**
+     * The translation is headed by the dialect's display name, the pair of
+     * "Source (PCRE):": "Target" is the PHP and the PCRE2 a pattern is
+     * checked for.
+     */
+    #[Test]
+    #[DataProvider('provideDialects')]
+    public function test_console_heads_the_translation_with_the_dialect(string $dialect, string $heading): void
+    {
+        $status = Artisan::call('regex:transpile', ['pattern' => '/\d{4}/', '--dialect' => $dialect]);
+        $output = Newlines::lf(Artisan::output());
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString("Source (PCRE):\n  /\\d{4}/\n\n".$heading."\n", $output);
+        $this->assertStringNotContainsString('Target', $output);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, heading: string}>
+     */
+    public static function provideDialects(): iterable
+    {
+        yield 'JavaScript' => ['dialect' => 'js', 'heading' => 'Transpiled (JavaScript):'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'heading' => 'Transpiled (HTML pattern attribute):'];
+        yield 'Python' => ['dialect' => 'python', 'heading' => 'Transpiled (Python):'];
     }
 
     #[Test]
@@ -123,7 +151,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('Invalid value for --format: xml. Use console or json.', $output);
-        $this->assertStringNotContainsString('Target', $output);
+        $this->assertStringNotContainsString('Transpiled (', $output);
     }
 
     #[Test]
@@ -132,7 +160,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--format' => 'Console']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('Target (Javascript)', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString('Transpiled (JavaScript):', Newlines::lf(Artisan::output()));
     }
 
     #[Test]
