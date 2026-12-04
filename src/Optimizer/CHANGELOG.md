@@ -52,7 +52,10 @@ CHANGELOG
    `/a+(?>c(?:b)?|)a/` becomes `/a+(?>cb?|)a/`, and
    `/(?:\\)?define [a-z]++ (?:,x)*+ /` becomes
    `/\\?define [a-z]++ (?:,x)*+ /`. A group outside such a group goes as
-   before: `/a+(?:)(?>(?:b)?)a/` becomes `/a+(?>(?:b)?)a/`.
+   before: `/a+(?:)(?>(?:b)?)a/` becomes `/a+(?>(?:b)?)a/`. A repeat that
+   runs lazy, which PCRE2 leaves as written, decides nothing:
+   `/a+?(?:b)?+a/` becomes `/a+?b?+a/`, and `/a+?(?:b)?+a/U` keeps its
+   group.
  * The same brackets stay where they open a counted group, which PCRE2
    compiles once per round: the repeat that ends one round is read against
    the group that opens the next, and `/(?:(?:b)?+a+){2}/` finds nothing in

@@ -81,8 +81,8 @@ final class PossessiveBrackets
         // holds none has no such group for the brackets to decide. Each
         // reading lets the group go where it reads the two patterns alike.
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
-            && AutoPossession::groupDecides($pattern, $group)
-            && AutoPossession::groupDecidesBesideARepeat($pattern, $group))
+            && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
+            && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
             || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
     }
@@ -102,7 +102,7 @@ final class PossessiveBrackets
         self::$shapes ??= new \WeakMap();
 
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
-            && AutoPossession::groupDecidesBesideARepeat($pattern, $group))
+            && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
             || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
     }

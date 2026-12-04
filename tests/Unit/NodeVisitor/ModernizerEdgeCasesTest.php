@@ -66,13 +66,17 @@ final class ModernizerEdgeCasesTest extends TestCase
         yield 'a repeat written as two groups' => ['pattern' => '/(?:(?:a))+(?:b|c)?+a/', 'expected' => '/(?:a)+(?:b|c)?+a/', 'unwrapped' => '/a+(?:b|c)?+a/'];
         yield 'a repeat written as three groups' => ['pattern' => '/(?:(?:(?:a)))*(?:b|c)?+a/', 'expected' => '/(?:a)*(?:b|c)?+a/', 'unwrapped' => '/a*(?:b|c)?+a/'];
         yield 'a group in a group repeated possessively' => ['pattern' => '/a+(?:(?:b))?+a/', 'expected' => '/a+(?:(?:b))?+a/', 'unwrapped' => '/a+b?+a/'];
+        // Under "U" the repeats written lazy run greedy.
+        yield 'an optional group repeated possessively after a repeat written lazy under U' => ['pattern' => '/a+?(?:b)?+a/U', 'expected' => '/a+?(?:b)?+a/U', 'unwrapped' => '/a+?b?+a/U'];
+        yield 'the same after an inline U' => ['pattern' => '/(?U)a+?(?:b)?+a/', 'expected' => '/(?U)a+?(?:b)?+a/', 'unwrapped' => '/(?U)a+?b?+a/'];
     }
 
     /**
      * PCRE2 judges a repeated character against what stands after it, no
      * further than the first item that must take a character: the brackets
      * it never reads on its way to a group it may skip go, as do those
-     * outside that group, and the modernized pattern writes the same
+     * outside that group and those beside a repeat that runs lazy, which
+     * it leaves as written, and the modernized pattern writes the same
      * matches, with and without the JIT.
      *
      * @param non-empty-list<string> $subjects the first is one the pattern finds
@@ -116,6 +120,12 @@ final class ModernizerEdgeCasesTest extends TestCase
         // Outside the group the engine may skip: it has entered that group
         // by the time it reads the group's end.
         yield 'an empty group between the repeat and an atomic group' => ['pattern' => '/a+(?:)(?>(?:b)?)a/', 'expected' => '/a+(?>(?:b)?)a/', 'subjects' => ['aaba', ...$letters]];
+        // PCRE2 leaves a repeat that runs lazy as written: under "U" the
+        // repeats written greedy run lazy.
+        yield 'a group repeated possessively after a lazy repeat' => ['pattern' => '/a+?(?:b)?+a/', 'expected' => '/a+?b?+a/', 'subjects' => ['aaba', ...$letters]];
+        yield 'a lazy repeat written as a group' => ['pattern' => '/(?:a)+?(?:b)?+a/', 'expected' => '/a+?b?+a/', 'subjects' => ['aa', ...$letters]];
+        yield 'an empty group after a lazy repeat' => ['pattern' => '/a+?(?>(?:)|b)a/', 'expected' => '/a+?(?>|b)a/', 'subjects' => ['aa', ...$letters]];
+        yield 'a group repeated possessively after a repeat written greedy under U' => ['pattern' => '/a+(?:b)?+a/U', 'expected' => '/a+b?+a/U', 'subjects' => ['aa', ...$letters]];
     }
 
     /**

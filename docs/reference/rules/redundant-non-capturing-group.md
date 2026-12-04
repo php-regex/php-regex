@@ -28,7 +28,9 @@ where `/a+b?+a/` finds it, and `/(?:a)+(?:b)?+a/` finds `aa` where `/a+(?:b)?+a/
 The engine reads those brackets on its way from the repeated character to the group it may
 skip, no further than the first character that must be there: `(?:b)` stays in
 `/a+c?(?:b)?+a/`, and is reported in `/a+x(?:b)?+a/`, as `(?:\\)` is in
-`/(?:\\)?define [a-z]++ (?:,x)*+ /`. A group repeated more than once is read again for each
+`/(?:\\)?define [a-z]++ (?:,x)*+ /`. A repeat that runs lazy, which PCRE2 leaves as written,
+decides nothing: `(?:b)` is reported in `/a+?(?:b)?+a/`, and stays in `/a+?(?:b)?+a/U`, where
+`U` makes `a+?` greedy. A group repeated more than once is read again for each
 round, `(?:b)` in `/(?:(?>(?:b)?)a+){2}/` staying for the `a+` of the round before, and a
 pattern that holds a subroutine call is read whole: there a group stays wherever a repeat
 stands before such a group. A group inside a group a call runs that repeats something some

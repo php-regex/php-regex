@@ -95,15 +95,18 @@ final class AutoPossession
      * "/(?:(?>b?)a+){2}/" finds it, with and without the JIT, from PCRE2
      * 10.39 to 10.49.
      *
-     * @param GroupNode|null $unwrapped a group read as its body, as if it
-     *                                  were taken out
+     * @param GroupNode|null      $unwrapped a group read as its body, as if it
+     *                                       were taken out
+     * @param QuantifierType|null $lazy      how a repeat that runs lazy is written,
+     *                                       which is not counted (see lazySpelling());
+     *                                       null to count every repeat
      */
-    public static function repeatBeforeSkippableGroup(NodeInterface $pattern, ?GroupNode $unwrapped = null): ?NodeInterface
+    public static function repeatBeforeSkippableGroup(NodeInterface $pattern, ?GroupNode $unwrapped = null, ?QuantifierType $lazy = null): ?NodeInterface
     {
         $firstRepeatEnd = null;
         $skippable = [];
         foreach (self::nodes($pattern, $unwrapped) as $node) {
-            if ($node instanceof QuantifierNode && !self::groupLike(null !== $unwrapped && $node->node === $unwrapped ? $unwrapped->child : $node->node) && self::repeatsSomeNumberOfTimes($node)) {
+            if ($node instanceof QuantifierNode && !self::groupLike(null !== $unwrapped && $node->node === $unwrapped ? $unwrapped->child : $node->node) && self::counts($node, $lazy)) {
                 $firstRepeatEnd = min($firstRepeatEnd ?? $node->getEndPosition(), $node->getEndPosition());
             }
 
@@ -120,7 +123,7 @@ final class AutoPossession
 
         $ancestors = null;
         foreach ($skippable as $node) {
-            if ([] !== self::repeatsOfItsRounds($node, $ancestors ??= self::ancestors($pattern), $unwrapped)) {
+            if ([] !== self::repeatsOfItsRounds($node, $ancestors ??= self::ancestors($pattern), $unwrapped, $lazy)) {
                 return $node;
             }
         }
@@ -276,12 +279,15 @@ final class AutoPossession
      * pattern with the group taken out, its body standing where it stood,
      * is not the pattern's. "(?:b)" in "/a+(?:b)?+a/", "(?:a)" in
      * "/(?:a)+(?:b)?+a/" and "(?:)" in "/a+(?>(?:)|b)a/" stay; "(?>)" in
-     * "/a(?>)b/", with no repeat before it, can go.
+     * "/a(?>)b/", with no repeat before it, can go. A repeat that runs lazy
+     * does not count (see lazySpelling()): "(?:b)" in "/a+?(?:b)?+a/" can
+     * go.
+     *
+     * @param string $flags the flags of the pattern
      */
-    public static function groupDecides(NodeInterface $pattern, GroupNode $group): bool
+    public static function groupDecides(NodeInterface $pattern, GroupNode $group, string $flags): bool
     {
-        return (null !== self::repeatBeforeSkippableGroup($pattern) || null !== self::repeatBeforeSkippableGroup($pattern, $group))
-            && self::shapeOf($pattern) !== self::shapeOf($pattern, unwrapped: $group);
+        return self::decides($pattern, $group, self::lazySpelling($pattern, $flags));
     }
 
     /**
@@ -299,13 +305,17 @@ final class AutoPossession
      * "/(?:\\)?define [a-z]++ (?:,x)*+ /" match alike with and without
      * their brackets, with and without the JIT, from PCRE2 10.39 to 10.49.
      *
-     * A pattern that holds a call is read whole, as groupDecides() reads
-     * it: PCRE2's JIT misses matches of a repeat made possessive inside a
-     * group a call runs, "/(a+b)c(?1)d/" none in "abcabcabd" where
+     * A repeat that runs lazy does not count, as for groupDecides(). A
+     * pattern that holds a call is read whole, every repeat counted, as
+     * before: PCRE2's JIT misses matches of a repeat made possessive inside
+     * a group a call runs, "/(a+b)c(?1)d/" none in "abcabcabd" where
      * "/((?:a)+b)c(?1)d/" finds "abcabd".
+     *
+     * @param string $flags the flags of the pattern
      */
-    public static function groupDecidesBesideARepeat(NodeInterface $pattern, GroupNode $group): bool
+    public static function groupDecidesBesideARepeat(NodeInterface $pattern, GroupNode $group, string $flags): bool
     {
+        $lazy = self::lazySpelling($pattern, $flags);
         $ancestors = self::ancestors($pattern);
         $above = $ancestors[$group];
         $own = end($above);
@@ -316,10 +326,10 @@ final class AutoPossession
         $skippable = [];
         foreach (self::nodes($pattern) as $node) {
             if ($node instanceof SubroutineNode) {
-                return self::groupDecides($pattern, $group);
+                return self::decides($pattern, $group, null);
             }
 
-            if ($node instanceof QuantifierNode && ($node === $made || !self::groupLike($node->node)) && self::repeatsSomeNumberOfTimes($node)) {
+            if ($node instanceof QuantifierNode && ($node === $made || !self::groupLike($node->node)) && self::counts($node, $lazy)) {
                 $repeats[] = $node;
             }
 
@@ -695,16 +705,58 @@ final class AutoPossession
     }
 
     /**
-     * @param GroupNode|null $unwrapped a group read as its body
+     * Whether the pattern with the group taken out may be read otherwise,
+     * a repeat written as $lazy says not counted (see
+     * repeatBeforeSkippableGroup()).
+     */
+    private static function decides(NodeInterface $pattern, GroupNode $group, ?QuantifierType $lazy): bool
+    {
+        return (null !== self::repeatBeforeSkippableGroup($pattern, null, $lazy) || null !== self::repeatBeforeSkippableGroup($pattern, $group, $lazy))
+            && self::shapeOf($pattern, lazy: $lazy) !== self::shapeOf($pattern, unwrapped: $group, lazy: $lazy);
+    }
+
+    /**
+     * How a repeat that runs lazy is written, or null where it is not told:
+     * PCRE2 leaves such a repeat as written before a group it may skip,
+     * whatever the brackets: "/a+?(?:b)?+a/" finds "aa" as "/a+?b?+a/"
+     * does, and what it finds in every subject, with and without the JIT,
+     * from PCRE2 10.39 to 10.49. Under "U" the repeats written greedy run
+     * lazy; where an inline option names "U", either may, and a pattern
+     * that holds a call is read with every repeat, as before.
+     */
+    private static function lazySpelling(NodeInterface $pattern, string $flags): ?QuantifierType
+    {
+        foreach (self::nodes($pattern) as $node) {
+            if ($node instanceof SubroutineNode || ($node instanceof GroupNode && str_contains((string) $node->flags, 'U'))) {
+                return null;
+            }
+        }
+
+        return str_contains($flags, 'U') ? QuantifierType::Greedy : QuantifierType::Lazy;
+    }
+
+    /**
+     * Whether the repeat counts: it runs some number of times, and is not
+     * written as $lazy says a repeat that runs lazy is.
+     */
+    private static function counts(QuantifierNode $node, ?QuantifierType $lazy): bool
+    {
+        return self::repeatsSomeNumberOfTimes($node) && $lazy !== $node->type;
+    }
+
+    /**
+     * @param GroupNode|null      $unwrapped a group read as its body
+     * @param QuantifierType|null $lazy      how a repeat that runs lazy is
+     *                                       written, which is not counted
      *
      * @return list<string>
      */
-    private static function shapeOf(NodeInterface $pattern, bool $spliced = false, ?GroupNode $unwrapped = null): array
+    private static function shapeOf(NodeInterface $pattern, bool $spliced = false, ?GroupNode $unwrapped = null, ?QuantifierType $lazy = null): array
     {
         $repeats = '';
         $skippable = [];
         foreach (self::nodes($pattern, $unwrapped) as $node) {
-            if ($node instanceof QuantifierNode && (QuantifierType::Possessive === $node->type || self::repeatsSomeNumberOfTimes($node))) {
+            if ($node instanceof QuantifierNode && (QuantifierType::Possessive === $node->type || self::repeatsSomeNumberOfTimes($node)) && $lazy !== $node->type) {
                 $repeats .= self::groupLike(null !== $unwrapped && $node->node === $unwrapped ? $unwrapped->child : $node->node) ? '1' : '0';
             }
 
@@ -894,10 +946,11 @@ final class AutoPossession
      *
      * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
      * @param GroupNode|null                               $unwrapped a group read as its body
+     * @param QuantifierType|null                          $lazy      how a repeat that runs lazy is written (see counts())
      *
      * @return list<QuantifierNode>
      */
-    private static function repeatsOfItsRounds(NodeInterface $skipped, \WeakMap $ancestors, ?GroupNode $unwrapped = null): array
+    private static function repeatsOfItsRounds(NodeInterface $skipped, \WeakMap $ancestors, ?GroupNode $unwrapped = null, ?QuantifierType $lazy = null): array
     {
         $repeats = [];
         foreach ($ancestors[$skipped] as $round) {
@@ -906,7 +959,7 @@ final class AutoPossession
             }
 
             foreach (self::nodes($round->node, $unwrapped) as $node) {
-                if ($node instanceof QuantifierNode && !self::groupLike(null !== $unwrapped && $node->node === $unwrapped ? $unwrapped->child : $node->node) && self::repeatsSomeNumberOfTimes($node)) {
+                if ($node instanceof QuantifierNode && !self::groupLike(null !== $unwrapped && $node->node === $unwrapped ? $unwrapped->child : $node->node) && self::counts($node, $lazy)) {
                     $repeats[] = $node;
                 }
             }

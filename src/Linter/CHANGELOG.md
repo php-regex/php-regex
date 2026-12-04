@@ -176,6 +176,10 @@ CHANGELOG
    only where the brackets of the group PCRE2 may skip hold it as well:
    `(?:)` in `/a+x(?>(?:)|b)a/` and in `/a+(?>c(?:)|)a/` is reported again,
    and `(?:)` in `/a+(?:)(?>(?:b)?)a/`, outside the atomic group, still is.
+   Neither rule counts a repeat that runs lazy, which PCRE2 leaves as
+   written: `(?:b)` in `/a+?(?:b)?+a/` is reported, and stays in
+   `/a+?(?:b)?+a/U`, where `a+?` runs greedy, as it does after `(?U)`. A
+   pattern that holds a call counts every repeat, as before.
  * `regex.lint.group.empty` no longer calls `(?:)` removable in
    `/(?:(?>(?:)|b)a+){2}/`, which finds `aa` where `/(?:(?>|b)a+){2}/`
    finds nothing: in a counted group, compiled once per round, the repeat

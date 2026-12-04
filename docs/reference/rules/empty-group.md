@@ -24,7 +24,8 @@ repeats it makes possessive: `/a+(?>(?:)|b)a/` finds `aa`, where `/a+(?>|b)a/` f
 The engine enters it inside an atomic group, or a possessive repeat of a group, that may match
 nothing, on its way from a repeated character, no further than the first character that must
 be there: `(?:)` is reported in `/a+x(?>(?:)|b)a/`, and in `/a+(?:)(?>(?:b)?)a/`, outside the
-atomic group. So is one inside a group a call runs that repeats something, or in a pattern that
+atomic group. A repeat that runs lazy, which PCRE2 leaves as written, counts for nothing:
+`(?:)` is reported in `/a+?(?>(?:)|b)a/`, and stays in `/a+?(?>(?:)|b)a/U`. So is one inside a group a call runs that repeats something, or in a pattern that
 calls itself whole: with the JIT, `/(a+(?:)c)x(?1)d/` finds `acxacd` in `acxacxacd`,
 `/(a+c)x(?1)d/` nothing.
 

@@ -80,6 +80,12 @@ final class Modernizer extends AbstractNodeVisitor
     private ?NodeInterface $pattern = null;
 
     /**
+     * The flags of the pattern being modernized: under "U" the repeats
+     * written lazy are the ones PCRE2 may make possessive.
+     */
+    private string $flags = '';
+
+    /**
      * The tree of the pattern being modernized, as written. Inside a part a
      * call runs that repeats something (see
      * AutoPossession::standsWhereACallRunsARepeat()), PCRE2's JIT misses
@@ -121,6 +127,7 @@ final class Modernizer extends AbstractNodeVisitor
         $this->utf = str_contains($node->flags, 'u');
         $this->tree = $node->pattern;
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
+        $this->flags = $node->flags;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
 
         return new RegexNode(
@@ -197,7 +204,7 @@ final class Modernizer extends AbstractNodeVisitor
         // finds "\xFF\xFF", "/\xFF+\w/" nothing. A part a call runs that
         // repeats something keeps its brackets (see $tree).
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
-            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node))
+            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
             && !$this->bracketsDecideBesideLastByte
             && !$this->standsWhereACallRunsARepeat($node)) {
             return $child;

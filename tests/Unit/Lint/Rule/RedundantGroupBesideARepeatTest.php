@@ -139,6 +139,11 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         yield 'an optional group a letter parts from the repeat the engine reads from' => ['pattern' => '/(?:c)?xa+(?>(?:b)?)a/', 'group' => '(?:c)', 'without' => '/c?xa+(?>(?:b)?)a/', 'subjects' => ['cxaba', ...self::LETTERS, 'xaba', 'cxaa', 'xaaba']];
         // A counted letter runs one way: PCRE2 has nothing to make possessive.
         yield 'a group repeated possessively after a letter counted' => ['pattern' => '/a{2}(?:b)?+a/', 'group' => '(?:b)', 'without' => '/a{2}b?+a/', 'subjects' => ['aaba', ...self::LETTERS]];
+        // PCRE2 leaves a repeat that runs lazy as written: under "U" the
+        // repeats written greedy run lazy.
+        yield 'a group repeated possessively after a lazy repeat' => ['pattern' => '/a+?(?:b)?+a/', 'group' => '(?:b)', 'without' => '/a+?b?+a/', 'subjects' => ['aaba', ...self::LETTERS]];
+        yield 'a lazy repeat written as a group' => ['pattern' => '/(?:a)+?(?:b)?+a/', 'group' => '(?:a)', 'without' => '/a+?(?:b)?+a/', 'subjects' => ['aa', ...self::LETTERS]];
+        yield 'a group repeated possessively after a repeat written greedy under U' => ['pattern' => '/a+(?:b)?+a/U', 'group' => '(?:b)', 'without' => '/a+b?+a/U', 'subjects' => ['aa', ...self::LETTERS]];
     }
 
     /**
@@ -176,6 +181,9 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         yield 'the same, counted with no upper bound' => ['pattern' => '/(?:(?>(?:b)?)a+){2,}/', 'group' => '(?:b)', 'without' => '/(?:(?>b?)a+){2,}/'];
         yield 'a repeat written as a group before the atomic group of the next round' => ['pattern' => '/(?:(?>(?:b)?)(?:a)+){2}/', 'group' => '(?:a)', 'without' => '/(?:(?>(?:b)?)a+){2}/'];
         yield 'the atomic group of the next round, in a group of the counted one' => ['pattern' => '/(?:c?(?:(?>(?:b)?)a+)){2}/', 'group' => '(?:b)', 'without' => '/(?:c?(?:(?>b?)a+)){2}/'];
+        // Under "U" the repeats written lazy run greedy.
+        yield 'a repeat written lazy under U' => ['pattern' => '/a+?(?:b)?+a/U', 'group' => '(?:b)', 'without' => '/a+?b?+a/U'];
+        yield 'a repeat written lazy after an inline U' => ['pattern' => '/(?U)a+?(?:b)?+a/', 'group' => '(?:b)', 'without' => '/(?U)a+?b?+a/'];
     }
 
     /**

@@ -205,13 +205,17 @@ final class EmptyGroupRuleTest extends TestCase
         // A counted group is compiled once per round: the repeat that ends
         // one round is read against the atomic group that opens the next.
         yield 'a first branch of the atomic group of the next round' => ['pattern' => '/(?:(?>(?:)|b)a+){2}/', 'without' => '/(?:(?>|b)a+){2}/'];
+        // Under "U" the repeats written lazy run greedy.
+        yield 'a first branch of an atomic group after a repeat written lazy under U' => ['pattern' => '/a+?(?>(?:)|b)a/U', 'without' => '/a+?(?>|b)a/U'];
+        yield 'the same after an inline U' => ['pattern' => '/(?U)a+?(?>(?:)|b)a/', 'without' => '/(?U)a+?(?>|b)a/'];
     }
 
     /**
      * PCRE2 judges a repeated character against what stands after it, no
      * further than the first item that must take a character: an empty
      * group it never reaches on its way to a group it may skip decides
-     * nothing, nor does one outside that group. With and without it, each
+     * nothing, nor does one outside that group, nor one beside a repeat
+     * that runs lazy, which it leaves as written. With and without it, each
      * pattern writes the same matches, with and without the JIT, and the
      * group is reported.
      *
@@ -251,6 +255,8 @@ final class EmptyGroupRuleTest extends TestCase
         // the group's end, whatever it entered before.
         yield 'between the repeat and an atomic group' => ['pattern' => '/a+(?:)(?>(?:b)?)a/', 'offset' => 2, 'subjects' => ['aaba', ...self::LETTERS]];
         yield 'between the repeat and a possessive group' => ['pattern' => '/a+(?:)(?:b|c)?+a/', 'offset' => 2, 'subjects' => ['aaba', ...self::LETTERS]];
+        yield 'a first branch of an atomic group after a lazy repeat' => ['pattern' => '/a+?(?>(?:)|b)a/', 'offset' => 6, 'subjects' => ['aa', ...self::LETTERS]];
+        yield 'a first branch of an atomic group after a repeat written greedy under U' => ['pattern' => '/a+(?>(?:)|b)a/U', 'offset' => 5, 'subjects' => ['aa', ...self::LETTERS]];
     }
 
     /**

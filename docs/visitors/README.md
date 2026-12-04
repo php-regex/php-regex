@@ -259,9 +259,10 @@ possessive repeat of a group, that may match nothing possessive, as if the
 group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where
 `/a+b?+a/` finds it. The engine reads those brackets on its way from the repeated
 character into that group, no further than the first character that must be
-there, and the others go: `/a+x(?:b)?+a/` becomes `/a+xb?+a/`. Of the groups
-around such a repeated character, one stays: `/(?:(?:a))+(?:b|c)?+a/` becomes
-`/(?:a)+(?:b|c)?+a/`.
+there, and the others go: `/a+x(?:b)?+a/` becomes `/a+xb?+a/`, as does a group beside
+a repeat that runs lazy, which PCRE2 leaves as written: `/a+?(?:b)?+a/` becomes
+`/a+?b?+a/`, but not under `U`. Of the groups around such a repeated character, one
+stays: `/(?:(?:a))+(?:b|c)?+a/` becomes `/(?:a)+(?:b|c)?+a/`.
 
 A group a call runs that repeats something, through `(?1)`, `(?&name)` or
 `(?R)`, stays as written, its groups and classes too: PCRE2 makes such a

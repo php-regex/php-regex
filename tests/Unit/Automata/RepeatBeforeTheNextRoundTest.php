@@ -144,10 +144,10 @@ final class RepeatBeforeTheNextRoundTest extends TestCase
 
         $counted = RegexParser::create(['cache' => null])->parse('/(?:(?>(?:b)?)(?:a)+){2}/')->pattern;
         $this->assertNull(AutoPossession::repeatBeforeSkippableGroup($counted), 'As written, the round holds no repeat of one character.');
-        $this->assertTrue(AutoPossession::groupDecides($counted, self::groupAt($counted, 13)));
+        $this->assertTrue(AutoPossession::groupDecides($counted, self::groupAt($counted, 13), ''));
 
         $once = RegexParser::create(['cache' => null])->parse('/(?:(?>(?:b)?)(?:a)+)?/')->pattern;
-        $this->assertFalse(AutoPossession::groupDecides($once, self::groupAt($once, 13)));
+        $this->assertFalse(AutoPossession::groupDecides($once, self::groupAt($once, 13), ''));
     }
 
     /**

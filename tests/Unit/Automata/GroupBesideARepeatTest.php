@@ -22,6 +22,7 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,7 +61,7 @@ final class GroupBesideARepeatTest extends TestCase
         $group = self::groupAt($ast->pattern, $offset);
         $this->assertInstanceOf(GroupNode::class, $group);
 
-        $this->assertSame($decides, AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group));
+        $this->assertSame($decides, AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group, $ast->flags));
     }
 
     /**
@@ -77,6 +78,85 @@ final class GroupBesideARepeatTest extends TestCase
         yield 'a repeated group around a group' => ['pattern' => '/(?:(?:ab))+c?(?>(?:d)?)a/', 'offset' => 0, 'without' => '/(?:ab)+c?(?>(?:d)?)a/', 'toldApartOn' => null, 'decides' => false];
         yield 'a group counted, which makes no repeat PCRE2 could make possessive' => ['pattern' => '/(?:a){2}(?:b)?+a/', 'offset' => 0, 'without' => '/a{2}(?:b)?+a/', 'toldApartOn' => null, 'decides' => false];
         yield 'a group no repeat stands before' => ['pattern' => '/(?:c)x(?:b)?+a/', 'offset' => 0, 'without' => '/cx(?:b)?+a/', 'toldApartOn' => null, 'decides' => false];
+    }
+
+    /**
+     * PCRE2 leaves a repeat that runs lazy as written: no brackets decide
+     * it. Taking the group out reads alike, with and without the JIT, from
+     * PCRE2 10.39 to 10.49, and neither reading keeps it. Under "U" the
+     * repeats written greedy are the lazy ones.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsBesideALazyRepeat')]
+    public function test_a_repeat_that_runs_lazy_decides_nothing(string $pattern, int $offset, string $without): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39, 10.40, 10.42 and 10.44.
+        foreach (self::SUBJECTS as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $with), preg_match($without, $subject, $bare), 'Oracle: '.$subject);
+            $this->assertSame($with[0] ?? null, $bare[0] ?? null, 'Oracle: '.$subject);
+            $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject), 'Oracle, interpreter: '.$subject);
+        }
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->assertSame(JitInAFreshProcess::matches($pattern, 'aaba'), JitInAFreshProcess::matches($without, 'aaba'));
+
+        $ast = RegexParser::create(['cache' => null])->parse($pattern);
+        $group = self::groupAt($ast->pattern, $offset);
+        $this->assertInstanceOf(GroupNode::class, $group);
+
+        $this->assertFalse(AutoPossession::groupDecides($ast->pattern, $group, $ast->flags), 'Read whole.');
+        $this->assertFalse(AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group, $ast->flags), 'Read beside the repeat.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, offset: int, without: string}>
+     */
+    public static function provideGroupsBesideALazyRepeat(): iterable
+    {
+        yield 'a lazy repeat before a group repeated possessively' => ['pattern' => '/a+?(?:b)?+a/', 'offset' => 3, 'without' => '/a+?b?+a/'];
+        yield 'a lazy repeat written as a group' => ['pattern' => '/(?:a)+?(?:b)?+a/', 'offset' => 0, 'without' => '/a+?(?:b)?+a/'];
+        yield 'a lazy repeat before an atomic group' => ['pattern' => '/a*?(?>(?:b)?)a/', 'offset' => 6, 'without' => '/a*?(?>b?)a/'];
+        yield 'a lazy repeat counted from two' => ['pattern' => '/a{2,}?(?:b)?+a/', 'offset' => 6, 'without' => '/a{2,}?b?+a/'];
+        yield 'a repeat written greedy under U' => ['pattern' => '/a+(?:b)?+a/U', 'offset' => 2, 'without' => '/a+b?+a/U'];
+        yield 'a lazy repeat before the atomic group of the next round' => ['pattern' => '/(?:(?>(?:)|b)a+?){2}/', 'offset' => 6, 'without' => '/(?:(?>|b)a+?){2}/'];
+    }
+
+    /**
+     * A repeat that may run greedy counts, and both readings keep the
+     * group: one written lazy under "U", or after an inline option that
+     * sets it, which PCRE2 makes possessive as it does a greedy one; and,
+     * read as before, any repeat where an inline option names "U", which
+     * the reading does not follow, or where the pattern holds a call.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsBesideARepeatThatMayRunGreedy')]
+    public function test_a_repeat_that_may_run_greedy_decides(string $pattern, int $offset, string $without, ?string $toldApartOn): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39, 10.40, 10.42 and 10.44.
+        if (null !== $toldApartOn) {
+            $this->assertNotSame(preg_match($pattern, $toldApartOn), preg_match($without, $toldApartOn));
+            $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), $toldApartOn), preg_match(PcreInterpreter::pattern($without), $toldApartOn));
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $toldApartOn), JitInAFreshProcess::matched($without, $toldApartOn));
+        }
+
+        $ast = RegexParser::create(['cache' => null])->parse($pattern);
+        $group = self::groupAt($ast->pattern, $offset);
+        $this->assertInstanceOf(GroupNode::class, $group);
+
+        $this->assertTrue(AutoPossession::groupDecides($ast->pattern, $group, $ast->flags), 'Read whole.');
+        $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group, $ast->flags), 'Read beside the repeat.');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, offset: int, without: string, toldApartOn: string|null}>
+     */
+    public static function provideGroupsBesideARepeatThatMayRunGreedy(): iterable
+    {
+        yield 'a repeat written lazy under U' => ['pattern' => '/a+?(?:b)?+a/U', 'offset' => 3, 'without' => '/a+?b?+a/U', 'toldApartOn' => 'aa'];
+        yield 'a repeat written lazy as a group under U' => ['pattern' => '/(?:a)+?(?:b)?+a/U', 'offset' => 0, 'without' => '/a+?(?:b)?+a/U', 'toldApartOn' => 'aa'];
+        yield 'a repeat written lazy after an inline U' => ['pattern' => '/(?U)a+?(?:b)?+a/', 'offset' => 7, 'without' => '/(?U)a+?b?+a/', 'toldApartOn' => 'aa'];
+        yield 'a repeat written lazy under U before the atomic group of the next round' => ['pattern' => '/(?:(?>(?:)|b)a+?){2}/U', 'offset' => 6, 'without' => '/(?:(?>|b)a+?){2}/U', 'toldApartOn' => 'aa'];
+        yield 'a lazy repeat, an inline U elsewhere' => ['pattern' => '/(?U:x)?a+?(?:b)?+a/', 'offset' => 10, 'without' => '/(?U:x)?a+?b?+a/', 'toldApartOn' => null];
+        yield 'a lazy repeat in a pattern that holds a call' => ['pattern' => '/a+?(?:b)?+a(c)(?1)/', 'offset' => 3, 'without' => '/a+?b?+a(c)(?1)/', 'toldApartOn' => null];
     }
 
     /**
@@ -102,14 +182,14 @@ final class GroupBesideARepeatTest extends TestCase
         ], 0, 0), GroupType::NonCapturing);
 
         $counted = new QuantifierNode($round, '{2}', QuantifierType::Greedy, 0, 0);
-        $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($counted, $inner));
+        $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($counted, $inner, ''));
 
         $once = new QuantifierNode($round, '?', QuantifierType::Greedy, 0, 0);
-        $this->assertFalse(AutoPossession::groupDecidesBesideARepeat($once, $inner));
+        $this->assertFalse(AutoPossession::groupDecidesBesideARepeat($once, $inner, ''));
 
         $unread = new QuantifierNode($round, '{two}', QuantifierType::Greedy, 0, 0);
         $this->assertNull($unread->bounds);
-        $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($unread, $inner));
+        $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($unread, $inner, ''));
     }
 
     private static function groupAt(NodeInterface $node, int $offset): ?GroupNode
