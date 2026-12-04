@@ -23,12 +23,12 @@ A pattern is an expression between two delimiters, and its modifiers follow the 
 - `\/` — the delimiter inside the pattern, escaped. Another delimiter removes the escape.
 
 ```php
-echo preg_match('/^[a-z]+$/i', 'Abc'); // 1
-echo preg_match('#https?://#', 'https://example.com'); // 1
-echo preg_match('~[0-9]+~', 'a42'), ' ', preg_match('%[0-9]+%', 'a42'); // 1 1
-echo preg_match('{\d{2}}', 'a42'), ' ', preg_match('(\(\d+\))', '(42)'); // 1 1
-echo preg_match('[\d+]', 'a42'), ' ', preg_match('<\d+>', 'a42'); // 1 1
-echo preg_match('/^\/users\/\d+$/', '/users/42'), ' ', preg_match('#^/users/\d+$#', '/users/42'); // 1 1
+echo preg_match('/^[a-z]+$/i', 'Abc'), PHP_EOL; // 1
+echo preg_match('#https?://#', 'https://example.com'), PHP_EOL; // 1
+echo preg_match('~[0-9]+~', 'a42'), ' ', preg_match('%[0-9]+%', 'a42'), PHP_EOL; // 1 1
+echo preg_match('{\d{2}}', 'a42'), ' ', preg_match('(\(\d+\))', '(42)'), PHP_EOL; // 1 1
+echo preg_match('[\d+]', 'a42'), ' ', preg_match('<\d+>', 'a42'), PHP_EOL; // 1 1
+echo preg_match('/^\/users\/\d+$/', '/users/42'), ' ', preg_match('#^/users/\d+$#', '/users/42'), PHP_EOL; // 1 1
 ```
 
 ### Modifiers
@@ -50,31 +50,31 @@ The letters after the closing delimiter, one line each:
 - `e` — removed in PHP 7.0. PHP 8.4 answers `Unknown modifier 'e'`; the releases before, `The /e modifier is no longer supported, use preg_replace_callback instead`.
 
 ```php
-echo preg_match('/cat/', 'CAT'), ' ', preg_match('/cat/i', 'CAT'); // 0 1
-echo preg_match('/^b$/', "a\nb"), ' ', preg_match('/^b$/m', "a\nb"); // 0 1
-echo preg_match('/a.b/', "a\nb"), ' ', preg_match('/a.b/s', "a\nb"); // 0 1
-echo preg_match("/a  b  # two letters\n/x", 'ab'); // 1
-echo preg_match('/^\w+$/u', 'café'), ' ', preg_match('/^\w+$/', 'café'); // 1 0
-echo preg_match('/<.+>/U', '<b>hi</b>', $m) ? $m[0] : 'none'; // <b>
-echo preg_match('/<.+?>/U', '<b>hi</b>', $m) ? $m[0] : 'none'; // <b>hi</b>
-echo preg_match('/^cat$/D', "cat\n"), ' ', preg_match('/^cat$/mD', "cat\n"); // 0 1
-echo preg_match('/b/A', 'ab', $m, 0, 1), ' ', preg_match('/b/A', 'ab', $m, 0, 0); // 1 0
+echo preg_match('/cat/', 'CAT'), ' ', preg_match('/cat/i', 'CAT'), PHP_EOL; // 0 1
+echo preg_match('/^b$/', "a\nb"), ' ', preg_match('/^b$/m', "a\nb"), PHP_EOL; // 0 1
+echo preg_match('/a.b/', "a\nb"), ' ', preg_match('/a.b/s', "a\nb"), PHP_EOL; // 0 1
+echo preg_match("/a  b  # two letters\n/x", 'ab'), PHP_EOL; // 1
+echo preg_match('/^\w+$/u', 'café'), ' ', preg_match('/^\w+$/', 'café'), PHP_EOL; // 1 0
+echo preg_match('/<.+>/U', '<b>hi</b>', $m) ? $m[0] : 'none', PHP_EOL; // <b>
+echo preg_match('/<.+?>/U', '<b>hi</b>', $m) ? $m[0] : 'none', PHP_EOL; // <b>hi</b>
+echo preg_match('/^cat$/D', "cat\n"), ' ', preg_match('/^cat$/mD', "cat\n"), PHP_EOL; // 0 1
+echo preg_match('/b/A', 'ab', $m, 0, 1), ' ', preg_match('/b/A', 'ab', $m, 0, 0), PHP_EOL; // 1 0
 preg_match('/(?<n>a)|(?<n>b)/J', 'b', $m);
-echo $m['n']; // b
+echo $m['n'], PHP_EOL; // b
 preg_match('/(a)(b)/n', 'ab', $m);
-echo json_encode($m); // ["ab"]
+echo json_encode($m), PHP_EOL; // ["ab"]
 preg_match('/(?<w>\w+)\d/n', 'a1', $m);
-echo $m['w']; // a
-echo preg_match('/k/iu', "\u{212A}"), ' ', preg_match('/k/iur', "\u{212A}"); // 1 0
-echo preg_match('/a/SX', 'a'); // 1
+echo $m['w'], PHP_EOL; // a
+echo preg_match('/k/iu', "\u{212A}"), ' ', preg_match('/k/iur', "\u{212A}"), PHP_EOL; // 1 0
+echo preg_match('/a/SX', 'a'), PHP_EOL; // 1
 ```
 
 Inside a pattern, `(?i)` turns a modifier on from where it stands and `(?-i)` turns it off. `(?i:…)` applies it to one group only. The letters `u`, `A` and `D` have no inline form: `(?u)` is refused.
 
 ```php
-echo preg_match('/a(?i)b/', 'aB'), ' ', preg_match('/a(?i)b/', 'Ab'); // 1 0
-echo preg_match('/(?i:a)b/', 'Ab'), ' ', preg_match('/(?i:a)b/', 'AB'); // 1 0
-echo preg_match('/(?i)a(?-i)b/', 'Ab'), ' ', preg_match('/(?i)a(?-i)b/', 'AB'); // 1 0
+echo preg_match('/a(?i)b/', 'aB'), ' ', preg_match('/a(?i)b/', 'Ab'), PHP_EOL; // 1 0
+echo preg_match('/(?i:a)b/', 'Ab'), ' ', preg_match('/(?i:a)b/', 'AB'), PHP_EOL; // 1 0
+echo preg_match('/(?i)a(?-i)b/', 'Ab'), ' ', preg_match('/(?i)a(?-i)b/', 'AB'), PHP_EOL; // 1 0
 ```
 
 Each modifier in depth: [PHP regex modifiers](guides/php-regex-modifiers.md).
@@ -89,15 +89,15 @@ Each modifier in depth: [PHP regex modifiers](guides/php-regex-modifiers.md).
 - `[.]`, `[(]`, `[$]` — inside a class, `.`, `(`, `)`, `{`, `}`, `*`, `+`, `?`, `|` and `$` are plain characters. `\` still escapes, `]` closes the class unless it is escaped or comes first, and `^` negates only as the first character.
 
 ```php
-echo preg_match('/a.b/', "a\nb"), ' ', preg_match('/a.b/s', "a\nb"); // 0 1
-echo preg_match_all('/./u', 'aé', $m), ' ', preg_match_all('/./', 'aé', $m); // 2 3
-echo preg_match('/[aeiou]/', 'hello', $m) ? $m[0] : 'none'; // e
-echo preg_match('/^#[0-9a-f]{6}$/i', '#F0E0D0'), ' ', preg_match('/^[A-Za-z0-9_]+$/', 'v2_0'); // 1 1
-echo preg_match('/[^0-9]+/', 'abc123', $m) ? $m[0] : 'none'; // abc
-echo preg_match('/^[a-z]+$/', 'a-z'), ' ', preg_match('/^[a-z-]+$/', 'a-z'); // 0 1
-echo preg_match('/[$().*+?{}|]/', '2+2', $m) ? $m[0] : 'none'; // +
-echo preg_match('/[]]/', 'a]b'), ' ', preg_match('/[\]]/', 'a]b'); // 1 1
-echo preg_match('/[a^b]/', 'x^y', $m) ? $m[0] : 'none'; // ^
+echo preg_match('/a.b/', "a\nb"), ' ', preg_match('/a.b/s', "a\nb"), PHP_EOL; // 0 1
+echo preg_match_all('/./u', 'aé', $m), ' ', preg_match_all('/./', 'aé', $m), PHP_EOL; // 2 3
+echo preg_match('/[aeiou]/', 'hello', $m) ? $m[0] : 'none', PHP_EOL; // e
+echo preg_match('/^#[0-9a-f]{6}$/i', '#F0E0D0'), ' ', preg_match('/^[A-Za-z0-9_]+$/', 'v2_0'), PHP_EOL; // 1 1
+echo preg_match('/[^0-9]+/', 'abc123', $m) ? $m[0] : 'none', PHP_EOL; // abc
+echo preg_match('/^[a-z]+$/', 'a-z'), ' ', preg_match('/^[a-z-]+$/', 'a-z'), PHP_EOL; // 0 1
+echo preg_match('/[$().*+?{}|]/', '2+2', $m) ? $m[0] : 'none', PHP_EOL; // +
+echo preg_match('/[]]/', 'a]b'), ' ', preg_match('/[\]]/', 'a]b'), PHP_EOL; // 1 1
+echo preg_match('/[a^b]/', 'x^y', $m) ? $m[0] : 'none', PHP_EOL; // ^
 ```
 
 - `\d` — one digit, `[0-9]`. `\D` — one character that is not a digit.
@@ -109,22 +109,22 @@ echo preg_match('/[a^b]/', 'x^y', $m) ? $m[0] : 'none'; // ^
 - `|` — or: `cat|dog` matches one or the other. Without a group it reaches both ends of the pattern, so `^cat|dog$` means `^cat` or `dog$`.
 
 ```php
-echo preg_match('/\d+/', 'Order 42', $m) ? $m[0] : 'none'; // 42
-echo preg_match('/\D+/', '123abc', $m) ? $m[0] : 'none'; // abc
-echo preg_match('/^\d$/u', '٣'), ' ', preg_match('/^\d$/', '٣'); // 1 0
-echo preg_match('/\w+/', 'hello_world!', $m) ? $m[0] : 'none'; // hello_world
-echo preg_match('/\W/', 'a!b', $m) ? $m[0] : 'none'; // !
-echo preg_match('/^\s$/', "\t"), ' ', preg_match('/^\s$/', 'x'); // 1 0
-echo preg_match('/^\s$/u', "\u{A0}"), ' ', preg_match('/^\s$/', "\u{A0}"); // 1 0
-echo preg_match('/\S+/', '  hi  ', $m) ? $m[0] : 'none'; // hi
-echo preg_match('/^\h$/', "\t"), ' ', preg_match('/^\h$/', "\n"), ' ', preg_match('/^\h$/u', "\u{A0}"); // 1 0 1
-echo preg_match('/^\v$/', "\n"), ' ', preg_match('/^\v$/', ' '); // 1 0
-echo preg_match('/^[[:alpha:]]+$/', 'Hello'), ' ', preg_match('/^[[:digit:]]{4}$/', '2024'); // 1 1
-echo preg_match('/^[[:alnum:]_]+$/', 'v2_0'), ' ', preg_match('/^[[:space:]]*$/', " \t"); // 1 1
-echo preg_match('/^\p{L}+$/u', 'café'), ' ', preg_match('/^\p{L}+$/u', 'café!'); // 1 0
-echo preg_match('/^\p{N}+$/u', '2024'), ' ', preg_match('/^\P{L}+$/u', '2024'); // 1 1
-echo preg_match('/cat|dog/', 'hotdog', $m) ? $m[0] : 'none'; // dog
-echo preg_match('/^cat|dog$/', 'the dog'), ' ', preg_match('/^(cat|dog)$/', 'the dog'); // 1 0
+echo preg_match('/\d+/', 'Order 42', $m) ? $m[0] : 'none', PHP_EOL; // 42
+echo preg_match('/\D+/', '123abc', $m) ? $m[0] : 'none', PHP_EOL; // abc
+echo preg_match('/^\d$/u', '٣'), ' ', preg_match('/^\d$/', '٣'), PHP_EOL; // 1 0
+echo preg_match('/\w+/', 'hello_world!', $m) ? $m[0] : 'none', PHP_EOL; // hello_world
+echo preg_match('/\W/', 'a!b', $m) ? $m[0] : 'none', PHP_EOL; // !
+echo preg_match('/^\s$/', "\t"), ' ', preg_match('/^\s$/', 'x'), PHP_EOL; // 1 0
+echo preg_match('/^\s$/u', "\u{A0}"), ' ', preg_match('/^\s$/', "\u{A0}"), PHP_EOL; // 1 0
+echo preg_match('/\S+/', '  hi  ', $m) ? $m[0] : 'none', PHP_EOL; // hi
+echo preg_match('/^\h$/', "\t"), ' ', preg_match('/^\h$/', "\n"), ' ', preg_match('/^\h$/u', "\u{A0}"), PHP_EOL; // 1 0 1
+echo preg_match('/^\v$/', "\n"), ' ', preg_match('/^\v$/', ' '), PHP_EOL; // 1 0
+echo preg_match('/^[[:alpha:]]+$/', 'Hello'), ' ', preg_match('/^[[:digit:]]{4}$/', '2024'), PHP_EOL; // 1 1
+echo preg_match('/^[[:alnum:]_]+$/', 'v2_0'), ' ', preg_match('/^[[:space:]]*$/', " \t"), PHP_EOL; // 1 1
+echo preg_match('/^\p{L}+$/u', 'café'), ' ', preg_match('/^\p{L}+$/u', 'café!'), PHP_EOL; // 1 0
+echo preg_match('/^\p{N}+$/u', '2024'), ' ', preg_match('/^\P{L}+$/u', '2024'), PHP_EOL; // 1 1
+echo preg_match('/cat|dog/', 'hotdog', $m) ? $m[0] : 'none', PHP_EOL; // dog
+echo preg_match('/^cat|dog$/', 'the dog'), ' ', preg_match('/^(cat|dog)$/', 'the dog'), PHP_EOL; // 1 0
 ```
 
 In depth: [Chapter 2: Character Classes & Escapes](tutorial/02-character-classes.md).
@@ -143,17 +143,17 @@ An anchor matches a position. It consumes no character.
 - `\G` — the position where the search starts: the start of the subject, or the offset given to the function.
 
 ```php
-echo preg_match('/^cat/', 'cat food'), ' ', preg_match('/^cat/', 'the cat'); // 1 0
-echo preg_match('/cat$/', 'the cat'), ' ', preg_match('/cat$/', 'cat food'); // 1 0
-echo preg_match('/^cat$/', "cat\n"), ' ', preg_match('/^cat$/', "cat\ncat"); // 1 0
-echo preg_match('/^cat$/m', "cat\ncat"), ' ', preg_match('/^cat$/D', "cat\n"); // 1 0
-echo preg_match('/\Acat/m', "cat\ncat"), ' ', preg_match('/\Abird/m', "cat\nbird"); // 1 0
-echo preg_match('/bird\z/m', "cat\nbird"), ' ', preg_match('/cat\z/', "cat\n"); // 1 0
-echo preg_match('/cat\Z/', "cat\n"), ' ', preg_match('/cat\z/', "cat\n"); // 1 0
-echo preg_match('/\bcat\b/', 'the cat'), ' ', preg_match('/\bcat\b/', 'category'); // 1 0
-echo preg_match('/\bcaf\b/u', 'café'), ' ', preg_match('/\bcaf\b/', 'café'); // 0 1
-echo preg_match('/\Bcat\B/', 'concatenate'), ' ', preg_match('/\Bcat\B/', 'the cat'); // 1 0
-echo preg_match('/\Gcat/', 'the cat', $m, 0, 4), ' ', preg_match('/\Gcat/', 'the cat', $m, 0, 0); // 1 0
+echo preg_match('/^cat/', 'cat food'), ' ', preg_match('/^cat/', 'the cat'), PHP_EOL; // 1 0
+echo preg_match('/cat$/', 'the cat'), ' ', preg_match('/cat$/', 'cat food'), PHP_EOL; // 1 0
+echo preg_match('/^cat$/', "cat\n"), ' ', preg_match('/^cat$/', "cat\ncat"), PHP_EOL; // 1 0
+echo preg_match('/^cat$/m', "cat\ncat"), ' ', preg_match('/^cat$/D', "cat\n"), PHP_EOL; // 1 0
+echo preg_match('/\Acat/m', "cat\ncat"), ' ', preg_match('/\Abird/m', "cat\nbird"), PHP_EOL; // 1 0
+echo preg_match('/bird\z/m', "cat\nbird"), ' ', preg_match('/cat\z/', "cat\n"), PHP_EOL; // 1 0
+echo preg_match('/cat\Z/', "cat\n"), ' ', preg_match('/cat\z/', "cat\n"), PHP_EOL; // 1 0
+echo preg_match('/\bcat\b/', 'the cat'), ' ', preg_match('/\bcat\b/', 'category'), PHP_EOL; // 1 0
+echo preg_match('/\bcaf\b/u', 'café'), ' ', preg_match('/\bcaf\b/', 'café'), PHP_EOL; // 0 1
+echo preg_match('/\Bcat\B/', 'concatenate'), ' ', preg_match('/\Bcat\B/', 'the cat'), PHP_EOL; // 1 0
+echo preg_match('/\Gcat/', 'the cat', $m, 0, 4), ' ', preg_match('/\Gcat/', 'the cat', $m, 0, 0), PHP_EOL; // 1 0
 ```
 
 In depth: [Chapter 3: Anchors & Boundaries](tutorial/03-anchors-boundaries.md).
@@ -173,23 +173,23 @@ A quantifier says how many times the element right before it repeats: one charac
 - `+` after a quantifier — possessive: it never gives back what it took. `*+`, `++`, `?+`, `{n,m}+`.
 
 ```php
-echo preg_match('/ab*/', 'a', $m) ? $m[0] : 'none'; // a
-echo preg_match('/ab*/', 'abbb', $m) ? $m[0] : 'none'; // abbb
-echo preg_match('/ab+/', 'abbb', $m) ? $m[0] : 'none'; // abbb
-echo preg_match('/ab+/', 'a', $m) ? $m[0] : 'none'; // none
-echo preg_match('/colou?r/', 'colour', $m) ? $m[0] : 'none'; // colour
-echo preg_match('/^\d{4}$/', '2024'), ' ', preg_match('/^\d{4}$/', '202'); // 1 0
-echo preg_match('/^\d{2,}$/', '123'), ' ', preg_match('/^\d{2,}$/', '1'); // 1 0
-echo preg_match('/^\d{2,4}$/', '1234'), ' ', preg_match('/^\d{2,4}$/', '12345'); // 1 0
-echo preg_match('/^a{,2}$/', 'aa'), ' ', preg_match('/^a{,2}$/', 'aaa'); // 1 0
-echo preg_match('/<.+>/', '<b>hi</b>', $m) ? $m[0] : 'none'; // <b>hi</b>
-echo preg_match('/<.+?>/', '<b>hi</b>', $m) ? $m[0] : 'none'; // <b>
-echo preg_match('/a.*?b/', 'abab', $m) ? $m[0] : 'none'; // ab
-echo preg_match('/a{2,4}?/', 'aaaa', $m) ? $m[0] : 'none'; // aa
-echo preg_match('/a??/', 'a', $m) ? "[$m[0]]" : 'none'; // []
-echo preg_match('/a+a/', 'aa', $m) ? $m[0] : 'none'; // aa
-echo preg_match('/a++a/', 'aa', $m) ? $m[0] : 'none'; // none
-echo preg_match('/a*+a/', 'aa'), ' ', preg_match('/a?+a/', 'a'), ' ', preg_match('/a{1,3}+a/', 'aaa'); // 0 0 0
+echo preg_match('/ab*/', 'a', $m) ? $m[0] : 'none', PHP_EOL; // a
+echo preg_match('/ab*/', 'abbb', $m) ? $m[0] : 'none', PHP_EOL; // abbb
+echo preg_match('/ab+/', 'abbb', $m) ? $m[0] : 'none', PHP_EOL; // abbb
+echo preg_match('/ab+/', 'a', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/colou?r/', 'colour', $m) ? $m[0] : 'none', PHP_EOL; // colour
+echo preg_match('/^\d{4}$/', '2024'), ' ', preg_match('/^\d{4}$/', '202'), PHP_EOL; // 1 0
+echo preg_match('/^\d{2,}$/', '123'), ' ', preg_match('/^\d{2,}$/', '1'), PHP_EOL; // 1 0
+echo preg_match('/^\d{2,4}$/', '1234'), ' ', preg_match('/^\d{2,4}$/', '12345'), PHP_EOL; // 1 0
+echo preg_match('/^a{,2}$/', 'aa'), ' ', preg_match('/^a{,2}$/', 'aaa'), PHP_EOL; // 1 0
+echo preg_match('/<.+>/', '<b>hi</b>', $m) ? $m[0] : 'none', PHP_EOL; // <b>hi</b>
+echo preg_match('/<.+?>/', '<b>hi</b>', $m) ? $m[0] : 'none', PHP_EOL; // <b>
+echo preg_match('/a.*?b/', 'abab', $m) ? $m[0] : 'none', PHP_EOL; // ab
+echo preg_match('/a{2,4}?/', 'aaaa', $m) ? $m[0] : 'none', PHP_EOL; // aa
+echo preg_match('/a??/', 'a', $m) ? "[$m[0]]" : 'none', PHP_EOL; // []
+echo preg_match('/a+a/', 'aa', $m) ? $m[0] : 'none', PHP_EOL; // aa
+echo preg_match('/a++a/', 'aa', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/a*+a/', 'aa'), ' ', preg_match('/a?+a/', 'a'), ' ', preg_match('/a{1,3}+a/', 'aaa'), PHP_EOL; // 0 0 0
 ```
 
 In depth: [Chapter 4: Quantifiers & Greediness](tutorial/04-quantifiers.md).
@@ -206,24 +206,24 @@ In depth: [Chapter 4: Quantifiers & Greediness](tutorial/04-quantifiers.md).
 
 ```php
 preg_match('/(\d{4})-(\d{2})-(\d{2})/', '2024-01-15', $m);
-echo $m[1], ' ', $m[2], ' ', $m[3]; // 2024 01 15
+echo $m[1], ' ', $m[2], ' ', $m[3], PHP_EOL; // 2024 01 15
 preg_match('/(?:\d{4})-(\d{2})/', '2024-01-15', $m);
-echo json_encode($m); // ["2024-01","01"]
+echo json_encode($m), PHP_EOL; // ["2024-01","01"]
 preg_match('/(?<year>\d{4})-(?<month>\d{2})/', '2024-01-15', $m);
-echo "$m[year] / $m[month]"; // 2024 / 01
+echo "$m[year] / $m[month]", PHP_EOL; // 2024 / 01
 preg_match("/(?'day'\d{2})\/(?P<month>\d{2})/", '15/01', $m);
-echo $m['day'], ' ', $m['month']; // 15 01
-echo preg_match('/(\w+) \1/', 'hello hello', $m) ? $m[0] : 'none'; // hello hello
-echo preg_match('/(?<w>\w+) \k<w>/', 'bye bye', $m) ? $m[0] : 'none'; // bye bye
-echo preg_match('/(?<w>\w+) \g{w}/', 'oy oy', $m) ? $m[0] : 'none'; // oy oy
-echo preg_match('/(\w+) \g{1}/', 'hi hi', $m) ? $m[0] : 'none'; // hi hi
-echo preg_match('/(\w)(\w)\2\1/', 'abba', $m) ? $m[0] : 'none'; // abba
-echo preg_match('/\((?:[^()]|(?R))*\)/', 'f(a(b)c)', $m) ? $m[0] : 'none'; // (a(b)c)
-echo preg_match('/(\d+)-(?1)/', '12-12', $m) ? $m[0] : 'none'; // 12-12
-echo preg_match('/(?<n>\d+)-(?&n)/', '34-34', $m) ? $m[0] : 'none'; // 34-34
-echo preg_match('/^(a)?(?(1)b|c)$/', 'ab'), ' ', preg_match('/^(a)?(?(1)b|c)$/', 'c'); // 1 1
-echo preg_match('/^(a)?(?(1)b|c)$/', 'ac'); // 0
-echo preg_match('/(?>a+)b/', 'aab'), ' ', preg_match('/(?>a+)a/', 'aa'); // 1 0
+echo $m['day'], ' ', $m['month'], PHP_EOL; // 15 01
+echo preg_match('/(\w+) \1/', 'hello hello', $m) ? $m[0] : 'none', PHP_EOL; // hello hello
+echo preg_match('/(?<w>\w+) \k<w>/', 'bye bye', $m) ? $m[0] : 'none', PHP_EOL; // bye bye
+echo preg_match('/(?<w>\w+) \g{w}/', 'oy oy', $m) ? $m[0] : 'none', PHP_EOL; // oy oy
+echo preg_match('/(\w+) \g{1}/', 'hi hi', $m) ? $m[0] : 'none', PHP_EOL; // hi hi
+echo preg_match('/(\w)(\w)\2\1/', 'abba', $m) ? $m[0] : 'none', PHP_EOL; // abba
+echo preg_match('/\((?:[^()]|(?R))*\)/', 'f(a(b)c)', $m) ? $m[0] : 'none', PHP_EOL; // (a(b)c)
+echo preg_match('/(\d+)-(?1)/', '12-12', $m) ? $m[0] : 'none', PHP_EOL; // 12-12
+echo preg_match('/(?<n>\d+)-(?&n)/', '34-34', $m) ? $m[0] : 'none', PHP_EOL; // 34-34
+echo preg_match('/^(a)?(?(1)b|c)$/', 'ab'), ' ', preg_match('/^(a)?(?(1)b|c)$/', 'c'), PHP_EOL; // 1 1
+echo preg_match('/^(a)?(?(1)b|c)$/', 'ac'), PHP_EOL; // 0
+echo preg_match('/(?>a+)b/', 'aab'), ' ', preg_match('/(?>a+)a/', 'aa'), PHP_EOL; // 1 0
 ```
 
 In depth: [Chapter 5: Groups & Alternation](tutorial/05-groups-alternation.md) and [Chapter 7: Backreferences, Subroutines & Recursion](tutorial/07-backreferences-recursion.md).
@@ -241,16 +241,16 @@ A lookaround checks the text before or after the position, and consumes nothing 
 The non-atomic lookahead differs from `(?=…)` when the rest of the pattern needs the captured text shorter. On `aaab`, `(?=(a+))` captures `aaa` and keeps it, so `\1ab` has too little left. `(?*(a+))` gives characters back until `\1` is `aa`.
 
 ```php
-echo preg_match('/\d+(?= USD)/', '100 USD', $m) ? $m[0] : 'none'; // 100
-echo preg_match('/\bcat(?!\w)/', 'one cat', $m) ? $m[0] : 'none'; // cat
-echo preg_match('/\bcat(?!\w)/', 'two cats', $m) ? $m[0] : 'none'; // none
-echo preg_match('/(?<=\$)\d+/', 'Total: $49', $m) ? $m[0] : 'none'; // 49
-echo preg_match('/(?<!\$)\b\d+/', 'Total: 49', $m) ? $m[0] : 'none'; // 49
-echo preg_match('/(?<!\$)\b\d+/', 'Total: $49', $m) ? $m[0] : 'none'; // none
-echo preg_match('/^(?=.*\d).{8,}$/', 'abcdefg1', $m) ? $m[0] : 'none'; // abcdefg1
-echo preg_match('/(?=(a+))\1ab/', 'aaab', $m) ? $m[0] : 'none'; // none
-echo preg_match('/(?*(a+))\1ab/', 'aaab', $m) ? $m[0] : 'none'; // aaab
-echo preg_match('/(?<*\d{2})px/', '24px', $m) ? $m[0] : 'none'; // px
+echo preg_match('/\d+(?= USD)/', '100 USD', $m) ? $m[0] : 'none', PHP_EOL; // 100
+echo preg_match('/\bcat(?!\w)/', 'one cat', $m) ? $m[0] : 'none', PHP_EOL; // cat
+echo preg_match('/\bcat(?!\w)/', 'two cats', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/(?<=\$)\d+/', 'Total: $49', $m) ? $m[0] : 'none', PHP_EOL; // 49
+echo preg_match('/(?<!\$)\b\d+/', 'Total: 49', $m) ? $m[0] : 'none', PHP_EOL; // 49
+echo preg_match('/(?<!\$)\b\d+/', 'Total: $49', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/^(?=.*\d).{8,}$/', 'abcdefg1', $m) ? $m[0] : 'none', PHP_EOL; // abcdefg1
+echo preg_match('/(?=(a+))\1ab/', 'aaab', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/(?*(a+))\1ab/', 'aaab', $m) ? $m[0] : 'none', PHP_EOL; // aaab
+echo preg_match('/(?<*\d{2})px/', '24px', $m) ? $m[0] : 'none', PHP_EOL; // px
 ```
 
 A lookbehind needs a maximum length. Before PHP 8.4, each of its branches must have one fixed length: `(?<=a|bb)` is accepted and `(?<=a{1,3})` is refused. From PHP 8.4, a branch may cover several lengths, as long as it has a maximum of 255 characters. `(?<=a+)`, which has none, is refused on every PHP. The message by release, and the rewrites: [lookbehind assertion is not fixed length](reference/diagnostics/lookbehind-assertion-is-not-fixed-length.md).
@@ -272,16 +272,16 @@ In depth: [Chapter 6: Lookarounds & Assertions](tutorial/06-lookarounds.md).
 - `preg_quote()` — the same for a text known at run time only: see [the functions](#the-preg-functions).
 
 ```php
-echo preg_match('/file\.txt/', 'fileXtxt'), ' ', preg_match('/file.txt/', 'fileXtxt'); // 0 1
-echo preg_match('/\[\]\{\}\*\+\?\^\|/', '[]{}*+?^|', $m) ? $m[0] : 'none'; // []{}*+?^|
-echo preg_match('/\(\d\)/', '(5)', $m) ? $m[0] : 'none'; // (5)
-echo preg_match("/a\nb/", "a\nb"), ' ', preg_match("/a\tb/", "a\tb"), ' ', preg_match("/a\r\nb/", "a\r\nb"); // 1 1 1
-echo preg_match('/^\f$/', "\f"), ' ', preg_match('/^\e$/', "\e"), ' ', preg_match('/^\0$/', "\0"); // 1 1 1
-echo preg_match('/\x41/', 'A'), ' ', preg_match('/^\x{E9}$/u', "\u{E9}"); // 1 1
-echo preg_match('/\Qa+b\E/', 'a+b', $m) ? $m[0] : 'none'; // a+b
-echo preg_match('/\Qa+b\E/', 'aab', $m) ? $m[0] : 'none'; // none
-echo preg_match('/\\\\/', 'a\b', $m) ? $m[0] : 'none'; // \
-echo preg_quote('a+b (c)', '/'); // a\+b \(c\)
+echo preg_match('/file\.txt/', 'fileXtxt'), ' ', preg_match('/file.txt/', 'fileXtxt'), PHP_EOL; // 0 1
+echo preg_match('/\[\]\{\}\*\+\?\^\|/', '[]{}*+?^|', $m) ? $m[0] : 'none', PHP_EOL; // []{}*+?^|
+echo preg_match('/\(\d\)/', '(5)', $m) ? $m[0] : 'none', PHP_EOL; // (5)
+echo preg_match("/a\nb/", "a\nb"), ' ', preg_match("/a\tb/", "a\tb"), ' ', preg_match("/a\r\nb/", "a\r\nb"), PHP_EOL; // 1 1 1
+echo preg_match('/^\f$/', "\f"), ' ', preg_match('/^\e$/', "\e"), ' ', preg_match('/^\0$/', "\0"), PHP_EOL; // 1 1 1
+echo preg_match('/\x41/', 'A'), ' ', preg_match('/^\x{E9}$/u', "\u{E9}"), PHP_EOL; // 1 1
+echo preg_match('/\Qa+b\E/', 'a+b', $m) ? $m[0] : 'none', PHP_EOL; // a+b
+echo preg_match('/\Qa+b\E/', 'aab', $m) ? $m[0] : 'none', PHP_EOL; // none
+echo preg_match('/\\\\/', 'a\b', $m) ? $m[0] : 'none', PHP_EOL; // \
+echo preg_quote('a+b (c)', '/'), PHP_EOL; // a\+b \(c\)
 ```
 
 ## The preg functions
@@ -296,18 +296,18 @@ echo preg_quote('a+b (c)', '/'); // a\+b \(c\)
 - `preg_last_error()` — the error of the last call, `PREG_NO_ERROR` when all went well; `preg_last_error_msg()` says it in words. A call that fails returns `false`: that is not "no match".
 
 ```php
-echo preg_match('/\d+/', 'abc123'); // 1
+echo preg_match('/\d+/', 'abc123'), PHP_EOL; // 1
 preg_match('/(\d+)-(\d+)/', 'code 12-34', $m);
-echo json_encode($m); // ["12-34","12","34"]
-echo preg_match_all('/\d+/', 'a1 b22 c333', $m); // 3
-echo json_encode($m[0]); // ["1","22","333"]
-echo preg_replace('/(\d+)-(\d+)/', '$2-$1', '12-34'); // 34-12
-echo preg_replace_callback('/\d+/', fn ($m) => $m[0] * 2, 'a1b22'); // a2b44
-echo json_encode(preg_split('/[\s,]+/', 'a, b,c')); // ["a","b","c"]
-echo json_encode(preg_grep('/^\d+$/', ['a', '1', '2', 'b'])); // {"1":"1","2":"2"}
-echo preg_quote('a.b/c', '/'); // a\.b\/c
+echo json_encode($m), PHP_EOL; // ["12-34","12","34"]
+echo preg_match_all('/\d+/', 'a1 b22 c333', $m), PHP_EOL; // 3
+echo json_encode($m[0]), PHP_EOL; // ["1","22","333"]
+echo preg_replace('/(\d+)-(\d+)/', '$2-$1', '12-34'), PHP_EOL; // 34-12
+echo preg_replace_callback('/\d+/', fn ($m) => $m[0] * 2, 'a1b22'), PHP_EOL; // a2b44
+echo json_encode(preg_split('/[\s,]+/', 'a, b,c')), PHP_EOL; // ["a","b","c"]
+echo json_encode(preg_grep('/^\d+$/', ['a', '1', '2', 'b'])), PHP_EOL; // {"1":"1","2":"2"}
+echo preg_quote('a.b/c', '/'), PHP_EOL; // a\.b\/c
 var_dump(preg_match('/\p{L}/u', "\xC3\x28")); // bool(false)
-echo preg_last_error_msg(); // Malformed UTF-8 characters, possibly incorrectly encoded
+echo preg_last_error_msg(), PHP_EOL; // Malformed UTF-8 characters, possibly incorrectly encoded
 var_dump(preg_last_error() === PREG_NO_ERROR); // bool(false)
 ```
 

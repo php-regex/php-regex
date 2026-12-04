@@ -235,25 +235,25 @@ $ast = $regex->parse('/^hello world$/i');
 // Validate pattern syntax and semantics
 $result = $regex->validate('/(?<=test)foo/');
 if (!$result->isValid) {
-    echo $result->error;
+    echo $result->error, PHP_EOL;
 }
 
 // Check for ReDoS (theoretical by default)
 $analysis = $regex->redos('/(a+)+$/');
-echo $analysis->severity->value;   // 'critical'
-echo $analysis->headline();        // 'Exponential backtracking (proven)'
-echo $analysis->witness->render(); // '"a" x n . "!"': the input that triggers it
+echo $analysis->severity->value, PHP_EOL;    // 'critical'
+echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
+echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!"': the input that triggers it
 
 // Optional: replay the attack on the running PCRE
 $confirmed = $regex->redos('/(a+)+$/', new RedosOptions(RedosMode::Confirmed));
-echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical'; // 'confirmed'
+echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // 'confirmed'
 
 // Get human-readable explanation
-echo $regex->explain('/\d{4}-\d{2}-\d{2}/');
+echo $regex->explain('/\d{4}-\d{2}-\d{2}/'), PHP_EOL;
 
 // Lay a long pattern out over lines under x, or compact it back to one
 $laidOut = $regex->format('/^(?<user>[\w.+-]+)@(?<domain>(?:[a-z0-9-]+\.)+[a-z]{2,})$/i', 40)->pattern;
-echo $regex->compact($laidOut)->pattern; // the one-line pattern again
+echo $regex->compact($laidOut)->pattern, PHP_EOL; // the one-line pattern again
 ```
 
 ## Integrations

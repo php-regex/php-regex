@@ -74,11 +74,11 @@ Remember [quantifiers](04-quantifiers.md) are greedy by default. A greedy quanti
 ```php
 // Greedy \w+ takes as much as it can
 preg_match('/\w+(?=\d)/', 'test123', $matches);
-echo $matches[0]; // "test12"
+echo $matches[0], PHP_EOL; // "test12"
 
 // Lazy \w+? takes as little as possible
 preg_match('/\w+?(?=\d)/', 'test123', $matches);
-echo $matches[0]; // "test"
+echo $matches[0], PHP_EOL; // "test"
 ```
 {: data-run="" }
 

@@ -43,8 +43,8 @@ var_dump(preg_match('/a/ii', 'A')); // int(1)
 Letters match their other case, in the pattern and in the subject. A class of letters follows: `[a-f]` with `i` matches `F`.
 
 ```php
-echo preg_replace('/cat/', 'dog', 'Cat, cat, CAT'); // Cat, dog, CAT
-echo preg_replace('/cat/i', 'dog', 'Cat, cat, CAT'); // dog, dog, dog
+echo preg_replace('/cat/', 'dog', 'Cat, cat, CAT'), PHP_EOL; // Cat, dog, CAT
+echo preg_replace('/cat/i', 'dog', 'Cat, cat, CAT'), PHP_EOL; // dog, dog, dog
 ```
 
 Under `u`, every character with another case follows: `/é/iu` matches `É`. Without `u`, `é` is two bytes, and `/é/i` does not match `É`.
@@ -54,8 +54,8 @@ Under `u`, every character with another case follows: `/é/iu` matches `É`. Wit
 Without `m`, `^` matches at the start of the subject, and `$` at its end or just before a line break that ends it. With `m`, both match at every line end too: `^` after a line break, `$` before one.
 
 ```php
-echo preg_replace('/^\w+$/', 'X', "one\ntwo"); // one\ntwo
-echo preg_replace('/^\w+$/m', 'X', "one\ntwo"); // X\nX
+echo preg_replace('/^\w+$/', 'X', "one\ntwo"), PHP_EOL; // one\ntwo
+echo preg_replace('/^\w+$/m', 'X', "one\ntwo"), PHP_EOL; // X\nX
 ```
 
 `m` moves `^` and `$` and nothing else, so a pattern with neither anchor gains nothing from it.
@@ -70,8 +70,8 @@ var_dump(preg_match('/(*ANY)^b/m', "a\rb")); // int(1)
 ## `s` lets the dot match line breaks
 
 ```php
-echo preg_replace('/<p>.*<\/p>/', '', "<p>a\nb</p>tail"); // <p>a\nb</p>tail
-echo preg_replace('/<p>.*<\/p>/s', '', "<p>a\nb</p>tail"); // tail
+echo preg_replace('/<p>.*<\/p>/', '', "<p>a\nb</p>tail"), PHP_EOL; // <p>a\nb</p>tail
+echo preg_replace('/<p>.*<\/p>/s', '', "<p>a\nb</p>tail"), PHP_EOL; // tail
 ```
 
 `s` changes the dot alone. A class matches a line break with or without it, as `[\s\S]` and `[^"]` do. `\.` and a dot inside a class, `[.]`, are the character itself, with or without `s`.
@@ -84,8 +84,8 @@ Under `x`, PHP drops the spaces, the tabs and the line breaks of the pattern, an
 $body = '\d{4}    # the year
 -            # the dash
 \d{2}    # the month';
-echo preg_match('/'.$body.'/', '2026-11'); // 0
-echo preg_match('/'.$body.'/x', '2026-11'); // 1
+echo preg_match('/'.$body.'/', '2026-11'), PHP_EOL; // 0
+echo preg_match('/'.$body.'/x', '2026-11'), PHP_EOL; // 1
 ```
 
 Three places keep what they hold:
@@ -128,7 +128,7 @@ The price of `u` is that the subject has to be valid UTF-8. A subject that is no
 
 ```php
 var_dump(preg_replace('/./u', 'x', "touch\xC3")); // NULL
-echo preg_last_error_msg(); // Malformed UTF-8 characters, possibly incorrectly encoded
+echo preg_last_error_msg(), PHP_EOL; // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
 [Malformed UTF-8 characters](../reference/diagnostics/malformed-utf-8-characters.md) shows where such a subject comes from and how to keep it out.
@@ -138,9 +138,9 @@ echo preg_last_error_msg(); // Malformed UTF-8 characters, possibly incorrectly 
 A quantifier is greedy by default: it takes as much as it can. `U` swaps the two: `*`, `+`, `?` and `{n,m}` take the least, and a lazy quantifier such as `.*?` takes the most.
 
 ```php
-echo preg_replace('/".*"/', 'X', '"a" and "b"'); // X
-echo preg_replace('/".*"/U', 'X', '"a" and "b"'); // X and X
-echo preg_replace('/".*?"/U', 'X', '"a" and "b"'); // X
+echo preg_replace('/".*"/', 'X', '"a" and "b"'), PHP_EOL; // X
+echo preg_replace('/".*"/U', 'X', '"a" and "b"'), PHP_EOL; // X and X
+echo preg_replace('/".*?"/U', 'X', '"a" and "b"'), PHP_EOL; // X
 ```
 
 ## `D` matches at the very end only
@@ -187,9 +187,9 @@ With `J`, alternatives can each capture the same thing under one name. In `$matc
 
 ```php
 preg_match('/(?<id>\d+)-(?<id>\d+)/J', '12-34', $matches);
-echo $matches['id']; // 34
+echo $matches['id'], PHP_EOL; // 34
 preg_match('/(?<year>\d{4})|(?<year>\d{2})/J', 'in 26', $matches);
-echo $matches['year']; // 26
+echo $matches['year'], PHP_EOL; // 26
 ```
 
 ## `n` stops parentheses from capturing
@@ -198,9 +198,9 @@ From PHP 8.2, `n` makes `(…)` behave as `(?:…)`: no group is stored.
 
 ```php
 preg_match('/(a)(b)/', 'ab', $matches);
-echo json_encode($matches); // ["ab","a","b"]
+echo json_encode($matches), PHP_EOL; // ["ab","a","b"]
 preg_match('/(a)(b)/n', 'ab', $matches);
-echo json_encode($matches); // ["ab"]
+echo json_encode($matches), PHP_EOL; // ["ab"]
 ```
 
 A named group still captures, and it keeps a number: `(?<first>a)` below is group 1. A backreference by number then has nothing to refer to: `/(a)\1/n` does not compile, with `reference to non-existent subpattern`.
@@ -219,7 +219,7 @@ In PHP 5, `/e` made `preg_replace()` run the replacement as PHP code. PHP 7.0 re
 ```php
 // preg_replace(): Unknown modifier 'e'
 var_dump(preg_replace('/\w+/e', 'strtoupper("$1")', 'hello')); // NULL
-echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello'); // HELLO
+echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello'), PHP_EOL; // HELLO
 ```
 
 The releases were read in `ext/pcre/php_pcre.c` at the tags `php-5.6.40`, `php-7.0.0`, `php-8.3.0` and `php-8.4.28` of php-src, and the warning was read on PHP 7.0.33, 7.3.33, 8.3.37 and 8.4.28.
@@ -276,9 +276,9 @@ The `g` of JavaScript asks for every match. PHP has no letter for it, because ea
 ```php
 var_dump(preg_match('/cat/', 'cat cat')); // int(1)
 preg_match_all('/cat/', 'cat cat', $matches);
-echo count($matches[0]); // 2
-echo preg_replace('/cat/', 'dog', 'cat cat'); // dog dog
-echo preg_replace('/cat/', 'dog', 'cat cat', 1); // dog cat
+echo count($matches[0]), PHP_EOL; // 2
+echo preg_replace('/cat/', 'dog', 'cat cat'), PHP_EOL; // dog dog
+echo preg_replace('/cat/', 'dog', 'cat cat', 1), PHP_EOL; // dog cat
 ```
 
 A `g` after the delimiter is an unknown modifier. PHP warns `preg_match(): Unknown modifier 'g'`, under the name of the function called, and the call fails: `preg_match()`, `preg_match_all()`, `preg_split()` and `preg_grep()` return `false`, and `preg_replace()` returns `null`.
@@ -307,7 +307,7 @@ var_dump(preg_match('/cat/', 'a cat')); // int(1)
 var_dump(preg_match('/\Gcat/', 'a cat')); // int(0)
 var_dump(preg_match('/\Gcat/', 'a cat', $matches, 0, 2)); // int(1)
 preg_match('/(a)(b)/', 'xab', $matches, PREG_OFFSET_CAPTURE);
-echo json_encode($matches); // [["ab",1],["a",1],["b",2]]
+echo json_encode($matches), PHP_EOL; // [["ab",1],["a",1],["b",2]]
 var_dump(preg_match('/^[a-z[0-9]]$/', '5')); // int(0)
 var_dump(preg_match('/^[a-z[0-9]]$/', '5]')); // int(1)
 ```

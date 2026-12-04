@@ -133,8 +133,8 @@ preg_match('/\p{L}/u', $text);  // Unicode properties
 
 ```php
 $analysis = Regex::create()->redos('/(a+)+b/');
-echo $analysis->headline();        // 'Exponential backtracking (proven)'
-echo $analysis->witness->render(); // '"a" x n . "!b"': the input that triggers it
+echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
+echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!b"': the input that triggers it
 
 var_dump(Regex::create()->redos('/a+b/')->isProvenSafe()); // bool(true)
 
@@ -159,7 +159,7 @@ $ast = Regex::create()->parse('/[broken/');  // Throws LexerException (a ParserE
 // Tolerant parsing - returns partial AST
 $result = Regex::create()->parseTolerant('/[broken/');
 var_dump($result->ast instanceof \PHPRegex\Parser\Node\RegexNode);  // bool(true) — partial AST
-echo count($result->errors);  // 1
+echo count($result->errors), PHP_EOL;  // 1
 ```
 
 ---
@@ -227,12 +227,12 @@ use PHPRegex\Toolkit\Regex;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
 
-echo $analysis->severity->value;          // 'critical' ('safe', 'low', 'unknown', 'medium', 'high', 'critical')
-echo $analysis->headline();               // 'Exponential backtracking (proven)'
-echo $analysis->confidence->value; // 'medium' ('high' once replayed on PCRE)
-echo $analysis->recommendations[0];       // Suggested fix
+echo $analysis->severity->value, PHP_EOL;     // 'critical' ('safe', 'low', 'unknown', 'medium', 'high', 'critical')
+echo $analysis->headline(), PHP_EOL;          // 'Exponential backtracking (proven)'
+echo $analysis->confidence->value, PHP_EOL; // 'medium' ('high' once replayed on PCRE)
+echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
-$analysis->isProvenSafe();                // false: true only for 'safe (proven)'
+$analysis->isProvenSafe();                    // false: true only for 'safe (proven)'
 ```
 
 ---
@@ -244,9 +244,9 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->optimize('/[0-9]+/');
 
-echo $result->original;    // '/[0-9]+/'
-echo $result->optimized;   // '/\d+/'
-var_export($result->changes);
+echo $result->original, PHP_EOL;   // '/[0-9]+/'
+echo $result->optimized, PHP_EOL;  // '/\d+/'
+echo var_export($result->changes, true), PHP_EOL;
 // array (
 //   0 => 'Wrote [0-9] as \\d.',
 // )
@@ -298,12 +298,12 @@ use PHPRegex\Toolkit\Regex;
 try {
     $ast = Regex::create()->parse('/[broken/');
 } catch (\PHPRegex\Parser\Exception\ExceptionInterface $e) {
-    echo "Parse failed: {$e->getMessage()}";
+    echo "Parse failed: {$e->getMessage()}", PHP_EOL;
 }
 
 // validate() - returns result
 $result = Regex::create()->validate('/[broken/');
-echo $result->isValid ? 'Valid' : "Invalid: {$result->error}";
+echo $result->isValid ? 'Valid' : "Invalid: {$result->error}", PHP_EOL;
 ```
 
 ---

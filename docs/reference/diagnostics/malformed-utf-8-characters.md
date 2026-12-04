@@ -17,7 +17,7 @@ The pattern carries the `u` modifier, and the subject is not valid UTF-8: PHP st
 ```php
 var_dump(preg_match('/./u', "touch\xC3"));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
@@ -32,7 +32,7 @@ Under `u` the engine reads the subject as characters, not bytes. PHP checks all 
 ```php
 var_dump(preg_match('/./u', substr("touch\xC3\xA9", 0, 6)));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
@@ -41,7 +41,7 @@ echo preg_last_error_msg();
 ```php
 var_dump(preg_match('/./u', "touch\xE9"));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
@@ -50,7 +50,7 @@ echo preg_last_error_msg();
 ```php
 var_dump(preg_match('/^a/u', "a\xC3"));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
