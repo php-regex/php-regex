@@ -359,7 +359,7 @@ final class ServerTargetTest extends TestCase
 
         $this->serve(['rootUri' => $this->rootUri()] + $initializeParams, pattern: self::KEEP_IN_LOOKBEHIND);
 
-        $refusals = array_values(array_filter($this->diagnostics(), static fn (mixed $diagnostic): bool => \is_array($diagnostic) && 'regex.keep.in_lookaround' === ($diagnostic['code'] ?? null)));
+        $refusals = array_values(array_filter($this->diagnostics(), static fn (mixed $diagnostic): bool => \is_array($diagnostic) && 'regex.keep.inLookaround' === ($diagnostic['code'] ?? null)));
         $this->assertCount(1, $refusals, (string) json_encode($this->diagnostics()));
         $this->assertIsArray($refusals[0]);
         $this->assertSame(1, $refusals[0]['severity'] ?? null);

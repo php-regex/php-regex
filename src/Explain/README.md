@@ -108,7 +108,7 @@ construct, and the escape sequences of a pattern never reach the terminal.
 Both stop at 8 MiB of output, indentation and line breaks counted: a pattern of
 a few dozen kilobytes can nest a long run deep enough to need far more, and
 rendering it throws a `ResourceLimitException` whose `errorCode` is
-`ErrorCode::RenderingOutputTooLarge` (`regex.rendering.output_too_large`)
+`ErrorCode::RenderingOutputTooLarge` (`regex.rendering.outputTooLarge`)
 instead of exhausting memory. The visitor can be reused after it threw.
 
 Highlight the pattern instead of explaining it, as it is written — ANSI for a

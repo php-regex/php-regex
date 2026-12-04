@@ -5707,7 +5707,7 @@
             "issues": [
                 {
                     "level": "fail",
-                    "rule": "regex.quantifier.nothing_to_repeat",
+                    "rule": "regex.quantifier.nothingToRepeat",
                     "message": "Quantifier without target at position 3.",
                     "hint": null,
                     "docs": null

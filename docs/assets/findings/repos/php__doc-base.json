@@ -20,7 +20,7 @@
             "issues": [
                 {
                     "level": "fail",
-                    "rule": "regex.flag.removed_e",
+                    "rule": "regex.flag.removedE",
                     "message": "The 'e' flag (preg_replace /e) was removed in PHP 7.0; use preg_replace_callback() instead.",
                     "hint": null,
                     "docs": null

@@ -146,10 +146,10 @@ final class GuardedTargetLintTest extends TestCase
      */
     private const BOTH = [
         [11, 'regex.group.syntax'],
-        [15, 'regex.keep.in_lookaround'],
+        [15, 'regex.keep.inLookaround'],
         [24, 'regex.group.syntax'],
         [31, 'regex.lint.compat.meaningChanges'],
-        [33, 'regex.keep.in_lookaround'],
+        [33, 'regex.keep.inLookaround'],
         [36, 'regex.group.syntax'],
         [39, 'regex.group.syntax'],
         [42, 'regex.group.syntax'],
@@ -182,7 +182,7 @@ final class GuardedTargetLintTest extends TestCase
     public function test_the_tokenizer_reads_the_branches_and_the_early_exits(): void
     {
         $this->requiresBundledPcre2Within(80200, 80700, __FUNCTION__);
-        $expected = [...self::BOTH, [81, 'regex.group.syntax'], [81, 'regex.keep.in_lookaround'], [87, 'regex.group.syntax']];
+        $expected = [...self::BOTH, [81, 'regex.group.syntax'], [81, 'regex.keep.inLookaround'], [87, 'regex.group.syntax']];
         sort($expected);
 
         $this->assertSame($expected, self::issues($this->lint(TokenBasedExtractionStrategy::class, self::CODE)));

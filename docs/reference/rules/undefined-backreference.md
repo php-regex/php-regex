@@ -11,7 +11,7 @@ rule_ids:
 
 **Identifier:** `regex.lint.backref.undefined`
 
-**When it triggers:** A numbered or named backreference points to a group the pattern does not have: `\2` with a single group, `\k<name>` with no group of that name. A `\NN` of two digits or more that names no group and starts with an octal digit is an octal escape instead (`\11` is a tab), and is not reported. Validation refuses the same defect first (`regex.backref.missing_group`, `regex.backref.missing_named_group`), so `regex lint` reports the pattern as invalid; the lint id is what the linter reports on a parsed tree.
+**When it triggers:** A numbered or named backreference points to a group the pattern does not have: `\2` with a single group, `\k<name>` with no group of that name. A `\NN` of two digits or more that names no group and starts with an octal digit is an octal escape instead (`\11` is a tab), and is not reported. Validation refuses the same defect first (`regex.backref.missingGroup`, `regex.backref.missingNamedGroup`), so `regex lint` reports the pattern as invalid; the lint id is what the linter reports on a parsed tree.
 
 **Example:**
 ```php

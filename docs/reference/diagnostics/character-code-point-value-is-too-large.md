@@ -8,8 +8,8 @@ engine:
   message: "Compilation failed: character code point value in \\x{} or \\o{} is too large at offset 9"
   pattern: "/\\x{110000}/"
 codes:
-  - regex.unicode.out_of_range
-  - regex.octal.out_of_range
+  - regex.unicode.outOfRange
+  - regex.octal.outOfRange
 ---
 # Character code point value in \x{} or \o{} is too large
 
@@ -68,8 +68,8 @@ preg_match('/\xC3\xA9/', $text); // matches "é"
 
 ## What PHPRegex reports
 
-- `regex.unicode.out_of_range` for `/\x{110000}/`: "Invalid Unicode codepoint "\x{110000}" (out of range)." The library gives the offset and no hint.
-- `regex.octal.out_of_range` for `/\x{100}/`: "Invalid code point "\x{100}": without the "u" flag, a character is at most \xFF." The hint follows: "Add the "u" flag, or use a code point up to \xFF."
+- `regex.unicode.outOfRange` for `/\x{110000}/`: "Invalid Unicode codepoint "\x{110000}" (out of range)." The library gives the offset and no hint.
+- `regex.octal.outOfRange` for `/\x{100}/`: "Invalid code point "\x{100}": without the "u" flag, a character is at most \xFF." The hint follows: "Add the "u" flag, or use a code point up to \xFF."
 
 [Open `/\x{110000}/` in the playground](/#pattern=%2F%5Cx%7B110000%7D%2F&subject=A): the Diagnostics tab shows the code, its message, and what PHP says.
 

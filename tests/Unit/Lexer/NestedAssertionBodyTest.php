@@ -137,7 +137,7 @@ final class NestedAssertionBodyTest extends TestCase
                 'compiles' => false,
                 'tokens' => [['pcre_verb', substr($nested(300, 'a'), 2, -1), 0, 2101], ['eof', '', 2101, 0]],
                 'tree' => '47795e75804a001a',
-                'error' => 'regex.group.nested_too_deep@1506: Parentheses are nested too deeply: PCRE allows at most 250 levels.',
+                'error' => 'regex.group.nestedTooDeep@1506: Parentheses are nested too deeply: PCRE allows at most 250 levels.',
             ];
         }
     }

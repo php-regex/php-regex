@@ -81,7 +81,7 @@ In `php.ini`, for a whole installation: `pcre.jit = 0`.
 
 ## What PHPRegex reports
 
-Nothing for this pattern: it is sound, and the JIT of the host is not something the library reads. For a pattern too large for the engine itself, the limit on the size of a pattern speaks first, as `regex.pattern.too_large`.
+Nothing for this pattern: it is sound, and the JIT of the host is not something the library reads. For a pattern too large for the engine itself, the limit on the size of a pattern speaks first, as `regex.pattern.tooLarge`.
 
 No link opens the playground on this one: its PHP runs with the JIT off, as the note under the tool says.
 

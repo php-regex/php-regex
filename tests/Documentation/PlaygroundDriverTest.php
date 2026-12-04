@@ -362,7 +362,7 @@ final class PlaygroundDriverTest extends TestCase
         $this->assertSame('10.35', $payload['target']['pcre']);
         $this->assertCount(1, $payload['errors']);
         $this->assertSame('validate', $payload['errors'][0]['source']);
-        $this->assertSame('regex.unicode.property_invalid', $payload['errors'][0]['code']);
+        $this->assertSame('regex.unicode.propertyInvalid', $payload['errors'][0]['code']);
         $this->assertSame(16, $payload['errors'][0]['position']);
         $this->assertSame('Write \p{Latin}.', $payload['errors'][0]['hint']);
         $this->assertNotNull($payload['ast'], 'The pattern parses: only the target refuses it, so the tree stays.');
@@ -372,7 +372,7 @@ final class PlaygroundDriverTest extends TestCase
         if (self::hostKnowsScriptProperties()) {
             $this->assertSame([], $here['errors']);
         } else {
-            $this->assertSame('regex.unicode.property_invalid', $here['errors'][0]['code'] ?? null, 'A host before PCRE2 10.40 refuses the property like the 8.0 target does.');
+            $this->assertSame('regex.unicode.propertyInvalid', $here['errors'][0]['code'] ?? null, 'A host before PCRE2 10.40 refuses the property like the 8.0 target does.');
         }
     }
 

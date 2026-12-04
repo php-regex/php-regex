@@ -24,6 +24,9 @@ CHANGELOG
  * `Validation\ValidationErrorCategory::PcreRuntime` is `pcre_runtime`, in
    snake_case as every other value the JSON documents carry (1.x
    `pcre-runtime`).
+ * `ErrorCode` writes a segment of several words in camelCase, as the lint
+   identifiers do: `regex.backref.invalidSyntax`, `regex.controlChar.invalid`
+   (1.x `regex.backref.invalid_syntax`, `regex.control_char.invalid`).
  * `ParserOptions` holds no ReDoS list: `ParserOptions::fromArray()` and
    `RegexParser::create()`, which dropped `redos_ignored_patterns`, refuse
    it and name `RedosAnalyzer`'s `$ignoredPatterns`. Every argument of
@@ -86,35 +89,35 @@ CHANGELOG
    was "é-a". The pattern prints back as written.
  * What follows an operand of an extended class, where an operator, a `)`
    or the `]` is due, is refused as PCRE2 names it: a character that starts
-   no operand is `regex.extended_class.unexpected_character`, `/(?[\d a])/`
-   at offset 7, where it was `regex.extended_class.missing_operator`, which
+   no operand is `regex.extendedClass.unexpectedCharacter`, `/(?[\d a])/`
+   at offset 7, where it was `regex.extendedClass.missingOperator`, which
    a class, an escape, a `(` or a `!` there stays.
  * A nested class an extended class leaves open is read as written to the
    end of the pattern, with no `]` added, and a fault there comes before the
-   missing `]`: `/(?[[\c/` is `regex.control_char.invalid` at offset 6 and
-   `/(?[[\p{Lu}|-[:alpha:]/` is `regex.range.invalid_bounds` at 21, where
+   missing `]`: `/(?[[\c/` is `regex.controlChar.invalid` at offset 6 and
+   `/(?[[\p{Lu}|-[:alpha:]/` is `regex.range.invalidBounds` at 21, where
    both were `regex.charclass.unclosed`. A range to an unknown POSIX class is
    refused as the range, before PCRE2 reads the name: `/(?[[a-[:foo:]])/` is
-   `regex.range.invalid_bounds` at 13, where it was `regex.posix.invalid`.
+   `regex.range.invalidBounds` at 13, where it was `regex.posix.invalid`.
    Past the depth limit such a class is refused on its `[`, before what it
    holds, as one that closes is: `(?[`, 14 `(`, then `[\p{L]` or `[a` is
-   `regex.extended_class.nested_too_deep` at offset 17, where they were
-   `regex.unicode.property_malformed` at 23 and `regex.charclass.unclosed`
+   `regex.extendedClass.nestedTooDeep` at offset 17, where they were
+   `regex.unicode.propertyMalformed` at 23 and `regex.charclass.unclosed`
    at 19.
  * The braced name of a `\p{` or `\P{` in an extended class is read as PCRE2
    reads it, past the `]` of a nested class, a `\Q` or a `-`, up to its `}`
    or to where PCRE2 gives up on it: `/(?[[\p{-\Q\cé]])/` is
-   `regex.unicode.property_malformed` at offset 13, where it was
+   `regex.unicode.propertyMalformed` at offset 13, where it was
    `regex.range.reversed` at 11, `/(?[\p{L é])/` is refused at 9, where it
-   was 12, and `/(?[[\p{]}])/` is `regex.unicode.property_invalid` at 9,
-   where it was `regex.unicode.property_malformed` at 11.
+   was 12, and `/(?[[\p{]}])/` is `regex.unicode.propertyInvalid` at 9,
+   where it was `regex.unicode.propertyMalformed` at 11.
  * The options PCRE2 10.43 added, `r` and `a` with the class letter after
    it, are read with the opener of the level past 250 as `i` is: 250 `(`
    then `(?^a[` is `regex.group.syntax` at offset 255, where it was
-   `regex.group.nested_too_deep` at 254, and an option setting `(?a)` there
+   `regex.group.nestedTooDeep` at 254, and an option setting `(?a)` there
    opens no level. The letters are read to their end, however many: 250 `(`
-   then `(?`, 160 `i`, `:` and `\x{}` is `regex.group.nested_too_deep` at
-   413, where it was `regex.escape.digits_missing` at 416, and an option
+   then `(?`, 160 `i`, `:` and `\x{}` is `regex.group.nestedTooDeep` at
+   413, where it was `regex.escape.digitsMissing` at 416, and an option
    setting of that many letters still opens none.
  * A condition on a relative zero, `/(?(+0)a)/`, is `regex.backref.zero`, as
    `(?(0)` and `\g{-0}` are, where it was `regex.backref.relative`. A zero
@@ -158,11 +161,11 @@ CHANGELOG
    take a value read it as `(*MARK:`, four characters longer, and refused
    that `=` as `regex.verb.invalid`.
  * `(*TURKISH_CASING)` under the `r` modifier is refused where the opening
-   run of settings ends, `regex.verb.conflicting_casings`, as with
+   run of settings ends, `regex.verb.conflictingCasings`, as with
    `(*CASELESS_RESTRICT)`: `/(*UTF)(*TURKISH_CASING)a/r` was valid. A pattern
    that also leaves out UTF mode is refused for that first, as PCRE2 does:
    `/(*TURKISH_CASING)(*CASELESS_RESTRICT)a/` is
-   `regex.verb.turkish_casing_without_utf`.
+   `regex.verb.turkishCasingWithoutUtf`.
  * `PatternPrinter`, and with it `PatternFormatter` and the optimizer, keeps
    the `|` of a conditional whose "no" branch is written empty, `(?(c)X|)`:
    it wrote `(?(c)X)`, which PCRE gives, in a lookbehind, the length of `X`
@@ -189,13 +192,13 @@ CHANGELOG
  * A missing group numbered below 10 is reported where the first back
    reference to it is written, as PCRE2 reports it, whichever reference the
    measure of a lookbehind meets first: `/\1(?<=\1)/` is
-   `regex.backref.missing_group` at offset 2, where it was 8, and
+   `regex.backref.missingGroup` at offset 2, where it was 8, and
    `/(?<=(?=\1)\1)/` at 9, where it was 12.
  * A PHP 7.3 or 7.4 target linked against PCRE2 10.45 or later reads `\x`
    with no hex digit as the letter `x`, as PHP does there: PCRE2 refuses it
    from 10.45, and PHP 7 compiles with `PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL`.
    `/\x/` matches `x` and `/[\x-a]/` is `regex.range.reversed` at offset 5,
-   where both were `regex.escape.digits_missing`; under the `X` modifier,
+   where both were `regex.escape.digitsMissing`; under the `X` modifier,
    which turns the option off, `/\x/X` stays refused.
  * A reversed range in a class nested in an extended class comes before a
    range further on that no class takes, as PCRE2 reads them:
@@ -203,18 +206,18 @@ CHANGELOG
    refused for `a-\d` at 13.
  * `validate()` reports parentheses nested past the parser's own limit,
    `max_nesting_depth`, as PCRE2 does when it has refused them before that
-   limit: `regex.group.nested_too_deep` at the level past 250, offset 251 for
+   limit: `regex.group.nestedTooDeep` at the level past 250, offset 251 for
    600 `(` in a row, or an error PCRE2 meets before that level, where it gave
-   the limit, `regex.nesting.too_deep`, and no verdict. A limit met before
+   the limit, `regex.nesting.tooDeep`, and no verdict. A limit met before
    that level stays the outcome. An error the parser meets before the level
    past 250 is no longer hidden by it: `)` followed by 300 `(` is
-   `regex.group.unmatched_close` at offset 1, where it was refused at 252.
+   `regex.group.unmatchedClose` at offset 1, where it was refused at 252.
  * The level of parentheses past 250 is refused where PCRE2 refuses it, past
    its opener whole, wherever the parser stopped reading: 250 `(` then `(?:`
-   is `regex.group.nested_too_deep` at offset 253 and `(?<n>` at 255, where a
+   is `regex.group.nestedTooDeep` at offset 253 and `(?<n>` at 255, where a
    later error made it 252. An opener PCRE2 refuses for itself comes first:
    250 `(` then `(?%` is `regex.group.syntax` at 253 on PCRE2 10.49, and
-   `(?<1` `regex.group.name_invalid`.
+   `(?<1` `regex.group.nameInvalid`.
  * A possessive count of one, `X{1}+` or `X{1,1}+`, stays possessive where
    the automata read the pattern: it never gives back what `X` matched, as
    PCRE2 runs it. `TrivialMatchClassifier` named `/^(?:a|ab){1}+c\z/` one of
@@ -227,7 +230,7 @@ CHANGELOG
    parentheses nested past 250, which the parser reads in 251 levels, and
    some 800 levels end PHP on a C stack of 1 MB.
  * `\C` under a leading `(*UTF)` or `(*UTF8)` is refused for every PHP, as
-   under the `u` flag (`regex.escape.single_byte_in_utf`, at the `\C`): PHP
+   under the `u` flag (`regex.escape.singleByteInUtf`, at the `\C`): PHP
    8.4.29, 8.5.14 and 8.6.1 refuse it once compiled (GH-25452), and earlier
    releases, which run it, can crash matching it.
  * The build that runs, its PHP patch release included, is asked, once per
@@ -268,20 +271,20 @@ CHANGELOG
    10.40, the error that engine gives a pattern too large to compile that is
    wrong elsewhere too: those releases bundle 10.40 with the fixes PCRE2 keeps
    for it, one of which checks each branch against the size limit on its own,
-   as 10.48 does. `/(?:[^a]){8190}aaa\d|\k<n>/` is `regex.pattern.too_large`
+   as 10.48 does. `/(?:[^a]){8190}aaa\d|\k<n>/` is `regex.pattern.tooLarge`
    at offset 0 there, and the missing group on PHP 8.2.34, as on any other
    10.40. No pattern changes verdict, so `PcreTarget::phpVersionBoundaries()`
    lists no new version.
  * `validate()` reports a version condition whose major is over 1000 where
    PCRE2 10.45 and 10.46 report it, past the last digit of the number: those
    releases read every number whole, and only the minor as two digits, until
-   10.47. `/(?(VERSION>=99999999999)a)(c/` is `regex.conditional.version_syntax`
+   10.47. `/(?(VERSION>=99999999999)a)(c/` is `regex.conditional.versionSyntax`
    at offset 23 for them, as from 10.47, where the library gave 16, the offset
    of 10.44 and earlier. No pattern changes verdict.
  * `validate()` reports an error PCRE meets measuring the lookbehinds before it
    estimates the compiled size, and one measure walks 10,000 branches at most:
    calls doubled level after level behind a branch reset are refused as
-   `regex.lookbehind.too_complex` in milliseconds, as PCRE refuses them, instead
+   `regex.lookbehind.tooComplex` in milliseconds, as PCRE refuses them, instead
    of being expanded for close to a minute. A pattern PCRE compiles measures 2,001
    branches at most, so `PatternInfo::maxLookbehind` reads as before; on the tree
    of a pattern PCRE refuses, `analyze()` counts no lookbehind past that walk.

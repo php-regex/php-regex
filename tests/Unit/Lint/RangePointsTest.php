@@ -46,7 +46,7 @@ final class RangePointsTest extends TestCase
             $refused = RangePatterns::FROM_8_1[$index] >= 80500;
             $this->assertSame(['php', 'pcre', 'is_valid', 'error', 'error_code', 'parses_differently'], array_keys($point));
             $this->assertSame(!$refused, $point['is_valid'], $point['php']);
-            $this->assertSame($refused ? 'regex.keep.in_lookaround' : null, $point['error_code'], $point['php']);
+            $this->assertSame($refused ? 'regex.keep.inLookaround' : null, $point['error_code'], $point['php']);
             $this->assertSame($refused, \is_string($point['error']), $point['php']);
             // A refused point reads no tree to compare.
             $this->assertFalse($point['parses_differently'], $point['php']);
@@ -108,7 +108,7 @@ final class RangePointsTest extends TestCase
 
         foreach ($points as $index => $point) {
             $this->assertSame($accepts(RangePatterns::FROM_8_1[$index]), $point['is_valid'], $point['php']);
-            $this->assertSame($point['is_valid'] ? null : 'regex.lookbehind.variable_length_not_supported', $point['error_code'], $point['php']);
+            $this->assertSame($point['is_valid'] ? null : 'regex.lookbehind.variableLengthNotSupported', $point['error_code'], $point['php']);
         }
         $this->assertSame(array_fill(0, \count($points), false), array_column($points, 'parses_differently'));
     }

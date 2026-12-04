@@ -13,7 +13,7 @@ engine:
     - "Compilation failed: lookbehind assertion is not fixed length at offset 0"
 codes:
   - regex.lookbehind.unbounded
-  - regex.lookbehind.variable_length_not_supported
+  - regex.lookbehind.variableLengthNotSupported
 ---
 # Lookbehind assertion is not fixed length
 
@@ -94,7 +94,7 @@ preg_match('/(?<=a{1,256})b/', $value);
 ## What PHPRegex reports
 
 - `regex.lookbehind.unbounded` for `/(?<=a+)b/`: "Lookbehind is unbounded. PCRE requires a bounded maximum length." The library adds the offset and a hint: "Use a bounded quantifier instead of "+"."
-- `regex.lookbehind.variable_length_not_supported` for `/(?<=a{1,3})b/` when the pattern is checked for a PHP before 8.4, with `php_version` set to `8.3`: "Variable-length lookbehind needs PCRE2 10.43, which PHP bundles from 8.4." The hint follows: "Give each branch of the lookbehind a fixed length, or target PHP 8.4+."
+- `regex.lookbehind.variableLengthNotSupported` for `/(?<=a{1,3})b/` when the pattern is checked for a PHP before 8.4, with `php_version` set to `8.3`: "Variable-length lookbehind needs PCRE2 10.43, which PHP bundles from 8.4." The hint follows: "Give each branch of the lookbehind a fixed length, or target PHP 8.4+."
 
 [Open `/(?<=a+)b/` in the playground](/#pattern=%2F%28%3F%3C%3Da%2B%29b%2F&subject=aaab): the Diagnostics tab shows the code, its message, and what PHP says.
 

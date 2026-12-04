@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: number too big in {} quantifier at offset 7"
   pattern: "/a{70000}/"
 codes:
-  - regex.quantifier.too_big
+  - regex.quantifier.tooBig
 ---
 # Number too big in {} quantifier
 
@@ -81,7 +81,7 @@ preg_match('/^a{65535}a{4465}$/', str_repeat('a', 70000));
 
 ## What PHPRegex reports
 
-- `regex.quantifier.too_big` for `/a{70000}/`: `Number too big in "{70000}" quantifier: PCRE allows at most 65535 repetitions.` The library gives the same offset as PHP, and the hint: `PCRE counts at most 65535 repetitions: lower the count, or use "*" or "+" for an open-ended repeat.`
+- `regex.quantifier.tooBig` for `/a{70000}/`: `Number too big in "{70000}" quantifier: PCRE allows at most 65535 repetitions.` The library gives the same offset as PHP, and the hint: `PCRE counts at most 65535 repetitions: lower the count, or use "*" or "+" for an open-ended repeat.`
 
 [Open `/a{70000}/` in the playground](/#pattern=%2Fa%7B70000%7D%2F&subject=aaa): the Diagnostics tab shows the code, its message, and what PHP says.
 

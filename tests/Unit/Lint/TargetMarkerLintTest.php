@@ -86,7 +86,7 @@ final class TargetMarkerLintTest extends TestCase
 
         $this->assertSame([
             [4, 'regex.group.syntax', null],
-            [7, 'regex.keep.in_lookaround', ['php' => '8.5', 'pcre' => self::judgedPcre(80500)]],
+            [7, 'regex.keep.inLookaround', ['php' => '8.5', 'pcre' => self::judgedPcre(80500)]],
             [9, 'regex.lint.compat.meaningChanges', ['php' => '8.4', 'pcre' => self::judgedPcre(80400)]],
         ], self::issues($report));
     }
@@ -111,7 +111,7 @@ final class TargetMarkerLintTest extends TestCase
 
         $this->assertSame([
             [2, 'regex.lint.charclass.redundant', ['php' => '8.4', 'pcre' => self::judgedPcre(80400), 'guard' => '>=8.4']],
-            [3, 'regex.keep.in_lookaround', ['php' => '8.5', 'pcre' => self::judgedPcre(80500), 'guard' => '>=8.4', 'guard_pcre' => '>=10.43']],
+            [3, 'regex.keep.inLookaround', ['php' => '8.5', 'pcre' => self::judgedPcre(80500), 'guard' => '>=8.4', 'guard_pcre' => '>=10.43']],
         ], self::issues($report, true));
     }
 

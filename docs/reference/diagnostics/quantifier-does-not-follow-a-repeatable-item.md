@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: quantifier does not follow a repeatable item at offset 3"
   pattern: "/\\b+a/"
 codes:
-  - regex.quantifier.nothing_to_repeat
+  - regex.quantifier.nothingToRepeat
 ---
 # Quantifier does not follow a repeatable item
 
@@ -88,7 +88,7 @@ For `/a*?+b/`, drop the `?` if the possessive `a*+` was meant.
 
 ## What PHPRegex reports
 
-- `regex.quantifier.nothing_to_repeat` for `/\b+a/`: `Quantifier "+" cannot be applied to assertion or verb "\b" at position 3.` With no item before the quantifier, as in `/a|*b/`, the message is `Quantifier without target at position 3.` Both come with the hint: `Put the quantifier after the item it repeats, or escape it with a backslash to match it literally.`
+- `regex.quantifier.nothingToRepeat` for `/\b+a/`: `Quantifier "+" cannot be applied to assertion or verb "\b" at position 3.` With no item before the quantifier, as in `/a|*b/`, the message is `Quantifier without target at position 3.` Both come with the hint: `Put the quantifier after the item it repeats, or escape it with a backslash to match it literally.`
 
 [Open `/\b+a/` in the playground](/#pattern=%2F%5Cb%2Ba%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

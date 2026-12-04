@@ -99,7 +99,7 @@ final class LintCommandRangeTest extends LaravelTestCase
         $issues = self::issues($document);
         $this->assertCount(1, $issues);
         $this->assertSame('error', $issues[0]['severity'] ?? null);
-        $this->assertSame('regex.keep.in_lookaround', $issues[0]['issue_id'] ?? null);
+        $this->assertSame('regex.keep.inLookaround', $issues[0]['issue_id'] ?? null);
         $message = $issues[0]['message'] ?? null;
         $this->assertIsString($message);
         $this->assertStringStartsWith('On PHP 8.5 and later: ', (string) $message);

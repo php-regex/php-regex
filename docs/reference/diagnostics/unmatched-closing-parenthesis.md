@@ -8,7 +8,7 @@ engine:
   message: "Compilation failed: unmatched closing parenthesis at offset 4"
   pattern: "/abc)/"
 codes:
-  - regex.group.unmatched_close
+  - regex.group.unmatchedClose
 ---
 # Unmatched closing parenthesis
 
@@ -81,7 +81,7 @@ preg_match('/(abc)/', 'abc');
 
 ## What PHPRegex reports
 
-- `regex.group.unmatched_close` for `/abc)/`: `Unmatched closing parenthesis at position 4.` The position is the offset PHP gives. The library adds no hint.
+- `regex.group.unmatchedClose` for `/abc)/`: `Unmatched closing parenthesis at position 4.` The position is the offset PHP gives. The library adds no hint.
 
 [Open `/abc)/` in the playground](/#pattern=%2Fabc%29%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

@@ -33,17 +33,17 @@ final class ErrorCode implements BackedEnum
 
     public static function BackrefInvalidSyntax(): self
     {
-        return self::$instances['BackrefInvalidSyntax'] ??= new self('BackrefInvalidSyntax', 'regex.backref.invalid_syntax');
+        return self::$instances['BackrefInvalidSyntax'] ??= new self('BackrefInvalidSyntax', 'regex.backref.invalidSyntax');
     }
 
     public static function BackrefMissingGroup(): self
     {
-        return self::$instances['BackrefMissingGroup'] ??= new self('BackrefMissingGroup', 'regex.backref.missing_group');
+        return self::$instances['BackrefMissingGroup'] ??= new self('BackrefMissingGroup', 'regex.backref.missingGroup');
     }
 
     public static function BackrefMissingNamedGroup(): self
     {
-        return self::$instances['BackrefMissingNamedGroup'] ??= new self('BackrefMissingNamedGroup', 'regex.backref.missing_named_group');
+        return self::$instances['BackrefMissingNamedGroup'] ??= new self('BackrefMissingNamedGroup', 'regex.backref.missingNamedGroup');
     }
 
     public static function BackrefRelative(): self
@@ -58,12 +58,12 @@ final class ErrorCode implements BackedEnum
 
     public static function CalloutInvalidDelimiter(): self
     {
-        return self::$instances['CalloutInvalidDelimiter'] ??= new self('CalloutInvalidDelimiter', 'regex.callout.invalid_delimiter');
+        return self::$instances['CalloutInvalidDelimiter'] ??= new self('CalloutInvalidDelimiter', 'regex.callout.invalidDelimiter');
     }
 
     public static function CalloutOutOfRange(): self
     {
-        return self::$instances['CalloutOutOfRange'] ??= new self('CalloutOutOfRange', 'regex.callout.out_of_range');
+        return self::$instances['CalloutOutOfRange'] ??= new self('CalloutOutOfRange', 'regex.callout.outOfRange');
     }
 
     public static function CalloutUnclosed(): self
@@ -73,12 +73,12 @@ final class ErrorCode implements BackedEnum
 
     public static function CalloutUnclosedString(): self
     {
-        return self::$instances['CalloutUnclosedString'] ??= new self('CalloutUnclosedString', 'regex.callout.unclosed_string');
+        return self::$instances['CalloutUnclosedString'] ??= new self('CalloutUnclosedString', 'regex.callout.unclosedString');
     }
 
     public static function CharclassInvalidEscape(): self
     {
-        return self::$instances['CharclassInvalidEscape'] ??= new self('CharclassInvalidEscape', 'regex.charclass.invalid_escape');
+        return self::$instances['CharclassInvalidEscape'] ??= new self('CharclassInvalidEscape', 'regex.charclass.invalidEscape');
     }
 
     public static function CharclassUnclosed(): self
@@ -98,12 +98,12 @@ final class ErrorCode implements BackedEnum
 
     public static function ConditionalAssertionExpected(): self
     {
-        return self::$instances['ConditionalAssertionExpected'] ??= new self('ConditionalAssertionExpected', 'regex.conditional.assertion_expected');
+        return self::$instances['ConditionalAssertionExpected'] ??= new self('ConditionalAssertionExpected', 'regex.conditional.assertionExpected');
     }
 
     public static function ConditionalMissingGroup(): self
     {
-        return self::$instances['ConditionalMissingGroup'] ??= new self('ConditionalMissingGroup', 'regex.conditional.missing_group');
+        return self::$instances['ConditionalMissingGroup'] ??= new self('ConditionalMissingGroup', 'regex.conditional.missingGroup');
     }
 
     public static function ConditionalUnclosed(): self
@@ -113,12 +113,12 @@ final class ErrorCode implements BackedEnum
 
     public static function ConditionalVersionOperator(): self
     {
-        return self::$instances['ConditionalVersionOperator'] ??= new self('ConditionalVersionOperator', 'regex.conditional.version_operator');
+        return self::$instances['ConditionalVersionOperator'] ??= new self('ConditionalVersionOperator', 'regex.conditional.versionOperator');
     }
 
     public static function ConditionalVersionSyntax(): self
     {
-        return self::$instances['ConditionalVersionSyntax'] ??= new self('ConditionalVersionSyntax', 'regex.conditional.version_syntax');
+        return self::$instances['ConditionalVersionSyntax'] ??= new self('ConditionalVersionSyntax', 'regex.conditional.versionSyntax');
     }
 
     public static function ConditionalInvalid(): self
@@ -128,17 +128,17 @@ final class ErrorCode implements BackedEnum
 
     public static function ConditionalTooManyBranches(): self
     {
-        return self::$instances['ConditionalTooManyBranches'] ??= new self('ConditionalTooManyBranches', 'regex.conditional.too_many_branches');
+        return self::$instances['ConditionalTooManyBranches'] ??= new self('ConditionalTooManyBranches', 'regex.conditional.tooManyBranches');
     }
 
     public static function ControlCharInvalid(): self
     {
-        return self::$instances['ControlCharInvalid'] ??= new self('ControlCharInvalid', 'regex.control_char.invalid');
+        return self::$instances['ControlCharInvalid'] ??= new self('ControlCharInvalid', 'regex.controlChar.invalid');
     }
 
     public static function DefineTooManyBranches(): self
     {
-        return self::$instances['DefineTooManyBranches'] ??= new self('DefineTooManyBranches', 'regex.define.too_many_branches');
+        return self::$instances['DefineTooManyBranches'] ??= new self('DefineTooManyBranches', 'regex.define.tooManyBranches');
     }
 
     public static function DelimiterInvalid(): self
@@ -158,22 +158,22 @@ final class ErrorCode implements BackedEnum
 
     public static function EncodingInvalidUtf8(): self
     {
-        return self::$instances['EncodingInvalidUtf8'] ??= new self('EncodingInvalidUtf8', 'regex.encoding.invalid_utf8');
+        return self::$instances['EncodingInvalidUtf8'] ??= new self('EncodingInvalidUtf8', 'regex.encoding.invalidUtf8');
     }
 
     public static function EscapeDigitsMissing(): self
     {
-        return self::$instances['EscapeDigitsMissing'] ??= new self('EscapeDigitsMissing', 'regex.escape.digits_missing');
+        return self::$instances['EscapeDigitsMissing'] ??= new self('EscapeDigitsMissing', 'regex.escape.digitsMissing');
     }
 
     public static function EscapeSingleByteInUtf(): self
     {
-        return self::$instances['EscapeSingleByteInUtf'] ??= new self('EscapeSingleByteInUtf', 'regex.escape.single_byte_in_utf');
+        return self::$instances['EscapeSingleByteInUtf'] ??= new self('EscapeSingleByteInUtf', 'regex.escape.singleByteInUtf');
     }
 
     public static function EscapeTrailingBackslash(): self
     {
-        return self::$instances['EscapeTrailingBackslash'] ??= new self('EscapeTrailingBackslash', 'regex.escape.trailing_backslash');
+        return self::$instances['EscapeTrailingBackslash'] ??= new self('EscapeTrailingBackslash', 'regex.escape.trailingBackslash');
     }
 
     public static function EscapeUnrecognized(): self
@@ -188,62 +188,62 @@ final class ErrorCode implements BackedEnum
 
     public static function ExtendedClassBesideLookbehind(): self
     {
-        return self::$instances['ExtendedClassBesideLookbehind'] ??= new self('ExtendedClassBesideLookbehind', 'regex.extended_class.beside_lookbehind');
+        return self::$instances['ExtendedClassBesideLookbehind'] ??= new self('ExtendedClassBesideLookbehind', 'regex.extendedClass.besideLookbehind');
     }
 
     public static function ExtendedClassBracketWithoutParen(): self
     {
-        return self::$instances['ExtendedClassBracketWithoutParen'] ??= new self('ExtendedClassBracketWithoutParen', 'regex.extended_class.bracket_without_paren');
+        return self::$instances['ExtendedClassBracketWithoutParen'] ??= new self('ExtendedClassBracketWithoutParen', 'regex.extendedClass.bracketWithoutParen');
     }
 
     public static function ExtendedClassEmptyExpression(): self
     {
-        return self::$instances['ExtendedClassEmptyExpression'] ??= new self('ExtendedClassEmptyExpression', 'regex.extended_class.empty_expression');
+        return self::$instances['ExtendedClassEmptyExpression'] ??= new self('ExtendedClassEmptyExpression', 'regex.extendedClass.emptyExpression');
     }
 
     public static function ExtendedClassMissingOperand(): self
     {
-        return self::$instances['ExtendedClassMissingOperand'] ??= new self('ExtendedClassMissingOperand', 'regex.extended_class.missing_operand');
+        return self::$instances['ExtendedClassMissingOperand'] ??= new self('ExtendedClassMissingOperand', 'regex.extendedClass.missingOperand');
     }
 
     public static function ExtendedClassMissingOperator(): self
     {
-        return self::$instances['ExtendedClassMissingOperator'] ??= new self('ExtendedClassMissingOperator', 'regex.extended_class.missing_operator');
+        return self::$instances['ExtendedClassMissingOperator'] ??= new self('ExtendedClassMissingOperator', 'regex.extendedClass.missingOperator');
     }
 
     public static function ExtendedClassNestedTooDeep(): self
     {
-        return self::$instances['ExtendedClassNestedTooDeep'] ??= new self('ExtendedClassNestedTooDeep', 'regex.extended_class.nested_too_deep');
+        return self::$instances['ExtendedClassNestedTooDeep'] ??= new self('ExtendedClassNestedTooDeep', 'regex.extendedClass.nestedTooDeep');
     }
 
     public static function ExtendedClassTooComplex(): self
     {
-        return self::$instances['ExtendedClassTooComplex'] ??= new self('ExtendedClassTooComplex', 'regex.extended_class.too_complex');
+        return self::$instances['ExtendedClassTooComplex'] ??= new self('ExtendedClassTooComplex', 'regex.extendedClass.tooComplex');
     }
 
     public static function ExtendedClassUnclosed(): self
     {
-        return self::$instances['ExtendedClassUnclosed'] ??= new self('ExtendedClassUnclosed', 'regex.extended_class.unclosed');
+        return self::$instances['ExtendedClassUnclosed'] ??= new self('ExtendedClassUnclosed', 'regex.extendedClass.unclosed');
     }
 
     public static function ExtendedClassUnclosedParen(): self
     {
-        return self::$instances['ExtendedClassUnclosedParen'] ??= new self('ExtendedClassUnclosedParen', 'regex.extended_class.unclosed_paren');
+        return self::$instances['ExtendedClassUnclosedParen'] ??= new self('ExtendedClassUnclosedParen', 'regex.extendedClass.unclosedParen');
     }
 
     public static function ExtendedClassUnexpectedCharacter(): self
     {
-        return self::$instances['ExtendedClassUnexpectedCharacter'] ??= new self('ExtendedClassUnexpectedCharacter', 'regex.extended_class.unexpected_character');
+        return self::$instances['ExtendedClassUnexpectedCharacter'] ??= new self('ExtendedClassUnexpectedCharacter', 'regex.extendedClass.unexpectedCharacter');
     }
 
     public static function ExtendedClassUnmatchedClose(): self
     {
-        return self::$instances['ExtendedClassUnmatchedClose'] ??= new self('ExtendedClassUnmatchedClose', 'regex.extended_class.unmatched_close');
+        return self::$instances['ExtendedClassUnmatchedClose'] ??= new self('ExtendedClassUnmatchedClose', 'regex.extendedClass.unmatchedClose');
     }
 
     public static function FlagRemovedE(): self
     {
-        return self::$instances['FlagRemovedE'] ??= new self('FlagRemovedE', 'regex.flag.removed_e');
+        return self::$instances['FlagRemovedE'] ??= new self('FlagRemovedE', 'regex.flag.removedE');
     }
 
     public static function FlagUnknown(): self
@@ -258,52 +258,52 @@ final class ErrorCode implements BackedEnum
 
     public static function GenerateNoMatch(): self
     {
-        return self::$instances['GenerateNoMatch'] ??= new self('GenerateNoMatch', 'regex.generate.no_match');
+        return self::$instances['GenerateNoMatch'] ??= new self('GenerateNoMatch', 'regex.generate.noMatch');
     }
 
     public static function GroupDuplicateName(): self
     {
-        return self::$instances['GroupDuplicateName'] ??= new self('GroupDuplicateName', 'regex.group.duplicate_name');
+        return self::$instances['GroupDuplicateName'] ??= new self('GroupDuplicateName', 'regex.group.duplicateName');
     }
 
     public static function GroupNameConflict(): self
     {
-        return self::$instances['GroupNameConflict'] ??= new self('GroupNameConflict', 'regex.group.name_conflict');
+        return self::$instances['GroupNameConflict'] ??= new self('GroupNameConflict', 'regex.group.nameConflict');
     }
 
     public static function GroupNameExpected(): self
     {
-        return self::$instances['GroupNameExpected'] ??= new self('GroupNameExpected', 'regex.group.name_expected');
+        return self::$instances['GroupNameExpected'] ??= new self('GroupNameExpected', 'regex.group.nameExpected');
     }
 
     public static function GroupNameInvalid(): self
     {
-        return self::$instances['GroupNameInvalid'] ??= new self('GroupNameInvalid', 'regex.group.name_invalid');
+        return self::$instances['GroupNameInvalid'] ??= new self('GroupNameInvalid', 'regex.group.nameInvalid');
     }
 
     public static function GroupNameTooLong(): self
     {
-        return self::$instances['GroupNameTooLong'] ??= new self('GroupNameTooLong', 'regex.group.name_too_long');
+        return self::$instances['GroupNameTooLong'] ??= new self('GroupNameTooLong', 'regex.group.nameTooLong');
     }
 
     public static function GroupNameUnterminated(): self
     {
-        return self::$instances['GroupNameUnterminated'] ??= new self('GroupNameUnterminated', 'regex.group.name_unterminated');
+        return self::$instances['GroupNameUnterminated'] ??= new self('GroupNameUnterminated', 'regex.group.nameUnterminated');
     }
 
     public static function GroupNestedTooDeep(): self
     {
-        return self::$instances['GroupNestedTooDeep'] ??= new self('GroupNestedTooDeep', 'regex.group.nested_too_deep');
+        return self::$instances['GroupNestedTooDeep'] ??= new self('GroupNestedTooDeep', 'regex.group.nestedTooDeep');
     }
 
     public static function GroupNumberTooBig(): self
     {
-        return self::$instances['GroupNumberTooBig'] ??= new self('GroupNumberTooBig', 'regex.group.number_too_big');
+        return self::$instances['GroupNumberTooBig'] ??= new self('GroupNumberTooBig', 'regex.group.numberTooBig');
     }
 
     public static function GroupOptionHyphen(): self
     {
-        return self::$instances['GroupOptionHyphen'] ??= new self('GroupOptionHyphen', 'regex.group.option_hyphen');
+        return self::$instances['GroupOptionHyphen'] ??= new self('GroupOptionHyphen', 'regex.group.optionHyphen');
     }
 
     public static function GroupSyntax(): self
@@ -318,47 +318,47 @@ final class ErrorCode implements BackedEnum
 
     public static function GroupUnmatchedClose(): self
     {
-        return self::$instances['GroupUnmatchedClose'] ??= new self('GroupUnmatchedClose', 'regex.group.unmatched_close');
+        return self::$instances['GroupUnmatchedClose'] ??= new self('GroupUnmatchedClose', 'regex.group.unmatchedClose');
     }
 
     public static function GroupListItemExpected(): self
     {
-        return self::$instances['GroupListItemExpected'] ??= new self('GroupListItemExpected', 'regex.group_list.item_expected');
+        return self::$instances['GroupListItemExpected'] ??= new self('GroupListItemExpected', 'regex.groupList.itemExpected');
     }
 
     public static function GroupListMissingGroup(): self
     {
-        return self::$instances['GroupListMissingGroup'] ??= new self('GroupListMissingGroup', 'regex.group_list.missing_group');
+        return self::$instances['GroupListMissingGroup'] ??= new self('GroupListMissingGroup', 'regex.groupList.missingGroup');
     }
 
     public static function GroupListRelativeZero(): self
     {
-        return self::$instances['GroupListRelativeZero'] ??= new self('GroupListRelativeZero', 'regex.group_list.relative_zero');
+        return self::$instances['GroupListRelativeZero'] ??= new self('GroupListRelativeZero', 'regex.groupList.relativeZero');
     }
 
     public static function InternalPcreFailure(): self
     {
-        return self::$instances['InternalPcreFailure'] ??= new self('InternalPcreFailure', 'regex.internal.pcre_failure');
+        return self::$instances['InternalPcreFailure'] ??= new self('InternalPcreFailure', 'regex.internal.pcreFailure');
     }
 
     public static function InternalUnexpectedState(): self
     {
-        return self::$instances['InternalUnexpectedState'] ??= new self('InternalUnexpectedState', 'regex.internal.unexpected_state');
+        return self::$instances['InternalUnexpectedState'] ??= new self('InternalUnexpectedState', 'regex.internal.unexpectedState');
     }
 
     public static function KeepInLookaround(): self
     {
-        return self::$instances['KeepInLookaround'] ??= new self('KeepInLookaround', 'regex.keep.in_lookaround');
+        return self::$instances['KeepInLookaround'] ??= new self('KeepInLookaround', 'regex.keep.inLookaround');
     }
 
     public static function LookbehindTooComplex(): self
     {
-        return self::$instances['LookbehindTooComplex'] ??= new self('LookbehindTooComplex', 'regex.lookbehind.too_complex');
+        return self::$instances['LookbehindTooComplex'] ??= new self('LookbehindTooComplex', 'regex.lookbehind.tooComplex');
     }
 
     public static function LookbehindTooLong(): self
     {
-        return self::$instances['LookbehindTooLong'] ??= new self('LookbehindTooLong', 'regex.lookbehind.too_long');
+        return self::$instances['LookbehindTooLong'] ??= new self('LookbehindTooLong', 'regex.lookbehind.tooLong');
     }
 
     public static function LookbehindUnbounded(): self
@@ -368,27 +368,27 @@ final class ErrorCode implements BackedEnum
 
     public static function LookbehindVariableLengthNotSupported(): self
     {
-        return self::$instances['LookbehindVariableLengthNotSupported'] ??= new self('LookbehindVariableLengthNotSupported', 'regex.lookbehind.variable_length_not_supported');
+        return self::$instances['LookbehindVariableLengthNotSupported'] ??= new self('LookbehindVariableLengthNotSupported', 'regex.lookbehind.variableLengthNotSupported');
     }
 
     public static function NestingTooDeep(): self
     {
-        return self::$instances['NestingTooDeep'] ??= new self('NestingTooDeep', 'regex.nesting.too_deep');
+        return self::$instances['NestingTooDeep'] ??= new self('NestingTooDeep', 'regex.nesting.tooDeep');
     }
 
     public static function OctalInvalidDigit(): self
     {
-        return self::$instances['OctalInvalidDigit'] ??= new self('OctalInvalidDigit', 'regex.octal.invalid_digit');
+        return self::$instances['OctalInvalidDigit'] ??= new self('OctalInvalidDigit', 'regex.octal.invalidDigit');
     }
 
     public static function OctalMissingBrace(): self
     {
-        return self::$instances['OctalMissingBrace'] ??= new self('OctalMissingBrace', 'regex.octal.missing_brace');
+        return self::$instances['OctalMissingBrace'] ??= new self('OctalMissingBrace', 'regex.octal.missingBrace');
     }
 
     public static function OctalOutOfRange(): self
     {
-        return self::$instances['OctalOutOfRange'] ??= new self('OctalOutOfRange', 'regex.octal.out_of_range');
+        return self::$instances['OctalOutOfRange'] ??= new self('OctalOutOfRange', 'regex.octal.outOfRange');
     }
 
     public static function PatternEmpty(): self
@@ -398,17 +398,17 @@ final class ErrorCode implements BackedEnum
 
     public static function PatternNulByte(): self
     {
-        return self::$instances['PatternNulByte'] ??= new self('PatternNulByte', 'regex.pattern.nul_byte');
+        return self::$instances['PatternNulByte'] ??= new self('PatternNulByte', 'regex.pattern.nulByte');
     }
 
     public static function PatternTooLarge(): self
     {
-        return self::$instances['PatternTooLarge'] ??= new self('PatternTooLarge', 'regex.pattern.too_large');
+        return self::$instances['PatternTooLarge'] ??= new self('PatternTooLarge', 'regex.pattern.tooLarge');
     }
 
     public static function PatternTooLong(): self
     {
-        return self::$instances['PatternTooLong'] ??= new self('PatternTooLong', 'regex.pattern.too_long');
+        return self::$instances['PatternTooLong'] ??= new self('PatternTooLong', 'regex.pattern.tooLong');
     }
 
     public static function PcreRuntime(): self
@@ -418,7 +418,7 @@ final class ErrorCode implements BackedEnum
 
     public static function PosixCollatingElement(): self
     {
-        return self::$instances['PosixCollatingElement'] ??= new self('PosixCollatingElement', 'regex.posix.collating_element');
+        return self::$instances['PosixCollatingElement'] ??= new self('PosixCollatingElement', 'regex.posix.collatingElement');
     }
 
     public static function PosixInvalid(): self
@@ -428,37 +428,37 @@ final class ErrorCode implements BackedEnum
 
     public static function PosixOutsideClass(): self
     {
-        return self::$instances['PosixOutsideClass'] ??= new self('PosixOutsideClass', 'regex.posix.outside_class');
+        return self::$instances['PosixOutsideClass'] ??= new self('PosixOutsideClass', 'regex.posix.outsideClass');
     }
 
     public static function QuantifierInvalidRange(): self
     {
-        return self::$instances['QuantifierInvalidRange'] ??= new self('QuantifierInvalidRange', 'regex.quantifier.invalid_range');
+        return self::$instances['QuantifierInvalidRange'] ??= new self('QuantifierInvalidRange', 'regex.quantifier.invalidRange');
     }
 
     public static function QuantifierNothingToRepeat(): self
     {
-        return self::$instances['QuantifierNothingToRepeat'] ??= new self('QuantifierNothingToRepeat', 'regex.quantifier.nothing_to_repeat');
+        return self::$instances['QuantifierNothingToRepeat'] ??= new self('QuantifierNothingToRepeat', 'regex.quantifier.nothingToRepeat');
     }
 
     public static function QuantifierTooBig(): self
     {
-        return self::$instances['QuantifierTooBig'] ??= new self('QuantifierTooBig', 'regex.quantifier.too_big');
+        return self::$instances['QuantifierTooBig'] ??= new self('QuantifierTooBig', 'regex.quantifier.tooBig');
     }
 
     public static function RangeInvalidBounds(): self
     {
-        return self::$instances['RangeInvalidBounds'] ??= new self('RangeInvalidBounds', 'regex.range.invalid_bounds');
+        return self::$instances['RangeInvalidBounds'] ??= new self('RangeInvalidBounds', 'regex.range.invalidBounds');
     }
 
     public static function RangeInvalidEnd(): self
     {
-        return self::$instances['RangeInvalidEnd'] ??= new self('RangeInvalidEnd', 'regex.range.invalid_end');
+        return self::$instances['RangeInvalidEnd'] ??= new self('RangeInvalidEnd', 'regex.range.invalidEnd');
     }
 
     public static function RangeInvalidStart(): self
     {
-        return self::$instances['RangeInvalidStart'] ??= new self('RangeInvalidStart', 'regex.range.invalid_start');
+        return self::$instances['RangeInvalidStart'] ??= new self('RangeInvalidStart', 'regex.range.invalidStart');
     }
 
     public static function RangeReversed(): self
@@ -468,27 +468,27 @@ final class ErrorCode implements BackedEnum
 
     public static function RenderingOutputTooLarge(): self
     {
-        return self::$instances['RenderingOutputTooLarge'] ??= new self('RenderingOutputTooLarge', 'regex.rendering.output_too_large');
+        return self::$instances['RenderingOutputTooLarge'] ??= new self('RenderingOutputTooLarge', 'regex.rendering.outputTooLarge');
     }
 
     public static function ScanSubstringMissingList(): self
     {
-        return self::$instances['ScanSubstringMissingList'] ??= new self('ScanSubstringMissingList', 'regex.scan_substring.missing_list');
+        return self::$instances['ScanSubstringMissingList'] ??= new self('ScanSubstringMissingList', 'regex.scanSubstring.missingList');
     }
 
     public static function SubroutineInvalidSyntax(): self
     {
-        return self::$instances['SubroutineInvalidSyntax'] ??= new self('SubroutineInvalidSyntax', 'regex.subroutine.invalid_syntax');
+        return self::$instances['SubroutineInvalidSyntax'] ??= new self('SubroutineInvalidSyntax', 'regex.subroutine.invalidSyntax');
     }
 
     public static function SubroutineMissingGroup(): self
     {
-        return self::$instances['SubroutineMissingGroup'] ??= new self('SubroutineMissingGroup', 'regex.subroutine.missing_group');
+        return self::$instances['SubroutineMissingGroup'] ??= new self('SubroutineMissingGroup', 'regex.subroutine.missingGroup');
     }
 
     public static function SubroutineMissingNamedGroup(): self
     {
-        return self::$instances['SubroutineMissingNamedGroup'] ??= new self('SubroutineMissingNamedGroup', 'regex.subroutine.missing_named_group');
+        return self::$instances['SubroutineMissingNamedGroup'] ??= new self('SubroutineMissingNamedGroup', 'regex.subroutine.missingNamedGroup');
     }
 
     public static function SubroutineRecursion(): self
@@ -498,12 +498,12 @@ final class ErrorCode implements BackedEnum
 
     public static function SubroutineRelativeMissing(): self
     {
-        return self::$instances['SubroutineRelativeMissing'] ??= new self('SubroutineRelativeMissing', 'regex.subroutine.relative_missing');
+        return self::$instances['SubroutineRelativeMissing'] ??= new self('SubroutineRelativeMissing', 'regex.subroutine.relativeMissing');
     }
 
     public static function SubroutineRelativeZero(): self
     {
-        return self::$instances['SubroutineRelativeZero'] ??= new self('SubroutineRelativeZero', 'regex.subroutine.relative_zero');
+        return self::$instances['SubroutineRelativeZero'] ??= new self('SubroutineRelativeZero', 'regex.subroutine.relativeZero');
     }
 
     public static function TokenUnexpected(): self
@@ -518,22 +518,22 @@ final class ErrorCode implements BackedEnum
 
     public static function UnicodeInvalidDigit(): self
     {
-        return self::$instances['UnicodeInvalidDigit'] ??= new self('UnicodeInvalidDigit', 'regex.unicode.invalid_digit');
+        return self::$instances['UnicodeInvalidDigit'] ??= new self('UnicodeInvalidDigit', 'regex.unicode.invalidDigit');
     }
 
     public static function UnicodeOutOfRange(): self
     {
-        return self::$instances['UnicodeOutOfRange'] ??= new self('UnicodeOutOfRange', 'regex.unicode.out_of_range');
+        return self::$instances['UnicodeOutOfRange'] ??= new self('UnicodeOutOfRange', 'regex.unicode.outOfRange');
     }
 
     public static function UnicodePropertyInvalid(): self
     {
-        return self::$instances['UnicodePropertyInvalid'] ??= new self('UnicodePropertyInvalid', 'regex.unicode.property_invalid');
+        return self::$instances['UnicodePropertyInvalid'] ??= new self('UnicodePropertyInvalid', 'regex.unicode.propertyInvalid');
     }
 
     public static function UnicodePropertyMalformed(): self
     {
-        return self::$instances['UnicodePropertyMalformed'] ??= new self('UnicodePropertyMalformed', 'regex.unicode.property_malformed');
+        return self::$instances['UnicodePropertyMalformed'] ??= new self('UnicodePropertyMalformed', 'regex.unicode.propertyMalformed');
     }
 
     public static function UnicodeSurrogate(): self
@@ -543,12 +543,12 @@ final class ErrorCode implements BackedEnum
 
     public static function UnicodeNamedRequiresUtf(): self
     {
-        return self::$instances['UnicodeNamedRequiresUtf'] ??= new self('UnicodeNamedRequiresUtf', 'regex.unicode_named.requires_utf');
+        return self::$instances['UnicodeNamedRequiresUtf'] ??= new self('UnicodeNamedRequiresUtf', 'regex.unicodeNamed.requiresUtf');
     }
 
     public static function VerbConflictingCasings(): self
     {
-        return self::$instances['VerbConflictingCasings'] ??= new self('VerbConflictingCasings', 'regex.verb.conflicting_casings');
+        return self::$instances['VerbConflictingCasings'] ??= new self('VerbConflictingCasings', 'regex.verb.conflictingCasings');
     }
 
     public static function VerbInvalid(): self
@@ -558,12 +558,12 @@ final class ErrorCode implements BackedEnum
 
     public static function VerbLimitTooLarge(): self
     {
-        return self::$instances['VerbLimitTooLarge'] ??= new self('VerbLimitTooLarge', 'regex.verb.limit_too_large');
+        return self::$instances['VerbLimitTooLarge'] ??= new self('VerbLimitTooLarge', 'regex.verb.limitTooLarge');
     }
 
     public static function VerbMarkNameMissing(): self
     {
-        return self::$instances['VerbMarkNameMissing'] ??= new self('VerbMarkNameMissing', 'regex.verb.mark_name_missing');
+        return self::$instances['VerbMarkNameMissing'] ??= new self('VerbMarkNameMissing', 'regex.verb.markNameMissing');
     }
 
     public static function VerbMisplaced(): self
@@ -573,12 +573,12 @@ final class ErrorCode implements BackedEnum
 
     public static function VerbNameTooLong(): self
     {
-        return self::$instances['VerbNameTooLong'] ??= new self('VerbNameTooLong', 'regex.verb.name_too_long');
+        return self::$instances['VerbNameTooLong'] ??= new self('VerbNameTooLong', 'regex.verb.nameTooLong');
     }
 
     public static function VerbTurkishCasingWithoutUtf(): self
     {
-        return self::$instances['VerbTurkishCasingWithoutUtf'] ??= new self('VerbTurkishCasingWithoutUtf', 'regex.verb.turkish_casing_without_utf');
+        return self::$instances['VerbTurkishCasingWithoutUtf'] ??= new self('VerbTurkishCasingWithoutUtf', 'regex.verb.turkishCasingWithoutUtf');
     }
 
     public static function VerbUnclosed(): self

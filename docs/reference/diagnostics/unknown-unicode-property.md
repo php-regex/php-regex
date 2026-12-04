@@ -12,8 +12,8 @@ engine:
     - "Compilation failed: unknown property name after \\P or \\p at offset 7"
   pattern: "/\\p{Foo}/u"
 codes:
-  - regex.unicode.property_invalid
-  - regex.unicode.property_malformed
+  - regex.unicode.propertyInvalid
+  - regex.unicode.propertyMalformed
 ---
 # Unknown property after \P or \p
 
@@ -80,8 +80,8 @@ The `u` modifier stays on the pattern. Without it, `/\p{L}/` compiles, and the p
 
 ## What PHPRegex reports
 
-- `regex.unicode.property_invalid` for `/\p{Foo}/u`: "Invalid or unsupported Unicode property: \p{Foo}." The hint follows: "Use a property PCRE2 knows, such as \p{L}, \p{Lu}, \p{N} or a script such as \p{Greek}." For `/\p{Letter}/u`, the message ends with "Did you mean \p{L}?"
-- `regex.unicode.property_malformed` for `/\p{L/u`: "Malformed \p sequence: a property letter or a braced name must follow it." The hint follows: "Name a property, as in "\pL" or "\p{Lu}", or drop the backslash for a literal "p"."
+- `regex.unicode.propertyInvalid` for `/\p{Foo}/u`: "Invalid or unsupported Unicode property: \p{Foo}." The hint follows: "Use a property PCRE2 knows, such as \p{L}, \p{Lu}, \p{N} or a script such as \p{Greek}." For `/\p{Letter}/u`, the message ends with "Did you mean \p{L}?"
+- `regex.unicode.propertyMalformed` for `/\p{L/u`: "Malformed \p sequence: a property letter or a braced name must follow it." The hint follows: "Name a property, as in "\pL" or "\p{Lu}", or drop the backslash for a literal "p"."
 
 The library gives the offset in both.
 

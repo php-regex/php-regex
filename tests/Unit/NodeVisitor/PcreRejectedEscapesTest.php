@@ -150,7 +150,7 @@ final class PcreRejectedEscapesTest extends TestCase
         $result = Regex::create()->validate($pattern);
 
         $this->assertFalse($result->isValid);
-        $this->assertSame(ErrorCode::from('regex.unicode.invalid_digit'), $result->errorCode);
+        $this->assertSame(ErrorCode::from('regex.unicode.invalidDigit'), $result->errorCode);
         // The offset is PHP's on PCRE2 10.47 and later; the running PHP
         // decides, as the library follows the PCRE2 it links.
         $this->assertSame(PhpErrorOffset::of($pattern), $result->offset, $pattern);

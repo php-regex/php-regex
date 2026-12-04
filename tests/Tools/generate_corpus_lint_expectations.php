@@ -74,11 +74,11 @@ foreach ($patterns as $pattern) {
     }
 
     $linter = new PatternLinter();
-    $ast->accept($linter);
+    $violations = $linter->analyze($ast);
 
     $issues = array_values(array_unique(array_map(
         static fn (object $issue): string => $issue->id,
-        $linter->getIssues(),
+        $violations,
     )));
     sort($issues);
 

@@ -10,7 +10,7 @@ engine:
   message: "Compilation failed: two named subpatterns have the same name (PCRE2_DUPNAMES not set) at offset 12"
   pattern: "/(?<n>a)(?<n>b)/"
 codes:
-  - regex.group.duplicate_name
+  - regex.group.duplicateName
 ---
 # Two named subpatterns have the same name
 
@@ -70,7 +70,7 @@ preg_match('/(?|(?<n>a)|(?<n>b))/', $value);
 
 ## What PHPRegex reports
 
-- `regex.group.duplicate_name` for `/(?<n>a)(?<n>b)/`: "Duplicate group name "n" at position 12." The library names the group, gives its position, and adds a hint: "Rename one of the groups, or allow duplicate names with (?J)."
+- `regex.group.duplicateName` for `/(?<n>a)(?<n>b)/`: "Duplicate group name "n" at position 12." The library names the group, gives its position, and adds a hint: "Rename one of the groups, or allow duplicate names with (?J)."
 
 [Open `/(?<n>a)(?<n>b)/` in the playground](/#pattern=%2F%28%3F%3Cn%3Ea%29%28%3F%3Cn%3Eb%29%2F&subject=ab): the Diagnostics tab shows the code, its message, and what PHP says.
 

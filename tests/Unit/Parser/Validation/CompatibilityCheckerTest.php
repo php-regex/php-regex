@@ -176,7 +176,7 @@ final class CompatibilityCheckerTest extends TestCase
         yield 'a script in lower case, from PCRE2 10.40' => [
             'regex' => '/\\p{greek}/u',
             'valid' => static fn (int $php, int $pcre): bool => $pcre >= 40 || $php < 80000,
-            'errorCode' => 'regex.unicode.property_invalid',
+            'errorCode' => 'regex.unicode.propertyInvalid',
         ];
         yield 'valid everywhere' => [
             'regex' => '/[a-z]+\d*/i',
@@ -196,12 +196,12 @@ final class CompatibilityCheckerTest extends TestCase
         yield '\K in a lookbehind, refused from PHP 8.5' => [
             'regex' => '/(?<=a\Kb)c/',
             'valid' => static fn (int $php, int $pcre): bool => $php < 80500,
-            'errorCode' => 'regex.keep.in_lookaround',
+            'errorCode' => 'regex.keep.inLookaround',
         ];
         yield '\K in a lookahead, refused from PHP 8.5' => [
             'regex' => '/(?=a\K)a/',
             'valid' => static fn (int $php, int $pcre): bool => $php < 80500,
-            'errorCode' => 'regex.keep.in_lookaround',
+            'errorCode' => 'regex.keep.inLookaround',
         ];
         // The library refuses \C under "u" on every PHP: a PHP that compiles
         // it can crash matching it. The 8.4.25 and 8.5.10 gates move where
@@ -209,12 +209,12 @@ final class CompatibilityCheckerTest extends TestCase
         yield '\C under u in a lookbehind' => [
             'regex' => '/(?<=\C)a/u',
             'valid' => static fn (int $php, int $pcre): bool => false,
-            'errorCode' => 'regex.escape.single_byte_in_utf',
+            'errorCode' => 'regex.escape.singleByteInUtf',
         ];
         yield '{,3} with nothing to repeat, from PCRE2 10.43' => [
             'regex' => '/{,3}/',
             'valid' => static fn (int $php, int $pcre): bool => $pcre < 43,
-            'errorCode' => 'regex.quantifier.nothing_to_repeat',
+            'errorCode' => 'regex.quantifier.nothingToRepeat',
         ];
         // PCRE2 looks "R2" up as a name first: a group named R2 makes it a
         // test of that group, before or after it (preg_match() on 8.4.26

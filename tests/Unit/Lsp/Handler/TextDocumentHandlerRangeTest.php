@@ -74,7 +74,7 @@ final class TextDocumentHandlerRangeTest extends TestCase
         $diagnostics = $this->publish('>=8.2', $code);
 
         $refusal = 'On PHP 8.5 and later: \\K is not allowed in a lookaround from PHP 8.5,';
-        $expected = $refused ? [[1, 'regex.keep.in_lookaround', $refusal]] : [];
+        $expected = $refused ? [[1, 'regex.keep.inLookaround', $refusal]] : [];
         $this->assertSame($expected, array_map(static fn (array $diagnostic): array => [$diagnostic['severity'] ?? null, $diagnostic['code'] ?? null, substr(\is_string($diagnostic['message'] ?? null) ? $diagnostic['message'] : '', 0, \strlen($refusal))], $diagnostics));
     }
 
@@ -144,11 +144,11 @@ final class TextDocumentHandlerRangeTest extends TestCase
         $every = self::codes($publications[1]);
         // The floor refuses "/(/" already; only 8.5 refuses the \K.
         $this->assertContains('regex.group.unclosed', array_column($floor, 0));
-        $this->assertNotContains('regex.keep.in_lookaround', array_column($floor, 0));
+        $this->assertNotContains('regex.keep.inLookaround', array_column($floor, 0));
         $this->assertNotContains('regex.ignore.unmatched', array_column($floor, 0));
-        $this->assertContains('regex.keep.in_lookaround', array_column($every, 0));
+        $this->assertContains('regex.keep.inLookaround', array_column($every, 0));
         $this->assertContains('regex.ignore.unmatched', array_column($every, 0));
-        $this->assertSame($floor, array_values(array_filter($every, static fn (array $row): bool => !\in_array($row[0], ['regex.keep.in_lookaround', 'regex.ignore.unmatched'], true))));
+        $this->assertSame($floor, array_values(array_filter($every, static fn (array $row): bool => !\in_array($row[0], ['regex.keep.inLookaround', 'regex.ignore.unmatched'], true))));
     }
 
     /**
@@ -197,7 +197,7 @@ final class TextDocumentHandlerRangeTest extends TestCase
 
         $publications = self::publications($stream);
         $this->assertCount($before + 1, $publications);
-        $this->assertContains('regex.keep.in_lookaround', array_column(self::codes($publications[\count($publications) - 1]), 0));
+        $this->assertContains('regex.keep.inLookaround', array_column(self::codes($publications[\count($publications) - 1]), 0));
     }
 
     /**

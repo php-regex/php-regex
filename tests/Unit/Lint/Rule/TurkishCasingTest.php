@@ -152,9 +152,8 @@ final class TurkishCasingTest extends TestCase
     private static function reported(string $pattern): array
     {
         $regex = Regex::create(['cache' => null]);
-        $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = (new PatternLinter($regex->target()))->analyze($regex->parse($pattern));
 
-        return array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $linter->getIssues())));
+        return array_values(array_unique(array_map(static fn ($issue): string => $issue->id, $issues)));
     }
 }
