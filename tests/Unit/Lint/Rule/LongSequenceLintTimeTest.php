@@ -174,6 +174,9 @@ final class LongSequenceLintTimeTest extends TestCase
     public static function provideItemsAskingWhetherACallRunsARepeat(): iterable
     {
         yield 'zero repeats' => ['item' => 'xa{0}', 'rule' => 'quantifier.zero'];
+        // Each zero repeat also asks whether a later alternative of a group
+        // repeated no time moves where a match may start.
+        yield 'zero repeats of alternatives' => ['item' => 'x(?:a|b){0}', 'rule' => 'quantifier.zero'];
         yield 'optional assertions' => ['item' => 'x(?=a)?', 'rule' => 'quantifier.assertion'];
         yield 'dots or newlines' => ['item' => 'x(?:.|\n)', 'rule' => 'alternation.dotNewline'];
         yield 'empty alternatives' => ['item' => 'x(?:a|)', 'rule' => 'alternation.empty'];

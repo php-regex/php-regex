@@ -58,6 +58,14 @@ final class ZeroRepeatReading
      */
     private const NEWLINES = [0x0A, 0x0D, 0x0B, 0x0C, 0x85, 0x00];
 
+    /**
+     * The repeat read for each tree, false where there is none: the lint
+     * asks it of every zero repeat.
+     *
+     * @var \WeakMap<NodeInterface, QuantifierNode|false>|null
+     */
+    private static ?\WeakMap $repeatMovingTheStart = null;
+
     private function __construct() {}
 
     /**
@@ -105,6 +113,14 @@ final class ZeroRepeatReading
      * the first of which holds what movesTheStart() looks for, or null.
      */
     public static function repeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
+    {
+        self::$repeatMovingTheStart ??= new \WeakMap();
+        $read = self::$repeatMovingTheStart[$tree] ??= self::readRepeatMovingTheStart($tree) ?? false;
+
+        return false === $read ? null : $read;
+    }
+
+    private static function readRepeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
     {
         $pending = [[$tree, null, null]];
         while ([] !== $pending) {
