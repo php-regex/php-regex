@@ -40,7 +40,11 @@ whole pattern is written decides which. `/(a+b)c(?1)d/` finds nothing in `abcabc
 `/((?:a)+b)c(?1)d/` and `/(a+(?:b))c(?1)d/` find `abcabd`, `/x(?R)a|a*/` finds the empty
 string in `xaa` where `/x(?R)a|(?:a)*/` finds `xaa`, and `/(?:)a?(?<q>a+b)c(?&q)d/` finds
 nothing in `aabcaabcabd` where `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd`. `(?:a)` is
-still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat.
+still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat. For a target before PCRE2
+10.44 a group also stays in a pattern that holds an atomic group a branch of which, after
+the first, may match nothing: the JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters
+that branch again once an earlier one matched with a repeated character in it, so
+`/(?>b*+..+|)b/` finds `b` in `bbaa` where `/(?>(?:b)*+..+|)b/` finds nothing.
 
 **Example:**
 ```php

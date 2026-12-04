@@ -204,6 +204,14 @@ CHANGELOG
    finds nothing, and `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd` in
    `aabcaabcabd`, from PCRE2 10.39, where `/(?:)a?(?<q>a+b)c(?&q)d/` finds
    nothing; `(?:a)` in `/(?:a)+b(?1)(c+d)/` is no longer reported either.
+ * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
+   `regex.lint.group.empty` report no group of a pattern that holds an
+   atomic group a branch of which, after the first, may match nothing: the
+   JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that branch
+   again once an earlier one matched with a repeated character in it.
+   `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
+   `b` in `bbaa` with that JIT, where the pattern finds nothing. From
+   10.44 such groups are reported as before.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

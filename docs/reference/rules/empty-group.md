@@ -29,6 +29,11 @@ atomic group. A repeat that runs lazy, which PCRE2 leaves as written, counts for
 stays in a pattern whose calls run a group that repeats something, or that calls itself whole:
 with the JIT, `/(a+(?:)c)x(?1)d/` finds `acxacd` in `acxacxacd`, `/(a+c)x(?1)d/` nothing, and
 `/(?>)(a+b)c(?1)d/` finds `abcabd` in `abcabcabd` from PCRE2 10.44, `/(a+b)c(?1)d/` nothing.
+For a target before PCRE2 10.44 every empty group also stays in a pattern that holds an
+atomic group a branch of which, after the first, may match nothing, as `(?:)` in
+`/(?>b*+..+|(?:))b/`: the JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that
+branch again once an earlier one matched with a repeated character in it, and `/(?>b*+..+|)b/`
+finds `b` in `bbaa` with it, where its interpreter finds nothing.
 
 **Example:**
 ```php

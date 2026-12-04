@@ -490,6 +490,42 @@ final class AutoPossession
     }
 
     /**
+     * Whether the pattern holds an atomic group in which a branch, after
+     * the first of its alternation, may match nothing. The JIT of PCRE2
+     * 10.39 to 10.42 enters that branch once an earlier one has matched
+     * with a repeated character in it and what follows the group fails,
+     * where the group gives nothing back: "/(?>b*+..+|)b/" finds "b" in
+     * "bbaa", where its interpreter, the JIT of 10.44 and
+     * "/(?>(?:b)*+..+|)b/" find nothing. Taking a group out there, or
+     * rewriting what stands there, may change what that JIT finds.
+     *
+     * Read wider than the JIT misreads: every such alternation counts,
+     * however deep in the atomic group, whatever its branches hold.
+     */
+    public static function atomicGroupWithALaterBranchThatMayMatchNothing(NodeInterface $pattern): bool
+    {
+        // Each node once, with whether an atomic group holds it.
+        $pending = [[$pattern, false]];
+        while (null !== $next = array_pop($pending)) {
+            [$node, $atomic] = $next;
+            if ($atomic && $node instanceof AlternationNode) {
+                foreach (\array_slice($node->alternatives, 1) as $alternative) {
+                    if (self::mayMatchNothing($alternative)) {
+                        return true;
+                    }
+                }
+            }
+
+            $atomic = $atomic || ($node instanceof GroupNode && GroupType::Atomic === $node->type);
+            foreach ($node->getChildren() as $child) {
+                $pending[] = [$child, $atomic];
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the part repeats something but a call some number of times: a
      * repeat of a call compiles no repeat PCRE2 makes possessive.
      */

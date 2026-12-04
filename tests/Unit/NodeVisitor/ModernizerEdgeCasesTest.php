@@ -18,6 +18,7 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
@@ -77,7 +78,9 @@ final class ModernizerEdgeCasesTest extends TestCase
      * it never reads on its way to a group it may skip go, as do those
      * outside that group and those beside a repeat that runs lazy, which
      * it leaves as written, and the modernized pattern writes the same
-     * matches, with and without the JIT.
+     * matches, with and without the JIT. The target is PCRE2 10.44, whose
+     * JIT reads an atomic group with an empty last branch as its
+     * interpreter does.
      *
      * @param non-empty-list<string> $subjects the first is one the pattern finds
      */
@@ -95,7 +98,7 @@ final class ModernizerEdgeCasesTest extends TestCase
         $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]));
         $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]));
 
-        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer());
+        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer(new PcreTarget(80400, '10.44')));
 
         $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
     }

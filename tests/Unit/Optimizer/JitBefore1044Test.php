@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Optimizer;
+
+use PHPRegex\Optimizer\Modernizer;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two
+ * patterns otherwise than its interpreter where 10.44 reads them alike.
+ * In an atomic group a branch of which, after the first, may match
+ * nothing, it enters that branch once an earlier one has matched with a
+ * repeated character in it and what follows fails: "/(?>b*+..+|)b/" finds
+ * "b" in "bbaa", where its interpreter, and "/(?>(?:b)*+..+|)b/" with
+ * either, find nothing. And it keeps what a group repeated possessively
+ * captured at an earlier start: "/a(a)*+b/" leaves "a" in group 1 on
+ * "aacab", where "/a(?:(a))*+b/" leaves it unset. For a target before
+ * 10.44, or one the release of which is unknown, the Modernizer leaves a
+ * pattern that holds such an atomic group as written and keeps the group
+ * around such a capture, and group.redundant and group.empty report no
+ * group of such a pattern.
+ */
+final class JitBefore1044Test extends TestCase
+{
+    use PcreGates;
+
+    /**
+     * The PHP versions that bundle a PCRE2 before 10.44, with that release.
+     */
+    private const BEFORE = ['8.1' => '10.39', '8.2' => '10.40', '8.3' => '10.42'];
+
+    /**
+     * Two that bundle 10.44 or later.
+     */
+    private const FROM = ['8.4' => '10.44', '8.5' => '10.49'];
+
+    /**
+     * @param string $modernized what the Modernizer writes for 10.44 and later
+     * @param string $subject    one the JIT of 10.39 to 10.42 tells the two apart on
+     */
+    #[Test]
+    #[DataProvider('providePatternsWithAnAtomicGroupTheJitReenters')]
+    public function test_a_pattern_with_an_atomic_group_the_jit_before_10_44_reenters_is_left_as_written(string $pattern, string $modernized, string $subject): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter reads the two alike.
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($modernized), $subject));
+
+        foreach (self::BEFORE as $php => $release) {
+            $this->assertSame($pattern, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+        }
+        $this->assertSame($pattern, self::modernized($pattern, null), 'The release unknown.');
+        foreach (self::FROM as $php => $release) {
+            $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+        }
+
+        $this->requiresJit($modernized);
+
+        // Oracle: the JIT reads the pattern as written as the interpreter
+        // does, and the modernized one otherwise from 10.39 to 10.42 only.
+        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modernized: string, subject: string}>
+     */
+    public static function providePatternsWithAnAtomicGroupTheJitReenters(): iterable
+    {
+        yield 'a possessive repeat before two characters' => ['pattern' => '/(?>(?:b)*+..+|)b/', 'modernized' => '/(?>b*+..+|)b/', 'subject' => 'bbaa'];
+        yield 'a repeat of any character' => ['pattern' => '/(?>(?:.)+|)(?:a[ab]+(?:(?:x)?(?:(?:b)+b(?:a)[ab]?))?+c+?)(b(?U))?/', 'modernized' => '/(?>.+|)a[ab]+(?:(?:x)?(?:(?:b)+ba[ab]?))?+c+?(b(?U))?/', 'subject' => 'aaac'];
+        yield 'a repeat of a class under U' => ['pattern' => '/(?>(?:[b])*+.{2,}c?|)(?:(?:)|b)?+b(?:)/U', 'modernized' => '/(?>[b]*+.{2,}c?|)(?:|b)?+b/U', 'subject' => 'bbaa'];
+        yield 'a lazy repeat inside a capture' => ['pattern' => '/(?:(?>((?:[ab])+?[ab])(?:[ab])|)(?:c)|(?:(a?c?b(?>(?:)|b))(?:c)*|((?:)(?:a)+.*(?>(?:b*+c*?(?:a))?))ca(a)))a/', 'modernized' => '/(?:(?>([ab]+?[ab])[ab]|)c|(?:(a?c?b(?>|b))c*|((?:a)+.*(?>(?:b*+c*?(?:a))?))ca(a)))a/', 'subject' => 'xaabaca'];
+        yield 'a repeat after a capture, under U' => ['pattern' => '/(?>(b?b{0,2}?)x(?:a)+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'modernized' => '/(?>(b?b{0,2}?)xa+|)(?:ab*c*(?:a+?(?>)|.?a(?>)(?:|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'subject' => 'bxa'];
+        yield 'a lazy repeat in two atomic groups' => ['pattern' => '/((?>(?:(?:a)*?(?>c(?:b)?|)b++|(?:))|))((?:b?(?:b|c){0,2}+((?:)(?:b)++ba{1,2}?)?a))(?>)(?:)/', 'modernized' => '/((?>(?:a*?(?>cb?|)b++|)|))(b?(?:b|c){0,2}+((?:b)++ba{1,2}?)?a)(?>)/', 'subject' => 'aab'];
+        yield 'a repeat before a counted group' => ['pattern' => '/(?>(?:.)+(?:c?+x.{0,2}?)(?:(?:a*?[ab]?){2})+[ab]|)a/', 'modernized' => '/(?>.+c?+x.{0,2}?(?:(?:a*?[ab]?){2})+[ab]|)a/', 'subject' => 'xaxbxbab'];
+        yield 'a repeat before lazy ones' => ['pattern' => '/(?>(?:b)*a{2}?a+?|)a+?/', 'modernized' => '/(?>b*a{2}?a+?|)a+?/', 'subject' => 'baaa'];
+        yield 'a repeat in a capture at the end of the branch' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'modernized' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
+        yield 'a possessive repeat at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'modernized' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
+    }
+
+    /**
+     * @param string $without the pattern without the group
+     * @param string $subject one the JIT of 10.39 to 10.42 tells the two apart on
+     */
+    #[Test]
+    #[DataProvider('provideGroupsInAnAtomicGroupTheJitReenters')]
+    public function test_a_group_of_a_pattern_with_an_atomic_group_the_jit_before_10_44_reenters_is_not_reported(string $pattern, string $group, string $without, string $subject): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter reads the two alike.
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($without), $subject));
+
+        foreach (self::BEFORE as $php => $release) {
+            $this->assertNotContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+        }
+        foreach (self::FROM as $php => $release) {
+            $this->assertContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+        }
+
+        $this->requiresJit($without);
+
+        // Oracle: the JIT reads the pattern as written as the interpreter
+        // does, and the one without the group otherwise from 10.39 to 10.42
+        // only.
+        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($without, $subject), 'PCRE2 '.\PCRE_VERSION);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, group: string, without: string, subject: string}>
+     */
+    public static function provideGroupsInAnAtomicGroupTheJitReenters(): iterable
+    {
+        yield 'a group repeated possessively' => ['pattern' => '/(?>(?:b)*+..+|)b/', 'group' => '(?:b)', 'without' => '/(?>b*+..+|)b/', 'subject' => 'bbaa'];
+        yield 'a group repeated lazily before a nested atomic group' => ['pattern' => '/((?>(?:(?:a)*?(?>c(?:b)?|)b++|(?:))|))((?:b?(?:b|c){0,2}+((?:)(?:b)++ba{1,2}?)?a))(?>)(?:)/', 'group' => '(?:a)', 'without' => '/((?>(?:a*?(?>c(?:b)?|)b++|(?:))|))((?:b?(?:b|c){0,2}+((?:)(?:b)++ba{1,2}?)?a))(?>)(?:)/', 'subject' => 'aab'];
+        yield 'a class repeated lazily inside a capture' => ['pattern' => '/(?:(?>((?:[ab])+?[ab])(?:[ab])|)(?:c)|(?:(a?c?b(?>(?:)|b))(?:c)*|((?:)(?:a)+.*(?>(?:b*+c*?(?:a))?))ca(a)))a/', 'group' => '(?:[ab])', 'without' => '/(?:(?>([ab]+?[ab])(?:[ab])|)(?:c)|(?:(a?c?b(?>(?:)|b))(?:c)*|((?:)(?:a)+.*(?>(?:b*+c*?(?:a))?))ca(a)))a/', 'subject' => 'xaabaca'];
+        yield 'any character repeated before a counted group' => ['pattern' => '/(?>(?:.)+(?:c?+x.{0,2}?)(?:(?:a*?[ab]?){2})+[ab]|)a/', 'group' => '(?:.)', 'without' => '/(?>.+(?:c?+x.{0,2}?)(?:(?:a*?[ab]?){2})+[ab]|)a/', 'subject' => 'xaxbxbab'];
+        yield 'any character repeated alone in its branch' => ['pattern' => '/(?>(?:.)+|)(?:a[ab]+(?:(?:x)?(?:(?:b)+b(?:a)[ab]?))?+c+?)(b(?U))?/', 'group' => '(?:.)', 'without' => '/(?>.+|)(?:a[ab]+(?:(?:x)?(?:(?:b)+b(?:a)[ab]?))?+c+?)(b(?U))?/', 'subject' => 'aaac'];
+        yield 'a class repeated possessively under U' => ['pattern' => '/(?>(?:[b])*+.{2,}c?|)(?:(?:)|b)?+b(?:)/U', 'group' => '(?:[b])', 'without' => '/(?>[b]*+.{2,}c?|)(?:(?:)|b)?+b(?:)/U', 'subject' => 'bbaa'];
+        yield 'a group repeated before lazy repeats' => ['pattern' => '/(?>(?:b)*a{2}?a+?|)a+?/', 'group' => '(?:b)', 'without' => '/(?>b*a{2}?a+?|)a+?/', 'subject' => 'baaa'];
+        yield 'a group repeated after a capture, under U' => ['pattern' => '/(?>(b?b{0,2}?)x(?:a)+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'group' => '(?:a)', 'without' => '/(?>(b?b{0,2}?)xa+|)(?:(?:(?:a)(?:b)*(?:c)*)(?:a+?(?>)|(?:.?a)(?>)(?:(?:)|b){0,2}+)(?>)(?i)|x(a?)(?>)(?:a+?(?:(?>(?:b?c?)?)a??b++(?:a)+?)+.)?+)a/U', 'subject' => 'bxa'];
+        yield 'a group repeated inside a capture' => ['pattern' => '/(?>b*?.?(.?(?:a)+)|)a{1,2}/', 'group' => '(?:a)', 'without' => '/(?>b*?.?(.?a+)|)a{1,2}/', 'subject' => 'aa'];
+        yield 'a group repeated possessively at the end of the branch' => ['pattern' => '/a(?>c?a?(?:b)++|).+b/', 'group' => '(?:b)', 'without' => '/a(?>c?a?b++|).+b/', 'subject' => 'aabb'];
+    }
+
+    /**
+     * Without an empty group the atomic group reads as it did, yet the JIT
+     * of 10.39 to 10.42 is not read from the outside: the empty group goes
+     * from 10.44 only.
+     */
+    #[Test]
+    public function test_an_empty_group_of_a_pattern_with_an_atomic_group_the_jit_before_10_44_reenters_is_reported_from_10_44(): void
+    {
+        $pattern = '/(?>b*+..+|(?:))b/';
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the two read
+        // alike, with the interpreter and with the JIT.
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), 'bbaa');
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern('/(?>b*+..+|)b/'), 'bbaa'));
+
+        foreach (self::BEFORE as $php => $release) {
+            $this->assertNotContains('(?:)', self::reported($pattern, 'regex.lint.group.empty', $php, $release), 'PCRE2 '.$release);
+        }
+        foreach (self::FROM as $php => $release) {
+            $this->assertContains('(?:)', self::reported($pattern, 'regex.lint.group.empty', $php, $release), 'PCRE2 '.$release);
+        }
+
+        $this->requiresJit($pattern);
+        $this->assertSame(JitInAFreshProcess::matches($pattern, 'bbaa'), JitInAFreshProcess::matches('/(?>b*+..+|)b/', 'bbaa'));
+    }
+
+    /**
+     * @param string $modernized what the Modernizer writes for 10.44 and later
+     * @param string $kept       what it writes for an earlier release
+     * @param string $subject    one the JIT of 10.39 to 10.42 tells the two apart on
+     */
+    #[Test]
+    #[DataProvider('provideCapturesRepeatedPossessively')]
+    public function test_a_group_around_a_capture_repeated_possessively_stays_before_10_44(string $pattern, string $modernized, string $kept, string $subject): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter reads the three alike.
+        $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($modernized), $subject));
+        $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($kept), $subject));
+
+        foreach (self::BEFORE as $php => $release) {
+            $this->assertSame($kept, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+        }
+        $this->assertSame($kept, self::modernized($pattern, null), 'The release unknown.');
+        foreach (self::FROM as $php => $release) {
+            $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+        }
+
+        $this->requiresJit($modernized);
+
+        // Oracle: the JIT reads the pattern as written, and with the group
+        // kept, as the interpreter does, and the modernized one otherwise
+        // from 10.39 to 10.42 only.
+        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+        $this->assertSame($read, JitInAFreshProcess::matches($kept, $subject));
+        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modernized: string, kept: string, subject: string}>
+     */
+    public static function provideCapturesRepeatedPossessively(): iterable
+    {
+        yield 'a capture repeated possessively after a character' => ['pattern' => '/a(?:(a))*+b/', 'modernized' => '/a(a)*+b/', 'kept' => '/a(?:(a))*+b/', 'subject' => 'aacab'];
+        yield 'a named capture repeated possessively' => ['pattern' => '/a(?:(?<n>a))*+b/', 'modernized' => '/a(?<n>a)*+b/', 'kept' => '/a(?:(?<n>a))*+b/', 'subject' => 'aacab'];
+        yield 'a capture in a branch after an empty atomic group' => ['pattern' => '/[ab]?b(?>)(?:(?:.).++|(?:)(?:(x?(?:c)*?(?:)))*+([ab]?(?i)x))/', 'modernized' => '/[ab]?b(?>)(?:..++|(x?c*?)*+([ab]?(?i)x))/', 'kept' => '/[ab]?b(?>)(?:..++|(?:(x?c*?))*+([ab]?(?i)x))/', 'subject' => 'bba'];
+    }
+
+    /**
+     * Without such an atomic group or such a capture, the JIT of 10.39 to
+     * 10.42 reads the pattern as its interpreter does, and the target
+     * changes nothing.
+     *
+     * @param string|null $group the group group.redundant reports, for every target
+     */
+    #[Test]
+    #[DataProvider('providePatternsTheJitBefore1044ReadsAsItsInterpreter')]
+    public function test_a_pattern_the_jit_before_10_44_reads_as_its_interpreter_is_modernized_for_every_target(string $pattern, string $modernized, ?string $group): void
+    {
+        $subjects = ['bbaa', 'aacab', 'aab', 'ab', 'b', '', 'abab', 'bab', 'aaab', 'cb', 'bbaab', 'baab', 'xb'];
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the two read
+        // alike, with the interpreter.
+        foreach ($subjects as $subject) {
+            $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($modernized), $subject), $subject);
+        }
+
+        foreach (self::BEFORE + self::FROM as $php => $release) {
+            $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
+            if (null !== $group) {
+                $this->assertContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
+            }
+        }
+        $this->assertSame($modernized, self::modernized($pattern, null), 'The release unknown.');
+
+        $this->requiresJit($modernized);
+
+        // Oracle: and with the JIT.
+        foreach (\array_slice($subjects, 0, 4) as $subject) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($modernized, $subject), $subject);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, modernized: string, group: string|null}>
+     */
+    public static function providePatternsTheJitBefore1044ReadsAsItsInterpreter(): iterable
+    {
+        yield 'an alternation outside every atomic group' => ['pattern' => '/(?:(?:b)*+..+|)b/', 'modernized' => '/(?:b*+..+|)b/', 'group' => '(?:b)'];
+        yield 'an atomic group in a branch of it' => ['pattern' => '/(?:(?>(?:b)*+..+)|)b/', 'modernized' => '/(?:(?>b*+..+)|)b/', 'group' => '(?:b)'];
+        yield 'an atomic group whose first branch only is empty' => ['pattern' => '/(?>|(?:b)*+..+)b/', 'modernized' => '/(?>|b*+..+)b/', 'group' => '(?:b)'];
+        yield 'an atomic group whose branches each take a character' => ['pattern' => '/(?>(?:b)*+..+|c)b/', 'modernized' => '/(?>b*+..+|c)b/', 'group' => '(?:b)'];
+        yield 'a capture repeated greedily' => ['pattern' => '/a(?:(a))*b/', 'modernized' => '/a(a)*b/', 'group' => null];
+    }
+
+    private static function target(string $php, string $release): PcreTarget
+    {
+        [$major, $minor] = explode('.', $php);
+
+        return new PcreTarget((int) $major * 10000 + (int) $minor * 100, $release);
+    }
+
+    private static function modernized(string $pattern, ?PcreTarget $target): string
+    {
+        return RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer($target))->accept(PatternPrinter::asWritten());
+    }
+
+    /**
+     * The groups the rule reports in the pattern, as each message quotes
+     * them, for the PHP and the PCRE2 named.
+     *
+     * @return list<string>
+     */
+    private static function reported(string $pattern, string $id, string $php, string $release): array
+    {
+        $groups = [];
+        foreach (Regex::create(['cache' => null, 'php_version' => $php, 'pcre_version' => $release])->lint($pattern) as $violation) {
+            if ($id === $violation->id && 1 === preg_match('/^(?:Redundant non-capturing group|Empty group) "(.+?)"/', $violation->message, $quoted)) {
+                $groups[] = $quoted[1];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * The matches, offsets with them and unset groups as null, or false
+     * when the pattern does not compile.
+     *
+     * @return array<array-key, mixed>|false
+     */
+    private static function matchesOf(string $pattern, string $subject): array|false
+    {
+        $matches = [];
+
+        return false === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL) ? false : $matches;
+    }
+}

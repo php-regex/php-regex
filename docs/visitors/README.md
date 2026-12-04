@@ -271,6 +271,17 @@ possessive by how the pattern is written, and its JIT then misses matches.
 `/(?:x){0}(a+b)c(?1)d/` find `abcabd`. `/(?:a)+b(?1)(c)/`, whose call runs no
 repeat, becomes `/a+b(?1)(c)/`.
 
+The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two more
+shapes otherwise than its interpreter, and the Modernizer keeps them for a target
+before 10.44, or without one. In an atomic group a branch of which, after the
+first, may match nothing, that JIT enters the branch again once an earlier one
+matched with a repeated character in it: `/(?>b*+..+|)b/` finds `b` in `bbaa`,
+where `/(?>(?:b)*+..+|)b/` finds nothing, so a pattern that holds such a group
+stays as written, whole. And it keeps what a capture repeated possessively took
+at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
+`/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
+release; for 10.44 and later both are modernized.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

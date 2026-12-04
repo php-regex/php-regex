@@ -39,6 +39,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
@@ -100,12 +101,21 @@ final class Modernizer extends AbstractNodeVisitor
     private readonly ?string $locale;
 
     /**
+     * Whether the pattern may run under the JIT of PCRE2 10.39 to 10.42,
+     * which PHP 8.1 to 8.3 bundle: the target names a release before 10.44,
+     * or none.
+     */
+    private readonly bool $jitBefore1044;
+
+    /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
-     *                                and the locale unknown, writes no "\s"
+     *                                and the locale unknown, writes no "\s" and reads the pattern as the JIT
+     *                                of PCRE2 10.39 to 10.42 does
      */
     public function __construct(?PcreTarget $target = null)
     {
         $this->locale = $target?->locale;
+        $this->jitBefore1044 = null === $target || !$target->pcreAtLeast('10.44');
     }
 
     #[\Override]
@@ -117,9 +127,16 @@ final class Modernizer extends AbstractNodeVisitor
         // is written decides which: "/(a+b)c(?1)d/" finds nothing in
         // "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" and
         // "/(?:x){0}(a+b)c(?1)d/" find "abcabd", and "/(\d+b)c(?1)d/" nothing
-        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". Such a
-        // pattern is left as written.
-        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)) {
+        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". So,
+        // before PCRE2 10.44, does an atomic group a branch of which, after
+        // the first, may match nothing (see
+        // AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
+        // the JIT of 10.39 to 10.42 enters that branch again once an
+        // earlier one matched with a repeated character in it, unless the
+        // character is written as a group. Such a pattern is left as
+        // written.
+        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)
+            || ($this->jitBefore1044 && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
         }
 
@@ -261,9 +278,14 @@ final class Modernizer extends AbstractNodeVisitor
         // all gone they make a repeat of that character, which PCRE2 may
         // make possessive before a group it may skip: one of them stays in
         // a pattern that holds such a group, "/(?:(?:a))+(?:b|c)?+a/" finding
-        // "aa" where "/a+(?:b|c)?+a/" finds nothing.
+        // "aa" where "/a+(?:b|c)?+a/" finds nothing. Before PCRE2 10.44 one
+        // stays around a capture repeated possessively: the JIT of 10.39 to
+        // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
+        // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
+        // unset.
         if ($node->node instanceof GroupNode && self::isPlain($node->node)
-            && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern))) {
+            && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern)
+                || ($this->jitBefore1044 && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }
 
@@ -459,6 +481,14 @@ final class Modernizer extends AbstractNodeVisitor
     private static function isPlain(GroupNode $node): bool
     {
         return GroupType::NonCapturing === $node->type && null === $node->name && null === $node->flags;
+    }
+
+    /**
+     * Whether the node is a capture, numbered or named.
+     */
+    private static function captures(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true);
     }
 
     /**

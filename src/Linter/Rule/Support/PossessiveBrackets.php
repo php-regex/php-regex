@@ -55,12 +55,15 @@ final class PossessiveBrackets
 
     /**
      * Whether the calls of each pattern asked about run a repeat (see
-     * AutoPossession::repeatingPartsACallRuns()), kept as long as its tree
-     * is: a rule asks at each group it would report.
+     * AutoPossession::repeatingPartsACallRuns()), and whether it holds an
+     * atomic group the JIT of PCRE2 10.39 to 10.42 enters again (see
+     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
+     * kept as long as its tree is: a rule asks at each group it would
+     * report.
      *
-     * @var \WeakMap<NodeInterface, bool>|null
+     * @var \WeakMap<NodeInterface, array{bool, bool}>|null
      */
-    private static ?\WeakMap $callsRunARepeat = null;
+    private static ?\WeakMap $readWhole = null;
 
     private function __construct() {}
 
@@ -83,6 +86,10 @@ final class PossessiveBrackets
      * written decides which. "(?:)" in "/(a+(?:)c)x(?1)d/" stays, as does
      * "(?>)" in "/(?>)(a+b)c(?1)d/", which finds "abcabd" in "abcabcabd"
      * with the JIT where "/(a+b)c(?1)d/" finds nothing, from PCRE2 10.44.
+     * For a target before 10.44 so does a group in a pattern that holds an
+     * atomic group the JIT of 10.39 to 10.42 enters again (see
+     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
+     * "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only.
      */
     public static function groupDecides(GroupNode $group, LintContext $context): bool
     {
@@ -96,7 +103,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || self::callsRunARepeat($pattern);
+            || self::jitReadsWhole($pattern, $context);
     }
 
     /**
@@ -109,6 +116,9 @@ final class PossessiveBrackets
      * groupDecides(): "(?:a)" in "/(?:)(?:a)?(?<q>a+b)c(?&q)d/", which finds
      * "aabcabd" in "aabcaabcabd" with the JIT where
      * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.49.
+     * So does, for a target before 10.44, a group of a pattern that holds
+     * an atomic group the JIT of 10.39 to 10.42 enters again: "(?:b)" in
+     * "/(?>(?:b)*+..+|)b/", where that JIT finds "b" in "bbaa" without it.
      */
     public static function groupDecidesBesideARepeat(GroupNode $group, LintContext $context): bool
     {
@@ -118,7 +128,7 @@ final class PossessiveBrackets
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || self::callsRunARepeat($pattern);
+            || self::jitReadsWhole($pattern, $context);
     }
 
     /**
@@ -138,10 +148,16 @@ final class PossessiveBrackets
         return self::$madePossessive[$pattern] ??= AutoPossession::repeatsBeforeSkippableGroups($pattern);
     }
 
-    private static function callsRunARepeat(NodeInterface $pattern): bool
+    /**
+     * Whether the JIT judged may read the pattern otherwise once any group
+     * is out, wherever it stands: its calls run a repeat, or, before PCRE2
+     * 10.44, it holds an atomic group the JIT enters again.
+     */
+    private static function jitReadsWhole(NodeInterface $pattern, LintContext $context): bool
     {
-        self::$callsRunARepeat ??= new \WeakMap();
+        self::$readWhole ??= new \WeakMap();
+        [$calls, $atomic] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern)];
 
-        return self::$callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
+        return $calls || ($atomic && !$context->target->pcreAtLeast('10.44'));
     }
 }
