@@ -245,7 +245,6 @@ one.
 | `RegexParser\Exception\SemanticErrorException` | `PHPRegex\Parser\Exception\SemanticErrorException` |
 | `RegexParser\Exception\SyntaxErrorException` | `PHPRegex\Parser\Exception\SyntaxErrorException` |
 | `RegexParser\Exception\TranspileException` | `PHPRegex\Transpiler\Exception\TranspileException` |
-| `RegexParser\Exception\VisualContextTrait` | `PHPRegex\Parser\Exception\VisualContextTrait` |
 | `RegexParser\GroupNumbering` | `PHPRegex\Parser\Analysis\GroupNumbering` |
 | `RegexParser\GroupNumberingCollector` | `PHPRegex\Parser\Analysis\GroupNumberingCollector` |
 | `RegexParser\Internal\PatternParser` | `PHPRegex\Parser\Syntax\PatternParser` |
@@ -391,6 +390,7 @@ one.
 | `RegexParser\Bridge\Symfony\DependencyInjection\RegexParserExtension` | removed: no replacement: `PHPRegex\Symfony\PHPRegexSymfonyBundle` loads its services itself; its container extension keeps the php_regex alias |
 | `RegexParser\Bridge\Symfony\Routing\RouteControllerFileResolver` | removed: no replacement: nothing called it |
 | `RegexParser\Cli\Command\ClearCacheCommand` | removed: no replacement: the binary keeps no cache between runs, so the regex clear-cache command had nothing to clear |
+| `RegexParser\Exception\VisualContextTrait` | removed: no replacement: every exception that shows the pattern extends `PHPRegex\Parser\Exception\RegexException`, whose $pattern and $caretSnippet hold the pattern and its snippet |
 | `RegexParser\Node\ClassOperationNode` | removed: no replacement: PHP reads "&&" and "--" in a class as members and ranges, so no pattern ever produced it |
 | `RegexParser\Node\ClassOperationType` | removed: no replacement: it only typed ClassOperationNode |
 | `RegexParser\Node\UnicodeNode` | removed: use `PHPRegex\Parser\Node\CharLiteralNode`, which every \x{...} and \u{...} escape already became |
@@ -483,6 +483,8 @@ one.
 | `DfaCacheInterface::get()` | `DfaCacheInterface::load()` |
 | `DfaCacheInterface::set()` | `DfaCacheInterface::write()` |
 | `Regex::clearValidatorCaches()` | `Regex::clearCaches()` |
+| `Regex::getCache()` | `Regex::cache()` |
+| `Regex::getCacheStats()` | `Regex::cacheStats()` |
 | `Regex::new()` | `Regex::create()` |
 | `GroupNumbering::getCaptureCount()` | `GroupNumbering::getWrittenGroupCount()` |
 
@@ -615,7 +617,7 @@ never configured a persistent cache: every run parses with an in-memory cache
 that ends with the process, so the command had nothing to clear. Remove it
 from your scripts; `regex clear-cache` is now an unknown command and exits
 with 2. An application that configures a removable cache, such as
-`FilesystemCache`, clears it from its own code: `$regex->getCache()->clear()`
+`FilesystemCache`, clears it from its own code: `$regex->cache()->clear()`
 when the cache implements `ClearableCacheInterface`.
 
 #### A cache is emptied whole
@@ -741,9 +743,8 @@ same version strings. A Rector target below PHP 7.0 is judged from PHP 7.0.
 
 #### The snippet of an exception is `$caretSnippet`
 
-`VisualContextInterface::getVisualSnippet()` is gone: it returned what
-`RegexException::$caretSnippet` holds. Read the property; the interface still marks
-the exceptions that carry one, and declares `getPattern()`.
+`getVisualSnippet()` is gone: it returned what `RegexException::$caretSnippet`
+holds. Read the property.
 
 ```diff
 -$text = $e->getVisualSnippet();
@@ -752,6 +753,12 @@ the exceptions that carry one, and declares `getPattern()`.
 
 An exception names where the fault is as `ValidationResult` does: `$offset`
 and `$caretSnippet`, where 1.x had `getPosition()` and `getSnippet()`.
+
+`getPattern()` and `VisualContextTrait` are gone: `RegexException::$pattern`
+holds the pattern the snippet is drawn from, null when the exception was built
+without one, and every exception that shows the pattern extends
+`RegexException`. Catch `RegexException` where code tested for the trait's
+methods.
 
 #### The ReDoS options are one object
 
@@ -1178,6 +1185,8 @@ instead.
 | `RegexPattern::fromRaw($pattern, $flags, $delimiter)`, `toString()` | `new DelimitedPattern($pattern, $flags, $delimiter)`, `(string) $pattern` |
 | `RegexException::getErrorCode()`, `getPosition()`, `getSnippet()` | `$errorCode`, `$offset`, `$caretSnippet` |
 | `SemanticErrorException::getHint()` | `$hint` |
+| `ParserException::getPattern()`, and that of every exception that showed the pattern | `RegexException::$pattern` |
+| `ComplexityException::getDiagnostic()` | `$diagnostic` |
 | `LinterNodeVisitor::getWarnings()`, `getFullPattern()` | the issues `PatternLinter::analyze($ast)` returns, each issue's `$message`; the pattern you linted |
 | `ReDoSAnalysis::confidenceLevel()` | `RedosAnalysis::$confidence`, never null (`Low` when nothing raised it) |
 | `ReDoSAnalysis::getCulpritNode()` | `RedosAnalysis::$culpritNode` |
@@ -1238,6 +1247,12 @@ line stays on one line, where every group and alternation was broken, and a
 `#` comment trails the line it was written on. Code that compares its output
 with a stored string needs that string written again. To format a pattern for
 a reader, keeping its spelling, use `Regex::format()` or `PatternFormatter`.
+
+#### `FormatResult` says whether the pattern changed through `isChanged()`
+
+`FormatResult::$changed` is `isChanged()`, as on `OptimizationResult`: write
+`$result->isChanged()` where you read `$result->changed`. The JSON of
+`regex format` and of the MCP `regex_format` tool keeps its `changed` key.
 
 #### `RedosRepair` has no `$complexity`
 

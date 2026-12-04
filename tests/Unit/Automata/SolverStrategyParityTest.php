@@ -145,15 +145,15 @@ final class SolverStrategyParityTest extends TestCase
             (new LanguageSolver())->intersection('/(?:a{11})+/', '/(?:a{13})+/', new SolverOptions(maxDfaStates: 40));
             $this->fail('Expected the comparison to keep more pairs than the limit.');
         } catch (ComplexityException $exception) {
-            $this->assertSame(['phase' => 'comparison', 'limit' => 40], $exception->getDiagnostic());
+            $this->assertSame(['phase' => 'comparison', 'limit' => 40], $exception->diagnostic);
         }
 
         try {
             (new LanguageSolver())->intersection('/(?:a{11})+/', '/(?:a{13})+/', new SolverOptions(maxTransitionsProcessed: 50));
             $this->fail('Expected the comparison to exceed its budget.');
         } catch (ComplexityException $exception) {
-            $this->assertSame('determinize', $exception->getDiagnostic()['phase'] ?? null);
-            $this->assertSame(50, $exception->getDiagnostic()['limit'] ?? null);
+            $this->assertSame('determinize', $exception->diagnostic['phase'] ?? null);
+            $this->assertSame(50, $exception->diagnostic['limit'] ?? null);
         }
     }
 

@@ -335,7 +335,7 @@ echo $result->errors[0]->getMessage();  // First error
 
 Returns a structured validation result without throwing exceptions.
 
-An instance keeps the results of the last 1024 patterns it validated: a pattern validated again returns the same `ValidationResult` object at the cost of a lookup (well under a microsecond), where it walked the tree again. The result depends only on the pattern and on the instance's options and target, which never change. A pattern answered this way does not reach the AST cache, so `getCacheStats()` counts no hit for it. `clearCaches()` empties the results.
+An instance keeps the results of the last 1024 patterns it validated: a pattern validated again returns the same `ValidationResult` object at the cost of a lookup (well under a microsecond), where it walked the tree again. The result depends only on the pattern and on the instance's options and target, which never change. A pattern answered this way does not reach the AST cache, so `cacheStats()` counts no hit for it. `clearCaches()` empties the results.
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -1078,10 +1078,10 @@ var_dump($result->proven);                          // bool(true)
 
 Returned by `format()` and `compact()`, never built by hand: its constructor is internal.
 
-| property | type | meaning |
+| member | type | meaning |
 |---|---|---|
 | `pattern` | `string` | the result; the input itself when nothing changed or the layout was refused |
-| `changed` | `bool` | whether `pattern` differs from the input |
+| `isChanged()` | `bool` | whether `pattern` differs from the input |
 | `refusal` | `?FormatRefusal` | why `format()` or `compact()` left the pattern as it was: `NewlineConvention`, `SpacedQuantifier`, `ExtendedModeSwitchedOff`, `LineBreakInName`, `ParenthesisInComment` or `DelimiterMisread`; `null` otherwise |
 
 ---
@@ -1183,14 +1183,14 @@ pattern. Its usual cause is a host where PHP refuses to raise
 the library reads patterns with then gives up. `$pcreError` holds the
 `preg_last_error()` code. Raise the limits, or allow `ini_set()`.
 
-`VisualContextInterface` marks the exceptions that carry the failing pattern
-with a caret under the offending character, in `RegexException::$caretSnippet`, and
-the pattern it is drawn from, `getPattern()`: `ParserException` and its
-subclasses, `LimitException` (and its recursion and resource subclasses),
-`SemanticErrorException`, `TranspileException` and the
-automata `ComplexityException`. Test for it with `instanceof` to render the
-snippet when the caught exception has one. A line longer than 80 bytes is cut
-around the caret, never inside a UTF-8 character.
+A `RegexException` that shows the failing pattern holds a caret under the
+offending character in `$caretSnippet`, and the pattern it is drawn from in
+`$pattern`: `ParserException` and its subclasses, `LimitException` (and its
+nesting and resource subclasses), `SemanticErrorException`,
+`TranspileException` and the automata `ComplexityException`. `$pattern` is
+null when the exception was built without one, as a `SampleGenerationException`
+is. A line longer than 80 bytes is cut around the caret, never inside a UTF-8
+character.
 
 Which one to catch: `ParserException` holds every malformed pattern, one
 `parse()` refuses. Its subclasses `LexerException` and `SyntaxErrorException`
@@ -1256,8 +1256,8 @@ try {
 | `patternsIn($source)`   | list<string>            | Patterns in PHP code |
 | `parser()`              | RegexParser             | The parser the facade uses |
 | `target()`              | PcreTarget              | The PHP and PCRE2 judged for |
-| `getCache()`            | CacheInterface          | The shared AST cache |
-| `getCacheStats()`       | array                   | Hit/miss/size counters |
+| `cache()`            | CacheInterface          | The shared AST cache |
+| `cacheStats()`       | array                   | Hit/miss/size counters |
 | `clearCaches()`         | void                    | Empty every process-wide cache |
 
 ## Importable Type Aliases

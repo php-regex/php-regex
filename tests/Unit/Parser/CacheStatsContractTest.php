@@ -62,17 +62,17 @@ final class CacheStatsContractTest extends TestCase
     #[Test]
     public function test_toolkit_mirror_keeps_the_inline_shape(): void
     {
-        $docblock = (string) (new \ReflectionMethod(Regex::class, 'getCacheStats'))->getDocComment();
+        $docblock = (string) (new \ReflectionMethod(Regex::class, 'cacheStats'))->getDocComment();
 
         $this->assertStringContainsString(
             'array{hits: int, misses: int}',
             $docblock,
-            'Toolkit\Regex::getCacheStats() keeps the literal shape: the facade parity test refines the facade line through this @return, and it reads array shapes, not alias names.',
+            'Toolkit\Regex::cacheStats() keeps the literal shape: the facade parity test refines the facade line through this @return, and it reads array shapes, not alias names.',
         );
         $this->assertStringNotContainsString(
             'CacheStats',
             $docblock,
-            'Toolkit\Regex::getCacheStats() naming CacheStats would stop the facade parity refinement (a bare `array` return no longer sharpened by a shape) and break the parity test the facade is pinned by.',
+            'Toolkit\Regex::cacheStats() naming CacheStats would stop the facade parity refinement (a bare `array` return no longer sharpened by a shape) and break the parity test the facade is pinned by.',
         );
     }
 
@@ -83,19 +83,19 @@ final class CacheStatsContractTest extends TestCase
 
         $this->assertSame(
             1,
-            preg_match('/@method[^\n]*getCacheStats\([^\n]*/', $docblock, $line),
-            'The facade must document getCacheStats() with an @method line.',
+            preg_match('/@method[^\n]*cacheStats\([^\n]*/', $docblock, $line),
+            'The facade must document cacheStats() with an @method line.',
         );
         $this->assertStringContainsString(
             'array{hits: int, misses: int}',
             $line[0],
-            'The facade getCacheStats() line keeps the literal shape — the facade mirror decision: the parity test cannot resolve alias names, so the shape stays inline here.',
+            'The facade cacheStats() line keeps the literal shape — the facade mirror decision: the parity test cannot resolve alias names, so the shape stays inline here.',
         );
         // The return type is everything before the method name — the name itself
         // contains "CacheStats", so the docblock as a whole always would.
         $this->assertStringNotContainsString(
             'CacheStats',
-            (string) strstr($line[0], 'getCacheStats', true),
+            (string) strstr($line[0], 'cacheStats', true),
             'The facade line must not name CacheStats as a type: nothing on the facade side resolves the alias, and the parity test compares the line against the reflected signature as written.',
         );
     }
@@ -111,6 +111,6 @@ final class CacheStatsContractTest extends TestCase
 
         yield 'FilesystemCache' => [FilesystemCache::class, 'getStats'];
 
-        yield 'the parser front door' => [RegexParser::class, 'getCacheStats'];
+        yield 'the parser front door' => [RegexParser::class, 'cacheStats'];
     }
 }

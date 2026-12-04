@@ -44,8 +44,8 @@ final class SolverBudgetDiagnosticTest extends TestCase
             $question(new LanguageSolver());
             $this->fail('The budget was not reached.');
         } catch (ComplexityException $e) {
-            $this->assertSame($limit, $e->getDiagnostic()['limit'] ?? null, $e->getMessage());
-            $this->assertSame($phase, $e->getDiagnostic()['phase'] ?? null, $e->getMessage());
+            $this->assertSame($limit, $e->diagnostic['limit'] ?? null, $e->getMessage());
+            $this->assertSame($phase, $e->diagnostic['phase'] ?? null, $e->getMessage());
 
             $this->assertTrue($e->isLimitReached(), $e->getMessage());
             $this->assertSame($limit, $e->limit, $e->getMessage());
@@ -144,7 +144,7 @@ final class SolverBudgetDiagnosticTest extends TestCase
             (new LanguageSolver())->matchEquivalent('/(a)\1/', '/(a)a/');
             $this->fail('A backreference was read.');
         } catch (ComplexityException $e) {
-            $this->assertArrayNotHasKey('limit', $e->getDiagnostic() ?? []);
+            $this->assertArrayNotHasKey('limit', $e->diagnostic ?? []);
             $this->assertFalse($e->isLimitReached());
             $this->assertNull($e->limit);
             $this->assertNull($e->phase);
@@ -167,7 +167,7 @@ final class SolverBudgetDiagnosticTest extends TestCase
         $this->assertSame($phase, $e->phase);
         $this->assertSame($limit, $e->limit);
         $this->assertSame(null !== $limit, $e->isLimitReached());
-        $this->assertSame($diagnostic, $e->getDiagnostic(), 'The diagnostic is what was given.');
+        $this->assertSame($diagnostic, $e->diagnostic, 'The diagnostic is what was given.');
     }
 
     /**

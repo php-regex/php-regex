@@ -104,7 +104,7 @@ final class LookaroundSolverTest extends TestCase
             (new LanguageSolver())->compile('/(?=a{10})(?=b{10})/', $options);
             $this->fail('The second lookaround body was compiled.');
         } catch (ComplexityException $e) {
-            $this->assertSame(['phase' => 'lookaround bodies', 'limit' => $limit], $e->getDiagnostic());
+            $this->assertSame(['phase' => 'lookaround bodies', 'limit' => $limit], $e->diagnostic);
             // The caret stands under the lookaround refused, "(?=b{10})".
             $this->assertSame(9, $e->offset);
         }
@@ -189,7 +189,7 @@ final class LookaroundSolverTest extends TestCase
             (new LanguageSolver())->compile($pattern, new SolverOptions(maxTransitionsProcessed: 1));
             $this->fail('The body fit a budget of one.');
         } catch (ComplexityException $e) {
-            $diagnostic = $e->getDiagnostic() ?? [];
+            $diagnostic = $e->diagnostic ?? [];
             $this->assertSame('lookaround bodies', $diagnostic['phase'] ?? null);
             $this->assertSame(2, $diagnostic['consumed'] ?? null);
         }

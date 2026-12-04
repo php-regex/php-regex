@@ -108,7 +108,7 @@ echo $result->isValid ? 'Valid' : 'Invalid';
 // PITFALL 1: Cache path not writable
 // No error is raised: a directory that cannot be created, or that someone
 // other than its owner may write to, is skipped silently and every parse
-// misses the cache (getCacheStats() reports only misses)
+// misses the cache (cacheStats() reports only misses)
 $regex = Regex::create([
     'cache' => '/nonexistent/path/cache',  // WRONG
 ]);

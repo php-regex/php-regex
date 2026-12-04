@@ -21,7 +21,7 @@ namespace PHPRegex\Parser\Exception;
  *
  * @phpstan-consistent-constructor
  */
-class LimitException extends RegexException implements ExceptionInterface, VisualContextInterface
+class LimitException extends RegexException implements ExceptionInterface
 {
     use PatternContextTrait;
 }

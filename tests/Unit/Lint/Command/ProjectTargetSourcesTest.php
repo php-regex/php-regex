@@ -133,7 +133,7 @@ final class ProjectTargetSourcesTest extends TestCase
         $floor = RegexParser::create($resolved->regexOptions());
         foreach ($resolved->rangeParsers($floor) as $parser) {
             $this->assertSame('fr_FR.ISO8859-1', $parser->target()->locale);
-            $this->assertSame($floor->getCache(), $parser->getCache());
+            $this->assertSame($floor->cache(), $parser->cache());
         }
 
         $judged = $resolved->judgedRange($floor);

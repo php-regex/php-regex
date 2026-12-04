@@ -2335,7 +2335,7 @@ if (!\function_exists('phpregex_playground_run')) {
 
         $refusal = null !== $result->refusal ? phpregex_playground_format_refusal($result->refusal->value) : null;
         $pattern = $result->pattern;
-        $changed = $result->changed;
+        $changed = $result->isChanged();
         // The formatter checks its own output; the boundary checks once more,
         // for the page shows the result as a pattern to copy: it parses, and
         // written on one line it is the pattern that was given.

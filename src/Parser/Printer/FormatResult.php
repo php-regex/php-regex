@@ -27,13 +27,18 @@ final class FormatResult
          * or the input as it was written.
          */
         public readonly string $pattern,
-        /**
-         * Whether the pattern differs from the input.
-         */
-        public readonly bool $changed,
+        private readonly bool $changed,
         /**
          * Why the input was given back as it was, when it was refused.
          */
         public readonly ?FormatRefusal $refusal = null,
     ) {}
+
+    /**
+     * Whether the pattern differs from the input.
+     */
+    public function isChanged(): bool
+    {
+        return $this->changed;
+    }
 }

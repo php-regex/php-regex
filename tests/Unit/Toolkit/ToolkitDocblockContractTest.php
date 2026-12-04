@@ -15,8 +15,11 @@ namespace PHPRegex\Tests\Unit\Toolkit;
 
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Analysis\LiteralSet;
+use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Parser\Exception\SemanticErrorException;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\Transpiler;
@@ -94,6 +97,54 @@ final class ToolkitDocblockContractTest extends TestCase
                 [] === $tags ? '(nothing)' : implode(', ', $tags),
             ),
         );
+    }
+
+    /**
+     * The methods that state what a pattern matches refuse one the engine
+     * refuses, which parses: PCRE2 refuses an unbounded lookbehind, so
+     * preg_match() gives false, and each method throws the
+     * SemanticErrorException its docblock names.
+     *
+     * @param \Closure(Regex, string): mixed $call
+     */
+    #[Test]
+    #[DataProvider('provideEngineRefusingFacadeMethods')]
+    public function test_a_facade_method_declares_the_semantic_error_it_throws(string $method, \Closure $call): void
+    {
+        $regex = '/(?<=a+)b/';
+        $this->assertFalse(EngineProbe::compiles($regex), 'Oracle: PCRE refuses '.$regex);
+        $this->assertContains(SemanticErrorException::class, self::throwsTags(Regex::class, $method), 'Regex::'.$method.'() must @throws SemanticErrorException.');
+
+        try {
+            $call(Regex::create(), $regex);
+            $this->fail('Regex::'.$method.'() read '.$regex);
+        } catch (SemanticErrorException $refusal) {
+            $this->assertSame(ErrorCode::LookbehindUnbounded, $refusal->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{method: string, call: \Closure(Regex, string): mixed}>
+     */
+    public static function provideEngineRefusingFacadeMethods(): iterable
+    {
+        yield 'optimize' => ['method' => 'optimize', 'call' => static fn (Regex $facade, string $regex): mixed => $facade->optimize($regex)];
+        yield 'literals' => ['method' => 'literals', 'call' => static fn (Regex $facade, string $regex): mixed => $facade->literals($regex)];
+        yield 'captureShape' => ['method' => 'captureShape', 'call' => static fn (Regex $facade, string $regex): mixed => $facade->captureShape($regex)];
+    }
+
+    /**
+     * explain() parses the pattern: one that does not parse throws the
+     * ParserException its docblock names.
+     */
+    #[Test]
+    public function test_explain_declares_the_parser_exception_it_throws(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('/a(/'), 'Oracle: PCRE refuses /a(/');
+        $this->assertContains(ParserException::class, self::throwsTags(Regex::class, 'explain'));
+
+        $this->expectException(ParserException::class);
+        Regex::create()->explain('/a(/');
     }
 
     #[Test]

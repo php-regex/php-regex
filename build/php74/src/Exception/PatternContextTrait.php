@@ -23,8 +23,6 @@ use PHPRegex\Parser\ErrorCode;
  */
 trait PatternContextTrait
 {
-    use VisualContextTrait;
-
     /**
      * @internal the library throws its exceptions; catch them, read them
      *
@@ -40,9 +38,7 @@ trait PatternContextTrait
         ?\Throwable $previous = null,
         ?int $caretOffset = null
     ) {
-        $caretSnippet = $this->initializeContext($caretOffset ?? $offset, $pattern);
-
-        parent::__construct($message, $errorCode, $offset, $caretSnippet, $previous);
+        parent::__construct($message, $errorCode, $offset, Snippet::render($pattern, $caretOffset ?? $offset), $previous, $pattern);
     }
 
     /**

@@ -12,6 +12,9 @@ CHANGELOG
    `subset_indexed`.
  * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
    transpile` does: `--target` and `-t` are unknown options.
+ * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
+   as the toolkit's `Regex` does, where 1.x said `getCache()` and
+   `getCacheStats()`.
  * `php-regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * `extractor` names a class, or a binding of the container, implementing

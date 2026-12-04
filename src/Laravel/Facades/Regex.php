@@ -72,8 +72,8 @@ use PHPRegex\Transpiler\TranspileResult;
  * @method static list<string>                  patternsIn(string $source)
  * @method static PcreTarget                    target()
  * @method static ToolkitRegex                  withTarget(PcreTarget $target)
- * @method static CacheInterface                getCache()
- * @method static array{hits: int, misses: int} getCacheStats()
+ * @method static CacheInterface                cache()
+ * @method static array{hits: int, misses: int} cacheStats()
  * @method static void                          clearCaches()
  *
  * @see \PHPRegex\Toolkit\Regex

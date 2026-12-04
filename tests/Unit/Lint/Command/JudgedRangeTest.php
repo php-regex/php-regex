@@ -126,7 +126,7 @@ final class JudgedRangeTest extends TestCase
         $this->assertSame($floor, $judged->parserFor($target->target()));
         $parser = $judged->parserFor(new PcreTarget(80400, '10.44'));
         $this->assertSame(80400, $parser->target()->phpVersionId);
-        $this->assertSame($floor->getCache(), $parser->getCache());
+        $this->assertSame($floor->cache(), $parser->cache());
         $this->assertSame($parser, $judged->parserFor(new PcreTarget(80400, '10.44')));
 
         // A version is the PHP and its PCRE2: another release, another parser.

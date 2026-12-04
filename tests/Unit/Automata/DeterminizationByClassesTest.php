@@ -69,7 +69,7 @@ final class DeterminizationByClassesTest extends TestCase
             $this->fail('Forty states held the automaton.');
         } catch (ComplexityException $e) {
             $this->assertSame('DFA state limit exceeded (40).', $e->getMessage());
-            $this->assertSame(['phase' => 'determinization', 'limit' => 40], $e->getDiagnostic());
+            $this->assertSame(['phase' => 'determinization', 'limit' => 40], $e->diagnostic);
         }
     }
 

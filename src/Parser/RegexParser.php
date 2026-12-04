@@ -35,7 +35,6 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Exception\Snippet;
-use PHPRegex\Parser\Exception\VisualContextInterface;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
@@ -75,7 +74,7 @@ final class RegexParser
      * "task cache-version" writes it, "task lint" runs that, and the test
      * suite fails while the constant and the code disagree.
      */
-    public const CACHE_VERSION = 'ast-f5ea5a7e0aa0d04ed6bc5096d80a9986';
+    public const CACHE_VERSION = 'ast-8ef524944b912efd6091706340edab93';
 
     /**
      * How many validate() results a parser keeps, the latest read first.
@@ -318,7 +317,10 @@ final class RegexParser
         );
     }
 
-    public function getCache(): CacheInterface
+    /**
+     * The cache the parser keeps its trees in.
+     */
+    public function cache(): CacheInterface
     {
         return $this->cache;
     }
@@ -328,7 +330,7 @@ final class RegexParser
      *
      * @return CacheStats Cache hits and misses (zeroed if unsupported)
      */
-    public function getCacheStats(): array
+    public function cacheStats(): array
     {
         $stats = $this->cache instanceof ClearableCacheInterface ? $this->cache->getStats() : ['hits' => 0, 'misses' => 0];
         if (null !== $this->front) {
@@ -628,7 +630,7 @@ final class RegexParser
     private function buildValidationFailure(ExceptionInterface $exception): ValidationResult
     {
         $errorMessage = $exception->getMessage();
-        $visualSnippet = $exception instanceof VisualContextInterface && $exception instanceof RegexException ? (string) $exception->caretSnippet : '';
+        $visualSnippet = $exception instanceof RegexException ? (string) $exception->caretSnippet : '';
         $position = null;
         $errorCode = null;
         $hint = null;

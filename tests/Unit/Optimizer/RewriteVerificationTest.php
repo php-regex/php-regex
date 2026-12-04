@@ -128,9 +128,9 @@ final class RewriteVerificationTest extends TestCase
             (new RewriteCheck(new LanguageSolver($parser)))->matchCheck($original, $rewrite);
             $this->fail('The match check searched to the end.');
         } catch (ComplexityException $e) {
-            $this->assertSame('match exploration', $e->getDiagnostic()['phase'] ?? null);
+            $this->assertSame('match exploration', $e->diagnostic['phase'] ?? null);
             // No 'consumed' where the configurations ran out instead.
-            $this->assertLessThan(201_000, $e->getDiagnostic()['consumed'] ?? \PHP_INT_MAX, 'The threads the match check stepped.');
+            $this->assertLessThan(201_000, $e->diagnostic['consumed'] ?? \PHP_INT_MAX, 'The threads the match check stepped.');
         }
 
         $verify = new \ReflectionMethod(Optimizer::class, 'verifyOptimizedPatternWithAutomata');

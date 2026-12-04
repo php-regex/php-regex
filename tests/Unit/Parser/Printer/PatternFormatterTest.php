@@ -60,7 +60,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->format($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertNull($result->refusal);
     }
 
@@ -202,7 +202,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->format($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from($refusal), $result->refusal);
     }
 
@@ -238,7 +238,7 @@ final class PatternFormatterTest extends TestCase
         $formatter = new PatternFormatter(1);
         $result = $formatter->format($this->parse($pattern));
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
 
         // The retained comments must still end before the following tokens,
         // while padding and output size stay bounded independently of depth.
@@ -315,7 +315,7 @@ final class PatternFormatterTest extends TestCase
         $twice = $formatter->format($this->parse($once));
 
         $this->assertSame($once, $twice->pattern);
-        $this->assertFalse($twice->changed);
+        $this->assertFalse($twice->isChanged());
     }
 
     /**
@@ -383,7 +383,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->compact($this->parse($pattern));
 
         $this->assertSame($expected, $result->pattern);
-        $this->assertSame($expected !== $pattern, $result->changed);
+        $this->assertSame($expected !== $pattern, $result->isChanged());
         $this->assertNull($result->refusal);
         $this->assertStringNotContainsString("\n", $result->pattern);
         $this->assertSameMeaning($pattern, $result->pattern);
@@ -400,7 +400,7 @@ final class PatternFormatterTest extends TestCase
         $twice = $formatter->compact($this->parse($once));
 
         $this->assertSame($once, $twice->pattern);
-        $this->assertFalse($twice->changed);
+        $this->assertFalse($twice->isChanged());
     }
 
     /**
@@ -448,7 +448,7 @@ final class PatternFormatterTest extends TestCase
 
         foreach (['format' => (new PatternFormatter())->format($regex), 'compact' => (new PatternFormatter())->compact($regex)] as $operation => $result) {
             $this->assertSame($expected, $result->pattern, $operation);
-            $this->assertFalse($result->changed, $operation);
+            $this->assertFalse($result->isChanged(), $operation);
             $this->assertNull($result->refusal, $operation);
         }
     }
@@ -538,7 +538,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter(1, new PcreTarget(80400, '10.44')))->format($tree);
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::ExtendedModeSwitchedOff, $result->refusal);
     }
 
@@ -601,7 +601,7 @@ final class PatternFormatterTest extends TestCase
         $result = new FormatResult('/a/', false);
 
         $this->assertSame('/a/', $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertNull($result->refusal);
         $this->assertTrue(self::everyPropertyIsReadonly(FormatResult::class));
         $this->assertSame(FormatRefusal::SpacedQuantifier, (new FormatResult('/a{ 1}/', false, FormatRefusal::SpacedQuantifier))->refusal);
@@ -685,7 +685,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->format($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from('line_break_in_name'), $result->refusal);
     }
 
@@ -699,7 +699,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->compact($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from('line_break_in_name'), $result->refusal);
     }
 
@@ -717,7 +717,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->format($this->parse($pattern));
 
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         foreach ($subjects as $subject => $expected) {
             $this->assertSame($expected, preg_match($pattern, (string) $subject), 'The oracle on the input, '.json_encode((string) $subject));
             $this->assertSame($expected, preg_match($result->pattern, (string) $subject), $result->pattern.' on '.json_encode((string) $subject));
@@ -816,7 +816,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter($width))->format($this->parse($pattern));
 
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSame($keptRaw, str_contains($result->pattern, "\xA0"), json_encode($result->pattern, \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR));
         $this->assertSame(1, preg_match($result->pattern, $subject));
         $this->assertSameMeaning($pattern, $result->pattern);
@@ -920,7 +920,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter())->compact($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -958,7 +958,7 @@ final class PatternFormatterTest extends TestCase
         $result = self::formatterFor($pcreVersion, 1)->format(self::regexFor($pcreVersion)->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -975,7 +975,7 @@ final class PatternFormatterTest extends TestCase
         $result = self::formatterFor($pcreVersion, 1)->format(self::regexFor($pcreVersion)->parse($pattern));
 
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSame(1, preg_match($result->pattern, $subject), $result->pattern);
         $this->assertSameMeaning($pattern, $result->pattern);
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
@@ -994,7 +994,7 @@ final class PatternFormatterTest extends TestCase
         $result = self::formatterFor($pcreVersion)->compact(self::regexFor($pcreVersion)->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::SpacedQuantifier, $result->refusal);
     }
 
@@ -1014,7 +1014,7 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         foreach ($subjects as $subject) {
             $this->assertSame(preg_match($pattern, $subject, $before), preg_match($result->pattern, $subject, $after), $result->pattern.' on '.json_encode($subject));
             $this->assertSame($before, $after, $result->pattern.' on '.json_encode($subject));
@@ -1038,7 +1038,7 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSameMeaning($pattern, $result->pattern);
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
     }
@@ -1064,7 +1064,7 @@ final class PatternFormatterTest extends TestCase
         }
         $again = 'compact' === $mode ? $formatter->compact($regex->parse($result->pattern)) : $formatter->format($regex->parse($result->pattern));
         $this->assertSame($result->pattern, $again->pattern);
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     /**
@@ -1079,7 +1079,7 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSameMeaning($pattern, $result->pattern);
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
     }
@@ -1154,7 +1154,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter())->compact($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from('parenthesis_in_comment'), $result->refusal);
         $this->assertNull((new PatternFormatter())->format($this->parse($pattern))->refusal);
     }
@@ -1173,7 +1173,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter())->compact($this->parse($pattern));
 
         $this->assertSame($pattern, $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from('parenthesis_in_comment'), $result->refusal);
     }
 
@@ -1191,7 +1191,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter(1))->format($regex);
 
         $this->assertSame("/(?-x)a(?#one\n  two)b/", $result->pattern);
-        $this->assertFalse($result->changed);
+        $this->assertFalse($result->isChanged());
         $this->assertSame(FormatRefusal::from('extended_mode_switched_off'), $result->refusal);
         $this->assertSame(1, preg_match($result->pattern, 'ab'));
     }
@@ -1222,7 +1222,7 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSame(1, preg_match($result->pattern, $subject, $after), $result->pattern);
         $this->assertSame($before, $after, $result->pattern);
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
@@ -1248,14 +1248,14 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
         if (null === $pcreVersion) {
             $this->assertSameMeaning($pattern, $result->pattern);
         }
         $again = $formatter->format($regex->parse($result->pattern));
         $this->assertSame($result->pattern, $again->pattern);
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     /**
@@ -1275,7 +1275,7 @@ final class PatternFormatterTest extends TestCase
         $format = $formatter->format($regex->parse($pattern));
 
         $this->assertSame($pattern, $compact->pattern, 'compact');
-        $this->assertFalse($compact->changed, 'compact');
+        $this->assertFalse($compact->isChanged(), 'compact');
         $this->assertNull($compact->refusal, 'compact');
         $this->assertSame($laidOut, $format->pattern, 'format');
         $this->assertNull($format->refusal, 'format');
@@ -1299,14 +1299,14 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
         if (null === $pcreVersion) {
             $this->assertSameMeaning($pattern, $result->pattern);
         }
         $again = $formatter->compact($regex->parse($result->pattern));
         $this->assertSame($result->pattern, $again->pattern);
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     /**
@@ -1367,14 +1367,14 @@ final class PatternFormatterTest extends TestCase
 
         $this->assertNull($result->refusal);
         $this->assertSame($expected, $result->pattern);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSameTreeFor($pcreVersion, $pattern, $result->pattern);
         if (null === $pcreVersion) {
             $this->assertSameMeaning($pattern, $result->pattern);
         }
         $again = $formatter->format($regex->parse($result->pattern));
         $this->assertSame($result->pattern, $again->pattern, 'Formatting the output again changes nothing.');
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     /**
@@ -1464,7 +1464,7 @@ final class PatternFormatterTest extends TestCase
         $result = (new PatternFormatter(1))->format($this->parse($pattern));
 
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertGreaterThan(ParserOptions::DEFAULT_MAX_PATTERN_LENGTH, \strlen($result->pattern));
         $this->assertSame(20002, substr_count($result->pattern, "\n") + 1);
         $this->assertSame(1, preg_match($result->pattern, $subject));
@@ -1484,7 +1484,7 @@ final class PatternFormatterTest extends TestCase
         $result = $formatter->format($this->parse($pattern));
 
         $this->assertNull($result->refusal);
-        $this->assertTrue($result->changed);
+        $this->assertTrue($result->isChanged());
         $this->assertSame(explode("\n", $expected), preg_split('/\r\n|\r|\n/', $result->pattern), json_encode($result->pattern, \JSON_THROW_ON_ERROR));
         $this->assertSameMeaning($pattern, $result->pattern);
         $this->assertSame($result->pattern, $formatter->format($this->parse($result->pattern))->pattern, 'Formatting the output again changes nothing.');
@@ -3090,7 +3090,7 @@ final class PatternFormatterTest extends TestCase
         }
         $again = $formatter->compact($regex->parse($result->pattern));
         $this->assertSame($result->pattern, $again->pattern, 'Compacting the output again changes nothing.');
-        $this->assertFalse($again->changed);
+        $this->assertFalse($again->isChanged());
     }
 
     /**
@@ -3133,7 +3133,7 @@ final class PatternFormatterTest extends TestCase
         $result = $formatter->format($this->parse($pattern));
 
         $this->assertSame($expected, $result->pattern);
-        $this->assertSame($expected !== $pattern, $result->changed);
+        $this->assertSame($expected !== $pattern, $result->isChanged());
         $this->assertNull($result->refusal);
         $this->assertSameMeaning($pattern, $result->pattern);
     }

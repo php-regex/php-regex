@@ -134,7 +134,7 @@ final class FormatCommand extends AbstractCommand implements JsonCommandInterfac
             $output->writeDocument(JsonDocument::encode([
                 'pattern' => $pattern,
                 'formatted' => $result->pattern,
-                'changed' => $result->changed,
+                'changed' => $result->isChanged(),
                 'refusal' => $result->refusal?->value,
                 'target' => $range->target->toArray(),
                 'range' => $points,

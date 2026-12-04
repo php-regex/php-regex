@@ -26,6 +26,11 @@ CHANGELOG
  * `Regex::transpile()` takes a `PHPRegex\Transpiler\Dialect` case or its
    name in its `$dialect` argument (1.x `$target`), and reads it before the
    pattern: a name no dialect answers to throws `InvalidRegexOptionException`.
+ * `Regex::cache()` and `cacheStats()`, where 1.x had `getCache()` and
+   `getCacheStats()`: a noun, as `target()` and `parser()`.
+ * `optimize()`, `literals()` and `captureShape()` say in their `@throws` the
+   `SemanticErrorException` they throw for a pattern the engine refuses, and
+   `explain()` the `ParserException` it throws for one that does not parse.
  * `Regex::patternsIn(string $source)` lists the regex patterns a PHP
    source hands to the functions the library reads, delimiters and
    modifiers included, in the order they are written; a snippet may omit

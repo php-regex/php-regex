@@ -229,7 +229,7 @@ final class FacadeParityTest extends TestCase
      * What the facade line should answer for: the reflected return type, with
      * self spelled out (it would name the facade on the docblock side) and a
      * bare array refined by the shape the method's own @return declares —
-     * getCacheStats() carries its array{hits: int, misses: int} shape there,
+     * cacheStats() carries its array{hits: int, misses: int} shape there,
      * tokenize() its list<Token>.
      */
     private static function expectedFacadeReturnType(\ReflectionMethod $method): string

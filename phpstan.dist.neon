@@ -181,6 +181,12 @@ parameters:
               - tests/Integration/Bridge/PHPStan/RegexPatternRuleReplacementGroupEdgeTest.php
               - tests/Integration/Bridge/PHPStan/RegexPatternRuleReplacementGroupTest.php
           reportUnmatched: false
+        # The test hands ComplexityException a diagnostic of the wrong types,
+        # to pin that the typed fields then read none.
+        - message: '#^Parameter \$diagnostic of class PHPRegex\\Automata\\Exception\\ComplexityException constructor expects #'
+          identifier: argument.type
+          count: 1
+          path: tests/Unit/Automata/SolverBudgetDiagnosticTest.php
         # The test pins the order of two budget constants, so that a change
         # to either fails it: the analysis reads both and knows the answer.
         - message: '#^Call to method PHPUnit\\Framework\\Assert::assertGreaterThan\(\) with \d+ and \d+ will always evaluate to true\.$#'

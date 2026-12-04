@@ -15,7 +15,11 @@ CHANGELOG
    words of the parser's `CacheInterface`.
  * `ComplexityException::isLimitReached()` tells a budget that ran out from a
    pattern outside what the automata read, and `$phase` (`?string`) and
-   `$limit` (`?int`) are the `phase` and `limit` of `getDiagnostic()`, typed.
+   `$limit` (`?int`) are the `phase` and `limit` of `$diagnostic`, typed.
+ * `ComplexityException::getDiagnostic()` is the readonly `$diagnostic`,
+   shaped `array{phase?: string, limit?: int, states?: int, transitions?: int,
+   alphabet?: int, consumed?: int}`, and `getPattern()` is
+   `RegexException::$pattern`.
    The budgets of a `Language` name theirs: `enumeration`, 50,000 for the
    memory of `strings()` and `nonMembers()` and 1,000,000 for their steps
    between two strings, where they named none; so does the alignment of

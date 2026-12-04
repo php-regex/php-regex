@@ -62,7 +62,7 @@ final class CacheRoundTripTest extends TestCase
         $reader = RegexParser::create($options);
         $restored = $reader->parse($pattern);
 
-        $this->assertSame(1, $reader->getCacheStats()['hits'], 'The second parser read the tree from the cache.');
+        $this->assertSame(1, $reader->cacheStats()['hits'], 'The second parser read the tree from the cache.');
         $this->assertSame(Witness::normalize($parsed), Witness::normalize($restored));
         $this->assertSame(
             Witness::normalize(CaptureShapeAnalyzer::forEveryRelease()->analyze($parsed)),

@@ -101,7 +101,7 @@ final class PackageManifestTest extends TestCase
         // The solver reads the whole normalized form: every class of
         // it, and the translator that builds the tree.
         'Automata' => [
-            'Parser\Exception\VisualContextTrait', 'Parser\Hir\AlternationHir', 'Parser\Hir\AssertionHir',
+            'Parser\Exception\Snippet', 'Parser\Hir\AlternationHir', 'Parser\Hir\AssertionHir',
             'Parser\Hir\AssertionKind', 'Parser\Hir\AtomicHir', 'Parser\Hir\CaptureHir', 'Parser\Hir\CharSet',
             'Parser\Hir\ClassHir', 'Parser\Hir\ConcatHir', 'Parser\Hir\ConditionalHir', 'Parser\Hir\EmptyHir',
             'Parser\Hir\Greed', 'Parser\Hir\Hir', 'Parser\Hir\HirTranslator', 'Parser\Hir\LiteralHir',
@@ -346,7 +346,7 @@ final class PackageManifestTest extends TestCase
         // highlight() writes a pattern with the explain package's highlighter.
         'Toolkit' => ['Explain\Highlighter\Highlighter'],
         'Transpiler' => [
-            'Parser\Exception\VisualContextTrait', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
+            'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\Utf8', 'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre',
             // The closing delimiter of the body the engine is asked about
             // under u, before a refusal advises adding it.
@@ -357,6 +357,9 @@ final class PackageManifestTest extends TestCase
             // A repeat PCRE2 makes possessive before a group it may skip,
             // which the targets run as written, is warned of.
             'Automata\Transform\AutoPossession',
+            // The possessive quantifiers and the atomic groups that commit
+            // to nothing, which the JavaScript printer prints plain.
+            'Parser\Analysis\InertCommitments',
         ],
     ];
 
