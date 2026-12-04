@@ -64,6 +64,36 @@ final class AlwaysEmptyCaptureTest extends TestCase
         yield 'a greedy run under U' => ['pattern' => '/a+?(a*)b/U', 'group' => '(a*)'];
         yield 'a class before a narrower class' => ['pattern' => '/[a-z]+([a-c]*)\d/', 'group' => '([a-c]*)'];
         yield 'before groups that capture' => ['pattern' => '/x+(x*)(y)?/', 'group' => '(x*)'];
+        yield 'beside a call of a group that reads a character' => ['pattern' => '/(?:(?2)|a+(a*)b)(x)?/', 'group' => '(a*)'];
+    }
+
+    /**
+     * A call of a group that may match nothing may match nothing too, and
+     * so may the pattern: after an empty match, preg_match_all() tries
+     * again for a non-empty one, through the group.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsAnEmptyCallLeavesToTheRetry')]
+    public function test_a_group_the_retry_after_an_empty_call_fills_is_not_reported(string $pattern, int $group, string $subject): void
+    {
+        for ($offset = 0; $offset <= \strlen($subject); $offset++) {
+            $this->assertSame(1, preg_match($pattern, $subject, $matches, 0, $offset));
+            $this->assertSame('', $matches[$group] ?? '', $pattern.' from '.$offset);
+        }
+        $this->assertGreaterThan(0, preg_match_all($pattern, $subject, $all));
+        $this->assertContains($subject, $all[$group], $pattern);
+
+        $this->assertSame([], $this->messages($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, group: int, subject: string}>
+     */
+    public static function provideGroupsAnEmptyCallLeavesToTheRetry(): iterable
+    {
+        yield 'a call of a group that may match nothing' => ['pattern' => '/(x|)(?:(?1)|(a))/', 'group' => 2, 'subject' => 'a'];
+        yield 'a call by name of a group a DEFINE holds' => ['pattern' => '/(?:(?&n)|(a))(?(DEFINE)(?<n>x|))/', 'group' => 1, 'subject' => 'a'];
+        yield 'a call before a run' => ['pattern' => '/(b|)(?:\g<1>|(a+))/', 'group' => 2, 'subject' => 'a'];
     }
 
     #[Test]

@@ -84,7 +84,6 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\NodeWalker;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
-use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Bytes;
@@ -123,12 +122,17 @@ final class LanguageSolver
     private const DEAD = -1;
 
     /**
+     * Why the match solver proves alike to no other spelling a pattern
+     * whose calls run a part that repeats something: PCRE2's JIT reads the
+     * repeat by how the whole pattern is written.
+     */
+    private const REPEAT_MESSAGE = 'A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is written, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /(?:x){0}(a+b)c(?1)d/ finds "abcabd".';
+
+    /**
      * Why the match solver reads no pattern that holds a possessive
      * quantifier inside a group a call runs: PCRE2's JIT, which PHP runs by
      * default, misses matches of it that the interpreter finds.
      */
-    private const REPEAT_MESSAGE = 'A rewrite of what a pattern repeats some number of times where a call runs is not proven: PCRE2 makes such a repeat possessive by how the pattern writes it, and its JIT then misses matches its interpreter finds, /(a+b)c(?1)d/ none in "abcabcabd" where /((?:a)+b)c(?1)d/ finds "abcabd".';
-
     private const JIT_MESSAGE = 'A possessive quantifier inside a group a call runs, or in a pattern that calls itself whole, makes PCRE2\'s JIT miss matches its interpreter finds, and the match solver reads the interpreter: /(a++)c(?1)d/ finds no match in "acacad" with the JIT.';
 
     /**
@@ -249,7 +253,12 @@ final class LanguageSolver
      * preg_match() does. A pattern that holds a possessive quantifier inside
      * a group a call runs, or anywhere when it calls itself whole, is not
      * read: PCRE2's JIT, which PHP runs by default, misses matches of it
-     * that the interpreter finds, "/(a++)c(?1)d/" none in "acacad".
+     * that the interpreter finds, "/(a++)c(?1)d/" none in "acacad". Nor is
+     * a pattern whose calls run a part that repeats something some number
+     * of times, beside any other spelling: PCRE2 makes such a repeat
+     * possessive by how the whole pattern is written, the text before the
+     * part included, and with the JIT "/(?:x){0}(a+b)c(?1)d/" finds
+     * "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
      *
      * A lookaround is read and never run: two patterns that hold one are
      * equivalent where one automaton is built for both, each possessive
@@ -294,16 +303,17 @@ final class LanguageSolver
             // A call that runs its own group again leaves one proof, the
             // same in every run: the patterns differ only in possessive
             // quantifiers that give nothing back, however deep the calls run,
-            // and write alike every part a call runs that repeats.
-            if (PriorityNfaBuilder::CALL_MESSAGE === $refusal->getMessage() && !$this->writeApartWhereACallRunsARepeat($left, $right) && $this->possessivesGiveNothingBack($left, $right, $options)) {
+            // and neither's calls run a part that repeats, or both are one.
+            if (PriorityNfaBuilder::CALL_MESSAGE === $refusal->getMessage() && null === $this->repeatACallRunsWrittenApart($left, $right) && $this->possessivesGiveNothingBack($left, $right, $options)) {
                 return new MatchEquivalenceResult(true, target: $this->parser->target());
             }
 
             throw $refusal;
         }
 
-        if ($this->writeApartWhereACallRunsARepeat($left, $right)) {
-            throw new ComplexityException(self::REPEAT_MESSAGE, 0, $left);
+        $repeating = $this->repeatACallRunsWrittenApart($left, $right);
+        if (null !== $repeating) {
+            throw new ComplexityException(self::REPEAT_MESSAGE, 0, $repeating);
         }
 
         if ($leftNfa->unicode !== $rightNfa->unicode) {
@@ -322,9 +332,11 @@ final class LanguageSolver
      * The runs that prove two patterns write the same results in every
      * preg_*() call, or null when no run does: a pattern that reads the text
      * before where a search starts (a lookbehind, "\b", "\B", "^" under /m),
-     * that reports a match start of its own ("\K"), or that holds a
-     * possessive quantifier inside a group a call runs, of which PCRE2's JIT
-     * misses matches the interpreter finds (see matchEquivalent()).
+     * that reports a match start of its own ("\K"), that holds a possessive
+     * quantifier inside a group a call runs, or whose calls run a part that
+     * repeats something some number of times, beside another spelling: of
+     * such patterns PCRE2's JIT misses matches the interpreter finds (see
+     * matchEquivalent()).
      *
      * A search from an offset reads the subject from there as one from 0
      * reads what follows, but for "^" and "\A", which never hold past the
@@ -359,7 +371,7 @@ final class LanguageSolver
         $defined[] = $translator->defined();
 
         if (self::possessiveWhereACallRuns($left, $this->parser) || self::possessiveWhereACallRuns($right, $this->parser)
-            || self::repeatsApartWhereACallRuns($leftAst, $rightAst)) {
+            || null !== $this->repeatACallRunsWrittenApart($left, $right)) {
             return null;
         }
 
@@ -1165,45 +1177,30 @@ final class LanguageSolver
     }
 
     /**
-     * Whether the two patterns write apart a part a call runs that repeats
-     * something some number of times (see
-     * AutoPossession::repeatingPartsACallRuns()): PCRE2 makes such a repeat
-     * possessive by how the pattern writes it and what stands around it,
-     * which the match solver does not read, and its JIT then misses matches
-     * its interpreter finds. "/(a+b)c(?1)d/" finds nothing in "abcabcabd"
-     * with the JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". Each part is
-     * compared as the library spells it, under the flags of its pattern: a
-     * call spelled "\g'1'" or "\g<1>" reads alike, and so does whatever
-     * stands outside the parts.
+     * Of two patterns written apart, the first whose calls run a part that
+     * repeats something some number of times (see
+     * AutoPossession::repeatingPartsACallRuns()), or null when neither's
+     * do. PCRE2 makes such a repeat possessive by how the whole pattern is
+     * written, which the match solver does not read, and its JIT then
+     * misses matches its interpreter finds: the part spelled otherwise,
+     * "/(a+b)c(?1)d/" finds nothing in "abcabcabd" where "/((?:a)+b)c(?1)d/"
+     * finds "abcabd", and the text before it too, where
+     * "/(?:x){0}(a+b)c(?1)d/" finds "abcabd". The same pattern on both sides
+     * runs alike. A pattern whose text holds no call is not parsed again.
      */
-    private static function repeatsApartWhereACallRuns(RegexNode $leftAst, RegexNode $rightAst): bool
+    private function repeatACallRunsWrittenApart(string $left, string $right): ?string
     {
-        return self::spelledParts($leftAst) !== self::spelledParts($rightAst);
-    }
-
-    /**
-     * repeatsApartWhereACallRuns() read from the text of the patterns: two
-     * that hold no call are not parsed again.
-     */
-    private function writeApartWhereACallRunsARepeat(string $left, string $right): bool
-    {
-        return (self::holdsACall($left) || self::holdsACall($right)) && self::repeatsApartWhereACallRuns($this->parser->parse($left), $this->parser->parse($right));
-    }
-
-    /**
-     * The parts a call runs that repeat, each spelled as a pattern of its
-     * own under the flags and the delimiter of the pattern.
-     *
-     * @return list<string>
-     */
-    private static function spelledParts(RegexNode $ast): array
-    {
-        $spelled = [];
-        foreach (AutoPossession::repeatingPartsACallRuns($ast->pattern) as $part) {
-            $spelled[] = (new RegexNode($part, $ast->flags, $ast->delimiter, $part->getStartPosition(), $part->getEndPosition()))->accept(PatternPrinter::normalized());
+        if ($left === $right) {
+            return null;
         }
 
-        return $spelled;
+        foreach ([$left, $right] as $pattern) {
+            if (self::holdsACall($pattern) && [] !== AutoPossession::repeatingPartsACallRuns($this->parser->parse($pattern)->pattern)) {
+                return $pattern;
+            }
+        }
+
+        return null;
     }
 
     private static function holdsPossessive(NodeInterface $node): bool

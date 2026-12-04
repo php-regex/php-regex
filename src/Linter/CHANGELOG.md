@@ -875,7 +875,10 @@ CHANGELOG
    same text, at severity `perf`, off by default.
  * `regex.lint.quantifier.uselessLazy`: a lazy quantifier whose greedy form
    writes the same `$matches`, `(a+?)b`, proven by the automata, at severity
-   `style`, off by default.
+   `style`, off by default. It stays silent in a pattern that may match the
+   empty string, through a call of a group that may match nothing as well:
+   `/(x|)(?:(?1)|b{1,2}?.)/` finds `""`, `"bb"`, `""` and `""` in `bba` with
+   `preg_match_all()`, where `/(x|)(?:(?1)|b{1,2}.)/` finds `""`, `"bba"` and `""`.
  * A function or static method declaring a parameter with the attribute
    `PHPRegex\Parser\Attribute\RegexPattern`, or PhpStorm's
    `#[Language('RegExp')]`, is a pattern function, as if
@@ -898,7 +901,9 @@ CHANGELOG
    UTF (10.35), a bare script name (10.40).
  * `regex.lint.group.alwaysEmptyCapture`: a capturing group that is empty or
    unset wherever the pattern matches, `a+(a*)`, proven by the automata, at
-   severity `warning`, on by default.
+   severity `warning`, on by default. It stays silent in a pattern that may
+   match the empty string, through a call of a group that may match nothing
+   as well: `preg_match_all()` puts `a` in `$2` of `/(x|)(?:(?1)|(a))/` on `a`.
  * `regex.lint.lookaround.edgeQuantifier`: a repeat past its minimum at the
    end of a lookahead or the start of a lookbehind, `(?=a{2,6})`, proven by
    the automata, at severity `perf`, off by default.
@@ -919,7 +924,12 @@ CHANGELOG
    `true` for its id in the rules map of `regex.json` turns one on.
  * `regex.lint.quantifier.lazyEnd` also reports a lazy quantifier followed
    only by items that may match nothing and hold no test that can fail,
-   `/a+?b*/`.
+   `/a+?b*/`. It no longer reports one that an empty match runs: after an
+   empty match, `preg_match_all()`, `preg_replace()` and `preg_split()` try
+   again at the same offset for one that is not empty, and there the
+   quantifier takes more than its minimum. `/x|b*?/` finds `""`, `"b"`,
+   `""`, `"b"`, `""` in `bb`, where the `/x|/` it suggested finds three
+   empty matches; `/ab*?/`, `/b+?/` and `/(?>b*?)/` are still reported.
  * `regex.lint.group.redundant` no longer reports an empty group (now
    `group.empty`), a group that keeps an escape from a digit (`(a)\1(?:0)`) or
    braces from a count (`a{(?:2)}`), or a group a quantifier repeats around

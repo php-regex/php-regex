@@ -139,8 +139,9 @@ final class LongSequenceLintTimeTest extends TestCase
     public static function provideLongSequences(): iterable
     {
         // Only items that match nothing first follow each "a*?": every one
-        // is a lazy quantifier at the end, and the run one concatenation.
-        yield 'lazy quantifiers' => ['item' => 'a*?', 'issues' => 2001];
+        // is a lazy quantifier at the end, which none is reported as since
+        // an empty match runs it, and the run one concatenation.
+        yield 'lazy quantifiers' => ['item' => 'a*?', 'issues' => 1];
         yield 'classes and letters' => ['item' => '[ab]x', 'issues' => 0];
         yield 'start anchors and letters' => ['item' => '\Ga', 'issues' => 1999];
         yield 'end anchors and newlines' => ['item' => 'a$\n', 'issues' => 1999];

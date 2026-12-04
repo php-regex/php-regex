@@ -18,7 +18,8 @@ equivalent before the rule speaks, from any offset (a pattern with a start ancho
 again with the anchor failing). It stays silent where the lazy marker matters
 (`/(a+?)a/` on `aaa` captures `a`, the greedy form `aa`), under `U`, where `+?` is the greedy
 one, where nothing that can fail follows a variable count (`quantifier.lazyEnd` reports that),
-in a pattern that may match the empty string (after an empty match, `preg_match_all()`,
+in a pattern that may match the empty string, through a call of a group that may match nothing
+as well (after an empty match, `preg_match_all()`,
 `preg_replace()` and `preg_split()` try again for a non-empty one, where the two forms part:
 `/(\d+?,?)??/` finds `1` and `2` in `12`, the greedy form `12`) or that sets a
 `(*LIMIT_MATCH=…)`, `(*LIMIT_DEPTH=…)` or `(*LIMIT_HEAP=…)`, which the lazy form, backtracking

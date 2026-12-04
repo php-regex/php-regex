@@ -56,6 +56,7 @@ final class UselessLazyTest extends TestCase
         yield 'digits before a non-digit' => ['pattern' => '/(\d+?)\D/', 'greedy' => '/(\d+)\D/', 'message' => 'Lazy quantifier "\d+?" matches what "\d+" matches: the lazy marker changes nothing.'];
         yield 'a class before a character outside it' => ['pattern' => '/[a-c]*?d/', 'greedy' => '/[a-c]*d/', 'message' => 'Lazy quantifier "[a-c]*?" matches what "[a-c]*" matches: the lazy marker changes nothing.'];
         yield 'a bounded run' => ['pattern' => '/a{2,3}?b/', 'greedy' => '/a{2,3}b/', 'message' => 'Lazy quantifier "a{2,3}?" matches what "a{2,3}" matches: the lazy marker changes nothing.'];
+        yield 'beside a call of a group that reads a character' => ['pattern' => '/(x)?(?:(?1)|b+?c)/', 'greedy' => '/(x)?(?:(?1)|b+c)/', 'message' => 'Lazy quantifier "b+?" matches what "b+" matches: the lazy marker changes nothing.'];
     }
 
     #[Test]
@@ -102,7 +103,8 @@ final class UselessLazyTest extends TestCase
     /**
      * After an empty match, preg_match_all(), preg_replace() and
      * preg_split() try again at the same offset for a non-empty one, where
-     * the lazy and the greedy forms part: preg_match() alone agrees.
+     * the lazy and the greedy forms part: preg_match() alone agrees. A call
+     * of a group that may match nothing may match nothing too.
      */
     #[Test]
     #[DataProvider('provideEmptyMatchingPatterns')]
@@ -123,6 +125,10 @@ final class UselessLazyTest extends TestCase
         yield 'an optional group' => ['pattern' => '/(\d+?,?)??/', 'greedy' => '/(\d+,?)??/', 'subject' => '12'];
         yield 'an optional group of an optional tail' => ['pattern' => '/(?:a+?b?)??/', 'greedy' => '/(?:a+b?)??/', 'subject' => 'aa'];
         yield 'an empty alternative' => ['pattern' => '/|b{1,2}?./', 'greedy' => '/|b{1,2}./', 'subject' => 'bba'];
+        yield 'a call of a group that may match nothing' => ['pattern' => '/(x|)(?:(?1)|b{1,2}?.)/', 'greedy' => '/(x|)(?:(?1)|b{1,2}.)/', 'subject' => 'bba'];
+        yield 'a call of an empty group' => ['pattern' => "/()(?:\\g'1'|b{1,2}?.)/", 'greedy' => "/()(?:\\g'1'|b{1,2}.)/", 'subject' => 'bba'];
+        yield 'a call of a group a DEFINE holds' => ['pattern' => '/(?:(?&n)|b{1,2}?.)(?(DEFINE)(?<n>x|))/', 'greedy' => '/(?:(?&n)|b{1,2}.)(?(DEFINE)(?<n>x|))/', 'subject' => 'bba'];
+        yield 'a call before a counted run' => ['pattern' => '/x?()(?:(?1)|a{1,3}?a)d?/', 'greedy' => '/x?()(?:(?1)|a{1,3}a)d?/', 'subject' => 'aaa'];
     }
 
     /**

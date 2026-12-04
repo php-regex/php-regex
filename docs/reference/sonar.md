@@ -34,7 +34,7 @@ by `regex lint`, the language server and the Symfony and Laravel commands only.
 | S5996 | a boundary that can never match | `regex.lint.anchor.impossible.start`, `regex.lint.anchor.impossible.end`, `regex.lint.anchor.impossible.boundary` | covered; `\b` and `\B` between atoms that read one character |
 | S6001 | a back reference to a group not matched before it | `regex.lint.backref.undefined`, `regex.lint.backref.useless` | covered |
 | S6002 | a contradictory lookahead | `regex.lint.lookaround.impossible` | covered on the regular subset the automata read; silent past it |
-| S6019 | a reluctant quantifier followed only by what can match nothing | `regex.lint.quantifier.lazyEnd` | covered |
+| S6019 | a reluctant quantifier followed only by what can match nothing | `regex.lint.quantifier.lazyEnd` | covered; silent where a match that runs the quantifier may be empty, as in `/a?b*?/`: after an empty match, `preg_match_all()`, `preg_replace()` and `preg_split()` try again for one that is not, and the quantifier then takes more than its minimum |
 | S6035 | single-character alternatives a class would replace | the optimization suggestions of `regex lint` and PHPStan `regex.optimization` | out of scope as a lint rule: the optimizer reports the shorter pattern |
 | S6323 | an empty alternative | `regex.lint.alternation.empty` | covered |
 | S6326 | several spaces in a row | `regex.lint.literal.multipleSpaces` (off by default) | covered |

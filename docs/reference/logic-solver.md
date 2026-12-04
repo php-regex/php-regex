@@ -265,6 +265,16 @@ well, though no subject was found on which they differ. A possessive quantifier 
 group a call runs is read as before: `/a+;(x)(?1)/` and `/a++;(x)(?1)/` write the same
 `$matches`.
 
+A pattern whose calls run a part that repeats something some number of times, a group a
+DEFINE holds included, or a pattern that calls itself whole and repeats something, is proven
+alike to no other spelling: PCRE2 makes such a repeat possessive by how the whole pattern is
+written, and its JIT then misses matches its interpreter finds. With `pcre.jit=1`,
+`/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` finds `abcabd`, and
+so does `/(?:x){0}(a+b)c(?1)d/`, which adds no more than a group repeated no time before the
+group the call runs (PCRE2 10.39 to 10.49). Such a pattern is proven alike to itself, and one
+whose calls run parts that repeat nothing, or only a fixed count of times, is read as before:
+`/(?:a)+b(?1)(c)/` and `/a+b(?1)(c)/` write the same `$matches`.
+
 A call that may run its own group again has no finite automaton, yet two patterns that differ
 only in possessive quantifiers over one character, outside every group a call runs, are still
 compared: every call is read through, a call that runs its group again leading back to where
