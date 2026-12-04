@@ -147,9 +147,10 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     retry always runs in the interpreter. It may avoid the cost of short matches for some patterns.
   - **Short matches** are looked for with no prefix. The first call, at the subject's start, may fail there inside
     the run and match at a later character, as `/\Ba(?:a+\d)?/` does; any other call must match where it starts. A
-    match past 64 run words is not read, nor one a bounded repeat above 16 ends, as in `/a(?:a+\d|a{1,20})?/`, nor
-    one that stands behind a lookaround, as in `/(?<=a)a(?:a+\d)?/`: the model keeps no lookaround's condition, and
-    counts no success behind one.
+    match past 64 run words is not read. One a bounded repeat above 16 ends is read with that repeat written out as
+    its copies, up to 64: `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms through
+    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One that stands behind a lookaround, as in
+    `/(?<=a)a(?:a+\d)?/`, is not read: the model keeps no lookaround's condition, and counts no success behind one.
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

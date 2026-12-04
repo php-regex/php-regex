@@ -126,6 +126,10 @@ CHANGELOG
    replays each, a match now short within 64 run words of the pinned
    attempt. `/(?<=a)a(?:a+\d)?/` stays unreported: the model keeps no
    lookaround's condition.
+ * The cost of short matches reads a short match a bounded repeat above 16
+   ends, with that repeat written out as its copies, up to 64:
+   `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms on
+   16,000 `a`, `pcre.jit=0`).
  * The cost of short matches is also read for a loop that looks for every
    match with `preg_match()` itself, called again where each match ended
    and one byte on after an empty one, with no retry there, as the

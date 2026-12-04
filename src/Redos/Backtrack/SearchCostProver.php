@@ -127,7 +127,10 @@ use PHPRegex\Redos\SearchCostCause;
  * the A modifier ties it to its start. A path through a further round of
  * a bounded repeat read as unbounded, or through an atomic body kept
  * whole, may not be one the engine takes: such a witness is reported only
- * when the engine replay confirms it.
+ * when the engine replay confirms it. Where none is found so, the bounded
+ * repeats read as unbounded are written out as their copies, up to the
+ * most run words a short match reads: the engine ends the match at the
+ * bound, "a(?:a+\d|a{1,20})?" after twenty-one characters.
  *
  * @internal
  */
@@ -369,7 +372,8 @@ final class SearchCostProver
         // the first code unit the compiler set, unless the pattern turns
         // the start-up optimizations off.
         [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
-        $starts = self::starts($automaton, \in_array('NO_START_OPT', $startOptions, true) ? null : $first, $unicode);
+        $first = \in_array('NO_START_OPT', $startOptions, true) ? null : $first;
+        $starts = self::starts($automaton, $first, $unicode);
 
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
@@ -395,6 +399,17 @@ final class SearchCostProver
                 $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
                 $cause = SearchCostCause::ShortMatch;
                 $exact = $exact && null !== $found && $found['exact'];
+            }
+
+            // A bounded repeat read as unbounded never ends a short match:
+            // written out as its copies, up to the most run words such a
+            // match reads, it ends one at its bound.
+            if ($everyMatch && null === $found && [] !== $pnfa->abstractedLoops) {
+                $pnfa = (new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, false, true))->build()[0];
+                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'));
+                $starts = self::starts($automaton, $first, $unicode);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
+                $exact = [] === $pnfa->marks && null !== $found && $found['exact'];
             }
         } catch (ModelLimitException) {
             return null;
