@@ -89,7 +89,7 @@ const ENGINE_DIRECTORIES = ['php-wasm', 'php-wasm-mbstring'];
 // The library's packages: everything under src/ but the surfaces a web page
 // has no use for. Tests, resources and executables of the kept packages are
 // left out too.
-const OUTSIDE = ['Cli', 'LanguageServer', 'Laravel', 'Symfony', 'PHPStan', 'Psalm', 'Rector', 'PHPUnit'];
+const OUTSIDE = ['Cli', 'LanguageServer', 'Laravel', 'Symfony', 'PHPStan', 'Psalm', 'Rector', 'PHPUnit', 'Mcp', 'Infection'];
 
 // The sample the home shows before any run: a pattern with a named group,
 // a numbered one, a flag, and a subject with lines that match and one that
