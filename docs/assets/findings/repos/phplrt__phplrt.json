@@ -1,7 +1,7 @@
 {
     "repo": "phplrt/phplrt",
     "github": "phplrt/phplrt",
-    "sha": "6fe59ff63385147701afb09267e0639483ea554c",
+    "sha": "aeff6f5ddc6b071ef6f93d389080093513a42070",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phplrt/phplrt/blob/6fe59ff63385147701afb09267e0639483ea554c/libs/components/lexer-builder/src/Compiler/RegexValidationLexerCompilerPass.php#L80-L86",
+            "permalink": "https://github.com/phplrt/phplrt/blob/aeff6f5ddc6b071ef6f93d389080093513a42070/libs/components/lexer-builder/src/Compiler/RegexValidationLexerCompilerPass.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,

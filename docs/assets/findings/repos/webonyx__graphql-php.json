@@ -1,7 +1,7 @@
 {
     "repo": "webonyx/graphql-php",
     "github": "webonyx/graphql-php",
-    "sha": "9c0718c200967aa6b47abe835345f446acc52f7f",
+    "sha": "92b1263f85c8ef8444f044b7cb02ca4a017566a9",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/webonyx/graphql-php/blob/9c0718c200967aa6b47abe835345f446acc52f7f/src/Utils/PhpDoc.php#L11-L17",
+            "permalink": "https://github.com/webonyx/graphql-php/blob/92b1263f85c8ef8444f044b7cb02ca4a017566a9/src/Utils/PhpDoc.php#L11-L17",
             "snippet": [
                 {
                     "number": 11,
@@ -188,7 +188,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/webonyx/graphql-php/blob/9c0718c200967aa6b47abe835345f446acc52f7f/src/Utils/PhpDoc.php#L14-L20",
+            "permalink": "https://github.com/webonyx/graphql-php/blob/92b1263f85c8ef8444f044b7cb02ca4a017566a9/src/Utils/PhpDoc.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,

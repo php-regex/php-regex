@@ -1,7 +1,7 @@
 {
     "repo": "getgrav/grav",
     "github": "getgrav/grav",
-    "sha": "51c666b8211df0c69e2ab77619430a37c9a22793",
+    "sha": "8e976d0cab524e4be99197646d056b77ed5e265b",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Assets/Pipeline.php#L57-L63",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Assets/Pipeline.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -170,7 +170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Data/Validation.php#L304-L310",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Data/Validation.php#L304-L310",
             "snippet": [
                 {
                     "number": 304,
@@ -306,7 +306,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Data/Validation.php#L338-L344",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Data/Validation.php#L338-L344",
             "snippet": [
                 {
                     "number": 338,
@@ -429,7 +429,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Data/Validation.php#L470-L476",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Data/Validation.php#L470-L476",
             "snippet": [
                 {
                     "number": 470,
@@ -576,7 +576,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/File/CompiledMarkdownFile.php#L322-L328",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/File/CompiledMarkdownFile.php#L322-L328",
             "snippet": [
                 {
                     "number": 322,
@@ -747,7 +747,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/File/CompiledMarkdownFile.php#L367-L373",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/File/CompiledMarkdownFile.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
@@ -923,7 +923,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Helpers/LogViewer.php#L168-L174",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Helpers/LogViewer.php#L168-L174",
             "snippet": [
                 {
                     "number": 168,
@@ -1059,7 +1059,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Helpers/Truncator.php#L269-L275",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Helpers/Truncator.php#L269-L275",
             "snippet": [
                 {
                     "number": 269,
@@ -1238,7 +1238,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Inflector.php#L203-L209",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Inflector.php#L203-L209",
             "snippet": [
                 {
                     "number": 203,
@@ -1405,7 +1405,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Markdown/ParsedownExtra.php#L30-L36",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Markdown/ParsedownExtra.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -1685,7 +1685,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Page/Medium/VectorImageMedium.php#L50-L56",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Page/Medium/VectorImageMedium.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1866,7 +1866,7 @@
         {
             "id": "f-733a7efe2a",
             "file": "system/src/Grav/Common/Page/Page.php",
-            "line": 1269,
+            "line": 1275,
             "column": 18,
             "pattern": "/({#.*?#})/mu",
             "source": "preg_replace_callback()",
@@ -1889,10 +1889,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Page/Page.php#L1266-L1272",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Page/Page.php#L1272-L1278",
             "snippet": [
                 {
-                    "number": 1266,
+                    "number": 1272,
                     "focus": false,
                     "runs": [
                         [
@@ -1902,7 +1902,7 @@
                     ]
                 },
                 {
-                    "number": 1267,
+                    "number": 1273,
                     "focus": false,
                     "runs": [
                         [
@@ -1912,7 +1912,7 @@
                     ]
                 },
                 {
-                    "number": 1268,
+                    "number": 1274,
                     "focus": false,
                     "runs": [
                         [
@@ -1922,7 +1922,7 @@
                     ]
                 },
                 {
-                    "number": 1269,
+                    "number": 1275,
                     "focus": true,
                     "runs": [
                         [
@@ -1980,7 +1980,7 @@
                     ]
                 },
                 {
-                    "number": 1270,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -1990,7 +1990,7 @@
                     ]
                 },
                 {
-                    "number": 1271,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -2000,7 +2000,7 @@
                     ]
                 },
                 {
-                    "number": 1272,
+                    "number": 1278,
                     "focus": false,
                     "runs": [
                         [
@@ -2014,7 +2014,7 @@
         {
             "id": "f-47ec6654f5",
             "file": "system/src/Grav/Common/Page/Page.php",
-            "line": 1269,
+            "line": 1275,
             "column": 35,
             "pattern": "/({{.*?}})/mu",
             "source": "preg_replace_callback()",
@@ -2037,10 +2037,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Page/Page.php#L1266-L1272",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Page/Page.php#L1272-L1278",
             "snippet": [
                 {
-                    "number": 1266,
+                    "number": 1272,
                     "focus": false,
                     "runs": [
                         [
@@ -2050,7 +2050,7 @@
                     ]
                 },
                 {
-                    "number": 1267,
+                    "number": 1273,
                     "focus": false,
                     "runs": [
                         [
@@ -2060,7 +2060,7 @@
                     ]
                 },
                 {
-                    "number": 1268,
+                    "number": 1274,
                     "focus": false,
                     "runs": [
                         [
@@ -2070,7 +2070,7 @@
                     ]
                 },
                 {
-                    "number": 1269,
+                    "number": 1275,
                     "focus": true,
                     "runs": [
                         [
@@ -2128,7 +2128,7 @@
                     ]
                 },
                 {
-                    "number": 1270,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -2138,7 +2138,7 @@
                     ]
                 },
                 {
-                    "number": 1271,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -2148,7 +2148,7 @@
                     ]
                 },
                 {
-                    "number": 1272,
+                    "number": 1278,
                     "focus": false,
                     "runs": [
                         [
@@ -2162,7 +2162,7 @@
         {
             "id": "f-2b5216c012",
             "file": "system/src/Grav/Common/Page/Page.php",
-            "line": 1269,
+            "line": 1275,
             "column": 52,
             "pattern": "/({%.*?%})/mu",
             "source": "preg_replace_callback()",
@@ -2185,10 +2185,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Page/Page.php#L1266-L1272",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Page/Page.php#L1272-L1278",
             "snippet": [
                 {
-                    "number": 1266,
+                    "number": 1272,
                     "focus": false,
                     "runs": [
                         [
@@ -2198,7 +2198,7 @@
                     ]
                 },
                 {
-                    "number": 1267,
+                    "number": 1273,
                     "focus": false,
                     "runs": [
                         [
@@ -2208,7 +2208,7 @@
                     ]
                 },
                 {
-                    "number": 1268,
+                    "number": 1274,
                     "focus": false,
                     "runs": [
                         [
@@ -2218,7 +2218,7 @@
                     ]
                 },
                 {
-                    "number": 1269,
+                    "number": 1275,
                     "focus": true,
                     "runs": [
                         [
@@ -2276,7 +2276,7 @@
                     ]
                 },
                 {
-                    "number": 1270,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -2286,7 +2286,7 @@
                     ]
                 },
                 {
-                    "number": 1271,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -2296,7 +2296,7 @@
                     ]
                 },
                 {
-                    "number": 1272,
+                    "number": 1278,
                     "focus": false,
                     "runs": [
                         [
@@ -2340,7 +2340,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Uri.php#L1070-L1076",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Uri.php#L1070-L1076",
             "snippet": [
                 {
                     "number": 1070,
@@ -2471,7 +2471,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Uri.php#L1260-L1266",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Uri.php#L1260-L1266",
             "snippet": [
                 {
                     "number": 1260,
@@ -3030,7 +3030,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Common/Utils.php#L2159-L2165",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Common/Utils.php#L2159-L2165",
             "snippet": [
                 {
                     "number": 2159,
@@ -3166,7 +3166,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Console/Gpm/InstallCommand.php#L646-L652",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Console/Gpm/InstallCommand.php#L646-L652",
             "snippet": [
                 {
                     "number": 646,
@@ -3297,7 +3297,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.php#L125-L131",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -3473,7 +3473,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3621,7 +3621,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3769,7 +3769,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Framework/Flex/Pages/Traits/PageContentTrait.php#L979-L985",
             "snippet": [
                 {
                     "number": 979,
@@ -3917,7 +3917,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Installer/Install.php#L617-L623",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Installer/Install.php#L617-L623",
             "snippet": [
                 {
                     "number": 617,
@@ -4156,7 +4156,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getgrav/grav/blob/51c666b8211df0c69e2ab77619430a37c9a22793/system/src/Grav/Installer/YamlUpdater.php#L365-L371",
+            "permalink": "https://github.com/getgrav/grav/blob/8e976d0cab524e4be99197646d056b77ed5e265b/system/src/Grav/Installer/YamlUpdater.php#L365-L371",
             "snippet": [
                 {
                     "number": 365,

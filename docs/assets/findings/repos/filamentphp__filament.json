@@ -1,7 +1,7 @@
 {
     "repo": "filamentphp/filament",
     "github": "filamentphp/filament",
-    "sha": "849b2481a2f7994e0d55279bad32c4b46b0ad038",
+    "sha": "2c85628033f21d1a1b25fe11004642de4994ffb8",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/849b2481a2f7994e0d55279bad32c4b46b0ad038/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
+            "permalink": "https://github.com/filamentphp/filament/blob/2c85628033f21d1a1b25fe11004642de4994ffb8/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -203,7 +203,7 @@
         {
             "id": "f-cd9df0eba1",
             "file": "packages/support/src/SupportServiceProvider.php",
-            "line": 212,
+            "line": 213,
             "column": 33,
             "pattern": "/\\s*@trim\\s*/m",
             "source": "preg_replace()",
@@ -226,10 +226,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/849b2481a2f7994e0d55279bad32c4b46b0ad038/packages/support/src/SupportServiceProvider.php#L209-L215",
+            "permalink": "https://github.com/filamentphp/filament/blob/2c85628033f21d1a1b25fe11004642de4994ffb8/packages/support/src/SupportServiceProvider.php#L210-L216",
             "snippet": [
                 {
-                    "number": 209,
+                    "number": 210,
                     "focus": false,
                     "runs": [
                         [
@@ -239,7 +239,7 @@
                     ]
                 },
                 {
-                    "number": 210,
+                    "number": 211,
                     "focus": false,
                     "runs": [
                         [
@@ -249,7 +249,7 @@
                     ]
                 },
                 {
-                    "number": 211,
+                    "number": 212,
                     "focus": false,
                     "runs": [
                         [
@@ -259,7 +259,7 @@
                     ]
                 },
                 {
-                    "number": 212,
+                    "number": 213,
                     "focus": true,
                     "runs": [
                         [
@@ -313,7 +313,7 @@
                     ]
                 },
                 {
-                    "number": 213,
+                    "number": 214,
                     "focus": false,
                     "runs": [
                         [
@@ -323,7 +323,7 @@
                     ]
                 },
                 {
-                    "number": 214,
+                    "number": 215,
                     "focus": false,
                     "runs": [
                         [
@@ -333,7 +333,7 @@
                     ]
                 },
                 {
-                    "number": 215,
+                    "number": 216,
                     "focus": false,
                     "runs": [
                         [

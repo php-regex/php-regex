@@ -1,7 +1,7 @@
 {
     "repo": "Sylius/Sylius",
     "github": "Sylius/Sylius",
-    "sha": "b51cac2101d5d54fac167cb5bbdcd9b46d9ffb0f",
+    "sha": "fd4023e2d75372fd36b0bb90958f194fc5e1df59",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Sylius/Sylius/blob/b51cac2101d5d54fac167cb5bbdcd9b46d9ffb0f/src/Sylius/Behat/Service/Checker/EmailChecker.php#L44-L50",
+            "permalink": "https://github.com/Sylius/Sylius/blob/fd4023e2d75372fd36b0bb90958f194fc5e1df59/src/Sylius/Behat/Service/Checker/EmailChecker.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,

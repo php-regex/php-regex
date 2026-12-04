@@ -1,7 +1,7 @@
 {
     "repo": "php-debugbar/php-debugbar",
     "github": "php-debugbar/php-debugbar",
-    "sha": "00aeecfe9b6ffe6ab978dfe994d8ca50030ccf32",
+    "sha": "4ad0642d6d61610a770ea316600d3a4618088c5e",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -55,7 +55,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/php-debugbar/php-debugbar/blob/00aeecfe9b6ffe6ab978dfe994d8ca50030ccf32/src/DataFormatter/QueryFormatter.php#L14-L20",
+            "permalink": "https://github.com/php-debugbar/php-debugbar/blob/4ad0642d6d61610a770ea316600d3a4618088c5e/src/DataFormatter/QueryFormatter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,

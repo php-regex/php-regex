@@ -1,7 +1,7 @@
 {
     "repo": "cycle/database",
     "github": "cycle/database",
-    "sha": "9b1699d89230d83e5a6bae01ec14c812cdff2927",
+    "sha": "912707153c404e9458103807e33eeaa5bcf6d403",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cycle/database/blob/9b1699d89230d83e5a6bae01ec14c812cdff2927/src/Driver/SQLite/Schema/SQLiteColumn.php#L146-L152",
+            "permalink": "https://github.com/cycle/database/blob/912707153c404e9458103807e33eeaa5bcf6d403/src/Driver/SQLite/Schema/SQLiteColumn.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,

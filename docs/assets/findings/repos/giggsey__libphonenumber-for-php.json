@@ -1,7 +1,7 @@
 {
     "repo": "giggsey/libphonenumber-for-php",
     "github": "giggsey/libphonenumber-for-php",
-    "sha": "cc33bfe3f98e3026e00de990a3ff2ff47fd54b12",
+    "sha": "685e01b57609e64e9b98adc82d59ed547999b5d1",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/cc33bfe3f98e3026e00de990a3ff2ff47fd54b12/src/AsYouTypeFormatter.php#L489-L495",
+            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/685e01b57609e64e9b98adc82d59ed547999b5d1/src/AsYouTypeFormatter.php#L489-L495",
             "snippet": [
                 {
                     "number": 489,
@@ -124,7 +124,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/cc33bfe3f98e3026e00de990a3ff2ff47fd54b12/src/PhoneNumberMatcher.php#L329-L335",
+            "permalink": "https://github.com/giggsey/libphonenumber-for-php/blob/685e01b57609e64e9b98adc82d59ed547999b5d1/src/PhoneNumberMatcher.php#L329-L335",
             "snippet": [
                 {
                     "number": 329,

@@ -1,7 +1,7 @@
 {
     "repo": "sebastianbergmann/phpunit",
     "github": "sebastianbergmann/phpunit",
-    "sha": "fb435568a5cd0e8be59ff9fe239907d3080320d2",
+    "sha": "52a679a5b59a6cb89012cad75af6bd21ef5f273c",
     "target": {
         "php": "8.5.12",
         "pcre": "10.44",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/sebastianbergmann/phpunit/blob/fb435568a5cd0e8be59ff9fe239907d3080320d2/build/scripts/phar-manifest.php#L663-L669",
+            "permalink": "https://github.com/sebastianbergmann/phpunit/blob/52a679a5b59a6cb89012cad75af6bd21ef5f273c/build/scripts/phar-manifest.php#L663-L669",
             "snippet": [
                 {
                     "number": 663,

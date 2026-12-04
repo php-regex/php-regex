@@ -1,7 +1,7 @@
 {
     "repo": "grokability/snipe-it",
     "github": "grokability/snipe-it",
-    "sha": "d1aeb382910429f8ec71f318eabb6a6e332bd433",
+    "sha": "f0a82bcf44a22947dcd187da9dfb99a1988b856f",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/d1aeb382910429f8ec71f318eabb6a6e332bd433/app/Providers/ValidationServiceProvider.php#L439-L445",
+            "permalink": "https://github.com/grokability/snipe-it/blob/f0a82bcf44a22947dcd187da9dfb99a1988b856f/app/Providers/ValidationServiceProvider.php#L439-L445",
             "snippet": [
                 {
                     "number": 439,
@@ -148,7 +148,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/d1aeb382910429f8ec71f318eabb6a6e332bd433/app/Providers/ValidationServiceProvider.php#L443-L449",
+            "permalink": "https://github.com/grokability/snipe-it/blob/f0a82bcf44a22947dcd187da9dfb99a1988b856f/app/Providers/ValidationServiceProvider.php#L443-L449",
             "snippet": [
                 {
                     "number": 443,
@@ -281,7 +281,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/grokability/snipe-it/blob/d1aeb382910429f8ec71f318eabb6a6e332bd433/app/Providers/ValidationServiceProvider.php#L451-L457",
+            "permalink": "https://github.com/grokability/snipe-it/blob/f0a82bcf44a22947dcd187da9dfb99a1988b856f/app/Providers/ValidationServiceProvider.php#L451-L457",
             "snippet": [
                 {
                     "number": 451,

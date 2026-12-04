@@ -1,7 +1,7 @@
 {
     "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
     "github": "PHP-CS-Fixer/PHP-CS-Fixer",
-    "sha": "f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce",
+    "sha": "63d467de1ead046e03e3840f49f9935af5db9a00",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -162,7 +162,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L475-L481",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L475-L481",
             "snippet": [
                 {
                     "number": 475,
@@ -397,7 +397,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L704-L710",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L704-L710",
             "snippet": [
                 {
                     "number": 704,
@@ -639,7 +639,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L727-L733",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L727-L733",
             "snippet": [
                 {
                     "number": 727,
@@ -874,7 +874,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L740-L746",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L740-L746",
             "snippet": [
                 {
                     "number": 740,
@@ -1116,7 +1116,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L777-L783",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L777-L783",
             "snippet": [
                 {
                     "number": 777,
@@ -1351,7 +1351,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L790-L796",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L790-L796",
             "snippet": [
                 {
                     "number": 790,
@@ -1593,7 +1593,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L812-L818",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L812-L818",
             "snippet": [
                 {
                     "number": 812,
@@ -1828,7 +1828,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/DocBlock/TypeExpression.php#L825-L831",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/DocBlock/TypeExpression.php#L825-L831",
             "snippet": [
                 {
                     "number": 825,
@@ -1923,7 +1923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Doctrine/Annotation/Tokens.php#L191-L197",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Doctrine/Annotation/Tokens.php#L191-L197",
             "snippet": [
                 {
                     "number": 191,
@@ -2086,7 +2086,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -2227,7 +2227,7 @@
         {
             "id": "f-ae404c47a8",
             "file": "src/Fixer/Import/FullyQualifiedStrictTypesFixer.php",
-            "line": 689,
+            "line": 694,
             "column": 51,
             "pattern": "/([*{]\\h*@)(\\S+)(\\h+)((?<types>(?x) # one or several types separated by `|` or `&`\n(?<type>(?x) # single type\n            (?:co(?:ntra)?variant\\h+)?\n            (?<nullable>\\??\\h*)\n            (?:\n                (?<array_shape>\n                    (?<array_shape_name>(?i)(?:array|list|object)(?-i))\n                    (?<array_shape_start>\\h*\\{[\\h\\v*]*)\n                    (?<array_shape_inners>\n                        (?<array_shape_inner>\n                            (?<array_shape_inner_key>(?:(?&constant)|(?&identifier)|(?&name))\\h*\\??\\h*:\\h*|)\n                            (?<array_shape_inner_value>(?&types_inner))\n                        )\n                        (?:\n                            \\h*,[\\h\\v*]*\n                            (?&array_shape_inner)\n                        )*+\n                        (?:\\h*,|(?!(?&array_shape_unsealed_variadic)))\n                    |)\n                    (?<array_shape_unsealed> # unsealed array shape, e.g. `...`. `...<string>`\n                        (?<array_shape_unsealed_variadic>\\h*\\.\\.\\.)\n                        (?<array_shape_unsealed_type>\n                            (?<array_shape_unsealed_type_start>\\h*<\\h*)\n                            (?<array_shape_unsealed_type_a>(?&types_inner))\n                            (?:\n                                (?<array_shape_unsealed_type_comma>\\h*,\\h*)\n                                (?<array_shape_unsealed_type_b>(?&array_shape_unsealed_type_a))\n                            |)\n                            \\h*>\n                        |)\n                    |)\n                    [\\h\\v*]*\\}\n                )\n                |\n                (?<callable> # callable syntax, e.g. `callable(string, int...): bool`, `\\Closure<T>(T, int): T`\n                    (?<callable_name>(?&name))\n                    (?<callable_template>\n                        (?<callable_template_start>\\h*<\\h*)\n                        (?<callable_template_inners>\n                            (?<callable_template_inner>\n                                (?<callable_template_inner_name>\n                                    (?&identifier)\n                                )\n                                (?<callable_template_inner_b> # template bound\n                                    \\h+(?i)(?<callable_template_inner_b_kw>of|as)(?-i)\\h+\n                                    (?<callable_template_inner_b_types>(?&types_inner))\n                                |)\n                                (?<callable_template_inner_d> # template default\n                                    \\h*=\\h*\n                                    (?<callable_template_inner_d_types>(?&types_inner))\n                                |)\n                            )\n                            (?:\n                                \\h*,\\h*\n                                (?&callable_template_inner)\n                            )*+\n                        )\n                        \\h*>\n                        (?=\\h*\\()\n                    |)\n                    (?<callable_start>\\h*\\(\\h*)\n                    (?<callable_arguments>\n                        (?<callable_argument>\n                            (?<callable_argument_type>(?&types_inner))\n                            (?<callable_argument_is_reference>\\h*&|)\n                            (?<callable_argument_is_variadic>\\h*\\.\\.\\.|)\n                            (?<callable_argument_name>\\h*\\$(?&identifier)|)\n                            (?<callable_argument_is_optional>\\h*=|)\n                        )\n                        (?:\n                            \\h*,\\h*\n                            (?&callable_argument)\n                        )*+\n                        (?:\\h*,)?\n                    |)\n                    \\h*\\)\n                    (?:\n                        \\h*\\:\\h*\n                        (?<callable_return>(?&type))\n                    )?\n                )\n                |\n                (?<generic> # generic syntax, e.g.: `array<int, \\Foo\\Bar>`\n                    (?<generic_name>(?&name))\n                    (?<generic_start>\\h*<[\\h\\v*]*)\n                    (?<generic_types>\n                        (?&types_inner)\n                        (?:\n                            \\h*,[\\h\\v*]*\n                            (?&types_inner)\n                        )*+\n                        (?:\\h*,)?\n                    )\n                    [\\h\\v*]*>\n                )\n                |\n                (?<class_constant> # class constants with optional wildcard, e.g.: `Foo::*`, `Foo::CONST_A`, `FOO::CONST_*`\n                    (?<class_constant_name>(?&name))\n                    ::\\*?(?:(?&identifier)\\*?)*\n                )\n                |\n                (?<constant> # single constant value (case insensitive), e.g.: 1, -1.8E+6, `'a'`\n                    (?i)\n                    # all sorts of numbers: with or without sign, supports literal separator and several numeric systems,\n                    # e.g.: 1, +1.1, 1., .1, -1, 123E+8, 123_456_789, 0x7Fb4, 0b0110, 0o777\n                    [+-]?(?:\n                        (?:0b[01]++(?:_[01]++)*+)\n                        | (?:0o[0-7]++(?:_[0-7]++)*+)\n                        | (?:0x[\\da-f]++(?:_[\\da-f]++)*+)\n                        | (?:(?<constant_digits>\\d++(?:_\\d++)*+)|(?=\\.\\d))\n                          (?:\\.(?&constant_digits)|(?<=\\d)\\.)?+\n                          (?:e[+-]?(?&constant_digits))?+\n                    )\n                    | '(?:[^'\\\\]|\\\\.)*+'\n                    | \"(?:[^\"\\\\]|\\\\.)*+\"\n                    (?-i)\n                )\n                |\n                (?<this> # self reference, e.g.: $this, $self, @static\n                    (?i)\n                    [@$](?:this | self | static)\n                    (?-i)\n                )\n                |\n                (?<name> # full name, e.g.: `int`, `\\DateTime`, `\\Foo\\Bar`, `positive-int`\n                    \\\\?+\n                    (?<identifier>(?:(?!(?<!\\*)\\d)[^\\x00-\\x2f\\x3a-\\x40\\x5b-\\x5e\\x60\\x7b-\\x7f]++))\n                    (?:[\\\\\\-](?&identifier))*+\n                )\n                |\n                (?<parenthesized> # parenthesized type, e.g.: `(int)`, `(int|\\stdClass)`\n                    (?<parenthesized_start>\n                        \\(\\h*\n                    )\n                    (?:\n                        (?<parenthesized_types>\n                            (?&types_inner)\n                        )\n                        |\n                        (?<conditional> # conditional type, e.g.: `$foo is \\Throwable ? false : $foo`\n                            (?<conditional_cond_left>\n                                (?:\\$(?&identifier))\n                                |\n                                (?<conditional_cond_left_types>(?&types_inner))\n                            )\n                            (?<conditional_cond_middle>\n                                \\h+(?i)is(?:\\h+not)?(?-i)\\h+\n                            )\n                            (?<conditional_cond_right_types>(?&types_inner))\n                            (?<conditional_true_start>\\h*\\?\\h*)\n                            (?<conditional_true_types>(?&types_inner))\n                            (?<conditional_false_start>\\h*:\\h*)\n                            (?<conditional_false_types>(?&types_inner))\n                        )\n                    )\n                    \\h*\\)\n                )\n            )\n            (?<array> # array, e.g.: `string[]`, `array<int, string>[][]`\n                (\\h*\\[\\h*\\])*\n            )\n            (?:(?=1)0\n                (?<types_inner>(?>\n                    (?&type)\n                    (?:\n                        \\h*[|&]\\h*\n                        (?&type)\n                    )*+\n                ))\n            |)\n        )\n        (?:\n            \\h*(?<glue>[|&])\\h*\n            (?&type)\n        )*+\n    ))(?!(?!\\})\\S)/",
             "source": "Preg::replaceCallback()",
@@ -2385,10 +2385,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L686-L692",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
             "snippet": [
                 {
-                    "number": 686,
+                    "number": 691,
                     "focus": false,
                     "runs": [
                         [
@@ -2398,7 +2398,7 @@
                     ]
                 },
                 {
-                    "number": 687,
+                    "number": 692,
                     "focus": false,
                     "runs": [
                         [
@@ -2408,7 +2408,7 @@
                     ]
                 },
                 {
-                    "number": 688,
+                    "number": 693,
                     "focus": false,
                     "runs": [
                         [
@@ -2418,7 +2418,7 @@
                     ]
                 },
                 {
-                    "number": 689,
+                    "number": 694,
                     "focus": true,
                     "runs": [
                         [
@@ -2428,7 +2428,7 @@
                     ]
                 },
                 {
-                    "number": 690,
+                    "number": 695,
                     "focus": false,
                     "runs": [
                         [
@@ -2438,7 +2438,7 @@
                     ]
                 },
                 {
-                    "number": 691,
+                    "number": 696,
                     "focus": false,
                     "runs": [
                         [
@@ -2448,7 +2448,7 @@
                     ]
                 },
                 {
-                    "number": 692,
+                    "number": 697,
                     "focus": false,
                     "runs": [
                         [
@@ -2620,7 +2620,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
             "snippet": [
                 {
                     "number": 586,
@@ -2855,7 +2855,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
             "snippet": [
                 {
                     "number": 588,
@@ -3090,7 +3090,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
             "snippet": [
                 {
                     "number": 590,
@@ -3325,7 +3325,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -3420,7 +3420,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L242-L248",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -3563,7 +3563,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -3658,7 +3658,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -3893,7 +3893,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -3988,7 +3988,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -4264,7 +4264,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/f1b128758f4ffa3e53d3e3f0a360d97ec8f482ce/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/63d467de1ead046e03e3840f49f9935af5db9a00/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,

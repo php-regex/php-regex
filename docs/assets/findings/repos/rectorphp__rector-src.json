@@ -1,7 +1,7 @@
 {
     "repo": "rectorphp/rector-src",
     "github": "rectorphp/rector-src",
-    "sha": "e9d02796e2b68fd911771e06110df11ba424b589",
+    "sha": "125b74329ae2be9e8f236b06b32d31d892db9fc2",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/e9d02796e2b68fd911771e06110df11ba424b589/rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php#L34-L40",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -288,7 +288,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/e9d02796e2b68fd911771e06110df11ba424b589/scoper.php#L120-L126",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/scoper.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,
@@ -503,7 +503,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/e9d02796e2b68fd911771e06110df11ba424b589/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -655,7 +655,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/e9d02796e2b68fd911771e06110df11ba424b589/src/Util/NodePrinter.php#L14-L20",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/Util/NodePrinter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -810,7 +810,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/e9d02796e2b68fd911771e06110df11ba424b589/src/Util/NodePrinter.php#L19-L25",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/Util/NodePrinter.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

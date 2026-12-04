@@ -1,7 +1,7 @@
 {
     "repo": "MyIntervals/PHP-CSS-Parser",
     "github": "MyIntervals/PHP-CSS-Parser",
-    "sha": "24e057bbe239a456c9145b7fe3b2f4bb56bb448a",
+    "sha": "dc0f9f4d38ff84baae7c06188f74f4c22feb3417",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/24e057bbe239a456c9145b7fe3b2f4bb56bb448a/src/Parsing/ParserState.php#L167-L173",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Parsing/ParserState.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -176,7 +176,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/24e057bbe239a456c9145b7fe3b2f4bb56bb448a/src/Parsing/ParserState.php#L225-L231",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Parsing/ParserState.php#L225-L231",
             "snippet": [
                 {
                     "number": 225,
@@ -311,7 +311,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/24e057bbe239a456c9145b7fe3b2f4bb56bb448a/src/Value/CSSString.php#L57-L63",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Value/CSSString.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,

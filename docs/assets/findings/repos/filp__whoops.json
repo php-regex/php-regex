@@ -1,7 +1,7 @@
 {
     "repo": "filp/whoops",
     "github": "filp/whoops",
-    "sha": "d5480d53f10069dc4620a39f87e38e8945d47322",
+    "sha": "288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filp/whoops/blob/d5480d53f10069dc4620a39f87e38e8945d47322/src/Whoops/Util/TemplateHelper.php#L90-L96",
+            "permalink": "https://github.com/filp/whoops/blob/288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb/src/Whoops/Util/TemplateHelper.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -346,7 +346,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filp/whoops/blob/d5480d53f10069dc4620a39f87e38e8945d47322/src/Whoops/Util/TemplateHelper.php#L225-L231",
+            "permalink": "https://github.com/filp/whoops/blob/288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb/src/Whoops/Util/TemplateHelper.php#L225-L231",
             "snippet": [
                 {
                     "number": 225,

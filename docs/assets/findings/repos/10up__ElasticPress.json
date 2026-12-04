@@ -1,7 +1,7 @@
 {
     "repo": "10up/ElasticPress",
     "github": "10up/ElasticPress",
-    "sha": "08fb0f5adcb29c1bac24620293a2755d74508b30",
+    "sha": "24abe0782298ec5919f82bafa7d42e27b783861d",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/10up/ElasticPress/blob/08fb0f5adcb29c1bac24620293a2755d74508b30/includes/compat.php#L136-L142",
+            "permalink": "https://github.com/10up/ElasticPress/blob/24abe0782298ec5919f82bafa7d42e27b783861d/includes/compat.php#L136-L142",
             "snippet": [
                 {
                     "number": 136,

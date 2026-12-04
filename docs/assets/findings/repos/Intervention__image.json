@@ -1,13 +1,113 @@
 {
     "repo": "Intervention/image",
     "github": "Intervention/image",
-    "sha": "7d8ef63ee95368f5ca13636b5d32acf4b48ca2db",
+    "sha": "659a5cd661cc323467b141178940b6714ab80629",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
         "source": "composer.json require.php"
     },
     "findings": [
+        {
+            "id": "f-64d6570267",
+            "file": "src/Colors/Cmyk/Decoders/StringColorDecoder.php",
+            "line": 16,
+            "column": 9,
+            "pattern": "/^cmyk ?\\((?P<c>[0-9\\.]+%?)((, ?)| )(?P<m>[0-9\\.]+%?)((, ?)| )(?P<y>[0-9\\.]+%?)((, ?)| )(?P<k>[0-9\\.]+%?)(?:(?:(?: ?\\/ ?)|(?:[, ]) ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))?\\)$/i",
+            "source": "preg_match()",
+            "location": "via self::PATTERN",
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.group.redundant",
+                    "message": "Redundant non-capturing group \"(?:[, ])\" at offset 121; it can be removed without changing behavior.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/redundant-non-capturing-group/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/^cmyk ?\\((?P<c>[0-9.]+%?)((, ?)| )(?P<m>[0-9.]+%?)((, ?)| )(?P<y>[0-9.]+%?)((, ?)| )(?P<k>[0-9.]+%?)(?:(?:(?: ?\\/ ?)|[, ] ?)(?<a>(?:0\\.[0-9]+)|1\\.0|\\.[0-9]+|[0-9]{1,3}%|1|0))?\\)$/i",
+                "changes": [
+                    "Removed a group that changes nothing."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Cmyk/Decoders/StringColorDecoder.php#L13-L19",
+            "snippet": [
+                {
+                    "number": 13,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "class StringColorDecoder extends AbstractDecoder implements DecoderInterface",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 14,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "{",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 15,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private const string PATTERN =",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 16,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        '/^cmyk ?\\(' .",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 17,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '(?P<c>[0-9\\.]+%?)((, ?)| )' .",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 18,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '(?P<m>[0-9\\.]+%?)((, ?)| )' .",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 19,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        '(?P<y>[0-9\\.]+%?)((, ?)| )' .",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
         {
             "id": "f-b3492afdc7",
             "file": "src/Colors/Hsl/Decoders/StringColorDecoder.php",
@@ -34,7 +134,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/7d8ef63ee95368f5ca13636b5d32acf4b48ca2db/src/Colors/Hsl/Decoders/StringColorDecoder.php#L16-L22",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Hsl/Decoders/StringColorDecoder.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -135,7 +235,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/7d8ef63ee95368f5ca13636b5d32acf4b48ca2db/src/Colors/Hsv/Decoders/StringColorDecoder.php#L16-L22",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Hsv/Decoders/StringColorDecoder.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -235,7 +335,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/7d8ef63ee95368f5ca13636b5d32acf4b48ca2db/src/Colors/Oklab/Decoders/StringColorDecoder.php#L19-L25",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Oklab/Decoders/StringColorDecoder.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -335,7 +435,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/7d8ef63ee95368f5ca13636b5d32acf4b48ca2db/src/Colors/Oklch/Decoders/StringColorDecoder.php#L19-L25",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Oklch/Decoders/StringColorDecoder.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -435,7 +535,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Intervention/image/blob/7d8ef63ee95368f5ca13636b5d32acf4b48ca2db/src/Colors/Rgb/Decoders/StringColorDecoder.php#L17-L23",
+            "permalink": "https://github.com/Intervention/image/blob/659a5cd661cc323467b141178940b6714ab80629/src/Colors/Rgb/Decoders/StringColorDecoder.php#L17-L23",
             "snippet": [
                 {
                     "number": 17,

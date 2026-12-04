@@ -72,7 +72,7 @@
     "regex.flag.removedE": {
         "findings": 3,
         "projects": 2,
-        "docs": "/reference/diagnostics/unknown-modifier/",
+        "docs": null,
         "examples": [
             {
                 "repo": "php/doc-base",
@@ -134,7 +134,7 @@
                 "repo": "moodle/moodle",
                 "id": "f-159fab42b6",
                 "file": "public/lib/tcpdf/tcpdf.php",
-                "line": 16618,
+                "line": 16627,
                 "pattern": "/<\\/(table|tr|td|th|blockquote|dd|dt|dl|div|dt|h1|h2|h3|h4|h5|h6|hr|li|ol|ul|p)>[\\s]+</"
             },
             {
@@ -260,7 +260,7 @@
                 "repo": "WordPress/wordpress-develop",
                 "id": "f-71dcd412d1",
                 "file": "src/wp-includes/html-api/class-wp-html-tag-processor.php",
-                "line": 4008,
+                "line": 4031,
                 "pattern": "/^-?>|--!?>/"
             },
             {
@@ -288,7 +288,7 @@
                 "repo": "moodle/moodle",
                 "id": "f-658f1b2ee8",
                 "file": "public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php",
-                "line": 1766,
+                "line": 1891,
                 "pattern": "/$((([^\\s,!&%^\\/\\*\\+<>=-]*)|('(?:[^']|'[^!])+?')|(\\\"(?:[^\\\"]|\\\"[^!])+?\\\"))!)?([_\\p{L}][_\\p{L}\\p{N}\\.]*)^/mui"
             }
         ]
@@ -685,7 +685,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 546,
+        "findings": 548,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -756,7 +756,7 @@
                 "repo": "Automattic/jetpack",
                 "id": "f-5feaa737e3",
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
-                "line": 3845,
+                "line": 3980,
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             },
             {
@@ -769,7 +769,7 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 697,
+        "findings": 694,
         "projects": 87,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
@@ -811,16 +811,16 @@
         ]
     },
     "regex.lint.flag.useless.x": {
-        "findings": 49,
+        "findings": 48,
         "projects": 18,
         "docs": "/reference/rules/useless-flag-x-extended/",
         "examples": [
             {
                 "repo": "moodle/moodle",
-                "id": "f-a51d294a64",
-                "file": "public/lib/aws-sdk/src/EndpointV2/Ruleset/RulesetStandardLibrary.php",
-                "line": 27,
-                "pattern": "#\\{((?>[^\\{\\}]+)|(?R))*\\}#x"
+                "id": "f-01eb25e1dd",
+                "file": "public/lib/markdown/Michelf/Markdown.php",
+                "line": 1453,
+                "pattern": "{(\\s*<pre>.+?</pre>)}sx"
             },
             {
                 "repo": "symfony/symfony",
@@ -916,7 +916,7 @@
         ]
     },
     "regex.lint.group.redundant": {
-        "findings": 160,
+        "findings": 161,
         "projects": 36,
         "docs": "/reference/rules/redundant-non-capturing-group/",
         "examples": [
@@ -924,7 +924,7 @@
                 "repo": "moodle/moodle",
                 "id": "f-c1a135b268",
                 "file": "public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php",
-                "line": 1341,
+                "line": 1466,
                 "pattern": "/^([\\p{L}_\\\\][\\p{L}\\p{N}\\._]+)?(\\[(?:[^\\d\\]+-])?)$/miu"
             },
             {
@@ -978,7 +978,7 @@
         "examples": []
     },
     "regex.lint.overlap.charset": {
-        "findings": 116,
+        "findings": 119,
         "projects": 28,
         "docs": "/reference/rules/overlapping-character-sets/",
         "examples": [
@@ -1160,7 +1160,7 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 611,
+        "findings": 612,
         "projects": 93,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
@@ -1286,7 +1286,7 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 134,
+        "findings": 135,
         "projects": 70,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
@@ -1336,7 +1336,7 @@
                 "repo": "moodle/moodle",
                 "id": "f-a54c1e5c47",
                 "file": "public/lib/tcpdf/include/tcpdf_static.php",
-                "line": 1069,
+                "line": 1070,
                 "pattern": "/@media[\\s]+([^\\§]*)§([^§]*)§/i"
             },
             {
@@ -1420,7 +1420,7 @@
     "regex.quantifier.nothingToRepeat": {
         "findings": 1,
         "projects": 1,
-        "docs": "/reference/diagnostics/quantifier-does-not-follow-a-repeatable-item/",
+        "docs": null,
         "examples": [
             {
                 "repo": "Automattic/jetpack",
