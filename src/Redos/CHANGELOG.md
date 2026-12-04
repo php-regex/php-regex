@@ -445,9 +445,11 @@ CHANGELOG
    return: `/(*CRLF)^(?:.|\r\n)+b/` is safe (proven), and
    `/(*CRLF)^(?:.|\r)+b/` and `/(*CRLF)^(?:\r.|\r\n)+b/` are exponential
    (PHP exhausts its backtrack limit on 18 rounds of the second's witness,
-   with the JIT and without). The search cost is not looked for there:
-   `/(*CRLF)a.*[xy]/` gets no witness, though its search is quadratic as
-   that of `/a.*[xy]/` is.
+   with the JIT and without). The search cost reads them too:
+   `/(*CRLF)a.*[xy]/` is quadratic as `/a.*[xy]/` is, and `/(*CRLF).*[xy]/`,
+   which PCRE2 starts after each `\r\n` only, is not. One in an atomic
+   group or a possessive repeat is kept out of the proof, its search
+   unread there: `/(*CRLF)a.*+[xy]/` keeps the heuristics' verdict.
    `(*CASELESS_RESTRICT)` is read as r. Kept out of the proof: `(*UTF)`
    without u, under which PHP hands PCRE2 a subject it does not check; under
    a convention other than LF, an anchor that reads a newline; and caseless

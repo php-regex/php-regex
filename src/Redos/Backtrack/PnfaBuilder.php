@@ -81,7 +81,8 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  * a convention other than LF an anchor that reads a newline, "$" but under D
  * alone, "\Z", and "^" and "$" under m, is outside the model. Under "(*CRLF)"
  * the dot and "\N" take a carriage return unless a line feed follows it: a
- * character and a look at the next one, no set. "(*CASELESS_RESTRICT)" is
+ * character and a look at the next one, no set, and outside the model in an
+ * atomic group or a possessive repeat. "(*CASELESS_RESTRICT)" is
  * r. "(*UTF)" without u, under
  * which PHP hands the engine a subject it does not check, and caseless
  * matching under "(*TURKISH_CASING)" are outside the model. The other start
@@ -209,11 +210,6 @@ final class PnfaBuilder
      * The set an atom PCRE refused on its own is read as: every character.
      */
     private ?CharSet $anyCharacter = null;
-
-    /**
-     * Whether a dot or "\N" under "(*CRLF)" was read.
-     */
-    private bool $readsLineCharacters = false;
 
     /**
      * @var array<string, true> the atoms already charged to the budget
@@ -425,16 +421,6 @@ final class PnfaBuilder
     public function hasApproximatedSets(): bool
     {
         return null !== $this->anyCharacter;
-    }
-
-    /**
-     * Whether a dot or "\N" under "(*CRLF)" was read: a character and a look
-     * at the next one, no set of the search's characters, which the search
-     * cost does not read.
-     */
-    public function readsLineCharacters(): bool
-    {
-        return $this->readsLineCharacters;
     }
 
     /**
@@ -1402,10 +1388,18 @@ final class PnfaBuilder
      * A character of a line under "(*CRLF)": one other than a carriage
      * return, or a carriage return no line feed follows, at the end of the
      * subject too. The dot takes the line feed of a pair it starts after.
+     * No set: an atomic body that holds one is kept with every way through
+     * it, even a run of it alone, whose search the model then does not
+     * read; it is outside the model.
+     *
+     * @throws ModelLimitException
      */
     private function lineCharacter(Pnfa $pnfa, int $next): int
     {
-        $this->readsLineCharacters = true;
+        if ($this->approximating > 0) {
+            throw ModelLimitException::outOfModel('A dot or \N under (*CRLF) in an atomic group or a possessive repeat');
+        }
+
         $universe = CharSet::universe($this->unicode);
         $return = CharSet::single(0x0D);
 
