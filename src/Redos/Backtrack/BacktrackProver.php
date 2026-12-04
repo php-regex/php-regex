@@ -108,13 +108,52 @@ final class BacktrackProver
         try {
             $result = $this->attempt($regex, null === $pattern ? null : self::withoutLimits($pattern), $builder, $budget, $stepBound, $search, $target);
         } catch (ModelLimitException $limit) {
-            $widest = $builder->widestBound();
-            $written = $limit->unwitnessed && null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $target) : null;
+            if (!$limit->unwitnessed) {
+                return ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
+            }
 
-            return $written ?? ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
+            $widest = $builder->widestBound();
+
+            return (null !== $widest && $widest <= self::MAX_WRITTEN_BOUND ? $this->written($regex, $pattern, $widest, $target) : null)
+                ?? $this->linearAsWritten($regex, $target)
+                ?? ProofOutcome::limited($limit, $builder->abstractions(), $stepBound, $search);
         }
 
         return ProofOutcome::proven($result, $builder->abstractions(), $stepBound, $search);
+    }
+
+    /**
+     * The attempt read on the copies of its bounded repeats, for a pattern
+     * where each is bounded within the cutoff, without lookaround, and
+     * every set exact: a repeat whose copies read one input in two ways,
+     * read as a loop, leaves an ambiguity without witness, where the engine
+     * stops at the last copy. Without loop, an attempt reads a bounded
+     * stretch, and in the order the engine tries the paths, a success after
+     * the repeat was left early cuts every other way through the copies:
+     * linear when no input gives it more paths at once than the margin
+     * allows (AmbiguityFinder::readInOrder()). Null otherwise.
+     */
+    private function linearAsWritten(RegexNode $regex, ?PcreTarget $target): ?ProofOutcome
+    {
+        $budget = $this->budget();
+        $builder = new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, written: true);
+
+        try {
+            $searches = $builder->build();
+            $pnfa = $searches[0];
+            if (1 !== \count($searches) || [] !== $pnfa->loops || $builder->hasApproximatedSets()) {
+                return null;
+            }
+
+            $automaton = new ItemAutomaton($pnfa, $budget, self::startContexts($pnfa));
+            if (!(new AmbiguityFinder($automaton, $budget))->readInOrder()) {
+                return null;
+            }
+        } catch (ModelLimitException) {
+            return null;
+        }
+
+        return ProofOutcome::proven(new ProofResult(RedosComplexity::Linear, null, null, null, null, [], str_contains($regex->flags, 'u')), $builder->abstractions(), 0, [$automaton, $budget]);
     }
 
     /**
@@ -242,7 +281,10 @@ final class BacktrackProver
             $verdict = null === $pnfa->parent && null !== $pattern && [] !== $pnfa->marks
                 ? self::throughLookarounds($pattern, $searches, $index, $finder, $contexts, $budget, $literals, $target?->locale)
                 : $finder->find($literals);
-            if (null === $pnfa->parent) {
+            // The search cost reads a search by the sets of its characters: a
+            // dot or "\N" under "(*CRLF)" is none, and a leading ".*" would
+            // read as unanchored, where PCRE2 starts it at line starts only.
+            if (null === $pnfa->parent && !$builder->readsLineCharacters()) {
                 $search = [$automaton, $budget];
             }
 

@@ -140,6 +140,8 @@ final class RedosMultilineCaretSoundnessTest extends TestCase
         // D leaves "$" under m alone: it holds before the next newline.
         yield 'an empty line under D' => ['pattern' => '/\A(?:\n|\n)+(?:^$|[^\n])/mD', 'provenSafe' => true];
         yield 'a lazy loop before the caret' => ['pattern' => '/\A(?:\n|\n)+?^/m', 'provenSafe' => true];
+        yield 'a newline read before the caret' => ['pattern' => '/\A(?:\n|\n)+\n^/m', 'provenSafe' => true];
+        yield 'an empty line after the newlines, searched' => ['pattern' => '/(?:\n|\n)+^$/m', 'provenSafe' => true];
         yield 'two runs before the caret' => ['pattern' => '/\A\n*\n*^/m', 'provenSafe' => true];
         yield 'three runs before the caret' => ['pattern' => '/\A\n*\n*\n*^/m', 'provenSafe' => true];
         yield 'two runs before the caret or a letter' => ['pattern' => '/\A\n*\n*(?:^|x)/m', 'provenSafe' => true];

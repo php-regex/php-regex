@@ -39,7 +39,14 @@ CHANGELOG
    more paths at each round, is then read as its copies in a pattern without
    lookaround: two patterns of an Indic shaper, every repeat bounded (67
    and 68 steps on the text of four copies of the repeat, as many on eight),
-   are safe (proven) again. Ten groups `(?:b{0}|)` before an `x` and ten
+   are safe (proven) again. In a pattern without lookaround whose every
+   repeat is bounded, by 16 at most unless the count is exact, where such a
+   repeat read as a loop leaves an ambiguity without witness, the
+   attempt is read on the copies alone, in the order the engine tries its
+   paths, a success after the repeat was left early cutting every other way
+   through them: the third pattern of the shaper (83 steps on the costliest
+   subject a search found, as many on sixty-four copies of it) is safe
+   (proven). Ten groups `(?:b{0}|)` before an `x` and ten
    after it, then `\ba`, and
    `/^a+a{0,15}b+b{0,15}c+c{0,15}d+d{0,15}e+e{0,15}f/` keep the heuristics'
    verdict, and so does a pattern whose reading takes more than 16,384 steps.
@@ -331,8 +338,8 @@ CHANGELOG
    `/(?:\n|\n)+?(?:^\z|.)/mu` are exponential, no longer safe (proven),
    and PHP exhausts its backtrack limit on 18 newlines without the JIT, 20
    with it. A loop whose `^` holds only once it gives a newline back, as
-   in `/\A(?:\n|\n)+^/m`, gets no proven verdict, as `/^(?:a|a)+./` does
-   not.
+   in `/\A(?:\n|\n)+^/m`, is linear, and so is `/^(?:a|a)+./m`: both are
+   safe (proven).
  * A loop is no longer set aside on a success the analysis widens. A
    bounded repeat read as unbounded, and an atomic body kept with every way
    through it, made the continuation after an ambiguous loop look sure to
@@ -398,13 +405,14 @@ CHANGELOG
    dots succeed only twenty characters back, is not proven either (PHP
    exhausts its backtrack limit on 60 `a` and a newline), nor is a loop ten
    groups `(?:|)` lead into (1,049,601 steps on one `a` and a newline). A
-   `^` under m, which the model takes to hold after a newline that ends the
-   subject, keeps the loop out of the proof: `/\A(?:\n|\n)+\n^(?:\z|.)/m`
-   takes 285 then 18,429 steps on 6 then 12 newlines, and so does an
-   atomic group or a possessive repeat that reads nothing, kept with every
-   way through it: `/(*NOTEMPTY)^(?:a|a)+(?>\K|)/` commits to the empty
-   match `\K` leaves, which the option refuses, and doubles its steps with
-   each `a` in the interpreter.
+   `^` under m is read as PCRE2 reads it, never after a newline that ends
+   the subject: `/^(?:a|a)+./m` and `/\A(?:\n|\n)+\n^/m` are safe
+   (proven), and `/\A(?:\n|\n)+\n^(?:\z|.)/m`, which takes 285 then
+   18,429 steps on 6 then 12 newlines, is exponential. An atomic group or
+   a possessive repeat that reads nothing, kept with every way through it,
+   keeps the loop out of the proof: `/(*NOTEMPTY)^(?:a|a)+(?>\K|)/`
+   commits to the empty match `\K` leaves, which the option refuses, and
+   doubles its steps with each `a` in the interpreter.
  * The step replay of confirmed mode counts the characters a possessive or
    atomic repeat of one character set reads, which PCRE2's step counter
    does not see: it runs the pattern with each such character in a group of
@@ -432,11 +440,18 @@ CHANGELOG
    the proof asks of the engine, which run under PHP's default limits. Under
    a newline convention the dot and `\N` are read as PCRE2 reads them:
    `/(*CR)^(?:.|\r)+b/` is safe (proven), `/(*CR)^(?:.|\n)+b/` exponential.
+   Under `(*CRLF)` they take a carriage return unless a line feed follows
+   it, at the end of the subject too, and a line feed even after a carriage
+   return: `/(*CRLF)^(?:.|\r\n)+b/` is safe (proven), and
+   `/(*CRLF)^(?:.|\r)+b/` and `/(*CRLF)^(?:\r.|\r\n)+b/` are exponential
+   (PHP exhausts its backtrack limit on 18 rounds of the second's witness,
+   with the JIT and without). The search cost is not looked for there:
+   `/(*CRLF)a.*[xy]/` gets no witness, though its search is quadratic as
+   that of `/a.*[xy]/` is.
    `(*CASELESS_RESTRICT)` is read as r. Kept out of the proof: `(*UTF)`
    without u, under which PHP hands PCRE2 a subject it does not check; under
-   a convention other than LF, an anchor that reads a newline; the dot and
-   `\N` under `(*CRLF)`, which take a carriage return unless a line feed
-   follows it; and caseless matching under `(*TURKISH_CASING)`. The search cost
+   a convention other than LF, an anchor that reads a newline; and caseless
+   matching under `(*TURKISH_CASING)`. The search cost
    reads a leading `.*` after an option as PCRE2 does: `/(*UCP).*[xy]/s`,
    anchored, is no longer reported quadratic, while
    `/(*NO_DOTSTAR_ANCHOR).*[xy]/s` and `/(*NO_START_OPT).*[xy]/` are. The
