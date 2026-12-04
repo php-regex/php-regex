@@ -16,6 +16,11 @@
   and `/\A.+[\s\S]*+x/` quadratic though PCRE2 passes the possessive run
   in one step.
 
+- **`quantifier.emptyRepeat` in quadratic time**: a pattern of 1,000
+  copies of `x(?:a*)+` takes some 22 s to lint with that rule alone, four
+  times as long for twice the copies; the other rules read such a pattern
+  in linear time.
+
 ## Release 2.0.0
 
 By hand, in this order.
