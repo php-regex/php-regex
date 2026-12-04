@@ -26,6 +26,15 @@ CHANGELOG
    `/a+(?:b)?c/` finds in every subject. The package requires
    `php-regex/regex-automata`, which reads where PCRE2 makes such a repeat
    possessive.
+ * A pattern where a group repeated no time holds, in an alternative after
+   its first, a repeat from zero without bound, an anchor, an assertion or
+   a lookahead is refused for JavaScript, the HTML pattern attribute and
+   Python, with a `TranspileException` at the offset of that group. PCRE2
+   reads that alternative as the item the pattern opens with:
+   `/(?:x|.*){0}a/` finds nothing in `ba`, where JavaScript finds `a` with
+   `/(?:x|[^\n]*){0}a/` and Python with `(?:x|.*){0}a`, and
+   `/(?:x|(?=a)){0}\w/` nothing in `\tb`, where both find `b`; the two
+   were written without a word. `/(?:x|.+){0}a/` is written as before.
  * `TranspileResult::$dialect` is the `Dialect` the pattern was written
    for, where `$target` held its name; its name is `$dialect->value`.
  * The `Dialect` enum names the dialects a pattern transpiles to:

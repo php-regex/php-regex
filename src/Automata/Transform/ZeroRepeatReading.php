@@ -97,20 +97,32 @@ final class ZeroRepeatReading
      */
     public static function movesTheStart(NodeInterface $tree): bool
     {
-        $pending = [[$tree, false, false]];
+        return null !== self::repeatMovingTheStart($tree);
+    }
+
+    /**
+     * The group repeated no time, as its quantifier, an alternative after
+     * the first of which holds what movesTheStart() looks for, or null.
+     */
+    public static function repeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
+    {
+        $pending = [[$tree, null, null]];
         while ([] !== $pending) {
             [$node, $zero, $later] = array_pop($pending);
-            if ($later && self::mayMoveTheStart($node)) {
-                return true;
+            if (null !== $later && self::mayMoveTheStart($node)) {
+                return $later;
             }
 
-            $zero = $zero || ($node instanceof QuantifierNode && 0 === $node->bounds?->max);
+            if ($node instanceof QuantifierNode && 0 === $node->bounds?->max) {
+                $zero = $node;
+            }
+
             foreach ($node->getChildren() as $index => $child) {
-                $pending[] = [$child, $zero, $later || ($zero && $node instanceof AlternationNode && $index > 0)];
+                $pending[] = [$child, $zero, $later ?? ($node instanceof AlternationNode && $index > 0 ? $zero : null)];
             }
         }
 
-        return false;
+        return null;
     }
 
     private static function mayMoveTheStart(NodeInterface $node): bool
