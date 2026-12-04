@@ -262,6 +262,14 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
             'reachable' => !$trims,
         ];
+        // The later route takes "/x/" as is: the dumper trims one of its
+        // two slashes off before the "/?" it writes.
+        yield 'a route for GET before a route for GET ending on two slashes after a variable' => [
+            'earlier' => ['/{a<[^/]+//>}', ['GET']],
+            'later' => ['/{p}//', ['GET']],
+            'probes' => [['GET', '/x//', 'earlier'], ['GET', '/x/', 'later'], ['HEAD', '/x/', 'later']],
+            'reachable' => true,
+        ];
         yield 'a route for HEAD alone before a route for HEAD ending on a slash' => [
             'earlier' => ['/files/{p<a|a/>}', ['HEAD']],
             'later' => ['/files/{q<a>}/', ['HEAD']],

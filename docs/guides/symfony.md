@@ -763,8 +763,12 @@ route ends on ends on the slash, or is empty: `/{p<admin/>}` takes
 optional variable left out leaves the value before it, which may end on
 the slash: the router reads the path for its slash only where the path,
 its trailing slashes trimmed off, is one of the route, so
-`/{a<x/>}{b<\d+>?1}` takes `/x//` as is, `/x` being none of its paths. A
-later route keeps such a path when the earlier one neither takes nor
+`/{a<x/>}{b<\d+>?1}` takes `/x//` as is, `/x` being none of its paths.
+A route ending on two slashes after other text than a variable takes the
+path with one of them as is too, the router trimming one off before its
+optional slash: `/{p}//` takes `/x/`, and after `/{a<[^/]+//>}`, which
+takes `/x//`, it keeps `GET /x/`, an overlap. A later route keeps such a
+path when the earlier one neither takes nor
 redirects it: `/{p<admin/>}` after `/{x<admin>}` is an overlap, the
 earlier route redirecting `GET /admin/` and the later one keeping
 `GET /admin//`, as are `/{p<admin/>}/` after `/{x<admin>}`, which loses

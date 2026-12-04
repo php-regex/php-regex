@@ -831,8 +831,11 @@ final class RouteConflictAnalyzer
      * variable left out after a value ending on the slash leaves the route
      * the paths that "/?" ends on two slashes: "/{a<x/>}{b<\d+>}", with a
      * default for "b", takes "/x//", "/x" being none of its paths, and
-     * reads "/x/1/" for its slash. A regex of the application's own with no
-     * "$" is taken as it is.
+     * reads "/x/1/" for its slash. A route tried with a regex whose path
+     * ends on two slashes after other text than a variable takes as is
+     * the path with one of them too, which the "/?" leaves after the slash
+     * the dumper trims off: "/{p}//" takes "/x/". A regex of the
+     * application's own with no "$" is taken as it is.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -842,7 +845,9 @@ final class RouteConflictAnalyzer
     private function pathsTakenAsIs(array $route, SolverOptions $options): string
     {
         if (!self::endsOnAVariable($route['path'])) {
-            return $route['pathPattern'];
+            $end = !$route['static'] && str_ends_with($route['path'], '//') ? strrpos($route['slashPattern'], '$') : false;
+
+            return false === $end ? $route['pathPattern'] : substr_replace($route['slashPattern'], '(?<=/)', $end, 0);
         }
 
         if (!$this->requirementMayEndOnTheSlash($route, $options)) {

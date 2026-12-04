@@ -1865,6 +1865,15 @@ final class RouteConflictAnalyzerTest extends TestCase
             'probes' => [['GET', '/admin', 'earlier'], ['GET', '/admin/', 'earlier'], ['HEAD', '/admin/', 'earlier'], ['GET', '/admin//', 'later']],
             'type' => 'overlap',
         ];
+        // A slash after other text than a variable: the dumper trims one
+        // slash of the route off before the "/?" it writes, and the later
+        // route takes "/x/" as is, one slash fewer than its own paths.
+        yield 'a path one slash short of a route ending on two slashes, after a route that takes its own paths' => [
+            'earlier' => ['/{a<[^/]+//>}', ['GET']],
+            'later' => ['/{p}//', ['GET']],
+            'probes' => [['GET', '/x//', 'earlier'], ['GET', '/x/', 'later'], ['HEAD', '/x/', 'later']],
+            'type' => 'overlap',
+        ];
         yield 'a value ending on the slash, after a route looked up by its path that redirects it' => [
             'earlier' => ['/admin', ['GET']],
             'later' => ['/{p<admin/>}', ['GET']],
