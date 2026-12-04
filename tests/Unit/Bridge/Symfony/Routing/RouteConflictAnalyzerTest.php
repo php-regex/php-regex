@@ -1907,6 +1907,15 @@ final class RouteConflictAnalyzerTest extends TestCase
             'probes' => [['POST', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['POST', '/a/', 'later']],
             'type' => 'overlap',
         ];
+        // An optional variable left out leaves the value before it ending
+        // on the slash: the matcher reads "/x//" for its slash only where
+        // "/x" is a path of the route, and takes it as is otherwise.
+        yield 'an optional variable after a value ending on the slash, after a route that redirects its other paths' => [
+            'earlier' => ['/x/{b<\\d+>?1}', ['GET']],
+            'later' => ['/{a<x/>}{b<\\d+>?1}', ['GET']],
+            'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x/1/', 'earlier'], ['GET', '/x//', 'later'], ['HEAD', '/x//', 'later']],
+            'type' => 'overlap',
+        ];
         yield 'a value ending on the slash, after a route that takes its path with one more slash too' => [
             'earlier' => ['/{x<a|a/>}', ['GET']],
             'later' => ['/{y<a/>}', ['GET']],

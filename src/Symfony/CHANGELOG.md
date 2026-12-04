@@ -67,6 +67,12 @@ CHANGELOG
    `--reachability`, where it was reported reachable, and such a route on
    `https` before a route on `http` is no conflict, where the pair was
    skipped.
+ * `regex:routes` reads an optional variable the path ends on as one the
+   router may leave out after a value ending on the slash, and the path
+   then as one it takes as is: `/{a<x/>}{b<\d+>?1}` takes `/x//`, `/x`
+   being none of its paths, so after `/x/{b<\d+>?1}` it keeps `GET /x//`,
+   an overlap where it was reported shadowed, and `--reachability` no
+   longer reports it unreachable.
  * `regex:routes` reads a route that takes no `GET` as redirecting
    nothing: it passes on the `HEAD` request of a path it reads for its
    trailing slash, so `/files/{q<a>}/` for `HEAD` after `/files/{p<a|a/>}`

@@ -759,14 +759,19 @@ route that takes no `GET` request redirects none. The router writes its
 own optional slash after every route it tries with a regex, and takes as is
 the path that slash ends when the value PCRE captured for the variable the
 route ends on ends on the slash, or is empty: `/{p<admin/>}` takes
-`/admin//` too, `/a{y<b?>}` takes `/a/`, and `/{p<a/>}/` takes `/a/`. A
+`/admin//` too, `/a{y<b?>}` takes `/a/`, and `/{p<a/>}/` takes `/a/`. An
+optional variable left out leaves the value before it, which may end on
+the slash: the router reads the path for its slash only where the path,
+its trailing slashes trimmed off, is one of the route, so
+`/{a<x/>}{b<\d+>?1}` takes `/x//` as is, `/x` being none of its paths. A
 later route keeps such a path when the earlier one neither takes nor
 redirects it: `/{p<admin/>}` after `/{x<admin>}` is an overlap, the
 earlier route redirecting `GET /admin/` and the later one keeping
 `GET /admin//`, as are `/{p<admin/>}/` after `/{x<admin>}`, which loses
 to the redirect the `GET /admin/` it takes as is, `/{y<a/>}` after
 `/{x<a>}/`, `/{y<a//>}` after
-`/{x<a/?>}`, and, for the `POST` requests of `/a/`, `/a{y<b?>}` after
+`/{x<a/?>}`, `/{a<x/>}{b<\d+>?1}` after `/x/{b<\d+>?1}`, which keeps
+`GET /x//`, and, for the `POST` requests of `/a/`, `/a{y<b?>}` after
 `/{x<a|ab>}`. It is shadowed where the earlier route takes that path too:
 `/{y<a/>}` after `/{x<a|a/>}`. The router looks a route
 with no variable up by its path before it tries any route with a regex,

@@ -244,6 +244,14 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['POST', '/items/1/', 'earlier'], ['POST', '/items/1', 'earlier'], ['POST', '/items/1//', 'earlier']],
             'reachable' => false,
         ];
+        // Its optional variable left out, the later route takes "/x//" as
+        // is: "/x" is no path of it.
+        yield 'a route for GET before a route for GET ending on an optional variable after a value ending on the slash' => [
+            'earlier' => ['/x/{b<\\d+>?1}', ['GET']],
+            'later' => ['/{a<x/>}{b<\\d+>?1}', ['GET']],
+            'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x//', 'later']],
+            'reachable' => true,
+        ];
         yield 'a route for HEAD alone before a route for HEAD ending on a slash' => [
             'earlier' => ['/files/{p<a|a/>}', ['HEAD']],
             'later' => ['/files/{q<a>}/', ['HEAD']],

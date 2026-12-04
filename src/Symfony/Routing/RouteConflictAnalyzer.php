@@ -493,7 +493,8 @@ final class RouteConflictAnalyzer
 
         try {
             $pathNormalization = $this->normalizePattern($pathRegex);
-            $capturesTheSlash = $this->capturesTheSlash($route, $compiled);
+            $lastVariableOptional = self::lastVariableOptional($route, $compiled);
+            $capturesTheSlash = !$lastVariableOptional && $this->capturesTheSlash($route, $compiled);
         } catch (ExceptionInterface $exception) {
             $skippedRoutes[] = [
                 'route' => $name,
@@ -557,6 +558,7 @@ final class RouteConflictAnalyzer
             'slashPattern' => $slashPattern,
             'redirectPattern' => $this->normalizePattern($redirected)['pattern'],
             'lastRequirement' => self::lastRequirement($compiled),
+            'lastVariableOptional' => $lastVariableOptional,
             'capturesTheSlash' => $capturesTheSlash,
             'staticPrefix' => $this->resolveStaticPrefix($compiled),
             'staticSegments' => $this->extractStaticSegments($route->getPath()),
@@ -691,6 +693,19 @@ final class RouteConflictAnalyzer
     }
 
     /**
+     * Whether the path ends on a variable the compiler made optional, with
+     * no slash after it: it has a default, and the matcher may leave it
+     * out.
+     */
+    private static function lastVariableOptional(Route $route, CompiledRoute $compiled): bool
+    {
+        $last = $compiled->getTokens()[0] ?? null;
+
+        return !str_ends_with($route->getPath(), '/') && self::endsOnAVariable($route->getPath())
+            && \is_array($last) && \is_string($last[3] ?? null) && $route->hasDefault($last[3]);
+    }
+
+    /**
      * Whether the variable the path ends on, with no slash after it, takes
      * the trailing slash of every path the route matches: the variable is
      * not optional, and its requirement repeats one character of a set
@@ -707,7 +722,7 @@ final class RouteConflictAnalyzer
     private function capturesTheSlash(Route $route, CompiledRoute $compiled): bool
     {
         $last = $compiled->getTokens()[0] ?? null;
-        if (str_ends_with($route->getPath(), '/') || !self::endsOnAVariable($route->getPath()) || !\is_array($last) || !\is_string($last[2] ?? null) || !\is_string($last[3] ?? null) || $route->hasDefault($last[3])) {
+        if (str_ends_with($route->getPath(), '/') || !self::endsOnAVariable($route->getPath()) || !\is_array($last) || !\is_string($last[2] ?? null)) {
             return false;
         }
 
@@ -726,20 +741,37 @@ final class RouteConflictAnalyzer
     /**
      * Whether a value of the variable the route ends on may end on the
      * slash, as the framework's matcher reads it, an empty value as ending
-     * on it: the matcher redirects a path ending on the slash, or not, as
-     * PCRE's ordered choice captured the value. When no value of the
-     * requirement ends on the slash, "[^/]++" or "\d+", it redirects every
-     * path that differs from one of the route by its trailing slash,
-     * whatever that order. A requirement the compiled route does not name
-     * may, as may one holding a lookaround, a boundary or an anchor, which
-     * reads the route around the variable: "(?<=e)a/" is a value of it
-     * after "pre", none of it alone.
+     * on it, or the variable may be left out: the matcher redirects a path
+     * ending on the slash, or not, as PCRE's ordered choice captured the
+     * value. An optional variable left out leaves the value before it,
+     * which may end on the slash: the matcher then reads the path for its
+     * slash only where the path its trailing slashes trimmed off is one of
+     * the route, and takes it as is otherwise.
      *
      * @phpstan-param RouteDescriptor $route
      *
      * @throws ComplexityException When the solver gives up on the requirement
      */
     private function lastVariableMayEndOnTheSlash(array $route, SolverOptions $options): bool
+    {
+        return $route['lastVariableOptional'] || $this->requirementMayEndOnTheSlash($route, $options);
+    }
+
+    /**
+     * Whether a value of the requirement of the variable the route ends on
+     * may end on the slash, an empty value as ending on it. When none ends
+     * on the slash, "[^/]++" or "\d+", the matcher redirects every path
+     * that differs from one of the route by its trailing slash, whatever
+     * PCRE's order, unless the variable may be left out. A requirement the
+     * compiled route does not name may, as may one holding a lookaround, a
+     * boundary or an anchor, which reads the route around the variable:
+     * "(?<=e)a/" is a value of it after "pre", none of it alone.
+     *
+     * @phpstan-param RouteDescriptor $route
+     *
+     * @throws ComplexityException When the solver gives up on the requirement
+     */
+    private function requirementMayEndOnTheSlash(array $route, SolverOptions $options): bool
     {
         if (null === $route['lastRequirement']) {
             return true;
@@ -795,8 +827,12 @@ final class RouteConflictAnalyzer
      * redirects a path that ends on none: of the paths that "/?" ends, it
      * takes those ending on a slash alone. Which of them it takes is
      * PCRE's ordered choice: the pattern holds them all, and tells what a
-     * route may keep, never what it takes from another. A regex of the
-     * application's own with no "$" is taken as it is.
+     * route may keep, never what it takes from another. An optional
+     * variable left out after a value ending on the slash leaves the route
+     * the paths that "/?" ends on two slashes: "/{a<x/>}{b<\d+>}", with a
+     * default for "b", takes "/x//", "/x" being none of its paths, and
+     * reads "/x/1/" for its slash. A regex of the application's own with no
+     * "$" is taken as it is.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -805,8 +841,14 @@ final class RouteConflictAnalyzer
      */
     private function pathsTakenAsIs(array $route, SolverOptions $options): string
     {
-        if (!self::endsOnAVariable($route['path']) || !$this->lastVariableMayEndOnTheSlash($route, $options)) {
+        if (!self::endsOnAVariable($route['path'])) {
             return $route['pathPattern'];
+        }
+
+        if (!$this->requirementMayEndOnTheSlash($route, $options)) {
+            $end = $route['lastVariableOptional'] ? strrpos($route['pathPattern'], '$') : false;
+
+            return false === $end ? $route['pathPattern'] : substr_replace($route['pathPattern'], '(?:/(?<=//))?', $end, 0);
         }
 
         $end = str_ends_with($route['path'], '/') ? strrpos($route['slashPattern'], '$') : false;
