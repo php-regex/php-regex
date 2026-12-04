@@ -230,10 +230,44 @@ final class RouteReachabilityTest extends TestCase
      */
     public static function provideRoutesReadingAPathForTheSlash(): iterable
     {
+        $trims = FrameworkMatcher::trimsEveryTrailingSlash();
+
         yield 'a lazy catch-all for any method before a route for any method ending on a slash' => [
             'earlier' => ['/{x<.+?>}', []],
             'later' => ['/a/', []],
             'probes' => [['GET', '/a/', 'earlier'], ['HEAD', '/a/', 'earlier'], ['POST', '/a/', 'later']],
+            'reachable' => true,
+        ];
+        // A greedy catch-all captures the trailing slash, and takes every
+        // path it matches as is.
+        yield 'a greedy catch-all for any method before a route for POST ending on a slash' => [
+            'earlier' => ['/{any<.+>}', []],
+            'later' => ['/items/{id}/', ['POST']],
+            'probes' => [['POST', '/items/1/', 'earlier'], ['POST', '/items/1', 'earlier'], ['POST', '/items/1//', 'earlier']],
+            'reachable' => false,
+        ];
+        // Its optional variable left out, the later route takes "/x//" as
+        // is: "/x" is no path of it.
+        yield 'a route for GET before a route for GET ending on an optional variable after a value ending on the slash' => [
+            'earlier' => ['/x/{b<\\d+>?1}', ['GET']],
+            'later' => ['/{a<x/>}{b<\\d+>?1}', ['GET']],
+            'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x//', 'later']],
+            'reachable' => true,
+        ];
+        // Since symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier
+        // route passes "//" on rather than answer it with a 404.
+        yield 'a route for GET reading the root with one more slash for its slash, before a route for GET taking it as is' => [
+            'earlier' => ['/{x<[^/]+>?}', ['GET']],
+            'later' => ['/{y<a?>}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
+            'reachable' => !$trims,
+        ];
+        // The later route takes "/x/" as is: the dumper trims one of its
+        // two slashes off before the "/?" it writes.
+        yield 'a route for GET before a route for GET ending on two slashes after a variable' => [
+            'earlier' => ['/{a<[^/]+//>}', ['GET']],
+            'later' => ['/{p}//', ['GET']],
+            'probes' => [['GET', '/x//', 'earlier'], ['GET', '/x/', 'later'], ['HEAD', '/x/', 'later']],
             'reachable' => true,
         ];
         yield 'a route for HEAD alone before a route for HEAD ending on a slash' => [
@@ -252,6 +286,73 @@ final class RouteReachabilityTest extends TestCase
             'earlier' => ['/n/{x<\\d+>}', []],
             'later' => ['/n/{y<\\d+>}', []],
             'probes' => [['GET', '/n/1', 'earlier'], ['POST', '/n/1', 'earlier'], ['GET', '/n/1/', 'earlier'], ['POST', '/n/1/', null]],
+            'reachable' => false,
+        ];
+    }
+
+    /**
+     * A route takes as is, on its own schemes alone, a path ending on the
+     * slash that its regex matches with the "/?" of the dumper, and
+     * redirects on every scheme only the paths it reads for the slash:
+     * which one it reads so, after a variable a value of which may end on
+     * the slash, is PCRE's ordered choice. A later route keeps on other
+     * schemes the paths the earlier one takes as is.
+     *
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $earlier path, methods, schemes
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $later   path, methods, schemes
+     * @param list<array{0: string, 1: string, 2: string, 3: bool}> $probes  method, scheme, path, and whether the later route takes the request
+     */
+    #[Test]
+    #[DataProvider('provideRoutesTakingAPathAsIsOnTheirSchemes')]
+    public function test_a_route_keeps_on_other_schemes_the_paths_an_earlier_one_takes_as_is(array $earlier, array $later, array $probes, bool $reachable): void
+    {
+        $routes = self::collection([
+            'earlier' => new Route($earlier[0], methods: $earlier[1], schemes: $earlier[2]),
+            'later' => new Route($later[0], methods: $later[1], schemes: $later[2]),
+        ]);
+
+        $taken = [];
+        foreach ($probes as [$method, $scheme, $path, $laterTakesIt]) {
+            $taken[] = 'later' === FrameworkMatcher::reached($routes, $method, $path, $scheme);
+            $this->assertSame($laterTakesIt, end($taken), $method.' '.$scheme.' '.$path);
+        }
+        $this->assertSame($reachable, \in_array(true, $taken, true));
+
+        $route = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'later');
+
+        $this->assertSame($reachable, $route['reachable']);
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: list<string>, 2: list<string>}, later: array{0: string, 1: list<string>, 2: list<string>}, probes: list<array{0: string, 1: string, 2: string, 3: bool}>, reachable: bool}>
+     */
+    public static function provideRoutesTakingAPathAsIsOnTheirSchemes(): iterable
+    {
+        yield 'a catch-all with a slash after it on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/{x<.+>}/', ['GET'], ['https']],
+            'later' => ['/{y<a/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/a/', false], ['GET', 'http', '/a/', true], ['GET', 'http', '/a//', true]],
+            'reachable' => true,
+        ];
+        // The lazy requirement captures "a/" in "/files/a//": the earlier
+        // route takes the path as is, on https alone.
+        yield 'a lazy catch-all on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/files/{p<.+?>}', ['GET'], ['https']],
+            'later' => ['/files/{q<a/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/files/a//', false], ['GET', 'http', '/files/a//', true]],
+            'reachable' => true,
+        ];
+        yield 'a route ending on two slashes on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/{p}//', ['GET'], ['https']],
+            'later' => ['/{q<[^/]+/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/x/', false], ['GET', 'http', '/x/', true]],
+            'reachable' => true,
+        ];
+        // The earlier route redirects "/a" on every scheme.
+        yield 'a route with a slash after its variable on https, before a route for any scheme it redirects' => [
+            'earlier' => ['/{x<a>}/', ['GET'], ['https']],
+            'later' => ['/{y<a>}', ['GET'], []],
+            'probes' => [['GET', 'http', '/a', false], ['HEAD', 'http', '/a', false], ['GET', 'https', '/a', false]],
             'reachable' => false,
         ];
     }

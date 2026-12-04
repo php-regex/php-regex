@@ -46,7 +46,10 @@ CHANGELOG
    `/{x<a/?>}`, and, since symfony/routing 6.4.51, 7.4.24 and 8.1.12,
    `/{p<admin/>}` after `/admin` and `/blog{slash}` (`/?`) after `/blog`.
    `regex:routes --reachability` no longer reports such a route
-   unreachable.
+   unreachable. A later route with a slash after its variable that loses
+   to the redirect a path it takes as is is an overlap, where nothing was
+   reported: `/{p<admin/>}/` after `/{x<admin>}`, which redirects
+   `GET /admin/`.
  * `regex:routes` skips two routes the router may try in either order
    before symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on 8.0, where it
    sorts the routes on every variable of their host: a route on
@@ -56,6 +59,46 @@ CHANGELOG
    holds a variable next to other characters in its label, or one whose
    requirement may match a dot, are counted among the pairs skipped on
    those releases, and read in the order they are declared since.
+ * `regex:routes` reads a variable the path ends on, not optional, whose
+   requirement repeats one character of a set holding the slash, greedily
+   or possessively and with no bound (`.+`, `[^?]*`, `[\w/]++`), as
+   capturing the trailing slash of every path the route matches: the router
+   takes the path as is and redirects none. `/a{y<b?>}` for `POST` after
+   `/{x<[ab/]+>}` for `POST` is shadowed, where it was reported an overlap,
+   `/items/{id}/` for `POST` after `/{any<.+>}` is unreachable under
+   `--reachability`, where it was reported reachable, and such a route on
+   `https` before a route on `http` is no conflict, where the pair was
+   skipped.
+ * `regex:routes` reads a path an earlier route may take as is, rather
+   than redirect for its trailing slash, as one it takes on its own
+   schemes alone: `/{q<[^/]+/>}` after `/{p}//` on `https`, and
+   `/a{y<(?:)>}` after `/{x<a>}/` on `https`, are overlaps, where they were
+   reported shadowed. Under `--reachability`, a route with a slash after
+   its last text redirects on any scheme only the paths that end on no
+   slash, and a route that reads a path of its own for the slash, as PCRE
+   captures its last variable, redirects on its own schemes alone:
+   `/{y<a/>}` after `/{x<.+>}/` on `https`, and `/files/{q<a/>}` after
+   `/files/{p<.+?>}` on `https`, are reachable, where they were reported
+   unreachable.
+ * `regex:routes` reads a route tried with a regex whose path ends on two
+   slashes after other text than a variable as taking the path with one
+   of them too: the router trims one off before the optional slash it
+   writes. `/{p}//` takes `/x/` as is, so after `/{a<[^/]+//>}` it is an
+   overlap, where it was reported shadowed, and reachable under
+   `--reachability`.
+ * `regex:routes` reads `//` as the router does since `symfony/routing`
+   6.4.51, 7.4.24 and 8.1.12 on a route that reads it for its slash, its
+   last variable left out: the router redirects nothing to `/`, and passes
+   the request on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, keeps
+   `GET //`: an overlap, where it was reported shadowed, and reachable
+   under `--reachability`. Earlier releases answer `GET //` with a 404, and
+   the route stays shadowed there.
+ * `regex:routes` reads an optional variable the path ends on as one the
+   router may leave out after a value ending on the slash, and the path
+   then as one it takes as is: `/{a<x/>}{b<\d+>?1}` takes `/x//`, `/x`
+   being none of its paths, so after `/x/{b<\d+>?1}` it keeps `GET /x//`,
+   an overlap where it was reported shadowed, and `--reachability` no
+   longer reports it unreachable.
  * `regex:routes` reads a route that takes no `GET` as redirecting
    nothing: it passes on the `HEAD` request of a path it reads for its
    trailing slash, so `/files/{q<a>}/` for `HEAD` after `/files/{p<a|a/>}`
