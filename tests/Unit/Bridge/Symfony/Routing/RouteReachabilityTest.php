@@ -588,6 +588,31 @@ final class RouteReachabilityTest extends TestCase
         $this->assertLessThan(30.0, $elapsed);
     }
 
+    /**
+     * A requirement is read as the router writes it, between the brackets
+     * of its variable: "a)(b" closes the group of the variable and opens
+     * one more, and the route matches "/x/ab". The route is read, and so
+     * is the one after it.
+     */
+    #[Test]
+    public function test_a_requirement_closing_the_group_of_its_variable_is_read_as_the_router_writes_it(): void
+    {
+        $routes = self::collection([
+            'closing' => new Route('/x/{a}', requirements: ['a' => 'a)(b']),
+            'later' => new Route('/x/ab'),
+        ]);
+
+        // Oracle: the regex the router compiles matches "/x/ab", and the
+        // router hands the path to the earlier route.
+        $this->assertSame(1, preg_match($routes->get('closing')?->compile()->getRegex() ?? '', '/x/ab'));
+        $this->assertSame('closing', FrameworkMatcher::reached($routes, 'GET', '/x/ab'));
+
+        $report = self::analyzer()->analyzeReachability($routes);
+
+        $this->assertTrue(self::route($report->routes, 'closing')['reachable']);
+        $this->assertFalse(self::route($report->routes, 'later')['reachable']);
+    }
+
     private static function analyzer(): RouteConflictAnalyzer
     {
         return new RouteConflictAnalyzer(Regex::create());
