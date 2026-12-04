@@ -27,8 +27,10 @@ use PHPUnit\Framework\TestCase;
  * hold one are compared as built, and a possessive quantifier beside one is
  * checked against what may follow it. Where it gave back, a lookahead reads
  * the character it gave back, a negative lookahead or a lookbehind may hold
- * where it did not after the last iteration, and the end of a lookbehind or
- * of a non-atomic lookaround is followed by nothing the solver knows.
+ * where it did not after the last iteration, the end of a lookbehind is
+ * followed by nothing the solver knows, and the end of a non-atomic
+ * lookahead by what follows it from where it stands, whatever its body
+ * matched.
  */
 final class PossessiveBesideLookaroundTest extends TestCase
 {
@@ -127,39 +129,64 @@ final class PossessiveBesideLookaroundTest extends TestCase
         yield 'before a negative lookahead, in a lookahead' => ['greedy' => '/(?=a+(?!b))a/', 'possessive' => '/(?=a++(?!b))a/', 'witness' => 'aab'];
         yield 'at the end of a lookbehind' => ['greedy' => '/(?<=xa{1,3})a/', 'possessive' => '/(?<=xa{1,3}+)a/', 'witness' => 'xaaaa'];
         yield 'at the end of a negative lookbehind' => ['greedy' => '/(?<!xa{1,3})ab/', 'possessive' => '/(?<!xa{1,3}+)ab/', 'witness' => 'xaab'];
+        yield 'at the end of a non-atomic lookbehind' => ['greedy' => '/(*naplb:xa{1,3})a/', 'possessive' => '/(*naplb:xa{1,3}+)a/', 'witness' => 'xaaaa'];
+        yield 'before a negative lookahead, at the end of a non-atomic lookahead' => ['greedy' => '/(*napla:xa+(?!b))x/', 'possessive' => '/(*napla:xa++(?!b))x/', 'witness' => 'xaab'];
     }
 
     /**
-     * Past the end of a non-atomic lookaround the engine reads what follows
-     * from where the lookaround stands, and backtracks into its body: a
-     * reference reads the "a" group 1 gave back on "xaaba". The solver reads
-     * no reference, and knows nothing of what follows such an end.
+     * Past the end of a non-atomic lookahead the engine reads what follows
+     * from where the lookahead stands, whatever its body matched, and
+     * backtracks into its body: what follows fails again on every way the
+     * body ends, unless it reads what a group of the body captured. A
+     * reference reads the "a" group 1 gave back on "xaaba"; the solver reads
+     * no reference, and a possessive quantifier that ends the lookahead is
+     * read as the greedy one where it gives nothing back before that end.
      */
     #[Test]
-    #[DataProvider('providePossessivesEndingANonAtomicLookaround')]
-    public function test_a_possessive_ending_a_non_atomic_lookaround_is_refused(string $greedy, string $possessive): void
+    #[DataProvider('providePossessivesEndingANonAtomicLookahead')]
+    public function test_a_possessive_ending_a_non_atomic_lookahead_is_proven(string $greedy, string $possessive): void
     {
         $this->assertSame(1, preg_match('/^(*napla:x(a+b?))x[ab-]*\1$/', 'xaaba'), 'Oracle: the greedy repeat gives an "a" back to the reference.');
         $this->assertSame(0, preg_match('/^(*napla:x(a++b?))x[ab-]*\1$/', 'xaaba'), 'Oracle: the possessive repeat keeps it.');
 
         foreach (self::subjects() as $subject) {
             $this->assertSame(self::written($greedy, $subject), self::written($possessive, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $greedy, $possessive, $subject));
+            $this->assertSame(self::written(self::interpreted($greedy), $subject), self::written(self::interpreted($possessive), $subject), \sprintf('Oracle: %s and %s differ on "%s" without the JIT.', $greedy, $possessive, $subject));
         }
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(PriorityNfaBuilder::ATOMIC_MESSAGE);
+        $solver = new LanguageSolver();
 
-        (new LanguageSolver())->matchEquivalent($greedy, $possessive);
+        $this->assertTrue($solver->matchEquivalent($greedy, $possessive)->isEquivalent);
+        $this->assertTrue($solver->matchEquivalent($possessive, $greedy)->isEquivalent);
     }
 
     /**
      * @return iterable<string, array{greedy: string, possessive: string}>
      */
-    public static function providePossessivesEndingANonAtomicLookaround(): iterable
+    public static function providePossessivesEndingANonAtomicLookahead(): iterable
     {
         yield 'a non-atomic lookahead' => ['greedy' => '/(*napla:x(a+b?))x[ab]*/', 'possessive' => '/(*napla:x(a++b?))x[ab]*/'];
         yield 'a non-atomic lookahead, its short form' => ['greedy' => '/(?*xa+)x/', 'possessive' => '/(?*xa++)x/'];
         yield 'a non-atomic lookahead in a lookahead' => ['greedy' => '/(?=(?*xa+))x/', 'possessive' => '/(?=(?*xa++))x/'];
+        yield 'a non-atomic lookahead ending the pattern' => ['greedy' => '/x(?*a+)/', 'possessive' => '/x(?*a++)/'];
+        yield 'a non-atomic lookahead in a negative lookahead' => ['greedy' => '/(?!x(?*a+b?))x/', 'possessive' => '/(?!x(?*a++b?))x/'];
+        yield 'a non-atomic lookahead before another character' => ['greedy' => '/(?*(a+)b?)a/', 'possessive' => '/(?*(a++)b?)a/'];
+    }
+
+    /**
+     * A reference after a non-atomic lookahead reads the group the
+     * possessive quantifier ends: the solver reads no reference.
+     */
+    #[Test]
+    public function test_a_possessive_ending_a_non_atomic_lookahead_before_a_reference_is_refused(): void
+    {
+        $this->assertSame(1, preg_match('/^(*napla:x(a+b?))x[ab-]*\1$/', 'xaaba'), 'Oracle: the greedy repeat gives an "a" back to the reference.');
+        $this->assertSame(0, preg_match('/^(*napla:x(a++b?))x[ab-]*\1$/', 'xaaba'), 'Oracle: the possessive repeat keeps it.');
+
+        $this->expectException(ComplexityException::class);
+        $this->expectExceptionMessageIsOrContains(PriorityNfaBuilder::BACKREFERENCE_MESSAGE);
+
+        (new LanguageSolver())->matchEquivalent('/^(*napla:x(a+b?))x[ab-]*\1$/', '/^(*napla:x(a++b?))x[ab-]*\1$/');
     }
 
     #[Test]

@@ -87,9 +87,13 @@ quantifiers are not proven is made again without them, and the other rewrites
 ship: the proof reads no possessive quantifier in a pattern that holds `\b`
 or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.
 A lookaround is read: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s`
-becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, while a
-repetition right before a lookaround stays greedy, as `/a+(?!b)/` finds `a`
-in `aab` where `/a++(?!b)/` finds nothing. A rewrite refused whole still loses the `s` or the `m` nothing in the pattern
+becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A
+repetition right before a lookaround is made possessive where the lookaround
+cannot hold once the repetition gave back: `/a+(?=b)/` becomes `/a++(?=b)/`,
+the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes
+`/a++(?!b)c/`, the `c` failing there. `/a+(?!b)/` stays greedy, as it finds
+`a` in `aab` where `/a++(?!b)/` finds nothing, and so does `/a+(?=a)/`. A
+rewrite refused whole still loses the `s` or the `m` nothing in the pattern
 reads, which moves no bracket and no repeat and needs no proof: `/a+(?:b)?+a/m`
 becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make `a+` possessive kept.
 A call of a group is read as the body of the group run where
@@ -105,11 +109,16 @@ rewrite reads the flags in force where each item stands: `/(?i)a+b?c/` becomes
 names `U` keeps every quantifier of the pattern as written. Beside a
 non-atomic lookaround, `(*napla:...)` or `(?*...)`, a repetition is read as
 anywhere else, `/(*napla:x)xa+b/` becoming `/(?*x)xa++b/` and
-`/(*napla:xa+b)x/` becoming `/(?*xa++b)x/`, but one that may end the
-lookaround stays greedy: past that end the engine reads what follows from
-where the lookaround stands, and backtracks into its body, so
-`/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, where `(a++b?)` finds
-nothing. A repetition that ends its group reads what follows the group, every
+`/(*napla:xa+b)x/` becoming `/(?*xa++b)x/`. Past the end of a non-atomic
+lookahead the engine reads what follows from where the lookahead stands,
+whatever its body matched, and fails there again on every way the body ends:
+a repetition that may end one is made possessive, `/(*napla:xa+)x/` becoming
+`/(?*xa++)x/`, unless the pattern holds a reference, a condition on a group or
+a scan substring, which may read what the body captured:
+`/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, group 1 giving an `a` back
+to the reference, where `(a++b?)` finds nothing, and stays greedy. So does a
+repetition that may end a non-atomic lookbehind, `(*naplb:...)` or `(?<*...)`.
+A repetition that ends its group reads what follows the group, every
 call of it and the end of the pattern: `/(a+)c/` becomes `/(a++)c/`, and
 `/(a+)a/` stays greedy. A repeated group is made possessive only where every
 run of its body matches one way, characters and literals in a row, and what

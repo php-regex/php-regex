@@ -217,18 +217,20 @@ next, and what follows is read against it:
 - a negative lookahead or a lookbehind may hold there and not after the last repetition, so
   past one the pattern must read another character before it ends: `/a++(?!c)b/` is read,
   `/a++(?!b)/` is refused, as `/a+(?!b)/` finds `a` in `aab` and `/a++(?!b)/` nothing;
-- the end of a lookahead ends what follows, as nothing after an atomic lookaround backtracks
-  into it, but the end of a lookbehind and the end of a non-atomic lookaround do not. The
-  body of a lookbehind must end where the lookbehind stands, which PCRE2's interpreter
-  and its JIT read apart for a possessive quantifier that ends it: `/(?<=xa{1,3}+)a/` finds
-  the `a` at offset 4 of `xaaaa` without the JIT and the one at offset 2 with it, as
-  `/(?<=xa{1,3})a/` does either way. Past the end of a non-atomic lookaround,
-  `(*napla:...)`, `(*naplb:...)`, `(?*...)` or `(?<*...)`, the engine reads what follows from
-  where the lookaround stands, and backtracks into its body:
-  `/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, where group 1 gives an `a` back to the
-  reference, and `/^(*napla:x(a++b?))x[ab-]*\1$/` does not. The solver knows nothing of what
-  follows such an end, and refuses a possessive quantifier that may reach it,
-  `/(*napla:xa++)x/`, while `/(*napla:xa++b)x/` is read.
+- the end of a lookahead ends what follows. Nothing after an atomic lookahead backtracks
+  into it, and past the end of a non-atomic one, `(*napla:...)` or `(?*...)`, the engine
+  reads what follows from where the lookahead stands, whatever its body matched, and
+  backtracks into the body only to fail there again on every way it ends:
+  `/(*napla:xa++)x/` is read, as `/(*napla:xa++b)x/` is. What follows would tell those ways
+  apart only by reading what a group of the body captured, `/^(*napla:x(a+b?))x[ab-]*\1$/`
+  matching `xaaba`, where group 1 gives an `a` back to the reference, and
+  `/^(*napla:x(a++b?))x[ab-]*\1$/` not; the solver reads no reference. The end of a
+  lookbehind does not end what follows. Its body must end where the lookbehind stands,
+  which PCRE2's interpreter and its JIT read apart for a possessive quantifier that ends
+  it: `/(?<=xa{1,3}+)a/` finds the `a` at offset 4 of `xaaaa` without the JIT and the one at
+  offset 2 with it, as `/(?<=xa{1,3})a/` does either way, and so does
+  `/(*naplb:xa{1,3}+)a/`. A possessive quantifier that may reach the end of a lookbehind is
+  refused.
 
 Any other call of a group, `(?1)`, `(?-1)`, `(?+1)`, `(?&n)`, `(?P>n)` or `\g<n>`, runs the
 body of the group where the call stands, as PCRE2 runs it from 10.30 on, older than any

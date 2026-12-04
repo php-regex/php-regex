@@ -65,11 +65,12 @@ CHANGELOG
    stops the lazy repeat: it wrote `/(?:\xFF)+\w/` as `/\xFF+\w/`, and
    `/\xFF+?(?:)\w/` as `/\xFF+?\w/`, which finds nothing in `\xFF\xFF`
    under fr_FR.ISO8859-1.
- * The possessive rewrite leaves a repetition greedy before a lookaround,
-   which reads nothing yet looks at the characters the repetition would
-   give back: `/a+(?!b)/` matches `a` in `aab`, `/a++(?!b)/` nothing. The
-   lookaround may stand past the group the repetition ends, after items
-   that may match nothing: `/(a+b?)(?!c)/` matches `a` in `aac`. It may
+ * The possessive rewrite leaves a repetition greedy before a lookaround
+   that may hold once the repetition gave back, which reads nothing yet
+   looks at the characters given back: `/a+(?!b)/` matches `a` in `aab`,
+   `/a++(?!b)/` nothing. The lookaround may stand past the group the
+   repetition ends, after items that may match nothing: `/(a+b?)(?!c)/`
+   matches `a` in `aac`. It may
    stand past a scan substring too, which what follows backtracks into:
    `/^(aac)(*scs:(1)(a+b?))(?=\2ac)/` matches `aac` in `aacaac` with
    group 2 given back to `a`, and `/^(aac)(*scs:(1)(a+b?))(?=\2ac)[0-9]/` now becomes
@@ -153,8 +154,14 @@ CHANGELOG
    reads: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s` becomes
    `/\d++x(?!y)/`, `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/` and
    `/(?!x[0-9]+)x/` becomes `/(?!x\d++)x/`; all four were left greedy. A
-   repetition right before a lookaround stays greedy, as `/a+(?!b)/` finds
-   `a` in `aab` where `/a++(?!b)/` finds nothing.
+   repetition right before a lookaround is made possessive where the
+   lookaround cannot hold once the repetition gave back, a lookahead whose
+   body cannot start with a character given back, or a negative lookahead
+   or a lookbehind followed by a character that cannot be one:
+   `/a+(?=b)/` becomes `/a++(?=b)/`, `/[0-9]+(?=[a-z])/` becomes
+   `/\d++(?=[a-z])/` and `/a+(?!b)c/` becomes `/a++(?!b)c/`; the three
+   were left greedy. `/a+(?!b)/` stays greedy, as it finds `a` in `aab`
+   where `/a++(?!b)/` finds nothing, and so does `/a+(?=a)/`.
  * The possessive rewrite reads an escape that names an ASCII character as
    that character: `/^[\x30-\x39]+x$/` becomes `/^[\x30-\x39]++x$/`, as
    `/^[0-9]+x$/` becomes `/^\d++x$/`; it was left greedy.
@@ -168,12 +175,16 @@ CHANGELOG
    `(?<*...)`, no longer keeps the possessive rewrite out of the whole
    pattern: `/(*napla:x)xa+b/` becomes `/(?*x)xa++b/` and
    `/(*napla:xa+b)x/` becomes `/(?*xa++b)x/`, the lookaround spelled in its
-   short form as every rewrite of such a pattern spells it. A repetition
-   that may end the lookaround stays greedy: past that end the engine reads
-   what follows from where the lookaround stands, and backtracks into its
-   body, so nothing is known of what follows the repetition.
-   `/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, group 1 giving an `a`
-   back to the reference, where `(a++b?)` finds nothing.
+   short form as every rewrite of such a pattern spells it. Past the end of
+   a non-atomic lookahead the engine reads what follows from where the
+   lookahead stands, whatever its body matched, and fails there again on
+   every way the body ends: a repetition that may end one is made
+   possessive, `/(*napla:xa+)x/` becoming `/(?*xa++)x/`, unless the pattern
+   holds a reference, a condition on a group or a scan substring, which may
+   read what the body captured. `/^(*napla:x(a+b?))x[ab-]*\1$/` matches
+   `xaaba`, group 1 giving an `a` back to the reference, where `(a++b?)`
+   finds nothing, and stays greedy, as does a repetition that may end a
+   non-atomic lookbehind.
  * The possessive rewrite reads what follows a repetition that ends its
    sequence, or stands alone in its group, its branch or the pattern: what
    follows the group at every place it runs, the alternation or the

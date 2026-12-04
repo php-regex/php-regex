@@ -768,11 +768,14 @@ final class PriorityNfaBuilder
      * reads first count as well, once the way itself is read. A negative
      * lookahead or a lookbehind may hold there and not after the last
      * iteration: once past one, the way must read a character before it
-     * ends. The way ends with the pattern, or with the lookaround the
-     * quantifier stands in, which nothing backtracks into, but a lookbehind,
-     * whose body must end where it stands, and a non-atomic lookaround,
-     * past which the engine reads from where it stands and backtracks into
-     * its body: of what follows either, nothing is known.
+     * ends. The way ends with the pattern, or with the lookahead the
+     * quantifier stands in: nothing backtracks into an atomic one, and past
+     * a non-atomic one the engine reads from where the lookahead stands,
+     * whatever its body matched, so what follows fails again on every way
+     * the body ends, no reference reading a group of it here. Not with a
+     * lookbehind, whose body must end where it stands, which PCRE2's
+     * interpreter and its JIT read apart for a possessive quantifier that
+     * ends it: of what follows, nothing is known.
      *
      * @return list<int>|null
      */
@@ -806,7 +809,7 @@ final class PriorityNfaBuilder
                 case PriorityNfa::MATCH:
                 case PriorityNfa::LOOK_END:
                     if ($onTheWay) {
-                        if (0 !== (($this->nfa->looks[$state] ?? 0) & (PriorityNfa::BEHIND | PriorityNfa::NOT_ATOMIC))) {
+                        if (0 !== (($this->nfa->looks[$state] ?? 0) & PriorityNfa::BEHIND)) {
                             return null;
                         }
 
