@@ -28,14 +28,30 @@ use PHPUnit\Framework\TestCase;
  */
 final class TranspileConsoleOutputTest extends TestCase
 {
+    /**
+     * The dialect is shown under its display name: "Target" is the PHP and
+     * the PCRE2 a pattern is checked for, as the other commands print it.
+     */
     #[Test]
-    public function test_the_result_names_the_dialect_and_the_source(): void
+    #[DataProvider('provideDialects')]
+    public function test_the_result_names_the_dialect_and_the_source(string $dialect, string $label, string $constructor): void
     {
-        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect=js']);
+        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect='.$dialect]);
 
         $this->assertSame(0, $code);
-        $this->assertStringContainsString("  Target: JAVASCRIPT\n  Source: /\\d{4}/\n", $output);
-        $this->assertStringContainsString('new RegExp("\\\\d{4}", "")', $output);
+        $this->assertStringContainsString('  Dialect: '.$label."\n  Source: /\\d{4}/\n", $output);
+        $this->assertStringContainsString($constructor, $output);
+        $this->assertStringNotContainsString('Target', $output);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, label: string, constructor: string}>
+     */
+    public static function provideDialects(): iterable
+    {
+        yield 'JavaScript' => ['dialect' => 'js', 'label' => 'JavaScript', 'constructor' => 'new RegExp("\\\\d{4}", "")'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'label' => 'HTML pattern attribute', 'constructor' => 'new RegExp("^(?:[\\\\s\\\\S]*(?:\\\\d{4})[\\\\s\\\\S]*)$", "v")'];
+        yield 'Python' => ['dialect' => 'python', 'label' => 'Python', 'constructor' => "re.compile(r'\\d{4}', re.ASCII)"];
     }
 
     #[Test]

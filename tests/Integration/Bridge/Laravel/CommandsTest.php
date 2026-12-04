@@ -165,7 +165,7 @@ final class CommandsTest extends LaravelTestCase
         ])
             ->assertSuccessful()
             ->expectsOutputToContain('Pattern Transpilation')
-            ->expectsOutputToContain('Target (Javascript)');
+            ->expectsOutputToContain('Transpiled (JavaScript):');
     }
 
     #[Test]

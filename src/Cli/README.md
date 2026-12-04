@@ -132,7 +132,7 @@ vendor/bin/regex lint src/ --format=github --no-visuals
 
 ```bash
 vendor/bin/regex transpile '/[a-z]+\d/' --dialect=js --no-visuals
-#   Target: JAVASCRIPT
+#   Dialect: JavaScript
 #   Source: /[a-z]+\d/
 #   ...
 #   Constructor:

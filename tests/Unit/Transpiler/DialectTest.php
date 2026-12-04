@@ -95,6 +95,18 @@ final class DialectTest extends TestCase
         $this->assertSame(['py'], Dialect::Python->aliases());
     }
 
+    /**
+     * The name a console shows the dialect under, beside the value the
+     * options and the JSON documents read.
+     */
+    #[Test]
+    public function test_each_dialect_has_a_display_name(): void
+    {
+        $this->assertSame('JavaScript', Dialect::JavaScript->label());
+        $this->assertSame('HTML pattern attribute', Dialect::HtmlPattern->label());
+        $this->assertSame('Python', Dialect::Python->label());
+    }
+
     #[Test]
     public function test_the_names_list_each_dialect_then_its_aliases(): void
     {

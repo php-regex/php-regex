@@ -21,12 +21,12 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * "regex transpile --dialect=html" prints the value of an HTML pattern
- * attribute, and the command names the target in its help.
+ * attribute, and the command names the dialect in its help.
  */
-final class TranspileHtmlTargetTest extends TestCase
+final class TranspileHtmlDialectTest extends TestCase
 {
     #[Test]
-    public function test_the_html_target_prints_the_attribute_value(): void
+    public function test_the_html_dialect_prints_the_attribute_value(): void
     {
         [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect=html', '--format=json']);
 
@@ -38,7 +38,7 @@ final class TranspileHtmlTargetTest extends TestCase
     }
 
     #[Test]
-    public function test_the_command_names_the_html_target(): void
+    public function test_the_command_names_the_html_dialect(): void
     {
         $this->assertSame('Transpile PCRE regex to other dialects (js, html, python)', (new TranspileCommand())->getDescription());
 

@@ -83,7 +83,7 @@ final class TranspileCommand extends Command
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_USAGE, Command::INVALID);
         }
 
-        // The Python release the target runs on, a usage error when it names
+        // The Python release the pattern runs on, a usage error when it names
         // none, as the CLI reads it.
         $pythonVersion = $input->getOption('python-version');
 
@@ -113,7 +113,7 @@ final class TranspileCommand extends Command
             $transpiler = new Transpiler($this->regex->parser());
             $result = $transpiler->transpile($pattern, $dialect, $options);
         } catch (LexerException|ParserException|TranspileException $e) {
-            // A valid pattern the target cannot express.
+            // A valid pattern the dialect cannot express.
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_PATTERN, Command::FAILURE);
         }
 
@@ -125,7 +125,7 @@ final class TranspileCommand extends Command
 
         $io->title('Transpilation Result');
 
-        $io->text('<info>Target:</info> '.strtoupper($result->dialect->value));
+        $io->text('<info>Dialect:</info> '.$result->dialect->label());
         $io->text('<info>Source:</info> '.$result->source);
         $io->newLine();
 

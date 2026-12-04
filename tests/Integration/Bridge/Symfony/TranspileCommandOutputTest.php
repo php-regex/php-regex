@@ -39,6 +39,31 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
+     * The dialect is shown under its display name: "Target" is the PHP and
+     * the PCRE2 a pattern is checked for.
+     */
+    #[Test]
+    #[DataProvider('provideDialects')]
+    public function test_console_names_the_dialect_by_its_display_name(string $dialect, string $line): void
+    {
+        [$status, $display] = $this->transpile(['pattern' => '/\d{4}/', '--dialect' => $dialect]);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString("\n".$line."\n", $display);
+        $this->assertStringNotContainsString('Target', $display);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, line: string}>
+     */
+    public static function provideDialects(): iterable
+    {
+        yield 'JavaScript' => ['dialect' => 'js', 'line' => ' Dialect: JavaScript'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'line' => ' Dialect: HTML pattern attribute'];
+        yield 'Python' => ['dialect' => 'python', 'line' => ' Dialect: Python'];
+    }
+
+    /**
      * The warnings and the notes of a translation each get their block, and
      * a translation without one prints no empty block.
      */
@@ -140,7 +165,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_console_reports_a_construct_the_target_lacks(): void
+    public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
@@ -149,7 +174,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_console_reports_an_unknown_target(): void
+    public function test_console_reports_an_unknown_dialect(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl']);
 
@@ -165,11 +190,11 @@ final class TranspileCommandOutputTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('xml', $display);
-        $this->assertStringNotContainsString('Target', $display);
+        $this->assertStringNotContainsString('Dialect:', $display);
     }
 
     #[Test]
-    public function test_json_unknown_target_prints_the_usage_envelope(): void
+    public function test_json_unknown_dialect_prints_the_usage_envelope(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl', '--format' => 'json']);
 
@@ -197,7 +222,7 @@ final class TranspileCommandOutputTest extends TestCase
      * back to JavaScript in silence.
      */
     #[Test]
-    public function test_a_target_option_without_a_value_is_a_usage_error(): void
+    public function test_a_dialect_option_without_a_value_is_a_usage_error(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null]);
 
@@ -207,7 +232,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_json_target_option_without_a_value_prints_the_usage_envelope(): void
+    public function test_json_dialect_option_without_a_value_prints_the_usage_envelope(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null, '--format' => 'json']);
 
@@ -233,7 +258,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
-     * The Python release the target runs on decides what is carried: an
+     * The Python release the pattern runs on decides what is carried: an
      * atomic group from Python 3.11; a release that names none is a usage
      * error, as the CLI reads it.
      */
