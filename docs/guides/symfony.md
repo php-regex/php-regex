@@ -755,7 +755,9 @@ route ends on ends on the slash, or is empty: `/{p<admin/>}` takes
 later route keeps such a path when the earlier one neither takes nor
 redirects it: `/{p<admin/>}` after `/{x<admin>}` is an overlap, the
 earlier route redirecting `GET /admin/` and the later one keeping
-`GET /admin//`, as are `/{y<a/>}` after `/{x<a>}/`, `/{y<a//>}` after
+`GET /admin//`, as are `/{p<admin/>}/` after `/{x<admin>}`, which loses
+to the redirect the `GET /admin/` it takes as is, `/{y<a/>}` after
+`/{x<a>}/`, `/{y<a//>}` after
 `/{x<a/?>}`, and, for the `POST` requests of `/a/`, `/a{y<b?>}` after
 `/{x<a|ab>}`. It is shadowed where the earlier route takes that path too:
 `/{y<a/>}` after `/{x<a|a/>}`. The router looks a route

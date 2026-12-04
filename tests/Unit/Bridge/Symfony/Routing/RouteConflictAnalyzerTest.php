@@ -1762,6 +1762,9 @@ final class RouteConflictAnalyzerTest extends TestCase
         $this->assertSame(0, $report->stats['skipped_pairs']);
         $this->assertIsString($report->conflicts[0]['example']);
         $this->assertSame('earlier', FrameworkMatcher::reached($compiled, $earlier[1][0] ?? 'GET', $report->conflicts[0]['example']));
+        $laterAlone = new RouteCollection();
+        $laterAlone->add('later', (new Route($later[0]))->setMethods($later[1]));
+        $this->assertSame('match', FrameworkMatcher::answer($laterAlone, $earlier[1][0] ?? 'GET', $report->conflicts[0]['example']), 'The later route alone takes the example as is.');
     }
 
     /**
@@ -1777,6 +1780,15 @@ final class RouteConflictAnalyzerTest extends TestCase
             'earlier' => ['/{x<admin>}', ['GET']],
             'later' => ['/{p<admin/>}', ['GET']],
             'probes' => [['GET', '/admin', 'earlier'], ['GET', '/admin/', 'earlier'], ['GET', '/admin//', 'later'], ['HEAD', '/admin//', 'later']],
+            'type' => 'overlap',
+        ];
+        // The dumper trims the slash of the route off before the "/?" it
+        // writes: the later route takes "/admin/" as is, which the earlier
+        // one redirects.
+        yield 'a value ending on the slash, before the slash of the route, after a route that redirects its path' => [
+            'earlier' => ['/{x<admin>}', ['GET']],
+            'later' => ['/{p<admin/>}/', ['GET']],
+            'probes' => [['GET', '/admin', 'earlier'], ['GET', '/admin/', 'earlier'], ['HEAD', '/admin/', 'earlier'], ['GET', '/admin//', 'later']],
             'type' => 'overlap',
         ];
         yield 'a value ending on the slash, after a route looked up by its path that redirects it' => [

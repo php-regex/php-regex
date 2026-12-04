@@ -1009,7 +1009,10 @@ final class RouteConflictAnalyzer
      * earlier route's by a trailing slash alone to that route, whatever
      * the scheme, and tries no later one. Null when the earlier route takes
      * no GET request, the later one no GET or HEAD request, or none of its
-     * paths is redirected. The later route is shadowed when it takes only
+     * paths is redirected: those of its regex, and for a route with a slash
+     * after its last variable, those ending on a slash the "/?" of the
+     * dumper ends, which it takes as is: "/{p<admin/>}/" takes "/admin/",
+     * which "/{x<admin>}" redirects. The later route is shadowed when it takes only
      * GET and HEAD requests, on hosts the earlier one holds, and none on a
      * path the earlier one neither takes nor redirects: after "/{x<admin>}",
      * "/{p<admin/>}" keeps "/admin//", which the "/?" of the dumper ends
@@ -1034,12 +1037,13 @@ final class RouteConflictAnalyzer
             return null;
         }
 
-        $redirected = $this->solver->intersection($earlier['slashPattern'], $later['pathPattern'], $options);
+        $takenAsIs = str_ends_with($later['path'], '/') ? $this->pathsTakenAsIs($later, $options) : null;
+        $redirected = $this->solver->intersection($earlier['slashPattern'], $takenAsIs ?? $later['pathPattern'], $options);
         if ($redirected->isEmpty) {
             return null;
         }
 
-        $everyPath = $this->solver->subsetOf($this->pathsTakenAsIs($later, $options), $earlier['slashPattern'], $options)->isSubset;
+        $everyPath = $this->solver->subsetOf($takenAsIs ?? $this->pathsTakenAsIs($later, $options), $earlier['slashPattern'], $options)->isSubset;
         $schemes = $everyPath && self::endsOnAVariable($earlier['path']) && $this->lastVariableMayEndOnTheSlash($earlier, $options) ? $earlier['schemes'] : [];
         $shadowed = $everyPath && true === $this->takesEveryRequestOf(['methods' => ['GET', 'HEAD'], 'schemes' => $schemes] + $earlier, $later, $options);
 

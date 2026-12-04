@@ -44,7 +44,10 @@ CHANGELOG
    `/{x<a/?>}`, and, since symfony/routing 6.4.51, 7.4.24 and 8.1.12,
    `/{p<admin/>}` after `/admin` and `/blog{slash}` (`/?`) after `/blog`.
    `regex:routes --reachability` no longer reports such a route
-   unreachable.
+   unreachable. A later route with a slash after its variable that loses
+   to the redirect a path it takes as is is an overlap, where nothing was
+   reported: `/{p<admin/>}/` after `/{x<admin>}`, which redirects
+   `GET /admin/`.
  * `regex:routes` skips two routes the router may try in either order
    before symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on 8.0, where it
    sorts the routes on every variable of their host: a route on
