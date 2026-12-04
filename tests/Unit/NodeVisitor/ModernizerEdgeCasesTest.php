@@ -20,6 +20,7 @@ use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -65,6 +66,56 @@ final class ModernizerEdgeCasesTest extends TestCase
         yield 'a repeat written as two groups' => ['pattern' => '/(?:(?:a))+(?:b|c)?+a/', 'expected' => '/(?:a)+(?:b|c)?+a/', 'unwrapped' => '/a+(?:b|c)?+a/'];
         yield 'a repeat written as three groups' => ['pattern' => '/(?:(?:(?:a)))*(?:b|c)?+a/', 'expected' => '/(?:a)*(?:b|c)?+a/', 'unwrapped' => '/a*(?:b|c)?+a/'];
         yield 'a group in a group repeated possessively' => ['pattern' => '/a+(?:(?:b))?+a/', 'expected' => '/a+(?:(?:b))?+a/', 'unwrapped' => '/a+b?+a/'];
+    }
+
+    /**
+     * PCRE2 judges a repeated character against what stands after it, no
+     * further than the first item that must take a character: the brackets
+     * it never reads on its way to a group it may skip go, as do those
+     * outside that group, and the modernized pattern writes the same
+     * matches, with and without the JIT.
+     *
+     * @param non-empty-list<string> $subjects the first is one the pattern finds
+     */
+    #[Test]
+    #[DataProvider('provideGroupsTheEngineDoesNotReadBesideARepeat')]
+    public function test_a_group_the_engine_does_not_read_beside_a_repeat_goes(string $pattern, string $expected, array $subjects): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39, 10.40, 10.42 and 10.44.
+        foreach ($subjects as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $with, \PREG_OFFSET_CAPTURE), preg_match($expected, $subject, $bare, \PREG_OFFSET_CAPTURE), $subject);
+            $this->assertSame($with, $bare, $subject);
+            $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($expected), $subject), $subject);
+        }
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]));
+        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]));
+
+        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer());
+
+        $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>}>
+     */
+    public static function provideGroupsTheEngineDoesNotReadBesideARepeat(): iterable
+    {
+        $letters = ['', 'a', 'aa', 'aaa', 'ab', 'aba', 'aab', 'aaba', 'ax', 'axa', 'aaxa', 'axba', 'aaxba', 'aca', 'aaca', 'acba', 'ac', 'aac', 'b', 'ba', 'baa', 'baba', 'c', 'x', 'xaa', 'caca', 'cbacba'];
+
+        yield 'a group repeated possessively behind a letter' => ['pattern' => '/a+x(?:b)?+a/', 'expected' => '/a+xb?+a/', 'subjects' => ['aaxba', ...$letters]];
+        yield 'a repeat written as a group, a letter between it and the group' => ['pattern' => '/(?:a)+x(?:b)?+a/', 'expected' => '/a+xb?+a/', 'subjects' => ['aaxa', ...$letters]];
+        yield 'a group behind a letter in the atomic group' => ['pattern' => '/a+(?>c(?:b)?|)a/', 'expected' => '/a+(?>cb?|)a/', 'subjects' => ['aacba', ...$letters]];
+        yield 'an empty group behind a letter' => ['pattern' => '/a+x(?>(?:)|b)a/', 'expected' => '/a+x(?>|b)a/', 'subjects' => ['aaxa', ...$letters]];
+        yield 'the atomic group of the next round behind a letter' => ['pattern' => '/(?:c(?:(?>(?:b)?)a+)){2}/', 'expected' => '/(?:c(?>b?)a+){2}/', 'subjects' => ['cbaacaa', ...$letters, 'cacaa', 'caacaa']];
+        yield 'a group far before a possessive repeat of a group' => [
+            'pattern' => '/(?:\\\\)?define [a-z]++ (?:,x)*+ /',
+            'expected' => '/\\\\?define [a-z]++ (?:,x)*+ /',
+            'subjects' => ['\\define ab ,x ', 'define a ,x,x ', '\\\\define a  ', 'xdefine z ', 'define  ', 'define a,x ', '\\define', ''],
+        ];
+        // Outside the group the engine may skip: it has entered that group
+        // by the time it reads the group's end.
+        yield 'an empty group between the repeat and an atomic group' => ['pattern' => '/a+(?:)(?>(?:b)?)a/', 'expected' => '/a+(?>(?:b)?)a/', 'subjects' => ['aaba', ...$letters]];
     }
 
     /**

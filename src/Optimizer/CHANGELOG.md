@@ -45,6 +45,14 @@ CHANGELOG
    `/a+b?+a/`. Of the groups around a repeated character, which each go
    alone, it keeps one in such a pattern: it wrote `/(?:(?:a))+(?:b|c)?+a/`
    as `/a+(?:b|c)?+a/`, and now writes `/(?:a)+(?:b|c)?+a/`.
+   It reads the brackets where PCRE2 does, on its way from the repeat into
+   such a group, no further than the first character that must be there,
+   where it kept every group of a pattern that held, anywhere, a repeat
+   before such a group: `/a+x(?:b)?+a/` now becomes `/a+xb?+a/`,
+   `/a+(?>c(?:b)?|)a/` becomes `/a+(?>cb?|)a/`, and
+   `/(?:\\)?define [a-z]++ (?:,x)*+ /` becomes
+   `/\\?define [a-z]++ (?:,x)*+ /`. A group outside such a group goes as
+   before: `/a+(?:)(?>(?:b)?)a/` becomes `/a+(?>(?:b)?)a/`.
  * The same brackets stay where they open a counted group, which PCRE2
    compiles once per round: the repeat that ends one round is read against
    the group that opens the next, and `/(?:(?:b)?+a+){2}/` finds nothing in

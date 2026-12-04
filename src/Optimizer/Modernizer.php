@@ -188,13 +188,16 @@ final class Modernizer extends AbstractNodeVisitor
         // PCRE2 makes a character repeated before a possessive or atomic
         // group that may match nothing possessive, as if the group could
         // not be skipped, and the brackets decide which: "/a+(?:b)?+a/"
-        // finds nothing in "aa", where "/a+b?+a/" finds it. So do the
+        // finds nothing in "aa", where "/a+b?+a/" finds it. It reads them on
+        // its way from the repeat to that group, no further than the first
+        // character that must be there: "(?:b)" in "/a+x(?:b)?+a/" goes, as
+        // does "(?:)" in "/a+(?:)(?:b|c)?+a/", outside that group. So do the
         // brackets beside a repeat it makes possessive as if the byte 0xFF
         // were no word character: under fr_FR.ISO8859-1 "/(?:\xFF)+\w/"
         // finds "\xFF\xFF", "/\xFF+\w/" nothing. A part a call runs that
         // repeats something keeps its brackets (see $tree).
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
-            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node))
+            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node))
             && !$this->bracketsDecideBesideLastByte
             && !$this->standsWhereACallRunsARepeat($node)) {
             return $child;
