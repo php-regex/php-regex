@@ -17,6 +17,7 @@ use PHPRegex\Optimizer\Modernizer;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,6 +32,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ModernizerZeroRepeatTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * @param string $written what the pattern would be modernized into
      */
@@ -39,12 +42,15 @@ final class ModernizerZeroRepeatTest extends TestCase
     public function test_a_pattern_whose_zero_repeat_moves_the_start_is_left_as_written(string $pattern, string $written): void
     {
         // Oracle, PCRE2 10.39, 10.44 and 10.49, with the JIT and without.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
-        $this->assertSame(0, JitInAFreshProcess::matched($written, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $written));
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'ba'), \sprintf('Oracle, interpreter: %s finds nothing in "ba".', $pattern));
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($written), 'ba'), \sprintf('Oracle, interpreter: %s finds something in "ba".', $written));
 
         $this->assertSame($pattern, self::modernized($pattern));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
+        $this->assertSame(0, JitInAFreshProcess::matched($written, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $written));
     }
 
     /**

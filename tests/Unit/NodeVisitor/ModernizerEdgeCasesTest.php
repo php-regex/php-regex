@@ -22,6 +22,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ModernizerEdgeCasesTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * PCRE2 makes a character repeated before a possessive or atomic group
      * that may match nothing possessive, as if the group could not be
@@ -94,13 +97,15 @@ final class ModernizerEdgeCasesTest extends TestCase
             $this->assertSame($with, $bare, $subject);
             $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($expected), $subject), $subject);
         }
-        // A PHP of its own runs the JIT whatever the suite compiled before.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]));
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]));
 
         $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer(new PcreTarget(80400, '10.44')));
 
         $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT.');
+        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]), 'Oracle, JIT.');
     }
 
     /**

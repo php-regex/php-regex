@@ -23,6 +23,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class GroupBesideARepeatTest extends TestCase
 {
+    use PcreGates;
+
     private const SUBJECTS = ['', 'a', 'aa', 'aaa', 'ab', 'aba', 'abab', 'ababa', 'abca', 'abcda', 'abda', 'aca', 'ada', 'acda', 'xaa', 'aax', 'ba', 'abaa', 'ababca'];
 
     /**
@@ -96,8 +99,6 @@ final class GroupBesideARepeatTest extends TestCase
             $this->assertSame($with[0] ?? null, $bare[0] ?? null, 'Oracle: '.$subject);
             $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject), 'Oracle, interpreter: '.$subject);
         }
-        // A PHP of its own runs the JIT whatever the suite compiled before.
-        $this->assertSame(JitInAFreshProcess::matches($pattern, 'aaba'), JitInAFreshProcess::matches($without, 'aaba'));
 
         $ast = RegexParser::create(['cache' => null])->parse($pattern);
         $group = self::groupAt($ast->pattern, $offset);
@@ -105,6 +106,10 @@ final class GroupBesideARepeatTest extends TestCase
 
         $this->assertFalse(AutoPossession::groupDecides($ast->pattern, $group, $ast->flags), 'Read whole.');
         $this->assertFalse(AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group, $ast->flags), 'Read beside the repeat.');
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(JitInAFreshProcess::matches($pattern, 'aaba'), JitInAFreshProcess::matches($without, 'aaba'), 'Oracle, JIT.');
     }
 
     /**
@@ -135,7 +140,6 @@ final class GroupBesideARepeatTest extends TestCase
         if (null !== $toldApartOn) {
             $this->assertNotSame(preg_match($pattern, $toldApartOn), preg_match($without, $toldApartOn));
             $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), $toldApartOn), preg_match(PcreInterpreter::pattern($without), $toldApartOn));
-            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $toldApartOn), JitInAFreshProcess::matched($without, $toldApartOn));
         }
 
         $ast = RegexParser::create(['cache' => null])->parse($pattern);
@@ -144,6 +148,12 @@ final class GroupBesideARepeatTest extends TestCase
 
         $this->assertTrue(AutoPossession::groupDecides($ast->pattern, $group, $ast->flags), 'Read whole.');
         $this->assertTrue(AutoPossession::groupDecidesBesideARepeat($ast->pattern, $group, $ast->flags), 'Read beside the repeat.');
+
+        if (null !== $toldApartOn) {
+            // A PHP of its own runs the JIT whatever the suite compiled before.
+            $this->requiresJit($pattern);
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $toldApartOn), JitInAFreshProcess::matched($without, $toldApartOn), 'Oracle, JIT.');
+        }
     }
 
     /**

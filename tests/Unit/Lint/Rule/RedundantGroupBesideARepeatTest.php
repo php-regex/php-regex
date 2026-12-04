@@ -105,15 +105,17 @@ final class RedundantGroupBesideARepeatTest extends TestCase
             $this->assertSame(self::matched($pattern, $subject), self::matched($without, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
             $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject), \sprintf('Oracle, interpreter: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
         }
-        // A PHP of its own runs the JIT whatever the suite compiled before.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
 
         // An atomic group whose later branch may match nothing is one the
         // JIT before PCRE2 10.44 may enter again: there the group is kept.
         $this->requiresPcre2For($pattern, ['10.44' => ['/a+(?>c(?:b)?|)a/']]);
 
         $this->assertContains($group, self::reportedGroups($pattern));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
+        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
     }
 
     /**
@@ -162,9 +164,12 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39, 10.40, 10.42 and 10.44.
         $this->assertNotSame(preg_match($pattern, $subject), preg_match($without, $subject));
         $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject));
-        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($without, $subject));
 
         $this->assertNotContains($group, self::reportedGroups($pattern));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($without, $subject), 'Oracle, JIT.');
     }
 
     /**

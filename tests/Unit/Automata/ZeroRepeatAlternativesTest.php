@@ -59,12 +59,15 @@ final class ZeroRepeatAlternativesTest extends TestCase
         // its interpreter and with its JIT.
         $this->assertNotSame(self::firstMatch($without, $subject), self::firstMatch($pattern, $subject), \sprintf('%s and %s find the same in "%s".', $pattern, $without, $subject));
         $this->assertNotSame(self::firstMatch(PcreInterpreter::pattern($without), $subject), self::firstMatch(PcreInterpreter::pattern($pattern), $subject), \sprintf('%s and %s find the same in "%s" without the JIT.', $pattern, $without, $subject));
-        $this->assertNotSame(JitInAFreshProcess::matches($without, $subject), JitInAFreshProcess::matches($pattern, $subject), \sprintf('%s and %s find the same in "%s" with the JIT.', $pattern, $without, $subject));
 
         $solver = new LanguageSolver();
         $this->assertSame(self::AUTOMATA, self::refusal(static fn () => $solver->equivalent($pattern, $without, new SolverOptions(matchMode: MatchMode::Partial))));
         $this->assertSame(self::AUTOMATA, self::refusal(static fn () => $solver->compile($pattern)));
         $this->assertSame(self::MATCH, self::refusal(static fn () => $solver->matchEquivalent($pattern, $without)));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertNotSame(JitInAFreshProcess::matches($without, $subject), JitInAFreshProcess::matches($pattern, $subject), \sprintf('%s and %s find the same in "%s" with the JIT.', $pattern, $without, $subject));
     }
 
     /**

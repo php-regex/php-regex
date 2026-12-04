@@ -232,9 +232,6 @@ final class EmptyGroupRuleTest extends TestCase
             $this->assertSame(self::matched($pattern, $subject), self::matched($without, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
             $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject), \sprintf('Oracle, interpreter: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
         }
-        // A PHP of its own runs the JIT whatever the suite compiled before.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
 
         // An atomic group whose later branch may match nothing is one the
         // JIT before PCRE2 10.44 may enter again: there the group is kept.
@@ -243,6 +240,11 @@ final class EmptyGroupRuleTest extends TestCase
         $violation = $this->violation($pattern);
         $this->assertInstanceOf(RuleViolation::class, $violation);
         $this->assertSame($offset, $violation->offset);
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
+        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
     }
 
     /**
@@ -308,12 +310,15 @@ final class EmptyGroupRuleTest extends TestCase
     public function test_an_empty_group_in_a_pattern_whose_zero_repeat_moves_the_start_is_not_reported(string $pattern, string $without): void
     {
         // Oracle, PCRE2 10.39, 10.44 and 10.49, with the JIT and without.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
-        $this->assertSame(0, JitInAFreshProcess::matched($without, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $without));
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'ba'), \sprintf('Oracle, interpreter: %s finds nothing in "ba".', $pattern));
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($without), 'ba'), \sprintf('Oracle, interpreter: %s finds something in "ba".', $without));
 
         $this->assertNull($this->violation($pattern));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
+        $this->assertSame(0, JitInAFreshProcess::matched($without, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $without));
     }
 
     /**
