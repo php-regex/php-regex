@@ -200,10 +200,12 @@ CHANGELOG
    (`/a++(?!c)b/` is read, `/a++(?!b)/` refused, as `/a+(?!b)/` finds `a`
    in `aab`); and nothing is known past the end of a lookbehind, whose body
    must end where it stands (`/(?<=xa{1,3}+)a/` finds the `a` at offset 4
-   of `xaaaa` without the JIT and the one at offset 2 with it), or of a
-   non-atomic lookaround, `(*napla:...)`, past which the engine reads from
-   where the lookaround stands and backtracks into its body: a possessive
-   quantifier that may reach either end is refused. `runsOfEveryCall()`
+   of `xaaaa` without the JIT and the one at offset 2 with it): a
+   possessive quantifier that may reach it is refused. Past the end of a
+   non-atomic lookahead, `(*napla:...)`, the engine reads from where the
+   lookahead stands, whatever its body matched, and what follows fails
+   again on every way the body ends, as no reference reads a group of it:
+   `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. `runsOfEveryCall()`
    asks for no run of two patterns that hold a lookbehind when one
    automaton is built for both, which run alike wherever a search starts:
    `/(?<=x)a+b/` and `/(?<=x)a++b/`.

@@ -169,12 +169,16 @@ CHANGELOG
    `(?<*...)`, no longer keeps the possessive rewrite out of the whole
    pattern: `/(*napla:x)xa+b/` becomes `/(?*x)xa++b/` and
    `/(*napla:xa+b)x/` becomes `/(?*xa++b)x/`, the lookaround spelled in its
-   short form as every rewrite of such a pattern spells it. A repetition
-   that may end the lookaround stays greedy: past that end the engine reads
-   what follows from where the lookaround stands, and backtracks into its
-   body, so nothing is known of what follows the repetition.
-   `/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, group 1 giving an `a`
-   back to the reference, where `(a++b?)` finds nothing.
+   short form as every rewrite of such a pattern spells it. Past the end of
+   a non-atomic lookahead the engine reads what follows from where the
+   lookahead stands, whatever its body matched, and fails there again on
+   every way the body ends: a repetition that may end one is made
+   possessive, `/(*napla:xa+)x/` becoming `/(?*xa++)x/`, unless the pattern
+   holds a reference, a condition on a group or a scan substring, which may
+   read what the body captured. `/^(*napla:x(a+b?))x[ab-]*\1$/` matches
+   `xaaba`, group 1 giving an `a` back to the reference, where `(a++b?)`
+   finds nothing, and stays greedy, as does a repetition that may end a
+   non-atomic lookbehind.
  * The possessive rewrite reads what follows a repetition that ends its
    sequence, or stands alone in its group, its branch or the pattern: what
    follows the group at every place it runs, the alternation or the

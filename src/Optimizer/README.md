@@ -103,11 +103,16 @@ rewrite reads the flags in force where each item stands: `/(?i)a+b?c/` becomes
 names `U` keeps every quantifier of the pattern as written. Beside a
 non-atomic lookaround, `(*napla:...)` or `(?*...)`, a repetition is read as
 anywhere else, `/(*napla:x)xa+b/` becoming `/(?*x)xa++b/` and
-`/(*napla:xa+b)x/` becoming `/(?*xa++b)x/`, but one that may end the
-lookaround stays greedy: past that end the engine reads what follows from
-where the lookaround stands, and backtracks into its body, so
-`/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, where `(a++b?)` finds
-nothing. A repetition that ends its group reads what follows the group, every
+`/(*napla:xa+b)x/` becoming `/(?*xa++b)x/`. Past the end of a non-atomic
+lookahead the engine reads what follows from where the lookahead stands,
+whatever its body matched, and fails there again on every way the body ends:
+a repetition that may end one is made possessive, `/(*napla:xa+)x/` becoming
+`/(?*xa++)x/`, unless the pattern holds a reference, a condition on a group or
+a scan substring, which may read what the body captured:
+`/^(*napla:x(a+b?))x[ab-]*\1$/` matches `xaaba`, group 1 giving an `a` back
+to the reference, where `(a++b?)` finds nothing, and stays greedy. So does a
+repetition that may end a non-atomic lookbehind, `(*naplb:...)` or `(?<*...)`.
+A repetition that ends its group reads what follows the group, every
 call of it and the end of the pattern: `/(a+)c/` becomes `/(a++)c/`, and
 `/(a+)a/` stays greedy. A repeated group is made possessive only where every
 run of its body matches one way, characters and literals in a row, and what

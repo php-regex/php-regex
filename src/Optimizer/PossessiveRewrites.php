@@ -89,6 +89,13 @@ final class PossessiveRewrites
     private ?bool $limited = null;
 
     /**
+     * Whether the pattern visited whole reads what a group captured, with
+     * a reference or a scan substring: null until a repetition that may
+     * end a non-atomic lookahead needs it.
+     */
+    private ?bool $readsCaptures = null;
+
+    /**
      * The repeats whose group was dropped, "(?:a)+" written "a+".
      *
      * @var \WeakMap<QuantifierNode, true>
@@ -100,8 +107,9 @@ final class PossessiveRewrites
      * items of its sequence from the index given, a repeat that may run
      * again, whose body then follows its own end, a capturing group, which
      * a call may run elsewhere, a DEFINE, which runs nothing where it
-     * stands, a non-atomic lookaround, past whose end nothing is known, or
-     * null at the end of an atomic group or a lookaround but a scan
+     * stands, a non-atomic lookaround, past whose end what follows reads
+     * from where it stands, or null at the end of an atomic group or a
+     * lookaround but a scan
      * substring or a non-atomic lookaround, which nothing after it
      * backtracks into. What follows any other group is what follows the
      * group. Where a call stands in a script run, false stands for it: the
@@ -174,8 +182,8 @@ final class PossessiveRewrites
     }
 
     /**
-     * Reads the pattern about to be rewritten, and forgets the calls and
-     * the character sets of the one before.
+     * Reads the pattern about to be rewritten, and forgets the calls, the
+     * character sets, the limits and the references of the one before.
      */
     public function start(RegexNode $node): void
     {
@@ -183,6 +191,7 @@ final class PossessiveRewrites
         $this->calls = null;
         $this->inForce = null;
         $this->limited = null;
+        $this->readsCaptures = null;
     }
 
     /**
@@ -339,6 +348,37 @@ final class PossessiveRewrites
         }
 
         return $children;
+    }
+
+    /**
+     * Whether the pattern visited whole may read what a group captured: a
+     * reference, "\\1" or "\\k<n>", or a scan substring, "(*scs:(1)...)",
+     * and a condition on a group, read as a reference is, though it reads
+     * only whether the group is set. A tree visited without its pattern
+     * may.
+     */
+    private function readsCaptures(): bool
+    {
+        return $this->readsCaptures ??= null === $this->pattern || self::holdsCaptureReader($this->pattern->pattern);
+    }
+
+    /**
+     * Whether the node is or holds a reference, a condition on a group
+     * included, or a scan substring.
+     */
+    private static function holdsCaptureReader(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsCaptureReader($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -515,13 +555,16 @@ final class PossessiveRewrites
                 continue;
             }
 
-            // Of what follows the end of a non-atomic lookaround nothing is
-            // known, unless nothing does before the end of an atomic group
-            // or a lookaround.
+            // Past the end of a non-atomic lookahead, what follows reads
+            // from where the lookahead stands, whatever its body matched,
+            // and fails again on every way the body ends, unless it reads
+            // what a group of the body captured. Of what follows the end of
+            // a non-atomic lookbehind nothing is known, unless nothing does
+            // before the end of an atomic group or a lookaround.
             if ($frame instanceof GroupNode && self::backtrackedInto($frame)) {
                 $this->reachedEnd = true;
 
-                return self::endsWhatNothingBacktracksInto($frames, $level);
+                return (GroupType::LookaheadPositive === $frame->type && !$this->readsCaptures()) || self::endsWhatNothingBacktracksInto($frames, $level);
             }
 
             if ($frame instanceof GroupNode) {
