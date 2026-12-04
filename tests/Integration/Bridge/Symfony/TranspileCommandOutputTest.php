@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Symfony;
 
 use PHPRegex\Symfony\Command\TranspileCommand;
+use PHPRegex\Tests\Support\Newlines;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,7 +50,7 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/\d{4}/', '--dialect' => $dialect]);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString("\n".$line."\n", $display);
+        $this->assertStringContainsString("\n".$line."\n", Newlines::lf($display));
         $this->assertStringNotContainsString('Target', $display);
     }
 

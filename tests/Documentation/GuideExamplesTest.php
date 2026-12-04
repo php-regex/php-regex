@@ -80,6 +80,20 @@ final class GuideExamplesTest extends TestCase
     }
 
     /**
+     * A statement that ends its line with PHP_EOL ends it with "\r\n" on
+     * Windows: the line is compared without it, as on the hosts where
+     * PHP_EOL is "\n".
+     */
+    #[Test]
+    public function test_a_line_ended_as_on_windows_is_compared_without_its_line_end(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented("echo 'a', \"\\r\\n\"; // a\necho 'b', \"\\r\\n\", 'c', \"\\r\\n\"; // b\\nc"));
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'ok'], self::lines($stdout));
+    }
+
+    /**
      * @return iterable<string, array{string, int, string}>
      */
     public static function provideFences(): iterable
@@ -113,7 +127,7 @@ final class GuideExamplesTest extends TestCase
 
         return "<?php\n\nfunction __start(): void\n{\n    ob_start();\n}\n\n"
             ."function __end(string \$expected): void\n{\n"
-            ."    \$printed = (string) ob_get_clean();\n"
+            ."    \$printed = str_replace(\"\\r\\n\", \"\\n\", (string) ob_get_clean());\n"
             ."    if (rtrim(\$printed, \"\\n\") === rtrim(\$expected, \"\\n\")) {\n"
             ."        echo \"ok\\n\";\n\n"
             ."        return;\n"
