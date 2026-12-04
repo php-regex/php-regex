@@ -77,10 +77,12 @@ from 1: in `/(a)(?<x>b)/n`, `$groups[1]` is `x`.
 | `lowercase` | `true` when every value satisfies `strtolower($v) === $v`: it holds no ASCII letter `A` to `Z` ([Facts](#facts)) |
 | `uppercase` | `true` when every value satisfies `strtoupper($v) === $v`: it holds no ASCII letter `a` to `z` ([Facts](#facts)) |
 | `arms` | the record of each way the group is set, each branch it reads or each group of a branch reset, when joining them loses what they say; empty otherwise (below) |
+| `writtenUnset` | `true` when PHP may write the group unset, `''`, with no later group set: a call returns it (below) |
 
 The lengths, the values and the facts describe the group when it is set. What PHP
-writes for an unset group, `''` or `null`, is told by the participation: a `MayBeUnset`
-group with `minLength` 1 still reads `''` when a match leaves it unset. A length past
+writes for an unset group, `''` or `null`, is told by the participation and
+`writtenUnset`: a `MayBeUnset` group with `minLength` 1 still reads `''` when a match
+leaves it unset. A length past
 `PHP_INT_MAX`, which the parser takes and PCRE refuses as too large, gives a `minLength`
 of `PHP_INT_MAX` and a `maxLength` of `null`.
 
@@ -663,6 +665,10 @@ cannot tell, the answer widens rather than guesses:
   backreference, have unknown values, and a length unbounded from zero.
 - A call that returns groups, `(?1(2))` in PCRE2 10.47, sets them as the group it runs
   does: in `/(?(DEFINE)((Sat)urday))(?1(2)),\2/` group 2 holds `'Sat'`, and is `MayBeUnset`.
+  The interpreter of PCRE2 10.47 to 10.49 counts a group a call returns once the call set
+  a later one, set or not: `preg_match('/(*NO_JIT)(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/', 'a', $m)`
+  writes `[0 => 'a', 1 => '', 'r' => '', 2 => '']`, where the JIT writes `['a']`. Such a
+  group has `writtenUnset`, and its key, when written, may hold `''`: `2?: ''|'a'` here.
 - The interpreter of a PCRE2 release before 10.43, as PCRE2 tagged it, keeps what a call
   captured in the groups inside the called one, where the JIT, the later releases and the
   copies PHP bundles give them back: on `1234`,
