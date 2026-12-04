@@ -148,4 +148,34 @@ final class LongSequenceLintTimeTest extends TestCase
         // follows it: 4,000 took about 17 s when each read the pattern again.
         yield 'optional capturing groups' => ['item' => '(a)?', 'issues' => 0, 'count' => 4000];
     }
+
+    /**
+     * The rules that leave a pattern alone where a call runs a repeat ask
+     * it of each item they report, and the pattern is read for it once:
+     * 4,000 zero repeats took some ten seconds when each one indexed the
+     * groups of the whole pattern again.
+     */
+    #[Test]
+    #[DataProvider('provideItemsAskingWhetherACallRunsARepeat')]
+    public function test_the_rules_asking_whether_a_call_runs_a_repeat_read_a_long_pattern_in_linear_time(string $item, string $rule): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat($item, 4 * 1000).'/');
+        $this->assertLinearTime(static function () use ($tree, $rule): void {
+            $tree->accept(new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)));
+        }, 1000, $item.' read by '.$rule);
+        $this->assertCount(4 * 1000, (new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)))->analyze($tree), $item.' is reported each time.');
+    }
+
+    /**
+     * @return iterable<string, array{item: string, rule: string}>
+     */
+    public static function provideItemsAskingWhetherACallRunsARepeat(): iterable
+    {
+        yield 'zero repeats' => ['item' => 'xa{0}', 'rule' => 'quantifier.zero'];
+        yield 'optional assertions' => ['item' => 'x(?=a)?', 'rule' => 'quantifier.assertion'];
+        yield 'dots or newlines' => ['item' => 'x(?:.|\n)', 'rule' => 'alternation.dotNewline'];
+        yield 'empty alternatives' => ['item' => 'x(?:a|)', 'rule' => 'alternation.empty'];
+        yield 'two repeats of one character' => ['item' => 'xa*a+', 'rule' => 'quantifier.concatenation'];
+    }
 }

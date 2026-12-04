@@ -104,6 +104,15 @@ final class LintContext
     private bool $lettersOfOneCaseRead = false;
 
     /**
+     * Whether a call runs a part of the pattern that repeats something, read
+     * once for each pattern: every zero repeat, assertion repeat and
+     * alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $callsRunARepeat = null;
+
+    /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
      *                                                   id; every rule when none is given
      */
@@ -428,7 +437,10 @@ final class LintContext
      */
     public function aCallRunsARepeat(NodeInterface $node): bool
     {
-        return [] !== AutoPossession::repeatingPartsACallRuns($this->parentStack[0] ?? $node);
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->callsRunARepeat ??= new \WeakMap();
+
+        return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
     }
 
     /**
