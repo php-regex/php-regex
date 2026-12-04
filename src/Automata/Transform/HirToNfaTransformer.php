@@ -71,6 +71,8 @@ final class HirToNfaTransformer
 
     public const ZERO_REPEAT_ASSERTION_MESSAGE = 'An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the automata solver does not read.';
 
+    public const ZERO_REPEAT_ALTERNATIVE_MESSAGE = 'A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x|.*){0}a/" finding nothing in "ba", which the automata solver does not read.';
+
     public const SKIPPED_GROUP_MESSAGE = 'PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the automata solver does not read.';
 
     public const LOCALE_TABLES_MESSAGE = 'Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier or an atomic group proven on a byte past ASCII beside a class holds under the tables of C alone, and the target names no other locale.';
@@ -302,6 +304,14 @@ final class HirToNfaTransformer
             $assertion = 0 === $node->max ? self::assertionIn($node->body) : null;
             if (null !== $assertion) {
                 throw new ComplexityException(self::ZERO_REPEAT_ASSERTION_MESSAGE, $assertion->startPosition, $this->pattern);
+            }
+
+            // It reads the second alternative of such a group as the item
+            // the pattern opens with: "/(?:x|.*){0}a/" finds no "a" in "ba"
+            // (see ZeroRepeatReading).
+            $repeat = 0 === $node->max ? ZeroRepeatReading::laterAlternativeDotRepeat($node->body) : null;
+            if (null !== $repeat) {
+                throw new ComplexityException(self::ZERO_REPEAT_ALTERNATIVE_MESSAGE, $repeat->startPosition, $this->pattern);
             }
 
             // Another iteration of the loop may follow the body, so the
