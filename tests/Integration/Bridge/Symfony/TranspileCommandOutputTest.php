@@ -39,6 +39,31 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
+     * The dialect is shown under its display name: "Target" is the PHP and
+     * the PCRE2 a pattern is checked for.
+     */
+    #[Test]
+    #[DataProvider('provideDialects')]
+    public function test_console_names_the_dialect_by_its_display_name(string $dialect, string $line): void
+    {
+        [$status, $display] = $this->transpile(['pattern' => '/\d{4}/', '--dialect' => $dialect]);
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString("\n".$line."\n", $display);
+        $this->assertStringNotContainsString('Target', $display);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, line: string}>
+     */
+    public static function provideDialects(): iterable
+    {
+        yield 'JavaScript' => ['dialect' => 'js', 'line' => ' Dialect: JavaScript'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'line' => ' Dialect: HTML pattern attribute'];
+        yield 'Python' => ['dialect' => 'python', 'line' => ' Dialect: Python'];
+    }
+
+    /**
      * The warnings and the notes of a translation each get their block, and
      * a translation without one prints no empty block.
      */
@@ -165,7 +190,7 @@ final class TranspileCommandOutputTest extends TestCase
 
         $this->assertSame(2, $status);
         $this->assertStringContainsString('xml', $display);
-        $this->assertStringNotContainsString('Target', $display);
+        $this->assertStringNotContainsString('Dialect:', $display);
     }
 
     #[Test]
