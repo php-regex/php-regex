@@ -81,7 +81,7 @@ final class Optimizer
         // there reads moves where a match may start, "/(?:x|.*){0}a/"
         // finding nothing in "ba" where "/a/" finds "a". Such a repeat writes
         // its bound with zeros only, the last before its closing brace.
-        if (1 === preg_match('/0\s*+}/', $regex) && ZeroRepeatReading::movesTheStart($ast->pattern)) {
+        if (self::closesABraceOnAZero($regex) && ZeroRepeatReading::movesTheStart($ast->pattern)) {
             return new OptimizationResult($regex, $regex, []);
         }
 
@@ -355,5 +355,25 @@ final class Optimizer
         } catch (ExceptionInterface) {
             return false;
         }
+    }
+
+    /**
+     * Whether a closing brace follows a zero, white space between: the only
+     * way a repeat of no copies, "{0}", "{00}" or "{ 0 }", ends.
+     */
+    private static function closesABraceOnAZero(string $regex): bool
+    {
+        $brace = -1;
+        while (false !== $brace = strpos($regex, '}', $brace + 1)) {
+            $before = $brace - 1;
+            while ($before >= 0 && str_contains(" \t\n\x0B\f\r", $regex[$before])) {
+                $before--;
+            }
+            if ($before >= 0 && '0' === $regex[$before]) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
