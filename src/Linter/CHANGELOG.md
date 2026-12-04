@@ -197,11 +197,13 @@ CHANGELOG
    10.49; so was `(?:a)` in `/x(?R)a|(?:a)*/`, yet `/x(?R)a|a*/` finds the
    empty string in `xaa`, with and without the JIT from PCRE2 10.44, and
    `(?:)` in `/(a+(?:)c)x(?1)d/`. `(?:a)` in `/(?:a)+b(?1)(c)/`, outside
-   the group the call runs, is still reported. `regex.lint.group.empty`
-   reports no empty group anywhere in a pattern whose calls run such a
-   group: how the whole pattern is written decides what the JIT finds,
-   and `/(?>)(a+b)c(?1)d/` finds `abcabd` in `abcabcabd` with it, from
-   PCRE2 10.44, where `/(a+b)c(?1)d/` finds nothing.
+   the group the call runs, is still reported. Neither rule reports a
+   group anywhere in a pattern whose calls run such a group: how the whole
+   pattern is written decides what the JIT finds. `/(?>)(a+b)c(?1)d/` finds
+   `abcabd` in `abcabcabd` with it, from PCRE2 10.44, where `/(a+b)c(?1)d/`
+   finds nothing, and `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd` in
+   `aabcaabcabd`, from PCRE2 10.39, where `/(?:)a?(?<q>a+b)c(?&q)d/` finds
+   nothing; `(?:a)` in `/(?:a)+b(?1)(c+d)/` is no longer reported either.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

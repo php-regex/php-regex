@@ -33,13 +33,14 @@ decides nothing: `(?:b)` is reported in `/a+?(?:b)?+a/`, and stays in `/a+?(?:b)
 `U` makes `a+?` greedy. A group repeated more than once is read again for each
 round, `(?:b)` in `/(?:(?>(?:b)?)a+){2}/` staying for the `a+` of the round before, and a
 pattern that holds a subroutine call is read whole: there a group stays wherever a repeat
-stands before such a group. A group inside a group a call runs that repeats something some
-number of times, or anywhere in a pattern that calls itself whole, stays wherever it stands:
-PCRE2 makes such a repeat possessive by the brackets around it, and its JIT then misses
-matches, so `/(a+b)c(?1)d/` finds nothing in `abcabcabd` where `/((?:a)+b)c(?1)d/` and
-`/(a+(?:b))c(?1)d/` find `abcabd`, and `/x(?R)a|a*/` finds the empty string in `xaa` where
-`/x(?R)a|(?:a)*/` finds `xaa`. `(?:a)` is still reported in `/(?:a)+b(?1)(c)/`, outside the
-group the call runs.
+stands before such a group. In a pattern whose calls run a group that repeats something some
+number of times, or that calls itself whole, a group stays wherever it stands: PCRE2 makes
+such a repeat possessive by the brackets around it, its JIT then misses matches, and how the
+whole pattern is written decides which. `/(a+b)c(?1)d/` finds nothing in `abcabcabd` where
+`/((?:a)+b)c(?1)d/` and `/(a+(?:b))c(?1)d/` find `abcabd`, `/x(?R)a|a*/` finds the empty
+string in `xaa` where `/x(?R)a|(?:a)*/` finds `xaa`, and `/(?:)a?(?<q>a+b)c(?&q)d/` finds
+nothing in `aabcaabcabd` where `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd`. `(?:a)` is
+still reported in `/(?:a)+b(?1)(c)/`, whose call runs no repeat.
 
 **Example:**
 ```php

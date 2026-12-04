@@ -53,6 +53,15 @@ final class PossessiveBrackets
      */
     private static ?\WeakMap $madePossessive = null;
 
+    /**
+     * Whether the calls of each pattern asked about run a repeat (see
+     * AutoPossession::repeatingPartsACallRuns()), kept as long as its tree
+     * is: a rule asks at each group it would report.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private static ?\WeakMap $callsRunARepeat = null;
+
     private function __construct() {}
 
     /**
@@ -87,7 +96,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || [] !== AutoPossession::repeatingPartsACallRuns($pattern);
+            || self::callsRunARepeat($pattern);
     }
 
     /**
@@ -95,9 +104,11 @@ final class PossessiveBrackets
      * reads on its way from a repeated character to a group it may skip
      * decide (see AutoPossession::groupDecidesBesideARepeat()). "(?:\\)" in
      * "/(?:\\)?define [a-z]++ (?:,x)*+ /" can go: the engine judges "\\?"
-     * against the "d" after it and reads no further. A group that stands
-     * where a call runs a repeat stays wherever it stands: "(?:b)" in
-     * "/(a+(?:b))c(?1)d/" and "(?:a)" in "~x(?R)a|(?:a)*~".
+     * against the "d" after it and reads no further. A group of a pattern
+     * whose calls run a repeat stays wherever it stands, as in
+     * groupDecides(): "(?:a)" in "/(?:)(?:a)?(?<q>a+b)c(?&q)d/", which finds
+     * "aabcabd" in "aabcaabcabd" with the JIT where
+     * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.49.
      */
     public static function groupDecidesBesideARepeat(GroupNode $group, LintContext $context): bool
     {
@@ -107,7 +118,7 @@ final class PossessiveBrackets
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
+            || self::callsRunARepeat($pattern);
     }
 
     /**
@@ -125,5 +136,12 @@ final class PossessiveBrackets
         self::$madePossessive ??= new \WeakMap();
 
         return self::$madePossessive[$pattern] ??= AutoPossession::repeatsBeforeSkippableGroups($pattern);
+    }
+
+    private static function callsRunARepeat(NodeInterface $pattern): bool
+    {
+        self::$callsRunARepeat ??= new \WeakMap();
+
+        return self::$callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
     }
 }

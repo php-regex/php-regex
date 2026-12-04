@@ -190,7 +190,8 @@ final class RedundantGroupBesideARepeatTest extends TestCase
      * Brackets that stand where the engine reads, on its way from a repeat
      * to a group it may skip, are kept though it reads the two patterns
      * alike today: which of them it reads to decide is not told from the
-     * outside.
+     * outside. So is a group anywhere in a pattern whose calls run a repeat,
+     * which the JIT reads whole.
      *
      * @param list<string> $subjects
      */
@@ -220,6 +221,7 @@ final class RedundantGroupBesideARepeatTest extends TestCase
             'subjects' => ['%1$ 5x', '% 5x', '%+ -12.\'x4q', '%%d', '% d', '%5.2z %-08k', 'a%1\\$ 3y', ''],
         ];
         yield 'a group of a round that may run again' => ['pattern' => '/(?:(?>(?:b)?)a+)+/', 'group' => '(?:b)', 'without' => '/(?:(?>b?)a+)+/', 'subjects' => self::LETTERS];
+        yield 'a group outside the group a call runs, which repeats' => ['pattern' => '/(?:a)+b(?1)(c+d)/', 'group' => '(?:a)', 'without' => '/a+b(?1)(c+d)/', 'subjects' => ['abcdcd', 'aabccdcd', 'bcdccd', 'abcd', '']];
     }
 
     /**
@@ -254,6 +256,61 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         // Oracle, PCRE2 10.39 to 10.49: with the JIT, "a+" made possessive
         // inside the group the call runs finds nothing.
         $this->assertSame([1, 0], [JitInAFreshProcess::matched($pattern, 'abcabcabd'), JitInAFreshProcess::matched($without, 'abcabcabd')]);
+    }
+
+    /**
+     * How the whole pattern is written decides what the JIT finds of a
+     * repeat inside a group a call runs: a group anywhere else in such a
+     * pattern is kept, though the engine reads none of it beside a repeat.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsOfAPatternWhoseCallsRunARepeat')]
+    public function test_a_group_of_a_pattern_whose_calls_run_a_repeat_is_not_reported(string $pattern, string $group, string $without, string $subject): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39 to 10.44: the
+        // interpreter reads the two alike.
+        [, $read] = self::matched(PcreInterpreter::pattern($pattern), $subject);
+        $this->assertSame([1, $read], self::matched(PcreInterpreter::pattern($without), $subject));
+
+        $this->assertNotContains($group, self::reportedGroups($pattern));
+
+        $this->requiresJit($without);
+
+        // Oracle, PCRE2 10.39 to 10.49: with the JIT, the pattern as written
+        // finds what the interpreter finds, and the one without the group
+        // does not.
+        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+        $this->assertNotSame($read, JitInAFreshProcess::matches($without, $subject));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, group: string, without: string, subject: string}>
+     */
+    public static function provideGroupsOfAPatternWhoseCallsRunARepeat(): iterable
+    {
+        $subject = 'aabcaabcabd';
+        yield 'an optional group after an empty one' => ['pattern' => '/(?:)(?:a)?(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/(?:)a?(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'an optional group inside a group' => ['pattern' => '/(?:(?:)(?:c)?)c??(?<q>a+b)c(?&q)d/', 'group' => '(?:c)', 'without' => '/(?:(?:)c?)c??(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'an optional group before a possessive repeat' => ['pattern' => '/(?:(?:a)?)c?+(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/(?:a?)c?+(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a class repeated possessively' => ['pattern' => '/(?:[b])?+c*+(?<q>a+b)c(?&q)d/s', 'group' => '(?:[b])', 'without' => '/[b]?+c*+(?<q>a+b)c(?&q)d/s', 'subject' => $subject];
+        yield 'an optional group under i' => ['pattern' => '/(?:a)?(?<q>a+b)c(?&q)d/i', 'group' => '(?:a)', 'without' => '/a?(?<q>a+b)c(?&q)d/i', 'subject' => $subject];
+        yield 'a group repeated before a lazy repeat' => ['pattern' => '/(?:a)*a??(?<q>a+b)c(?&q)d/s', 'group' => '(?:a)', 'without' => '/a*a??(?<q>a+b)c(?&q)d/s', 'subject' => $subject];
+        yield 'a repeated group in a branch' => ['pattern' => '/(?:b?c|c??(?:a)+)(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/(?:b?c|c??a+)(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a possessive group before an empty one' => ['pattern' => '/(?:b)?+a(?:)(?<q>a+b)c(?&q)d/', 'group' => '(?:b)', 'without' => '/b?+a(?:)(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a possessive group before a character' => ['pattern' => '/(?:b)?+a(?<q>a+b)c(?&q)d/', 'group' => '(?:b)', 'without' => '/b?+a(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a possessive group under U' => ['pattern' => '/(?:b)?+c?(?<q>a+b)c(?&q)d/U', 'group' => '(?:b)', 'without' => '/b?+c?(?<q>a+b)c(?&q)d/U', 'subject' => $subject];
+        yield 'an optional group under s' => ['pattern' => '/(?:c)?(?<q>a+b)c(?&q)d/s', 'group' => '(?:c)', 'without' => '/c?(?<q>a+b)c(?&q)d/s', 'subject' => $subject];
+        yield 'a group repeated any number of times' => ['pattern' => '/(?:c)*(?<q>a+b)c(?&q)d/s', 'group' => '(?:c)', 'without' => '/c*(?<q>a+b)c(?&q)d/s', 'subject' => $subject];
+        yield 'a possessive group after (?i)' => ['pattern' => '/(?i)(?:b)?+c?(?<q>a+b)c(?&q)d/', 'group' => '(?:b)', 'without' => '/(?i)b?+c?(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a lazy group after (?U)' => ['pattern' => '/(?U)(?:a)+?(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/(?U)a+?(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a repeated group after a class' => ['pattern' => '/[ab]?(?:a)+(?<q>a+b)c(?&q)d/s', 'group' => '(?:a)', 'without' => '/[ab]?a+(?<q>a+b)c(?&q)d/s', 'subject' => $subject];
+        yield 'an optional group inside a capture' => ['pattern' => '/a??(a*(?:b)?a)(?<q>a+b)c(?&q)d/', 'group' => '(?:b)', 'without' => '/a??(a*b?a)(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a repeated group after an optional character' => ['pattern' => '/a?(?:a)+(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/a?a+(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a repeated group after an empty one' => ['pattern' => '/a(?:)(?:a)*(?<q>a+b)c(?&q)d/', 'group' => '(?:a)', 'without' => '/a(?:)a*(?<q>a+b)c(?&q)d/', 'subject' => $subject];
+        yield 'a lazy group under U' => ['pattern' => '/a(?:a)*?(?<q>a+b)c(?&q)d/U', 'group' => '(?:a)', 'without' => '/aa*?(?<q>a+b)c(?&q)d/U', 'subject' => $subject];
+        yield 'a group repeated no time' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'group' => '(?:x)', 'without' => '/x{0}(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'an optional group after a lazy class' => ['pattern' => '/[a]+?(?:b)?(a*b)c(?1)d/m', 'group' => '(?:b)', 'without' => '/[a]+?b?(a*b)c(?1)d/m', 'subject' => 'aabcaabcaabd'];
+        yield 'a repeated group between two repeats' => ['pattern' => '/a?(?:a)+a+(a*b)c(?1)d/', 'group' => '(?:a)', 'without' => '/a?a+a+(a*b)c(?1)d/', 'subject' => 'abaabcaabcabd'];
     }
 
     /**
