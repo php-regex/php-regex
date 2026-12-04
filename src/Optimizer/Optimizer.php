@@ -15,6 +15,7 @@ namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\ParserException;
@@ -73,6 +74,17 @@ final class Optimizer
     {
         $options ??= new OptimizerOptions();
         $ast = $this->parser->parse($regex);
+
+        // PCRE2 reads the second alternative of a group repeated no time as
+        // the item the pattern opens with, where nothing it reads comes
+        // first: dropping that group, an item before it or a flag a dot
+        // there reads moves where a match may start, "/(?:x|.*){0}a/"
+        // finding nothing in "ba" where "/a/" finds "a". Such a repeat writes
+        // its bound with zeros only, the last before its closing brace.
+        if (self::closesABraceOnAZero($regex) && ZeroRepeatReading::movesTheStart($ast->pattern)) {
+            return new OptimizationResult($regex, $regex, []);
+        }
+
         $optimizer = self::rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 
@@ -343,5 +355,25 @@ final class Optimizer
         } catch (ExceptionInterface) {
             return false;
         }
+    }
+
+    /**
+     * Whether a closing brace follows a zero, white space between: the only
+     * way a repeat of no copies, "{0}", "{00}" or "{ 0 }", ends.
+     */
+    private static function closesABraceOnAZero(string $regex): bool
+    {
+        $brace = -1;
+        while (false !== $brace = strpos($regex, '}', $brace + 1)) {
+            $before = $brace - 1;
+            while ($before >= 0 && str_contains(" \t\n\x0B\f\r", $regex[$before])) {
+                $before--;
+            }
+            if ($before >= 0 && '0' === $regex[$before]) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

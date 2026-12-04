@@ -538,6 +538,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `CallCapturesGivenBack` | 10.43 | After a subroutine call the interpreter gives the groups inside the called one their earlier values back, as the JIT does: "(?(DEFINE)(?<p>(\d)))(?&p)" leaves group 2 unset. |
 | `LongGroupNames` | 10.44 | A group name may be 128 code units long, not 32. |
 | `PossessiveRepeatGroupsClearedEachStart` | 10.44 | The JIT clears the groups of a possessive repeat at each start of the match, where 10.39 to 10.42 left one set from an earlier start: "/a(a)*+b/" leaves group 1 unset on "aacab". Judged from 10.44, the first release PHP bundles with it. |
+| `AtomicGroupLeftOnceABranchMatched` | 10.44 | The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". |
 | `ScanSubstring` | 10.45 | "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture. |
 | `ExtendedCharClass` | 10.45 | Perl extended character classes, "(?[ ... ])". |
 | `CasingSettingVerbs` | 10.45 | "(*CASELESS_RESTRICT)" and "(*TURKISH_CASING)". |

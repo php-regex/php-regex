@@ -751,9 +751,9 @@ final class RedosSoundnessFuzzTest extends TestCase
      */
     private function outOfModelPatterns(): array
     {
-        // (*UTF) without u, a newline convention before an anchor that reads
-        // a newline, and the dot under (*CRLF).
-        $startVerbs = ['(*UTF)%s', '(*UCP)(*CR)%s$', '(*CR)%s\Z', '(*ANY)(?m)^%s', '(*NUL)%s$', '(*CRLF).%s'];
+        // (*UTF) without u, and a newline convention before an anchor that
+        // reads a newline.
+        $startVerbs = ['(*UTF)%s', '(*UCP)(*CR)%s$', '(*CR)%s\Z', '(*ANY)(?m)^%s', '(*NUL)%s$', '(*CRLF)(?m)%s$'];
         $verbs = ['(*COMMIT)', '(*PRUNE)', '(*SKIP)', '(*FAIL)', '(*SKIP:m)'];
         $cores = ['a+', '\w+', '(a+)+', '(?:ab|a)+', '[a-z]+!', '\d+$', '(\w\w)+', 'a*b*'];
 

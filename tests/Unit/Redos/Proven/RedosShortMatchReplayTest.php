@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 
 use PHPRegex\Redos\Backtrack\SearchCostReplayer;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -67,6 +68,12 @@ final class RedosShortMatchReplayTest extends TestCase
         yield 'retry after a kept empty match that reads 65 run words' => ['pattern' => '/a\K(?:(?:ba)+\d)?|b(?:ab){64}a/', 'prefix' => '', 'run' => 'ab', 'breaker' => '', 'replays' => false];
         // Pinned, the retry fails where the kept empty match ends; a search
         // from there would match the breaker.
+        // PCRE2's auto-possession makes "a+" possessive before "(?:b)?+a",
+        // PHP leaves it on: each pinned attempt then fails its lookahead and
+        // matches the rest of the run, where "(*NO_AUTO_POSSESS)" matches
+        // one "a" (PCRE2 10.39 to 10.49).
+        yield 'attempts auto-possession leaves on a long match' => ['pattern' => '/(?=a+(?:b)?+a)a(?:a+\d)?|a+/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'replays' => false];
+        yield 'attempts auto-possession leaves on a long match after a character' => ['pattern' => '/a(?=a+(?:b)?+a)(?:a+\d)?|a+/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'replays' => false];
         yield 'retry after a kept empty match that fails where it is pinned' => ['pattern' => '/\Ga\K(?:(?:ba)+\d)?|!/', 'prefix' => '', 'run' => 'ab', 'breaker' => '!', 'replays' => true];
     }
 
@@ -96,14 +103,15 @@ final class RedosShortMatchReplayTest extends TestCase
     private static function engineShows(string $pattern, string $prefix, string $run, string $breaker): bool
     {
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
-        $pinned = PcreAttemptSteps::pinned($pattern);
-        $retry = PcreAttemptSteps::pinned($pattern[0].'(*NOTEMPTY_ATSTART)'.substr($pattern, 1));
+        $counted = PcreAttemptSteps::pinned($pattern);
+        $pinned = PcreInterpreter::pattern($pattern).'A';
+        $retry = PcreInterpreter::pattern($pattern[0].'(*NOTEMPTY_ATSTART)'.substr($pattern, 1)).'A';
         $bound = self::MAX_MATCH_WORDS * \strlen($run);
         $short = true;
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * self::QUARTER * \strlen($run);
-            $steps[] = PcreAttemptSteps::steps($pinned, $subject, $start);
+            $steps[] = PcreAttemptSteps::steps($counted, $subject, $start);
             if (1 !== preg_match($pinned, $subject, $matches, \PREG_OFFSET_CAPTURE, $start)) {
                 $short = false;
 

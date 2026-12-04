@@ -24,6 +24,14 @@ A quantifier inside a group that a subroutine call runs again (`(?1)`, `(?&name)
 reported: where the call stands, something may follow it. In `/(?1)x(a+?)/`, the call takes
 `aaa` from `aaaxa`. A recursive pattern (`(?R)`, `(?0)`) is not checked by this rule at all.
 
+Nor is a quantifier that an empty match runs. After an empty match, `preg_match_all()`,
+`preg_replace()`, `preg_replace_callback()` and `preg_split()` try again at the same offset
+for a match that is not empty, and there the quantifier takes more than its minimum:
+`/x|b*?/` finds `""`, `"b"`, `""`, `"b"`, `""` in `bb`, where `/x|/` finds three empty
+matches. The rule reports the quantifier where every match that runs it has read a character
+once it has matched its minimum, as in `/id-\d*?/` or `/\d+?/`, or where an atomic group holds
+it, `/(?>b*?)/`, which the engine never enters again.
+
 **Example:**
 ```php
 // WARNING: +? stops after one digit

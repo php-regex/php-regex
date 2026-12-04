@@ -139,14 +139,32 @@ final class LongSequenceLintTimeTest extends TestCase
     public static function provideLongSequences(): iterable
     {
         // Only items that match nothing first follow each "a*?": every one
-        // is a lazy quantifier at the end, and the run one concatenation.
-        yield 'lazy quantifiers' => ['item' => 'a*?', 'issues' => 2001];
+        // is a lazy quantifier at the end, which none is reported as since
+        // an empty match runs it (LazyEndEmptyMatchRetryTest holds the
+        // engine's answer on "/a*?a*?/"), and the run one concatenation.
+        yield 'lazy quantifiers' => ['item' => 'a*?', 'issues' => 1];
         yield 'classes and letters' => ['item' => '[ab]x', 'issues' => 0];
         yield 'start anchors and letters' => ['item' => '\Ga', 'issues' => 1999];
         yield 'end anchors and newlines' => ['item' => 'a$\n', 'issues' => 1999];
         // Each group asks whether its pattern may match nothing, and what
         // follows it: 4,000 took about 17 s when each read the pattern again.
         yield 'optional capturing groups' => ['item' => '(a)?', 'issues' => 0, 'count' => 4000];
+    }
+
+    /**
+     * The rule on useless lazy quantifiers asks once of the whole pattern
+     * whether it may match nothing, a question that reads its calls: 2,000
+     * lazy repeats after as many calls took some 18 s when each one asked
+     * it again.
+     */
+    #[Test]
+    public function test_the_lazy_rule_asks_once_whether_a_pattern_of_calls_may_match_nothing(): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/(x|)'.str_repeat('(?1)', 4 * 500).str_repeat('a??b', 4 * 500).'/');
+        $this->assertLinearTime(static function () use ($tree): void {
+            $tree->accept(new PatternLinter(rules: ['quantifier.uselessLazy' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)));
+        }, 500, 'lazy repeats after calls read by quantifier.uselessLazy');
     }
 
     /**
@@ -173,6 +191,9 @@ final class LongSequenceLintTimeTest extends TestCase
     public static function provideItemsAskingWhetherACallRunsARepeat(): iterable
     {
         yield 'zero repeats' => ['item' => 'xa{0}', 'rule' => 'quantifier.zero'];
+        // Each zero repeat also asks whether a later alternative of a group
+        // repeated no time moves where a match may start.
+        yield 'zero repeats of alternatives' => ['item' => 'x(?:a|b){0}', 'rule' => 'quantifier.zero'];
         yield 'optional assertions' => ['item' => 'x(?=a)?', 'rule' => 'quantifier.assertion'];
         yield 'dots or newlines' => ['item' => 'x(?:.|\n)', 'rule' => 'alternation.dotNewline'];
         yield 'empty alternatives' => ['item' => 'x(?:a|)', 'rule' => 'alternation.empty'];

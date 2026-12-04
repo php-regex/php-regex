@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Optimizer;
 
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -62,6 +63,40 @@ final class EngineAgreementTest extends TestCase
     }
 
     /**
+     * PCRE2 reads the second alternative of a group repeated no time as the
+     * item the pattern opens with: such a pattern is left as written, as the
+     * rewrites it was given find otherwise, with the JIT and without.
+     */
+    #[Test]
+    #[DataProvider('provideStartsMovedByAZeroRepeat')]
+    public function test_a_pattern_whose_zero_repeat_moves_the_start_is_left_as_written(string $pattern, string $rewritten, string $subject): void
+    {
+        $this->assertNotSame(self::firstMatch($pattern, $subject), self::firstMatch($rewritten, $subject), $pattern.' and '.$rewritten);
+        $this->assertNotSame(self::firstMatch(PcreInterpreter::pattern($pattern), $subject), self::firstMatch(PcreInterpreter::pattern($rewritten), $subject), $pattern.' and '.$rewritten.' without the JIT');
+
+        $result = Regex::create(['cache' => null])->optimize($pattern);
+
+        $this->assertSame($pattern, $result->optimized);
+        $this->assertSame([], $result->changes);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, rewritten: string, subject: string}>
+     */
+    public static function provideStartsMovedByAZeroRepeat(): iterable
+    {
+        yield 'a dot repeated in a later alternative' => ['pattern' => '/(?:x|.*){0}a/', 'rewritten' => '/a/', 'subject' => 'ba'];
+        yield 'a dot repeated in a later alternative of a group counted from zero to zero' => ['pattern' => '/(?:x|.*){0,0}a/', 'rewritten' => '/a/', 'subject' => 'ba'];
+        yield 'a dot counted from zero in a later alternative' => ['pattern' => '/(?:x|.{0,}){0}a/', 'rewritten' => '/a/', 'subject' => 'ba'];
+        yield 'no newline repeated in a later alternative' => ['pattern' => '/(?:x|\N*){0}a/', 'rewritten' => '/a/', 'subject' => 'ba'];
+        yield 'a dot repeated in a group in a later alternative' => ['pattern' => '/(?:x|(?:.*)){0}a/', 'rewritten' => '/a/', 'subject' => 'ba'];
+        yield 'a dot repeated under s' => ['pattern' => '/(?:x|.*){0}a/s', 'rewritten' => '/a/', 'subject' => "b\na"];
+        yield 'an empty group before a capture' => ['pattern' => '/(?:)(x|.*){0}a/', 'rewritten' => '/(x|.*){0}a/', 'subject' => 'ba'];
+        yield 'an empty group before an anchor' => ['pattern' => '/(?:)(?:x|^){0}a/', 'rewritten' => '/(?:x|^){0}a/', 'subject' => 'ba'];
+        yield 'a group repeated no time before an anchor' => ['pattern' => '/(?:a|b){0}(?:x|^){0}a/', 'rewritten' => '/(?:x|^){0}a/', 'subject' => 'ba'];
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, expected: string, subjects: list<string>}>
      */
     public static function providePatterns(): iterable
@@ -88,6 +123,30 @@ final class EngineAgreementTest extends TestCase
             'pattern' => '/a(?:x|y){0}b/',
             'expected' => '/ab/',
             'subjects' => ['ab', 'axb'],
+        ];
+
+        yield 'a zero repeat of a dot repeated from one in a later alternative still goes' => [
+            'pattern' => '/(?:x|.+){0}a/',
+            'expected' => '/a/',
+            'subjects' => ['ba', 'a', 'xa', "b\na"],
+        ];
+
+        yield 'a zero repeat of a dot repeated up to a bound in a later alternative still goes' => [
+            'pattern' => '/(?:x|.{0,3}){0}a/',
+            'expected' => '/a/',
+            'subjects' => ['ba', 'a', 'xa', "b\na"],
+        ];
+
+        yield 'a zero repeat of a dot repeated in its first alternative still goes' => [
+            'pattern' => '/(?:.*|x){0}a/',
+            'expected' => '/a/',
+            'subjects' => ['ba', 'a', 'xa', "b\na"],
+        ];
+
+        yield 'a zero repeat beside a group repeated once at most with a dot repeated in a later alternative still goes' => [
+            'pattern' => '/(?:x|.*)?b(?:y){0}a/',
+            'expected' => '/(?:x|.*)?ba/',
+            'subjects' => ['ba', 'xba', 'bba', "c\nba"],
         ];
 
         yield 'a grouped non-newline repeated before a newline sequence' => [
@@ -176,5 +235,17 @@ final class EngineAgreementTest extends TestCase
             'expected' => '/(a)?(?<!(?(1)a|))c/',
             'subjects' => ['c', 'ac'],
         ];
+    }
+
+    /**
+     * The first match and its offset, none where there is none.
+     *
+     * @return array<array{string, int}>
+     */
+    private static function firstMatch(string $pattern, string $subject): array
+    {
+        preg_match($pattern, $subject, $match, \PREG_OFFSET_CAPTURE);
+
+        return $match;
     }
 }

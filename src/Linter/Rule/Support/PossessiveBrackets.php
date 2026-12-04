@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule\Support;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\PcreFeature;
 
 /**
  * Whether taking a group out would change which repeats PCRE2 makes
@@ -53,19 +55,48 @@ final class PossessiveBrackets
      */
     private static ?\WeakMap $madePossessive = null;
 
+    /**
+     * Whether the calls of each pattern asked about run a repeat (see
+     * AutoPossession::repeatingPartsACallRuns()), whether it holds an
+     * atomic group the JIT of PCRE2 10.39 to 10.42 enters again (see
+     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()),
+     * and whether a group repeated no time in it moves where a match may
+     * start (see ZeroRepeatReading::movesTheStart()), kept as long as its
+     * tree is: a rule asks at each group it would report.
+     *
+     * @var \WeakMap<NodeInterface, array{bool, bool, bool}>|null
+     */
+    private static ?\WeakMap $readWhole = null;
+
     private function __construct() {}
 
     /**
      * Whether the pattern with the group taken out, its body standing where
      * the group stood, may be read otherwise by PCRE2's auto-possessification:
      * a character repeated before such a group stands in one of the two,
-     * and the brackets that decide it differ. "(?>)" in "/a(?>)b/" can go.
-     * So may a pattern that, a group a repeat reads taken out, holds a
-     * repeat PCRE2 may make possessive as if the byte 0xFF were no word
-     * character (see AutoPossession::bracketsDecideBesideLastByte()), or a
-     * group that stands where a call runs a repeat (see
-     * AutoPossession::standsWhereACallRunsARepeat()): "(?:)" in
-     * "/(a+(?:)c)x(?1)d/" stays.
+     * and the brackets that decide it differ (see
+     * AutoPossession::groupDecides()), and the engine reads the group on
+     * its way from the repeat to the group it may skip (see
+     * AutoPossession::groupDecidesBesideARepeat()). "(?>)" in "/a(?>)b/" can
+     * go, as can "(?:)" in "/a+(?:)(?>(?:b)?)a/", which stands outside the
+     * atomic group, and in "/a+x(?>(?:)|b)a/", which the engine never
+     * reaches from "a+". So may a pattern that, a group a repeat reads taken
+     * out, holds a repeat PCRE2 may make possessive as if the byte 0xFF were
+     * no word character (see AutoPossession::bracketsDecideBesideLastByte()),
+     * or a group in a pattern whose calls run a repeat (see
+     * AutoPossession::repeatingPartsACallRuns()): PCRE2's JIT misses matches
+     * of a repeat it makes possessive there, and how the whole pattern is
+     * written decides which. "(?:)" in "/(a+(?:)c)x(?1)d/" stays, as does
+     * "(?>)" in "/(?>)(a+b)c(?1)d/", which finds "abcabd" in "abcabcabd"
+     * with the JIT where "/(a+b)c(?1)d/" finds nothing, from PCRE2 10.44.
+     * For a target before 10.44 so does a group in a pattern that holds an
+     * atomic group the JIT of 10.39 to 10.42 enters again (see
+     * AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
+     * "(?:)" in "/(?>b*+..+|(?:))b/" goes from 10.44 only. No group goes
+     * from a pattern where a group repeated no time moves where a match may
+     * start (see ZeroRepeatReading::movesTheStart()), with the JIT and
+     * without: "/(?:)(?:x|.*){0}a/" finds "a" in "ba", where
+     * "/(?:x|.*){0}a/" finds nothing.
      */
     public static function groupDecides(GroupNode $group, LintContext $context): bool
     {
@@ -73,11 +104,13 @@ final class PossessiveBrackets
         self::$shapes ??= new \WeakMap();
 
         // Taking a group out makes none the engine may skip: a pattern that
-        // holds none has no such group for the brackets to decide.
+        // holds none has no such group for the brackets to decide. Each
+        // reading lets the group go where it reads the two patterns alike.
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
-            && AutoPossession::groupDecides($pattern, $group))
+            && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
+            && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
+            || self::engineReadsWhole($pattern, $context);
     }
 
     /**
@@ -85,9 +118,14 @@ final class PossessiveBrackets
      * reads on its way from a repeated character to a group it may skip
      * decide (see AutoPossession::groupDecidesBesideARepeat()). "(?:\\)" in
      * "/(?:\\)?define [a-z]++ (?:,x)*+ /" can go: the engine judges "\\?"
-     * against the "d" after it and reads no further. A group that stands
-     * where a call runs a repeat stays wherever it stands: "(?:b)" in
-     * "/(a+(?:b))c(?1)d/" and "(?:a)" in "~x(?R)a|(?:a)*~".
+     * against the "d" after it and reads no further. A group of a pattern
+     * whose calls run a repeat stays wherever it stands, as in
+     * groupDecides(): "(?:a)" in "/(?:)(?:a)?(?<q>a+b)c(?&q)d/", which finds
+     * "aabcabd" in "aabcaabcabd" with the JIT where
+     * "/(?:)a?(?<q>a+b)c(?&q)d/" finds nothing, from PCRE2 10.39 to 10.49.
+     * So does, for a target before 10.44, a group of a pattern that holds
+     * an atomic group the JIT of 10.39 to 10.42 enters again: "(?:b)" in
+     * "/(?>(?:b)*+..+|)b/", where that JIT finds "b" in "bbaa" without it.
      */
     public static function groupDecidesBesideARepeat(GroupNode $group, LintContext $context): bool
     {
@@ -95,9 +133,9 @@ final class PossessiveBrackets
         self::$shapes ??= new \WeakMap();
 
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
-            && AutoPossession::groupDecidesBesideARepeat($pattern, $group))
+            && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
+            || self::engineReadsWhole($pattern, $context);
     }
 
     /**
@@ -115,5 +153,19 @@ final class PossessiveBrackets
         self::$madePossessive ??= new \WeakMap();
 
         return self::$madePossessive[$pattern] ??= AutoPossession::repeatsBeforeSkippableGroups($pattern);
+    }
+
+    /**
+     * Whether the engine judged may read the pattern otherwise once any
+     * group is out, wherever it stands: its calls run a repeat, a group
+     * repeated no time in it moves where a match may start, or, before
+     * PCRE2 10.44, it holds an atomic group the JIT enters again.
+     */
+    private static function engineReadsWhole(NodeInterface $pattern, LintContext $context): bool
+    {
+        self::$readWhole ??= new \WeakMap();
+        [$calls, $atomic, $start] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
+
+        return $calls || $start || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
     }
 }

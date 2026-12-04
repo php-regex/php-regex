@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\EndOfLineTail;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
+use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
@@ -40,6 +42,12 @@ final class UselessLazyRule extends AbstractLintRule
 
     private readonly QuestionBudget $questions;
 
+    /**
+     * Whether the pattern linted leaves every lazy quantifier as written,
+     * asked once of the whole pattern.
+     */
+    private ?bool $patternLeftAsWritten = null;
+
     public function __construct()
     {
         $this->questions = new QuestionBudget();
@@ -48,6 +56,7 @@ final class UselessLazyRule extends AbstractLintRule
     public function begin(LintContext $context): void
     {
         $this->questions->reset();
+        $this->patternLeftAsWritten = null;
     }
 
     public function getRuleIds(): array
@@ -75,12 +84,8 @@ final class UselessLazyRule extends AbstractLintRule
             return [];
         }
 
-        // The automata compare preg_match() calls. After an empty match,
-        // preg_match_all(), preg_replace() and preg_split() try again at the
-        // same offset for a non-empty one, where the two forms part; and a
-        // match limit the pattern sets stops the one that backtracks more.
         $pattern = $context->pattern;
-        if (NodePredicates::canBeEmpty($context->parents()[0] ?? $node) || str_contains(StartOptions::of($pattern->source), 'LIMIT_')) {
+        if ($this->patternLeftAsWritten ??= self::leavesItsLazyQuantifiersAsWritten($context->parents()[0] ?? $node, $context)) {
             return [];
         }
 
@@ -108,5 +113,20 @@ final class UselessLazyRule extends AbstractLintRule
             LintSeverity::Style,
             $end,
         )];
+    }
+
+    /**
+     * The automata compare preg_match() calls. After an empty match,
+     * preg_match_all(), preg_replace() and preg_split() try again at the
+     * same offset for a non-empty one, where the two forms part; and a match
+     * limit the pattern sets stops the one that backtracks more. A reference
+     * or a call may read a group that matched nothing:
+     * "/(x|)(?:(?1)|b{1,2}?.)/" may match nothing.
+     */
+    private static function leavesItsLazyQuantifiersAsWritten(NodeInterface $root, LintContext $context): bool
+    {
+        return NodePredicates::canBeEmpty($root)
+            || (new EndOfLineTail($context->charSetAnalyzer, "\n", $context->groups->pcre ?? PcreGroups::empty()))->canMatchNothingAnywhere($root)
+            || str_contains(StartOptions::of($context->pattern->source), 'LIMIT_');
     }
 }

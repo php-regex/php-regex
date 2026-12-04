@@ -49,12 +49,14 @@ use PHPUnit\Framework\TestCase;
  * (*CR) leaves out a carriage return, (*NUL) a NUL, (*ANYCRLF) both CR and
  * LF, (*ANY) them, the vertical tab, the form feed, the next line and,
  * under u, U+2028 and U+2029 (PHP 8.4, PCRE2 10.49, every byte and those
- * code points). (*CASELESS_RESTRICT) is the r modifier: "(?-r)" and "(?^)"
- * take it off.
+ * code points). Under (*CRLF) they take a carriage return unless a line
+ * feed follows it, at the end of the subject too, and a line feed even
+ * after a carriage return ("/(*CRLF)a..b/" finds no match in "a\r\nb",
+ * one in "a\n\rb", and "/(*CRLF)\r./" matches "\r\n"): no set of
+ * characters, read as a character and a look at the next one.
+ * (*CASELESS_RESTRICT) is the r modifier: "(?-r)" and "(?^)" take it off.
  *
- * Kept outside the model: the dot and "\N" under (*CRLF), which take a
- * carriage return unless a line feed follows it ("/(*CRLF)a..b/" finds no
- * match in "a\r\nb", one in "a\n\rb"); "$" but under D alone, "\Z", and
+ * Kept outside the model: "$" but under D alone, "\Z", and
  * "^" and "$" under m, under a convention other than LF; (*UTF) without
  * u, under which PHP hands the engine the subject unchecked ('/(*UTF)./'
  * matches "\xFF", where '/./u' fails on it with PREG_BAD_UTF8_ERROR): the
@@ -281,6 +283,15 @@ final class RedosStartOptionsTest extends TestCase
         yield 'a dollar under D reads no newline' => ['pattern' => '/(*CR)^(?:.|\n)+b$/D', 'unit' => "\n", 'complexity' => RedosComplexity::Exponential];
         yield 'a dollar under D, the dot leaving a carriage return' => ['pattern' => '/(*CR)^(?:.|\r)+b$/D', 'unit' => "\r", 'complexity' => RedosComplexity::Linear];
         yield 'a convention before a top-level alternation' => ['pattern' => '/(*CR)^(?:.|\r)+b|x/', 'unit' => "\r", 'complexity' => RedosComplexity::Linear];
+        yield 'the dot takes a line feed under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:.|\n)+b/', 'unit' => "\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'the dot takes a carriage return no line feed follows under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:.|\r)+b/', 'unit' => "\r", 'complexity' => RedosComplexity::Exponential];
+        yield '\N takes a carriage return no line feed follows under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:\N|\r)+b/', 'unit' => "\r", 'complexity' => RedosComplexity::Exponential];
+        yield 'the dot leaves a carriage return a line feed follows under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:.|\r\n)+b/', 'unit' => "\r\n", 'complexity' => RedosComplexity::Linear];
+        yield '\N leaves a carriage return a line feed follows under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:\N|\r\n)+b/', 'unit' => "\r\n", 'complexity' => RedosComplexity::Linear];
+        yield 'the dot takes the line feed after a carriage return under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:\r.|\r\n)+b/', 'unit' => "\r\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'the dot takes every character under (*CRLF) and s' => ['pattern' => '/(*CRLF)^(?:.|\r\n)+b/s', 'unit' => "\r\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'the dot takes the line separator under (*CRLF) and u' => ['pattern' => '/(*CRLF)^(?:.|\x{2028})+b/u', 'unit' => "\u{2028}", 'complexity' => RedosComplexity::Exponential];
+        yield 'another type keeps its set under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:\d|a)+b/', 'unit' => 'a', 'complexity' => RedosComplexity::Linear];
         // A comment under x ends at the convention's newline, as the parser
         // reads it: the item after it counts.
         yield 'a comment under x and (*CR), ended by a carriage return' => ['pattern' => "/(*CR)^(?:a|a)+#\r b/x", 'unit' => 'a', 'complexity' => RedosComplexity::Exponential];
@@ -290,6 +301,37 @@ final class RedosStartOptionsTest extends TestCase
         yield 'k still meets K under (*CASELESS_RESTRICT)' => ['pattern' => '/(*CASELESS_RESTRICT)^(?:k|K)+b/iu', 'unit' => 'K', 'complexity' => RedosComplexity::Exponential];
         yield '(?-r) takes (*CASELESS_RESTRICT) off' => ['pattern' => '/(*CASELESS_RESTRICT)^(?-r)(?:k|\x{212A})+b/iu', 'unit' => "\u{212A}", 'complexity' => RedosComplexity::Exponential];
         yield '(?^i) takes (*CASELESS_RESTRICT) off' => ['pattern' => '/(*CASELESS_RESTRICT)^(?^i)(?:k|\x{212A})+b/u', 'unit' => "\u{212A}", 'complexity' => RedosComplexity::Exponential];
+    }
+
+    /**
+     * Under (*CRLF) the dot and "\N" take a carriage return that ends the
+     * subject, and a run of them stops before a carriage return a line feed
+     * follows: "/(*CRLF)^(?:\r|\r)+./" gives a carriage return back and
+     * matches it, where "/(*CRLF)^(?:a|a)+.*$/D" tries every way through the
+     * loop on a line that ends in "\r\n".
+     */
+    #[Test]
+    #[DataProvider('provideLineCharactersAtTheEndOfALine')]
+    public function test_a_line_character_under_crlf_is_read_up_to_the_end_of_its_line(string $pattern, string $unit, string $tail, RedosComplexity $complexity): void
+    {
+        $this->assertSame($complexity, self::engineClass($pattern, $unit, $tail), 'Oracle disagrees with the row '.$pattern);
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $message = \sprintf('%s is "%s", the engine says %s', $pattern, $analysis->headline(), $complexity->value);
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $message);
+        $this->assertSame($complexity, $analysis->complexity, $message);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unit: string, tail: string, complexity: RedosComplexity}>
+     */
+    public static function provideLineCharactersAtTheEndOfALine(): iterable
+    {
+        yield 'the dot takes a carriage return that ends the subject' => ['pattern' => '/(*CRLF)^(?:\r|\r)+./', 'unit' => "\r", 'tail' => '', 'complexity' => RedosComplexity::Linear];
+        yield '\N takes a carriage return that ends the subject' => ['pattern' => '/(*CRLF)^(?:\r|\r)+\N/', 'unit' => "\r", 'tail' => '', 'complexity' => RedosComplexity::Linear];
+        yield 'a run of dots stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+.*$/D', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
+        yield 'a run of \N stops before a newline' => ['pattern' => '/(*CRLF)^(?:a|a)+\N*\z/', 'unit' => 'a', 'tail' => "\r\n", 'complexity' => RedosComplexity::Exponential];
     }
 
     /**
@@ -359,9 +401,6 @@ final class RedosStartOptionsTest extends TestCase
      */
     public static function provideOptionsKeptOutsideTheModel(): iterable
     {
-        yield 'the dot under (*CRLF), beside a line feed' => ['pattern' => '/(*CRLF)^(?:.|\n)+b/', 'unit' => "\n", 'complexity' => RedosComplexity::Exponential];
-        yield 'the dot under (*CRLF), beside a carriage return' => ['pattern' => '/(*CRLF)^(?:.|\r)+b/', 'unit' => "\r", 'complexity' => RedosComplexity::Exponential];
-        yield '\N under (*CRLF)' => ['pattern' => '/(*CRLF)^(?:\N|\r)+b/', 'unit' => "\r", 'complexity' => RedosComplexity::Exponential];
         yield 'a dollar under (*CR)' => ['pattern' => '/(*CR)^(?:a|a)+$/', 'unit' => 'a', 'complexity' => RedosComplexity::Exponential];
         yield '\Z under (*CR)' => ['pattern' => '/(*CR)^(?:a|a)+\Z/', 'unit' => 'a', 'complexity' => RedosComplexity::Exponential];
         yield 'a dollar under m and (*NUL)' => ['pattern' => '/(*NUL)^(?:a|a)+$/m', 'unit' => 'a', 'complexity' => RedosComplexity::Exponential];
@@ -377,15 +416,16 @@ final class RedosStartOptionsTest extends TestCase
     }
 
     /**
-     * The class of the engine's steps on 8 then 16 pump units and a "!":
-     * linear when they less than double and a half, exponential from
-     * sixteen times as many, polynomial in between.
+     * The class of the engine's steps on 8 then 16 pump units and a tail, a
+     * "!" unless the row says otherwise: linear when they less than double
+     * and a half, exponential from sixteen times as many, polynomial in
+     * between.
      */
-    private static function engineClass(string $pattern, string $unit): RedosComplexity
+    private static function engineClass(string $pattern, string $unit, string $tail = '!'): RedosComplexity
     {
         $counted = PcreAttemptSteps::counted($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
-        $short = PcreAttemptSteps::steps($counted, str_repeat($unit, 8).'!');
-        $long = PcreAttemptSteps::steps($counted, str_repeat($unit, 16).'!');
+        $short = PcreAttemptSteps::steps($counted, str_repeat($unit, 8).$tail);
+        $long = PcreAttemptSteps::steps($counted, str_repeat($unit, 16).$tail);
 
         return match (true) {
             $long >= 16 * $short => RedosComplexity::Exponential,

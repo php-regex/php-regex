@@ -149,7 +149,9 @@ final class RedosWholeAttemptReadTest extends TestCase
      * states the analysis may build. A lookahead whose body holds 2,048
      * routes beside the repeat takes 2,077 steps on "q?", and sixteen copies
      * of 132 characters before as many routes 2,054 on one copy: both stay
-     * with the heuristics.
+     * with the heuristics. So do eleven groups that read nothing in two
+     * ways before the copies, 2,048 paths at the attempt start: 4,097 steps
+     * on "?".
      */
     #[Test]
     #[DataProvider('provideBoundedRepeatsLeftAsCounted')]
@@ -174,6 +176,77 @@ final class RedosWholeAttemptReadTest extends TestCase
             'subject' => 'q?',
         ];
         yield 'sixteen copies of 132 characters' => ['pattern' => '/^(?:(?:a|a)x{130}){0,16}(?:'.$routes.'y)?/', 'subject' => 'a'.str_repeat('x', 130).'?'];
+        yield 'eleven groups that read nothing in two ways before the copies' => ['pattern' => '/^'.$routes.'(?:a(?:b|b)){0,4}a/', 'subject' => '?'];
+    }
+
+    /**
+     * A pattern whose every repeat is bounded reads a bounded stretch at
+     * each attempt, but a repeat whose copies read one input in two ways is
+     * read as a loop, whose ambiguity no input witnesses: the engine stops at
+     * the last copy. Read on its copies in the order the engine tries its
+     * paths, a success after the repeat was left early cuts every way through
+     * the copies after it. A third pattern of mpdf's Indic shaper takes 83
+     * steps on the costliest subject a search found, as many on sixty-four
+     * copies of it. Only a pattern without loop or lookaround, left without
+     * witness, is read again that way, on the states the analysis may build:
+     * one beside a loop, one with a lookahead, one whose exponential pump
+     * through the copies the engine does not confirm, and sixteen copies of
+     * 133 characters stay with the heuristics, as cheap as they are. So do
+     * ten copies whose ways stand at one character more than the margin
+     * allows: the reading goes character by character, and the engine meets
+     * a success on the first of them before it tries the others.
+     */
+    #[Test]
+    #[DataProvider('provideBoundedRepeatsReadOnTheirCopies')]
+    public function test_a_pattern_of_bounded_repeats_is_read_on_its_copies_in_the_engine_order(string $pattern, string $costliest, bool $proven): void
+    {
+        $counted = self::counted($pattern);
+        $steps = PcreAttemptSteps::steps($counted, $costliest);
+        $this->assertLessThan(100, $steps, \sprintf('Oracle: %s takes %d steps on %s.', $pattern, $steps, $costliest));
+        $this->assertLessThanOrEqual($steps, PcreAttemptSteps::steps($counted, str_repeat($costliest, 64)), \sprintf('Oracle: %s takes more steps on 64 copies of %s.', $pattern, $costliest));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $expected = $proven ? [RedosProof::Proven, RedosComplexity::Linear] : [RedosProof::Heuristic, RedosComplexity::Unknown];
+        $this->assertSame($expected, [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, costliest: string, proven: bool}>
+     */
+    public static function provideBoundedRepeatsReadOnTheirCopies(): iterable
+    {
+        yield 'mpdf, src/Shaper/Indic.php line 309' => [
+            'pattern' => '/^r?([CR]J?((Z?F)?[N]{0,2})?[ZJ]?G(JN?)?){0,4}[CR]J?((Z?F)?[N]{0,2})?A?((([ZJ]?G(JN?)?)|GZ)|(GJ)?([ZJ]{0,3}MN?(H|JHJR)?){0,4})?(G([CR]J?((Z?F)?[N]{0,2})?|V))?(SZ?)?[v]{0,2}/',
+            'costliest' => 'CGCGCJGJGCN',
+            'proven' => true,
+        ];
+        yield 'twelve copies, 4,096 ways through them' => ['pattern' => '/^(?:a(?:b|b)){0,12}a/', 'costliest' => str_repeat('ab', 11), 'proven' => true];
+        yield 'four copies, searched' => ['pattern' => '/(?:a(?:b|b)){0,4}a/', 'costliest' => 'ababab', 'proven' => true];
+        yield 'three routes to the letter after the copies' => ['pattern' => '/^(?:a(?:b|b)){0,4}(?:c{0}|d{0}|)a/', 'costliest' => 'ababab', 'proven' => true];
+        yield 'beside a loop' => ['pattern' => '/^c*(?:a(?:b|b)){0,4}a/', 'costliest' => 'ababab', 'proven' => false];
+        yield 'with a lookahead' => ['pattern' => '/^(?:a(?:b|b)){0,4}a(?=b)/', 'costliest' => 'abababa', 'proven' => false];
+        yield 'an exponential pump the engine does not confirm' => ['pattern' => '/^(?:a|a){0,4}b/', 'costliest' => 'aaacb', 'proven' => false];
+        yield 'ten copies past the margin at one character' => ['pattern' => '/^(?:a(?:b|)b?c){0,10}a/', 'costliest' => str_repeat('abbc', 10).'!', 'proven' => false];
+        yield 'sixteen copies of 133 characters' => ['pattern' => '/^(?:a(?:b|b)x{130}){0,16}a/', 'costliest' => str_repeat('ab'.str_repeat('x', 130), 16).'!', 'proven' => false];
+    }
+
+    /**
+     * In the order the engine tries them, the copies may still hold more
+     * paths at once than the margin allows, and the verdict stays with the
+     * heuristics: ten "a" each before an optional character, then up to ten
+     * word characters, then up to sixteen "a" or other characters each before
+     * an optional "b", and a word boundary. One attempt on 29 characters
+     * takes more than PHP's default backtrack limit of a million steps.
+     */
+    #[Test]
+    public function test_copies_past_the_margin_in_the_engine_order_stay_with_the_heuristics(): void
+    {
+        $pattern = '/^(?:a.?){0,10}(?:\d|\w){2,10}(?:(?:a|.)b?){1,16}\b/';
+        $subject = '000000x000abba000aa000abbaa0x';
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit(self::counted($pattern), $subject, 1_000_000), \sprintf('Oracle: %s takes at most a million steps on %s.', $pattern, $subject));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Heuristic, RedosComplexity::Unknown], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
     }
 
     /**

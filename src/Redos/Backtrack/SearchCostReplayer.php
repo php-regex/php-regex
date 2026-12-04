@@ -26,12 +26,19 @@ use PHPRegex\Redos\ConfirmationOptions;
  * finishes is that attempt's step count. The attempt is pinned to an offset
  * with the "A" modifier and run in the interpreter, "(*NO_JIT)", with
  * "(*NO_AUTO_POSSESS)": PCRE2 makes most single loops possessive, which reads
- * the same characters but counts none of them.
+ * the same characters but counts none of them. Only the steps are counted
+ * so: where a search or an attempt matches is read of the pattern as PHP
+ * runs it, auto-possession on, which may match otherwise: "/a+(?:b)?+a/"
+ * finds nothing in "aa" on PCRE2 10.39 to 10.49, with the verb it finds
+ * "aa".
  *
  * The witness replays when the search on it matches nowhere before the
  * breaker, and an attempt started further from the breaker takes at least
  * one more step per run word; the one of short matches, when each such
- * attempt matches a little past its start instead. The counter sees nothing
+ * attempt matches a little past its start instead. Where the model does not
+ * read a witness exactly, the loop of every match is also followed from the
+ * subject's start, as the pinned attempts alone may be ones it never makes.
+ * The counter sees nothing
  * inside an atomic or possessive repeat of a single character set ("a++",
  * "(?>a+)"), and counts a repeat of a group, "(?:a)++" or "(?>a+b)+", at
  * each pass: the search proof hands over the pattern with each such
@@ -78,8 +85,8 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     public function replays(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool
     {
         $options ??= new ConfirmationOptions();
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
@@ -89,7 +96,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
         // when an attempt started there made it: "\K" may report there one
         // an earlier attempt made, so a pattern holding it matches nowhere.
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
-        $search = self::counts($counted, $subject, 0, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
+        $search = self::counts($interpreted, $subject, 0, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
         if (null === $search->matched) {
             return null;
         }
@@ -98,6 +105,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             return false;
         }
 
+        $counted = self::counted($interpreted);
         $quarter = intdiv(self::WORDS, 4);
         $far = self::steps($counted.'A', $subject, \strlen($prefix) + $quarter * \strlen($run), $options);
         $near = self::steps($counted.'A', $subject, \strlen($prefix) + 2 * $quarter * \strlen($run), $options);
@@ -123,18 +131,19 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool
     {
         $options ??= new ConfirmationOptions();
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
         $quarter = intdiv(self::WORDS, 4);
-        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
+        $retry = self::retry($interpreted);
+        $countedRetry = self::retry(self::counted($interpreted));
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * $quarter * \strlen($run);
-            $search = self::counts($counted, $subject, $start, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
+            $search = self::counts($interpreted, $subject, $start, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
             if (null === $search->matched) {
                 return null;
             }
@@ -153,7 +162,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
                 return false;
             }
 
-            $step = self::steps($retry, $subject, $found[1], $options);
+            $step = self::steps($countedRetry, $subject, $found[1], $options);
             if (null === $step) {
                 return null;
             }
@@ -196,31 +205,62 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
+     * Whether the loop of every match, followed from the subject's start,
+     * starts a call at the attempts pinned a quarter and half-way through
+     * the run, every match before the second ending within MAX_MATCH_WORDS
+     * run words of where the call that found it started; null when the
+     * engine cannot count. The pinned attempts alone may be ones the loop
+     * never makes: the first call of "(?<!a)a+|a*b|a" matches the whole run
+     * behind its lookbehind, where each pinned attempt reads the rest of the
+     * run before it matches one character.
+     */
+    #[\Override]
+    public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool
+    {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
+            return false;
+        }
+
+        $quarter = intdiv(self::WORDS, 4) * \strlen($run);
+
+        return self::loopReaches(
+            $interpreted,
+            $prefix.str_repeat($run, self::WORDS).$breaker,
+            [\strlen($prefix) + $quarter, \strlen($prefix) + 2 * $quarter],
+            self::MAX_MATCH_WORDS * \strlen($run),
+            $options ?? new ConfirmationOptions(),
+            $retries,
+        );
+    }
+
+    /**
      * @param bool $retries whether the loop is PHP's own, which goes on from a match that reads a
      *                      character and retries after one "\K" leaves empty
      */
     private static function endsOnShortMatches(string $pattern, string $prefix, string $run, string $breaker, ConfirmationOptions $options, bool $retries): ?bool
     {
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
         $quarter = intdiv(self::WORDS, 4);
-        $pinned = $counted.'A';
-        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
+        $counted = self::counted($interpreted).'A';
+        $pinned = $interpreted.'A';
+        $retry = self::retry($interpreted);
         $bound = self::MAX_MATCH_WORDS * \strlen($run);
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * $quarter * \strlen($run);
-            $step = self::steps($pinned, $subject, $start, $options);
+            $step = self::steps($counted, $subject, $start, $options);
             if (null === $step) {
                 return null;
             }
 
-            // Counted, the attempt finishes under the same limits: it
-            // matches or fails.
+            // As PHP runs it, the attempt may match otherwise, or not
+            // finish under the limits: it does not replay then.
             $match = self::matchFrom($pinned, $subject, $start, $options);
             if (!\is_array($match) || ($retries && $match[0] === $start) || $match[0] > $start + $bound) {
                 return false;
@@ -243,7 +283,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             // the run, past a run word: after an empty match the next one
             // starts one byte on, inside the run word.
             if (!$retries) {
-                $goesOn = self::goesOn($counted, $subject, $match, $start + \strlen($run), $bound, $options);
+                $goesOn = self::goesOn($interpreted, $subject, $match, $start + \strlen($run), $bound, $options);
                 if (true !== $goesOn) {
                     return $goesOn;
                 }
@@ -256,6 +296,74 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
+     * Whether the calls of the loop of every match from the subject's start
+     * reach the two offsets, each a call of its own, every one before the
+     * second ending its match within the bound of where it started; null
+     * when the limits of the options stop the engine. A call starts where
+     * the last match ended (ext/pcre/php_pcre.c). After an empty match PHP
+     * calls the engine again there, refusing an empty match at that start
+     * and pinned to it (PCRE2_NOTEMPTY_ATSTART | PCRE2_ANCHORED): what it
+     * finds is a match as any other, and when it finds nothing the loop goes
+     * one character on, a code unit, or a whole character under u. A loop of
+     * preg_match() calls makes no retry: it goes one byte on. A call that
+     * finds nothing ends the loop.
+     *
+     * @param array{int, int} $offsets
+     * @param bool            $retries whether the loop is PHP's own
+     */
+    private static function loopReaches(string $interpreted, string $subject, array $offsets, int $bound, ConfirmationOptions $options, bool $retries): ?bool
+    {
+        [$first, $second] = $offsets;
+        $retry = self::retry($interpreted);
+        $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
+        $calls = [];
+        $offset = 0;
+        $call = $interpreted;
+        while ($offset < $second) {
+            $calls[$offset] = true;
+            $match = self::matchFrom($call, $subject, $offset, $options);
+            if (null === $match) {
+                return null;
+            }
+
+            if (false === $match) {
+                if ($call === $interpreted) {
+                    return false;
+                }
+
+                $offset += self::unitAt($subject, $offset, $unicode);
+                $call = $interpreted;
+
+                continue;
+            }
+
+            if ($match[0] > $offset + $bound) {
+                return false;
+            }
+
+            $offset = $match[1] && !$retries ? $match[0] + 1 : $match[0];
+            $call = $match[1] && $retries ? $retry : $interpreted;
+        }
+
+        return $offset === $second && isset($calls[$first]);
+    }
+
+    /**
+     * The bytes PHP's loop moves past at the offset after a retry that finds
+     * nothing: one, or under u those of the character there, its first and
+     * the continuation bytes after it (calculate_unit_length()).
+     */
+    private static function unitAt(string $subject, int $offset, bool $unicode): int
+    {
+        $unit = 1;
+        while ($unicode && 0x80 === (\ord($subject[$offset + $unit] ?? '') & 0xC0)) {
+            $unit++;
+        }
+
+        return $unit;
+    }
+
+    /**
      * Whether the calls a loop of preg_match() makes after a match, each
      * searching from where the last match ended, one byte on after an empty
      * one, reach the offset, each on a match that ends within the bound of
@@ -263,11 +371,11 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      *
      * @param array{int, bool} $match where the match ends, and whether it is empty
      */
-    private static function goesOn(string $counted, string $subject, array $match, int $until, int $bound, ConfirmationOptions $options): ?bool
+    private static function goesOn(string $interpreted, string $subject, array $match, int $until, int $bound, ConfirmationOptions $options): ?bool
     {
         $offset = $match[1] ? $match[0] + 1 : $match[0];
         while ($offset < $until) {
-            $next = self::matchFrom($counted, $subject, $offset, $options);
+            $next = self::matchFrom($interpreted, $subject, $offset, $options);
             if (!\is_array($next)) {
                 return $next;
             }
@@ -332,18 +440,33 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
-     * The pattern counted in the interpreter: "(*NO_JIT)(*NO_AUTO_POSSESS)"
-     * after the opening delimiter, where the engine puts the first; null when
-     * no delimiter is left for them.
+     * The pattern as PHP runs it, in the interpreter: "(*NO_JIT)" after the
+     * opening delimiter, where the engine puts it; null when no delimiter is
+     * left for it.
      */
-    private static function counted(string $pattern): ?string
+    private static function interpreted(string $pattern): ?string
     {
         $prepared = (new PcreEngine())->prepare($pattern);
-        if (NoJit::VERB !== substr($prepared, 1, \strlen(NoJit::VERB))) {
-            return null;
-        }
 
-        return substr_replace($prepared, NoJit::VERB.self::NO_AUTO_POSSESS, 1, \strlen(NoJit::VERB));
+        return NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB)) ? $prepared : null;
+    }
+
+    /**
+     * The interpreted pattern counted: "(*NO_AUTO_POSSESS)" after its
+     * "(*NO_JIT)".
+     */
+    private static function counted(string $interpreted): string
+    {
+        return substr_replace($interpreted, NoJit::VERB.self::NO_AUTO_POSSESS, 1, \strlen(NoJit::VERB));
+    }
+
+    /**
+     * The call PHP makes again after an empty match, pinned where it ends
+     * and refusing an empty match there.
+     */
+    private static function retry(string $pattern): string
+    {
+        return substr_replace($pattern, self::NOTEMPTY_AT_START, 1, 0).'A';
     }
 
     /**
@@ -353,10 +476,10 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      *
      * @param 0|256|512|768 $flags the preg_match() flags: PREG_OFFSET_CAPTURE for where a match stands
      */
-    private static function counts(string $counted, string $subject, int $offset, int $limit, ConfirmationOptions $options, int $flags = 0): PcreMatch
+    private static function counts(string $pattern, string $subject, int $offset, int $limit, ConfirmationOptions $options, int $flags = 0): PcreMatch
     {
         $limits = new PcreLimits(min($limit, $options->backtrackLimit), $options->recursionLimit);
 
-        return (new PcreEngine())->match($counted, $subject, $flags, $offset, $limits);
+        return (new PcreEngine())->match($pattern, $subject, $flags, $offset, $limits);
     }
 }

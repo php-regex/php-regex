@@ -652,6 +652,174 @@ final class AmbiguityFinder
     }
 
     /**
+     * Whether no input gives one attempt more paths at once than the margin
+     * allows, each path kept in the order the engine tries it, for a pattern
+     * without loop. readWhole() adds the routes to one item up where the
+     * first of them stands, as if every one of them came before what the
+     * first comes before; here a success the engine stops at cuts what it
+     * would try after it, the later routes to an item before it included.
+     * The copies of a bounded repeat that read one input in two ways are
+     * each read with every way through the copies before them, and a
+     * success after the repeat was left one copy early cuts every other way
+     * through those copies. Two lists of paths at the same items in the same
+     * order are read as one, with the more paths of the two at each: what
+     * an attempt tries after a list depends on its items alone, and grows
+     * with the paths at each. On an allowance of its own, as readWhole()
+     * reads: past it, the attempt is not within the margin.
+     */
+    public function readInOrder(): bool
+    {
+        $automaton = $this->automaton;
+        $budget = new Budget(self::MAX_WHOLE_READ_STEPS, 0);
+        $queue = [];
+        // The paths of an attempt start are all kept: a success that reads
+        // nothing may be refused.
+        foreach ($automaton->initials as $index => $start) {
+            $first = [];
+            self::extend($first, $start['items'], $automaton->initialRoutes[$index] ?? [], 1);
+            if (($automaton->initialDead[$index] ?? 0) + $this->aliveIn($first) > self::MAX_ACYCLIC_AMBIGUITY) {
+                return false;
+            }
+
+            $queue[] = $first;
+        }
+
+        // The place in the queue of the list met at each sequence of items.
+        $seen = [];
+
+        try {
+            for ($head = 0; isset($queue[$head]); $head++) {
+                $current = $queue[$head];
+                // The paths that read each class, by their place in the list.
+                $readers = [];
+                foreach ($current as $place => [$item]) {
+                    if ($automaton->isFinal($item)) {
+                        continue;
+                    }
+
+                    $this->entries[$item] ??= $this->slotsOf($item, false);
+                    $budget->step(1 + \count($this->entries[$item]));
+                    foreach ($this->entries[$item] as $class) {
+                        $readers[$class][] = $place;
+                    }
+                }
+
+                $lists = [];
+                foreach ($readers as $places) {
+                    $lists[implode(',', $places)] = $places;
+                }
+
+                foreach ($lists as $places) {
+                    $next = [];
+                    $died = 0;
+                    foreach ($places as $place) {
+                        [$item, $count] = $current[$place];
+                        $budget->step(\count($automaton->successors[$item]));
+                        $died += $count * ($automaton->dead[$item] ?? 0);
+                        if (self::extend($next, $automaton->successors[$item], $automaton->routes[$item] ?? [], $count, $this)) {
+                            break;
+                        }
+                    }
+
+                    if ($died + $this->aliveIn($next) > self::MAX_ACYCLIC_AMBIGUITY) {
+                        return false;
+                    }
+
+                    $key = implode(',', array_column($next, 0));
+                    $known = $seen[$key] ?? null;
+                    if (null === $known) {
+                        $seen[$key] = \count($queue);
+                        $queue[] = $next;
+
+                        continue;
+                    }
+
+                    $merged = $queue[$known];
+                    $grew = false;
+                    foreach ($next as $place => [, $count]) {
+                        if ($count > $merged[$place][1]) {
+                            $merged[$place][1] = $count;
+                            $grew = true;
+                        }
+                    }
+
+                    // A list still to read is read with the more paths; one
+                    // read already is read again.
+                    if ($grew && $known > $head) {
+                        $queue[$known] = $merged;
+                    } elseif ($grew) {
+                        $seen[$key] = \count($queue);
+                        $queue[] = $merged;
+                    }
+                }
+            }
+        } catch (ModelLimitException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Appends the paths to the items in order, an item next to itself
+     * counted once with the paths of both, one reached by more routes than
+     * the automaton lists counted where the first route stands; whether one
+     * of them is a success the engine stops at, after which nothing is
+     * tried. No success is cut without a finder to ask, nor in a pattern
+     * that holds an atomic group or a possessive repeat (after()).
+     *
+     * @param list<array{int, int}> $list
+     * @param list<int>             $items
+     * @param array<int, int>       $folded
+     *
+     * @param-out list<array{int, int}> $list
+     */
+    private static function extend(array &$list, array $items, array $folded, int $count, ?self $finder = null): bool
+    {
+        foreach ($items as $item) {
+            $ways = $folded[$item] ?? 1;
+            if (isset($folded[$item])) {
+                $folded[$item] = 0;
+            }
+
+            if (0 === $ways) {
+                continue;
+            }
+
+            $last = array_key_last($list);
+            if (null !== $last && $list[$last][0] === $item) {
+                $list[$last][1] += $count * $ways;
+            } else {
+                $list[] = [$item, $count * $ways];
+            }
+
+            if (null !== $finder && $finder->succeeds($item) && !$finder->automaton->pnfa->holdsPossessive) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The paths of the list that have not reached a success the engine
+     * stops at.
+     *
+     * @param list<array{int, int}> $list
+     */
+    private function aliveIn(array $list): int
+    {
+        $alive = 0;
+        foreach ($list as [$item, $count]) {
+            if (!$this->succeeds($item)) {
+                $alive += $count;
+            }
+        }
+
+        return $alive;
+    }
+
+    /**
      * The paths after the items read one character, in the order the engine
      * tries them, up to a success it stops at; with the routes that died on
      * the way and those through each mark. A route reached by more than the
@@ -1575,16 +1743,16 @@ final class AmbiguityFinder
      * The model must count no success the engine may refuse: a search with
      * a lookaround or inside one, an atomic body kept with every way through
      * it (one that reads nothing too, "(?>\K|)"), a bounded repeat read as
-     * unbounded, a "$" read with the final newline, or a "^" under m, which
-     * the model takes to hold after a newline that ends the subject, is not
-     * read.
+     * unbounded, or a "$" read with the final newline, is not read. A "^"
+     * under m is read as PCRE2 reads it, after a newline a character
+     * follows only.
      *
      * @throws ModelLimitException
      */
     private function abandonsShortRuns(int $item): bool
     {
         $pnfa = $this->automaton->pnfa;
-        if ($this->widens || null !== $pnfa->parent || [] !== $pnfa->marks || $pnfa->readsFinalNewline || $pnfa->hasLineStart) {
+        if ($this->widens || null !== $pnfa->parent || [] !== $pnfa->marks || $pnfa->readsFinalNewline) {
             return false;
         }
 

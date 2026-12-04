@@ -64,6 +64,10 @@ CHANGELOG
    error, for a pattern refused either way (`ErrorOffsetPastTheFault`,
    `TooLargeAtPatternStart`, ...), are internal: a minor release may merge
    or remove one.
+ * `PcreFeature::AtomicGroupLeftOnceABranchMatched` (10.44): the JIT leaves
+   an atomic group once a branch of it matched, and `/(?>b*+..+|)b/` finds
+   nothing in `bbaa`, where the JIT of 10.39 to 10.42 entered the empty
+   branch again and found `b`.
  * `PcreFeature::AssertedFirstCharacterCheckedAgainstRequired` (10.45): the
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and

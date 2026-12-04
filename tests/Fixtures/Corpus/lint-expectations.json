@@ -2227,9 +2227,7 @@
     },
     {
         "pattern": "#^\\??&*?#",
-        "issues": [
-            "regex.lint.quantifier.lazyEnd"
-        ]
+        "issues": []
     },
     {
         "pattern": "|<title>([^<]*?)</title>|is",

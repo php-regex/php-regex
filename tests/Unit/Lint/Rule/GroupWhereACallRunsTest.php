@@ -25,9 +25,9 @@ use PHPUnit\Framework\TestCase;
  * PCRE2 makes a repeat possessive by the brackets the pattern writes around
  * it, and inside a group a call runs its JIT then misses matches its
  * interpreter finds: "/(a+b)c(?1)d/" finds nothing in "abcabcabd" with the
- * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". A group inside a group a
- * call runs that repeats something some number of times, or anywhere in a
- * pattern that calls itself whole, is neither redundant nor empty.
+ * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". A group anywhere in a
+ * pattern whose calls run something repeated some number of times is
+ * neither redundant nor empty.
  */
 final class GroupWhereACallRunsTest extends TestCase
 {
@@ -67,8 +67,8 @@ final class GroupWhereACallRunsTest extends TestCase
     }
 
     /**
-     * A group outside every group a call runs, or in one that repeats
-     * nothing some number of times, is reported as before.
+     * A group in a pattern whose calls run nothing repeated some number of
+     * times is reported as before.
      *
      * @param non-empty-list<string> $subjects
      */
@@ -93,7 +93,6 @@ final class GroupWhereACallRunsTest extends TestCase
     public static function provideGroupsBesideACall(): iterable
     {
         yield 'a repeat written as a group before a call' => ['pattern' => '/(?:a)+b(?1)(c)/', 'group' => '(?:a)', 'without' => '/a+b(?1)(c)/', 'id' => self::REDUNDANT, 'subjects' => ['abcc', 'aabcc', 'bcc', 'abc', '']];
-        yield 'the same before a group a call runs that repeats' => ['pattern' => '/(?:a)+b(?1)(c+d)/', 'group' => '(?:a)', 'without' => '/a+b(?1)(c+d)/', 'id' => self::REDUNDANT, 'subjects' => ['abcdcd', 'aabccdcd', 'bcdccd', 'abcd', '']];
         yield 'a group counted to one number in the group a call runs' => ['pattern' => '/((?:a){2}b)c(?1)d/', 'group' => '(?:a)', 'without' => '/(a{2}b)c(?1)d/', 'id' => self::REDUNDANT, 'subjects' => ['aabcaabcaabd', 'aabcaabd', 'abcabd', '']];
         yield 'an empty group before a call' => ['pattern' => '/a+(?:)c(?1)(x)/', 'group' => '(?:)', 'without' => '/a+c(?1)(x)/', 'id' => self::EMPTY, 'subjects' => ['acxx', 'aacxx', 'cxx', 'acx', '']];
     }
