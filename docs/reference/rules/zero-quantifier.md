@@ -12,7 +12,7 @@ rule_ids:
 **Identifier:** `regex.lint.quantifier.zero`
 
 **When it triggers:** A quantifier with a maximum of zero (e.g., `{0}` or `{0,0}`), which makes the element disappear. A repeat whose removal changes the match is left alone, as the optimizer leaves it: one holding a group, which still takes its number and may be called (`(?<d>\d){0}(?&d)+`, the way to define a subpattern), a backreference or a conditional, and one holding an assertion, which still tells PCRE2 where a match may start (`/(?:x|(?=a)){0}\w/` never matches `"\tb"`, where `/\w/` does). Nor is a repeat reported in a pattern
-whose calls run a group that repeats something, or that calls itself whole: PCRE2 compiles
+where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: PCRE2 compiles
 such a pattern by how all of it is written, and its JIT then misses matches its interpreter
 finds. `/(a+(?:x){0}b)c(?1)d/` and `/(?:x){0}(a+b)c(?1)d/` find `abcabd` in `abcabcabd` with the
 JIT, where `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to 10.49.

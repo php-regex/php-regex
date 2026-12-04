@@ -128,25 +128,26 @@ CHANGELOG
    `/(?(DEFINE)(?<n>a++b?))a/`. A repetition outside every group a call
    runs reads what follows it as before: `/a+;(x)(?1)/` becomes
    `/a++;(x)(?1)/`.
- * A group a call runs that repeats something some number of times, and
-   a pattern that calls itself whole, are no longer rewritten: PCRE2 makes
-   such a repeat possessive by the brackets and the classes written around
-   it, and its JIT then misses matches. `/((?:a)+b)c(?1)d/` became
-   `/(a+b)c(?1)d/`, which finds nothing in `abcabcabd` with the JIT where
-   the pattern finds `abcabd`, from PCRE2 10.39 to 10.49; `/(a+(?:b))c(?1)d/`,
-   `/(a+(?:b|c))x(?1)d/` and `/([0-9]+b)c(?1)d/` lost a group, an
-   alternation or a class the same way, and `/x(?R)a|(?:a)*/` became
-   `/x(?R)a|a*/`, which finds the empty string in `xaa` where the pattern
-   finds `xaa`, with and without the JIT from PCRE2 10.44. Nor is what
-   stands outside such a group, PCRE2 compiling the pattern by how all of
-   it is written: `/(?:x){0}(a+b)c(?1)d/` became `/(a+b)c(?1)d/`, and
+ * A pattern where a call runs a repeat whose count may vary, `a+` or
+   `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or
+   anywhere when the pattern calls itself whole, is no longer rewritten:
+   PCRE2 makes such a repeat possessive by the brackets and the classes
+   written around it, and its JIT then misses matches. `/((?:a)+b)c(?1)d/`
+   became `/(a+b)c(?1)d/`, which finds nothing in `abcabcabd` with the JIT
+   where the pattern finds `abcabd`, from PCRE2 10.39 to 10.49;
+   `/(a+(?:b))c(?1)d/`, `/(a+(?:b|c))x(?1)d/` and `/([0-9]+b)c(?1)d/` lost a
+   group, an alternation or a class the same way, and `/x(?R)a|(?:a)*/`
+   became `/x(?R)a|a*/`, which finds the empty string in `xaa` where the
+   pattern finds `xaa`, with and without the JIT from PCRE2 10.44. Nor is
+   what stands outside such a group, PCRE2 compiling the pattern by how all
+   of it is written: `/(?:x){0}(a+b)c(?1)d/` became `/(a+b)c(?1)d/`, and
    `/(?:x){0}a(a+b)c(?1)d/` became `/a(a+b)c(?1)d/`, which find nothing in
    `abcabcabd` and `aabcaabcaabd` with the JIT where the patterns find
    `abcabd` and `aabcaabd`; `factorize` and `possessive` broke what stands
    before such a group the same way. A useless `s` or `m` still goes. A
-   pattern whose calls run groups that repeat nothing is rewritten as
-   before: `/(?:a)+b(?1)(c)/` still becomes `/a+b(?1)(c)/`. Both hold
-   whether `verifyWithAutomata` is on or off.
+   pattern whose calls run no such repeat is rewritten as before:
+   `/(?:a)+b(?1)(c)/` still becomes `/a+b(?1)(c)/`. Both hold whether
+   `verifyWithAutomata` is on or off.
  * The check of the result runs the body of a group where each call of it
    stands, a group a DEFINE holds included, under the options in force
    where the DEFINE stands: `/(?(DEFINE)(?<n>a|b))x(?&n)/` becomes

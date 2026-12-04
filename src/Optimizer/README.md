@@ -76,9 +76,10 @@ original pattern returned. The proof builds automata for both patterns: on some
 and a half times as slow on average, about a second for the slowest, and
 withdrew none of the rewrites. Turned off, the rewrites ship as the rewriter
 writes them, but one that adds a possessive quantifier or an atomic group,
-which is proven whatever the option says. A pattern whose calls run a group
-that repeats something some number of times, or that calls itself whole, is
-not rewritten at all, whatever the options say, but for a useless `s` or `m`:
+which is proven whatever the option says. A pattern where a call runs a repeat
+whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in
+the group it calls or anywhere when the pattern calls itself whole, is not
+rewritten at all, whatever the options say, but for a useless `s` or `m`:
 PCRE2 compiles such a pattern by how all of it is written, and its JIT then
 misses matches its interpreter finds. `/(?:x){0}(a+b)c(?1)d/` keeps its zero
 repeat, as `/(a+b)c(?1)d/` finds nothing in `abcabcabd` with the JIT where
@@ -96,14 +97,11 @@ the lookahead failing on the `a` given back, and `/a+(?!b)c/` becomes
 rewrite refused whole still loses the `s` or the `m` nothing in the pattern
 reads, which moves no bracket and no repeat and needs no proof: `/a+(?:b)?+a/m`
 becomes `/a+(?:b)?+a/`, the group PCRE2 reads to make `a+` possessive kept.
-A call of a group is read as the body of the group run where
-the call stands, so `/(a+b?)c(?1)d/` becomes `/(a++b?)c(?1)d/`, and a group a
-DEFINE holds is read there under the options in force where the DEFINE stands:
-`/(?&n)c(?(DEFINE)(?<n>a+b?))/` becomes `/(?&n)c(?(DEFINE)(?<n>a++b?))/`. A
-group that calls itself is read through every call, what may follow it after
-each return included: `/(x(?1)?ca+b?)c/` becomes `/(x(?1)?ca++b?)c/`, while a
-group repeated there stays greedy, as the possessive one runs out of the JIT
-stack first deep in the calls. The
+A group a DEFINE holds that no call runs is read as any other:
+`/(?(DEFINE)(?<n>a+b?))a/` becomes `/(?(DEFINE)(?<n>a++b?))a/`. A group that
+calls itself is read through every call, what may follow it after each
+return included, where the rewrite changes a repetition outside it:
+`/a+b(x(?1)?y)/` becomes `/a++b(x(?1)?y)/`. The
 rewrite reads the flags in force where each item stands: `/(?i)a+b?c/` becomes
 `/(?i)a++b?c/`, while `/(?i)a+b?A/` stays greedy, and an option setting that
 names `U` keeps every quantifier of the pattern as written. Beside a

@@ -715,7 +715,9 @@ final class RouteConflictAnalyzer
      * variables before it captured, and the matcher takes the path as is:
      * it reads none for its slash. A lazy repeat stops short first, a
      * bounded one may not reach the slash, a repeat of a group may stop
-     * where its branches do, and an optional variable may be left out.
+     * where its branches do, and an optional variable may be left out. The
+     * requirement is read between the brackets the router writes around
+     * it: "a)(b" ends the group of its variable on "a".
      *
      * @throws ExceptionInterface When the parser refuses the requirement
      */
@@ -727,7 +729,8 @@ final class RouteConflictAnalyzer
         }
 
         $flags = DelimitedPattern::fromDelimited($compiled->getRegex())->flags;
-        $repeat = $this->regex->parser()->parse((string) new DelimitedPattern($last[2], $flags, '{'))->pattern;
+        $group = $this->regex->parser()->parse((string) new DelimitedPattern('(?:'.$last[2].')', $flags, '{'))->pattern;
+        $repeat = $group instanceof GroupNode && GroupType::NonCapturing === $group->type ? $group->child : null;
 
         return $repeat instanceof QuantifierNode
             && QuantifierType::Lazy !== $repeat->type
