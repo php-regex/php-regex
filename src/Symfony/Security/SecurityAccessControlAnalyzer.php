@@ -54,7 +54,7 @@ final class SecurityAccessControlAnalyzer
         private readonly SecurityPatternNormalizer $patternNormalizer = new SecurityPatternNormalizer(),
         private readonly string $minimizationAlgorithm = 'hopcroft',
         ?LanguageSolver $solver = null,
-        private readonly string $determinizationAlgorithm = 'subset-indexed',
+        private readonly string $determinizationAlgorithm = 'subset_indexed',
     ) {
         $this->solver = $solver ?? new LanguageSolver($this->regex->parser(), new InMemoryDfaCache());
     }
@@ -863,9 +863,6 @@ final class SecurityAccessControlAnalyzer
 
     private function resolveDeterminizationAlgorithm(): DeterminizationAlgorithm
     {
-        $normalized = \strtolower(\trim($this->determinizationAlgorithm, " \t\n\r\0\x0B"));
-        $algorithm = DeterminizationAlgorithm::tryFrom($normalized);
-
-        return $algorithm ?? DeterminizationAlgorithm::SubsetIndexed;
+        return DeterminizationAlgorithm::tryFromName($this->determinizationAlgorithm) ?? DeterminizationAlgorithm::SubsetIndexed;
     }
 }

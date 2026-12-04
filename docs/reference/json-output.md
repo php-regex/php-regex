@@ -663,7 +663,7 @@ no equivalent for stops it with the envelope too, stage `pattern`, without a
 
 | key | type | meaning |
 |---|---|---|
-| `dialect` | string | The dialect, by its full name: `javascript`, `html-pattern` or `python`; an open set |
+| `dialect` | string | The dialect, by its full name: `javascript`, `html_pattern` or `python`; an open set |
 | `source` | string | The PCRE pattern given |
 | `pattern` | string | The pattern body in the target dialect |
 | `flags` | string | The target's flags |
@@ -1097,7 +1097,7 @@ and 1 when it fails:
     "counterexample": "ab",
     "left_only_example": "ab",
     "right_only_example": null,
-    "algorithms": {"minimizer": "hopcroft", "determinizer": "subset-indexed"},
+    "algorithms": {"minimizer": "hopcroft", "determinizer": "subset_indexed"},
     "elapsed_ms": 1.52
 }
 ```
@@ -1130,7 +1130,7 @@ backreference, without `validation`.
 | key | type | meaning |
 |---|---|---|
 | `minimizer` | string | `hopcroft` or `moore` |
-| `determinizer` | string | `subset` or `subset-indexed` |
+| `determinizer` | string | `subset` or `subset_indexed` |
 
 ## Shared Objects
 

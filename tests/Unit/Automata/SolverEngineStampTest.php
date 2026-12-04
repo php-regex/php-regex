@@ -108,7 +108,7 @@ final class SolverEngineStampTest extends TestCase
 
         $parser = RegexParser::create(['php_version' => '8.3']);
         $solver = new LanguageSolver($parser);
-        $options = new SolverOptions(strategy: $strategy);
+        $options = (new SolverOptions())->withStrategy($strategy);
 
         $result = match ($question) {
             'intersection' => $solver->intersection('/a{,2}/', '/a\{,2\}/', $options),

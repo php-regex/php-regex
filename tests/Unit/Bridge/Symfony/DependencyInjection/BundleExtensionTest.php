@@ -78,7 +78,7 @@ final class BundleExtensionTest extends TestCase
         ], $lint->getArgument('$defaultOptimizations'));
         $compare = $container->getDefinition('php_regex.command.compare');
         $this->assertSame('hopcroft', $compare->getArgument('$defaultMinimizer'));
-        $this->assertSame('subset-indexed', $compare->getArgument('$defaultDeterminizer'));
+        $this->assertSame('subset_indexed', $compare->getArgument('$defaultDeterminizer'));
 
         $this->assertTrue($container->hasDefinition('php_regex.regex'));
         $this->assertTrue($container->hasDefinition('php_regex.extractor'));

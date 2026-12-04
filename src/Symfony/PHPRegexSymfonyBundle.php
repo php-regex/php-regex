@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Symfony;
 
 use PhpParser\ParserFactory;
+use PHPRegex\Automata\Determinization\DeterminizationAlgorithm;
 use PHPRegex\Linter\Config\TargetSpec;
 use PHPRegex\Linter\Extraction\InteropPresets;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
@@ -200,15 +201,16 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
                             ->end()
                         ->end()
                         ->scalarNode('determinization_algorithm')
-                            ->defaultValue('subset-indexed')
-                            ->info('NFA determinization strategy for automata comparisons (subset|subset-indexed).')
+                            ->defaultValue('subset_indexed')
+                            ->info('NFA determinization strategy for automata comparisons (subset|subset_indexed).')
                             ->beforeNormalization()
                                 ->ifString()
-                                ->then(static fn (string $value): string => strtolower($value))
+                                // "subset-indexed", the dashed name, is read as "subset_indexed".
+                                ->then(static fn (string $value): string => DeterminizationAlgorithm::tryFromName($value)->value ?? strtolower($value))
                             ->end()
                             ->validate()
-                                ->ifNotInArray(['subset', 'subset-indexed'])
-                                ->thenInvalid('Invalid "php_regex.automata.determinization_algorithm" value "%s". Allowed: subset, subset-indexed.')
+                                ->ifNotInArray(['subset', 'subset_indexed'])
+                                ->thenInvalid('Invalid "php_regex.automata.determinization_algorithm" value "%s". Allowed: subset, subset_indexed.')
                             ->end()
                         ->end()
                     ->end()

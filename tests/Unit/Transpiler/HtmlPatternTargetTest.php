@@ -46,7 +46,7 @@ final class HtmlPatternTargetTest extends TestCase
         // From PCRE2 10.40 a bare script name is the script extensions.
         $this->requiresPcre2For($pattern, ['10.40' => ['/^\p{Han}+$/u']]);
 
-        $result = Regex::create(['cache' => null])->transpile($pattern, 'html-pattern');
+        $result = Regex::create(['cache' => null])->transpile($pattern, 'html_pattern');
 
         $this->assertSame($attribute, $result->pattern);
         $this->assertSame($attribute, $result->literal);
@@ -100,7 +100,7 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_a_script_read_for_php_8_1_is_its_script(): void
     {
-        $this->assertSame('^\p{Script=Han}+$', Regex::create(['cache' => null, 'php_version' => '8.1'])->transpile('/^\p{Han}+$/u', 'html-pattern')->pattern);
+        $this->assertSame('^\p{Script=Han}+$', Regex::create(['cache' => null, 'php_version' => '8.1'])->transpile('/^\p{Han}+$/u', 'html_pattern')->pattern);
     }
 
     /**
@@ -161,7 +161,7 @@ final class HtmlPatternTargetTest extends TestCase
         $this->expectExceptionMessageIsOrContains('PCRE cannot tell which characters');
 
         // The class holds every delimiter the probe could be written with.
-        Regex::create(['cache' => null])->transpile(ProbeDelimiters::caselessPatternOfEveryOne(), 'html-pattern');
+        Regex::create(['cache' => null])->transpile(ProbeDelimiters::caselessPatternOfEveryOne(), 'html_pattern');
     }
 
     #[Test]
@@ -169,13 +169,13 @@ final class HtmlPatternTargetTest extends TestCase
     {
         $this->assertSame(1, preg_match("/^[\\/#~%!@;\x01]$/i", ';'));
 
-        $this->assertSame('^[\\/\\#\\~\\%\\!\\@\\;\\x01]$', Regex::create(['cache' => null])->transpile("/^[\\/#~%!@;\x01]$/i", 'html-pattern')->pattern);
+        $this->assertSame('^[\\/\\#\\~\\%\\!\\@\\;\\x01]$', Regex::create(['cache' => null])->transpile("/^[\\/#~%!@;\x01]$/i", 'html_pattern')->pattern);
     }
 
     #[Test]
     public function test_spelling_the_caseless_flag_out_is_noted(): void
     {
-        $result = Regex::create(['cache' => null])->transpile('/^abc$/i', 'html-pattern');
+        $result = Regex::create(['cache' => null])->transpile('/^abc$/i', 'html_pattern');
 
         $this->assertContains('Spelled /i out: each letter is written with every case it matches, as [aA].', $result->notes);
     }
@@ -186,7 +186,7 @@ final class HtmlPatternTargetTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('A backreference under /i cannot be carried into the HTML pattern attribute: it would match its group\'s text in one case only.');
 
-        Regex::create(['cache' => null])->transpile('/(a)\1/i', 'html-pattern');
+        Regex::create(['cache' => null])->transpile('/(a)\1/i', 'html_pattern');
     }
 
     #[Test]
@@ -195,7 +195,7 @@ final class HtmlPatternTargetTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute cannot carry the inline flags (?n).');
 
-        Regex::create(['cache' => null])->transpile('/a(?n)(b)+/', 'html-pattern');
+        Regex::create(['cache' => null])->transpile('/a(?n)(b)+/', 'html_pattern');
     }
 
     #[Test]
@@ -204,13 +204,13 @@ final class HtmlPatternTargetTest extends TestCase
         $this->expectException(TranspileException::class);
         $this->expectExceptionMessageIsOrContains('The HTML pattern attribute takes no flags: /A cannot be carried.');
 
-        Regex::create(['cache' => null])->transpile('/ab+/iA', 'html-pattern');
+        Regex::create(['cache' => null])->transpile('/ab+/iA', 'html_pattern');
     }
 
     #[Test]
     public function test_the_line_flags_change_nothing_in_a_field_value(): void
     {
-        $result = Regex::create(['cache' => null])->transpile('/^a.b$/sm', 'html-pattern');
+        $result = Regex::create(['cache' => null])->transpile('/^a.b$/sm', 'html_pattern');
 
         $this->assertSame('^a[\s\S]b$', $result->pattern);
         $this->assertContains('A field value holds no line break: /s and /m change nothing there.', $result->notes);
@@ -219,7 +219,7 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_the_study_flag_is_dropped(): void
     {
-        $result = Regex::create(['cache' => null])->transpile('/^ab+c$/S', 'html-pattern');
+        $result = Regex::create(['cache' => null])->transpile('/^ab+c$/S', 'html_pattern');
 
         $this->assertSame('^ab+c$', $result->pattern);
         $this->assertContains('Dropped /S: PHP has ignored it since 7.3, under PCRE2.', $result->notes);
@@ -228,7 +228,7 @@ final class HtmlPatternTargetTest extends TestCase
     #[Test]
     public function test_extended_mode_is_applied_and_noted(): void
     {
-        $result = Regex::create(['cache' => null])->transpile('/^ a b $/x', 'html-pattern');
+        $result = Regex::create(['cache' => null])->transpile('/^ a b $/x', 'html_pattern');
 
         $this->assertSame('^ab$', $result->pattern);
         $this->assertContains('Applied /x (extended mode): whitespace and comments were removed during compilation.', $result->notes);

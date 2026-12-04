@@ -53,6 +53,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - Error codes are the enum `PHPRegex\Parser\ErrorCode`, one per syntax or semantic error, where 1.x said `parser.error`, `lexer.error` or `regex.semantic`; exceptions take the code as second argument. See [Error codes](UPGRADE-2.0.md#error-codes-are-an-errorcode-enum).
 - The exceptions are read through their readonly properties: `getErrorCode()`, `getPosition()`, `getSnippet()` and `getHint()` are gone, and where the fault is reads `$offset` and `$caretSnippet`, as on `ValidationResult`. See [ValidationResult](UPGRADE-2.0.md#validationresulterror-is-the-message-alone).
 - The `category` of a validation the running engine refuses is `pcre_runtime`, in snake_case as every other value of the JSON documents, where it was `pcre-runtime`.
+- Enum values are in snake_case too: `DeterminizationAlgorithm::SubsetIndexed` is `subset_indexed` (`regex compare --determinizer`, `automata.determinization_algorithm` in the Symfony and Laravel configurations), where it was `subset-indexed`, and the transpiler's `Dialect::HtmlPattern` is `html_pattern`; both dashed names are still read. See [JSON output](UPGRADE-2.0.md#json-output).
 - `LexerException` extends `ParserException`: one `catch (ParserException)` holds every pattern `parse()` refuses as malformed. See [A lexer error](UPGRADE-2.0.md#a-lexer-error-is-a-parserexception).
 - An exception holds its snippet once, in `RegexException::$caretSnippet`: `VisualContextInterface::getVisualSnippet()` is gone. See [The snippet](UPGRADE-2.0.md#the-snippet-of-an-exception-is-caretsnippet).
 - What the library throws says whose mistake it is: a caller's mistake implements `PHPRegex\Parser\Exception\ExceptionInterface` (new `LintException`, `CliException`), a bug of the library is a plain `\LogicException`. See [Exceptions](UPGRADE-2.0.md#exceptions-say-whose-mistake-it-is).
@@ -83,6 +84,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `RedosAnalyzer`, `LanguageSolver`, `Transpiler` and `AnalysisService` take a `RegexParser` instead of a `Regex`; `CharSet` is `PHPRegex\Parser\Analysis\ByteCharSet`. See [What reads patterns](UPGRADE-2.0.md#what-reads-patterns-takes-a-regexparser).
 - The automata solver has one entry point, `LanguageSolver`: `intersectionEmpty()` is `intersection()`, `prepare()` is `compile()`, and the other solver classes are gone or internal. See [LanguageSolver](UPGRADE-2.0.md#one-automata-entry-point-languagesolver).
 - `Model\DfaState` reads its moves through `transitionFor()`, `rangeCount()` and `ranges()`; its public arrays are gone, and a large DFA holds less than half the memory. See [LanguageSolver](UPGRADE-2.0.md#one-automata-entry-point-languagesolver).
+- `SolverOptions` does not take the search strategy, the solver's own choice: `SolverStrategy` and `SolverOptions::withStrategy()` are `@internal`. See [LanguageSolver](UPGRADE-2.0.md#one-automata-entry-point-languagesolver).
 - `ConfirmationOptions` refuses an out-of-range value with `InvalidRegexOptionException`, where it clamped it. See [The ReDoS confirmation options](UPGRADE-2.0.md#the-redos-confirmation-options-refuse-a-value-they-clamped).
 - The ReDoS confirmation always runs without JIT and reports so (`jit_setting` is `false`), with the limits of its options. See [No JIT switch](UPGRADE-2.0.md#the-redos-confirmation-has-no-jit-switch).
 - `regex analyze` and `regex debug` refuse `--redos-no-jit`; `ReDoSConfirmOptions::$disableJit` and `jit_disable_requested` are gone. See [No JIT switch](UPGRADE-2.0.md#the-redos-confirmation-has-no-jit-switch).
@@ -192,7 +194,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `TrivialMatchClassifier` (with `matchedLiteral()`) and `RequiredLiteralAnalyzer` find the `preg_*` calls a string function can do or prefilter. See [Prefilters](docs/reference/prefilters.md).
 - `Optimizer\Optimizer`, the optimization `Regex::optimize()` runs, on any `RegexParser`; `OptimizationResult::$changes` names each kind of rewrite made, `$kinds` the `RewriteKind` of each, and `$proven` whether the automata checked the rewrite.
 - `SampleGenerator::generate()` returns a sample the running engine matches.
-- The transpiler's `html-pattern` target (`regex transpile --target=html`), the value of an HTML `pattern` attribute.
+- The transpiler's `html_pattern` target (`regex transpile --target=html`), the value of an HTML `pattern` attribute.
 
 #### Integrations
 

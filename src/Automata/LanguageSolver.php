@@ -1419,7 +1419,7 @@ final class LanguageSolver
      */
     private function lazyNfas(string $left, string $right, SolverOptions $options): ?array
     {
-        if (SolverStrategy::Lazy !== $options->strategy) {
+        if (SolverStrategy::Lazy !== $options->strategy()) {
             return null;
         }
 

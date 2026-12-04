@@ -104,7 +104,7 @@ final class DfaTransitionTableShapeTest extends TestCase
     public static function provideDeterminizationAlgorithms(): iterable
     {
         yield 'subset' => ['algorithm' => DeterminizationAlgorithm::Subset];
-        yield 'subset-indexed' => ['algorithm' => DeterminizationAlgorithm::SubsetIndexed];
+        yield 'subset_indexed' => ['algorithm' => DeterminizationAlgorithm::SubsetIndexed];
     }
 
     private function compile(string $pattern, DeterminizationAlgorithm $algorithm): Dfa

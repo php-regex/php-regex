@@ -99,7 +99,7 @@ final class TargetEngineOracleTest extends TestCase
     public static function provideTargets(): iterable
     {
         yield 'javascript' => ['target' => 'javascript'];
-        yield 'html-pattern' => ['target' => 'html-pattern'];
+        yield 'html_pattern' => ['target' => 'html_pattern'];
         yield 'python' => ['target' => 'python'];
         yield 'python 3.11' => ['target' => 'python', 'pythonVersion' => '3.11'];
         yield 'python 3.11.5' => ['target' => 'python', 'pythonVersion' => '3.11.5'];

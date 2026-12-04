@@ -78,7 +78,7 @@ return [
     ],
     'automata' => [
         'minimization_algorithm' => 'hopcroft',          // hopcroft or moore
-        'determinization_algorithm' => 'subset-indexed', // subset or subset-indexed
+        'determinization_algorithm' => 'subset_indexed', // subset or subset_indexed
     ],
     // The suggestions, as "checks.optimizations" of regex.json.
     'optimizations' => [

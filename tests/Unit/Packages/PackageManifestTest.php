@@ -110,6 +110,8 @@ final class PackageManifestTest extends TestCase
             'Parser\Hir\Utf8',
             'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre', 'Parser\Syntax\StartOptions',
             'Parser\Cache\StaticCaches', 'Parser\NodeWalker', 'Parser\TraversalAction',
+            // The name of a determinizer, read whatever its case.
+            'Parser\Text\Ascii',
             // Whether a possessive quantifier or an atomic group commits to
             // nothing, the rule the transpiler reads through InertCommitments.
             'Parser\Analysis\AtomicInertiaAnalyzer',

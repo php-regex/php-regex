@@ -130,8 +130,8 @@ final class LinterLogicRulesTest extends TestCase
     {
         $regex = Regex::create()->parse($pattern);
         $linter = new PatternLinter();
-        $regex->accept($linter);
+        $violations = $linter->analyze($regex);
 
-        return array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        return array_map(static fn ($issue): string => $issue->id, $violations);
     }
 }

@@ -139,7 +139,7 @@ final class DifferentialRun
     {
         $regex = Regex::create();
         $generator = new SampleGenerator();
-        $whole = 'html-pattern' === $this->target;
+        $whole = 'html_pattern' === $this->target;
 
         $cases = [];
         $this->expectations = [];

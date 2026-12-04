@@ -4,6 +4,9 @@ CHANGELOG
 2.0
 ---
 
+ * `Dialect::HtmlPattern` is `html_pattern`, in snake_case as every value
+   of the JSON documents, where the 2.0 development snapshots said
+   `html-pattern`; `Dialect::fromName()` still reads `html-pattern`.
  * A pattern whose repeat PCRE2 makes possessive where the target runs it
    as written is transpiled with a warning. PCRE2 makes a character repeated
    before an atomic group, or a possessive repeat of a group, that may match
@@ -29,8 +32,9 @@ CHANGELOG
    `JavaScript`, `HtmlPattern` and `Python`. `Transpiler::transpile()` takes
    a case or a name, as `transpile($regex, Dialect::Python)` or
    `transpile($regex, 'py')`, in its `$dialect` argument (1.x `$target`).
-   `Dialect::fromName()` reads `javascript` or `js`, `html-pattern` or
-   `html`, `python` or `py`, and `Dialect::names()` lists them. A name no
+   `Dialect::fromName()` reads `javascript` or `js`, `html_pattern`,
+   `html-pattern` or `html`, `python` or `py`, and `Dialect::names()` lists
+   them. A name no
    dialect answers to throws `InvalidRegexOptionException` before the
    pattern is read, where 1.x threw `TranspileException`.
  * `VModeCompatibility::check()` lists what a browser does wrong with a
@@ -71,12 +75,12 @@ CHANGELOG
    shows, as a parse error's does, where it showed the pattern with its
    delimiters and put the caret one column left. `getPattern()` returns that
    body.
- * For JavaScript and `html-pattern`, whether a construct may match empty is
+ * For JavaScript and `html_pattern`, whether a construct may match empty is
    read once per construct: a chain of references to groups that each refer
    to the one before twice is transpiled in milliseconds instead of seconds,
    and past 100,000 readings the transpiler throws `TranspileException`.
  * A named reference whose group may not have matched is refused for
-   JavaScript and `html-pattern` under every spelling of its name, a
+   JavaScript and `html_pattern` under every spelling of its name, a
    Unicode one (`\k<é>`) included: PCRE fails it where JavaScript matches
    the empty string.
  * Without `u`, a byte above 0x7F on its own (`\xE9`, `[\x80-\xFF]`, invalid
@@ -90,7 +94,7 @@ CHANGELOG
    as a pattern `re.compile()` refuses, "look-behind requires fixed-width
    pattern", and `/(?<=(?:a|é))c/` is written, where it was refused.
  * Without `u`, `\s` is `[\t-\r ]` and `\S` is `[^\t-\r ]` for JavaScript and
-   `html-pattern`: JavaScript's `\s` also takes the Unicode spaces, so
+   `html_pattern`: JavaScript's `\s` also takes the Unicode spaces, so
    `/^\s+$/` matched `U+00A0` there and not in PCRE. `\h` and `\v` are
    written with the bytes PCRE takes, `[\x09\x20\xA0]` and
    `[\x0A-\x0D\x85]`, in every target, no longer with the Unicode spaces
@@ -100,7 +104,7 @@ CHANGELOG
    `\h`, `\v` and a property. The pattern is written as before, and
    `warnings` names the first such set and its offset: the two differ on a
    subject holding a character outside ASCII, and agree under `u`.
- * The `html-pattern` target (alias `html`): the value of an HTML `pattern`
+ * The `html_pattern` target (alias `html`): the value of an HTML `pattern`
    attribute, matched whole under the `v` flag; an unanchored side is padded
    so it accepts what `preg_match()` finds, and classes escape what `v`
    reserves. `/i` and `(?i)` are spelled out, each letter written with every
@@ -109,9 +113,9 @@ CHANGELOG
    PCRE2 reads as the script's extensions, is `\p{Script_Extensions=Han}`,
    `\p{sc:Han}` is `\p{Script=Han}`, a name written loosely takes its
    Unicode spelling. A Bidi_Class is refused.
- * The JavaScript and `html-pattern` targets drop `/S`, which PHP has
+ * The JavaScript and `html_pattern` targets drop `/S`, which PHP has
    ignored since 7.3, with a note.
- * The JavaScript and `html-pattern` targets carry `/U` and `(?U)` by
+ * The JavaScript and `html_pattern` targets carry `/U` and `(?U)` by
    swapping greedy and lazy in the quantifiers they govern.
  * Each target writes what its engine reads otherwise as PCRE reads it:
    `$` before a final newline, `^` and `$` under `/m`, the dot, and, under

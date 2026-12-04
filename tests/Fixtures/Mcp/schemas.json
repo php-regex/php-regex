@@ -763,7 +763,7 @@
     },
     "regex_transpile": {
         "title": "Translate a regex pattern to JavaScript, HTML or Python",
-        "description": "A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html-pattern or html) or Python (python or py), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.",
+        "description": "A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html_pattern or html) or Python (python or py), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -776,12 +776,13 @@
                     "enum": [
                         "javascript",
                         "js",
+                        "html_pattern",
                         "html-pattern",
                         "html",
                         "python",
                         "py"
                     ],
-                    "description": "The dialect: javascript or js, html-pattern or html, python or py."
+                    "description": "The dialect: javascript or js, html_pattern or html, python or py."
                 },
                 "python_version": {
                     "type": "string",

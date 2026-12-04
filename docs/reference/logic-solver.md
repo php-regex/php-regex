@@ -749,15 +749,16 @@ and compiles into it. Beside the cache, the solver keeps the NFA of each
 pattern the lazy search read, bounded as the DFAs are and emptied with them,
 so that a route compared with every other route is built once.
 
-The strategy is the solver's own choice: `Options\SolverStrategy` and
-`SolverOptions::$strategy` are `@internal`, and a minor release may change them.
+The strategy is the solver's own choice: `Options\SolverStrategy`,
+`SolverOptions::withStrategy()` and `strategy()` are `@internal`, and a minor
+release may change them.
 
 ## Determinization Strategies
 
 PHPRegex determinizes NFAs using a selectable strategy:
 
 - **subset**: classic powerset construction.
-- **subset-indexed** (default): pre-indexes the moves by classes of the alphabet, the ranges that every set of
+- **subset_indexed** (default): pre-indexes the moves by classes of the alphabet, the ranges that every set of
   the automaton holds alike, and reads each class once for each state rather than each range.
 
 The indexed strategy typically runs faster at the cost of a slightly higher memory footprint.
@@ -767,7 +768,7 @@ The indexed strategy typically runs faster at the cost of a slightly higher memo
 CLI:
 
 ```bash
-vendor/bin/regex compare '/foo/' '/bar/' --determinizer=subset-indexed
+vendor/bin/regex compare '/foo/' '/bar/' --determinizer=subset_indexed
 ```
 
 Symfony bundle:
@@ -776,7 +777,7 @@ Symfony bundle:
 # config/packages/php_regex.yaml
 php_regex:
   automata:
-    determinization_algorithm: subset-indexed
+    determinization_algorithm: subset_indexed
 ```
 
 You can also set it programmatically:

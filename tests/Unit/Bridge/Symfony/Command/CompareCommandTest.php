@@ -114,6 +114,22 @@ final class CompareCommandTest extends TestCase
             'lines' => ['Patterns are different.', 'Pattern 1 only: "b"'],
             'matches' => ['b' => ['1']],
         ];
+        yield 'an intersection, the indexed determinizer by its name' => [
+            'pattern1' => '/[a-z]+/',
+            'pattern2' => '/edit/',
+            'options' => ['--determinizer' => 'subset_indexed'],
+            'status' => Command::FAILURE,
+            'lines' => ['Conflict detected!', 'Example: "edit"'],
+            'matches' => ['edit' => ['1', '2']],
+        ];
+        yield 'an intersection, the indexed determinizer spelled with a dash' => [
+            'pattern1' => '/[a-z]+/',
+            'pattern2' => '/edit/',
+            'options' => ['--determinizer' => 'Subset-Indexed'],
+            'status' => Command::FAILURE,
+            'lines' => ['Conflict detected!', 'Example: "edit"'],
+            'matches' => ['edit' => ['1', '2']],
+        ];
     }
 
     /**

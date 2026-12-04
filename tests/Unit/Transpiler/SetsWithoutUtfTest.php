@@ -36,7 +36,7 @@ final class SetsWithoutUtfTest extends TestCase
 {
     use PhpUnitForwardCompat;
 
-    private const TARGETS = ['javascript', 'html-pattern', 'python'];
+    private const TARGETS = ['javascript', 'html_pattern', 'python'];
 
     /**
      * The sets that take a byte above 0x7F without u, each with what the
@@ -44,16 +44,16 @@ final class SetsWithoutUtfTest extends TestCase
      * it takes whole under u.
      */
     private const SETS_PAST_ASCII = [
-        '.' => ['javascript' => '/^[^\n](?=\n?$)/', 'html-pattern' => '^[^\n]$', 'python' => "r'(?a)^.$'", 'character' => 'é'],
-        '[^a]' => ['javascript' => '/^[^a](?=\n?$)/', 'html-pattern' => '^[^a]$', 'python' => "r'(?a)^[^a]$'", 'character' => 'é'],
-        '\D' => ['javascript' => '/^\D(?=\n?$)/', 'html-pattern' => '^\D$', 'python' => "r'(?a)^\\D$'", 'character' => 'é'],
-        '\W' => ['javascript' => '/^\W(?=\n?$)/', 'html-pattern' => '^\W$', 'python' => "r'(?a)^\\W$'", 'character' => "\u{A0}"],
-        '\S' => ['javascript' => '/^[^\t-\r ](?=\n?$)/', 'html-pattern' => '^[^\t-\r ]$', 'python' => "r'(?a)^\\S$'", 'character' => 'é'],
-        '\h' => ['javascript' => '/^[\x09\x20\xA0](?=\n?$)/', 'html-pattern' => '^[\x09\x20\xA0]$', 'python' => "r'(?a)^[\\x09\\x20\\xA0]$'", 'character' => "\u{A0}"],
-        '\v' => ['javascript' => '/^[\x0A-\x0D\x85](?=\n?$)/', 'html-pattern' => '^[\x0A-\x0D\x85]$', 'python' => "r'(?a)^[\\x0A-\\x0D\\x85]$'", 'character' => "\u{85}"],
-        '[\Da]' => ['javascript' => '/^[\Da](?=\n?$)/', 'html-pattern' => '^[\Da]$', 'python' => "r'(?a)^[\\Da]$'", 'character' => 'é'],
-        '[\s\S]' => ['javascript' => '/^(?:[\t-\r ]|[^\t-\r ])(?=\n?$)/', 'html-pattern' => '^[\t-\r [^\t-\r ]]$', 'python' => "r'(?a)^[\\s\\S]$'", 'character' => 'é'],
-        '[^\x00-\x7F]' => ['javascript' => '/^[^\x00-\x7F](?=\n?$)/', 'html-pattern' => '^[^\x00-\x7F]$', 'python' => "r'(?a)^[^\\x00-\\x7F]$'", 'character' => 'é'],
+        '.' => ['javascript' => '/^[^\n](?=\n?$)/', 'html_pattern' => '^[^\n]$', 'python' => "r'(?a)^.$'", 'character' => 'é'],
+        '[^a]' => ['javascript' => '/^[^a](?=\n?$)/', 'html_pattern' => '^[^a]$', 'python' => "r'(?a)^[^a]$'", 'character' => 'é'],
+        '\D' => ['javascript' => '/^\D(?=\n?$)/', 'html_pattern' => '^\D$', 'python' => "r'(?a)^\\D$'", 'character' => 'é'],
+        '\W' => ['javascript' => '/^\W(?=\n?$)/', 'html_pattern' => '^\W$', 'python' => "r'(?a)^\\W$'", 'character' => "\u{A0}"],
+        '\S' => ['javascript' => '/^[^\t-\r ](?=\n?$)/', 'html_pattern' => '^[^\t-\r ]$', 'python' => "r'(?a)^\\S$'", 'character' => 'é'],
+        '\h' => ['javascript' => '/^[\x09\x20\xA0](?=\n?$)/', 'html_pattern' => '^[\x09\x20\xA0]$', 'python' => "r'(?a)^[\\x09\\x20\\xA0]$'", 'character' => "\u{A0}"],
+        '\v' => ['javascript' => '/^[\x0A-\x0D\x85](?=\n?$)/', 'html_pattern' => '^[\x0A-\x0D\x85]$', 'python' => "r'(?a)^[\\x0A-\\x0D\\x85]$'", 'character' => "\u{85}"],
+        '[\Da]' => ['javascript' => '/^[\Da](?=\n?$)/', 'html_pattern' => '^[\Da]$', 'python' => "r'(?a)^[\\Da]$'", 'character' => 'é'],
+        '[\s\S]' => ['javascript' => '/^(?:[\t-\r ]|[^\t-\r ])(?=\n?$)/', 'html_pattern' => '^[\t-\r [^\t-\r ]]$', 'python' => "r'(?a)^[\\s\\S]$'", 'character' => 'é'],
+        '[^\x00-\x7F]' => ['javascript' => '/^[^\x00-\x7F](?=\n?$)/', 'html_pattern' => '^[^\x00-\x7F]$', 'python' => "r'(?a)^[^\\x00-\\x7F]$'", 'character' => 'é'],
     ];
 
     /**
@@ -416,8 +416,8 @@ final class SetsWithoutUtfTest extends TestCase
         yield 'javascript: digits, none of them above 0x7F' => ['pattern' => '/^\p{Nd}$/D', 'target' => 'javascript', 'literal' => '/^\p{Nd}$/u', 'set' => '\p{Nd}', 'offset' => 1, 'subject' => '٣'];
         yield 'javascript: a negated property' => ['pattern' => '/^a\P{L}$/D', 'target' => 'javascript', 'literal' => '/^a\P{L}$/u', 'set' => '\P{L}', 'offset' => 2, 'subject' => "a\u{A0}"];
         yield 'javascript: a property in a class' => ['pattern' => '/^[a-f\p{Nd}]$/D', 'target' => 'javascript', 'literal' => '/^[a-f\p{Nd}]$/u', 'set' => '[a-f\p{Nd}]', 'offset' => 1, 'subject' => '٣'];
-        yield 'html-pattern: digits' => ['pattern' => '/^\p{Nd}$/', 'target' => 'html-pattern', 'literal' => '^\p{Nd}$', 'set' => '\p{Nd}', 'offset' => 1, 'subject' => '٣'];
-        yield 'html-pattern: a property in a negated class' => ['pattern' => '/^[^\P{Nd}]$/', 'target' => 'html-pattern', 'literal' => '^[^\P{Nd}]$', 'set' => '[^\P{Nd}]', 'offset' => 1, 'subject' => '٣'];
+        yield 'html_pattern: digits' => ['pattern' => '/^\p{Nd}$/', 'target' => 'html_pattern', 'literal' => '^\p{Nd}$', 'set' => '\p{Nd}', 'offset' => 1, 'subject' => '٣'];
+        yield 'html_pattern: a property in a negated class' => ['pattern' => '/^[^\P{Nd}]$/', 'target' => 'html_pattern', 'literal' => '^[^\P{Nd}]$', 'set' => '[^\P{Nd}]', 'offset' => 1, 'subject' => '٣'];
     }
 
     /**

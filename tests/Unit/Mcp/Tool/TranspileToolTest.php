@@ -128,7 +128,7 @@ final class TranspileToolTest extends TestCase
 
         $this->assertTrue($result->isError);
         $this->assertSame('usage', $result->structured['stage']);
-        $this->assertSame('The "dialect" argument is required: one of javascript, js, html-pattern, html, python, py.', $result->structured['error']);
+        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py.', $result->structured['error']);
     }
 
     /**
@@ -140,7 +140,7 @@ final class TranspileToolTest extends TestCase
     {
         $tool = ToolCatalog::create()->get('regex_transpile')->tool;
 
-        foreach (['javascript' => 'javascript', 'js' => 'javascript', 'html-pattern' => 'html-pattern', 'html' => 'html-pattern', 'python' => 'python', 'py' => 'python'] as $name => $dialect) {
+        foreach (['javascript' => 'javascript', 'js' => 'javascript', 'html_pattern' => 'html_pattern', 'html-pattern' => 'html_pattern', 'html' => 'html_pattern', 'python' => 'python', 'py' => 'python'] as $name => $dialect) {
             $result = $tool->execute(['pattern' => '/a/', 'dialect' => $name]);
 
             $this->assertFalse($result->isError, $name);
@@ -158,7 +158,7 @@ final class TranspileToolTest extends TestCase
 
         $this->assertTrue($result->isError);
         $this->assertSame('usage', $result->structured['stage']);
-        $this->assertSame('The "dialect" argument is required: one of javascript, js, html-pattern, html, python, py.', $result->structured['error']);
+        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py.', $result->structured['error']);
     }
 
     #[Test]

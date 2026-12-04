@@ -74,7 +74,7 @@ final class InvalidPatternRefusalTest extends TestCase
     {
         yield 'intersection, the left pattern' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->intersection($regex, '/a/')];
         yield 'intersection, the right pattern' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->intersection('/a/', $regex)];
-        yield 'intersection, the eager search' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->intersection($regex, '/a/', new SolverOptions(strategy: SolverStrategy::Eager))];
+        yield 'intersection, the eager search' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->intersection($regex, '/a/', (new SolverOptions())->withStrategy(SolverStrategy::Eager))];
         yield 'subsetOf, the left pattern' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->subsetOf($regex, '/a/')];
         yield 'subsetOf, the right pattern' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->subsetOf('/a/', $regex)];
         yield 'subsetOf, a pattern beside itself' => ['question' => static fn (LanguageSolver $solver, string $regex): mixed => $solver->subsetOf($regex, $regex)];

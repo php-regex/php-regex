@@ -46,7 +46,7 @@ final class CompareCommand extends Command
     public function __construct(
         private readonly Regex $regex,
         private readonly string $defaultMinimizer = 'hopcroft',
-        private readonly string $defaultDeterminizer = 'subset-indexed',
+        private readonly string $defaultDeterminizer = 'subset_indexed',
     ) {
         parent::__construct();
     }
@@ -58,7 +58,7 @@ final class CompareCommand extends Command
             ->addArgument('pattern2', InputArgument::REQUIRED, 'The second regex pattern (with delimiters)')
             ->addOption('method', null, InputOption::VALUE_REQUIRED, 'intersection, subset, or equivalence', self::METHOD_INTERSECTION)
             ->addOption('minimizer', null, InputOption::VALUE_REQUIRED, 'hopcroft or moore', $this->defaultMinimizer)
-            ->addOption('determinizer', null, InputOption::VALUE_REQUIRED, 'subset or subset-indexed', $this->defaultDeterminizer)
+            ->addOption('determinizer', null, InputOption::VALUE_REQUIRED, 'subset or subset_indexed', $this->defaultDeterminizer)
             ->setHelp(<<<'EOF'
                 The <info>%command.name%</info> command compares two regex patterns using automata logic.
 
@@ -68,7 +68,7 @@ final class CompareCommand extends Command
                 <info>php %command.full_name% "/[a-z]+/" "/edit/" --method=subset</info>
                 <info>php %command.full_name% "/foo|bar/" "/bar|foo/" --method=equivalence</info>
                 <info>php %command.full_name% "/foo/" "/bar/" --minimizer=moore</info>
-                <info>php %command.full_name% "/foo/" "/bar/" --determinizer=subset-indexed</info>
+                <info>php %command.full_name% "/foo/" "/bar/" --determinizer=subset_indexed</info>
                 EOF);
     }
 
@@ -248,9 +248,9 @@ final class CompareCommand extends Command
             $normalized = $this->defaultDeterminizer;
         }
 
-        $algorithm = DeterminizationAlgorithm::tryFrom($normalized);
+        $algorithm = DeterminizationAlgorithm::tryFromName($normalized);
         if (null === $algorithm) {
-            $io->error('Invalid --determinizer. Choose subset or subset-indexed.');
+            $io->error('Invalid --determinizer. Choose subset or subset_indexed.');
 
             return null;
         }

@@ -90,7 +90,7 @@ php_regex:
         threshold: 50      # the complexity score reported from, 1 or more
     automata:
         minimization_algorithm: hopcroft         # hopcroft or moore
-        determinization_algorithm: subset-indexed # subset or subset-indexed
+        determinization_algorithm: subset_indexed # subset or subset_indexed
     # The suggestions, as "checks.optimizations" of regex.json.
     optimizations:
         enabled: true
@@ -542,9 +542,9 @@ exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
 | `regex:security` | | `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high` |
 | `regex:validator` | `[classes]...` | `--format=console\|json` |
 | `regex:analyze` | | `--only=routes\|security\|validator...`, `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high`, `--format=console\|json`, `--debug`, `--fail-on=shadowed,redos,critical` (also `overlap`, `validator`, `any`, `none`) |
-| `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset-indexed\|subset` (defaults: `automata.*`) |
+| `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`) |
 | `regex:explain` | `<pattern>` | `--format=console\|html`, `--highlight` |
-| `regex:transpile` | `<pattern>` | `-t`/`--target=js` (`javascript`, `html`, `html-pattern`, `python`, `py`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
+| `regex:transpile` | `<pattern>` | `-t`/`--target=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
 
 `regex:compare --method=subset` calls the first pattern a strict subset of
 the second only when the second matches more strings; when the subset holds
@@ -610,7 +610,7 @@ under the `v` flag. For each constraint the command reports:
 - `html_pattern.dropped`: the pattern has flags, or a pair of delimiters
   such as `{^a$}`, so `getHtmlPattern()` gives no attribute and the browser
   checks nothing; the report suggests an
-  `htmlPattern` written by the `html-pattern` target, and its message says
+  `htmlPattern` written by the `html_pattern` target, and its message says
   whether the solver proved it accepts the same values (`/^[a-z]+$/i`
   gives `^[a-zA-Z]+$`, proved) or could not (`/^a++b$/i` gives
   `^[aA]+[bB]$`, a candidate to check by hand);

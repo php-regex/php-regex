@@ -225,7 +225,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         $this->assertTrue($solver->intersection('/^b+$/', '/(?=a)b?a/')->isEmpty);
         $this->assertTrue($solver->subsetOf('/(?=a)b?a/', '/a/')->isSubset);
 
-        $eager = new SolverOptions(strategy: SolverStrategy::Eager);
+        $eager = (new SolverOptions())->withStrategy(SolverStrategy::Eager);
         $this->assertTrue($solver->intersection('/(?=a)b?a/', '/^b+$/', $eager)->isEmpty);
         $this->assertTrue($solver->subsetOf('/(?=a)b?a/', '/a/', $eager)->isSubset);
         $this->assertSame('b', $solver->subsetOf('/b/', '/a/', $eager)->counterExample);

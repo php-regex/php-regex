@@ -180,7 +180,7 @@ The document of `regex format --json`: the pattern laid out or compacted, whethe
 | Argument | Meaning |
 |----------|---------|
 | `pattern` | The pattern |
-| `dialect` | `javascript` or `js`, `html-pattern` or `html`, `python` or `py` |
+| `dialect` | `javascript` or `js`, `html_pattern` or `html`, `python` or `py` |
 | `python_version` | The Python release the pattern runs on, as `3.11`, which carries atomic groups |
 | `php_version`, `pcre_version` | The target |
 

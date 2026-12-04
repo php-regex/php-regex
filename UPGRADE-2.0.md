@@ -999,7 +999,8 @@ The solver no longer takes a `RegularSubsetValidator` or a `DfaBuilder`: choose 
 result classes in `Solver\` (`IntersectionResult`, `SubsetResult`, `EquivalenceResult`, `MatchEquivalenceResult`),
 `Model\Dfa` and the `Model\DfaState` it hands out, `Solver\DfaCacheInterface`, `Solver\InMemoryDfaCache`,
 `TrivialMatchClassifier` with the `TrivialMatch` and `TrivialMatchKind` it returns, and `Language`; every other class
-of the namespace is `@internal` and may change in any release.
+of the namespace is `@internal` and may change in any release. `SolverOptions` does not take the search the solver runs,
+its own choice: `Options\SolverStrategy` and `SolverOptions::withStrategy()` are `@internal`.
 
 `Model\DfaState` reads its moves through methods: `transitionFor()` as before, `rangeCount()`, and `ranges()`, which
 builds the list of `[first, last, target]` triples the `$ranges` property held. `$ranges` and `$transitions` are gone:
@@ -1541,6 +1542,13 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `rust`, `java`, `csharp` and `swift` were listed but never translated: 1.x
   accepted them, then failed with exit code 1. They are an unknown target
   now, a usage error with exit code 2, stage `usage` in JSON.
+- Enum values are in snake_case, as every other value: the indexed
+  determinizer is `subset_indexed` (`DeterminizationAlgorithm::SubsetIndexed`,
+  `regex compare --determinizer`, `automata.determinization_algorithm` in the
+  Symfony and Laravel configurations, Laravel's `algorithms.determinizer`),
+  where 1.x wrote `subset-indexed`, and the transpiler's HTML dialect is
+  `html_pattern`. `subset-indexed` and `html-pattern` are still read wherever
+  a name is typed.
 - Symfony's and Laravel's `regex:lint` print a failure in JSON as the
   envelope with its stage (`usage`, `config`, `collect` or `analyze`), where they
   printed `{"error": "..."}`, or a text error for an option Symfony could not

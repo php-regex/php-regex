@@ -69,7 +69,7 @@ Every option lives in `config/php-regex.php`; unpublished keys take the package 
 | `cache.store`, `cache.directory`, `cache.prefix` | `null`, `'{storage_path}/framework/cache/php-regex'`, `'regex_'` | Cache for parsed patterns: a Laravel store, else this directory |
 | `redos.enabled`, `redos.threshold`, `redos.ignored_patterns` | `false`, `'high'`, `[]` | ReDoS analysis on or off, minimum severity reported (`low` to `critical`), patterns skipped |
 | `complexity.enabled`, `complexity.threshold` | `false`, `50` | `regex:lint` reports the patterns whose complexity score reaches the threshold (1 or more), as `regex lint` does under `checks.complexity` |
-| `automata.minimization_algorithm`, `automata.determinization_algorithm` | `'hopcroft'`, `'subset-indexed'` | Algorithms behind `regex:compare` |
+| `automata.minimization_algorithm`, `automata.determinization_algorithm` | `'hopcroft'`, `'subset_indexed'` | Algorithms behind `regex:compare` |
 | `optimizations.enabled`, `optimizations.min_savings` | `true`, `1` | `regex:lint` suggests the rewrites saving at least `min_savings` characters (`--min-savings` overrides it), as `regex lint` does under `checks.optimizations` |
 | `optimizations.options.*` | see the published file | What the optimizer may rewrite |
 | `paths`, `exclude`, `vendor_paths`, `ide` | `['app']`, `['vendor', 'node_modules', 'storage']`, `null`, `env('PHP_REGEX_IDE', env('APP_EDITOR'))` | What `regex:lint` scans and skips, read from `base_path()` whatever directory it runs from (paths given on the command line are read from the working directory); the libraries whose declared patterns it reads beside the scan paths, the application's `vendor/` by default and none as `[]`; and the editor behind its clickable links |

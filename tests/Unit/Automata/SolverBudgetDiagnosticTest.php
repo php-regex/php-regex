@@ -84,7 +84,7 @@ final class SolverBudgetDiagnosticTest extends TestCase
             'limit' => 5,
         ];
         yield 'transitions processed' => [
-            'question' => static fn (LanguageSolver $solver): mixed => $solver->equivalent('/^(a|b)*a(a|b){6}$/', '/^[ab]*a[ab]{6}$/', new SolverOptions(maxTransitionsProcessed: 40, strategy: SolverStrategy::Eager)),
+            'question' => static fn (LanguageSolver $solver): mixed => $solver->equivalent('/^(a|b)*a(a|b){6}$/', '/^[ab]*a[ab]{6}$/', (new SolverOptions(maxTransitionsProcessed: 40))->withStrategy(SolverStrategy::Eager)),
             'phase' => 'determinize',
             'limit' => 40,
         ];

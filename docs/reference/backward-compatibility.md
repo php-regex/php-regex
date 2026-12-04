@@ -132,7 +132,8 @@ minimizers read. They stay on the public classes because the packages that
 ask them may use no internal class of `regex-automata`.
 `Model\Dfa::$alphabet`, typed with the internal `Model\Alphabet`, is
 `@internal` too, and so are `Options\SolverStrategy` and
-`SolverOptions::$strategy`: which product the solver searches is its own
+`SolverOptions::withStrategy()` and `strategy()`, which the constructor does
+not take: which product the solver searches is its own
 choice, which a DFA cache already makes the eager one.
 
 In `regex-redos`, the promise covers `RedosAnalyzer::ANALYSIS_VERSION`,

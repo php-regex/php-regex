@@ -23,6 +23,13 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 final class SolverOptions
 {
     /**
+     * How intersection(), subsetOf() and equivalent() search: on the product
+     * of the NFAs as it is reached, or of the minimized DFAs. Never changed
+     * once the options are built: withStrategy() returns a copy.
+     */
+    private SolverStrategy $strategy = SolverStrategy::Lazy;
+
+    /**
      * @param MatchMode                $matchMode                How to interpret matching semantics
      * @param int                      $maxNfaStates             Maximum allowed NFA states
      * @param int                      $maxDfaStates             Maximum allowed DFA states or retained state pairs per comparison search
@@ -43,11 +50,6 @@ final class SolverOptions
         // spin the determinization loop for tens of minutes.
         public readonly ?int $maxTransitionsProcessed = 1_000_000,
         public readonly DeterminizationAlgorithm $determinizationAlgorithm = DeterminizationAlgorithm::SubsetIndexed,
-        /**
-         * @internal how intersection(), subsetOf() and equivalent() search: on the
-         *           product of the NFAs as it is reached, or of the minimized DFAs
-         */
-        public readonly SolverStrategy $strategy = SolverStrategy::Lazy,
     ) {
         // A transition budget of 0 is a budget: the first transition spends it.
         foreach (['maxNfaStates' => [$maxNfaStates, 1], 'maxDfaStates' => [$maxDfaStates, 1], 'maxTransitionsProcessed' => [$maxTransitionsProcessed ?? 0, 0]] as $name => [$value, $floor]) {
@@ -55,5 +57,28 @@ final class SolverOptions
                 throw new InvalidRegexOptionException(\sprintf('"%s" must be at least %d, %d given.', $name, $floor, $value));
             }
         }
+    }
+
+    /**
+     * These options, searching with the strategy given.
+     *
+     * @internal the solver chooses its search; the tests compare the two
+     */
+    public function withStrategy(SolverStrategy $strategy): self
+    {
+        $options = clone $this;
+        $options->strategy = $strategy;
+
+        return $options;
+    }
+
+    /**
+     * How intersection(), subsetOf() and equivalent() search.
+     *
+     * @internal read by the solver
+     */
+    public function strategy(): SolverStrategy
+    {
+        return $this->strategy;
     }
 }

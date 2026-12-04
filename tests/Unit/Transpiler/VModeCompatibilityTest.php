@@ -368,7 +368,7 @@ final class VModeCompatibilityTest extends TestCase
     }
 
     /**
-     * The html-pattern target escapes in a class what the checker reads as
+     * The html_pattern target escapes in a class what the checker reads as
      * class syntax: what it writes, the checker passes.
      */
     #[Test]
