@@ -62,7 +62,11 @@ final class LazyEndEmptyMatchRetryTest extends TestCase
         yield 'before items that may match nothing' => ['pattern' => '/a*?b*/', 'minimum' => '/b*/', 'subject' => 'ab'];
         yield 'after a reference that may match nothing' => ['pattern' => '/(a?)\1b*?/', 'minimum' => '/(a?)\1/', 'subject' => 'bb'];
         yield 'after a lookahead' => ['pattern' => '/(?=b)b*?/', 'minimum' => '/(?=b)/', 'subject' => 'bb'];
+        // The pattern the corpus holds: tests/Fixtures/Corpus/lint-expectations.json.
         yield 'after a start anchor' => ['pattern' => '#^\??&*?#', 'minimum' => '#^\??#', 'subject' => '&&'];
+        // Each one ends the pattern where the others match nothing; at their
+        // minimum together they leave the empty pattern.
+        yield 'beside other lazy repeats that may match nothing' => ['pattern' => '/a*?a*?/', 'minimum' => '//', 'subject' => 'aa'];
         yield 'after a match start reset' => ['pattern' => '/\Kb*?/', 'minimum' => '/\K/', 'subject' => 'bb'];
         yield 'lazy under the U flag' => ['pattern' => '/x|b*/U', 'minimum' => '/x|/U', 'subject' => 'bb'];
     }

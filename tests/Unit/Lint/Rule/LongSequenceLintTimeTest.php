@@ -140,7 +140,8 @@ final class LongSequenceLintTimeTest extends TestCase
     {
         // Only items that match nothing first follow each "a*?": every one
         // is a lazy quantifier at the end, which none is reported as since
-        // an empty match runs it, and the run one concatenation.
+        // an empty match runs it (LazyEndEmptyMatchRetryTest holds the
+        // engine's answer on "/a*?a*?/"), and the run one concatenation.
         yield 'lazy quantifiers' => ['item' => 'a*?', 'issues' => 1];
         yield 'classes and letters' => ['item' => '[ab]x', 'issues' => 0];
         yield 'start anchors and letters' => ['item' => '\Ga', 'issues' => 1999];
