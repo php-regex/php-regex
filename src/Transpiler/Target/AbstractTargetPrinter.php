@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
@@ -79,6 +80,12 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
     private const BYTE_VERTICAL_SPACES = '\x0A-\x0D\x85';
 
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
+
+    /**
+     * Why a group repeated no time PCRE2 reads to choose where a match
+     * starts is refused: the targets skip it.
+     */
+    private const ZERO_REPEAT_MOVING_THE_START = 'A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".';
 
     /**
      * Whether /i holds where the printer stands.
@@ -187,6 +194,9 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
 
     /**
      * Read the options the pattern sets for its whole length.
+     *
+     * @throws TranspileException when PCRE2 reads a group repeated no time
+     *                            the target skips
      */
     protected function enterPattern(RegexNode $node): void
     {
@@ -200,6 +210,14 @@ abstract class AbstractTargetPrinter extends AbstractNodeVisitor
         $this->bodyIsUtf8 = mb_check_encoding($node->source ?? $this->context->sourcePattern, 'UTF-8');
         $body = $this->body = $node->source ?? '';
         $this->asciiUnderU = $node->delimiter.(LibraryPcre::replace('/[\x80-\xFF]/', 'x', $body) ?? $body).Delimiters::closing($node->delimiter).$node->flags.'u';
+
+        // PCRE2 reads the second alternative of a group repeated no time as
+        // the item the pattern opens with, where the target skips the group.
+        $repeat = ZeroRepeatReading::repeatMovingTheStart($node->pattern);
+        if (null !== $repeat) {
+            $this->unsupported(self::ZERO_REPEAT_MOVING_THE_START, $repeat);
+        }
+
         $this->warnOfARepeatMadePossessive($node);
     }
 
