@@ -898,8 +898,9 @@ final class RedosSearchCostTest extends TestCase
      * feed follows: in the theoretical mode its search would go unread, and
      * the pattern keeps the heuristics' verdict. The engine reads the rest
      * of the run at each attempt (in the interpreter, some sixteen times as
-     * long on four times the run: 0.18 then 2.6 ms on 500 then 2,000 "a"
-     * for "/(*CRLF)a.*+[xy]/").
+     * long on four times the run: 0.9 then 13 ms on 1,000 then 4,000 "a"
+     * for "/(*CRLF)a.*+[xy]/"). The oracle asks for eight times as long,
+     * halfway between a linear search and a quadratic one.
      */
     #[Test]
     #[DataProvider('provideRunsKeptWholeUnderCrlf')]
@@ -908,7 +909,7 @@ final class RedosSearchCostTest extends TestCase
         $counted = PcreAttemptSteps::counted($pattern);
         $short = self::searchSeconds($counted, str_repeat($run, $words).'!');
         $long = self::searchSeconds($counted, str_repeat($run, 4 * $words).'!');
-        $this->assertGreaterThanOrEqual(10 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -921,10 +922,10 @@ final class RedosSearchCostTest extends TestCase
      */
     public static function provideRunsKeptWholeUnderCrlf(): iterable
     {
-        yield 'a possessive dot-star' => ['pattern' => '/(*CRLF)a.*+[xy]/', 'run' => 'a', 'words' => 500];
-        yield 'a possessive \N-plus' => ['pattern' => '/(*CRLF)a\N++[xy]/', 'run' => 'a', 'words' => 500];
-        yield 'an atomic \N-star' => ['pattern' => '/(*CRLF)a(?>\N*)[xy]/', 'run' => 'a', 'words' => 500];
-        yield 'a possessive repeat of a dot or a newline' => ['pattern' => '/(*CRLF)a(?:.|\r\n)*+[xy]/', 'run' => 'a', 'words' => 300];
+        yield 'a possessive dot-star' => ['pattern' => '/(*CRLF)a.*+[xy]/', 'run' => 'a', 'words' => 1000];
+        yield 'a possessive \N-plus' => ['pattern' => '/(*CRLF)a\N++[xy]/', 'run' => 'a', 'words' => 1000];
+        yield 'an atomic \N-star' => ['pattern' => '/(*CRLF)a(?>\N*)[xy]/', 'run' => 'a', 'words' => 1000];
+        yield 'a possessive repeat of a dot or a newline' => ['pattern' => '/(*CRLF)a(?:.|\r\n)*+[xy]/', 'run' => 'a', 'words' => 600];
         yield 'possessive dot-stars over lines' => ['pattern' => '/(*CRLF)\r\n.*+(?:\r\n.*+)*[xy]/', 'run' => "\r\naa", 'words' => 200];
     }
 
