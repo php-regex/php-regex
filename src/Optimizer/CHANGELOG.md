@@ -11,6 +11,14 @@ CHANGELOG
    `canonicalize_char_classes` keeps a class whose members would only move
    as it is written, `[a-zA-Z0-9_]` staying, and still merges the others,
    `[cbaa]` becoming `[a-c]`.
+ * A pattern where a group repeated no time holds, in an alternative after
+   its first, a repeat from zero without bound, an anchor, an assertion or a
+   lookahead is left as written: PCRE2 reads that alternative as the item
+   the pattern opens with, so `/(?:x|.*){0}a/`, which finds nothing in `ba`,
+   no longer becomes `/a/`, which finds `a`, and `/(?:)(?:x|^){0}a/`, which
+   finds `a` there, no longer becomes `/(?:x|^){0}a/`, which finds nothing,
+   from PCRE2 10.39 to 10.49, with the JIT and without. `/(?:x|.+){0}a/`
+   still becomes `/a/`.
  * `RewriteKind` names each kind of rewrite, its `message()` the sentence
    `OptimizationResult::$changes` holds for it. `OptimizationResult::$kinds`
    lists the kinds of the rewrites made, in the order first made, and
