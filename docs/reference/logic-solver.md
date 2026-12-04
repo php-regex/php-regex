@@ -192,10 +192,16 @@ nothing in `a`, and is refused for any target. They find the lookahead wider tha
 does: where a match may start past what may match nothing, any of its first characters, a
 class counting only where it holds one character or a letter and its other case, and so an
 extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
-`/(?=[a])b?(?i:A)/` does. The
-character required is any one every match holds as a literal, outside what may match
-nothing and in every alternative of a group: `/(?=a)[ab]/`, `/(?=a)b?a?c/` and
-`/(?=a)b?(?:a|b)/` are read. A pattern of one alternative that reads a character first,
+`/(?=[a])b?(?i:A)/` does. For the same character before 10.45 they find it where the
+compiler takes it: in a lookahead every alternative of the pattern opens on, groups
+included, whose alternatives all open on that character, past an option setting, a
+comment, a callout, `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
+`DEFINE`, a version condition, or an item repeated no time. `/(*COMMIT:c)(?=a)b?a/` and
+`/(?=(?!b)a)b?a/` are refused; `/^(?=a)b?a/`, `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/`,
+`/(?=b?a)b?a/` and `/(?=a)b?a|xa/` are read. The character required is any one every match
+holds as a literal, outside what may match nothing and in every alternative of a group:
+`/(?=a)[ab]/`, `/(?=a)b?a?c/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
+`(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`. A pattern of one alternative that reads a character first,
 past `^` (but under `m`), `$`, lookarounds and groups of nothing else, as `/(?=A)a/i` or
 `/^(?=(?>a+)-)a+-$/`, sets that one, and is read. `(*NO_START_OPT)` turns the search off,
 and the pattern is read.

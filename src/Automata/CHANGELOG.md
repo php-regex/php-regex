@@ -258,10 +258,17 @@ CHANGELOG
    wider than PCRE2 finds it, a class counting only where it holds one
    character or a letter and its other case, and so an extended class:
    `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
-   `/(?=[a])b?(?i:A)/` does; the character required is
-   any one every match holds as a literal, outside what may match nothing
-   and in every alternative of a group, so `/(?=a)[ab]/` and
-   `/(?=a)b?(?:a|b)/` are read; and a pattern that reads a character
+   `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 it is
+   found where the compiler takes it, in a lookahead every alternative of
+   the pattern opens on, past an option setting, a comment, a callout,
+   `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
+   `DEFINE`, a version condition or an item repeated no time:
+   `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
+   `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
+   character required is any one every match holds as a literal, outside
+   what may match nothing and in every alternative of a group, so
+   `/(?=a)[ab]/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
+   `(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`; and a pattern that reads a character
    first, past `^` but under `m` and groups of nothing else, as
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as
