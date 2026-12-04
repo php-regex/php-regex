@@ -153,7 +153,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - Alphabetic assertions (`(*pla:...)`, `(*atomic:...)`, …) and script runs (`(*sr:...)`, `ScriptRunNode::$atomic`) parse into the tree; `(?x)`, `(?x:...)` and `(?-x)` drive extended mode.
 - `RangeDiff::between()` answers whether a pattern changes between two PHP versions; `CompatibilityChecker` and `Regex::compatibility()` give its verdict per PHP version and PCRE2 release.
 - `PatternInfoAnalyzer` and `Regex::info()`: capture count, group names, newline conventions, match limits and length bounds, as PCRE2 computes them.
-- `CaptureShapeAnalyzer` and `Regex::captureShape()`: per group, whether it is set, its length bounds and values, and facts such as `digitsOnly`, `decimalInt`, `lowercase`; `matchShape()` and `matchAllShape()` write PHPStan types. See [Capture Shapes](docs/reference/capture-shapes.md).
+- `CaptureShapeAnalyzer` and `Regex::captureShape()`: per group, whether it is set and whether PHP may write it unset where a call returns it, its length bounds and values, and facts such as `digitsOnly`, `decimalInt`, `lowercase`; `matchShape()` and `matchAllShape()` write PHPStan types. See [Capture Shapes](docs/reference/capture-shapes.md).
 - `JsonDumper` exports a tree for `json_encode()`, described by `ast.schema.json`.
 - `NodeInterface::getChildren()`, `NodeFinder` and `AbstractTraversingVisitor`; the visitor bases default their `TReturn` to `null`.
 - `RegexNode::isUnicode()`, `ValidationResult::render()` and `jsonSerialize()`, `LintSeverity::level()` and `failsRun()`, and named PHPStan type aliases for the arrays the library returns.
