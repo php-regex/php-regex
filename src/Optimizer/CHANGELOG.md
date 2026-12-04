@@ -221,6 +221,16 @@ CHANGELOG
  * `Modernizer` reads `(*UCP)` from the tree's opening options, not from the
    source text: `/(*UTF)(*UCP)^[0-9]$/` keeps `[0-9]` once the tree was
    rebuilt or modernized twice, where `\d` also matched `٣` (U+0663).
+ * `Modernizer` leaves a group a call runs that repeats something, and a
+   pattern that calls itself whole, as written, groups and classes alike:
+   PCRE2 makes such a repeat possessive by the brackets and the classes
+   written around it, and its JIT then misses matches. It wrote
+   `/((?:a)+b)c(?1)d/` as `/(a+b)c(?1)d/` and `/([0-9]+b)c(?1)d/` as
+   `/(\d+b)c(?1)d/`, which find nothing in `abcabcabd` and `1bc1bc1bd` with
+   the JIT where the patterns find `abcabd` and `1bc1bd`, from PCRE2 10.39
+   to 10.49, and `/x(?R)a|(?:a)*/` as `/x(?R)a|a*/`, which finds the empty
+   string in `xaa`. What stands outside every such group is modernized as
+   before: `/(?:a)+b(?1)(c)/` becomes `/a+b(?1)(c)/`.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames

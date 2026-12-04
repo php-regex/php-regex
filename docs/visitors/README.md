@@ -253,6 +253,12 @@ when its one constructor argument, a `PcreTarget`, names `C` or `POSIX`;
 by default the class stays as written. `\d` is the ten ASCII digits under every
 locale, so `[0-9]` becomes `\d` without it.
 
+A group a call runs that repeats something, through `(?1)`, `(?&name)` or
+`(?R)`, stays as written, its groups and classes too: PCRE2 makes such a
+repeat possessive by how it is written, and its JIT then misses matches.
+`/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` finds
+`abcabd`.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

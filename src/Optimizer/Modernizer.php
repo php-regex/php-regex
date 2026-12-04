@@ -80,6 +80,18 @@ final class Modernizer extends AbstractNodeVisitor
     private ?NodeInterface $pattern = null;
 
     /**
+     * The tree of the pattern being modernized, as written. Inside a part a
+     * call runs that repeats something (see
+     * AutoPossession::standsWhereACallRunsARepeat()), PCRE2's JIT misses
+     * matches of a repeat it makes possessive, and how the part is written
+     * decides which: "/(a+b)c(?1)d/" finds nothing in "abcabcabd" with the
+     * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd", and "/(\d+b)c(?1)d/"
+     * nothing in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". Such
+     * a part is left as written.
+     */
+    private ?NodeInterface $tree = null;
+
+    /**
      * Whether the brackets of a group of the pattern being modernized may
      * decide which repeats PCRE2 makes possessive as if the byte 0xFF were
      * no word character, read under the tables of any locale, whichever one
@@ -107,6 +119,7 @@ final class Modernizer extends AbstractNodeVisitor
     {
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->utf = str_contains($node->flags, 'u');
+        $this->tree = $node->pattern;
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
 
@@ -125,11 +138,12 @@ final class Modernizer extends AbstractNodeVisitor
         $parts = $node->expression instanceof AlternationNode
             ? $node->expression->alternatives
             : [$node->expression];
+        $shorthand = !$node->isNegated && !$this->unicodeProperties && !$this->standsWhereACallRunsARepeat($node);
 
         // "\d" matches the ten ASCII digits under every locale, as C's
         // isdigit() does; with Unicode properties it matches every decimal
         // digit, as U+0663.
-        if (!$node->isNegated && !$this->unicodeProperties && 1 === \count($parts) && $parts[0] instanceof RangeNode) {
+        if ($shorthand && 1 === \count($parts) && $parts[0] instanceof RangeNode) {
             $range = $parts[0];
             if ($range->start instanceof LiteralNode && $range->end instanceof LiteralNode
                 && '0' === $range->start->value && '9' === $range->end->value) {
@@ -142,7 +156,7 @@ final class Modernizer extends AbstractNodeVisitor
         // PHP builds its table from LC_CTYPE once a program calls
         // setlocale(), where most locales give it the no-break space, byte
         // 0xA0; with them, under "/u" or "(*UCP)", it matches U+00A0 too.
-        if (!$node->isNegated && !$this->unicodeProperties && \in_array($this->locale, ['C', 'POSIX'], true) && self::SPACES === $this->codePoints($parts)) {
+        if ($shorthand && \in_array($this->locale, ['C', 'POSIX'], true) && self::SPACES === $this->codePoints($parts)) {
             return new CharTypeNode('s', $node->getStartPosition(), $node->getEndPosition());
         }
 
@@ -177,10 +191,12 @@ final class Modernizer extends AbstractNodeVisitor
         // finds nothing in "aa", where "/a+b?+a/" finds it. So do the
         // brackets beside a repeat it makes possessive as if the byte 0xFF
         // were no word character: under fr_FR.ISO8859-1 "/(?:\xFF)+\w/"
-        // finds "\xFF\xFF", "/\xFF+\w/" nothing.
+        // finds "\xFF\xFF", "/\xFF+\w/" nothing. A part a call runs that
+        // repeats something keeps its brackets (see $tree).
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
             && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node))
-            && !$this->bracketsDecideBesideLastByte) {
+            && !$this->bracketsDecideBesideLastByte
+            && !$this->standsWhereACallRunsARepeat($node)) {
             return $child;
         }
 
@@ -421,6 +437,15 @@ final class Modernizer extends AbstractNodeVisitor
         sort($codePoints);
 
         return $codePoints;
+    }
+
+    /**
+     * Whether the node stands in a part a call runs that repeats something
+     * (see $tree); a node modernized alone is its own pattern.
+     */
+    private function standsWhereACallRunsARepeat(NodeInterface $node): bool
+    {
+        return AutoPossession::standsWhereACallRunsARepeat($this->tree ?? $node, $node);
     }
 
     /**
