@@ -243,6 +243,10 @@ final class PackageManifestTest extends TestCase
             // A group whose brackets decide which repeats PCRE2 makes
             // possessive is never called redundant.
             'Automata\Transform\AutoPossession',
+            // A repeat of no copies, or a group, in a pattern where PCRE2
+            // reads a later alternative of such a repeat as its start is
+            // never called removable.
+            'Automata\Transform\ZeroRepeatReading',
             // The lint skips the patterns of its ReDoS ignore list as the
             // analyzer does.
             'Redos\IgnoreList',
@@ -269,6 +273,9 @@ final class PackageManifestTest extends TestCase
             // A rewrite of the brackets that decide which repeats PCRE2
             // makes possessive is checked, and the Modernizer keeps them.
             'Automata\Transform\AutoPossession',
+            // A pattern where PCRE2 reads a later alternative of a repeat of
+            // no copies as its start is left as written.
+            'Automata\Transform\ZeroRepeatReading',
         ],
         'PHPStan' => [
             'Linter\AnalysisService', 'Linter\Config\JudgedRange', 'Linter\Config\ProjectTarget',
@@ -357,6 +364,9 @@ final class PackageManifestTest extends TestCase
             // A repeat PCRE2 makes possessive before a group it may skip,
             // which the targets run as written, is warned of.
             'Automata\Transform\AutoPossession',
+            // A pattern where PCRE2 reads a later alternative of a repeat of
+            // no copies as its start, which the targets skip, is refused.
+            'Automata\Transform\ZeroRepeatReading',
             // The possessive quantifiers and the atomic groups that commit
             // to nothing, which the JavaScript printer prints plain.
             'Parser\Analysis\InertCommitments',
