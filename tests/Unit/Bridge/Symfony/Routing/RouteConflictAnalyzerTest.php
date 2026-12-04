@@ -1907,6 +1907,16 @@ final class RouteConflictAnalyzerTest extends TestCase
             'probes' => [['POST', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['POST', '/a/', 'later']],
             'type' => 'overlap',
         ];
+        // The earlier route reads "//" for its slash, its variable left
+        // out: before symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on
+        // 8.0, the matcher answers it with a 404, and since, it redirects
+        // nothing to "/" and passes the request on.
+        yield 'an empty value, after a route that reads the root with one more slash for its slash' => [
+            'earlier' => ['/{x<[^/]+>?}', ['GET']],
+            'later' => ['/{y<a?>}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
+            'type' => $trims ? 'shadowed' : 'overlap',
+        ];
         // An optional variable left out leaves the value before it ending
         // on the slash: the matcher reads "/x//" for its slash only where
         // "/x" is a path of the route, and takes it as is otherwise.

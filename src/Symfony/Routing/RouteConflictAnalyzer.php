@@ -547,7 +547,7 @@ final class RouteConflictAnalyzer
 
         $path = $route->getPath();
         $static = isset($lookedUpByPath[$name]);
-        [$takenAsIs, $taken, $redirected] = self::slashForms($pathRegex, $path, $static);
+        [$takenAsIs, $taken, $redirected] = self::slashForms($pathRegex, $path, $static, $lastVariableOptional);
         $slashPattern = $this->normalizePattern($taken)['pattern'];
 
         return [
@@ -976,12 +976,16 @@ final class RouteConflictAnalyzer
      * answers "//". Where it looks a route up for a request with one
      * trailing slash at most, the route reads its slash as a route tried
      * with a regex does, and "/" takes no path but its own. The slash of
-     * "/" is no trailing one. A regex of the application's own with no "$"
-     * is taken as it is.
+     * "/" is no trailing one: there, the matcher redirects no request to
+     * "/", and passes "//" on where a route reads it for its slash, its
+     * last variable left out, as "/{x<[^/]+>?}" does. A regex of the
+     * application's own with no "$" is taken as it is.
+     *
+     * @param bool $lastVariableOptional whether the route ends on a variable it may leave out
      *
      * @return array{string, string, string}
      */
-    private static function slashForms(string $regex, string $path, bool $static): array
+    private static function slashForms(string $regex, string $path, bool $static, bool $lastVariableOptional = false): array
     {
         $end = strrpos($regex, '$');
         if (false === $end) {
@@ -1002,7 +1006,31 @@ final class RouteConflictAnalyzer
             return [$static && $trims ? $head.'/+$'.$tail : $regex, $head.$any.$tail, $head.'$'.$tail];
         }
 
+        if (!$static && !$trims) {
+            // "(?<=..)" leaves out the "/" of "//": the head matched it.
+            $readsTheRoot = $lastVariableOptional && self::readsTheRootForItsSlash($head.$any.$tail);
+
+            return [$regex, $head.($readsTheRoot ? '(?:(?<=..)/)?$' : $any).$tail, $head.'(?<=..)/$'.$tail];
+        }
+
         return [$regex, $head.$any.$tail, $head.($static && $trims ? '/+$' : '/$').$tail];
+    }
+
+    /**
+     * Whether the route, tried with a regex, reads "//" for its slash: the
+     * regex with the "/?" of the dumper matches it with the variable the
+     * route ends on left out. Taken with an empty value, or with the
+     * slash, the path is taken as is.
+     */
+    private static function readsTheRootForItsSlash(string $regex): bool
+    {
+        if (1 !== LibraryPcre::match($regex, '//', $matches, \PREG_UNMATCHED_AS_NULL)) {
+            return false;
+        }
+
+        $values = array_filter($matches, static fn (int|string $key): bool => \is_int($key) && 0 < $key, \ARRAY_FILTER_USE_KEY);
+
+        return [] !== $values && null === end($values);
     }
 
     /**

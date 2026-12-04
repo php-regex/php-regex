@@ -230,6 +230,8 @@ final class RouteReachabilityTest extends TestCase
      */
     public static function provideRoutesReadingAPathForTheSlash(): iterable
     {
+        $trims = FrameworkMatcher::trimsEveryTrailingSlash();
+
         yield 'a lazy catch-all for any method before a route for any method ending on a slash' => [
             'earlier' => ['/{x<.+?>}', []],
             'later' => ['/a/', []],
@@ -251,6 +253,14 @@ final class RouteReachabilityTest extends TestCase
             'later' => ['/{a<x/>}{b<\\d+>?1}', ['GET']],
             'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x//', 'later']],
             'reachable' => true,
+        ];
+        // Since symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier
+        // route passes "//" on rather than answer it with a 404.
+        yield 'a route for GET reading the root with one more slash for its slash, before a route for GET taking it as is' => [
+            'earlier' => ['/{x<[^/]+>?}', ['GET']],
+            'later' => ['/{y<a?>}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
+            'reachable' => !$trims,
         ];
         yield 'a route for HEAD alone before a route for HEAD ending on a slash' => [
             'earlier' => ['/files/{p<a|a/>}', ['HEAD']],

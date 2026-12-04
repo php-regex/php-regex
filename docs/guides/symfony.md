@@ -796,7 +796,10 @@ and tries the routes with a regex on a request with more: `/{p<admin//>}`
 after `/admin` keeps `GET /admin//`, as `/{p<admin/>}` and `/blog{slash}`
 (`/?`) keep it for the optional slash the router reads after their value,
 an overlap, and `/` takes no request but its own,
-`GET //` going on to the routes after it. A later route ending on a variable that may end on the
+`GET //` going on to the routes after it, as it does from a root route
+the router tries with a regex and that reads it for its slash, its
+variable left out: `/{y<a?>}` after `/{x<[^/]+>?}` keeps `GET //`. A
+later route ending on a variable that may end on the
 slash, with no slash after it, `/{y<a|a/|b>}`, reads a path of its own
 ending on the slash for the slash, as PCRE captures the value: it
 redirects `GET /a/` to `/a`, and passes `POST /a/` on to the routes after

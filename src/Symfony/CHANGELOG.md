@@ -67,6 +67,13 @@ CHANGELOG
    `--reachability`, where it was reported reachable, and such a route on
    `https` before a route on `http` is no conflict, where the pair was
    skipped.
+ * `regex:routes` reads `//` as the router does since `symfony/routing`
+   6.4.51, 7.4.24 and 8.1.12 on a route that reads it for its slash, its
+   last variable left out: the router redirects nothing to `/`, and passes
+   the request on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, keeps
+   `GET //`: an overlap, where it was reported shadowed, and reachable
+   under `--reachability`. Earlier releases answer `GET //` with a 404, and
+   the route stays shadowed there.
  * `regex:routes` reads an optional variable the path ends on as one the
    router may leave out after a value ending on the slash, and the path
    then as one it takes as is: `/{a<x/>}{b<\d+>?1}` takes `/x//`, `/x`
