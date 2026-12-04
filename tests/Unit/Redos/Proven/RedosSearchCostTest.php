@@ -1138,6 +1138,11 @@ final class RedosSearchCostTest extends TestCase
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
+
+            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            {
+                throw new \LogicException('The replay from the start is not asked.');
+            }
         };
 
         $this->assertNull(self::findSearchCost('/\s+$/', $failing));
@@ -1182,6 +1187,11 @@ final class RedosSearchCostTest extends TestCase
             public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
+            }
+
+            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            {
+                throw new \LogicException('The replay from the start is not asked.');
             }
         };
 
