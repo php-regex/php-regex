@@ -39,7 +39,14 @@ CHANGELOG
    more paths at each round, is then read as its copies in a pattern without
    lookaround: two patterns of an Indic shaper, every repeat bounded (67
    and 68 steps on the text of four copies of the repeat, as many on eight),
-   are safe (proven) again. Ten groups `(?:b{0}|)` before an `x` and ten
+   are safe (proven) again. In a pattern without lookaround whose every
+   repeat is bounded, by 16 at most unless the count is exact, where such a
+   repeat read as a loop leaves an ambiguity without witness, the
+   attempt is read on the copies alone, in the order the engine tries its
+   paths, a success after the repeat was left early cutting every other way
+   through them: the third pattern of the shaper (83 steps on the costliest
+   subject a search found, as many on sixty-four copies of it) is safe
+   (proven). Ten groups `(?:b{0}|)` before an `x` and ten
    after it, then `\ba`, and
    `/^a+a{0,15}b+b{0,15}c+c{0,15}d+d{0,15}e+e{0,15}f/` keep the heuristics'
    verdict, and so does a pattern whose reading takes more than 16,384 steps.
