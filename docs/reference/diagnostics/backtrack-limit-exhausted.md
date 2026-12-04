@@ -17,7 +17,7 @@ PHP stopped the match: the pattern tried too many ways, and `preg_match()` retur
 ```php
 var_dump(preg_match('/^(a+)+$/', str_repeat('a', 30) . '!'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Backtrack limit exhausted
 ```
 
@@ -32,7 +32,7 @@ Each match has a budget, `pcre.backtrack_limit`, one million by default. The pat
 ```php
 var_dump(preg_match('/^(?:\w+,?)+$/', str_repeat('a', 19) . '!'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Backtrack limit exhausted
 ```
 
@@ -41,7 +41,7 @@ echo preg_last_error_msg();
 ```php
 var_dump(preg_match('/^(?:a|aa)+$/', str_repeat('a', 30) . '!'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Backtrack limit exhausted
 ```
 
@@ -51,7 +51,7 @@ echo preg_last_error_msg();
 ini_set('pcre.backtrack_limit', '100');
 var_dump(preg_match('/^\w+(?:\s\w+)*$/', trim(str_repeat('word ', 200))));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // Backtrack limit exhausted
 ```
 

@@ -36,7 +36,7 @@ PCRE = Perl Compatible Regular Expressions
 ```php
 // Find first match
 preg_match('/\d+/', 'Order 42', $matches);
-echo $matches[0];  // "42"
+echo $matches[0], PHP_EOL;  // "42"
 
 // Find all matches
 preg_match_all('/\d+/', 'Order 42, Price 99', $matches);
@@ -271,8 +271,8 @@ ini_set('pcre.recursion_limit', '10000');   // down from the 100,000 default
 $result = preg_match('/(a+)+$/m', str_repeat('a', 1000000) . '!');
 
 if ($result === false) {
-    echo "Pattern too complex or input too long";
-    echo "Error: " . preg_last_error_msg();  // Backtrack limit exhausted
+    echo "Pattern too complex or input too long", PHP_EOL;
+    echo "Error: " . preg_last_error_msg(), PHP_EOL;  // Backtrack limit exhausted
 }
 ```
 
@@ -329,11 +329,11 @@ $html = '<p>Hello</p><p>World</p>';
 
 // Greedy: matches everything to the last >
 preg_match('/<p>.*<\/p>/', $html, $m);
-echo $m[0];  // "<p>Hello</p><p>World</p>"
+echo $m[0], PHP_EOL;  // "<p>Hello</p><p>World</p>"
 
 // Lazy: matches to the first >
 preg_match('/<p>.*?<\/p>/', $html, $m);
-echo $m[0];  // "<p>Hello</p>"
+echo $m[0], PHP_EOL;  // "<p>Hello</p>"
 ```
 
 ---
@@ -354,8 +354,8 @@ $regex = Regex::create();
 $result = $regex->validate($userPattern);
 
 if (!$result->isValid) {
-    echo "Invalid pattern: " . $result->error;
-    echo "Hint: " . $result->hint;
+    echo "Invalid pattern: " . $result->error, PHP_EOL;
+    echo "Hint: " . $result->hint, PHP_EOL;
     return;
 }
 ```
@@ -386,8 +386,8 @@ Regex matches
 $analysis = $regex->redos('/(a+)+$/');
 
 if ($analysis->severity->value === 'critical') {
-    echo "DANGEROUS: This pattern can cause exponential backtracking!";
-    echo "Try: /a+$/ instead";
+    echo "DANGEROUS: This pattern can cause exponential backtracking!", PHP_EOL;
+    echo "Try: /a+$/ instead", PHP_EOL;
 }
 ```
 

@@ -35,9 +35,9 @@ By default, parentheses **capture** what they match. In PHP, you can access thos
 ```php
 preg_match('/^(\w+) (\w+)$/', 'hello world', $matches);
 
-echo $matches[0]; // "hello world" (full match)
-echo $matches[1]; // "hello" (first group)
-echo $matches[2]; // "world" (second group)
+echo $matches[0], PHP_EOL; // "hello world" (full match)
+echo $matches[1], PHP_EOL; // "hello" (first group)
+echo $matches[2], PHP_EOL; // "world" (second group)
 ```
 {: data-run="" }
 
@@ -48,8 +48,8 @@ If you only need grouping for structure (not to extract), use `(?:...)`. It's cl
 ```php
 preg_match('/(?:https?):\/\/(\w+)/', 'https://example.com', $matches);
 
-echo $matches[0]; // "https://example"
-echo $matches[1]; // "example" (only the domain group is captured)
+echo $matches[0], PHP_EOL; // "https://example"
+echo $matches[1], PHP_EOL; // "example" (only the domain group is captured)
 ```
 {: data-run="" }
 
@@ -60,9 +60,9 @@ You can give a group a name to make extraction clearer.
 ```php
 preg_match('/(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/', '2024-01-15', $matches);
 
-echo $matches['year'];  // "2024"
-echo $matches['month']; // "01"
-echo $matches['day'];   // "15"
+echo $matches['year'], PHP_EOL;   // "2024"
+echo $matches['month'], PHP_EOL;  // "01"
+echo $matches['day'], PHP_EOL;    // "15"
 ```
 {: data-run="" }
 

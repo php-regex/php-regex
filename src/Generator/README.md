@@ -105,8 +105,8 @@ use PHPRegex\Parser\RegexParser;
 
 $cases = RegexParser::create()->parse('/\d{3}-\d{4}/')->accept(new TestCaseGenerator());
 
-echo $cases['matching'][0];     // "000-0000"
-echo $cases['non_matching'][0]; // "00.000"
+echo $cases['matching'][0], PHP_EOL;      // "000-0000"
+echo $cases['non_matching'][0], PHP_EOL;  // "00.000"
 ```
 
 When no sample can be built, the visitor says why:

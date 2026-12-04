@@ -87,8 +87,8 @@ Do two route patterns ever match the same URL?
 ```php
 $result = $solver->intersection('/user\/[a-z0-9_]+/', '/user\/[0-9]+/');
 
-var_dump($result->isEmpty); // bool(false)
-echo $result->example;      // user/0
+var_dump($result->isEmpty);      // bool(false)
+echo $result->example, PHP_EOL;  // user/0
 ```
 
 Is every string of one pattern also matched by the other?

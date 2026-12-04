@@ -80,10 +80,10 @@ use PHPRegex\Transpiler\Transpiler;
 $transpiler = new Transpiler();
 $result = $transpiler->transpile('/(?P<word>\w+)\k{word}/i', Dialect::JavaScript);
 
-echo $result->literal;  // /(?<word>\w+)\k<word>/i
+echo $result->literal, PHP_EOL;  // /(?<word>\w+)\k<word>/i
 
 // "$" also matches before a newline that ends the subject; JavaScript's does not.
-echo $transpiler->transpile('/^\d+$/', 'javascript')->literal; // /^\d+(?=\n?$)/
+echo $transpiler->transpile('/^\d+$/', 'javascript')->literal, PHP_EOL; // /^\d+(?=\n?$)/
 ```
 
 The dialect is a `Dialect` case, or a name `Dialect::fromName()` takes, as the
@@ -103,8 +103,8 @@ Without `u` PCRE reads `\w`, `\d`, `\s`, `\b` and case in ASCII, so the pattern 
 ```php
 $result = $transpiler->transpile('/(?P<word>\w+)\k<word>/i', 'python');
 
-echo $result->literal;     // r'(?ai)(?P<word>\w+)(?P=word)'
-echo $result->constructor; // re.compile(r'(?P<word>\w+)(?P=word)', re.ASCII | re.IGNORECASE)
+echo $result->literal, PHP_EOL;      // r'(?ai)(?P<word>\w+)(?P=word)'
+echo $result->constructor, PHP_EOL;  // re.compile(r'(?P<word>\w+)(?P=word)', re.ASCII | re.IGNORECASE)
 ```
 
 Every rewrite is reported, and what a target cannot express is refused rather than approximated:
@@ -112,16 +112,16 @@ Every rewrite is reported, and what a target cannot express is refused rather th
 ```php
 $result = $transpiler->transpile('/\p{L}+/', 'javascript');
 
-echo $result->literal;     // /\p{L}+/u
-echo $result->warnings[0]; // Added /u for Unicode property escapes.
+echo $result->literal, PHP_EOL;      // /\p{L}+/u
+echo $result->warnings[0], PHP_EOL;  // Added /u for Unicode property escapes.
 
 // PCRE2 reads a bare script name as the script's extensions (from 10.40; the script alone before); JavaScript names them.
-echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal; // /\p{Script_Extensions=Han}+/u
+echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal, PHP_EOL; // /\p{Script_Extensions=Han}+/u
 
 try {
     $transpiler->transpile('/a++/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
-    echo $e->getMessage(); // Possessive quantifiers are not supported in JavaScript.
+    echo $e->getMessage(), PHP_EOL;  // Possessive quantifiers are not supported in JavaScript.
 }
 ```
 
@@ -132,8 +132,8 @@ accepts what `preg_match()` finds, and escapes in classes what `v` reserves:
 ```php
 $result = $transpiler->transpile('/^[\w.-]+@[\w-]+\.[a-z]{2,}$/', 'html_pattern');
 
-echo $result->literal;     // ^[\w\.\-]+@[\w\-]+\.[a-z]{2,}$
-echo $transpiler->transpile('/\d{4}/', 'html')->literal; // [\s\S]*(?:\d{4})[\s\S]*
+echo $result->literal, PHP_EOL;     // ^[\w\.\-]+@[\w\-]+\.[a-z]{2,}$
+echo $transpiler->transpile('/\d{4}/', 'html')->literal, PHP_EOL; // [\s\S]*(?:\d{4})[\s\S]*
 ```
 
 No flag reaches the attribute. `/i`, `(?i)` and `(?i:…)` are spelled out:
@@ -142,8 +142,8 @@ PCRE takes for it caselessly, so the attribute works in every browser that
 has the `v` flag, and under `u` the Kelvin sign and the long s come along:
 
 ```php
-echo $transpiler->transpile('/^[a-z]+-\d+$/i', 'html')->literal;  // ^[a-zA-Z]+-\d+$
-echo $transpiler->transpile('/^ok$/iu', 'html')->literal;         // ^[oO][kK\u212A]$
+echo $transpiler->transpile('/^[a-z]+-\d+$/i', 'html')->literal, PHP_EOL;  // ^[a-zA-Z]+-\d+$
+echo $transpiler->transpile('/^ok$/iu', 'html')->literal, PHP_EOL;         // ^[oO][kK\u212A]$
 ```
 
 A backreference under `/i` is refused: it would match its group's text in
@@ -185,8 +185,8 @@ pattern, with the advice a refusal gives:
 ```php
 $result = $transpiler->transpile('/^\S+$/D', 'javascript');
 
-echo $result->literal;     // /^[^\t-\r ]+$/
-echo $result->warnings[0]; // Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.
+echo $result->literal, PHP_EOL;      // /^[^\t-\r ]+$/
+echo $result->warnings[0], PHP_EOL;  // Without the u flag "\S" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.
 
 var_dump($transpiler->transpile('/^\S+$/Du', 'javascript')->hasWarnings()); // bool(false)
 ```
@@ -202,8 +202,8 @@ in a warning, once per pattern, with the group PCRE2 reads it against:
 ```php
 $result = $transpiler->transpile('/a+(?:b)?+a/', 'javascript');
 
-echo $result->literal;     // /a+(?:b)?a/
-echo $result->warnings[0]; // PCRE2 makes "a+" at offset 0 possessive before "(?:b)?+" at offset 2, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.
+echo $result->literal, PHP_EOL;      // /a+(?:b)?a/
+echo $result->warnings[0], PHP_EOL;  // PCRE2 makes "a+" at offset 0 possessive before "(?:b)?+" at offset 2, as if that group could not be skipped, and this target does not: the two differ on a subject where the repeat must give back to what follows the group.
 
 var_dump($transpiler->transpile('/a+x(?:b)?+a/', 'javascript')->hasWarnings()); // bool(false)
 var_dump($transpiler->transpile('/a+(?:b)?+c/', 'javascript')->hasWarnings()); // bool(false)

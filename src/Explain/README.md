@@ -124,9 +124,9 @@ composer require php-regex/regex-toolkit
 use PHPRegex\Toolkit\Regex;
 
 // each token as \e[38;2;R;G;Bm...\e[0m where COLORTERM says truecolor
-echo Regex::create()->highlight('/\d{2,}/');
+echo Regex::create()->highlight('/\d{2,}/'), PHP_EOL;
 
-echo Regex::create()->highlight('/\d{2,}/', 'html');
+echo Regex::create()->highlight('/\d{2,}/', 'html'), PHP_EOL;
 // <span class="rx"><span class="rx-delimiter">/</span><span class="rx-class">\d</span><span class="rx-quantifier">{2,}</span><span class="rx-delimiter">/</span></span>
 ```
 
