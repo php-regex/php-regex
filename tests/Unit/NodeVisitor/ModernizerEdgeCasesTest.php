@@ -60,6 +60,41 @@ final class ModernizerEdgeCasesTest extends TestCase
         // written as a group possessive, and the letter repeated possessively
         // is skipped as it should be.
         yield 'a repeat written as a group' => ['pattern' => '/(?:a)+(?:b)?+a/', 'expected' => '/(?:a)+b?+a/', 'unwrapped' => '/a+(?:b)?+a/'];
+        // Each of the groups would go alone, a repeat of a group left; all
+        // of them gone, the letter is repeated: one stays.
+        yield 'a repeat written as two groups' => ['pattern' => '/(?:(?:a))+(?:b|c)?+a/', 'expected' => '/(?:a)+(?:b|c)?+a/', 'unwrapped' => '/a+(?:b|c)?+a/'];
+        yield 'a repeat written as three groups' => ['pattern' => '/(?:(?:(?:a)))*(?:b|c)?+a/', 'expected' => '/(?:a)*(?:b|c)?+a/', 'unwrapped' => '/a*(?:b|c)?+a/'];
+        yield 'a group in a group repeated possessively' => ['pattern' => '/a+(?:(?:b))?+a/', 'expected' => '/a+(?:(?:b))?+a/', 'unwrapped' => '/a+b?+a/'];
+    }
+
+    /**
+     * Where the pattern holds no group PCRE2 may skip, the groups around a
+     * repeated character all go, as they do around one repeated after such
+     * a group: written either way, it matches alike.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsAroundARepeatThatGo')]
+    public function test_the_groups_around_a_repeat_no_group_follows_go(string $pattern, string $expected): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39 to 10.44.
+        foreach (['', 'a', 'aa', 'ab', 'aab', 'b', 'ba', 'baa', 'ca', 'caab', 'cb', 'bab'] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $with), preg_match($expected, $subject, $bare), $subject);
+            $this->assertSame($with, $bare, $subject);
+            $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($expected), $subject), $subject);
+        }
+
+        $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer());
+
+        $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string}>
+     */
+    public static function provideGroupsAroundARepeatThatGo(): iterable
+    {
+        yield 'two groups, no group the engine may skip' => ['pattern' => '/(?:(?:a))+b/', 'expected' => '/a+b/'];
+        yield 'a group repeated after a group the engine may skip' => ['pattern' => '/(?:b|c)?+(?:a)+/', 'expected' => '/(?:b|c)?+a+/'];
     }
 
     #[Test]

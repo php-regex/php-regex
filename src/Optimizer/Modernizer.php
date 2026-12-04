@@ -249,8 +249,14 @@ final class Modernizer extends AbstractNodeVisitor
 
         // A quantifier repeats the one item written before it: unwrapped,
         // "(?:a+)?" would read "a+?", which is lazy, "(?:ab)+" "ab+", and
-        // "(?:){3}" or "(?:a*)*" would not compile as "{3}" or "a**".
-        if ($node->node instanceof GroupNode && self::isPlain($node->node) && !$this->isOneItem($quantified)) {
+        // "(?:){3}" or "(?:a*)*" would not compile as "{3}" or "a**". Groups
+        // around one character each go alone, a repeat of a group left, and
+        // all gone they make a repeat of that character, which PCRE2 may
+        // make possessive before a group it may skip: one of them stays in
+        // a pattern that holds such a group, "/(?:(?:a))+(?:b|c)?+a/" finding
+        // "aa" where "/a+(?:b|c)?+a/" finds nothing.
+        if ($node->node instanceof GroupNode && self::isPlain($node->node)
+            && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }
 

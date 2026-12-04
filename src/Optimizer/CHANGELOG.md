@@ -42,7 +42,9 @@ CHANGELOG
    which became `/a+(?>b?)a/`. `/a+(?:b)?+c/` still becomes `/a+b?+c/`.
    Such a rewrite is checked by the automata whatever `verifyWithAutomata`
    says, and the `Modernizer` keeps the group: it wrote `/a+(?:b)?+a/` as
-   `/a+b?+a/`.
+   `/a+b?+a/`. Of the groups around a repeated character, which each go
+   alone, it keeps one in such a pattern: it wrote `/(?:(?:a))+(?:b|c)?+a/`
+   as `/a+(?:b|c)?+a/`, and now writes `/(?:a)+(?:b|c)?+a/`.
  * The same brackets stay where they open a counted group, which PCRE2
    compiles once per round: the repeat that ends one round is read against
    the group that opens the next, and `/(?:(?:b)?+a+){2}/` finds nothing in

@@ -253,6 +253,13 @@ when its one constructor argument, a `PcreTarget`, names `C` or `POSIX`;
 by default the class stays as written. `\d` is the ten ASCII digits under every
 locale, so `[0-9]` becomes `\d` without it.
 
+A group whose brackets decide which repeats PCRE2 makes possessive stays as
+well. PCRE2 makes a character repeated before an atomic group, or before a
+possessive repeat of a group, that may match nothing possessive, as if the
+group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where
+`/a+b?+a/` finds it. Of the groups around such a repeated character, one stays:
+`/(?:(?:a))+(?:b|c)?+a/` becomes `/(?:a)+(?:b|c)?+a/`.
+
 A group a call runs that repeats something, through `(?1)`, `(?&name)` or
 `(?R)`, stays as written, its groups and classes too: PCRE2 makes such a
 repeat possessive by how it is written, and its JIT then misses matches.
