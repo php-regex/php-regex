@@ -173,6 +173,11 @@ enum PcreFeature
     case PossessiveRepeatGroupsClearedEachStart;
 
     /**
+     * The JIT leaves an atomic group once a branch of it matched, where 10.39 to 10.42 entered a later branch that may match nothing again once an earlier one matched with a repeated character in it: "/(?>b*+..+|)b/" finds nothing in "bbaa". Judged from 10.44, the first release PHP bundles with it.
+     */
+    case AtomicGroupLeftOnceABranchMatched;
+
+    /**
      * "(*scan_substring:(1)...)", or "(*scs:": a match read inside a capture.
      */
     case ScanSubstring;
@@ -433,7 +438,8 @@ enum PcreFeature
             self::UcpWordTakesMarksAndConnectors,
             self::CallCapturesGivenBack => '10.43',
             self::LongGroupNames,
-            self::PossessiveRepeatGroupsClearedEachStart => '10.44',
+            self::PossessiveRepeatGroupsClearedEachStart,
+            self::AtomicGroupLeftOnceABranchMatched => '10.44',
             self::ScanSubstring,
             self::ExtendedCharClass,
             self::CasingSettingVerbs,

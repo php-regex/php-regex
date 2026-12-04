@@ -18,6 +18,7 @@ use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\LintContext;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\PcreFeature;
 
 /**
  * Whether taking a group out would change which repeats PCRE2 makes
@@ -165,6 +166,6 @@ final class PossessiveBrackets
         self::$readWhole ??= new \WeakMap();
         [$calls, $atomic, $start] = self::$readWhole[$pattern] ??= [[] !== AutoPossession::repeatingPartsACallRuns($pattern), AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($pattern), ZeroRepeatReading::movesTheStart($pattern)];
 
-        return $calls || $start || ($atomic && !$context->target->pcreAtLeast('10.44'));
+        return $calls || $start || ($atomic && !$context->target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched));
     }
 }

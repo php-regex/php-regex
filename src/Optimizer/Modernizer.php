@@ -48,6 +48,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 
@@ -102,11 +103,18 @@ final class Modernizer extends AbstractNodeVisitor
     private readonly ?string $locale;
 
     /**
-     * Whether the pattern may run under the JIT of PCRE2 10.39 to 10.42,
-     * which PHP 8.1 to 8.3 bundle: the target names a release before 10.44,
-     * or none.
+     * Whether the pattern may run under a JIT that enters a later branch of
+     * an atomic group again, as that of PCRE2 10.39 to 10.42, which PHP 8.1
+     * to 8.3 bundle, does: the target names such a release, or none.
      */
-    private readonly bool $jitBefore1044;
+    private readonly bool $atomicGroupEnteredAgain;
+
+    /**
+     * Whether the pattern may run under a JIT that keeps what the groups of
+     * a possessive repeat took at an earlier start, as that of PCRE2 10.39
+     * to 10.42 does: the target names such a release, or none.
+     */
+    private readonly bool $possessiveGroupsKept;
 
     /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
@@ -116,7 +124,8 @@ final class Modernizer extends AbstractNodeVisitor
     public function __construct(?PcreTarget $target = null)
     {
         $this->locale = $target?->locale;
-        $this->jitBefore1044 = null === $target || !$target->pcreAtLeast('10.44');
+        $this->atomicGroupEnteredAgain = null === $target || !$target->supports(PcreFeature::AtomicGroupLeftOnceABranchMatched);
+        $this->possessiveGroupsKept = null === $target || !$target->supports(PcreFeature::PossessiveRepeatGroupsClearedEachStart);
     }
 
     #[\Override]
@@ -141,7 +150,7 @@ final class Modernizer extends AbstractNodeVisitor
         // pattern is left as written.
         if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)
             || ZeroRepeatReading::movesTheStart($node->pattern)
-            || ($this->jitBefore1044 && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
+            || ($this->atomicGroupEnteredAgain && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
         }
 
@@ -290,7 +299,7 @@ final class Modernizer extends AbstractNodeVisitor
         // unset.
         if ($node->node instanceof GroupNode && self::isPlain($node->node)
             && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern)
-                || ($this->jitBefore1044 && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
+                || ($this->possessiveGroupsKept && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }
 
