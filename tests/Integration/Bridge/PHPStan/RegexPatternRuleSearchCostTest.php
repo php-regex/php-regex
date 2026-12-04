@@ -21,9 +21,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * The search cost in PHPStan: identifier regex.redos.search, its own message,
+ * The search cost in PHPStan: identifier regex.lint.redos.search, its own message,
  * under the existing ReDoS setting and threshold (medium, so the default
- * high threshold hides it). The three frozen regex.redos messages do not
+ * high threshold hides it). The three frozen regex.lint.redos messages do not
  * move (RegexPatternRuleProvenRedosTest).
  *
  * @extends RuleTestCase<RegexPatternRule>
@@ -40,12 +40,13 @@ final class RegexPatternRuleSearchCostTest extends RuleTestCase
     private array $redos = ['enabled' => true, 'threshold' => 'medium'];
 
     /**
-     * Frozen like the three other ReDoS identifiers: baselines name it.
+     * Frozen like the three other ReDoS identifiers: baselines name it. It
+     * is the id the lint and the language server give the finding.
      */
     #[Test]
     public function test_search_cost_identifier_is_a_public_constant(): void
     {
-        $this->assertSame('regex.redos.search', RegexPatternRule::IDENTIFIER_REDOS_SEARCH);
+        $this->assertSame('regex.lint.redos.search', RegexPatternRule::IDENTIFIER_REDOS_SEARCH);
     }
 
     #[Test]
@@ -69,14 +70,15 @@ final class RegexPatternRuleSearchCostTest extends RuleTestCase
     }
 
     /**
-     * The lint issue id must not leak through the lint-rule path.
+     * The lint issue must not leak through the lint-rule path: under the id
+     * the lint gives it, the search cost is reported once, in its own words.
      */
     #[Test]
-    public function test_search_cost_is_not_reported_under_the_lint_issue_id(): void
+    public function test_search_cost_is_reported_once_under_the_lint_issue_id(): void
     {
-        $this->assertCount(1, $this->errorsWithIdentifier(self::SEARCH), 'control: the search error is there');
-
-        $this->assertSame([], $this->errorsWithIdentifier('regex.lint.redos.search'));
+        $this->assertSame([
+            [20, 'Quadratic search (ReDoS): /\s+$/', 'regex.lint.redos.search'],
+        ], self::described($this->errorsWithIdentifier('regex.lint.redos.search')));
     }
 
     #[Test]

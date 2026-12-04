@@ -175,7 +175,7 @@ parameters:
 			path: tests/Integration/Bridge/PHPStan/RegexPatternRuleReplacementGroupTest.php
 
 		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''regex.redos.search'' and ''regex.redos.search'' will always evaluate to true.'
+			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''regex.lint.redos…'' and ''regex.lint.redos…'' will always evaluate to true.'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Integration/Bridge/PHPStan/RegexPatternRuleSearchCostTest.php

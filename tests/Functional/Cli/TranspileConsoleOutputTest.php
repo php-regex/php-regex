@@ -31,7 +31,7 @@ final class TranspileConsoleOutputTest extends TestCase
     #[Test]
     public function test_the_result_names_the_dialect_and_the_source(): void
     {
-        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--target=js']);
+        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect=js']);
 
         $this->assertSame(0, $code);
         $this->assertStringContainsString("  Target: JAVASCRIPT\n  Source: /\\d{4}/\n", $output);
@@ -42,7 +42,7 @@ final class TranspileConsoleOutputTest extends TestCase
     #[DataProvider('provideMalformedPatterns')]
     public function test_a_malformed_pattern_fails_with_its_message(string $regex, string $message): void
     {
-        [$code, $output] = $this->runRegex(['transpile', $regex, '--target=js']);
+        [$code, $output] = $this->runRegex(['transpile', $regex, '--dialect=js']);
 
         $this->assertSame(1, $code);
         $this->assertSame('  Transpile failed: '.$message."\n", $output);
@@ -60,7 +60,7 @@ final class TranspileConsoleOutputTest extends TestCase
     #[Test]
     public function test_a_construct_the_dialect_cannot_carry_fails_with_its_offset(): void
     {
-        [$code, $output] = $this->runRegex(['transpile', '/a\Kb/', '--target=js']);
+        [$code, $output] = $this->runRegex(['transpile', '/a\Kb/', '--dialect=js']);
 
         $this->assertSame(1, $code);
         $this->assertSame("  Transpile failed: \\K is not supported in JavaScript.\n  At offset 1\n", $output);

@@ -149,7 +149,7 @@ final class SinglePatternCommandRangeTest extends TestCase
         yield 'highlight' => ['command' => ['highlight', RangePatterns::QUANTIFIER_WITHOUT_MIN], 'productOnStdout' => true];
         // At the floor "{,3}" is text, and the translation says so.
         yield 'transpile' => ['command' => ['transpile', RangePatterns::QUANTIFIER_WITHOUT_MIN], 'productOnStdout' => true];
-        yield 'transpile to Python' => ['command' => ['transpile', RangePatterns::QUANTIFIER_WITHOUT_MIN, '--target=python'], 'productOnStdout' => true];
+        yield 'transpile to Python' => ['command' => ['transpile', RangePatterns::QUANTIFIER_WITHOUT_MIN, '--dialect=python'], 'productOnStdout' => true];
     }
 
     /**

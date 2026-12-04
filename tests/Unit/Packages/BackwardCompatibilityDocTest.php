@@ -139,7 +139,7 @@ final class BackwardCompatibilityDocTest extends TestCase
         $doc = (string) file_get_contents(self::root().'/'.self::DOC);
 
         $this->assertStringContainsString('`regex.lint.redos.search`', $doc);
-        $this->assertStringContainsString('`regex.redos.search`', $doc);
+        $this->assertStringContainsString('`regex.lint.redos.search`', $doc);
         $this->assertStringContainsString('`search_cost`', $doc);
         $this->assertStringContainsString('`RedosSearchCost`', $doc);
     }

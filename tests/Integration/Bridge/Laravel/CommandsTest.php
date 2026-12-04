@@ -161,7 +161,7 @@ final class CommandsTest extends LaravelTestCase
     {
         $this->command('regex:transpile', [
             'pattern' => '/^[a-z]+$/',
-            '--target' => 'javascript',
+            '--dialect' => 'javascript',
         ])
             ->assertSuccessful()
             ->expectsOutputToContain('Pattern Transpilation')
@@ -173,7 +173,7 @@ final class CommandsTest extends LaravelTestCase
     {
         $this->command('regex:transpile', [
             'pattern' => '/^[a-z]+$/',
-            '--target' => 'python',
+            '--dialect' => 'python',
             '--format' => 'json',
         ])
             ->assertSuccessful()
@@ -181,14 +181,14 @@ final class CommandsTest extends LaravelTestCase
     }
 
     #[Test]
-    public function test_transpile_command_fails_on_invalid_target(): void
+    public function test_transpile_command_fails_on_invalid_dialect(): void
     {
         $this->command('regex:transpile', [
             'pattern' => '/test/',
-            '--target' => 'invalid',
+            '--dialect' => 'invalid',
         ])
             ->assertFailed()
-            ->expectsOutputToContain('Invalid target');
+            ->expectsOutputToContain('Invalid dialect');
     }
 
     #[Test]

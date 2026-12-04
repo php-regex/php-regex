@@ -9,6 +9,9 @@ CHANGELOG
  * `regex compare --determinizer` names the indexed construction
    `subset_indexed`, as `DeterminizationAlgorithm` does, and still reads
    `subset-indexed`.
+ * `regex transpile` names the dialect `--dialect` or `-d`, where 1.x read
+   `--target`: `--target` is an unknown option, the PHP target being
+   `--php-version`.
  * The `target` of the JSON documents names where the PHP came from
    `php_source`, beside `pcre_source` and `locale_source`.
  * The `runtime` of `regex analyze`, `regex debug` and `regex redos` in JSON

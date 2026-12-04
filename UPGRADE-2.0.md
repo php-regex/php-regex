@@ -846,8 +846,10 @@ The configuration is `phpVersion`, `pcreVersion` and `checks` only:
 
 The identifiers `regex.syntax.invalid`, `regex.syntax.delimiter` and
 `regex.syntax.empty` are gone (PHPStan reports those patterns as
-`regexp.pattern`), and ReDoS findings are reported as `regex.redos` whatever
-their severity, instead of `regex.redos.critical` and the like. Update
+`regexp.pattern`), and ReDoS findings are reported as `regex.lint.redos` whatever
+their severity, the identifier `regex lint` and the language server give
+them, instead of `regex.redos.critical` and the like; the cost of an
+unanchored search is `regex.lint.redos.search`. Update
 `ignoreErrors` and baselines accordingly. PHPStan builds the rules from
 `extension.neon`, and their constructors are `@internal`: configure them
 through `phpRegex`, never with `new RegexPatternRule(...)`. The
@@ -876,7 +878,7 @@ covers it, and falls back to the 1.x heuristics elsewhere (see
   are reported does not: when the analysis improves, an error may appear,
   disappear or change class (Exponential, Polynomial, Potential), so
   regenerate the baseline after an upgrade that changes the analysis. An
-  `ignoreErrors` entry on the identifier `regex.redos` keeps working; one
+  `ignoreErrors` entry on the identifier `regex.lint.redos` keeps working; one
   matching the 1.x message text does not. The `<pattern>` of the message is
   the pattern as the console shows it, escaped and on one line, cut after 50
   characters: a baseline entry written for a pattern holding a control
@@ -1545,10 +1547,10 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `pattern` for `result`, and an empty `warnings` for `compatible`. Its
   `{error, details, snippet}` error is the envelope: `error` holds what
   `details` held, and the snippet is `validation.caret_snippet`.
-- Laravel's `regex:transpile --target` takes the transpiler's targets:
+- Laravel's `regex:transpile --dialect` takes the transpiler's dialects:
   `javascript` (or `js`, as in the CLI) and `python` (or `py`). `ruby`, `go`,
   `rust`, `java`, `csharp` and `swift` were listed but never translated: 1.x
-  accepted them, then failed with exit code 1. They are an unknown target
+  accepted them, then failed with exit code 1. They are an unknown dialect
   now, a usage error with exit code 2, stage `usage` in JSON.
 - Enum values are in snake_case, as every other value: the indexed
   determinizer is `subset_indexed` (`DeterminizationAlgorithm::SubsetIndexed`,
@@ -1625,7 +1627,7 @@ Every CLI command now uses the codes of the lint command:
 
 - A usage error exited with 1 in 1.x and exits with 2 now: an unknown command
   or option, a missing pattern or option value, an unknown `--format`,
-  `--target` or `--method`, an invalid `--php-version`, a removed option, an
+  `--dialect` or `--method`, an invalid `--php-version`, a removed option, an
   `--input-file` that cannot be read, an `--output` file that cannot be
   written, a path given to `lint` that does not exist. `regex` without a
   command and `regex help <unknown>` exit with 2.
@@ -1675,6 +1677,13 @@ should use `low`.
 
 The former values are usage errors (exit code 2). `html`, `svg` and `auto`
 are unchanged.
+
+#### `transpile` names the dialect `--dialect`
+
+`regex transpile` and the Symfony and Laravel `regex:transpile` take the
+dialect as `--dialect` or `-d`, where 1.x read `--target` (`-t` in Symfony):
+`--target` is an unknown option now (exit code 2), the PHP target being
+`--php-version` and its siblings.
 
 #### Symfony: `debug:compare` is gone
 

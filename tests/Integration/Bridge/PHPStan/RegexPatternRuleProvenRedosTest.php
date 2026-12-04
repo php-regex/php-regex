@@ -37,9 +37,9 @@ final class RegexPatternRuleProvenRedosTest extends RuleTestCase
     public function test_redos_messages_are_the_frozen_prefixes(): void
     {
         $this->assertSame([
-            [20, 'Exponential backtracking (ReDoS): /(a+)+$/', 'regex.redos'],
-            [21, 'Polynomial backtracking (ReDoS): /a*a*a*$/', 'regex.redos'],
-            [22, 'Potential backtracking (ReDoS): /(a+)+\1$/', 'regex.redos'],
+            [20, 'Exponential backtracking (ReDoS): /(a+)+$/', 'regex.lint.redos'],
+            [21, 'Polynomial backtracking (ReDoS): /a*a*a*$/', 'regex.lint.redos'],
+            [22, 'Potential backtracking (ReDoS): /(a+)+\1$/', 'regex.lint.redos'],
         ], array_map(
             static fn (Error $error): array => [$error->getLine(), $error->getMessage(), $error->getIdentifier()],
             $this->redosErrors(),

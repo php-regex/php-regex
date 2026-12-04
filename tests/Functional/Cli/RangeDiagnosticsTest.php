@@ -223,7 +223,7 @@ final class RangeDiagnosticsTest extends TestCase
         self::assertEngineKeepInLookbehind();
         $this->enterProject();
 
-        [$exitCode, $stdout, $stderr] = $this->runRegex([self::RANGE, 'transpile', RangePatterns::KEEP_IN_LOOKBEHIND, '--target=javascript', ...$format]);
+        [$exitCode, $stdout, $stderr] = $this->runRegex([self::RANGE, 'transpile', RangePatterns::KEEP_IN_LOOKBEHIND, '--dialect=javascript', ...$format]);
 
         $this->assertSame(1, $exitCode, $stdout.$stderr);
         $this->assertStringContainsString(self::refusedOnMessage('PHP 8.5 and later', 80500, RangePatterns::KEEP_IN_LOOKBEHIND), $stderr);

@@ -95,7 +95,7 @@ final class RegexPatternRuleRulesNeonTest extends RuleTestCase
             '21 regex.lint.flag.useless.s',
             '22 regex.lint.group.quantifiedCapture',
             '22 regex.lint.quantifier.nested',
-            '22 regex.redos',
+            '22 regex.lint.redos',
         ], $identifiers);
     }
 

@@ -49,7 +49,7 @@ final class TranspileCommand extends Command
     {
         $this
             ->addArgument('pattern', InputArgument::REQUIRED, 'The PCRE pattern to transpile.')
-            ->addOption('target', 't', InputOption::VALUE_OPTIONAL, 'Target dialect ('.implode(', ', Dialect::names()).')', 'js')
+            ->addOption('dialect', 'd', InputOption::VALUE_OPTIONAL, 'Dialect ('.implode(', ', Dialect::names()).')', 'js')
             ->addOption('python-version', null, InputOption::VALUE_REQUIRED, 'The Python release the pattern runs on (3.11 carries atomic groups)')
             ->addOption('format', null, InputOption::VALUE_OPTIONAL, 'Output format (console, json)', 'console');
     }
@@ -71,14 +71,14 @@ final class TranspileCommand extends Command
             return $this->fail($output, $io, $json, 'Pattern must be a string.', JsonDocument::STAGE_USAGE, Command::INVALID);
         }
 
-        // A bare --target holds no value: as the CLI, a usage error.
-        $target = $input->getOption('target');
-        if (!\is_string($target)) {
-            return $this->fail($output, $io, $json, 'Missing value for --target.', JsonDocument::STAGE_USAGE, Command::INVALID);
+        // A bare --dialect holds no value: as the CLI, a usage error.
+        $dialect = $input->getOption('dialect');
+        if (!\is_string($dialect)) {
+            return $this->fail($output, $io, $json, 'Missing value for --dialect.', JsonDocument::STAGE_USAGE, Command::INVALID);
         }
 
         try {
-            Dialect::fromName($target);
+            Dialect::fromName($dialect);
         } catch (InvalidRegexOptionException $e) {
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_USAGE, Command::INVALID);
         }
@@ -111,7 +111,7 @@ final class TranspileCommand extends Command
 
         try {
             $transpiler = new Transpiler($this->regex->parser());
-            $result = $transpiler->transpile($pattern, $target, $options);
+            $result = $transpiler->transpile($pattern, $dialect, $options);
         } catch (LexerException|ParserException|TranspileException $e) {
             // A valid pattern the target cannot express.
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_PATTERN, Command::FAILURE);

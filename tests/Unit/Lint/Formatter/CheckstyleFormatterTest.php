@@ -79,7 +79,7 @@ final class CheckstyleFormatterTest extends TestCase
     {
         $problem1 = LintIssueFixtures::finding(LintSeverity::Warning, 'Nested quantifier', 'regex.lint.quantifier.nested');
 
-        $problem2 = LintIssueFixtures::redos(LintSeverity::Error, 'ReDoS risk', 'regex.redos');
+        $problem2 = LintIssueFixtures::redos(LintSeverity::Error, 'ReDoS risk', 'regex.lint.redos');
 
         $result1 = [
             'file' => 'file1.php',
@@ -107,7 +107,7 @@ final class CheckstyleFormatterTest extends TestCase
         $this->assertStringContainsString('severity="error"', $output);
         // The source is the issue's identifier, as the JSON report gives it.
         $this->assertStringContainsString('source="regex.lint.quantifier.nested"', $output);
-        $this->assertStringContainsString('source="regex.redos"', $output);
+        $this->assertStringContainsString('source="regex.lint.redos"', $output);
         $this->assertStringNotContainsString('php-regex.regex.', $output);
     }
 

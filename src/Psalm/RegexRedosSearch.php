@@ -19,7 +19,7 @@ use Psalm\Issue\PluginIssue;
  * A preg_* pattern one match attempt of which is proven linear while its
  * search is quadratic, through the retries of an unanchored search or the
  * loop of a function that looks for every match: the PHPStan extension's
- * regex.redos.search. Psalm names the issue after the short class name:
+ * regex.lint.redos.search. Psalm names the issue after the short class name:
  * configurations, suppressions and baselines spell "RegexRedosSearch", so
  * the name stays for 2.x wherever the class moves.
  *

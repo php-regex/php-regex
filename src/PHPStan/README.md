@@ -34,10 +34,10 @@ Features
 * Reads the constant pattern passed to a parameter marked `#[PHPRegex\Parser\Attribute\RegexPattern]` or PhpStorm's `#[Language('RegExp')]`, in calls to functions, static and instance methods and constructors: a pattern the running PHP refuses is reported there under PHPStan's `regexp.pattern`, as PHPStan core reads only `preg_*` calls, and every other check applies as to a `preg_*` pattern. PHPStan offers parameter attributes from 2.1.31 at least; on an older 2.x release that lacks them, no parameter is read.
 * Reports, always, a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have (`$2`, `${2}`, `\2`, and `$10`, which PHP reads as group 10, never group 1 then `0`), or that names a group (`${name}`, which PHP never substitutes). The replacement is read after PHP's string escapes, an array of patterns paired with the replacement of the same position. When both the pattern and the replacement may take several values, which may vary together (a ternary on one condition, two maps read with one key), a reference is reported only if no possible pattern defines its group.
 * Opt-in lint: the 53 lint rules of [php-regex/regex-linter](https://github.com/php-regex/php-regex/tree/2.x/src/Linter), each finding carrying its rule identifier and a tip.
-* Opt-in ReDoS analysis, theoretical only — the pattern is read, never run inside PHPStan — with four severity thresholds: a proven exponential or polynomial verdict, or a heuristic one, with the attack input in the tip, and, under `regex.redos.search`, the quadratic cost of an unanchored search whose every attempt is linear. A call whose subject PHPStan knows to be constant is not reported: no input can reach it.
+* Opt-in ReDoS analysis, theoretical only — the pattern is read, never run inside PHPStan — with four severity thresholds: a proven exponential or polynomial verdict, or a heuristic one, with the attack input in the tip, and, under `regex.lint.redos.search`, the quadratic cost of an unanchored search whose every attempt is linear. A call whose subject PHPStan knows to be constant is not reported: no input can reach it.
 * Opt-in optimization suggestions behind a minimum-savings setting; every rewrite is proven equivalent by the automata solver before it is reported.
 * With optimizations on, a `preg_match($pattern, $subject)` a string function answers alike is reported with the function: `/^https:/` is `str_starts_with($subject, 'https:')`, `/^(?:GET|POST)\z/` an `in_array()`. Each is proven by the automata; `/^foo$/` is no `===`, as `$` also takes `"foo\n"`.
-* Stable identifiers for `ignoreErrors` and baselines: `regex.invalidForTarget`, `regexp.pattern` (a marked parameter), `regex.replacement.undefinedGroup`, `regex.redos`, `regex.redos.search`, `regex.optimization`, `regex.trivialMatch`, `regex.lint.<rule>`, `regex.lint.complexity`, and `regex.target.invalid` and `regex.target.empty` for a `@regex-target` marker that cannot be read or keeps no version.
+* Stable identifiers for `ignoreErrors` and baselines: `regex.invalidForTarget`, `regexp.pattern` (a marked parameter), `regex.replacement.undefinedGroup`, `regex.lint.redos`, `regex.lint.redos.search`, `regex.optimization`, `regex.trivialMatch`, `regex.lint.<rule>`, `regex.lint.complexity`, and `regex.target.invalid` and `regex.target.empty` for a `@regex-target` marker that cannot be read or keeps no version.
 * The `phpRegex` parameter is validated by a Neon schema before analysis starts; a version or threshold that names no real value stops the run there.
 
 The shape of `$matches`
@@ -183,7 +183,7 @@ Nested quantifiers in capturing group 1 "(a+)" can cause catastrophic backtracki
 🪪 regex.lint.quantifier.nested
 💡 Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.
 Exponential backtracking (ReDoS): /(a+)+$/
-🪪 regex.redos
+🪪 regex.lint.redos
 💡 Severity: critical, exponential (proven).
 💡 Attack: "a" x n . "!"
 ```

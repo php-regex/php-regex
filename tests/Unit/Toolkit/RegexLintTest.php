@@ -40,12 +40,12 @@ final class RegexLintTest extends TestCase
     {
         $regex = Regex::create(['cache' => null]);
         $linter = new PatternLinter();
-        $regex->parse('/(?=a)b/')->accept($linter);
+        $linterIssues = $linter->analyze($regex->parse('/(?=a)b/'));
 
         $violations = $regex->lint('/(?=a)b/');
 
         $this->assertSame(['regex.lint.lookaround.impossible'], self::ids($violations));
-        $this->assertEquals($linter->getIssues(), $violations);
+        $this->assertEquals($linterIssues, $violations);
     }
 
     #[Test]
@@ -114,14 +114,14 @@ final class RegexLintTest extends TestCase
     {
         $regex = Regex::create(['cache' => null, 'pcre_version' => '10.42']);
         $linter = new PatternLinter($regex->target());
-        $regex->parse(self::TARGET_DEPENDENT)->accept($linter);
+        $linterIssues = $linter->analyze($regex->parse(self::TARGET_DEPENDENT));
 
-        $this->assertSame(['regex.lint.lookaround.impossible'], self::ids($linter->getIssues()));
+        $this->assertSame(['regex.lint.lookaround.impossible'], self::ids($linterIssues));
 
         $cached = PatternLinter::withDfaCache(new InMemoryDfaCache(), $regex->target());
-        $regex->parse(self::TARGET_DEPENDENT)->accept($cached);
+        $cachedIssues = $cached->analyze($regex->parse(self::TARGET_DEPENDENT));
 
-        $this->assertSame(['regex.lint.lookaround.impossible'], self::ids($cached->getIssues()), 'A linter keeping its DFAs reads for its target too.');
+        $this->assertSame(['regex.lint.lookaround.impossible'], self::ids($cachedIssues), 'A linter keeping its DFAs reads for its target too.');
     }
 
     /**

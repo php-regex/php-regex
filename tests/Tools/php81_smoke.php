@@ -131,7 +131,7 @@ if (null !== $phpstan) {
     $lines = explode("\n", $output);
     $result = json_decode((string) end($lines), true);
     $messages = is_array($result) ? (string) json_encode($result['files'] ?? []) : '';
-    $check('phpstan rule', str_contains($messages, 'redos.php') && !str_contains($messages, 'fine.php') && str_contains($messages, '"regex.redos"'), '' === $messages ? $output : '');
+    $check('phpstan rule', str_contains($messages, 'redos.php') && !str_contains($messages, 'fine.php') && str_contains($messages, '"regex.lint.redos"'), '' === $messages ? $output : '');
 }
 
 $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);

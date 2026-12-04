@@ -10,6 +10,8 @@ CHANGELOG
    --determinizer` name the indexed construction `subset_indexed`, the
    default, and still read `subset-indexed`; the JSON `algorithms` names it
    `subset_indexed`.
+ * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
+   transpile` does: `--target` and `-t` are unknown options.
  * `php-regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * `extractor` names a class, or a binding of the container, implementing
@@ -68,7 +70,7 @@ CHANGELOG
    switches that sat at its top level.
  * `regex:compare --method intersection|subset|equivalence`, defaulting to
    `intersection` as the CLI and Symfony do; the JSON report names the
-   method. `-j` for `regex:lint --jobs`, `-t` for `regex:transpile --target`.
+   method. `-j` for `regex:lint --jobs`, `-d` for `regex:transpile --dialect`.
  * `regex:lint` reads a `regex:` or `not_regex:` validation rule as Laravel
    reads it: a rules string is split on every `|`, so the rule after
    `nullable|string|` is read, and the parameter is linted as written,
@@ -169,10 +171,10 @@ CHANGELOG
    replaces `{source, target, result, flags, warnings, compatible}` and the
    `{error, details, snippet}` errors; `regex:lint` prints its machine reports
    under `--quiet` and a JSON failure as the error envelope, with its `stage`.
- * `regex:transpile --target` takes the transpiler's targets, as `regex
+ * `regex:transpile --dialect` takes the transpiler's dialects, as `regex
    transpile` does: `javascript` (alias `js`) and `python` (alias `py`). The
    `ruby`, `go`, `rust`, `java`, `csharp` and `swift` values, which never
-   transpiled, are gone; an unknown target is a usage error (exit 2, `stage`
+   transpiled, are gone; an unknown dialect is a usage error (exit 2, `stage`
    `usage` in JSON). `--format` values are case-insensitive.
  * `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
    `#[Language('RegExp')]`) in the configured `paths` (the linted ones when

@@ -31,6 +31,7 @@ use PHPRegex\Linter\Extraction\InteropPresets;
 use PHPRegex\Linter\Extraction\PatternFunction;
 use PHPRegex\Linter\Extraction\PatternFunctionRegistry;
 use PHPRegex\Linter\Extraction\PregFunctions;
+use PHPRegex\Linter\RedosVerdict;
 use PHPRegex\Parser\Analysis\GroupNumbering;
 use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -83,7 +84,12 @@ use PHPStan\Type\Type;
 final class RegexPatternRule implements Rule
 {
     public const IDENTIFIER_INVALID_FOR_TARGET = 'regex.invalidForTarget';
-    public const IDENTIFIER_REDOS = 'regex.redos';
+
+    /**
+     * A ReDoS risk at or above the threshold: the id the lint and the
+     * language server give it.
+     */
+    public const IDENTIFIER_REDOS = RedosVerdict::ISSUE_ID;
 
     /**
      * A "@regex-target" marker whose constraint cannot be read.
@@ -100,9 +106,9 @@ final class RegexPatternRule implements Rule
 
     /**
      * One attempt proven linear, the unanchored search that retries it
-     * quadratic.
+     * quadratic: the id the lint and the language server give it.
      */
-    public const IDENTIFIER_REDOS_SEARCH = 'regex.redos.search';
+    public const IDENTIFIER_REDOS_SEARCH = RedosVerdict::SEARCH_ISSUE_ID;
 
     /**
      * A constant replacement of preg_replace() or preg_filter() refers to a

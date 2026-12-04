@@ -33,9 +33,9 @@ final class TranspileJsonContractTest extends LaravelTestCase
     #[DataProvider('provideTranspilations')]
     public function test_transpile_json_is_the_cli_json(string $pattern, string $target, int $exitCode, string $address): void
     {
-        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--target='.$target, '--format=json']);
+        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$target, '--format=json']);
 
-        $status = Artisan::call('regex:transpile', ['pattern' => $pattern, '--target' => $target, '--format' => 'json']);
+        $status = Artisan::call('regex:transpile', ['pattern' => $pattern, '--dialect' => $target, '--format' => 'json']);
         $laravel = Artisan::output();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
@@ -73,9 +73,9 @@ final class TranspileJsonContractTest extends LaravelTestCase
     #[DataProvider('provideFormatSpellings')]
     public function test_transpile_format_is_case_insensitive(string $format, string $pattern, string $target, int $exitCode, string $address): void
     {
-        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--target='.$target, '--format='.$format]);
+        [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$target, '--format='.$format]);
 
-        $status = Artisan::call('regex:transpile', ['pattern' => $pattern, '--target' => $target, '--format' => $format]);
+        $status = Artisan::call('regex:transpile', ['pattern' => $pattern, '--dialect' => $target, '--format' => $format]);
         $bridge = Artisan::output();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
@@ -108,11 +108,11 @@ final class TranspileJsonContractTest extends LaravelTestCase
         $this->assertSame(0, preg_match('/^.,[^,]+$/', 'é,b'));
         $this->assertSame(1, preg_match('/^.,[^,]+$/u', 'é,b'));
 
-        Artisan::call('regex:transpile', ['pattern' => '/^.,[^,]+$/', '--target' => 'javascript', '--format' => 'json']);
+        Artisan::call('regex:transpile', ['pattern' => '/^.,[^,]+$/', '--dialect' => 'javascript', '--format' => 'json']);
         $document = JsonContract::decodeDocument(Artisan::output());
         $this->assertSame(['Without the u flag "." at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.'], $document['warnings'] ?? null);
 
-        Artisan::call('regex:transpile', ['pattern' => '/^.,[^,]+$/u', '--target' => 'javascript', '--format' => 'json']);
+        Artisan::call('regex:transpile', ['pattern' => '/^.,[^,]+$/u', '--dialect' => 'javascript', '--format' => 'json']);
         $underU = JsonContract::decodeDocument(Artisan::output());
         $this->assertSame([], $underU['warnings'] ?? null);
     }

@@ -90,15 +90,16 @@ final class CommandSurfaceParityTest extends LaravelTestCase
     public function test_the_short_options_are_those_of_the_cli_and_symfony(): void
     {
         $this->assertSame('j', $this->registeredCommand('regex:lint')->getDefinition()->getOption('jobs')->getShortcut());
-        $this->assertSame('t', $this->registeredCommand('regex:transpile')->getDefinition()->getOption('target')->getShortcut());
+        $this->assertSame('d', $this->registeredCommand('regex:transpile')->getDefinition()->getOption('dialect')->getShortcut());
+        $this->assertFalse($this->registeredCommand('regex:transpile')->getDefinition()->hasOption('target'));
         $this->assertSame('compare', explode(':', (string) $this->registeredCommand('regex:compare')->getName())[1]);
         $this->assertSame('intersection', $this->registeredCommand('regex:compare')->getDefinition()->getOption('method')->getDefault());
     }
 
     #[Test]
-    public function test_transpile_takes_its_target_after_t(): void
+    public function test_transpile_takes_its_dialect_after_d(): void
     {
-        $this->command('regex:transpile', ['pattern' => '/^[a-z]+$/', '-t' => 'python'])
+        $this->command('regex:transpile', ['pattern' => '/^[a-z]+$/', '-d' => 'python'])
             ->assertSuccessful()
             ->expectsOutputToContain('Target (Python):');
     }

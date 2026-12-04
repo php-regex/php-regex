@@ -104,8 +104,8 @@ final class InlineFlagsTest extends TestCase
         $this->assertSame('a', $printedMatch[0] ?? null, $printed);
 
         $linter = new PatternLinter();
-        $tree->accept($linter);
-        $this->assertContains('regex.lint.quantifier.lazyEnd', array_map(static fn ($issue): string => $issue->id, $linter->getIssues()));
+        $issues = $linter->analyze($tree);
+        $this->assertContains('regex.lint.quantifier.lazyEnd', array_map(static fn ($issue): string => $issue->id, $issues));
     }
 
     #[Test]

@@ -109,7 +109,7 @@ final class ExitCodeContractTest extends TestCase
         yield 'redos with the removed --redos-no-jit' => [['redos', '/a/', '--redos-no-jit']];
         yield 'redos with both --input and --input-file' => [['redos', '/a/', '--input=a', '--input-file=a.txt']];
         yield 'redos with an --input-file it cannot read' => [['redos', '/a/', '--input-file=missing.txt']];
-        yield 'transpile with an unknown --target' => [['transpile', '/a/', '--target=perl']];
+        yield 'transpile with an unknown --dialect' => [['transpile', '/a/', '--dialect=perl']];
         yield 'format with --width=0' => [['format', '/a/', '--width=0']];
         yield 'format with a --width that is not a number' => [['format', '/a/', '--width=abc']];
         // Each prints its one rendering: --format is not an option of theirs.

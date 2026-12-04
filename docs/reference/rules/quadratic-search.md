@@ -9,7 +9,7 @@ rule_ids:
 ---
 # Quadratic Search
 
-**Identifier:** `regex.lint.redos.search`; `regex.redos.search` in PHPStan, with the message `Quadratic search (ReDoS): <pattern>`
+**Identifier:** `regex.lint.redos.search`, in PHPStan too, with the message `Quadratic search (ReDoS): <pattern>`
 
 **When it triggers:** One match attempt is proven linear, but the search is not anchored: `preg_match()` may start an attempt at each later position of the subject, and on a run of characters each attempt reads to the end of the run before it fails. On the run repeated n times then a breaking character, PCRE2's interpreter takes a number of steps quadratic in n; `preg_match_all()`, `preg_replace()` and `preg_split()` retry the same way. An anchored alternative does not protect the others: the trim regex `/^\s+|\s+$/` is quadratic on `"!" . " " x n . "!"`. Nor does a match after the run, which the search tries last: `/\s*$/` is quadratic on `" " x n . "!"` and `/(?:\w+\.)?x/` on `"0" x n . "x"`, though `preg_match()` returns 1. `pcre.backtrack_limit` does not stop it: the limit counts each attempt apart, and trips only when one attempt exceeds it. The JIT may avoid it for some patterns, not for all (see the [ReDoS guide](../../guides/redos.md#the-cost-of-an-unanchored-search)).
 

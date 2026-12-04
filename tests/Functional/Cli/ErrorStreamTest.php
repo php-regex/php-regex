@@ -53,7 +53,7 @@ final class ErrorStreamTest extends TestCase
         yield 'an output file that cannot be written' => [['diagram', '/a/', '--format=svg', '--output=/nonexistent/dir/x.svg'], '/nonexistent/dir/x.svg'];
         yield 'an unknown option' => [['analyze', '/a/', '--bogus'], 'Unknown option: --bogus'];
         yield 'a missing pattern' => [['explain'], 'Error:'];
-        yield 'an unknown transpile target' => [['transpile', '/a/', '--target=perl'], 'perl'];
+        yield 'an unknown transpile dialect' => [['transpile', '/a/', '--dialect=perl'], 'perl'];
         yield 'an unknown lint rule' => [['lint', '--disable-rule=quantifer.nested'], 'Unknown lint rule "quantifer.nested" in --disable-rule.'];
         yield 'an unknown lint rule, with the usage naming the rule options' => [['lint', '--enable-rule=nope.nope'], '[--enable-rule <id>] [--disable-rule <id>]'];
     }

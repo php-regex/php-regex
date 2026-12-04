@@ -63,7 +63,7 @@ final class TranspileConsoleTest extends TestCase
         $this->assertSame(0, preg_match('/^.[^a]$/D', 'éb'));
         $this->assertSame(1, preg_match('/^.[^a]$/Du', 'éb'));
 
-        [$code, $stdout] = $this->runRegex(['transpile', '/^.[^a]$/D', '--target=python', '--json']);
+        [$code, $stdout] = $this->runRegex(['transpile', '/^.[^a]$/D', '--dialect=python', '--json']);
 
         $this->assertSame(0, $code);
         $document = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
@@ -71,7 +71,7 @@ final class TranspileConsoleTest extends TestCase
         $this->assertSame("r'(?a)^.[^a]\\Z'", $document['literal'] ?? null);
         $this->assertSame(['Without the u flag "." at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.'], $document['warnings'] ?? null);
 
-        [$code, $stdout] = $this->runRegex(['transpile', '/^.[^a]$/Du', '--target=python', '--json']);
+        [$code, $stdout] = $this->runRegex(['transpile', '/^.[^a]$/Du', '--dialect=python', '--json']);
 
         $this->assertSame(0, $code);
         $document = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);

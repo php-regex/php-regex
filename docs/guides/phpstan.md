@@ -311,7 +311,8 @@ other workers: a new PHP, PCRE2 or library release reads them again.
 
 A pattern at or above `checks.redos.threshold` (`high` by default, as in
 `regex lint`, the Symfony and Laravel bridges and the language server) is
-reported under `regex.redos`, with one of three messages:
+reported under `regex.lint.redos`, the identifier `regex lint` and the
+language server give it, with one of three messages:
 
 | message | verdict |
 |---|---|
@@ -367,7 +368,7 @@ With the default threshold, `high`:
   Line   src/Validator.php
  ------ -----------------------------------------------------------------------
   7      Exponential backtracking (ReDoS): /^(\w+\s?)+$/
-         🪪  regex.redos
+         🪪  regex.lint.redos
          💡  Severity: critical, exponential (proven).
          💡  Attack: "0" x n . "!"
          💡  Unbounded quantifier detected. May cause backtracking on
@@ -379,12 +380,12 @@ With the default threshold, `high`:
          💡  Read more about atomic groups: …
          💡  Read more about catastrophic backtracking: …
   12     Polynomial backtracking (ReDoS): /\d*\d*\d*$/
-         🪪  regex.redos
+         🪪  regex.lint.redos
          💡  Severity: high, polynomial degree 3 (proven).
          💡  Attack: "0" x n . "!"
          …
   17     Potential backtracking (ReDoS): /^(a+)+\1$/
-         🪪  regex.redos
+         🪪  regex.lint.redos
          💡  Severity: critical, heuristic.
          …
 ```
@@ -401,7 +402,7 @@ written `\x3C`, the same byte, so that no output format reads it as markup:
 
 ```
   5      Exponential backtracking (ReDoS): /^(<b>|<b>\s?)+$/
-         🪪  regex.redos
+         🪪  regex.lint.redos
          💡  Severity: critical, exponential (proven).
          💡  Attack: "\x3Cb>\x3Cb>" x n . "!"
 ```
@@ -417,7 +418,7 @@ to the end of the run before it fails: PCRE2's interpreter takes a number of
 steps quadratic in the length of the run. `pcre.backtrack_limit` does not stop
 it, as the limit counts each attempt apart, and the JIT may avoid it for some
 patterns, not for all (see the [ReDoS guide](redos.md#the-cost-of-an-unanchored-search)).
-Such a pattern is reported under its own identifier, `regex.redos.search`,
+Such a pattern is reported under its own identifier, `regex.lint.redos.search`,
 with the message `Quadratic search (ReDoS): <pattern>`, frozen for 2.x like
 the three others. It has no setting of its own: it follows `checks.redos.enabled`
 and is `medium`, like a proven quadratic attempt, so `threshold: medium` or
@@ -452,7 +453,7 @@ With `threshold: medium`:
   Line   Validator.php
  ------ -----------------------------------------------------------------------
   5      Quadratic search (ReDoS): /\s+$/
-         🪪  regex.redos.search
+         🪪  regex.lint.redos.search
          💡  Quadratic search: one attempt is linear (proven); an unanchored
          search is quadratic in PCRE2's interpreter (pcre.jit=0, a build
          without JIT, or (*NO_JIT)); the JIT may avoid it for some patterns.
@@ -472,7 +473,7 @@ Ignore it by identifier where the length of the subject is bounded:
 ```neon
 parameters:
     ignoreErrors:
-        - identifier: regex.redos.search
+        - identifier: regex.lint.redos.search
 ```
 {: data-file="phpstan.neon" }
 
@@ -588,8 +589,8 @@ custom wiring, reads them in any case.
 | `regex.invalidForTarget` | a pattern the target refuses and the running PHP compiles |
 | `regexp.pattern` | a pattern passed to a parameter marked `#[RegexPattern]` or `#[Language('RegExp')]` that the running PHP refuses; PHPStan core's identifier, which it gives such a pattern in a `preg_*()` call |
 | `regex.replacement.undefinedGroup` | a constant replacement of `preg_replace()` or `preg_filter()` that refers to a group the pattern does not have, or names one (`${name}`, which PHP never substitutes); when the pattern and the replacement both vary, only a reference no possible pattern defines; always on |
-| `regex.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
-| `regex.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
+| `regex.lint.redos` | a pattern at or above the ReDoS threshold; the severity is in the tip |
+| `regex.lint.redos.search` | a pattern whose one attempt is proven linear and whose unanchored search is quadratic in PCRE2's interpreter, at the ReDoS threshold `medium` or below |
 | `regex.optimization` | a pattern with a shorter equivalent |
 | `regex.trivialMatch` | a `preg_match($pattern, $subject)` a string function answers alike, `str_starts_with()` for `/^https:/`, proven by the automata; with `optimizations` on |
 | `regex.lint.<rule>` | a lint rule, as `regex.lint.flag.useless.i` |

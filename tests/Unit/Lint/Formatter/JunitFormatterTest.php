@@ -44,7 +44,7 @@ final class JunitFormatterTest extends TestCase
     #[Test]
     public function test_format_with_critical_problem(): void
     {
-        $problem = LintIssueFixtures::redos(LintSeverity::Critical, 'Critical security issue', 'regex.redos');
+        $problem = LintIssueFixtures::redos(LintSeverity::Critical, 'Critical security issue', 'regex.lint.redos');
 
         $result = [
             'file' => '/path/to/file.php',
@@ -61,7 +61,7 @@ final class JunitFormatterTest extends TestCase
         $output = $this->formatter->format($report);
 
         $this->assertStringContainsString('<testsuite name="php-regex" tests="1" failures="0" errors="1" skipped="0">', $output);
-        $this->assertStringContainsString('<testcase name="Security (regex.redos)" classname="/path/to/file.php:10">', $output);
+        $this->assertStringContainsString('<testcase name="Security (regex.lint.redos)" classname="/path/to/file.php:10">', $output);
         $this->assertStringContainsString('<error message="Critical security issue">', $output);
         $this->assertStringContainsString('Critical security issue', $output);
         $this->assertStringContainsString('Location: in function call', $output);

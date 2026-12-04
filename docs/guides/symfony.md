@@ -545,7 +545,7 @@ exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
 | `regex:analyze` | | `--only=routes\|security\|validator...`, `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high`, `--format=console\|json`, `--debug`, `--fail-on=shadowed,redos,critical` (also `overlap`, `validator`, `any`, `none`) |
 | `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`) |
 | `regex:explain` | `<pattern>` | `--format=console\|html`, `--highlight` |
-| `regex:transpile` | `<pattern>` | `-t`/`--target=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
+| `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
 
 `regex:compare --method=subset` calls the first pattern a strict subset of
 the second only when the second matches more strings; when the subset holds
@@ -556,8 +556,8 @@ Laravel package's command of the same name, under the same names and short
 forms; `regex:compare` takes them but `--format`, which the Laravel command
 adds for a JSON report. The standalone `vendor/bin/regex` takes more:
 `regex lint` its baseline and check switches, `regex compare` a target
-(`--php-version`, `--pcre-version`, `--locale`), while `regex transpile` has
-no `-t` and `regex explain` no `--highlight`. `regex:explain` prints the
+(`--php-version`, `--pcre-version`, `--locale`), while `regex explain` has
+no `--highlight`. `regex:explain` prints the
 optimization, the ReDoS risk, the lint issues and a sample beside the
 explanation. What stays the bundle's own: `regex:routes`, `regex:security`
 and `regex:analyze` read Symfony's router and security configuration, where

@@ -45,7 +45,7 @@ final class DiagnosticTest extends TestCase
             DiagnosticType::Security,
             LintSeverity::Critical,
             'Critical security issue',
-            'regex.redos',
+            'regex.lint.redos',
             'vulnerable pattern',
             'Use atomic groups',
         );
@@ -53,7 +53,7 @@ final class DiagnosticTest extends TestCase
         $this->assertSame(DiagnosticType::Security, $problem->type);
         $this->assertSame(LintSeverity::Critical, $problem->severity);
         $this->assertSame('Critical security issue', $problem->message);
-        $this->assertSame('regex.redos', $problem->code);
+        $this->assertSame('regex.lint.redos', $problem->code);
         $this->assertSame('vulnerable pattern', $problem->snippet);
         $this->assertSame('Use atomic groups', $problem->suggestion);
     }

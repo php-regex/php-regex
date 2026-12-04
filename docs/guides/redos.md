@@ -285,7 +285,7 @@ An attempt tied to the start of the search is immune when every alternative is: 
 The result is `RedosAnalysis::$searchCost`, a `RedosSearchCost` (`degree` 2, the `cause`, `SearchCostCause::UnanchoredSearch`, the `prefix`, the `run` and the `breaker`, `replayed`; `build($n)` gives the attack, `render()` writes it), and the `search_cost` key of the JSON output. The severity is that of a proven quadratic attempt, `medium`, below the default thresholds, and it is a warning, never an error:
 
 - `regex lint --redos` reports it as `regex.lint.redos.search` from `--redos-threshold=medium` (or `checks.redos.threshold` set to `medium` in `regex.json`); `--disable-rule=regex.lint.redos.search`, or `"redos.search": false` in `checks.lint.rules`, turns it off. The per-attempt verdict keeps its own id, `regex.lint.redos`.
-- PHPStan reports it as `regex.redos.search`, with the message `Quadratic search (ReDoS): <pattern>`, from `threshold: medium`.
+- PHPStan reports it as `regex.lint.redos.search`, with the message `Quadratic search (ReDoS): <pattern>`, from `threshold: medium`.
 - The Psalm plugin reports it as `RegexRedosSearch`, with the same message, from `<redosThreshold>medium</redosThreshold>` (see [the Psalm guide](psalm.md#redos-findings)), at the `preg_*` calls, the loop of the functions that look for every match included.
 - The `ValidRegex` constraint of the Symfony bundle and the `ValidRegex` rule of the Laravel package refuse a submitted pattern whose search is quadratic, this cost or that of the functions that look for every match below, from `redosThreshold: 'medium'`, as a `medium` risk.
 
@@ -324,7 +324,7 @@ The patterns that stay linear are those whose retry does one of these:
 - reads one character at most, as `/x?/`, `/(?=a)/`, `/\b/` and `/$/` do;
 - reads a bounded run, as `/(?:a{1,50}\d)?/` does.
 
-`regex lint` and PHPStan report it as the search cost: `regex.lint.redos.search`, and `regex.redos.search` in PHPStan with the same message, `Quadratic search (ReDoS): <pattern>`. They report it at the calls that run such a loop, listed below, unless a literal limit bounds the call. The language server does the same.
+`regex lint` and PHPStan report it as the search cost, `regex.lint.redos.search`, PHPStan with the same message, `Quadratic search (ReDoS): <pattern>`. They report it at the calls that run such a loop, listed below, unless a literal limit bounds the call. The language server does the same.
 
 A `preg_match()` call, and a pattern analysed with no call, keep the verdict of one search. The severity, the threshold, the switches and confirmed mode are those of the search cost above. In confirmed mode the step replay pins the retry, `(*NOTEMPTY_ATSTART)` with the `A` modifier, without the JIT.
 

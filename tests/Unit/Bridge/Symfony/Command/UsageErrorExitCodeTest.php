@@ -69,7 +69,7 @@ final class UsageErrorExitCodeTest extends TestCase
         yield 'regex:analyze with no analyzer at all' => [static fn (): Command => self::analyzeCommand([]), []];
         yield 'regex:security with an unknown --redos-threshold' => [$security, ['--redos-threshold' => 'severe']];
         yield 'regex:security with --config files that do not exist' => [$security, ['--config' => ['missing/security.yaml']]];
-        yield 'regex:transpile with an unknown --target' => [$transpile, ['pattern' => '/a/', '--target' => 'perl']];
+        yield 'regex:transpile with an unknown --dialect' => [$transpile, ['pattern' => '/a/', '--dialect' => 'perl']];
         yield 'regex:explain with an unknown --format' => [static fn (): Command => new ExplainCommand(Regex::create()), ['pattern' => '/a/', '--format' => 'text']];
         yield 'regex:explain with a pattern that is not a string' => [static fn (): Command => new ExplainCommand(Regex::create()), ['pattern' => ['/a/']]];
         yield 'regex:compare with an unknown --method' => [$compare, ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'nosuch']];

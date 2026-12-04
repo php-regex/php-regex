@@ -326,8 +326,9 @@ add one to yet.
   outright. The [API reference](api.md#importable-type-aliases) lists them.
 - The **values of `ErrorCode`** (`regex.group.unclosed`, …) and the
   **identifiers the PHPStan extension reports** (`regex.invalidForTarget`,
-  `regex.redos`, `regex.redos.search`, …), with the **lint issue ids**
-  (`regex.lint.redos`, `regex.lint.redos.search`, …), among them
+  `regex.optimization`, …), with the **lint issue ids**
+  (`regex.lint.redos`, `regex.lint.redos.search`, …), which the extension
+  gives the lint's and the ReDoS findings, among them
   `regex.lint.source.*`, the issues of a file the lint cannot read and of a
   pattern built at run time, and the ids of the inline markers' own issues,
   `regex.ignore.unmatched` and `regex.target.*`: baselines and ignore lists
@@ -342,7 +343,7 @@ add one to yet.
 - The **text of the PHPStan ReDoS messages**: `Exponential backtracking
   (ReDoS): %s`, `Polynomial backtracking (ReDoS): %s` and `Potential
   backtracking (ReDoS): %s`, and the one of a quadratic unanchored search,
-  `Quadratic search (ReDoS): %s` under `regex.redos.search`, followed by the
+  `Quadratic search (ReDoS): %s` under `regex.lint.redos.search`, followed by the
   pattern. The severity, the proof
   and the attack are in the tip, which may change. Which patterns get an error
   is not frozen: when the analysis improves, an error may appear, disappear or

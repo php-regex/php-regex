@@ -20,7 +20,7 @@ final class PregReplaceCallbackArray
         preg_replace_callback_array(
             [
                 '/foo' => fn ($m) => '', // Refused by the running engine: ignored
-                '/(a+)+$/' => fn ($m) => '', // ReDoS (critical) -> regex.redos
+                '/(a+)+$/' => fn ($m) => '', // ReDoS (critical) -> regex.lint.redos
                 '/valid/' => fn ($m) => '',
             ],
             $subject,

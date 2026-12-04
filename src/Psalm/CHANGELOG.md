@@ -11,8 +11,8 @@ CHANGELOG
  * `<redos>true</redos>` reports the ReDoS findings of the PHPStan
    extension at the `preg_*` calls, from the same analysis and in its words,
    from `<redosThreshold>` on, `high` by default: `RegexRedos` for one
-   attempt (`regex.redos`), `RegexRedosSearch` for the cost of a search
-   (`regex.redos.search`), the loop of the functions that look for every
+   attempt (`regex.lint.redos`), `RegexRedosSearch` for the cost of a search
+   (`regex.lint.redos.search`), the loop of the functions that look for every
    match included. A constant subject is not reported.
  * The static methods of the wrapper libraries are read as the `preg_*`
    function they run, through the presets `regex lint` and the PHPStan

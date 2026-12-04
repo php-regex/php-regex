@@ -27,8 +27,8 @@ use Psalm\Exception\ConfigException;
  * With <redos>true</redos>, the plugin reports the ReDoS findings the
  * PHPStan extension reports at a preg_* call, from the same analysis and in
  * the same words: RegexRedos for one attempt at or above <redosThreshold>
- * (high when unset), with the headline of regex.redos; RegexRedosSearch for
- * the search cost, regex.redos.search's, the loop of a function that looks
+ * (high when unset), with the headline of regex.lint.redos; RegexRedosSearch for
+ * the search cost, regex.lint.redos.search's, the loop of a function that looks
  * for every match included. A constant subject carries no attack, and the
  * check is off unless asked for.
  */
