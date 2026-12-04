@@ -147,7 +147,7 @@ final class PlaygroundBundleTest extends TestCase
             }
             $this->assertStringStartsWith('src/', $path);
             $this->assertStringEndsWith('.php', $path);
-            foreach (['src/Cli/', 'src/LanguageServer/', 'src/Laravel/', 'src/Symfony/', 'src/PHPStan/', 'src/Psalm/', 'src/Rector/', 'src/PHPUnit/'] as $outside) {
+            foreach (['src/Cli/', 'src/LanguageServer/', 'src/Laravel/', 'src/Symfony/', 'src/PHPStan/', 'src/Psalm/', 'src/Rector/', 'src/PHPUnit/', 'src/Mcp/', 'src/Infection/'] as $outside) {
                 $this->assertStringStartsNotWith($outside, $path);
             }
             foreach (['/Tests/', '/Resources/', '/bin/'] as $outside) {
