@@ -172,6 +172,10 @@ CHANGELOG
    `/(?:(?>(?:b)?)a+){2}/`, which finds nothing in `aa` where
    `/(?:(?>b?)a+){2}/` finds it, was reported and no longer is. A pattern
    that holds a subroutine call is read whole, as before.
+   `regex.lint.group.empty` reads the same way, and keeps an empty group
+   only where the brackets of the group PCRE2 may skip hold it as well:
+   `(?:)` in `/a+x(?>(?:)|b)a/` and in `/a+(?>c(?:)|)a/` is reported again,
+   and `(?:)` in `/a+(?:)(?>(?:b)?)a/`, outside the atomic group, still is.
  * `regex.lint.group.empty` no longer calls `(?:)` removable in
    `/(?:(?>(?:)|b)a+){2}/`, which finds `aa` where `/(?:(?>|b)a+){2}/`
    finds nothing: in a counted group, compiled once per round, the repeat

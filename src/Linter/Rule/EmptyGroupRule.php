@@ -31,7 +31,9 @@ use PHPRegex\Parser\Node\SequenceNode;
  * the operand of a quantifier: without it, "a(?:)?" is "a?". An unbounded
  * repeat of it is quantifier.emptyRepeat's. So does a group PCRE2 enters
  * to choose which repeats it makes possessive: "/a+(?>(?:)|b)a/" finds
- * "aa", where "/a+(?>|b)a/" finds nothing.
+ * "aa", where "/a+(?>|b)a/" finds nothing. It enters it on its way from a
+ * repeated character to a group it may skip, no further than the first
+ * character that must be there: "(?:)" in "/a+x(?>(?:)|b)a/" can go.
  *
  * @internal
  */

@@ -59,11 +59,16 @@ final class PossessiveBrackets
      * Whether the pattern with the group taken out, its body standing where
      * the group stood, may be read otherwise by PCRE2's auto-possessification:
      * a character repeated before such a group stands in one of the two,
-     * and the brackets that decide it differ. "(?>)" in "/a(?>)b/" can go.
-     * So may a pattern that, a group a repeat reads taken out, holds a
-     * repeat PCRE2 may make possessive as if the byte 0xFF were no word
-     * character (see AutoPossession::bracketsDecideBesideLastByte()), or a
-     * group that stands where a call runs a repeat (see
+     * and the brackets that decide it differ (see
+     * AutoPossession::groupDecides()), and the engine reads the group on
+     * its way from the repeat to the group it may skip (see
+     * AutoPossession::groupDecidesBesideARepeat()). "(?>)" in "/a(?>)b/" can
+     * go, as can "(?:)" in "/a+(?:)(?>(?:b)?)a/", which stands outside the
+     * atomic group, and in "/a+x(?>(?:)|b)a/", which the engine never
+     * reaches from "a+". So may a pattern that, a group a repeat reads taken
+     * out, holds a repeat PCRE2 may make possessive as if the byte 0xFF were
+     * no word character (see AutoPossession::bracketsDecideBesideLastByte()),
+     * or a group that stands where a call runs a repeat (see
      * AutoPossession::standsWhereACallRunsARepeat()): "(?:)" in
      * "/(a+(?:)c)x(?1)d/" stays.
      */
@@ -73,9 +78,11 @@ final class PossessiveBrackets
         self::$shapes ??= new \WeakMap();
 
         // Taking a group out makes none the engine may skip: a pattern that
-        // holds none has no such group for the brackets to decide.
+        // holds none has no such group for the brackets to decide. Each
+        // reading lets the group go where it reads the two patterns alike.
         return ([] !== (self::$shapes[$pattern] ??= AutoPossession::shape($pattern, false))
-            && AutoPossession::groupDecides($pattern, $group))
+            && AutoPossession::groupDecides($pattern, $group)
+            && AutoPossession::groupDecidesBesideARepeat($pattern, $group))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
             || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
     }

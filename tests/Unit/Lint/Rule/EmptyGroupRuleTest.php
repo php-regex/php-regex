@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleViolation;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
@@ -35,6 +36,8 @@ final class EmptyGroupRuleTest extends TestCase
     use PcreGates;
 
     private const ID = 'regex.lint.group.empty';
+
+    private const LETTERS = ['', 'a', 'aa', 'aaa', 'ab', 'aba', 'aab', 'aaba', 'ax', 'axa', 'aaxa', 'axba', 'aaxba', 'aca', 'aaca', 'acba', 'ac', 'aac', 'b', 'ba', 'baa', 'baba', 'abab', 'c', 'x', 'xaa', 'aaaa', 'ababa', 'baab'];
 
     /**
      * One defect, one issue: the empty group is reported as empty, not
@@ -202,6 +205,65 @@ final class EmptyGroupRuleTest extends TestCase
         // A counted group is compiled once per round: the repeat that ends
         // one round is read against the atomic group that opens the next.
         yield 'a first branch of the atomic group of the next round' => ['pattern' => '/(?:(?>(?:)|b)a+){2}/', 'without' => '/(?:(?>|b)a+){2}/'];
+    }
+
+    /**
+     * PCRE2 judges a repeated character against what stands after it, no
+     * further than the first item that must take a character: an empty
+     * group it never reaches on its way to a group it may skip decides
+     * nothing, nor does one outside that group. With and without it, each
+     * pattern writes the same matches, with and without the JIT, and the
+     * group is reported.
+     *
+     * @param non-empty-list<string> $subjects the first is one the pattern finds
+     */
+    #[Test]
+    #[DataProvider('provideEmptyGroupsTheEngineDoesNotReadBesideARepeat')]
+    public function test_an_empty_group_the_engine_does_not_read_beside_a_repeat_is_reported(string $pattern, int $offset, array $subjects): void
+    {
+        $without = substr_replace($pattern, '', $offset + 1, 4);
+
+        // Oracle, PHP 8.4.28 / PCRE2 10.49, and 10.39, 10.40, 10.42 and 10.44.
+        foreach ($subjects as $subject) {
+            $this->assertSame(self::matched($pattern, $subject), self::matched($without, $subject), \sprintf('Oracle: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
+            $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject), \sprintf('Oracle, interpreter: %s and %s differ on %s.', $pattern, $without, var_export($subject, true)));
+        }
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
+        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
+
+        $violation = $this->violation($pattern);
+        $this->assertInstanceOf(RuleViolation::class, $violation);
+        $this->assertSame($offset, $violation->offset);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, offset: int, subjects: non-empty-list<string>}>
+     */
+    public static function provideEmptyGroupsTheEngineDoesNotReadBesideARepeat(): iterable
+    {
+        yield 'a first branch of an atomic group behind a letter' => ['pattern' => '/a+x(?>(?:)|b)a/', 'offset' => 6, 'subjects' => ['aaxa', ...self::LETTERS]];
+        yield 'a first branch of a possessive group behind a letter' => ['pattern' => '/a+x(?:(?:)|b)?+a/', 'offset' => 6, 'subjects' => ['axa', ...self::LETTERS]];
+        yield 'behind a letter in the atomic group the repeat is read against' => ['pattern' => '/a+(?>c(?:)|)a/', 'offset' => 6, 'subjects' => ['aaca', ...self::LETTERS]];
+        yield 'the atomic group of the next round behind a letter' => ['pattern' => '/(?:c(?:(?>(?:)|b)a+)){2}/', 'offset' => 10, 'subjects' => ['caacaa', ...self::LETTERS, 'caca', 'cbacba']];
+        // Between the repeat and the group the engine may skip, outside
+        // that group: the engine has entered the group by the time it reads
+        // the group's end, whatever it entered before.
+        yield 'between the repeat and an atomic group' => ['pattern' => '/a+(?:)(?>(?:b)?)a/', 'offset' => 2, 'subjects' => ['aaba', ...self::LETTERS]];
+        yield 'between the repeat and a possessive group' => ['pattern' => '/a+(?:)(?:b|c)?+a/', 'offset' => 2, 'subjects' => ['aaba', ...self::LETTERS]];
+    }
+
+    /**
+     * What preg_match() answers, with the text and the offset of the match
+     * and of each group.
+     *
+     * @return array{int|false, array<array-key, mixed>}
+     */
+    private static function matched(string $pattern, string $subject): array
+    {
+        $result = preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
+
+        return [$result, $matches];
     }
 
     /**
