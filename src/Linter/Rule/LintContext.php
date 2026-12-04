@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Solver\DfaCacheInterface;
+use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
@@ -101,6 +102,15 @@ final class LintContext
     private ?ByteCharSet $lettersOfOneCase = null;
 
     private bool $lettersOfOneCaseRead = false;
+
+    /**
+     * Whether a call runs a part of the pattern that repeats something, read
+     * once for each pattern: every zero repeat, assertion repeat and
+     * alternation asks.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $callsRunARepeat = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -414,6 +424,23 @@ final class LintContext
     public function isReenteredBySubroutine(NodeInterface $node): bool
     {
         return $this->continuation->isReenteredBySubroutine($node, $this->parentStack);
+    }
+
+    /**
+     * Whether a call runs a part of the pattern the node stands in that
+     * repeats something some number of times (see
+     * AutoPossession::repeatingPartsACallRuns()), wherever the node stands.
+     * PCRE2 compiles such a pattern by how the whole of it is written, and
+     * its JIT then misses matches its interpreter finds: "/(?:x){0}(a+b)c(?1)d/"
+     * finds "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing. A rewrite of
+     * any part of it is not offered as matching what it matches.
+     */
+    public function aCallRunsARepeat(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->callsRunARepeat ??= new \WeakMap();
+
+        return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
     }
 
     /**

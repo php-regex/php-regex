@@ -200,10 +200,12 @@ CHANGELOG
    (`/a++(?!c)b/` is read, `/a++(?!b)/` refused, as `/a+(?!b)/` finds `a`
    in `aab`); and nothing is known past the end of a lookbehind, whose body
    must end where it stands (`/(?<=xa{1,3}+)a/` finds the `a` at offset 4
-   of `xaaaa` without the JIT and the one at offset 2 with it), or of a
-   non-atomic lookaround, `(*napla:...)`, past which the engine reads from
-   where the lookaround stands and backtracks into its body: a possessive
-   quantifier that may reach either end is refused. `runsOfEveryCall()`
+   of `xaaaa` without the JIT and the one at offset 2 with it): a
+   possessive quantifier that may reach it is refused. Past the end of a
+   non-atomic lookahead, `(*napla:...)`, the engine reads from where the
+   lookahead stands, whatever its body matched, and what follows fails
+   again on every way the body ends, as no reference reads a group of it:
+   `/(*napla:xa+)x/` and `/(*napla:xa++)x/` are proven. `runsOfEveryCall()`
    asks for no run of two patterns that hold a lookbehind when one
    automaton is built for both, which run alike wherever a search starts:
    `/(?<=x)a+b/` and `/(?<=x)a++b/`.
@@ -256,10 +258,19 @@ CHANGELOG
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
    nothing in `a`, and is refused for any target. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
-   character or a letter and its other case; the character required is
-   any one every match holds as a literal, outside what may match nothing
-   and in every alternative of a group, so `/(?=a)[ab]/` and
-   `/(?=a)b?(?:a|b)/` are read; and a pattern that reads a character
+   character or a letter and its other case, and so an extended class:
+   `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
+   `/(?=[a])b?(?i:A)/` does. For the same character before 10.45 it is
+   found where the compiler takes it, in a lookahead every alternative of
+   the pattern opens on, past an option setting, a comment, a callout,
+   `\b`, `\B`, a negative lookahead, a lookbehind, a verb with a name, a
+   `DEFINE`, a version condition or an item repeated no time:
+   `/(*COMMIT:c)(?=a)b?a/` is refused, and `/^(?=a)b?a/`,
+   `/(*COMMIT)(?=a)b?a/`, `/(?=a|b)x?a/` and `/(?=a)b?a|xa/` are read. The
+   character required is any one every match holds as a literal, outside
+   what may match nothing and in every alternative of a group, so
+   `/(?=a)[ab]/` and `/(?=a)b?(?:a|b)/` are read, and a pattern that holds
+   `(*ACCEPT)` requires none, as `/(?=a)b?A(*ACCEPT)/i`; and a pattern that reads a character
    first, past `^` but under `m` and groups of nothing else, as
    `/(?=A)a/i` or `/^(?=(?>a+)-)a+-$/`, is read as before. The target
    answers it as

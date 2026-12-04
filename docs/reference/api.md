@@ -601,8 +601,9 @@ text before where the search starts (a lookbehind, `\b`, `\B`, `^` under `m`, `\
 as it does or whose changed parts are each proven alone (see [the logic solver](logic-solver.md)). Under `possessive`, a
 rewrite refused for its possessive quantifiers is made again without them, and the other rewrites ship:
 `/\d+y\b/s` becomes `/\d+y\b/`, the word boundary keeping the solver from proving `\d++`. Beside a lookaround, a
-possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`, and
-`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A rewrite refused whole
+possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
+`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole
 still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
 without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
@@ -674,7 +675,8 @@ Notes:
   `Dialect::fromName()` takes: `javascript` or `js`, `html_pattern`, `html-pattern` or `html`, `python` or `py`,
   in any case.
   `Dialect::names()` lists them. A name no dialect answers to throws `InvalidRegexOptionException`, before the
-  pattern is read.
+  pattern is read. `$dialect->label()` is the name the console commands show it under: `JavaScript`,
+  `HTML pattern attribute` or `Python`.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match

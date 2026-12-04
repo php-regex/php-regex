@@ -70,6 +70,12 @@ final class PossessiveRewrites
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative, GroupType::ScanSubstring];
 
     /**
+     * The lookarounds the walk of what follows a repetition reads where
+     * they stand: all of them but a scan substring.
+     */
+    private const LOOKS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
+
+    /**
      * The limits a pattern may set on what PCRE2 spends on a match, beside
      * "(*LIMIT_MATCH=n)", by the name a verb gives them.
      */
@@ -83,6 +89,13 @@ final class PossessiveRewrites
     private ?bool $limited = null;
 
     /**
+     * Whether the pattern visited whole reads what a group captured, with
+     * a reference or a scan substring: null until a repetition that may
+     * end a non-atomic lookahead needs it.
+     */
+    private ?bool $readsCaptures = null;
+
+    /**
      * The repeats whose group was dropped, "(?:a)+" written "a+".
      *
      * @var \WeakMap<QuantifierNode, true>
@@ -94,8 +107,9 @@ final class PossessiveRewrites
      * items of its sequence from the index given, a repeat that may run
      * again, whose body then follows its own end, a capturing group, which
      * a call may run elsewhere, a DEFINE, which runs nothing where it
-     * stands, a non-atomic lookaround, past whose end nothing is known, or
-     * null at the end of an atomic group or a lookaround but a scan
+     * stands, a non-atomic lookaround, past whose end what follows reads
+     * from where it stands, or null at the end of an atomic group or a
+     * lookaround but a scan
      * substring or a non-atomic lookaround, which nothing after it
      * backtracks into. What follows any other group is what follows the
      * group. Where a call stands in a script run, false stands for it: the
@@ -129,6 +143,20 @@ final class PossessiveRewrites
      */
     private ?\SplObjectStorage $inForce = null;
 
+    /**
+     * Whether the walk of charsAfter() went past a negative lookahead or a
+     * lookbehind, which may hold where the repetition gave back and fail
+     * where it ended.
+     */
+    private bool $passedLookaround = false;
+
+    /**
+     * Whether the walk of charsAfter() reached an end past which nothing
+     * is read: the end of the pattern, or of a group nothing after it
+     * backtracks into.
+     */
+    private bool $reachedEnd = false;
+
     public function __construct(private readonly RewriteState $state, private readonly RepeatRewrites $repeats)
     {
         $this->ungroupedRepeats = new \WeakMap();
@@ -154,8 +182,8 @@ final class PossessiveRewrites
     }
 
     /**
-     * Reads the pattern about to be rewritten, and forgets the calls and
-     * the character sets of the one before.
+     * Reads the pattern about to be rewritten, and forgets the calls, the
+     * character sets, the limits and the references of the one before.
      */
     public function start(RegexNode $node): void
     {
@@ -163,6 +191,7 @@ final class PossessiveRewrites
         $this->calls = null;
         $this->inForce = null;
         $this->limited = null;
+        $this->readsCaptures = null;
     }
 
     /**
@@ -322,6 +351,37 @@ final class PossessiveRewrites
     }
 
     /**
+     * Whether the pattern visited whole may read what a group captured: a
+     * reference, "\\1" or "\\k<n>", or a scan substring, "(*scs:(1)...)",
+     * and a condition on a group, read as a reference is, though it reads
+     * only whether the group is set. A tree visited without its pattern
+     * may.
+     */
+    private function readsCaptures(): bool
+    {
+        return $this->readsCaptures ??= null === $this->pattern || self::holdsCaptureReader($this->pattern->pattern);
+    }
+
+    /**
+     * Whether the node is or holds a reference, a condition on a group
+     * included, or a scan substring.
+     */
+    private static function holdsCaptureReader(NodeInterface $node): bool
+    {
+        if ($node instanceof BackrefNode || ($node instanceof GroupNode && GroupType::ScanSubstring === $node->type)) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holdsCaptureReader($child)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the pattern visited whole sets a limit on what PCRE2 spends
      * on a match; a tree visited without its pattern reads none.
      */
@@ -413,11 +473,18 @@ final class PossessiveRewrites
      * lookaround the engine reads what follows from where the lookaround
      * stands, and backtracks into it: "^(*napla:x(a+b?))x[ab-]*\1$" gives
      * an "a" of group 1 back to the reference on "xaaba", whatever the "x"
-     * after the lookahead is. Null when a lookaround may come
-     * first, which reads nothing yet looks at the characters the repetition
-     * would give back, "a+(?!b)" matching "a" in "aab" where "a++(?!b)"
-     * matches nothing, or a character above ASCII, which the sets, stopping
-     * at 0x7F, do not hold.
+     * after the lookahead is.
+     *
+     * A lookaround reads nothing, yet looks at the characters the
+     * repetition would give back. A lookahead holds where its body matches:
+     * what its body may start with counts as well, "a+(?=b)" giving nothing
+     * back where "a+(?=a)" matches "a" in "aa". A negative lookahead or a
+     * lookbehind may hold where the repetition gave back and fail where it
+     * ended: past one, something must read a character before the walk
+     * ends, "a+(?!b)c" giving nothing back where "a+(?!b)" matches "a" in
+     * "aab". Null where one may hold there, or where a lookaround the walk
+     * does not read, or a character above ASCII, which the sets, stopping
+     * at 0x7F, do not hold, may come first.
      *
      * @param list<NodeInterface> $suffix
      */
@@ -425,8 +492,23 @@ final class PossessiveRewrites
     {
         $chars = ByteCharSet::empty();
         $read = [];
+        $this->passedLookaround = false;
+        $this->reachedEnd = false;
+        if (!$this->addCharsAfter($suffix, $this->after, $chars, $read)) {
+            return null;
+        }
 
-        return $this->addCharsAfter($suffix, $this->after, $chars, $read) ? $chars : null;
+        return $this->endsPastALookaround() ? null : $chars;
+    }
+
+    /**
+     * Whether the walk just made of what follows a repetition passed a
+     * negative lookahead or a lookbehind and may end before it reads a
+     * character after it.
+     */
+    private function endsPastALookaround(): bool
+    {
+        return $this->passedLookaround && $this->reachedEnd;
     }
 
     /**
@@ -437,8 +519,9 @@ final class PossessiveRewrites
      * what follows each call that runs it, then what follows the group
      * where it stands, unless a DEFINE holds it there; past the end of the
      * pattern comes what follows each call of the whole pattern. Whether
-     * the set holds them all, false when a lookaround or a character above
-     * ASCII may come first, or when a call stands in a script run.
+     * the set holds them all, false when a lookaround the walk does not
+     * read or a character above ASCII may come first, or when a call stands
+     * in a script run.
      *
      * @param array<NodeInterface>                                                                 $items
      * @param list<array{list<NodeInterface>, int}|QuantifierNode|GroupNode|DefineNode|false|null> $frames
@@ -455,6 +538,8 @@ final class PossessiveRewrites
             // Nothing past the end of an atomic group or a lookaround
             // backtracks into it, and nothing past the end of a DEFINE runs.
             if (null === $frame || $frame instanceof DefineNode) {
+                $this->reachedEnd = true;
+
                 return true;
             }
 
@@ -470,11 +555,16 @@ final class PossessiveRewrites
                 continue;
             }
 
-            // Of what follows the end of a non-atomic lookaround nothing is
-            // known, unless nothing does before the end of an atomic group
-            // or a lookaround.
+            // Past the end of a non-atomic lookahead, what follows reads
+            // from where the lookahead stands, whatever its body matched,
+            // and fails again on every way the body ends, unless it reads
+            // what a group of the body captured. Of what follows the end of
+            // a non-atomic lookbehind nothing is known, unless nothing does
+            // before the end of an atomic group or a lookaround.
             if ($frame instanceof GroupNode && self::backtrackedInto($frame)) {
-                return self::endsWhatNothingBacktracksInto($frames, $level);
+                $this->reachedEnd = true;
+
+                return (GroupType::LookaheadPositive === $frame->type && !$this->readsCaptures()) || self::endsWhatNothingBacktracksInto($frames, $level);
             }
 
             if ($frame instanceof GroupNode) {
@@ -502,7 +592,14 @@ final class PossessiveRewrites
             return false;
         }
 
-        return $readAll || null === $this->pattern || isset($read[spl_object_id($this->pattern)]) || $this->addCharsAfterCalls($this->pattern, $chars, $read);
+        if ($readAll) {
+            return true;
+        }
+
+        // The end of the pattern, then what follows each call of it.
+        $this->reachedEnd = true;
+
+        return null === $this->pattern || isset($read[spl_object_id($this->pattern)]) || $this->addCharsAfterCalls($this->pattern, $chars, $read);
     }
 
     /**
@@ -678,7 +775,10 @@ final class PossessiveRewrites
     /**
      * Adds the characters the items may start with to the set, up to the
      * first that cannot match empty: whether one cannot, or null when a
-     * lookaround or a character above ASCII may come first.
+     * lookaround the walk does not read or a character above ASCII may come
+     * first. A lookaround reads nothing: what the body of a lookahead may
+     * start with is added, and a negative lookahead or a lookbehind is
+     * passed, which charsAfter() remembers.
      *
      * @param array<NodeInterface> $items
      *
@@ -687,6 +787,16 @@ final class PossessiveRewrites
     private function addFirstChars(array $items, ByteCharSet &$chars): ?bool
     {
         foreach ($items as $item) {
+            if ($item instanceof GroupNode && \in_array($item->type, self::LOOKS, true)) {
+                if (GroupType::LookaheadPositive !== $item->type) {
+                    $this->passedLookaround = true;
+                } elseif (null === $this->addFirstChars($item->child instanceof SequenceNode ? $item->child->children : [$item->child], $chars)) {
+                    return null;
+                }
+
+                continue;
+            }
+
             if (self::holdsLookaround($item) || $this->mayTakeAboveAscii($item)) {
                 return null;
             }

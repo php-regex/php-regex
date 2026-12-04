@@ -90,7 +90,8 @@ The dialect is a `Dialect` case, or a name `Dialect::fromName()` takes, as the
 examples below write it: `javascript` or `js`, `html_pattern`, `html-pattern`
 or `html`, `python` or `py`, in any case. `Dialect::names()` lists them all; a name no
 dialect answers to throws `InvalidRegexOptionException` before the pattern is
-read.
+read. `$dialect->label()` is the name a console shows it under: `JavaScript`,
+`HTML pattern attribute` or `Python`.
 
 Without a parser the transpiler reads with `RegexParser::create()`; pass the
 one your code reads with, as `new Transpiler($parser)`, to read the pattern for

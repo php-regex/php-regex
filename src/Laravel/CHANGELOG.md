@@ -11,7 +11,10 @@ CHANGELOG
    default, and still read `subset-indexed`; the JSON `algorithms` names it
    `subset_indexed`.
  * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
-   transpile` does: `--target` and `-t` are unknown options.
+   transpile` does: `--target` and `-t` are unknown options. The console
+   output heads the translation with the dialect's display name,
+   `Transpiled (JavaScript):` (`HTML pattern attribute`, `Python`), the
+   pair of `Source (PCRE):`, where it said `Target (Javascript):`.
  * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
    as the toolkit's `Regex` does, where 1.x said `getCache()` and
    `getCacheStats()`.

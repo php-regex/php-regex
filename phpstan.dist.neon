@@ -207,6 +207,8 @@ parameters:
         # added, as (?[...]), (*scs:...), (?^i), a \K inside a lookbehind or a
         # group name past 32 code units, and only match with it when it
         # compiles: the analysis, run on an older PCRE2, cannot compile them.
+        # They also hold a \K inside a lookaround to PHP 8.4, which reads it,
+        # where the analysis on PHP 8.5 and later refuses it.
         # Revisit once PHPStan's own regexp rule learns to read the engine
         # version instead of refusing. On a recent PCRE2 every pattern
         # compiles and nothing is left to ignore.
@@ -217,6 +219,7 @@ parameters:
             - tests/Integration/Bridge/PHPStan/RegexPatternRuleExtensionNeonRangeTest.php
             - tests/Integration/Bridge/PHPStan/RegexPatternRuleReplacementGroupEdgeTest.php
             - tests/Integration/Bridge/PHPStan/RegexPatternRuleTargetMarkerTest.php
+            - tests/Unit/Automata/LookaheadBeforeRequiredCharacterTest.php
             - tests/Unit/Automata/SolverOnHirAdversaryFixesTest.php
             - tests/Unit/Generator/SampleOfATargetPropertyTest.php
             - tests/Unit/Hir/ClassSetProviderCacheTest.php

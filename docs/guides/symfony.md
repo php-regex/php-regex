@@ -592,7 +592,15 @@ reachable. Such a route with no slash after its variable may read a path
 of its own ending on the slash for the slash, and pass on the requests it
 does not redirect: for those methods it is read as taking its paths that
 end on no slash alone, so `/a/` after `/{x<.+?>}` keeps `POST /a/`, and is
-reachable too.
+reachable too, and as redirecting `GET` on its own schemes alone, as it
+may take the path as is instead: after `/files/{p<.+?>}` on `https`,
+`/files/{q<a/>}` keeps `GET http /files/a//`. A route with a slash after
+its last text takes as is every path ending on the slash that its regex
+matches with the optional slash, on its own schemes alone, and redirects
+the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
+`GET http /a/`. A route whose last variable captures the slash, as
+`/{any<.+>}` does, takes every path it matches as is: `/items/{id}/` for
+`POST` after it is unreachable.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless
@@ -733,16 +741,22 @@ redirected one leads to but not every path of the earlier route,
 paths it loses is a question on three languages the solver does not
 answer, and the pair is counted among the pairs skipped. Where the
 earlier route ends on a variable a value of which may end on the slash or
-be empty, `.+` or `[a-z]*`, the router matches a path ending on the slash
+be empty, `.+?` or `[a-z]*`, the router matches a path ending on the slash
 as is, on that route's schemes, or redirects it, as PCRE captured the
 value: on another scheme such a pair is counted among the pairs skipped, a
 later route it matches only with the slash, `/{y<a/>}/` after
 `/{x<a/?>}`, is shadowed only when the earlier route takes every scheme of
 it, and a later route for other methods than `GET` and `HEAD` keeps those
 on its paths ending on the slash, `/files/{name}/` after
-`/files/{path<.+?>}` being an overlap. The default requirement `[^/]++`,
-or `\d+`, redirects whatever that order, and the pair is read as any
-other. A requirement holding a lookaround, a boundary or an anchor reads
+`/files/{path<.+?>}` being an overlap. A variable that is not optional,
+whose requirement repeats one character of a set holding the slash,
+greedily or possessively and with no bound, `.+`, `[^?]*` or `[\w/]++`,
+captures the slash of every path its route matches: the router takes the
+path as is and redirects none, so `/files/{name}/` after
+`/files/{path<.+>}` is shadowed for any method, and on another scheme the
+pair is no conflict, the later route keeping its requests. The default
+requirement `[^/]++`, or `\d+`, redirects whatever that order, and the
+pair is read as any other. A requirement holding a lookaround, a boundary or an anchor reads
 the route around the variable, `(?<=e)a/` matching after `pre` alone, and
 counts as one that may end on the slash. A later
 route whose paths the earlier one matches in part and redirects for the
@@ -751,12 +765,27 @@ route that takes no `GET` request redirects none. The router writes its
 own optional slash after every route it tries with a regex, and takes as is
 the path that slash ends when the value PCRE captured for the variable the
 route ends on ends on the slash, or is empty: `/{p<admin/>}` takes
-`/admin//` too, `/a{y<b?>}` takes `/a/`, and `/{p<a/>}/` takes `/a/`. A
-later route keeps such a path when the earlier one neither takes nor
+`/admin//` too, `/a{y<b?>}` takes `/a/`, and `/{p<a/>}/` takes `/a/`. An
+optional variable left out leaves the value before it, which may end on
+the slash: the router reads the path for its slash only where the path,
+its trailing slashes trimmed off, is one of the route, so
+`/{a<x/>}{b<\d+>?1}` takes `/x//` as is, `/x` being none of its paths.
+A route ending on two slashes after other text than a variable takes the
+path with one of them as is too, the router trimming one off before its
+optional slash: `/{p}//` takes `/x/`, and after `/{a<[^/]+//>}`, which
+takes `/x//`, it keeps `GET /x/`, an overlap. Such a path the earlier
+route takes on its own schemes alone, where it redirects the path with no
+slash on any: `/{q<[^/]+/>}` after `/{p}//` on `https` keeps
+`GET http /x/`, an overlap, and `/{y<a>}` after `/{x<a>}/` on `https` is
+shadowed. A later route keeps such a
+path when the earlier one neither takes nor
 redirects it: `/{p<admin/>}` after `/{x<admin>}` is an overlap, the
 earlier route redirecting `GET /admin/` and the later one keeping
-`GET /admin//`, as are `/{y<a/>}` after `/{x<a>}/`, `/{y<a//>}` after
-`/{x<a/?>}`, and, for the `POST` requests of `/a/`, `/a{y<b?>}` after
+`GET /admin//`, as are `/{p<admin/>}/` after `/{x<admin>}`, which loses
+to the redirect the `GET /admin/` it takes as is, `/{y<a/>}` after
+`/{x<a>}/`, `/{y<a//>}` after
+`/{x<a/?>}`, `/{a<x/>}{b<\d+>?1}` after `/x/{b<\d+>?1}`, which keeps
+`GET /x//`, and, for the `POST` requests of `/a/`, `/a{y<b?>}` after
 `/{x<a|ab>}`. It is shadowed where the earlier route takes that path too:
 `/{y<a/>}` after `/{x<a|a/>}`. The router looks a route
 with no variable up by its path before it tries any route with a regex,
@@ -781,7 +810,10 @@ and tries the routes with a regex on a request with more: `/{p<admin//>}`
 after `/admin` keeps `GET /admin//`, as `/{p<admin/>}` and `/blog{slash}`
 (`/?`) keep it for the optional slash the router reads after their value,
 an overlap, and `/` takes no request but its own,
-`GET //` going on to the routes after it. A later route ending on a variable that may end on the
+`GET //` going on to the routes after it, as it does from a root route
+the router tries with a regex and that reads it for its slash, its
+variable left out: `/{y<a?>}` after `/{x<[^/]+>?}` keeps `GET //`. A
+later route ending on a variable that may end on the
 slash, with no slash after it, `/{y<a|a/|b>}`, reads a path of its own
 ending on the slash for the slash, as PCRE captures the value: it
 redirects `GET /a/` to `/a`, and passes `POST /a/` on to the routes after

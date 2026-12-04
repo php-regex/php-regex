@@ -87,4 +87,18 @@ enum Dialect: string
             self::Python => ['py'],
         };
     }
+
+    /**
+     * The name a console shows the dialect under: "JavaScript", "HTML
+     * pattern attribute" or "Python", where the value is the one the options
+     * and the JSON documents read.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::JavaScript => 'JavaScript',
+            self::HtmlPattern => 'HTML pattern attribute',
+            self::Python => 'Python',
+        };
+    }
 }

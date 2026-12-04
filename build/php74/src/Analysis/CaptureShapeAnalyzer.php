@@ -60,7 +60,7 @@ final class CaptureShapeAnalyzer
      * Rises in any release that changes an answer: a fact, or either string
      * CaptureShape writes, the matchShape() one or the matchAllShape() one.
      */
-    public const ANALYSIS_VERSION = '21';
+    public const ANALYSIS_VERSION = '22';
 
     private const MAX_CASES = 16;
 
@@ -178,6 +178,14 @@ final class CaptureShapeAnalyzer
      * @var array<int<1, max>, list<array{name: ?string, never: bool, after_accept: bool, open_at_accept: bool, min: int, max: int|null, values: list<string>|null, nonFalsy: bool, digitsOnly: bool, decimalInt: bool, lowercase: bool, uppercase: bool, arms: list<Facts>}>>
      */
     private array $occurrences = [];
+
+    /**
+     * The groups a call that may run returns, "(?&r(2))", by number: the
+     * interpreter of PCRE2 10.47 to 10.49 may count them unset.
+     *
+     * @var array<int, true>
+     */
+    private array $returned = [];
 
     /**
      * @var list<string>
@@ -368,7 +376,7 @@ final class CaptureShapeAnalyzer
         ksort($this->occurrences);
         $groups = [];
         foreach ($this->occurrences as $number => $occurrences) {
-            $groups[$number] = $this->group($number, $occurrences, isset($guaranteed[$number]));
+            $groups[$number] = $this->group($number, $occurrences, isset($guaranteed[$number]), isset($this->returned[$number]));
         }
 
         $wholePattern = $this->rebuild($pattern) ?? self::nothing($pattern);
@@ -658,11 +666,11 @@ final class CaptureShapeAnalyzer
      */
     private static function union(array $nodes, NodeInterface $at): ?NodeInterface
     {
-        $matchSubject598 = \count($nodes);
+        $matchSubject606 = \count($nodes);
         switch (true) {
-            case 0 === $matchSubject598:
+            case 0 === $matchSubject606:
                 return null;
-            case 1 === $matchSubject598:
+            case 1 === $matchSubject606:
                 return $nodes[0];
             default:
                 return new AlternationNode($nodes, $at->getStartPosition(), $at->getEndPosition());
@@ -920,6 +928,7 @@ final class CaptureShapeAnalyzer
     {
         $this->next = 1;
         $this->occurrences = [];
+        $this->returned = [];
         $this->marks = [];
         $this->accepts = false;
         $this->acceptsMet = 0;
@@ -1201,8 +1210,9 @@ final class CaptureShapeAnalyzer
     /**
      * @param int<1, max>                                                                                                                                                                                                                                    $number
      * @param list<array{name: ?string, never: bool, after_accept: bool, open_at_accept: bool, min: int, max: int|null, values: list<string>|null, nonFalsy: bool, digitsOnly: bool, decimalInt: bool, lowercase: bool, uppercase: bool, arms: list<Facts>}> $occurrences
+     * @param bool                                                                                                                                                                                                                                           $returned    a call that may run returns the group
      */
-    private function group(int $number, array $occurrences, bool $guaranteed): CaptureGroupShape
+    private function group(int $number, array $occurrences, bool $guaranteed, bool $returned): CaptureGroupShape
     {
         // A branch reset number takes the name any of its branches gives:
         // PCRE refuses two different names for one number.
@@ -1249,7 +1259,9 @@ final class CaptureShapeAnalyzer
         $values = $join['values'];
 
         if (\in_array(true, array_column($occurrences, 'open_at_accept'), true)) {
-            // A group (*ACCEPT) leaves open holds what it read so far.
+            // A group (*ACCEPT) leaves open holds what it read so far: any
+            // string, '' among them, which covers a group a call returns
+            // written unset.
             return new CaptureGroupShape($number, $name, $participation, 0, null, null);
         }
 
@@ -1258,7 +1270,12 @@ final class CaptureShapeAnalyzer
             $arms = array_merge($arms, $occurrence['arms']);
         }
 
-        return self::record($number, $name, $participation, ['min' => $join['min'] ?? 0, 'values' => [] === $set ? null : $values] + $join, $arms);
+        $record = self::record($number, $name, $participation, ['min' => $join['min'] ?? 0, 'values' => [] === $set ? null : $values] + $join, $arms);
+
+        // A group a call returns may be written unset (see walkReturned()).
+        return $returned
+            ? new CaptureGroupShape($number, $name, $participation, $record->minLength, $record->maxLength, $record->values, $record->nonFalsy, $record->digitsOnly, $record->decimalInt, $record->lowercase, $record->uppercase, $record->arms, true)
+            : $record;
     }
 
     /**
@@ -1459,11 +1476,21 @@ final class CaptureShapeAnalyzer
      * JIT gives them back, so they may hold what their body reads, or keep
      * what they held. The called group itself is set by no call.
      *
+     * The interpreter of PCRE2 10.47 to 10.49 counts a group the call
+     * returns once the call set a later group, the returned one set or not:
+     * PHP then writes it unset where no later group is set (PCRE2#1048).
+     *
      * @return array<int, true>
      */
     private function walkReturned(SubroutineNode $node, bool $never): array
     {
         $returned = $this->groups->groupsReturnedBy($node);
+        if (!$never) {
+            foreach ($returned as ['number' => $number]) {
+                $this->returned[$number] = true;
+            }
+        }
+
         if (true === (($nullsafeVariable1 = $this->target) ? $nullsafeVariable1->keepsCallCaptures() : null)) {
             foreach ($this->groups->groupsCalledBy($node) as $called) {
                 foreach (self::capturingGroupsIn($called->child) as $group) {

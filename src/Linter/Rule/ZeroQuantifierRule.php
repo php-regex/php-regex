@@ -25,7 +25,11 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 
 /**
- * Detects {0} quantifiers, which always repeat zero times.
+ * Detects {0} quantifiers, which always repeat zero times. Not in a
+ * pattern whose calls run a part that repeats something (see
+ * LintContext::aCallRunsARepeat()): there PCRE2's JIT reads the pattern
+ * otherwise without it, "/(a+(?:x){0}b)c(?1)d/" finding "abcabd" in
+ * "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
  *
  * @internal
  */
@@ -54,7 +58,7 @@ final class ZeroQuantifierRule extends AbstractLintRule
         }
 
         [$min, $max] = QuantifierMath::parseRange($node);
-        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node)) {
+        if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node) || $context->aCallRunsARepeat($node)) {
             return [];
         }
 

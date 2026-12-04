@@ -31,8 +31,7 @@ skip, no further than the first character that must be there: `(?:b)` stays in
 `/(?:\\)?define [a-z]++ (?:,x)*+ /`. A group repeated more than once is read again for each
 round, `(?:b)` in `/(?:(?>(?:b)?)a+){2}/` staying for the `a+` of the round before, and a
 pattern that holds a subroutine call is read whole: there a group stays wherever a repeat
-stands before such a group. A group inside a group a call runs that repeats something some
-number of times, or anywhere in a pattern that calls itself whole, stays wherever it stands:
+stands before such a group. A group inside a group a call runs that holds a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, or anywhere in a pattern that calls itself whole and holds one, stays wherever it stands:
 PCRE2 makes such a repeat possessive by the brackets around it, and its JIT then misses
 matches, so `/(a+b)c(?1)d/` finds nothing in `abcabcabd` where `/((?:a)+b)c(?1)d/` and
 `/(a+(?:b))c(?1)d/` find `abcabd`, and `/x(?R)a|a*/` finds the empty string in `xaa` where

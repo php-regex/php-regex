@@ -190,6 +190,25 @@ CHANGELOG
    empty string in `xaa`, with and without the JIT from PCRE2 10.44, and
    `(?:)` in `/(a+(?:)c)x(?1)d/`. `(?:a)` in `/(?:a)+b(?1)(c)/`, outside
    the group the call runs, is still reported.
+ * In a pattern where a call runs a repeat whose count may vary, `a+` or
+   `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or
+   anywhere when the pattern calls itself whole,
+   `regex.lint.quantifier.zero`, `regex.lint.quantifier.assertion` on a
+   repeat from zero, `regex.lint.quantifier.concatenation`,
+   `regex.lint.alternation.dotNewline` and
+   `regex.lint.quantifier.uselessLazy` no longer report, and
+   `regex.lint.quantifier.emptyRepeat` and `regex.lint.alternation.empty`
+   report with no hint: PCRE2 compiles such a pattern by how all of it is
+   written, and its JIT then misses matches its interpreter finds, whether
+   the rewrite stands inside the group or outside it.
+   `/(a+(?:x){0}b)c(?1)d/` and `/(?:x){0}(a+b)c(?1)d/` find `abcabd` in
+   `abcabcabd` with the JIT where `/(a+b)c(?1)d/` finds nothing, from PCRE2
+   10.39 to 10.49; so do `/(a+(?=a)?b)c(?1)d/`, `/(a*a+b)c(?1)d/` and
+   `/(a++(?:.|\n))c(?1)d/` where the rewrite each was offered finds nothing,
+   and `/b*?(a*b)c(?1)d/` where `/b*(a*b)c(?1)d/` finds `bcabd`.
+   `/((?:a*)+b)c(?1)d/` was offered `a*`, and `/(?:a*(?:b|)a)(a++b)c(?1)d/`
+   a quantifier, which the JIT reads otherwise too. In a pattern whose calls
+   run no such repeat each rule reports as before.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one

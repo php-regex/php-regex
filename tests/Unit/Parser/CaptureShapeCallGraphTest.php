@@ -258,6 +258,63 @@ final class CaptureShapeCallGraphTest extends TestCase
     }
 
     /**
+     * A call that returns groups, "(?&r(2))", gives back a group the body it
+     * runs left unset, and the interpreter of PCRE2 10.47 to 10.49 counts
+     * that group once the call set a later one: PHP writes it '' where no
+     * later group is set. The JIT leaves it out, as does the interpreter of
+     * PCRE2's development branch since PCRE2#1048 (pcre2test of 10.47, 10.48
+     * and 10.49 write it "<unset>", of main nothing). The shape admits both.
+     *
+     * @param array<int|string, string> $counted what the interpreter of PCRE2 10.47 to 10.49 writes
+     * @param array<int|string, string> $trimmed what the JIT writes
+     */
+    #[Test]
+    #[DataProvider('provideReturnedGroups')]
+    public function test_a_group_a_call_returns_may_be_written_unset(string $pattern, string $subject, array $counted, array $trimmed, string $expected): void
+    {
+        $this->requiresCompile($pattern);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $subject, $interpreted));
+        $this->assertContains($interpreted, [$counted, $trimmed]);
+        $this->assertSame(1, preg_match($pattern, $subject, $written));
+        $this->assertContains($written, [$counted, $trimmed]);
+
+        $this->assertSame($expected, self::analyze($pattern)->matchShape());
+    }
+
+    /**
+     * Under PREG_OFFSET_CAPTURE the group the interpreter counts unset is a
+     * pair at offset -1.
+     */
+    #[Test]
+    public function test_a_group_a_call_returns_may_be_written_unset_with_its_offset(): void
+    {
+        $pattern = '/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/';
+        $this->requiresCompile($pattern);
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'a', $interpreted, \PREG_OFFSET_CAPTURE));
+        $this->assertContains($interpreted, [[0 => ['a', 0], 1 => ['', -1], 'r' => ['', -1], 2 => ['', -1]], [['a', 0]]]);
+
+        $this->assertSame("array{0: array{'a'|'ax', int<0, max>}, 1?: array{''|'x', int<-1, max>}, r?: array{''|'a', int<-1, max>}, 2?: array{''|'a', int<-1, max>}}", self::analyze($pattern)->matchShape(\PREG_OFFSET_CAPTURE));
+    }
+
+    /**
+     * An analyzer read again forgets the groups a call of the pattern before
+     * returned.
+     */
+    #[Test]
+    public function test_an_analyzer_read_again_forgets_the_groups_a_call_returned(): void
+    {
+        $returning = '/^(?&r(2))(?(DEFINE)(?<r>(x)?(a)))/';
+        $this->requiresCompile($returning);
+        $this->assertSame(1, preg_match('/(a)(b)?/', 'a', $written));
+        $this->assertSame(['a', 'a'], $written);
+
+        $analyzer = CaptureShapeAnalyzer::forEveryRelease();
+        $analyzer->analyze(RegexParser::create()->parse($returning));
+
+        $this->assertSame("array{0: 'a'|'ab', 1: 'a', 2?: 'b'}", $analyzer->analyze(RegexParser::create()->parse('/(a)(b)?/'))->matchShape());
+    }
+
+    /**
      * @return \Iterator<string, array{leaf: string, level: string}>
      */
     public static function provideDoublingGraphs(): \Iterator
@@ -372,6 +429,49 @@ final class CaptureShapeCallGraphTest extends TestCase
             'pattern' => '/(?:(?1)){0}(^|\d)(?:(x)(y))?/', 'subject' => '5',
             'matches' => ['', ''],
             'expected' => "array{0: lowercase-string&non-falsy-string, 1: ''|numeric-string, 2: 'x', 3: 'y'}|array{0: '', 1: ''|numeric-string}",
+        ];
+    }
+
+    /**
+     * @return \Iterator<string, array{pattern: string, subject: string, counted: array<int|string, string>, trimmed: array<int|string, string>, expected: string}>
+     */
+    public static function provideReturnedGroups(): \Iterator
+    {
+        yield 'the group the call runs' => [
+            'pattern' => '/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/', 'subject' => 'a',
+            'counted' => [0 => 'a', 1 => '', 'r' => '', 2 => ''], 'trimmed' => ['a'],
+            'expected' => "array{0: 'a'|'ax', 1?: ''|'x', r?: ''|'a', 2?: ''|'a'}",
+        ];
+        yield 'a group inside the group the call runs' => [
+            'pattern' => '/^(?&r(2))(?(DEFINE)(?<r>(x)?(a)))/', 'subject' => 'a',
+            'counted' => [0 => 'a', 'r' => '', 1 => '', 2 => ''], 'trimmed' => ['a'],
+            'expected' => "array{0: 'a'|'xa', r?: '', 1?: '', 2?: ''|'x'}",
+        ];
+        yield 'the last of two groups returned' => [
+            'pattern' => '/^(?&r(2,3))(?(DEFINE)(?<r>(x)?(y)?(a)))/', 'subject' => 'xa',
+            'counted' => [0 => 'xa', 'r' => '', 1 => '', 2 => 'x', 3 => ''], 'trimmed' => [0 => 'xa', 'r' => '', 1 => '', 2 => 'x'],
+            'expected' => "array{0: 'a'|'ya'|'xa'|'xya', r?: '', 1?: '', 2?: ''|'x', 3?: ''|'y'}",
+        ];
+        yield 'a group set before the call' => [
+            'pattern' => '/^(b)(?&r(3))(?(DEFINE)(?<r>(x)?(a)))/', 'subject' => 'ba',
+            'counted' => [0 => 'ba', 1 => 'b', 'r' => '', 2 => '', 3 => ''], 'trimmed' => ['ba', 'b'],
+            'expected' => "array{0: 'ba'|'bxa', 1: 'b', r?: '', 2?: '', 3?: ''|'x'}",
+        ];
+        yield 'a recursion that returns a group' => [
+            'pattern' => '/^(?(R)(x)?(a)|(?R(1))!)/', 'subject' => 'a!',
+            'counted' => ['a!', ''], 'trimmed' => ['a!'],
+            'expected' => "array{0: 'a'|'xa', 1: ''|'x', 2: 'a'}|array{0: non-falsy-string, 1?: ''|'x'}",
+        ];
+        yield 'a call in a lookahead' => [
+            'pattern' => '/(?=(?&r(2)))a(?(DEFINE)(?<r>(x)?(a)))/', 'subject' => 'a',
+            'counted' => [0 => 'a', 'r' => '', 1 => '', 2 => ''], 'trimmed' => ['a'],
+            'expected' => "array{0: 'a', r?: '', 1?: '', 2?: ''|'x'}",
+        ];
+        // A negative lookahead keeps nothing, the count included.
+        yield 'a call in a negative lookahead' => [
+            'pattern' => '/(?!(?1(2))z)(a)(b)?/', 'subject' => 'a',
+            'counted' => ['a', 'a'], 'trimmed' => ['a', 'a'],
+            'expected' => "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
         ];
     }
 

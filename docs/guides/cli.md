@@ -2189,7 +2189,7 @@ pattern.
 | `validate`, `parse --validate`, `analyze`    | The pattern is invalid, or a later version of a range named with `--php-version` refuses it |
 | `parse`, `explain`, `diagram`, `highlight`   | The pattern does not parse, or a later version of a range named with `--php-version` refuses it |
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
-| `transpile`                                  | The pattern is invalid, cannot be written for the target, or a later version of a range named with `--php-version` refuses it |
+| `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |

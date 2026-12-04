@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * "regex transpile" on the console: the warnings and the notes of the
- * translation under their own headings, and a construct the target lacks
+ * translation under their own headings, and a construct the dialect lacks
  * refused with its offset.
  */
 final class TranspileConsoleTest extends TestCase
@@ -31,7 +31,7 @@ final class TranspileConsoleTest extends TestCase
     {
         // Oracle: "\77" is the octal escape of "?", "\h" a horizontal space.
         $this->assertSame(1, preg_match('/\77\h/m', 'a? b'));
-        // Without u "\h" takes the byte 0xA0, where the target takes U+00A0, two bytes.
+        // Without u "\h" takes the byte 0xA0, where the dialect takes U+00A0, two bytes.
         $this->assertSame(1, preg_match('/\77\h/m', "?\xA0"));
         $this->assertSame(0, preg_match('/\77\h/m', "?\u{A0}"));
         $this->assertSame(1, preg_match('/\77\h/mu', "?\u{A0}"));
@@ -53,7 +53,7 @@ final class TranspileConsoleTest extends TestCase
 
     /**
      * Without u a set that reaches past ASCII takes one byte in PCRE and
-     * one character in the target: the JSON document says so once, for the
+     * one character in the dialect: the JSON document says so once, for the
      * first such set, and not at all under u.
      */
     #[Test]
@@ -92,7 +92,7 @@ final class TranspileConsoleTest extends TestCase
     }
 
     #[Test]
-    public function test_transpile_refuses_a_construct_the_target_lacks_with_its_offset(): void
+    public function test_transpile_refuses_a_construct_the_dialect_lacks_with_its_offset(): void
     {
         // Oracle: PCRE reads "\g{-1}" as the group before it.
         $this->assertSame(1, preg_match('/(a)\g{-1}/', 'aa'));
@@ -104,7 +104,7 @@ final class TranspileConsoleTest extends TestCase
     }
 
     #[Test]
-    public function test_transpile_refuses_a_flag_the_target_lacks_without_an_offset(): void
+    public function test_transpile_refuses_a_flag_the_dialect_lacks_without_an_offset(): void
     {
         [$code, $stdout] = $this->runRegex(['transpile', '/a/A']);
 

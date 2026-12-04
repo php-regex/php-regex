@@ -26,6 +26,7 @@ use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -36,10 +37,12 @@ use PHPUnit\Framework\TestCase;
  * a scan substring: "^(*napla:(a+b?))\1\1" gives an "a" of group 1 back to
  * the references after it on "aa", where "(a++b?)" gives none. And the
  * engine reads what follows from where the lookaround stands, not from
- * where the repetition ends: of what follows the end of a non-atomic
- * lookaround the possessive rewrite knows nothing, and a repetition that
- * may end one stays greedy, unless the lookaround itself ends an atomic
- * group or lookaround, which nothing after it backtracks into.
+ * where the repetition ends: past the end of a non-atomic lookahead, what
+ * follows fails again on every way its body ends, unless it reads what a
+ * group of the body captured, as a reference or a scan substring does. A
+ * repetition that may end one is made possessive where nothing reads such
+ * a group, and stays greedy elsewhere, unless the lookahead itself ends an
+ * atomic group or lookaround, which nothing after it backtracks into.
  *
  * A repetition whose follower is read where the repetition ends is made
  * possessive as anywhere else: outside the lookaround, or inside it before
@@ -47,6 +50,14 @@ use PHPUnit\Framework\TestCase;
  */
 final class PossessiveNonAtomicLookaroundTest extends TestCase
 {
+    use PcreGates;
+
+    /**
+     * The rows that hold from a PCRE2 newer than the floor: the scan
+     * substring assertion comes with 10.45.
+     */
+    private const NEWER_RELEASES = ['10.45' => ['/^(*napla:x(a+b?))(*scs:(1)a$)x/']];
+
     /**
      * The characters of the subjects each pair is run on, every string of
      * them up to five long.
@@ -57,12 +68,15 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
      * Past a non-atomic lookahead the engine reads from where the
      * lookahead starts: the "x" after "(*napla:x(a+b?))" is no character
      * the repetition gives back, yet the reference after it reads the "a"
-     * group 1 gave back on "xaaba".
+     * group 1 gave back on "xaaba", and so does a scan substring of that
+     * group on "xaa".
      */
     #[Test]
     #[DataProvider('provideNonAtomicLookaroundsBeforeWhatReadsTheirGroups')]
     public function test_a_repetition_ending_a_non_atomic_lookaround_is_left_as_written_before_what_reads_its_group(string $pattern, string $possessive, string $subject): void
     {
+        $this->requiresPcre2For($pattern, self::NEWER_RELEASES);
+
         $this->assertNotSame(self::matched($pattern, $subject), self::matched($possessive, $subject), \sprintf('Oracle: %s and %s match alike on "%s".', $pattern, $possessive, $subject));
 
         $ast = Regex::create(['cache' => null])->parse($pattern);
@@ -77,47 +91,135 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
         yield 'a non-atomic lookahead' => ['pattern' => '/^(*napla:x(a+b?))x[ab-]*\1$/', 'possessive' => '/^(*napla:x(a++b?))x[ab-]*\1$/', 'subject' => 'xaaba'];
         yield 'a non-atomic lookahead, its short form' => ['pattern' => '/^(?*x(a+b?))x[ab-]*\1$/', 'possessive' => '/^(?*x(a++b?))x[ab-]*\1$/', 'subject' => 'xaaba'];
         yield 'a non-atomic lookahead in a lookahead, before more of it' => ['pattern' => '/^(?=(?*x(a+b?))x[ab-]*\1$)/', 'possessive' => '/^(?=(?*x(a++b?))x[ab-]*\1$)/', 'subject' => 'xaaba'];
+        yield 'a scan substring of its group' => ['pattern' => '/^(*napla:x(a+b?))(*scs:(1)a$)x/', 'possessive' => '/^(*napla:x(a++b?))(*scs:(1)a$)x/', 'subject' => 'xaa'];
     }
 
     /**
-     * Nothing is known of what follows the end of a non-atomic lookaround:
-     * these stay greedy too, though the engine matches them alike.
+     * Where nothing reads a group of its body, what follows the end of a
+     * non-atomic lookahead fails again on every way the body ends: a
+     * repetition that may end the lookahead is made possessive where it
+     * gives nothing back before that end.
      */
     #[Test]
-    #[DataProvider('provideRepetitionsThatMayEndANonAtomicLookaround')]
-    public function test_a_repetition_that_may_end_a_non_atomic_lookaround_stays_greedy(string $pattern, string $possessive): void
+    #[DataProvider('provideRepetitionsThatMayEndANonAtomicLookahead')]
+    public function test_a_repetition_that_may_end_a_non_atomic_lookahead_is_made_possessive(string $pattern, string $optimized): void
     {
         foreach (self::subjects() as $subject) {
-            $this->assertSame(self::matched($pattern, $subject), self::matched($possessive, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $possessive, $subject));
+            $this->assertSame(self::matched($pattern, $subject), self::matched($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
+            $this->assertSame(self::matched(self::interpreted($pattern), $subject), self::matched(self::interpreted($optimized), $subject), \sprintf('Oracle: %s and %s differ on "%s" without the JIT.', $pattern, $optimized, $subject));
         }
 
-        $ast = Regex::create(['cache' => null])->parse($pattern);
-        $this->assertSame($ast, $ast->accept(new Rewriter(possessive: true)), 'The rewriter leaves the pattern as written.');
-        $this->assertSame($pattern, (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true))->optimized);
+        $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
+        $this->assertSame($optimized, $result->optimized);
+        $this->assertTrue($result->proven);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, possessive: string}>
+     * @return iterable<string, array{pattern: string, optimized: string}>
      */
-    public static function provideRepetitionsThatMayEndANonAtomicLookaround(): iterable
+    public static function provideRepetitionsThatMayEndANonAtomicLookahead(): iterable
     {
-        yield 'no reference after the lookahead' => ['pattern' => '/(*napla:xa+)x/', 'possessive' => '/(*napla:xa++)x/'];
-        yield 'an item that may match nothing before its end' => ['pattern' => '/(*napla:x(a+b?))x[ab]/', 'possessive' => '/(*napla:x(a++b?))x[ab]/'];
-        yield 'a non-atomic lookahead ending the pattern' => ['pattern' => '/x(?*a+)/', 'possessive' => '/x(?*a++)/'];
-        yield 'a group around it in a lookahead' => ['pattern' => '/^(?=((?*x(a+b?))))x[ab]/', 'possessive' => '/^(?=((?*x(a++b?))))x[ab]/'];
-        yield 'a repeat around it in a lookahead' => ['pattern' => '/^(?=(?:(?*x(a+b?))){2})x[ab]/', 'possessive' => '/^(?=(?:(?*x(a++b?))){2})x[ab]/'];
-        yield 'an item after it in a lookahead' => ['pattern' => '/^(?=(?*x(a+b?))x)x[ab]/', 'possessive' => '/^(?=(?*x(a++b?))x)x[ab]/'];
+        yield 'no reference after the lookahead' => ['pattern' => '/(*napla:xa+)x/', 'optimized' => '/(?*xa++)x/'];
+        yield 'an item that may match nothing before its end' => ['pattern' => '/(*napla:x(a+b?))x[ab]/', 'optimized' => '/(?*x(a++b?))x[ab]/'];
+        yield 'a non-atomic lookahead ending the pattern' => ['pattern' => '/x(?*a+)/', 'optimized' => '/x(?*a++)/'];
+        yield 'a group around it in a lookahead' => ['pattern' => '/^(?=((?*x(a+b?))))x[ab]/', 'optimized' => '/^(?=((?*x(a++b?))))x[ab]/'];
+        yield 'an item after it in a lookahead' => ['pattern' => '/^(?=(?*x(a+b?))x)x[ab]/', 'optimized' => '/^(?=(?*x(a++b?))x)x[ab]/'];
+        yield 'a lookahead that is the whole pattern' => ['pattern' => '/(?=(?*a+))/', 'optimized' => '/(?=(?*a++))/'];
+        yield 'after an item of a lookahead' => ['pattern' => '/(?=x(?*a+))x/', 'optimized' => '/(?=x(?*a++))x/'];
+        yield 'a negative lookahead' => ['pattern' => '/(?!x(?*a+b?))x/', 'optimized' => '/(?!x(?*a++b?))x/'];
     }
 
     /**
-     * A non-atomic lookaround that ends an atomic one is followed by
-     * nothing: the rewriter offers the possessive there. The check of the
-     * result, which knows nothing of what follows the end of a non-atomic
-     * lookaround, does not prove it, and the pattern stays as written.
+     * A condition on a group reads only whether the group is set, which
+     * the engine matches alike, but the rewrite reads it as a reference;
+     * and a tree visited without its pattern does not know what the rest
+     * of the pattern reads. The repetition stays greedy in both.
      */
     #[Test]
-    #[DataProvider('provideNonAtomicLookaroundsEndingAnAtomicOne')]
-    public function test_a_repetition_ending_a_non_atomic_lookaround_that_ends_an_atomic_one_is_offered_and_not_proven(string $pattern, string $possessive): void
+    public function test_a_repetition_ending_a_non_atomic_lookahead_stays_greedy_where_a_group_may_be_read(): void
+    {
+        foreach (self::subjects() as $subject) {
+            $this->assertSame(self::matched('/(?*x(a+b?))x(?(1)a|b)/', $subject), self::matched('/(?*x(a++b?))x(?(1)a|b)/', $subject), \sprintf('Oracle: the condition reads the group alike on "%s".', $subject));
+            $this->assertSame(self::matched('/(?*xa+)x/', $subject), self::matched('/(?*xa++)x/', $subject), \sprintf('Oracle: the two match alike on "%s".', $subject));
+        }
+
+        $ast = Regex::create(['cache' => null])->parse('/(?*x(a+b?))x(?(1)a|b)/');
+        $this->assertSame($ast, $ast->accept(new Rewriter(possessive: true)), 'The rewriter leaves the pattern as written.');
+
+        $ast = Regex::create(['cache' => null])->parse('/(?*xa+)x/');
+        $this->assertSame($ast->pattern, $ast->pattern->accept(new Rewriter(possessive: true)), 'The rewriter leaves the tree as written.');
+        $this->assertSame('/(?*xa++)x/', $ast->accept(new Rewriter(possessive: true))->accept(new PatternPrinter()));
+    }
+
+    /**
+     * The body of a lookbehind must end where the lookbehind stands, which
+     * PCRE2's interpreter and its JIT read apart for a possessive
+     * quantifier that ends it: without the JIT the possessive one finds the
+     * "a" at offset 4 of "xaaaa", where the greedy one finds the one at
+     * offset 2. A repetition that may end a non-atomic lookbehind stays
+     * greedy.
+     */
+    #[Test]
+    public function test_a_repetition_ending_a_non_atomic_lookbehind_stays_greedy(): void
+    {
+        $this->requiresCompile('/(*naplb:xa{1,3})a/');
+
+        $this->assertSame([1, [['a', 2]]], self::matched(self::interpreted('/(*naplb:xa{1,3})a/'), 'xaaaa'));
+        $this->assertSame([1, [['a', 4]]], self::matched(self::interpreted('/(*naplb:xa{1,3}+)a/'), 'xaaaa'));
+
+        $ast = Regex::create(['cache' => null])->parse('/(*naplb:xa{1,3})a/');
+        $this->assertSame($ast, $ast->accept(new Rewriter(possessive: true)), 'The rewriter leaves the pattern as written.');
+    }
+
+    /**
+     * One rewriter visits pattern after pattern: whether the pattern
+     * before read a group tells nothing of the next one.
+     */
+    #[Test]
+    public function test_a_rewriter_reads_whether_each_pattern_it_visits_reads_a_group(): void
+    {
+        $this->assertSame(1, preg_match('/^(*napla:x(a+b?))x[ab-]*\1$/', 'xaaba'));
+        $this->assertSame(0, preg_match('/^(*napla:x(a++b?))x[ab-]*\1$/', 'xaaba'), 'The possessive rewrite misses what the pattern matches.');
+        foreach (self::subjects() as $subject) {
+            $this->assertSame(self::matched('/(?*xa+)x/', $subject), self::matched('/(?*xa++)x/', $subject), \sprintf('Oracle: the two match alike on "%s".', $subject));
+        }
+
+        $regex = Regex::create(['cache' => null]);
+        $reference = $regex->parse('/^(*napla:x(a+b?))x[ab-]*\1$/');
+
+        $rewriter = new Rewriter(possessive: true);
+        $this->assertSame('/(?*xa++)x/', $regex->parse('/(*napla:xa+)x/')->accept($rewriter)->accept(new PatternPrinter()));
+        $this->assertSame($reference, $reference->accept($rewriter), 'The rewriter leaves the pattern with a reference as written.');
+
+        $rewriter = new Rewriter(possessive: true);
+        $this->assertSame($reference, $reference->accept($rewriter), 'The rewriter leaves the pattern with a reference as written.');
+        $this->assertSame('/(?*xa++)x/', $regex->parse('/(*napla:xa+)x/')->accept($rewriter)->accept(new PatternPrinter()));
+    }
+
+    /**
+     * A negative lookahead may hold where the repetition gave back and
+     * fail where it ended: before the end of a non-atomic lookahead the
+     * repetition stays greedy.
+     */
+    #[Test]
+    public function test_a_repetition_before_a_negative_lookahead_ending_a_non_atomic_one_stays_greedy(): void
+    {
+        $this->assertSame(1, preg_match('/(?*xa+(?!b))x/', 'xaab'), 'Oracle: the repetition gives an "a" back.');
+        $this->assertSame(0, preg_match('/(?*xa++(?!b))x/', 'xaab'), 'Oracle: the possessive one does not.');
+
+        $ast = Regex::create(['cache' => null])->parse('/(?*xa+(?!b))x/');
+        $this->assertSame($ast, $ast->accept(new Rewriter(possessive: true)), 'The rewriter leaves the pattern as written.');
+    }
+
+    /**
+     * The rewriter offers the possessive where the check of the result
+     * does not prove it: a non-atomic lookahead repeated, a body that may
+     * match nothing, which the match solver does not read, or a pattern
+     * that holds a word boundary. The pattern stays as written.
+     */
+    #[Test]
+    #[DataProvider('provideNonAtomicLookaheadsOfferedAndNotProven')]
+    public function test_a_repetition_ending_a_non_atomic_lookahead_is_offered_and_not_proven(string $pattern, string $possessive): void
     {
         foreach (self::subjects() as $subject) {
             $this->assertSame(self::matched($pattern, $subject), self::matched($possessive, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $possessive, $subject));
@@ -133,11 +235,10 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, possessive: string}>
      */
-    public static function provideNonAtomicLookaroundsEndingAnAtomicOne(): iterable
+    public static function provideNonAtomicLookaheadsOfferedAndNotProven(): iterable
     {
-        yield 'a lookahead that is the whole pattern' => ['pattern' => '/(?=(?*a+))/', 'possessive' => '/(?=(?*a++))/'];
-        yield 'after an item of a lookahead' => ['pattern' => '/(?=x(?*a+))x/', 'possessive' => '/(?=x(?*a++))x/'];
-        yield 'a negative lookahead' => ['pattern' => '/(?!x(?*a+b?))x/', 'possessive' => '/(?!x(?*a++b?))x/'];
+        yield 'a repeat around it in a lookahead' => ['pattern' => '/^(?=(?:(?*x(a+b?))){2})x[ab]/', 'possessive' => '/^(?=(?:(?*x(a++b?))){2})x[ab]/'];
+        yield 'a word boundary before it' => ['pattern' => '/\b(?*xa+)x/', 'possessive' => '/\b(?*xa++)x/'];
     }
 
     /**
@@ -174,7 +275,7 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
         yield 'in a group of a non-atomic lookahead, before a character' => ['pattern' => '/(*napla:x(a+)b)x/', 'optimized' => '/(?*x(a++)b)x/', 'changes' => [Rewriter::POSSESSIVE]];
         yield 'in a non-atomic lookahead and after it' => ['pattern' => '/(*napla:xa+b)xa+b/s', 'optimized' => '/(?*xa++b)xa++b/', 'changes' => [Rewriter::POSSESSIVE, Rewriter::UNUSED_FLAG]];
         // The one that may end the lookahead stays greedy, the other does not.
-        yield 'after a non-atomic lookahead a repetition may end' => ['pattern' => '/(*napla:xa+)xa+b/', 'optimized' => '/(?*xa+)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
+        yield 'after a non-atomic lookahead a repetition ends' => ['pattern' => '/(*napla:xa+)xa+b/', 'optimized' => '/(?*xa++)xa++b/', 'changes' => [Rewriter::POSSESSIVE]];
     }
 
     #[Test]

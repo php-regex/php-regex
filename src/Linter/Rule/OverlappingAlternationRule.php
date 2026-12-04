@@ -107,8 +107,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
         $issues = [];
 
         // Check for (.|\n) anti-pattern before generic overlap detection.
-        // This produces a more specific and actionable message.
-        if ($this->isDotNewlineAntiPattern($node)) {
+        // This produces a more specific and actionable message. Not in a
+        // pattern whose calls run a repeat, where PCRE2's JIT reads "[\s\S]"
+        // otherwise: "/(a++(?:.|\n))c(?1)d/" finds "abcabd" in "abcabcabd",
+        // "/(a++[\s\S])c(?1)d/" nothing.
+        if ($this->isDotNewlineAntiPattern($node) && !$context->aCallRunsARepeat($node)) {
             $hasSFlag = str_contains($context->activeFlags(), 's');
             $hint = $hasSFlag
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
