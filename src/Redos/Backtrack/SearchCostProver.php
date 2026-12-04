@@ -127,7 +127,16 @@ use PHPRegex\Redos\SearchCostCause;
  * the A modifier ties it to its start. A path through a further round of
  * a bounded repeat read as unbounded, or through an atomic body kept
  * whole, may not be one the engine takes: such a witness is reported only
- * when the engine replay confirms it.
+ * when the engine replay confirms it. Where none is found so, the bounded
+ * repeats read as unbounded are written out as their copies, up to the
+ * most run words a short match reads: the engine ends the match at the
+ * bound, "a(?:a+\d|a{1,20})?" after twenty-one characters. Behind a
+ * lookaround the model counts no success; the short matches are then read
+ * with each lookaround taken to hold, which may not be the way the engine
+ * goes, and reported only when the replay, which follows PHP's own loop
+ * from the subject's start, confirms them: "(?<=a{5})a(?:a+\d)?|a+"
+ * matches short at every attempt pinned inside the run, but its first call
+ * fails behind the lookbehind and reads the whole run with "a+".
  *
  * @internal
  */
@@ -260,7 +269,9 @@ final class SearchCostProver
      * the attempt finds after the paths it tries first read to the end of
      * the run and fail, as in "a(?:a+\d)?", "a*b|a" or "a{5}(?:a+\d)?", and
      * each call of the loop starts where the last match ended. Its
-     * RedosSearchCost names SearchCostCause::ShortMatch.
+     * RedosSearchCost names SearchCostCause::ShortMatch. A short match
+     * behind a lookaround, as in "(?<=a)a(?:a+\d)?", is given only when
+     * replayed.
      *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
@@ -369,7 +380,8 @@ final class SearchCostProver
         // the first code unit the compiler set, unless the pattern turns
         // the start-up optimizations off.
         [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
-        $starts = self::starts($automaton, \in_array('NO_START_OPT', $startOptions, true) ? null : $first, $unicode);
+        $first = \in_array('NO_START_OPT', $startOptions, true) ? null : $first;
+        $starts = self::starts($automaton, $first, $unicode);
 
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
@@ -395,6 +407,28 @@ final class SearchCostProver
                 $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
                 $cause = SearchCostCause::ShortMatch;
                 $exact = $exact && null !== $found && $found['exact'];
+            }
+
+            // A bounded repeat read as unbounded never ends a short match:
+            // written out as its copies, up to the most run words such a
+            // match reads, it ends one at its bound.
+            if ($everyMatch && null === $found && [] !== $pnfa->abstractedLoops) {
+                $pnfa = (new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, false, true))->build()[0];
+                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'));
+                $starts = self::starts($automaton, $first, $unicode);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
+                $exact = [] === $pnfa->marks && null !== $found && $found['exact'];
+            }
+
+            // Behind a lookaround the model counts no success: read with
+            // each lookaround taken to hold, the witness is not read
+            // exactly, and stands on its replay alone, which follows the
+            // loop from the subject's start.
+            if ($everyMatch && null === $found && $replay && !$matchLoop && [] !== $pnfa->marks) {
+                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'), array_values($pnfa->marks));
+                $starts = self::starts($automaton, $first, $unicode);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
+                $exact = false;
             }
         } catch (ModelLimitException) {
             return null;
@@ -451,9 +485,15 @@ final class SearchCostProver
         $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless);
         $replayed = null;
         $measured = true;
-        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, &$replayed, &$measured): void {
+        // A witness the model does not read exactly may stand on attempts
+        // the loop of every match never makes, past a first call that
+        // matches the whole run: that loop is followed from the subject's
+        // start first.
+        $fromTheStart = $everyMatch && !$exact;
+        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
             foreach ($pinnable ? $breakers : [] as $breaker) {
-                $replays = match (true) {
+                $reaches = $fromTheStart ? $this->replayer->reachesFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : true;
+                $replays = true !== $reaches ? $reaches : match (true) {
                     $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options),
                     default => match ($cause) {
                         SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options),
@@ -566,7 +606,10 @@ final class SearchCostProver
      * and one that goes round a loop of several characters, which holds at
      * one position in so many: "(?=a{200})" fails at both pinned attempts
      * and holds on a longer run, "(?=(?:a{5})*\z)" holds every fifth
-     * character from the end.
+     * character from the end. A lookbehind that may read REPLAY_REACH
+     * characters reaches the subject's start from the first pinned attempt
+     * on a run of one character, where no attempt of a longer run sees it:
+     * "(?<=^a{64})" holds there alone.
      *
      * @param int  $times        the product of the counts of the repeats around the node
      * @param bool $inLookaround whether the node lies in a lookaround
@@ -582,7 +625,9 @@ final class SearchCostProver
         }
 
         if ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
-            if ($node->child->accept(new LengthRangeCalculator($unicode))[0] > self::REPLAY_REACH) {
+            [$shortest, $longest] = $node->child->accept(new LengthRangeCalculator($unicode));
+            $behind = \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+            if ($shortest > self::REPLAY_REACH || ($behind && ($longest ?? \PHP_INT_MAX) >= self::REPLAY_REACH)) {
                 return false;
             }
 

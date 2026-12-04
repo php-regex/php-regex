@@ -31,7 +31,10 @@ use PHPRegex\Redos\ConfirmationOptions;
  * The witness replays when the search on it matches nowhere before the
  * breaker, and an attempt started further from the breaker takes at least
  * one more step per run word; the one of short matches, when each such
- * attempt matches a little past its start instead. The counter sees nothing
+ * attempt matches a little past its start instead. Where the model does not
+ * read a witness exactly, the loop of every match is also followed from the
+ * subject's start, as the pinned attempts alone may be ones it never makes.
+ * The counter sees nothing
  * inside an atomic or possessive repeat of a single character set ("a++",
  * "(?>a+)"), and counts a repeat of a group, "(?:a)++" or "(?>a+b)+", at
  * each pass: the search proof hands over the pattern with each such
@@ -196,6 +199,36 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
+     * Whether the loop of every match, followed from the subject's start,
+     * starts a call at the attempts pinned a quarter and half-way through
+     * the run, every match before the second ending within MAX_MATCH_WORDS
+     * run words of where the call that found it started; null when the
+     * engine cannot count. The pinned attempts alone may be ones the loop
+     * never makes: the first call of "(?<!a)a+|a*b|a" matches the whole run
+     * behind its lookbehind, where each pinned attempt reads the rest of the
+     * run before it matches one character.
+     */
+    #[\Override]
+    public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool
+    {
+        $counted = self::counted($pattern);
+        if (null === $counted) {
+            return false;
+        }
+
+        $quarter = intdiv(self::WORDS, 4) * \strlen($run);
+
+        return self::loopReaches(
+            $counted,
+            $prefix.str_repeat($run, self::WORDS).$breaker,
+            [\strlen($prefix) + $quarter, \strlen($prefix) + 2 * $quarter],
+            self::MAX_MATCH_WORDS * \strlen($run),
+            $options ?? new ConfirmationOptions(),
+            $retries,
+        );
+    }
+
+    /**
      * @param bool $retries whether the loop is PHP's own, which goes on from a match that reads a
      *                      character and retries after one "\K" leaves empty
      */
@@ -253,6 +286,74 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
         }
 
         return $steps[0] - $steps[1] >= $quarter;
+    }
+
+    /**
+     * Whether the calls of the loop of every match from the subject's start
+     * reach the two offsets, each a call of its own, every one before the
+     * second ending its match within the bound of where it started; null
+     * when the limits of the options stop the engine. A call starts where
+     * the last match ended (ext/pcre/php_pcre.c). After an empty match PHP
+     * calls the engine again there, refusing an empty match at that start
+     * and pinned to it (PCRE2_NOTEMPTY_ATSTART | PCRE2_ANCHORED): what it
+     * finds is a match as any other, and when it finds nothing the loop goes
+     * one character on, a code unit, or a whole character under u. A loop of
+     * preg_match() calls makes no retry: it goes one byte on. A call that
+     * finds nothing ends the loop.
+     *
+     * @param array{int, int} $offsets
+     * @param bool            $retries whether the loop is PHP's own
+     */
+    private static function loopReaches(string $counted, string $subject, array $offsets, int $bound, ConfirmationOptions $options, bool $retries): ?bool
+    {
+        [$first, $second] = $offsets;
+        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
+        $unicode = str_contains(NoJit::split($counted)[3] ?? '', 'u');
+        $calls = [];
+        $offset = 0;
+        $call = $counted;
+        while ($offset < $second) {
+            $calls[$offset] = true;
+            $match = self::matchFrom($call, $subject, $offset, $options);
+            if (null === $match) {
+                return null;
+            }
+
+            if (false === $match) {
+                if ($call === $counted) {
+                    return false;
+                }
+
+                $offset += self::unitAt($subject, $offset, $unicode);
+                $call = $counted;
+
+                continue;
+            }
+
+            if ($match[0] > $offset + $bound) {
+                return false;
+            }
+
+            $offset = $match[1] && !$retries ? $match[0] + 1 : $match[0];
+            $call = $match[1] && $retries ? $retry : $counted;
+        }
+
+        return $offset === $second && isset($calls[$first]);
+    }
+
+    /**
+     * The bytes PHP's loop moves past at the offset after a retry that finds
+     * nothing: one, or under u those of the character there, its first and
+     * the continuation bytes after it (calculate_unit_length()).
+     */
+    private static function unitAt(string $subject, int $offset, bool $unicode): int
+    {
+        $unit = 1;
+        while ($unicode && 0x80 === (\ord($subject[$offset + $unit] ?? '') & 0xC0)) {
+            $unit++;
+        }
+
+        return $unit;
     }
 
     /**

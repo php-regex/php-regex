@@ -131,8 +131,25 @@ CHANGELOG
    at the next character: `/\Ba(?:a+\d)?/` (62 ms), not under the `A`
    modifier nor `\G`, which tie the call to its start. Confirmed mode
    replays each, a match now short within 64 run words of the pinned
-   attempt. `/(?<=a)a(?:a+\d)?/` stays unreported: the model keeps no
-   lookaround's condition.
+   attempt.
+ * The cost of short matches reads a short match a bounded repeat above 16
+   ends, with that repeat written out as its copies, up to 64:
+   `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms on
+   16,000 `a`, `pcre.jit=0`).
+ * The cost of short matches reads a short match behind a lookaround,
+   whose condition the model does not keep, with each lookaround taken to
+   hold, and reports it in confirmed mode once the replay confirms it:
+   `/(?<=a)a(?:a+\d)?/` (65 ms on 16,000 `a`, `pcre.jit=0`).
+   `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned inside the run each
+   match short, is not reported, its first call reading the whole run with
+   `a+`.
+ * Confirmed mode follows the loop of every match from the subject's start
+   before it confirms a witness the model does not read exactly, through a
+   lookaround or an atomic body: the attempts it pins inside the run may be
+   ones the loop never makes. `/(?<!a)a+|a*b|a/` and `/(?<!a)a+|(?:a+\d)?/`,
+   whose first call matches the whole run behind the lookbehind, are no
+   longer reported, at `preg_match_all()` nor at a lazy
+   `Strings::matchAll()`.
  * The cost of short matches is also read for a loop that looks for every
    match with `preg_match()` itself, called again where each match ended
    and one byte on after an empty one, with no retry there, as the
@@ -235,6 +252,14 @@ CHANGELOG
    longer run: one to 200 matches in 16,000 `a`, in 0.02 to 1.5 ms. They
    are no longer reported; `/[a-z]+(?=\d{64})/` and `/[a-z]+(?=\d*x)/`
    still are, and `/[a-z]+(?=\d{65})/`, one count past that reach, is not.
+   A lookbehind that may read 64 characters or more is out of that reach
+   too: it reaches the subject's start from the attempt the replay pins 64
+   run words into a run of one character. `/(?<=^a{64})a*b|x/` and
+   `/(?<!a{64}a|b)a*b|x/`, whose attempts read the run within 65
+   characters of the start alone, were reported with `replayed: true`,
+   though `preg_match()` takes 0.7 and 1.8 ms on 16,000 `a`, four times
+   that on 64,000; they are no longer reported, nor are their costs of
+   every match.
  * The cost of the retry after an empty match is no longer reported where
    the loop never reaches the run. Under the `A` modifier, and behind
    `\G`, a call tries the offset it is given alone, and the loop ends where
