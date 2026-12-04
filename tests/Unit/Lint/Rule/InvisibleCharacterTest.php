@@ -135,9 +135,9 @@ final class InvisibleCharacterTest extends TestCase
     public function test_the_rule_can_be_turned_off(): void
     {
         $linter = new PatternLinter(rules: ['literal.invisible' => false]);
-        Regex::create(['cache' => null])->parse("/a\tb/")->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse("/a\tb/"));
 
-        $this->assertSame([], array_values(array_filter($linter->getIssues(), static fn (RuleViolation $issue): bool => self::RULE === $issue->id)));
+        $this->assertSame([], array_values(array_filter($violations, static fn (RuleViolation $issue): bool => self::RULE === $issue->id)));
     }
 
     /**
@@ -167,8 +167,8 @@ final class InvisibleCharacterTest extends TestCase
     private function issues(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_filter($linter->getIssues(), static fn (RuleViolation $issue): bool => self::RULE === $issue->id));
+        return array_values(array_filter($violations, static fn (RuleViolation $issue): bool => self::RULE === $issue->id));
     }
 }

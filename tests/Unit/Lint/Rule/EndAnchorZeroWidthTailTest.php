@@ -228,8 +228,8 @@ final class EndAnchorZeroWidthTailTest extends TestCase
     {
         $regex = Regex::create(null === $locale ? ['cache' => null] : ['cache' => null, 'locale' => $locale]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        return array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        return array_map(static fn ($issue): string => $issue->id, $issues);
     }
 }

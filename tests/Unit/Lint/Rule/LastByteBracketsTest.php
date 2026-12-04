@@ -217,9 +217,9 @@ final class LastByteBracketsTest extends TestCase
         $linter = new PatternLinter(rules: ['group.redundant' => true, 'group.empty' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
 
         $this->assertLinearTime(static function () use ($tree, $linter): void {
-            $tree->accept($linter);
+            $linter->analyze($tree);
         }, 1000, 'groups around "\w" before '.$tail);
-        $this->assertCount($reported, $linter->getIssues());
+        $this->assertCount($reported, $linter->analyze($tree));
     }
 
     /**

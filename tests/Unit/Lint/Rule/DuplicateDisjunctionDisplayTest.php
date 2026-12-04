@@ -102,10 +102,10 @@ final class DuplicateDisjunctionDisplayTest extends TestCase
     private function messages(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         $messages = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (self::RULE === $issue->id) {
                 $messages[] = $issue->message;
             }

@@ -372,6 +372,8 @@ final class RedosStartOptionsTest extends TestCase
         yield '(*UTF) and (*UCP) without u' => ['pattern' => '/(*UTF)(*UCP)(?:a|ab)+c/', 'unit' => 'ab', 'complexity' => RedosComplexity::Linear];
         yield 'caseless matching under (*TURKISH_CASING)' => ['pattern' => '/(*TURKISH_CASING)^(?:i|\x{130})+b/iu', 'unit' => "\u{130}", 'complexity' => RedosComplexity::Exponential];
         yield 'an inline caseless scope under (*TURKISH_CASING)' => ['pattern' => '/(*TURKISH_CASING)^(?i:i|\x{130})+b/u', 'unit' => "\u{130}", 'complexity' => RedosComplexity::Exponential];
+        yield 'a capital I and the small dotless i under (*TURKISH_CASING)' => ['pattern' => '/(*TURKISH_CASING)^(?:I|\x{131})+b/iu', 'unit' => 'I', 'complexity' => RedosComplexity::Exponential];
+        yield 'a small and a capital i under (*TURKISH_CASING)' => ['pattern' => '/(*TURKISH_CASING)^(?:i|I)+b/iu', 'unit' => 'i', 'complexity' => RedosComplexity::Linear];
     }
 
     /**

@@ -149,8 +149,8 @@ final class QuestionBudgetTest extends TestCase
      */
     private static function issues(PatternLinter $linter, string $pattern, string $id): array
     {
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        return array_values(array_filter($linter->getIssues(), static fn (RuleViolation $issue): bool => $id === $issue->id));
+        return array_values(array_filter($issues, static fn (RuleViolation $issue): bool => $id === $issue->id));
     }
 }

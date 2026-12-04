@@ -29,18 +29,30 @@ CHANGELOG
    `/(?:é|é|)+/u` and `/(?:É|É|)+/iu` were missed, past ASCII beside a
    branch that may match nothing, though `/^(?:é|é|)+$/u` exhausts the
    backtrack limit on 20 `é` then `!`.
- * Under u, `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
+ * Under u, `regex.lint.lookaround.impossible`,
+   `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
    `regex.lint.quantifier.nested` and `regex.lint.quantifier.concatenation`
-   read an ASCII letter written alone, `i`, `\x69`, `[i]` or `[^i]`, with
-   the case the tables of the target's locale give it, as PCRE2 compares
+   read an ASCII letter written alone, `i`, `\x69`, `[i]`, `[i-i]` or
+   `[^i]`, with the case the tables of the target's locale give it, as PCRE2 compares
    it, where they read Unicode's: a class of several characters and a
    backreference still read Unicode's cases. Under glibc's tr_TR.UTF-8,
    whose tables give `i` and `I` no other case and where `/^I$/iu` does not
    match `i`, `/(?:i|I)+$/iu`, `/(?:i+I)+$/iu` and `/i+I+$/iu` are no
    longer reported, while `/(?:[ij]|I)+$/iu` still is and
-   `/(?:[^i]+I)+$/iu`, whose class takes `I` there, now is. `k` and `s`,
+   `/(?:[^i]+I)+$/iu`, whose class takes `I` there, now is; `/(?!i)I/iu`,
+   which matches `I` there, is no longer an impossible lookahead, and
+   `/(?![^i])I/iu`, which matches nothing there, is one. `k` and `s`,
    which Unicode pairs with the Kelvin sign and the long s, keep both
    cases. Nothing changes under C.
+ * Under `(*TURKISH_CASING)`, which pairs `i` and `I` read caselessly with
+   the capital dotted I and the small dotless i, two characters that start
+   with one byte, `regex.lint.lookaround.impossible` reads them as PCRE2
+   does, and `regex.lint.alternation.overlap`, `regex.lint.overlap.charset`,
+   `regex.lint.quantifier.nested` and `regex.lint.quantifier.concatenation`,
+   which compare bytes, say nothing of a pattern that may read a letter
+   caselessly. `/(*TURKISH_CASING)(?!i)I/iu`, which matches `I` and `ı`,
+   was an impossible lookahead, and `/(*TURKISH_CASING)(?:i|I)+$/iu`, whose
+   branches never meet, overlapping branches.
  * `regex.lint.quantifier.nested` no longer reports the loops of a pattern
    whose every repeat is bounded and that the engine reads in few ways:
    one attempt then costs a number of steps the pattern alone bounds. The

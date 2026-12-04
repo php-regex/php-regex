@@ -57,9 +57,13 @@ use PHPRegex\Parser\Syntax\StartOptions;
  * (see ClassSetProvider), so "\w" under /u, "\p{L}" or "k" under /iu, which
  * also matches the Kelvin sign, are exact for the PHP that runs. A class of
  * plain characters and ranges is read without asking, but under another
- * locale's tables without UTF. Given a target older than PCRE2 10.40, a
- * script name means the script, as it did there; older than 10.35, a byte
- * read caselessly under (*UCP) has the tables' case, as it had there.
+ * locale's tables without UTF. Under UTF a caseless letter of ASCII written
+ * alone, "i", "[i]" or "[^i]", has the case those tables give it, as PCRE2
+ * compares it, where a class of several characters has Unicode's: under
+ * glibc's tr_TR.UTF-8 "/I/iu" matches no "i". Given a target older than
+ * PCRE2 10.40, a script name means the script, as it did there; older than
+ * 10.35, a byte read caselessly under (*UCP) has the tables' case, as it had
+ * there.
  *
  * @internal
  */
@@ -153,6 +157,23 @@ final class HirTranslator
     private bool $localeTables = false;
 
     /**
+     * The letters of ASCII a caseless letter written alone under UTF
+     * matches alone, as keys: those the tables of the locale give no case
+     * of their own (see CharacterTables::lettersOfOneCase()). None without
+     * UTF, where every set is read under those tables, nor under C.
+     *
+     * @var array<int, true>
+     */
+    private array $lettersOfOneCase = [];
+
+    /**
+     * Whether the pattern opens with "(*TURKISH_CASING)", which pairs "i"
+     * and "I" read caselessly with the capital dotted I and the small
+     * dotless i, whatever the tables say, but where "r" holds.
+     */
+    private bool $turkishCasing = false;
+
+    /**
      * @param PcreTarget|null $target the PHP, PCRE2 and locale the pattern is
      *                                read for, its properties spelled as the
      *                                running engine reads them; the running
@@ -168,7 +189,12 @@ final class HirTranslator
         $this->source = $regex->source ?? '';
         $this->startVerbs = StartOptions::of($this->source);
         $this->unicode = self::unicodeOf($regex);
-        $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== ($this->locale ?? CharacterTables::current());
+        $locale = $this->locale ?? CharacterTables::current();
+        $this->localeTables = !$this->unicode && CharacterTables::BUILT_IN !== $locale;
+        $this->lettersOfOneCase = $this->unicode && CharacterTables::BUILT_IN !== $locale
+            ? CharacterTables::forLocale($locale)->lettersOfOneCase()
+            : [];
+        $this->turkishCasing = str_contains($this->startVerbs, '(*TURKISH_CASING)');
         $this->unicodeFlag = str_contains($regex->flags, 'u');
         $this->dollarEndOnly = str_contains($regex->flags, 'D');
         $this->crLfNewline = 'CRLF' === StartOptions::newline($this->source) ? new LiteralHir([0x0D, 0x0A]) : null;
@@ -374,7 +400,10 @@ final class HirTranslator
             return $this->surrogateHir($node);
         }
 
-        if (0 === ($flags & self::CASELESS)) {
+        // Under UTF PCRE2 compares a letter of ASCII written alone by the
+        // tables of the locale: one they give no other case matches alone,
+        // "/^I$/iu" no "i" under glibc's tr_TR.UTF-8.
+        if (0 === ($flags & self::CASELESS) || $this->readsAlone($codePoint, $flags)) {
             return new LiteralHir([$codePoint], $node->getStartPosition(), $node->getEndPosition());
         }
 
@@ -440,9 +469,30 @@ final class HirTranslator
                     return new ClassHir($set, $node->getStartPosition(), $node->getEndPosition());
                 }
             }
+
+            // A class of a letter alone, "[i]", "[i-i]" or "[^i]", is read
+            // as the letter alone (see character()).
+            $codePoint = 0 !== ($flags & self::CASELESS) ? $this->oneCharacterOf($node->expression) : null;
+            if (null !== $codePoint && $this->readsAlone($codePoint, $flags)) {
+                $letter = CharSet::single($codePoint);
+
+                return new ClassHir($node->isNegated ? CharSet::universe($this->unicode)->subtract($letter) : $letter, $node->getStartPosition(), $node->getEndPosition());
+            }
         }
 
         return $this->classOf($this->text($node), $node, $flags);
+    }
+
+    /**
+     * Whether a letter written alone and read caselessly matches itself
+     * alone: one the tables give no other case, but "i" and "I" under
+     * "(*TURKISH_CASING)" without "r", which PCRE2 pairs with the dotted I
+     * and the dotless i whatever the tables say.
+     */
+    private function readsAlone(int $codePoint, int $flags): bool
+    {
+        return isset($this->lettersOfOneCase[$codePoint])
+            && (!$this->turkishCasing || 0 !== ($flags & self::RESTRICT) || (0x49 !== $codePoint && 0x69 !== $codePoint));
     }
 
     /**
@@ -660,6 +710,22 @@ final class HirTranslator
         }
 
         return null;
+    }
+
+    /**
+     * The character a class writes alone: "i", "\x69", or a range from it
+     * to itself, "i-i", which PCRE2 reads as the character. Null for any
+     * other.
+     */
+    private function oneCharacterOf(NodeInterface $expression): ?int
+    {
+        if ($expression instanceof RangeNode) {
+            $codePoint = $this->singleCodePoint($expression->start);
+
+            return $codePoint === $this->singleCodePoint($expression->end) ? $codePoint : null;
+        }
+
+        return $expression instanceof AlternationNode ? null : $this->singleCodePoint($expression);
     }
 
     private function alphabetEnd(): int

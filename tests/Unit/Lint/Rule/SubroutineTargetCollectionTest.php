@@ -69,8 +69,8 @@ final class SubroutineTargetCollectionTest extends TestCase
         $this->assertSame($match, $matches[0]);
 
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertSame($reported, \in_array(self::LAZY_END, $ids, true), $pattern);
     }
@@ -114,8 +114,8 @@ final class SubroutineTargetCollectionTest extends TestCase
         });
 
         $linter = PatternLinter::withRegistry($registry);
-        Regex::create()->parse('/(a)(?1)(?&n)(?<n>b)/')->accept($linter);
-        $messages = array_map(static fn ($issue): string => $issue->message, array_values(array_filter($linter->getIssues(), static fn ($issue): bool => 'test.subroutine' === $issue->id)));
+        $issues = $linter->analyze(Regex::create()->parse('/(a)(?1)(?&n)(?<n>b)/'));
+        $messages = array_map(static fn ($issue): string => $issue->message, array_values(array_filter($issues, static fn ($issue): bool => 'test.subroutine' === $issue->id)));
 
         $this->assertSame(['call to 1', 'call to n'], $messages);
     }

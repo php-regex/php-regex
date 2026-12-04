@@ -38,8 +38,8 @@ final class EndAnchorNewlineConventionTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $subject));
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertNotContains('regex.lint.anchor.impossible.end', $ids, $pattern);
     }
@@ -83,8 +83,8 @@ final class EndAnchorNewlineConventionTest extends TestCase
         }
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
 
         $this->assertContains('regex.lint.anchor.impossible.end', $ids, $pattern);
     }

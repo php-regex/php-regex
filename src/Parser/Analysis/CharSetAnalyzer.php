@@ -145,6 +145,10 @@ final class CharSetAnalyzer
      *                                       from 10.35; true where it is not known,
      *                                       as the releases PHP bundles from 8.0
      *                                       on do
+     * @param bool        $unicodeCases      whether an ASCII character has Unicode's
+     *                                       other case under UTF whatever the tables
+     *                                       say, as a member of a class of several
+     *                                       characters has (see membersOf())
      */
     public function __construct(
         string $flags = '',
@@ -154,6 +158,7 @@ final class CharSetAnalyzer
         private readonly bool $asciiSpaces = false,
         ?string $locale = CharacterTables::BUILT_IN,
         bool $ucpFoldsPastAscii = true,
+        private readonly bool $unicodeCases = false,
     ) {
         $this->ownTables = $samePattern->ownTables ?? CharacterTables::BUILT_IN === $locale;
         $this->tables = null === $samePattern ? self::tablesOf($locale) : $samePattern->tables;
@@ -299,10 +304,11 @@ final class CharSetAnalyzer
             $set = ByteCharSet::empty();
 
             $parts = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+            $members = $this->membersOf($parts);
             foreach ($parts as $part) {
                 // Without UTF a class reads each byte of a character
                 // written in several apart: "[é]" is "[\xC3\xA9]".
-                $candidate = $this->readsAboveAscii && !$this->utf && $part instanceof LiteralNode ? $this->eachByte($part->value) : $this->walk($part, $fromStart);
+                $candidate = $this->readsAboveAscii && !$this->utf && $part instanceof LiteralNode ? $this->eachByte($part->value) : $members->walk($part, $fromStart);
                 $set = $set->union($candidate);
             }
 
@@ -598,25 +604,25 @@ final class CharSetAnalyzer
      * dotted I, U+0130, and "I" the small dotless i, U+0131, both ways. The
      * tables give the other case of a byte, and under UTF, or UCP from
      * 10.35, of an ASCII character: another locale's give it as
-     * casesInTables() reads them.
+     * casesInTables() reads them. Under UTF they give it to a character
+     * written alone only, "i", "[i]" or "[^i]", and not to "k" nor "s",
+     * which Unicode's case sets read: a member of a class of several
+     * characters has Unicode's (see membersOf()), as the letters of
+     * CharacterTables::lettersOfOneCase() are read elsewhere.
      */
     private function otherCases(int $start, int $end): ByteCharSet
     {
-        $set = ByteCharSet::empty();
-        if (!$this->ownTables) {
+        if (!$this->ownTables && !$this->unicodeCases) {
             $set = $this->casesInTables($start, $this->utf || $this->ucpCases ? min($end, 0x7F) : $end);
             if ($set->isUnknown()) {
                 return $set;
             }
-        } elseif ($start === $end && $end <= 0x7F) {
-            // One ASCII character, the case of most literals.
-            $set = Ascii::isAlpha(\chr($start)) ? ByteCharSet::fromChar(\chr($start ^ 0x20)) : $set;
-        } else {
-            foreach ([[\ord('A'), \ord('Z'), 0x20], [\ord('a'), \ord('z'), -0x20]] as [$first, $last, $shift]) {
-                if (max($start, $first) <= min($end, $last)) {
-                    $set = $set->union(ByteCharSet::fromRange(max($start, $first) + $shift, min($end, $last) + $shift));
-                }
+
+            if ($this->utf) {
+                $set = $set->union(self::asciiCases($start, $end)->intersect(self::bytes('kKsS')));
             }
+        } else {
+            $set = self::asciiCases($start, $end);
         }
 
         if ($this->turkish) {
@@ -668,6 +674,60 @@ final class CharSetAnalyzer
         }
 
         return $set;
+    }
+
+    /**
+     * The other case of each ASCII letter from $start to $end.
+     */
+    private static function asciiCases(int $start, int $end): ByteCharSet
+    {
+        if ($start === $end && $end <= 0x7F) {
+            // One ASCII character, the case of most literals.
+            return Ascii::isAlpha(\chr($start)) ? ByteCharSet::fromChar(\chr($start ^ 0x20)) : ByteCharSet::empty();
+        }
+
+        $set = ByteCharSet::empty();
+        foreach ([[\ord('A'), \ord('Z'), 0x20], [\ord('a'), \ord('z'), -0x20]] as [$first, $last, $shift]) {
+            if (max($start, $first) <= min($end, $last)) {
+                $set = $set->union(ByteCharSet::fromRange(max($start, $first) + $shift, min($end, $last) + $shift));
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * The analyzer that reads the members of a class. Under UTF and i, a
+     * class of several characters, "[ij]", "[ii]" or "[i-j]", has Unicode's
+     * cases whatever another locale's tables say, where PCRE2 reads a class
+     * of one character, "[i]", "[i-i]" or "[^i]", as the character written
+     * alone, by those tables: under glibc's tr_TR.UTF-8 "[ij]" takes "I",
+     * and "[i]" does not.
+     *
+     * @param array<int|string, NodeInterface> $parts the members of the class
+     */
+    private function membersOf(array $parts): self
+    {
+        if (!$this->caseless || !$this->utf || $this->ownTables || $this->unicodeCases || (1 === \count($parts) && $this->isOneCharacter(reset($parts)))) {
+            return $this;
+        }
+
+        return new self($this->flags, $this->startOptions, $this->readsAboveAscii, $this, $this->asciiSpaces, unicodeCases: true);
+    }
+
+    /**
+     * Whether a member of a class under UTF is one character: a literal of
+     * one, an escape, or a range from a character to itself.
+     */
+    private function isOneCharacter(NodeInterface $member): bool
+    {
+        if ($member instanceof RangeNode) {
+            $start = $this->codePoint($member->start);
+
+            return null !== $start && $start === $this->codePoint($member->end);
+        }
+
+        return $member instanceof LiteralNode ? 1 === mb_strlen($member->value, 'UTF-8') : null !== $this->codePoint($member);
     }
 
     /**

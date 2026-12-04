@@ -307,7 +307,7 @@ final class ClassSetProvider
             // the Unicode scans, over every code point, are worth saving.
             $set = null;
             $read = static function () use (&$set, $atom, $unicode, $modifiers, $startVerbs, $unicodeFlag, $global, $key, $tables): void {
-                $set = ($unicode && $unicodeFlag ? self::caselessAscii($atom, $modifiers) : null)
+                $set = ($unicode && $unicodeFlag ? self::caselessAscii($atom, $modifiers, $startVerbs) : null)
                     ?? ($unicode ? self::derived($atom, $modifiers, $startVerbs, $unicodeFlag) : null)
                     ?? ($unicode ? self::composed($atom, $modifiers, $startVerbs, $unicodeFlag) : null)
                     ?? self::scanned($atom, $unicode, $modifiers, $global, $startVerbs, $key);
@@ -593,10 +593,12 @@ final class ClassSetProvider
      * Unicode case folding (UTF and UCP, as /u gives them): itself and its
      * other case, whatever the release, as no other character folds to one;
      * null for "k" and "s", which Unicode folds with the Kelvin sign and the
-     * long s (but under "r"), and for any other atom. Without UCP the
-     * locale's tables fold the characters, and the atom is scanned.
+     * long s (but under "r"), for "i" and "I" under "(*TURKISH_CASING)" but
+     * "r", which pairs them with the capital dotted I and the small dotless
+     * i, and for any other atom. Without UCP the locale's tables fold the
+     * characters, and the atom is scanned.
      */
-    private static function caselessAscii(string $atom, string $modifiers): ?CharSet
+    private static function caselessAscii(string $atom, string $modifiers, string $startVerbs): ?CharSet
     {
         // "r" is refused before PCRE2 10.43: the scan says so.
         $restrictOk = 'ir' !== $modifiers || PcreTarget::runtime()->supports(PcreFeature::CaselessRestrictModifier);
@@ -606,7 +608,7 @@ final class ClassSetProvider
 
         $character = \chr((int) hexdec($digits[1]));
         $lower = Ascii::lower($character);
-        if ('k' === $lower || 's' === $lower) {
+        if ('k' === $lower || 's' === $lower || ('i' === $lower && 'i' === $modifiers && str_contains($startVerbs, '(*TURKISH_CASING)'))) {
             return null;
         }
 

@@ -50,9 +50,9 @@ final class RedundantRangeHintTest extends TestCase
         }
 
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
         $hints = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if ('regex.lint.charclass.redundant' === $issue->id) {
                 $hints[] = $issue->hint;
             }

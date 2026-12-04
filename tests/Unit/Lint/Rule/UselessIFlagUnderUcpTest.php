@@ -225,9 +225,9 @@ final class UselessIFlagUnderUcpTest extends TestCase
     {
         $regex = Regex::create(['cache' => null] + $options);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        return \in_array(self::ID, array_map(static fn ($issue): string => $issue->id, $linter->getIssues()), true);
+        return \in_array(self::ID, array_map(static fn ($issue): string => $issue->id, $issues), true);
     }
 
     /**

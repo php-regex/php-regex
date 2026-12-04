@@ -82,6 +82,12 @@ final class NestedQuantifierRule extends AbstractLintRule
             return [];
         }
 
+        // Under Turkish casing the sets cannot tell "i" from "I", read
+        // caselessly (see LintContext::readsTurkishCases()): nothing is said.
+        if ($context->readsTurkishCases()) {
+            return [];
+        }
+
         if ($context->isTheTailOfAnAtomicGroup($node)) {
             return [];
         }

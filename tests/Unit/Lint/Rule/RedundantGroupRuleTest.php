@@ -139,8 +139,8 @@ final class RedundantGroupRuleTest extends TestCase
         $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), 'aa'), preg_match(PcreInterpreter::pattern($without), 'aa'));
 
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
-        $reported = array_filter($linter->getIssues(), static fn (RuleViolation $violation): bool => self::ID === $violation->id && str_contains($violation->message, '"'.$group.'"'));
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $reported = array_filter($issues, static fn (RuleViolation $violation): bool => self::ID === $violation->id && str_contains($violation->message, '"'.$group.'"'));
 
         $this->assertSame([], $reported);
     }
@@ -168,8 +168,8 @@ final class RedundantGroupRuleTest extends TestCase
         $this->assertSame([1, 1], [preg_match('/(?:a)+(?:b)?+a/', 'aa'), preg_match('/(?:a)+b?+a/', 'aa')]);
 
         $linter = new PatternLinter();
-        Regex::create()->parse('/(?:a)+(?:b)?+a/')->accept($linter);
-        $messages = array_map(static fn (RuleViolation $violation): string => $violation->message, array_filter($linter->getIssues(), static fn (RuleViolation $violation): bool => self::ID === $violation->id));
+        $issues = $linter->analyze(Regex::create()->parse('/(?:a)+(?:b)?+a/'));
+        $messages = array_map(static fn (RuleViolation $violation): string => $violation->message, array_filter($issues, static fn (RuleViolation $violation): bool => self::ID === $violation->id));
 
         $this->assertSame(['Redundant non-capturing group "(?:b)" at offset 6; it can be removed without changing behavior.'], array_values($messages));
     }
@@ -214,10 +214,10 @@ final class RedundantGroupRuleTest extends TestCase
         $pattern = "/^(?:['\"])?[a-zA-Z0-9_.]+(?:['\"])?$/";
 
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
         $violations = array_values(array_filter(
-            $linter->getIssues(),
+            $issues,
             static fn (RuleViolation $v): bool => self::ID === $v->id,
         ));
 
@@ -228,9 +228,9 @@ final class RedundantGroupRuleTest extends TestCase
     private function violation(string $pattern): ?RuleViolation
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        foreach ($linter->getIssues() as $violation) {
+        foreach ($issues as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

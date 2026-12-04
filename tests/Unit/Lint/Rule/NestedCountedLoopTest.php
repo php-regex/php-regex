@@ -262,8 +262,8 @@ final class NestedCountedLoopTest extends TestCase
     {
         $regex = Regex::create(['cache' => null]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        return array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        return array_map(static fn ($issue): string => $issue->id, $issues);
     }
 }

@@ -367,9 +367,9 @@ final class EmptyRepeatRuleTest extends TestCase
     public function test_the_rule_reports_a_repeat_whose_owner_is_off_once(): void
     {
         $linter = new PatternLinter(rules: ['quantifier.nested' => false]);
-        Regex::create()->parse('/(?:a*)*b/')->accept($linter);
+        $violations = $linter->analyze(Regex::create()->parse('/(?:a*)*b/'));
 
-        $this->assertSame([self::ID], array_map(static fn (RuleViolation $issue): string => $issue->id, $linter->getIssues()));
+        $this->assertSame([self::ID], array_map(static fn (RuleViolation $issue): string => $issue->id, $violations));
     }
 
     #[Test]
@@ -403,8 +403,8 @@ final class EmptyRepeatRuleTest extends TestCase
     public function test_a_repeat_whose_owner_is_turned_off_is_reported(string $pattern, array $rules): void
     {
         $linter = new PatternLinter(rules: $rules);
-        Regex::create()->parse($pattern)->accept($linter);
-        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $linter->getIssues());
+        $violations = $linter->analyze(Regex::create()->parse($pattern));
+        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $violations);
 
         $this->assertContains(self::ID, $ids, $pattern);
     }
@@ -447,8 +447,8 @@ final class EmptyRepeatRuleTest extends TestCase
     private function lint(string $pattern): array
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $violations = $linter->analyze(Regex::create()->parse($pattern));
 
-        return $linter->getIssues();
+        return $violations;
     }
 }

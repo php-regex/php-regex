@@ -81,9 +81,9 @@ final class OverlappingAlternationLocaleTest extends TestCase
 
         $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => $locale]);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        $ids = array_map(static fn ($issue): string => $issue->id, $linter->getIssues());
+        $ids = array_map(static fn ($issue): string => $issue->id, $issues);
         $this->assertSame($reported, \in_array(self::ID, $ids, true), $pattern.' under '.$locale);
     }
 

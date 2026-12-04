@@ -343,8 +343,8 @@ final class ImpossibleLookaroundRuleTest extends TestCase
         $linter = new PatternLinter();
         for ($round = 0; $round < 20; $round++) {
             foreach (['/(?=\n)./s', '/(?=\n)./s', '/(?=\n)./', '/(?=\n)./'] as $pattern) {
-                Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-                $ids = array_map(static fn (RuleViolation $violation): string => $violation->id, $linter->getIssues());
+                $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+                $ids = array_map(static fn (RuleViolation $violation): string => $violation->id, $issues);
 
                 $this->assertSame(!str_ends_with($pattern, 's'), \in_array(self::ID, $ids, true), $pattern.' in round '.$round);
             }
@@ -354,9 +354,9 @@ final class ImpossibleLookaroundRuleTest extends TestCase
     private function violation(string $pattern): ?RuleViolation
     {
         $linter = new PatternLinter();
-        Regex::create()->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create()->parse($pattern));
 
-        foreach ($linter->getIssues() as $violation) {
+        foreach ($issues as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

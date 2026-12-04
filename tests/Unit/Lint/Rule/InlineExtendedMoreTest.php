@@ -188,8 +188,8 @@ final class InlineExtendedMoreTest extends TestCase
     {
         $regex = Regex::create(['cache' => null, 'php_version' => '8.4', 'locale' => 'C']);
         $linter = new PatternLinter($regex->target());
-        $regex->parse($pattern)->accept($linter);
+        $issues = $linter->analyze($regex->parse($pattern));
 
-        return array_map(static fn ($issue): array => [$issue->id, $issue->message], $linter->getIssues());
+        return array_map(static fn ($issue): array => [$issue->id, $issue->message], $issues);
     }
 }

@@ -36,8 +36,8 @@ final class InlineFlagsAfterDoubledXTest extends TestCase
         }
 
         $linter = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
-        $messages = array_map(static fn ($issue): string => $issue->message, $linter->getIssues());
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $messages = array_map(static fn ($issue): string => $issue->message, $issues);
 
         if (null === $message) {
             $this->assertSame([], preg_grep('/redundant/', $messages), $pattern);

@@ -128,11 +128,11 @@ final class OverlappingAlternationWideTest extends TestCase
         $registry->register($rule);
 
         $linter = PatternLinter::withRegistry($registry);
-        Regex::create(['cache' => null])->parse($pattern)->accept($linter);
+        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
         // The registry's own rule reports each finding as well.
         $found = [];
-        foreach ($linter->getIssues() as $issue) {
+        foreach ($issues as $issue) {
             if (\in_array($issue->id, [OverlappingAlternationRule::ID_OVERLAP, OverlappingAlternationRule::ID_CHARSET], true)) {
                 $found[$issue->id.': '.$issue->message] = true;
             }

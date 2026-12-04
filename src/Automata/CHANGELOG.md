@@ -50,6 +50,25 @@ CHANGELOG
    `ComplexityException`, where the answer held for one path alone. Under
    macOS's `tr_TR.ISO8859-9`, `intersection('/^\xFD$/i', '/^I$/')` was
    empty, though the JIT matches `I` with `/\xFD/i`.
+ * Under u, an ASCII letter written alone, `i`, `\x69`, `[i]`, `[i-i]` or
+   `[^i]`, is read caselessly with the case the tables of the target's
+   locale give it, as PCRE2 compares it, where it was read with Unicode's;
+   a class of several characters, `[ij]`, `[ii]` or `[i-j]`, still reads
+   Unicode's cases. Under glibc's
+   tr_TR.UTF-8, whose tables give `i` and `I` no other case,
+   `equivalent('/^I$/iu', '/^[iI]$/u')` held, though `/^I$/iu` does not
+   match `i` there: `/^I$/iu` is now `/^I$/u`, and `/^[^i]$/iu` takes `I`.
+   `k` and `s`, which Unicode pairs with the Kelvin sign and the long s,
+   keep both cases. Nothing changes under C.
+ * Under `(*TURKISH_CASING)`, `i` and `I` written alone and read
+   caselessly are paired with the capital dotted I and the small dotless
+   i, as PCRE2 10.45 and later pair them, where they were paired with each
+   other: `equivalent('/(*TURKISH_CASING)^I$/iu', '/^[Ii]$/u')` held,
+   though the engine matches `I` and `ı` and not `i`, and
+   `/(*TURKISH_CASING)^I$/iu` is now `/^[Iı]$/u`. Where `(?r)` turns the
+   verb off, they read the tables of the target's locale again. Run on a
+   PCRE2 older than 10.45, which refuses the verb, the solver reads no
+   such letter and throws a `ComplexityException`, where it answered.
  * `Language` gains a boolean algebra: `union()`, `intersect()`, `minus()`,
    `complement()`, `isSubsetOf()` and `shortestExample()`, the least of the
    shortest strings. A language read as UTF-8 and one read as bytes are

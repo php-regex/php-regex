@@ -280,6 +280,29 @@ rule reports it; and `/^(?:\w|\xE9)+$/`, `safe (proven)` under `C`, is
 exponential there, as PHP exhausts the backtrack limit on 30 `"\xE9"` and a
 `"!"` under that locale.
 
+Under `u` the tables still give the case of an ASCII letter written alone,
+`i`, `\x69`, `[i]`, `[i-i]` or `[^i]`, which PCRE2 compares by them, where a
+class of several characters, `[ij]`, `[ii]` or `[i-j]`, and a back-reference
+read Unicode's cases; the automata, the ReDoS proof and its heuristics read it
+so. Under glibc's `tr_TR.UTF-8`, whose tables give `i`
+and `I` no other case, `/^I$/iu` does not match `i`: there
+`LanguageSolver::equivalent('/^I$/iu', '/^I$/u')` holds, `/(?:i|I)+$/iu` is
+`safe (proven)` where it is exponential under `C`, and `/(?:[^i]+I)+$/iu`,
+whose class takes `I`, is exponential where it is `safe (proven)` under `C`.
+`k` and `s`, which Unicode pairs with the Kelvin sign and the long s, keep
+both cases whatever the tables say, and macOS's `tr_TR.UTF-8` pairs `i` with
+`I`.
+
+Under `(*TURKISH_CASING)`, which PCRE2 reads from 10.45, `i` and `I` read
+caselessly under `u` pair with `İ` and `ı` whatever the tables say, and no
+longer with each other, written alone or in a class; where `(?r)` turns the
+verb off, they read the tables again. The automata read them so:
+`LanguageSolver::equivalent('/(*TURKISH_CASING)^I$/iu', '/^[I\x{131}]$/u')`
+holds. Run on an older PCRE2, which refuses the verb, the solver does not
+answer, and a target before 10.45 refuses the pattern. The ReDoS proof leaves
+such a pattern to its heuristics, and the lint rules that compare bytes, where
+`İ` and `ı` start with one byte, say nothing of it.
+
 A set is the characters the class matches, each alone, not those a search
 for it finds: `/(*UTF)\w/` finds no `é` in `"é"` under `fr_FR.ISO8859-1`, as
 PCRE2's start-up study leaves out its first byte, while `/(*UTF)^\w$/` and

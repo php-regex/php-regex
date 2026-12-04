@@ -68,8 +68,8 @@ final class UndefinedBackrefOctalTest extends TestCase
     private function lint(string $pattern): array
     {
         $visitor = new PatternLinter();
-        Regex::create(['cache' => null])->parse($pattern)->accept($visitor);
+        $issues = $visitor->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_values(array_map(static fn (object $issue): string => $issue->id, $visitor->getIssues()));
+        return array_values(array_map(static fn (object $issue): string => $issue->id, $issues));
     }
 }

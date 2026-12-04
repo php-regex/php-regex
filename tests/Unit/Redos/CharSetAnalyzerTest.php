@@ -1275,7 +1275,12 @@ final class CharSetAnalyzerTest extends TestCase
      * case of an ASCII character alone, Unicode that of the others: a class
      * holds the code point the tables give, which under UTF is known by the
      * byte it starts with, while the interpreter compares the first byte of
-     * a character with it, and the set holds both. A byte the interpreter
+     * a character with it, and the set holds both. Under UTF the tables give
+     * it to a character written alone, "i" or "[i]", only: a class of
+     * several characters reads Unicode's cases (PHP 8.4.28 with PCRE2 10.44
+     * and 10.46 under glibc's tr_TR.ISO-8859-9, the JIT on and off: "[ij]"
+     * and "[i-j]" take "i" and "I" alone under iu, where "[i]" takes
+     * "\u{DD}" on the JIT). A byte the interpreter
      * or a release reads otherwise is not known, and nor is an ASCII
      * character under Turkish casing, which reads "i" and "I" apart from
      * the tables. The tables pair "i" with 0xDD and "I" with 0xFD as glibc
@@ -1283,6 +1288,14 @@ final class CharSetAnalyzerTest extends TestCase
      * 0xE9 with 0xC9, and, at the bounds of ASCII, "x" with 0x7F and "q"
      * with 0x80; 0xB5 is read otherwise by the interpreter, and 0xFF by
      * the tables before 10.43.
+     *
+     * The engine cannot be asked: preg_match reads only the tables of a
+     * locale the machine holds, and none pairs an ASCII character with 0x7F
+     * or 0x80. The classes of letters, "[i]" and "[ij]" among them, are
+     * checked against it under the installed locales, in
+     * RedosLettersOfOneCaseUnderUtfTest::test_a_set_holds_the_letters_the_engine_matches_under_the_locale();
+     * the range across the bound of ASCII is a class of several characters,
+     * read as "[ij]" is.
      *
      * @param list<array{0: int, 1: int}>|null $ranges the bytes of the set, null where it is not known
      */
@@ -1328,7 +1341,9 @@ final class CharSetAnalyzerTest extends TestCase
         yield 'an ASCII letter paired with the first byte above ASCII under u' => ['pattern' => '/q/iu', 'ranges' => [[0x71, 0x71], [0x80, 0x80], [0xC2, 0xC2]]];
         yield 'the last ASCII character under u' => ['pattern' => '/\x7F/iu', 'ranges' => [[0x78, 0x78], [0x7F, 0x7F]]];
         yield 'an ASCII letter paired with the last ASCII character under u' => ['pattern' => '/x/iu', 'ranges' => [[0x78, 0x78], [0x7F, 0x7F]]];
-        yield 'a range across the bound of ASCII under u' => ['pattern' => '/[\x7F-\x{80}]/iu', 'ranges' => [[0x78, 0x78], [0x7F, 0xFF]]];
+        yield 'a range across the bound of ASCII under u' => ['pattern' => '/[\x7F-\x{80}]/iu', 'ranges' => [[0x7F, 0xFF]]];
+        yield 'a class of an ASCII letter alone under u' => ['pattern' => '/[i]/iu', 'ranges' => [[0x69, 0x69], [0xC3, 0xC3], [0xDD, 0xDD]]];
+        yield 'a class of two ASCII letters under u' => ['pattern' => '/[ij]/iu', 'ranges' => [[0x49, 0x4A], [0x69, 0x6A]]];
         yield 'a letter above ASCII under u' => ['pattern' => '/é/iu', 'ranges' => [[0x80, 0xFF]]];
         yield 'a byte the interpreter reads otherwise, a character under u' => ['pattern' => '/\xB5/iu', 'ranges' => [[0x80, 0xFF]]];
         yield 'an ASCII letter under Turkish casing' => ['pattern' => '/(*TURKISH_CASING)a/iu', 'ranges' => null];
