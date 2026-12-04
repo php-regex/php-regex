@@ -54,7 +54,10 @@ final class QuantifiedAssertionRule extends AbstractLintRule
 
         if (0 === $bounds->min) {
             // A lookaround that captures still sets its groups when it holds.
-            if (self::captures($node->node->child)) {
+            // In a pattern whose calls run a repeat, PCRE2's JIT reads the
+            // pattern otherwise without it: "/(a+(?=a)?b)c(?1)d/" finds
+            // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing.
+            if (self::captures($node->node->child) || $context->aCallRunsARepeat($node)) {
                 return [];
             }
 

@@ -18,7 +18,9 @@ use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\NodeInterface;
 
 /**
- * Detects empty alternatives in alternations.
+ * Detects empty alternatives in alternations, with a quantifier as the hint,
+ * except in a pattern whose calls run a part that repeats something (see
+ * LintContext::aCallRunsARepeat()).
  *
  * @internal
  */
@@ -49,7 +51,9 @@ final class EmptyAlternationRule extends AbstractLintRule
                     self::ID,
                     'Alternation contains an empty alternative.',
                     $alt->getStartPosition(),
-                    'Use a quantifier (e.g., "?") if the empty string should be allowed.',
+                    // In a pattern whose calls run a repeat, PCRE2's JIT reads
+                    // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
+                    $context->aCallRunsARepeat($node) ? null : 'Use a quantifier (e.g., "?") if the empty string should be allowed.',
                     end: $alt->getEndPosition(),
                 );
             }

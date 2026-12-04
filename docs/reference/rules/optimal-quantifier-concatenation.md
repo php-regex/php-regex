@@ -32,7 +32,11 @@ stays silent in a pattern that may read a letter caselessly:
 PCRE2 makes possessive before an atomic group, or a possessive repeat of a group, that may
 match nothing: dropped or fixed to a count, it gives back what PCRE2 took from the token
 before it, and `/[ab]{2,}a?(?:b){0,2}+a/` finds nothing in `aaa` where
-`/[ab]{2,}(?:b){0,2}+a/` finds it.
+`/[ab]{2,}(?:b){0,2}+a/` finds it. Nor does it speak in a pattern whose calls run a group that
+repeats something, or that calls itself whole: PCRE2 compiles such a pattern by how all of it
+is written, and its JIT then misses matches its interpreter finds. `/(a*a+b)c(?1)d/` finds
+`abcabd` in `abcabcabd` with the JIT, where `/(a+b)c(?1)d/` finds nothing, from PCRE2 10.39 to
+10.49.
 
 **Example:**
 ```php
