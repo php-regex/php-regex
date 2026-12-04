@@ -190,7 +190,9 @@ looking for the `a`, finds the match. PCRE2 also gives the character the case of
 alternative of the lookahead that starts with it, in every release: `/(?=A|[Aa])/` finds
 nothing in `a`, and is refused for any target. They find the lookahead wider than PCRE2
 does: where a match may start past what may match nothing, any of its first characters, a
-class counting only where it holds one character or a letter and its other case. The
+class counting only where it holds one character or a letter and its other case, and so an
+extended class: `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
+`/(?=[a])b?(?i:A)/` does. The
 character required is any one every match holds as a literal, outside what may match
 nothing and in every alternative of a group: `/(?=a)[ab]/`, `/(?=a)b?a?c/` and
 `/(?=a)b?(?:a|b)/` are read. A pattern of one alternative that reads a character first,

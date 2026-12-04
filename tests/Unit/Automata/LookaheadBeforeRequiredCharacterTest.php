@@ -170,6 +170,66 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * An extended class, from PCRE2 10.45, compiles to a class, from which
+     * the start-up study takes the one character it holds as the first one,
+     * as it takes the character of "[a]", and looks for the character the
+     * pattern requires past it: in the other case, 10.45 to 10.49 miss the
+     * witness, with the JIT and without. The class is read as the character
+     * it holds, written as a set of classes or not. A class of two
+     * characters, one PCRE2 reads past ASCII under UTF, or one the pattern
+     * requires in the same case, leaves the engine finding what the pattern
+     * says: read.
+     */
+    #[Test]
+    #[DataProvider('provideExtendedClassesInALookahead')]
+    public function test_an_extended_class_in_a_lookahead_is_read_as_the_character_it_holds(string $pattern, string $witness, bool $missed): void
+    {
+        $this->requiresCompile($pattern);
+        $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
+        $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
+
+        $parser = RegexParser::create(['cache' => null]);
+        foreach (['10.45', '10.49'] as $release) {
+            $lookahead = AssertedFirstCharacter::lookahead($parser->parse($pattern), new PcreTarget(80400, $release));
+            $this->assertSame($missed, $lookahead instanceof GroupNode && GroupType::LookaheadPositive === $lookahead->type, $pattern.' for PCRE2 '.$release);
+        }
+
+        if ($missed) {
+            $this->expectException(ComplexityException::class);
+            $this->expectExceptionMessageIsOrContains(self::MESSAGE);
+        }
+
+        $this->assertTrue(self::accepts((new LanguageSolver(self::parser('10.49')))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial)), $witness, str_ends_with($pattern, 'u')), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, missed: bool}>
+     */
+    public static function provideExtendedClassesInALookahead(): iterable
+    {
+        yield 'a character written as an escape' => ['pattern' => '/(?=(?[\x61]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class of one character' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class of one character under u' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'a union of one character' => ['pattern' => '/(?=(?[ [a] + [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection' => ['pattern' => '/(?=(?[ [a-b] & [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a difference' => ['pattern' => '/(?=(?[ [ab] - [b] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a complement' => ['pattern' => '/(?=(?[ ! [^a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a complement under u' => ['pattern' => '/(?=(?[ ! [^a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection with a type' => ['pattern' => '/(?=(?[ [\w] & [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection with a property' => ['pattern' => '/(?=(?[ \p{Ll} & [a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'one alternative of the lookahead' => ['pattern' => '/(?=(?[ [a] ])|a)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a repeated class' => ['pattern' => '/(?=(?[ [a] ])+)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class before what may match nothing' => ['pattern' => '/(?=(?[ [a] ])x?)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)(?=(?[\xE9]))b?(?i:\xC9)/', 'witness' => "\xE9", 'missed' => true];
+        yield 'a class of two characters' => ['pattern' => '/(?=(?[ [ab] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => false];
+        yield 'a class of three bytes past ASCII under (*UCP)' => ['pattern' => '/(*UCP)(?=(?[ [\xE9-\xEB] ]))b?(?i:\xC9)/', 'witness' => "\xE9", 'missed' => false];
+        yield 'a character required in the same case' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:a)/', 'witness' => 'a', 'missed' => false];
+        yield 'a character past ASCII under u' => ['pattern' => '/(?=(?[\x{E9}]))b?(?i:\x{C9})/u', 'witness' => 'é', 'missed' => false];
+        yield 'a character past 0xFF under u' => ['pattern' => '/(?=(?[\x{100}])).?(?i:A)/u', 'witness' => 'Āa', 'missed' => false];
+    }
+
+    /**
      * Where PCRE2 looks for no character a lookahead asserts, or for one the
      * pattern requires nowhere else, every release finds what the pattern
      * says, and a target before 10.45 reads the pattern as before: the
@@ -423,7 +483,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     {
         // Before 10.45 the engine misses this one: it is refused there for
         // what it is, and read wider from 10.45.
-        $this->requiresPcre2For($pattern, ['10.45' => ['/(?=a)b?[aA]/']]);
+        $this->requiresPcre2For($pattern, ['10.45' => ['/(?=a)b?[aA]/', '/(?=(?[ [Aa] ]))b?(?i:A)/', '/(?=(?[ [\w] & [ab] ]))b?(?i:A)/', '/(?=(?[ [[:alpha:]] & [ab] ]))b?(?i:A)/', '/(?=(?[ [aé] ]))b?(?i:A)/u', '/(*UCP)(?=(?[ [\xE9\xEA] ]))b?(?i:\xC9)/', '/(?=A|(?[ [Aa] ]))/']]);
 
         $found = preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness);
         $this->assertSame($found, preg_match($pattern, $witness), $pattern);
@@ -445,6 +505,12 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a byte past ASCII and i' => ['pattern' => '/(?=\xDD)b?i/', 'witness' => "\xDDi", 'release' => '10.45'];
         yield 'I and a byte past ASCII' => ['pattern' => '/(?=I)b?\xFD/', 'witness' => "I\xFD", 'release' => '10.45'];
         yield 'a byte past ASCII read first under (*UCP)' => ['pattern' => '/(*UCP)(?=\xC9)\xE9/i', 'witness' => "\xE9", 'release' => '10.45'];
+        yield 'an extended class of a letter in both cases' => ['pattern' => '/(?=(?[ [Aa] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class a type of the tables may fill' => ['pattern' => '/(?=(?[ [\w] & [ab] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class a POSIX class of the tables may fill' => ['pattern' => '/(?=(?[ [[:alpha:]] & [ab] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class of a character past ASCII and one in it, under u' => ['pattern' => '/(?=(?[ [aé] ]))b?(?i:A)/u', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class of two bytes past ASCII' => ['pattern' => '/(*UCP)(?=(?[ [\xE9\xEA] ]))b?(?i:\xC9)/', 'witness' => "\xE9", 'release' => '10.45'];
+        yield 'an extended class of both cases beside the letter' => ['pattern' => '/(?=A|(?[ [Aa] ]))/', 'witness' => 'a', 'release' => '10.45'];
         yield 'a caret before the lookahead' => ['pattern' => '/^(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
         yield '\A before the lookahead' => ['pattern' => '/\A(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
         yield 'an empty group before the lookahead' => ['pattern' => '/(?:)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
@@ -467,11 +533,15 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         return RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $release]);
     }
 
-    private static function accepts(Dfa $dfa, string $subject): bool
+    /**
+     * Whether the automaton accepts the subject, read as bytes, or as code
+     * points under UTF.
+     */
+    private static function accepts(Dfa $dfa, string $subject, bool $unicode = false): bool
     {
         $state = $dfa->startState;
-        foreach ('' === $subject ? [] : str_split($subject) as $byte) {
-            $next = $dfa->getState($state)->transitionFor(\ord($byte));
+        foreach ($unicode ? mb_str_split($subject, 1, 'UTF-8') : ('' === $subject ? [] : str_split($subject)) as $character) {
+            $next = $dfa->getState($state)->transitionFor($unicode ? mb_ord($character, 'UTF-8') : \ord($character));
             if (null === $next) {
                 return false;
             }

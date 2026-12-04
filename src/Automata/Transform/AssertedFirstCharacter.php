@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Automata\Transform;
 
+use PHPRegex\Parser\Analysis\ByteCharSet;
+use PHPRegex\Parser\Analysis\CharSetAnalyzer;
 use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -33,6 +35,7 @@ use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
@@ -64,7 +67,8 @@ use PHPRegex\Parser\TraversalAction;
  * lookahead may start with where a match may start, past what may match
  * nothing, whatever the alternatives of the pattern start with; a class
  * counts only where it holds one character or a letter and its other
- * case, which PCRE2 compiles to one. A pattern of one alternative that
+ * case, which PCRE2 compiles to one, and so does an extended class, from
+ * which the study takes the one it holds. A pattern of one alternative that
  * reads a character first, past what sets none ("^" but under m, "$",
  * the lookarounds, a group of nothing else), sets that one, and PCRE2
  * looks for no other. Under UTF a character past ASCII is never the one
@@ -215,7 +219,11 @@ final class AssertedFirstCharacter
             return $this->starts($node->content, $lookahead);
         }
 
-        $characters = $node instanceof CharClassNode ? $this->classCharacters($node) : \array_slice($this->literal($node), 0, 1);
+        $characters = match (true) {
+            $node instanceof CharClassNode => $this->classCharacters($node),
+            $node instanceof ExtendedCharClassNode => $this->extendedClassCharacters($node),
+            default => \array_slice($this->literal($node), 0, 1),
+        };
         $reads = [] !== $characters || $node instanceof CharClassNode || $node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode;
 
         return [null === $lookahead ? [] : array_fill_keys($characters, $lookahead), !$reads];
@@ -414,6 +422,45 @@ final class AssertedFirstCharacter
 
         // Two characters make one only as cases of a letter.
         return 2 === \count($characters) && !$this->mayBeOtherCase($characters[0], $characters[1]) ? [] : $characters;
+    }
+
+    /**
+     * The characters of an extended class that holds one, or two that may
+     * be cases of one: PCRE2 compiles it to a class, from which the
+     * start-up study takes the one character it holds, as from "[a]".
+     * Under UTF a character past ASCII ends the study, and its bytes count
+     * for nothing. The class is read without the other case of a letter:
+     * under i it holds both, which the study takes as one. A class whose
+     * characters are not known may hold any: one with a property, or a
+     * type or a POSIX class, which the tables of the locale may fill.
+     *
+     * @return list<int>
+     */
+    private function extendedClassCharacters(ExtendedCharClassNode $node): array
+    {
+        $set = self::readsTables($node) ? ByteCharSet::unknown() : (new CharSetAnalyzer($this->unicode ? 'u' : '', readsAboveAscii: true))->firstChars($node);
+        if ($set->isUnknown()) {
+            return range(0, 0xFF);
+        }
+
+        // Three characters of a range are as many as all of them.
+        $characters = [];
+        foreach ($set->intersect(ByteCharSet::fromBytes(0, $this->unicode ? 0x7F : 0xFF))->ranges() as [$from, $to]) {
+            array_push($characters, ...range($from, min($to, $from + 2)));
+        }
+
+        return \count($characters) > 2 || (2 === \count($characters) && !$this->mayBeOtherCase($characters[0], $characters[1])) ? [] : $characters;
+    }
+
+    private static function readsTables(NodeInterface $node): bool
+    {
+        foreach ($node->getChildren() as $child) {
+            if ($child instanceof CharTypeNode || $child instanceof PosixClassNode || self::readsTables($child)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function single(NodeInterface $node): ?int

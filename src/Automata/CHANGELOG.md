@@ -256,7 +256,9 @@ CHANGELOG
    alternative of the lookahead that starts with it: `/(?=A|[Aa])/` finds
    nothing in `a`, and is refused for any target. The lookahead is found
    wider than PCRE2 finds it, a class counting only where it holds one
-   character or a letter and its other case; the character required is
+   character or a letter and its other case, and so an extended class:
+   `/(?=(?[\x61]))b?(?i:A)/` finds nothing in `a` from 10.45 to 10.49, as
+   `/(?=[a])b?(?i:A)/` does; the character required is
    any one every match holds as a literal, outside what may match nothing
    and in every alternative of a group, so `/(?=a)[ab]/` and
    `/(?=a)b?(?:a|b)/` are read; and a pattern that reads a character
