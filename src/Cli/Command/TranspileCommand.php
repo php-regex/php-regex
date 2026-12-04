@@ -104,7 +104,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
             // of the pattern goes to stderr.
             return $this->reportRange($output, $range, $args['pattern'], $this->renderConsoleOutput($output, $style, $result, $regex));
         } catch (TranspileException $e) {
-            // A valid pattern the target cannot express, the pattern being
+            // A valid pattern the dialect cannot express, the pattern being
             // validated above: what the range says of it still goes to
             // stderr.
             if ('json' === $args['format']) {
@@ -187,7 +187,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         $style->renderSection('Transpilation Result', 1, 1);
 
         $style->renderKeyValueBlock([
-            'Target' => $output->success(Ascii::upper($result->dialect->value)),
+            'Dialect' => $output->success($result->dialect->label()),
             'Source' => PatternDisplay::of($regex, $result->source, $output->isAnsi()),
         ]);
 
