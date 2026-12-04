@@ -80,6 +80,10 @@ final class RedosSureSuccessLoopTest extends TestCase
         yield 'three dots after the loop' => ['pattern' => '/^(?:a|a)+.{3}/', 'tails' => $tails];
         yield 'the loop inside a loop that ends on a dot' => ['pattern' => '/^(?:(?:a|a)+.)+/', 'tails' => $tails];
         yield 'a dot after the loop, unanchored' => ['pattern' => '/(?:a|a)+./', 'tails' => $tails];
+        // "^" under m holds at the start and after a newline a character
+        // follows: the loop it opens is read as any other.
+        yield 'a dot after the loop, a caret under m' => ['pattern' => '/^(?:a|a)+./m', 'tails' => $tails];
+        yield 'a run of dots after the loop, a caret under m' => ['pattern' => '/^(?:a|a)+.+/m', 'tails' => $tails];
         // The match "\K" leaves empty is refused: the loop gives back an "a"
         // for the dot to read after it.
         yield 'an optional dot after \K under (*NOTEMPTY)' => ['pattern' => '/(*NOTEMPTY)^(?:a|a)+\K.?/', 'tails' => $tails];
@@ -196,15 +200,15 @@ final class RedosSureSuccessLoopTest extends TestCase
 
     /**
      * Under m, "^" does not hold after a newline that ends the subject
-     * (preg_match('/\n^/m', "a\n") is 0), where the model of the pattern
-     * reads it as holding: a success through it may not be the engine's,
-     * and a loop of newlines before it is left to the heuristics. On a run
-     * of newlines PHP takes 285 then 18 429 steps on 6 then 12 of them for
+     * (preg_match('/\n^/m', "a\n") is 0), and the model reads it so: a
+     * success through it after the last newline is not counted, and a loop
+     * of newlines that fails there is never proven safe. On a run of
+     * newlines PHP takes 285 then 18 429 steps on 6 then 12 of them for
      * "\A(?:\n|\n)+\n^(?:\z|.)", in the interpreter.
      */
     #[Test]
     #[DataProvider('provideLoopsBeforeAStartOfLine')]
-    public function test_a_loop_before_a_start_of_line_is_left_to_the_heuristics(string $pattern): void
+    public function test_a_loop_before_a_start_of_line_the_engine_never_reaches_is_not_proven_safe(string $pattern): void
     {
         $this->assertSame(0, preg_match('/\n^/m', "a\n"), 'Oracle: "^" holds after the newline that ends the subject.');
         $counted = PcreAttemptSteps::pinned(self::withoutStartOptimizations($pattern));

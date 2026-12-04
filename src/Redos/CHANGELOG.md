@@ -313,8 +313,8 @@ CHANGELOG
    `/(?:\n|\n)+?(?:^\z|.)/mu` are exponential, no longer safe (proven),
    and PHP exhausts its backtrack limit on 18 newlines without the JIT, 20
    with it. A loop whose `^` holds only once it gives a newline back, as
-   in `/\A(?:\n|\n)+^/m`, gets no proven verdict, as `/^(?:a|a)+./` does
-   not.
+   in `/\A(?:\n|\n)+^/m`, is linear, and so is `/^(?:a|a)+./m`: both are
+   safe (proven).
  * A loop is no longer set aside on a success the analysis widens. A
    bounded repeat read as unbounded, and an atomic body kept with every way
    through it, made the continuation after an ambiguous loop look sure to
@@ -380,13 +380,14 @@ CHANGELOG
    dots succeed only twenty characters back, is not proven either (PHP
    exhausts its backtrack limit on 60 `a` and a newline), nor is a loop ten
    groups `(?:|)` lead into (1,049,601 steps on one `a` and a newline). A
-   `^` under m, which the model takes to hold after a newline that ends the
-   subject, keeps the loop out of the proof: `/\A(?:\n|\n)+\n^(?:\z|.)/m`
-   takes 285 then 18,429 steps on 6 then 12 newlines, and so does an
-   atomic group or a possessive repeat that reads nothing, kept with every
-   way through it: `/(*NOTEMPTY)^(?:a|a)+(?>\K|)/` commits to the empty
-   match `\K` leaves, which the option refuses, and doubles its steps with
-   each `a` in the interpreter.
+   `^` under m is read as PCRE2 reads it, never after a newline that ends
+   the subject: `/^(?:a|a)+./m` and `/\A(?:\n|\n)+\n^/m` are safe
+   (proven), and `/\A(?:\n|\n)+\n^(?:\z|.)/m`, which takes 285 then
+   18,429 steps on 6 then 12 newlines, is exponential. An atomic group or
+   a possessive repeat that reads nothing, kept with every way through it,
+   keeps the loop out of the proof: `/(*NOTEMPTY)^(?:a|a)+(?>\K|)/`
+   commits to the empty match `\K` leaves, which the option refuses, and
+   doubles its steps with each `a` in the interpreter.
  * The step replay of confirmed mode counts the characters a possessive or
    atomic repeat of one character set reads, which PCRE2's step counter
    does not see: it runs the pattern with each such character in a group of

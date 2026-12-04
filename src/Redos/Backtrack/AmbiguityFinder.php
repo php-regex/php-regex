@@ -1743,16 +1743,16 @@ final class AmbiguityFinder
      * The model must count no success the engine may refuse: a search with
      * a lookaround or inside one, an atomic body kept with every way through
      * it (one that reads nothing too, "(?>\K|)"), a bounded repeat read as
-     * unbounded, a "$" read with the final newline, or a "^" under m, which
-     * the model takes to hold after a newline that ends the subject, is not
-     * read.
+     * unbounded, or a "$" read with the final newline, is not read. A "^"
+     * under m is read as PCRE2 reads it, after a newline a character
+     * follows only.
      *
      * @throws ModelLimitException
      */
     private function abandonsShortRuns(int $item): bool
     {
         $pnfa = $this->automaton->pnfa;
-        if ($this->widens || null !== $pnfa->parent || [] !== $pnfa->marks || $pnfa->readsFinalNewline || $pnfa->hasLineStart) {
+        if ($this->widens || null !== $pnfa->parent || [] !== $pnfa->marks || $pnfa->readsFinalNewline) {
             return false;
         }
 
