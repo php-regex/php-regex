@@ -26,7 +26,11 @@ use PHPRegex\Redos\ConfirmationOptions;
  * finishes is that attempt's step count. The attempt is pinned to an offset
  * with the "A" modifier and run in the interpreter, "(*NO_JIT)", with
  * "(*NO_AUTO_POSSESS)": PCRE2 makes most single loops possessive, which reads
- * the same characters but counts none of them.
+ * the same characters but counts none of them. Only the steps are counted
+ * so: where a search or an attempt matches is read of the pattern as PHP
+ * runs it, auto-possession on, which may match otherwise: "/a+(?:b)?+a/"
+ * finds nothing in "aa" on PCRE2 10.39 to 10.49, with the verb it finds
+ * "aa".
  *
  * The witness replays when the search on it matches nowhere before the
  * breaker, and an attempt started further from the breaker takes at least
@@ -81,8 +85,8 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     public function replays(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool
     {
         $options ??= new ConfirmationOptions();
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
@@ -92,7 +96,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
         // when an attempt started there made it: "\K" may report there one
         // an earlier attempt made, so a pattern holding it matches nowhere.
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
-        $search = self::counts($counted, $subject, 0, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
+        $search = self::counts($interpreted, $subject, 0, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
         if (null === $search->matched) {
             return null;
         }
@@ -101,6 +105,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             return false;
         }
 
+        $counted = self::counted($interpreted);
         $quarter = intdiv(self::WORDS, 4);
         $far = self::steps($counted.'A', $subject, \strlen($prefix) + $quarter * \strlen($run), $options);
         $near = self::steps($counted.'A', $subject, \strlen($prefix) + 2 * $quarter * \strlen($run), $options);
@@ -126,18 +131,19 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool
     {
         $options ??= new ConfirmationOptions();
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
         $quarter = intdiv(self::WORDS, 4);
-        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
+        $retry = self::retry($interpreted);
+        $countedRetry = self::retry(self::counted($interpreted));
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * $quarter * \strlen($run);
-            $search = self::counts($counted, $subject, $start, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
+            $search = self::counts($interpreted, $subject, $start, self::MAX_STEPS, $options, \PREG_OFFSET_CAPTURE);
             if (null === $search->matched) {
                 return null;
             }
@@ -156,7 +162,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
                 return false;
             }
 
-            $step = self::steps($retry, $subject, $found[1], $options);
+            $step = self::steps($countedRetry, $subject, $found[1], $options);
             if (null === $step) {
                 return null;
             }
@@ -211,15 +217,15 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     #[\Override]
     public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool
     {
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
         $quarter = intdiv(self::WORDS, 4) * \strlen($run);
 
         return self::loopReaches(
-            $counted,
+            $interpreted,
             $prefix.str_repeat($run, self::WORDS).$breaker,
             [\strlen($prefix) + $quarter, \strlen($prefix) + 2 * $quarter],
             self::MAX_MATCH_WORDS * \strlen($run),
@@ -234,26 +240,27 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      */
     private static function endsOnShortMatches(string $pattern, string $prefix, string $run, string $breaker, ConfirmationOptions $options, bool $retries): ?bool
     {
-        $counted = self::counted($pattern);
-        if (null === $counted) {
+        $interpreted = self::interpreted($pattern);
+        if (null === $interpreted) {
             return false;
         }
 
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
         $quarter = intdiv(self::WORDS, 4);
-        $pinned = $counted.'A';
-        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
+        $counted = self::counted($interpreted).'A';
+        $pinned = $interpreted.'A';
+        $retry = self::retry($interpreted);
         $bound = self::MAX_MATCH_WORDS * \strlen($run);
         $steps = [];
         foreach ([1, 2] as $quarters) {
             $start = \strlen($prefix) + $quarters * $quarter * \strlen($run);
-            $step = self::steps($pinned, $subject, $start, $options);
+            $step = self::steps($counted, $subject, $start, $options);
             if (null === $step) {
                 return null;
             }
 
-            // Counted, the attempt finishes under the same limits: it
-            // matches or fails.
+            // As PHP runs it, the attempt may match otherwise, or not
+            // finish under the limits: it does not replay then.
             $match = self::matchFrom($pinned, $subject, $start, $options);
             if (!\is_array($match) || ($retries && $match[0] === $start) || $match[0] > $start + $bound) {
                 return false;
@@ -276,7 +283,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             // the run, past a run word: after an empty match the next one
             // starts one byte on, inside the run word.
             if (!$retries) {
-                $goesOn = self::goesOn($counted, $subject, $match, $start + \strlen($run), $bound, $options);
+                $goesOn = self::goesOn($interpreted, $subject, $match, $start + \strlen($run), $bound, $options);
                 if (true !== $goesOn) {
                     return $goesOn;
                 }
@@ -304,14 +311,14 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      * @param array{int, int} $offsets
      * @param bool            $retries whether the loop is PHP's own
      */
-    private static function loopReaches(string $counted, string $subject, array $offsets, int $bound, ConfirmationOptions $options, bool $retries): ?bool
+    private static function loopReaches(string $interpreted, string $subject, array $offsets, int $bound, ConfirmationOptions $options, bool $retries): ?bool
     {
         [$first, $second] = $offsets;
-        $retry = substr_replace($counted, self::NOTEMPTY_AT_START, 1, 0).'A';
-        $unicode = str_contains(NoJit::split($counted)[3] ?? '', 'u');
+        $retry = self::retry($interpreted);
+        $unicode = str_contains(NoJit::split($interpreted)[3] ?? '', 'u');
         $calls = [];
         $offset = 0;
-        $call = $counted;
+        $call = $interpreted;
         while ($offset < $second) {
             $calls[$offset] = true;
             $match = self::matchFrom($call, $subject, $offset, $options);
@@ -320,12 +327,12 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             }
 
             if (false === $match) {
-                if ($call === $counted) {
+                if ($call === $interpreted) {
                     return false;
                 }
 
                 $offset += self::unitAt($subject, $offset, $unicode);
-                $call = $counted;
+                $call = $interpreted;
 
                 continue;
             }
@@ -335,7 +342,7 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
             }
 
             $offset = $match[1] && !$retries ? $match[0] + 1 : $match[0];
-            $call = $match[1] && $retries ? $retry : $counted;
+            $call = $match[1] && $retries ? $retry : $interpreted;
         }
 
         return $offset === $second && isset($calls[$first]);
@@ -364,11 +371,11 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      *
      * @param array{int, bool} $match where the match ends, and whether it is empty
      */
-    private static function goesOn(string $counted, string $subject, array $match, int $until, int $bound, ConfirmationOptions $options): ?bool
+    private static function goesOn(string $interpreted, string $subject, array $match, int $until, int $bound, ConfirmationOptions $options): ?bool
     {
         $offset = $match[1] ? $match[0] + 1 : $match[0];
         while ($offset < $until) {
-            $next = self::matchFrom($counted, $subject, $offset, $options);
+            $next = self::matchFrom($interpreted, $subject, $offset, $options);
             if (!\is_array($next)) {
                 return $next;
             }
@@ -433,18 +440,33 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
     }
 
     /**
-     * The pattern counted in the interpreter: "(*NO_JIT)(*NO_AUTO_POSSESS)"
-     * after the opening delimiter, where the engine puts the first; null when
-     * no delimiter is left for them.
+     * The pattern as PHP runs it, in the interpreter: "(*NO_JIT)" after the
+     * opening delimiter, where the engine puts it; null when no delimiter is
+     * left for it.
      */
-    private static function counted(string $pattern): ?string
+    private static function interpreted(string $pattern): ?string
     {
         $prepared = (new PcreEngine())->prepare($pattern);
-        if (NoJit::VERB !== substr($prepared, 1, \strlen(NoJit::VERB))) {
-            return null;
-        }
 
-        return substr_replace($prepared, NoJit::VERB.self::NO_AUTO_POSSESS, 1, \strlen(NoJit::VERB));
+        return NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB)) ? $prepared : null;
+    }
+
+    /**
+     * The interpreted pattern counted: "(*NO_AUTO_POSSESS)" after its
+     * "(*NO_JIT)".
+     */
+    private static function counted(string $interpreted): string
+    {
+        return substr_replace($interpreted, NoJit::VERB.self::NO_AUTO_POSSESS, 1, \strlen(NoJit::VERB));
+    }
+
+    /**
+     * The call PHP makes again after an empty match, pinned where it ends
+     * and refusing an empty match there.
+     */
+    private static function retry(string $pattern): string
+    {
+        return substr_replace($pattern, self::NOTEMPTY_AT_START, 1, 0).'A';
     }
 
     /**
@@ -454,10 +476,10 @@ final class SearchCostReplayer implements SearchCostReplayerInterface
      *
      * @param 0|256|512|768 $flags the preg_match() flags: PREG_OFFSET_CAPTURE for where a match stands
      */
-    private static function counts(string $counted, string $subject, int $offset, int $limit, ConfirmationOptions $options, int $flags = 0): PcreMatch
+    private static function counts(string $pattern, string $subject, int $offset, int $limit, ConfirmationOptions $options, int $flags = 0): PcreMatch
     {
         $limits = new PcreLimits(min($limit, $options->backtrackLimit), $options->recursionLimit);
 
-        return (new PcreEngine())->match($counted, $subject, $flags, $offset, $limits);
+        return (new PcreEngine())->match($pattern, $subject, $flags, $offset, $limits);
     }
 }

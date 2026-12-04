@@ -373,6 +373,34 @@ final class RedosSearchCostReplayTest extends TestCase
     }
 
     /**
+     * Where a search matches is read of the pattern as PHP runs it,
+     * auto-possession on; the steps alone are counted without it. PCRE2
+     * makes "a*" possessive before "(?:b)?+a", PHP leaves it on: the
+     * lookahead of "/(?=a*(?:b)?+a)(?:a+\d)?/" then fails at every offset
+     * of "a"x256."!", each attempt reading the rest of the run, where
+     * "(*NO_AUTO_POSSESS)" matches nothing at 0 (PCRE2 10.39 to 10.49). The
+     * search is replayed, and no empty match ends the searches PHP's loop
+     * makes from inside the run.
+     */
+    #[Test]
+    public function test_replay_reads_where_the_pattern_matches_as_php_runs_it(): void
+    {
+        $pattern = '/(?=a*(?:b)?+a)(?:a+\d)?/';
+        $subject = str_repeat('a', 256).'!';
+        $this->assertSame(0, preg_match($pattern, $subject), 'Oracle, JIT: '.$pattern.' matches.');
+        $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle, interpreter: '.$pattern.' matches.');
+        $this->assertSame(1, preg_match(PcreAttemptSteps::counted($pattern), $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: without auto-possession '.$pattern.' finds nothing.');
+        $this->assertSame(['', 0], $matches[0], 'Oracle: without auto-possession '.$pattern.' matches elsewhere.');
+        $far = PcreAttemptSteps::steps(PcreAttemptSteps::pinned($pattern), $subject, 64);
+        $near = PcreAttemptSteps::steps(PcreAttemptSteps::pinned($pattern), $subject, 128);
+        $this->assertGreaterThanOrEqual(64, $far - $near, 'Oracle: the counted attempts do not grow with the rest of the run.');
+
+        $replayer = new SearchCostReplayer();
+        $this->assertTrue($replayer->replays($pattern, '', 'a', '!'));
+        $this->assertFalse($replayer->replaysEveryMatch($pattern, '', 'a', '!'));
+    }
+
+    /**
      * Attempts that each stop at a bound do not grow with the rest of the
      * run, though they take more than a step per run word between them:
      * /\s{1,150}$/ and /\s{1,180}$/ are linear (15.9 / 32.1 / 64.2 ms and

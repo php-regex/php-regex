@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Redos\Proven;
 use PHPRegex\Redos\Backtrack\SearchCostReplayer;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,7 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
     {
         $subject = $prefix.str_repeat($run, self::WORDS).$breaker;
         if (isset($options['backtrackLimit'])) {
-            $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreAttemptSteps::counted($pattern), $subject, $options['backtrackLimit']), 'Oracle: the first call of '.$pattern.' finishes under the limit.');
+            $this->assertFalse(PcreAttemptSteps::searchUnderLimit(PcreInterpreter::pattern($pattern), $subject, $options['backtrackLimit']), 'Oracle: the first call of '.$pattern.' finishes under the limit.');
         } else {
             $this->assertSame($reaches, $retries ? self::phpLoopReaches($pattern, $prefix, $run, $subject) : self::matchLoopReaches($pattern, $prefix, $run, $subject), 'Oracle: '.$pattern);
         }
@@ -80,6 +81,10 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
         yield 'first call that goes on past a lookbehind' => ['pattern' => '/(?<=a)a(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => true];
         yield 'first call that matches the run behind a lookbehind' => ['pattern' => '/(?<!a)a+|a*b|a/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => true, 'reaches' => false];
         yield 'first call that matches the run before empty matches' => ['pattern' => '/(?<!a)a+|(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => true, 'reaches' => false];
+        // Auto-possession, which PHP leaves on, changes the match: the first
+        // call matches the run whole, where "(*NO_AUTO_POSSESS)" matches one
+        // "a" at each call, from PCRE2 10.39 to 10.49.
+        yield 'first call that matches the run where auto-possession changes the match' => ['pattern' => '/(?=a+(?:b)?+a)a(?:a+\d)?|a+/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => true, 'reaches' => false];
         yield 'first call that reads the run behind a lookbehind' => ['pattern' => '/(?<=a{5})a(?:a+\d)?|a+/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => true, 'reaches' => false];
         yield 'calls that match only a quarter and half-way through the run' => ['pattern' => '/(?<=^a{128}|^a{64})a(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => false];
         yield 'loop that stops before the run' => ['pattern' => '/(?<!a{5})a(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => false];
@@ -103,7 +108,8 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
         // Each retry matches three characters: the calls start every three
         // run words.
         yield 'retries that match three characters' => ['pattern' => '/(?:aaa)??/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => false];
-        yield 'limits too low for the first call' => ['pattern' => '/(?<=a)a(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => null, 'options' => ['backtrackLimit' => 50]];
+        // "a+" before "a" is not made possessive: it backtracks.
+        yield 'limits too low for the first call' => ['pattern' => '/(?<=a)a(?:a+a\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => true, 'reaches' => null, 'options' => ['backtrackLimit' => 50]];
         // A loop of preg_match() calls makes no retry: one byte on after
         // each empty match, it calls the engine at every offset.
         yield 'loop of preg_match() calls on empty matches' => ['pattern' => '/(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => false, 'reaches' => true];
@@ -111,7 +117,8 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
         yield 'loop of preg_match() calls, where PHP would retry two characters' => ['pattern' => '/(?:aa)??/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => false, 'reaches' => true];
         yield 'loop of preg_match() calls every five run words' => ['pattern' => '/a{5}(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => false, 'reaches' => false];
         yield 'loop of preg_match() calls whose first call matches the run' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => false, 'reaches' => false];
-        yield 'loop of preg_match() calls under limits too low' => ['pattern' => '/(?:a+\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => false, 'reaches' => null, 'options' => ['backtrackLimit' => 50]];
+        yield 'loop of preg_match() calls whose first call matches the run where auto-possession changes the match' => ['pattern' => '/(?=a+(?:b)?+a)a(?:a+\d)?|a+/', 'prefix' => '', 'run' => 'a', 'breaker' => '!', 'retries' => false, 'reaches' => false];
+        yield 'loop of preg_match() calls under limits too low' => ['pattern' => '/(?:a+a\d)?/', 'prefix' => '', 'run' => 'a', 'breaker' => '', 'retries' => false, 'reaches' => null, 'options' => ['backtrackLimit' => 50]];
     }
 
     /**
@@ -135,7 +142,7 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
     private static function phpLoopReaches(string $pattern, string $prefix, string $run, string $subject): bool
     {
         [$first, $second, $bound] = self::offsets($prefix, $run);
-        preg_match_all(PcreAttemptSteps::counted($pattern), $subject, $all, \PREG_OFFSET_CAPTURE);
+        preg_match_all(PcreInterpreter::pattern($pattern), $subject, $all, \PREG_OFFSET_CAPTURE);
         $calls = [0 => true];
         $offset = 0;
         $retrying = false;
@@ -178,7 +185,7 @@ final class RedosLoopFromTheStartReplayTest extends TestCase
         $offset = 0;
         while ($offset < $second) {
             $calls[$offset] = true;
-            if (1 !== preg_match(PcreAttemptSteps::counted($pattern), $subject, $match, \PREG_OFFSET_CAPTURE, $offset)) {
+            if (1 !== preg_match(PcreInterpreter::pattern($pattern), $subject, $match, \PREG_OFFSET_CAPTURE, $offset)) {
                 return false;
             }
 
