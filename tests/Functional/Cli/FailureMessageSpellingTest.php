@@ -152,7 +152,7 @@ final class FailureMessageSpellingTest extends TestCase
         $atomic = "/\e(?>a)/";
         yield 'transpile, the source' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=js'], 'code' => 0, 'shown' => '/\x1B(?>a)/'];
         // Python's re has no atomic group: the translation fails.
-        yield 'transpile, a construct the target lacks' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=python'], 'code' => 1, 'shown' => null];
+        yield 'transpile, a construct the dialect lacks' => ['pattern' => $atomic, 'arguments' => ['transpile', $atomic, '--dialect=python'], 'code' => 1, 'shown' => null];
         yield 'compare, the first pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', "/\e/", '/b/'], 'code' => 0, 'shown' => '/\x1B/'];
         yield 'compare, the second pattern' => ['pattern' => "/\e/", 'arguments' => ['compare', '/b/', "/\e/"], 'code' => 0, 'shown' => '/\x1B/'];
         // A backreference is no language an automaton draws, nor compares.

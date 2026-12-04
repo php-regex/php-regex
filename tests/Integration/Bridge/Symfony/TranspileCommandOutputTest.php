@@ -165,7 +165,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_console_reports_a_construct_the_target_lacks(): void
+    public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
@@ -174,7 +174,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_console_reports_an_unknown_target(): void
+    public function test_console_reports_an_unknown_dialect(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl']);
 
@@ -194,7 +194,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_json_unknown_target_prints_the_usage_envelope(): void
+    public function test_json_unknown_dialect_prints_the_usage_envelope(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl', '--format' => 'json']);
 
@@ -222,7 +222,7 @@ final class TranspileCommandOutputTest extends TestCase
      * back to JavaScript in silence.
      */
     #[Test]
-    public function test_a_target_option_without_a_value_is_a_usage_error(): void
+    public function test_a_dialect_option_without_a_value_is_a_usage_error(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null]);
 
@@ -232,7 +232,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     #[Test]
-    public function test_json_target_option_without_a_value_prints_the_usage_envelope(): void
+    public function test_json_dialect_option_without_a_value_prints_the_usage_envelope(): void
     {
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null, '--format' => 'json']);
 
@@ -258,7 +258,7 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
-     * The Python release the target runs on decides what is carried: an
+     * The Python release the pattern runs on decides what is carried: an
      * atomic group from Python 3.11; a release that names none is a usage
      * error, as the CLI reads it.
      */

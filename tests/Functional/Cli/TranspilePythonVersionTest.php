@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * regex transpile takes the Python release the target runs on: an atomic
+ * regex transpile takes the Python release the pattern runs on: an atomic
  * group is carried from Python 3.11, refused before.
  */
 final class TranspilePythonVersionTest extends TestCase

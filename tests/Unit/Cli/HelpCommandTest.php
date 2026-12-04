@@ -553,7 +553,7 @@ final class HelpCommandTest extends TestCase
      * in the row of the option with its short alias.
      */
     #[Test]
-    public function test_transpile_help_names_every_target(): void
+    public function test_transpile_help_names_every_dialect(): void
     {
         $rows = self::section(self::commandHelp('transpile'), 'Options');
         $page = $rows['-d, --dialect <dialect>'] ?? null;
@@ -561,8 +561,8 @@ final class HelpCommandTest extends TestCase
         $this->assertSame('Dialect (js, html, python)', $page);
         $this->assertSame([], preg_grep('/--target\b/', array_keys($rows)));
 
-        foreach (['js', 'html', 'python'] as $target) {
-            $this->assertContains($target, Dialect::names());
+        foreach (['js', 'html', 'python'] as $dialect) {
+            $this->assertContains($dialect, Dialect::names());
         }
     }
 

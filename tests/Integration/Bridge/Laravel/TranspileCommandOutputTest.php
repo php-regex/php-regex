@@ -78,7 +78,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     }
 
     #[Test]
-    public function test_console_reports_a_construct_the_target_lacks(): void
+    public function test_console_reports_a_construct_the_dialect_lacks(): void
     {
         $status = Artisan::call('regex:transpile', ['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
@@ -97,7 +97,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     }
 
     #[Test]
-    public function test_console_names_the_target_of_an_alias(): void
+    public function test_console_names_the_dialect_of_an_alias(): void
     {
         $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'js']);
 
@@ -164,7 +164,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     }
 
     #[Test]
-    public function test_json_unknown_target_prints_the_usage_envelope(): void
+    public function test_json_unknown_dialect_prints_the_usage_envelope(): void
     {
         $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'perl', '--format' => 'json']);
         $output = Newlines::lf(Artisan::output());
@@ -189,7 +189,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
     }
 
     /**
-     * The Python release the target runs on decides what is carried: an
+     * The Python release the pattern runs on decides what is carried: an
      * atomic group from Python 3.11; a release that names none is a usage
      * error, as the CLI reads it.
      */
