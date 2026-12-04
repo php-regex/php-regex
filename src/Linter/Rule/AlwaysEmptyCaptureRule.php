@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CaptureWitness;
+use PHPRegex\Linter\Rule\Support\EndOfLineTail;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
+use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\GroupNode;
@@ -106,7 +108,7 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         }
 
         $root = $context->parents()[0] ?? null;
-        $canBeEmpty = null === $root ? NodePredicates::canBeEmpty($node) : $this->patternCanBeEmpty ??= NodePredicates::canBeEmpty($root);
+        $canBeEmpty = null === $root ? NodePredicates::canBeEmpty($node) : $this->patternCanBeEmpty ??= self::mayMatchNothing($root, $context);
         if ($canBeEmpty || self::anotherRuleExplains($node, $context) || !$this->questions->allows()) {
             return [];
         }
@@ -146,6 +148,18 @@ final class AlwaysEmptyCaptureRule extends AbstractLintRule
         self::$answers = StaticCaches::makeRoom(self::$answers);
 
         return self::$answers[$key] = $answer;
+    }
+
+    /**
+     * Whether the pattern may match the empty string. A reference or a call
+     * may read a group that matched nothing: "/(x|)(?:(?1)|(a))/" may, and
+     * preg_match_all() then puts "a" in $2 on "a" where preg_match() never
+     * does.
+     */
+    private static function mayMatchNothing(NodeInterface $root, LintContext $context): bool
+    {
+        return NodePredicates::canBeEmpty($root)
+            || (new EndOfLineTail($context->charSetAnalyzer, "\n", $context->groups->pcre ?? PcreGroups::empty()))->canMatchNothingAnywhere($root);
     }
 
     /**

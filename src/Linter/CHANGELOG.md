@@ -853,7 +853,9 @@ CHANGELOG
    UTF (10.35), a bare script name (10.40).
  * `regex.lint.group.alwaysEmptyCapture`: a capturing group that is empty or
    unset wherever the pattern matches, `a+(a*)`, proven by the automata, at
-   severity `warning`, on by default.
+   severity `warning`, on by default. It stays silent in a pattern that may
+   match the empty string, through a call of a group that may match nothing
+   as well: `preg_match_all()` puts `a` in `$2` of `/(x|)(?:(?1)|(a))/` on `a`.
  * `regex.lint.lookaround.edgeQuantifier`: a repeat past its minimum at the
    end of a lookahead or the start of a lookbehind, `(?=a{2,6})`, proven by
    the automata, at severity `perf`, off by default.

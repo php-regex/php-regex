@@ -18,7 +18,8 @@ same `$matches` on every subject, from offset 0 and, for a pattern with a start 
 with the anchor failing, as it does where `preg_match_all()` goes on (`/^.|.(c)/s` fills `$1`
 there). It stays silent on a group with nothing in it (`()` is a marker), on a group in a branch
 reset (`(?|...)`), whose number another alternative may fill, in a pattern that may match the empty string (`preg_match_all()` tries again after an
-empty match, where another path may fill the group), where `quantifier.lazyEnd` already says
+empty match, where another path may fill the group, as `/(x|)(?:(?1)|(a))/` fills `$2` on `a`,
+through a call of a group that may match nothing), where `quantifier.lazyEnd` already says
 why the group stays empty (`/^L_(.*?)/`), in a repeat of zero copies, which defines a group a call
 may reach (`/(b){0}/`), on a group
 a reference or a call reads, which the automata do not follow, and past the eighth question it
