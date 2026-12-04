@@ -1,5 +1,21 @@
 # TODO
 
+## Before the tag
+
+- **Merge #501**, then retarget #502 on 2.x, merge `origin/2.x` into
+  `pre-tag-leftovers-2`, push and merge it.
+- **Refresh the findings pages** once #502 is in: `quantifier.lazyEnd` no
+  longer reports eight published findings, where the rewrite it offered
+  changes what `preg_replace()` returns (WordPress `canonical.php` lines
+  585 and 688, two DataDog copies, four in mpdf).
+- **Name the dialect in the playground**: `docs/assets/js/playground.js`
+  still labels it "Target", where the commands now show
+  `Dialect: <name>`.
+- **ReDoS verdicts the engine contradicts**: `/(?:[^b]|b(?!c)|a)*/` and
+  `/(?:\r(?!\n)|a|a)*/` are reported exponential though neither can fail,
+  and `/\A.+[\s\S]*+x/` quadratic though PCRE2 passes the possessive run
+  in one step.
+
 ## Release 2.0.0
 
 By hand, in this order.
