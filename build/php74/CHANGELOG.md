@@ -256,6 +256,13 @@ CHANGELOG
    follows it at the start, and the next case kept that, so
    `/(?:(?=y)|(x))(^|a)/` read `0: 'x'` where `preg_match()` writes `'xa'`
    on `xa`. `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'21'`.
+ * `CaptureShapeAnalyzer` lets a group a call returns, `(?&r(2))`, read
+   `''` where no later group is set: the interpreter of PCRE2 10.47 to
+   10.49 counts such a group once the call set a later one, set or not, and
+   PHP writes it. Without the JIT, `/(?&r(2))(x)?(?(DEFINE)(?<r>(a)))/`
+   writes `[0 => 'a', 1 => '', 'r' => '', 2 => '']` on `a`, where the shape
+   said `2?: 'a'`; it says `2?: ''|'a'`. `Analysis\CaptureGroupShape::$writtenUnset`
+   tells such a group. `CaptureShapeAnalyzer::ANALYSIS_VERSION` is `'22'`.
  * `PatternFormatter` keeps a `#` comment that ends in an escaped space as
    written wherever it lays it out: on a line of its own, after the start
    options and past ten indent levels, `# path\ ` came out as `# path\x20`,

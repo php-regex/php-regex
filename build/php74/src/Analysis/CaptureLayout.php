@@ -189,8 +189,9 @@ final class CaptureLayout
     }
 
     /**
-     * Unset, a group reads '' only when a later group is set, or null; a
-     * group no match sets always reads what an unset group reads.
+     * Unset, a group reads '' only when a later group is set, or where a
+     * call that returns it may count it (CaptureGroupShape::$writtenUnset),
+     * or null; a group no match sets always reads what an unset group reads.
      */
     private static function readsUnset(CaptureGroupShape $group, bool $unmatchedAsNull, int $lastAlways, int $lastMaySet): bool
     {
@@ -200,7 +201,7 @@ final class CaptureLayout
             case $group->participation === Participation::Never():
                 return true;
             case $group->participation === Participation::MayBeUnset():
-                return $unmatchedAsNull || $group->number <= $lastAlways || $group->number < $lastMaySet;
+                return $unmatchedAsNull || $group->number <= $lastAlways || $group->number < $lastMaySet || $group->writtenUnset;
             default:
                 throw new \UnhandledMatchError('Unhandled match case of type '.\get_class($group->participation));
         }
