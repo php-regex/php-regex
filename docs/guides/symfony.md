@@ -592,7 +592,9 @@ reachable. Such a route with no slash after its variable may read a path
 of its own ending on the slash for the slash, and pass on the requests it
 does not redirect: for those methods it is read as taking its paths that
 end on no slash alone, so `/a/` after `/{x<.+?>}` keeps `POST /a/`, and is
-reachable too.
+reachable too. A route whose last variable captures the slash, as
+`/{any<.+>}` does, takes every path it matches as is: `/items/{id}/` for
+`POST` after it is unreachable.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless
@@ -733,16 +735,22 @@ redirected one leads to but not every path of the earlier route,
 paths it loses is a question on three languages the solver does not
 answer, and the pair is counted among the pairs skipped. Where the
 earlier route ends on a variable a value of which may end on the slash or
-be empty, `.+` or `[a-z]*`, the router matches a path ending on the slash
+be empty, `.+?` or `[a-z]*`, the router matches a path ending on the slash
 as is, on that route's schemes, or redirects it, as PCRE captured the
 value: on another scheme such a pair is counted among the pairs skipped, a
 later route it matches only with the slash, `/{y<a/>}/` after
 `/{x<a/?>}`, is shadowed only when the earlier route takes every scheme of
 it, and a later route for other methods than `GET` and `HEAD` keeps those
 on its paths ending on the slash, `/files/{name}/` after
-`/files/{path<.+?>}` being an overlap. The default requirement `[^/]++`,
-or `\d+`, redirects whatever that order, and the pair is read as any
-other. A requirement holding a lookaround, a boundary or an anchor reads
+`/files/{path<.+?>}` being an overlap. A variable that is not optional,
+whose requirement repeats one character of a set holding the slash,
+greedily or possessively and with no bound, `.+`, `[^?]*` or `[\w/]++`,
+captures the slash of every path its route matches: the router takes the
+path as is and redirects none, so `/files/{name}/` after
+`/files/{path<.+>}` is shadowed for any method, and on another scheme the
+pair is no conflict, the later route keeping its requests. The default
+requirement `[^/]++`, or `\d+`, redirects whatever that order, and the
+pair is read as any other. A requirement holding a lookaround, a boundary or an anchor reads
 the route around the variable, `(?<=e)a/` matching after `pre` alone, and
 counts as one that may end on the slash. A later
 route whose paths the earlier one matches in part and redirects for the

@@ -24,13 +24,21 @@ use PHPRegex\Automata\Ordered\FirstMatchPartition;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Parser\DelimitedPattern;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\Exception\SemanticErrorException;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\DotNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Toolkit\Regex;
 use Symfony\Component\Routing\CompiledRoute;
@@ -485,6 +493,7 @@ final class RouteConflictAnalyzer
 
         try {
             $pathNormalization = $this->normalizePattern($pathRegex);
+            $capturesTheSlash = $this->capturesTheSlash($route, $compiled);
         } catch (ExceptionInterface $exception) {
             $skippedRoutes[] = [
                 'route' => $name,
@@ -548,6 +557,7 @@ final class RouteConflictAnalyzer
             'slashPattern' => $slashPattern,
             'redirectPattern' => $this->normalizePattern($redirected)['pattern'],
             'lastRequirement' => self::lastRequirement($compiled),
+            'capturesTheSlash' => $capturesTheSlash,
             'staticPrefix' => $this->resolveStaticPrefix($compiled),
             'staticSegments' => $this->extractStaticSegments($route->getPath()),
             'methods' => $this->normalizeMethods($route->getMethods()),
@@ -678,6 +688,39 @@ final class RouteConflictAnalyzer
         }
 
         return null;
+    }
+
+    /**
+     * Whether the variable the path ends on, with no slash after it, takes
+     * the trailing slash of every path the route matches: the variable is
+     * not optional, and its requirement repeats one character of a set
+     * holding the slash, greedily or possessively and with no bound, ".+",
+     * "[^?]*" or "[\w/]++". PCRE then tries the value that runs to the end
+     * of the path before any that stops short of its slash, whatever the
+     * variables before it captured, and the matcher takes the path as is:
+     * it reads none for its slash. A lazy repeat stops short first, a
+     * bounded one may not reach the slash, a repeat of a group may stop
+     * where its branches do, and an optional variable may be left out.
+     *
+     * @throws ExceptionInterface When the parser refuses the requirement
+     */
+    private function capturesTheSlash(Route $route, CompiledRoute $compiled): bool
+    {
+        $last = $compiled->getTokens()[0] ?? null;
+        if (str_ends_with($route->getPath(), '/') || !self::endsOnAVariable($route->getPath()) || !\is_array($last) || !\is_string($last[2] ?? null) || !\is_string($last[3] ?? null) || $route->hasDefault($last[3])) {
+            return false;
+        }
+
+        $flags = DelimitedPattern::fromDelimited($compiled->getRegex())->flags;
+        $repeat = $this->regex->parser()->parse((string) new DelimitedPattern($last[2], $flags, '{'))->pattern;
+
+        return $repeat instanceof QuantifierNode
+            && QuantifierType::Lazy !== $repeat->type
+            && null !== $repeat->bounds && $repeat->bounds->isUnbounded()
+            && ($repeat->node instanceof DotNode || $repeat->node instanceof CharClassNode || $repeat->node instanceof UnicodePropNode
+                || ($repeat->node instanceof CharTypeNode && \in_array($repeat->node->value, ['d', 'D', 'h', 'H', 'N', 's', 'S', 'v', 'V', 'w', 'W'], true))
+                || ($repeat->node instanceof LiteralNode && '/' === $repeat->node->value))
+            && true === (new PcreEngine())->test((string) new DelimitedPattern('^(?:'.$last[2].')$', $flags, '{'), str_repeat('/', max(1, $repeat->bounds->min)))->matched;
     }
 
     /**
@@ -848,7 +891,8 @@ final class RouteConflictAnalyzer
     /**
      * Whether the route may read a path of its own ending on the slash for
      * the slash, as PCRE captures the variable it ends on: it ends on one
-     * with no slash after it, whose requirement may end on the slash.
+     * with no slash after it, whose requirement may end on the slash, and
+     * which does not capture every trailing slash.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -857,7 +901,8 @@ final class RouteConflictAnalyzer
      */
     private function readsOwnPathsForTheSlash(array $route, SolverOptions $options): bool
     {
-        return !str_ends_with($route['path'], '/')
+        return !$route['capturesTheSlash']
+            && !str_ends_with($route['path'], '/')
             && self::endsOnAVariable($route['path'])
             && $this->lastVariableMayEndOnTheSlash($route, $options);
     }
@@ -990,14 +1035,16 @@ final class RouteConflictAnalyzer
      * to the earlier one for its trailing slash: it stops a GET or HEAD
      * request whose path differs from the path of an earlier route for GET
      * by the slash alone, before it checks the scheme, and tries no later
-     * route. A route given only empty schemes takes no request.
+     * route. A route given only empty schemes takes no request, and one
+     * whose last variable captures the slash reads none for it.
      *
      * @phpstan-param RouteDescriptor $earlier
      * @phpstan-param RouteDescriptor $later
      */
     private function redirects(array $earlier, array $later): bool
     {
-        return self::NO_REQUEST !== $earlier['schemes']
+        return !$earlier['capturesTheSlash']
+            && self::NO_REQUEST !== $earlier['schemes']
             && self::NO_REQUEST !== $later['schemes']
             && $this->listHolds($earlier['methods'], ['GET'])
             && $this->methodsOverlap(['GET', 'HEAD'], $later['methods']);
@@ -1286,7 +1333,8 @@ final class RouteConflictAnalyzer
      * other on. Which path it reads so is PCRE's ordered choice: for the
      * methods it does not redirect, such a route is read as taking its
      * paths that end on no slash alone, as it is when the solver gives up
-     * on its requirement.
+     * on its requirement. A route whose last variable captures the slash
+     * takes every path it matches as is, and redirects none.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -1302,7 +1350,7 @@ final class RouteConflictAnalyzer
         $host = $route['hasHostRequirement'] ? $route['hostPattern'] : '{^.*$}s'.($unicode ? 'u' : '');
         $methods = self::listOf(\in_array('GET', $route['methods'], true) ? [...$route['methods'], 'HEAD'] : $route['methods'], '[A-Z]+');
         $schemes = self::listOf($route['schemes'], '[a-z][a-z0-9+.\-]*');
-        $redirects = $this->listHolds($route['methods'], ['GET']);
+        $redirects = !$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
 
         try {
             $end = $this->readsOwnPathsForTheSlash($route, $options) ? strrpos($route['pathPattern'], '$') : false;

@@ -236,6 +236,14 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/a/', 'earlier'], ['HEAD', '/a/', 'earlier'], ['POST', '/a/', 'later']],
             'reachable' => true,
         ];
+        // A greedy catch-all captures the trailing slash, and takes every
+        // path it matches as is.
+        yield 'a greedy catch-all for any method before a route for POST ending on a slash' => [
+            'earlier' => ['/{any<.+>}', []],
+            'later' => ['/items/{id}/', ['POST']],
+            'probes' => [['POST', '/items/1/', 'earlier'], ['POST', '/items/1', 'earlier'], ['POST', '/items/1//', 'earlier']],
+            'reachable' => false,
+        ];
         yield 'a route for HEAD alone before a route for HEAD ending on a slash' => [
             'earlier' => ['/files/{p<a|a/>}', ['HEAD']],
             'later' => ['/files/{q<a>}/', ['HEAD']],

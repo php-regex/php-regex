@@ -57,6 +57,16 @@ CHANGELOG
    holds a variable next to other characters in its label, or one whose
    requirement may match a dot, are counted among the pairs skipped on
    those releases, and read in the order they are declared since.
+ * `regex:routes` reads a variable the path ends on, not optional, whose
+   requirement repeats one character of a set holding the slash, greedily
+   or possessively and with no bound (`.+`, `[^?]*`, `[\w/]++`), as
+   capturing the trailing slash of every path the route matches: the router
+   takes the path as is and redirects none. `/a{y<b?>}` for `POST` after
+   `/{x<[ab/]+>}` for `POST` is shadowed, where it was reported an overlap,
+   `/items/{id}/` for `POST` after `/{any<.+>}` is unreachable under
+   `--reachability`, where it was reported reachable, and such a route on
+   `https` before a route on `http` is no conflict, where the pair was
+   skipped.
  * `regex:routes` reads a route that takes no `GET` as redirecting
    nothing: it passes on the `HEAD` request of a path it reads for its
    trailing slash, so `/files/{q<a>}/` for `HEAD` after `/files/{p<a|a/>}`

@@ -1197,13 +1197,12 @@ final class RouteConflictAnalyzerTest extends TestCase
             'skipped' => 0,
         ];
         // The greedy requirement captures the slash and takes every request,
-        // which its language does not tell from the lazy one: an overlap,
-        // never a shadow the lazy one refutes.
+        // where the lazy one leaves it out.
         yield 'a greedy requirement that can end on the slash, before a route for any method ending on a slash' => [
             'earlier' => ['/files/{path<.+>}', [], []],
             'later' => ['/files/{name}/', [], []],
-            'probes' => [['GET', 'http', '/files/a/', false], ['POST', 'http', '/files/a/', false]],
-            'type' => 'overlap',
+            'probes' => [['GET', 'http', '/files/a/', false], ['POST', 'http', '/files/a/', false], ['POST', 'http', '/files/a', false]],
+            'type' => 'shadowed',
             'skipped' => 0,
         ];
         // The matcher never reads "/" for its trailing slash.
@@ -1221,10 +1220,19 @@ final class RouteConflictAnalyzerTest extends TestCase
             'type' => 'shadowed',
             'skipped' => 0,
         ];
-        yield 'a requirement that can end on the slash, on https before a route on http' => [
+        // A greedy requirement captures the slash: the earlier route takes
+        // the path as is on its own scheme alone, and redirects nothing.
+        yield 'a greedy requirement that can end on the slash, on https before a route on http' => [
             'earlier' => ['/files/{path<.+>}', ['GET'], ['https']],
             'later' => ['/files/{name}/', ['GET'], ['http']],
-            'probes' => [['GET', 'http', '/files/a/', true], ['HEAD', 'http', '/files/a/', true]],
+            'probes' => [['GET', 'http', '/files/a/', true], ['HEAD', 'http', '/files/a/', true], ['GET', 'http', '/files/a', true]],
+            'type' => null,
+            'skipped' => 0,
+        ];
+        yield 'a lazy requirement that can end on the slash, on https before a route on http' => [
+            'earlier' => ['/files/{path<.+?>}', ['GET'], ['https']],
+            'later' => ['/files/{name}/', ['GET'], ['http']],
+            'probes' => [['GET', 'http', '/files/a/', false], ['HEAD', 'http', '/files/a/', false]],
             'type' => null,
             'skipped' => 1,
         ];
@@ -1720,6 +1728,72 @@ final class RouteConflictAnalyzerTest extends TestCase
             'alone' => [['GET', 'http', '/files/b', true]],
             'type' => null,
             'skipped' => 1,
+        ];
+    }
+
+    /**
+     * A variable the path ends on, with no slash after it, whose
+     * requirement repeats one character of a set holding the slash,
+     * greedily or possessively and with no bound, captures the trailing
+     * slash of every path its route matches: the matcher takes the path as
+     * is and reads none for the slash. Such a route redirects nothing,
+     * passes on no request of another method and keeps no path to its own
+     * schemes. A lazy repeat leaves the slash out of the value, and the
+     * matcher reads the path for it.
+     *
+     * @param array{0: string, 1: list<string>, 2: list<string>}           $earlier path, methods, schemes
+     * @param array{0: string, 1: list<string>, 2: list<string>}           $later   path, methods, schemes
+     * @param list<array{0: string, 1: string, 2: string, 3: string|null}> $probes  method, scheme, path, and the route the request reaches
+     */
+    #[Test]
+    #[DataProvider('provideEarlierRoutesCapturingTheSlash')]
+    public function test_an_earlier_route_whose_last_variable_captures_the_slash_reads_none_of_its_paths_for_it(array $earlier, array $later, array $probes, ?string $type, int $skipped): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('earlier', (new Route($earlier[0]))->setMethods($earlier[1])->setSchemes($earlier[2]));
+        $collection->add('later', (new Route($later[0]))->setMethods($later[1])->setSchemes($later[2]));
+
+        $reached = [];
+        foreach ($probes as [$method, $scheme, $path, $winner]) {
+            $reached[] = FrameworkMatcher::reached($collection, $method, $path, $scheme);
+            $this->assertSame($winner, end($reached), $method.' '.$scheme.' '.$path);
+        }
+        $this->assertSame('shadowed' !== $type, \in_array('later', $reached, true), 'A request reaches the later route, or none does.');
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame(null === $type ? [] : [[$type, 'earlier', 'later']], array_map(
+            static fn (array $conflict): array => [$conflict['type'], $conflict['route']['name'], $conflict['conflict']['name']],
+            $report->conflicts,
+        ));
+        $this->assertSame($skipped, $report->stats['skipped_pairs']);
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: list<string>, 2: list<string>}, later: array{0: string, 1: list<string>, 2: list<string>}, probes: list<array{0: string, 1: string, 2: string, 3: string|null}>, type: string|null, skipped: int}>
+     */
+    public static function provideEarlierRoutesCapturingTheSlash(): iterable
+    {
+        yield 'a greedy class holding the slash, for POST, before a route taking its path with one more slash' => [
+            'earlier' => ['/{x<[ab/]+>}', ['POST'], []],
+            'later' => ['/a{y<b?>}', ['POST'], []],
+            'probes' => [['POST', 'http', '/a', 'earlier'], ['POST', 'http', '/a/', 'earlier'], ['POST', 'http', '/ab', 'earlier'], ['POST', 'http', '/ab/', 'earlier']],
+            'type' => 'shadowed',
+            'skipped' => 0,
+        ];
+        yield 'a possessive class holding the slash, for POST, before a route taking its path with one more slash' => [
+            'earlier' => ['/{x<[\\w/]++>}', ['POST'], []],
+            'later' => ['/a{y<b?>}', ['POST'], []],
+            'probes' => [['POST', 'http', '/a', 'earlier'], ['POST', 'http', '/a/', 'earlier'], ['POST', 'http', '/ab/', 'earlier']],
+            'type' => 'shadowed',
+            'skipped' => 0,
+        ];
+        yield 'a lazy class holding the slash, for POST, before a route taking its path with one more slash' => [
+            'earlier' => ['/{x<[ab/]+?>}', ['POST'], []],
+            'later' => ['/a{y<b?>}', ['POST'], []],
+            'probes' => [['POST', 'http', '/a', 'earlier'], ['POST', 'http', '/a/', 'later']],
+            'type' => 'overlap',
+            'skipped' => 0,
         ];
     }
 
