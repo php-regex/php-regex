@@ -18,7 +18,9 @@ CHANGELOG
    no longer becomes `/a/`, which finds `a`, and `/(?:)(?:x|^){0}a/`, which
    finds `a` there, no longer becomes `/(?:x|^){0}a/`, which finds nothing,
    from PCRE2 10.39 to 10.49, with the JIT and without. `/(?:x|.+){0}a/`
-   still becomes `/a/`.
+   still becomes `/a/`. The `Modernizer` leaves such a pattern as written,
+   whole, too: it wrote `/(?:(?:x|^)){0}a/`, which finds `a` in `ba`, as
+   `/(?:x|^){0}a/`.
  * `RewriteKind` names each kind of rewrite, its `message()` the sentence
    `OptimizationResult::$changes` holds for it. `OptimizationResult::$kinds`
    lists the kinds of the rewrites made, in the order first made, and

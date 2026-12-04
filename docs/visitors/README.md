@@ -282,6 +282,13 @@ at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
 `/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
 release; for 10.44 and later both are modernized.
 
+A pattern where a group repeated no time holds, in an alternative after its
+first, a repeat from zero without bound, an anchor, an assertion or a
+lookahead stays as written, whole, for every release: PCRE2 reads that
+alternative as the item the pattern opens with once it has passed over what
+stands before, so `/(?:(?:x|^)){0}a/` finds `a` in `ba`, with the JIT and
+without, where `/(?:x|^){0}a/` finds nothing.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

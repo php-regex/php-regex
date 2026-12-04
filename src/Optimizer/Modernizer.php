@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Optimizer;
 
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -133,9 +134,13 @@ final class Modernizer extends AbstractNodeVisitor
         // AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
         // the JIT of 10.39 to 10.42 enters that branch again once an
         // earlier one matched with a repeated character in it, unless the
-        // character is written as a group. Such a pattern is left as
-        // written.
+        // character is written as a group. So, with the JIT and without,
+        // does a group repeated no time that moves where a match may start
+        // (see ZeroRepeatReading::movesTheStart()): "/(?:)(?:x|.*){0}a/"
+        // finds "a" in "ba", where "/(?:x|.*){0}a/" finds nothing. Such a
+        // pattern is left as written.
         if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)
+            || ZeroRepeatReading::movesTheStart($node->pattern)
             || ($this->jitBefore1044 && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
             return $node;
         }
