@@ -151,6 +151,22 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on useless lazy quantifiers asks once of the whole pattern
+     * whether it may match nothing, a question that reads its calls: 2,000
+     * lazy repeats after as many calls took some 18 s when each one asked
+     * it again.
+     */
+    #[Test]
+    public function test_the_lazy_rule_asks_once_whether_a_pattern_of_calls_may_match_nothing(): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/(x|)'.str_repeat('(?1)', 4 * 500).str_repeat('a??b', 4 * 500).'/');
+        $this->assertLinearTime(static function () use ($tree): void {
+            $tree->accept(new PatternLinter(rules: ['quantifier.uselessLazy' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)));
+        }, 500, 'lazy repeats after calls read by quantifier.uselessLazy');
+    }
+
+    /**
      * The rules that leave a pattern alone where a call runs a repeat ask
      * it of each item they report, and the pattern is read for it once:
      * 4,000 zero repeats took some ten seconds when each one indexed the
