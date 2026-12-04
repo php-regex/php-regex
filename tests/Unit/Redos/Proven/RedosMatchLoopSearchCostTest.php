@@ -104,6 +104,10 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         yield 'empty matches on a byte past ASCII without u' => ['pattern' => '/(?:\xe9+\d)?/', 'run' => "\xe9", 'exact' => true];
         yield 'short matches of two bytes under u' => ['pattern' => '/é(?:é+\d)?/u', 'run' => 'é', 'exact' => true];
         yield 'lookahead after the run' => ['pattern' => '/(?:[a-z]+(?=\d))?/', 'run' => 'a', 'exact' => false];
+        // The replay follows this loop from the subject's start with no
+        // retry: PHP's retry after each empty match would match "aaa", and
+        // its calls would pass over the attempts the replay pins.
+        yield 'lookahead after the run, then a branch PHP would retry' => ['pattern' => '/(?:[a-z]+(?=\d))?|(?<=a)aaa/', 'run' => 'a', 'exact' => false];
     }
 
     /**
@@ -141,6 +145,9 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         yield 'short branch first' => ['pattern' => '/a|a*b/'];
         yield 'match that reads the run' => ['pattern' => '/a+(?:a+\d)?/'];
         yield 'caret' => ['pattern' => '/^(?:a+\d)?/'];
+        // The first call matches the whole run behind the lookbehind, which
+        // the model does not keep.
+        yield 'first call that matches the run' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/'];
     }
 
     /**

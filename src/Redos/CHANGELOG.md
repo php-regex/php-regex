@@ -130,6 +130,13 @@ CHANGELOG
    ends, with that repeat written out as its copies, up to 64:
    `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms on
    16,000 `a`, `pcre.jit=0`).
+ * Confirmed mode follows the loop of every match from the subject's start
+   before it confirms a witness the model does not read exactly, through a
+   lookaround or an atomic body: the attempts it pins inside the run may be
+   ones the loop never makes. `/(?<!a)a+|a*b|a/` and `/(?<!a)a+|(?:a+\d)?/`,
+   whose first call matches the whole run behind the lookbehind, are no
+   longer reported, at `preg_match_all()` nor at a lazy
+   `Strings::matchAll()`.
  * The cost of short matches is also read for a loop that looks for every
    match with `preg_match()` itself, called again where each match ended
    and one byte on after an empty one, with no retry there, as the

@@ -141,7 +141,13 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   offsets, `(*NOTEMPTY_ATSTART)` with the `A` modifier, without the JIT (`replayed`); for short matches, the attempt
   pinned at two offsets, which must match within 64 run words; for the loop of a lazy `Strings::matchAll()`, also
   the calls that loop makes next, past one run word, each of which must match within 64 run words of where it
-  starts.
+  starts. A witness the model does not read exactly, through a lookaround or an atomic body, is replayed through
+  the loop itself first, followed from the subject's start up to the second offset, PHP's retry after an empty
+  match included (one byte on, with no retry, for the lazy `Strings::matchAll()`): the loop must start a call at
+  both offsets, and end every match on the way within 64 run words of where its call started. `/(?<!a)a+|a*b|a/`,
+  whose first call matches the whole run behind its lookbehind, is not reported, though each pinned attempt reads
+  the rest of the run before it matches one character; nor is `/a(?>a+\d|a{1,20})?/`, whose calls pass over the
+  offsets.
 - **Limits:**
   - **The JIT** does not avoid the cost of the retry: PCRE2's JIT takes no `PCRE2_ANCHORED` at match time, so the
     retry always runs in the interpreter. It may avoid the cost of short matches for some patterns.

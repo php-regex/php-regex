@@ -55,4 +55,16 @@ interface SearchCostReplayerInterface
      * limits of the options leave the replay unable to finish its count.
      */
     public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool;
+
+    /**
+     * Whether the loop of every match, followed from the subject's start,
+     * makes a call of its own at each attempt the replays of that loop pin,
+     * every match before the second ending within a short match of where
+     * its call started; null when the limits of the options leave the replay
+     * unable to finish its count.
+     *
+     * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
+     *                      one of preg_match() calls, which goes one byte on
+     */
+    public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool;
 }

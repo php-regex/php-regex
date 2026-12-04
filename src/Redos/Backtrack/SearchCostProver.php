@@ -466,9 +466,15 @@ final class SearchCostProver
         $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless);
         $replayed = null;
         $measured = true;
-        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, &$replayed, &$measured): void {
+        // A witness the model does not read exactly may stand on attempts
+        // the loop of every match never makes, past a first call that
+        // matches the whole run: that loop is followed from the subject's
+        // start first.
+        $fromTheStart = $everyMatch && !$exact;
+        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
             foreach ($pinnable ? $breakers : [] as $breaker) {
-                $replays = match (true) {
+                $reaches = $fromTheStart ? $this->replayer->reachesFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : true;
+                $replays = true !== $reaches ? $reaches : match (true) {
                     $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options),
                     default => match ($cause) {
                         SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options),

@@ -289,10 +289,12 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         // A repeat past 64 stays read as unbounded, and no path of the
         // witness goes through it.
         yield 'a bounded repeat past 64 in another branch' => ['pattern' => '/a(?:a+\d|a{1,20})?|b{1,65}/', 'run' => 'a', 'words' => 21];
-        // The model keeps an atomic body with every way through it.
-        yield 'a bounded repeat past the cutoff in an atomic group' => ['pattern' => '/a(?>a+\d|a{1,20})?/', 'run' => 'a', 'words' => 21, 'exact' => false];
-        // The model keeps no lookaround's condition.
-        yield 'a lookahead in another branch' => ['pattern' => '/a(?:a+\d|a{1,20})?|(?=b)c/', 'run' => 'a', 'words' => 21, 'exact' => false];
+        // The model keeps an atomic body with every way through it, and no
+        // lookaround's condition: the witness stands on its replay, which
+        // follows the loop from the subject's start, and the calls start
+        // every 32 run words, at both attempts it pins.
+        yield 'a bounded repeat past the cutoff in an atomic group' => ['pattern' => '/a(?>a+\d|a{1,31})?/', 'run' => 'a', 'words' => 32, 'exact' => false];
+        yield 'a lookahead in another branch' => ['pattern' => '/a(?:a+\d|a{1,31})?|(?=b)c/', 'run' => 'a', 'words' => 32, 'exact' => false];
     }
 
     /**
@@ -415,6 +417,45 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'A modifier' => ['pattern' => '/\Ba(?:a+\d)?/A', 'matches' => 0];
         yield '\G' => ['pattern' => '/\G\Ba(?:a+\d)?/', 'matches' => 0];
         yield 'a first attempt that matches the whole run' => ['pattern' => '/^a+$|\Ba(?:a+\d)?/', 'matches' => 1];
+    }
+
+    /**
+     * A lookbehind the model does not keep may let the first call match the
+     * whole run, though every attempt inside the run reads the rest of it
+     * before a short or empty match: the loop of every match makes no call
+     * there, and is linear. A witness the model does not read exactly is
+     * replayed through PHP's own loop from the subject's start first, and
+     * is not reported.
+     */
+    #[Test]
+    #[DataProvider('provideFirstCallsThatMatchTheRun')]
+    public function test_every_match_search_cost_is_not_reported_when_the_first_call_matches_the_run(string $pattern, bool $retried): void
+    {
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat('a', 4 * self::QUARTER).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame([str_repeat('a', 4 * self::QUARTER), 0], $matches[0], 'Oracle: the first match of '.$pattern.'.');
+        $this->assertLessThanOrEqual(3, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() calls the engine inside the run with '.$pattern.'.');
+        // Each attempt inside the run reads the rest of it all the same.
+        if ($retried) {
+            $this->assertRetriesGrowWithTheRestOfTheRun($pattern, 'a', true);
+        } else {
+            $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+        }
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
+        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, retried: bool}>
+     */
+    public static function provideFirstCallsThatMatchTheRun(): iterable
+    {
+        yield 'a branch tried before the one that reads the run' => ['pattern' => '/(?<!a)a+|a*b|a/', 'retried' => false];
+        yield 'an optional group after the short match' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/', 'retried' => false];
+        yield 'empty matches after the run' => ['pattern' => '/(?<!a)a+|(?:a+\d)?/', 'retried' => true];
     }
 
     /**
@@ -580,6 +621,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'possessive run' => ['pattern' => '/(?:a++\d)?/', 'run' => 'a', 'exact' => true, 'counting' => '/(?:(?:a)++\d)?/'];
         yield 'bounded repeat past the cutoff in another branch' => ['pattern' => '/(?:a+\d|b{1,20})?/', 'run' => 'a', 'exact' => true];
         yield 'lookahead after the run' => ['pattern' => '/(?:[a-z]+(?=\d))?/', 'run' => 'a', 'exact' => false];
+        // The replay follows PHP's loop from the subject's start: one whole
+        // character on after each retry, two bytes.
+        yield 'lookahead after a run of characters of two bytes' => ['pattern' => '/(?:é+(?=\d))?/u', 'run' => 'é', 'exact' => false];
     }
 
     /**
@@ -873,6 +917,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $failing = new class implements SearchCostReplayerInterface {
             public bool $called = false;
 
+            public bool $reached = false;
+
             public function replays(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
             {
                 throw new \LogicException('The plain replay is not asked.');
@@ -898,6 +944,14 @@ final class RedosEveryMatchSearchCostTest extends TestCase
 
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
+
+            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            {
+                $this->called = true;
+                $this->reached = true;
+
+                throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
+            }
         };
 
         $this->assertNull(self::findEveryMatch('/(?:a+\d)?/', $failing));
@@ -908,6 +962,13 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, self::findEveryMatch('/a(?:a+\d)?/', new SearchCostReplayer()), 'control: the witness of short matches is found and replayed');
         $this->assertNull(self::findEveryMatch('/a(?:a+\d)?/', $failing));
         $this->assertTrue($failing->called, 'The failure was met inside the proof of short matches.');
+        $this->assertFalse($failing->reached, 'A witness the model reads exactly is not replayed from the start.');
+
+        // So does the replay from the subject's start, of a witness the
+        // model does not read exactly.
+        $this->assertInstanceOf(RedosSearchCost::class, self::findEveryMatch('/a(?>a+\d)?/', new SearchCostReplayer()), 'control: the witness through an atomic body is found and replayed');
+        $this->assertNull(self::findEveryMatch('/a(?>a+\d)?/', $failing));
+        $this->assertTrue($failing->reached, 'The failure was met inside the replay from the start.');
 
         // So does the replay of a loop that calls preg_match() itself.
         $failing->called = false;
