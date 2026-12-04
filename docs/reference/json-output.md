@@ -268,12 +268,12 @@ short for `--format=json`.
         "php": "8.2",
         "pcre": "10.40",
         "locale": "C",
-        "source": "composer.json require.php",
+        "php_source": "composer.json require.php",
         "pcre_source": null,
         "locale_source": null,
         "range": [{"php": "8.2", "pcre": "10.40"}, {"php": "8.3", "pcre": "10.42"}, {"php": "8.4", "pcre": "10.44"}, {"php": "8.4.25", "pcre": "10.44"}, {"php": "8.5", "pcre": "10.44"}, {"php": "8.5.10", "pcre": "10.44"}]
     },
-    "host": {"php": "8.4.26", "pcre": "10.49"},
+    "runtime": {"php": "8.4.26", "pcre": "10.49", "jit": true, "backtrack_limit": 1000000, "recursion_limit": 100000},
     "stats": {"errors": 1, "warnings": 0, "optimizations": 0, "redos_errors": 0, "infos": 0, "lint_errors": 0, "parser_fallbacks": 0, "not_analyzed": 0, "arguments_constant": 1, "arguments_finite_set": 0, "arguments_quoted_shell": 0, "arguments_raw_shell": 0, "arguments_opaque": 0},
     "results": [
         {
@@ -325,7 +325,7 @@ short for `--format=json`.
 | key | type | meaning |
 |---|---|---|
 | `target` | object | The PHP, PCRE2 and locale the patterns were judged for, and every PHP and PCRE2 they were validated at |
-| `host` | object | The PHP and PCRE2 that ran the lint |
+| `runtime` | object | The PHP and the PCRE2 that ran the lint, and the engine's settings: a [runtime](#runtime-runtime) object |
 | `stats` | object | The counts of the run |
 | `results` | list of objects | One entry per pattern with at least one issue or optimization, and, under `--report-dynamic`, one per pattern argument built at run time; `[]` when there is nothing to report |
 
@@ -336,7 +336,7 @@ short for `--format=json`.
 | `php` | string | The PHP version, as `major.minor`, or `major.minor.patch` when its patch is not 0 (`8.4.30` for `^8.4.30`, the running PHP's patch for `running PHP`); always the first `range` entry's `php` |
 | `pcre` | string | The PCRE2 release, as `major.minor` |
 | `locale` | string | The `LC_CTYPE` locale the patterns were judged under, as the C library names it: `C` for PCRE2's own character tables; the same at every `range` entry |
-| `source` | string | Where the PHP came from: `--php-version`, `regex.json`, `composer.json require.php`, `composer.json config.platform.php` or `running PHP`; the Symfony and Laravel commands name their own setting (`php_regex.php_version`, `config php-regex.php_version`); an open set |
+| `php_source` | string | Where the PHP came from: `--php-version`, `regex.json`, `composer.json require.php`, `composer.json config.platform.php` or `running PHP`; the Symfony and Laravel commands name their own setting (`php_regex.php_version`, `config php-regex.php_version`); an open set |
 | `pcre_source` | string \| null | Where the PCRE2 release came from, in the same words: `--pcre-version`, `regex.json`, `composer.json config.platform.lib-pcre`, a bridge's setting; `null` when nothing named it, the release then the running one for the running PHP's minor version, else the one that PHP bundles |
 | `locale_source` | string \| null | Where the locale came from, in the same words: `--locale`, `regex.json`, a bridge's setting; `null` when nothing named it, the runtime's `LC_CTYPE` then |
 | `range` | list of objects | Every PHP and PCRE2 the patterns were validated at, the floor first; a single entry, the target, unless the PHP is a range: read from `composer.json require.php`, or named by `--php-version` or `phpVersion` as a constraint or `{min, max}` |
@@ -353,17 +353,6 @@ PCRE2 the [target order](../guides/cli.md#target-php-and-pcre2) gives it: the
 release pinned, else the running one for the running PHP's minor, else the one
 that PHP bundles. See
 [Several PHP versions](../guides/cli.md#several-php-versions).
-
-### Host: `lint.host`
-
-| key | type | meaning |
-|---|---|---|
-| `php` | string | The running PHP, as `PHP_VERSION` spells it (`8.4.26`): under `iu` its mbstring tables give a character's other case |
-| `pcre` | string | The PCRE2 release the running PHP links, as `10.49`: it compiles the patterns and answers what only the engine knows |
-
-The host is not the target: a lint for PHP 8.2 may run on 8.4. It says
-which Unicode data a caseless verdict was computed with, see
-[Verdicts that depend on the running PHP](../concepts/pcre.md#verdicts-that-depend-on-the-running-php).
 
 ### Target range entry: `lint.target.range[]`
 
@@ -699,7 +688,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
         "php": "8.4.27",
         "pcre": "10.49",
         "locale": "C",
-        "source": "running PHP",
+        "php_source": "running PHP",
         "pcre_source": null,
         "locale_source": null,
         "range": [
@@ -738,7 +727,7 @@ ASCII, and agree under `u` for UTF-8 subjects.
         "php": "8.4.27",
         "pcre": "10.49",
         "locale": "C",
-        "source": "running PHP",
+        "php_source": "running PHP",
         "pcre_source": null,
         "locale_source": null,
         "range": [
@@ -803,7 +792,7 @@ apart, 0 and 1:
         "php": "8.4.27",
         "pcre": "10.49",
         "locale": "C",
-        "source": "running PHP",
+        "php_source": "running PHP",
         "pcre_source": null,
         "locale_source": null,
         "range": [
@@ -857,7 +846,7 @@ plain language, the text the console prints. `--json` is short for
         "php": "8.4.27",
         "pcre": "10.49",
         "locale": "C",
-        "source": "running PHP",
+        "php_source": "running PHP",
         "pcre_source": null,
         "locale_source": null,
         "range": [
@@ -1167,14 +1156,20 @@ alone.
 
 ### Runtime: `runtime`
 
-The PCRE a command ran on, in `analyze`, `debug` and `redos`.
+The engine a command ran on, in `lint`, `analyze`, `debug` and `redos`,
+keyed as a [target](#target-linttarget) is.
 
 | key | type | meaning |
 |---|---|---|
-| `version` | string | The PCRE2 version PHP reports, date included, as `10.49 2026-09-28` |
+| `php` | string | The running PHP, as `PHP_VERSION` spells it (`8.4.26`): under `iu` its mbstring tables give a character's other case |
+| `pcre` | string | The PCRE2 release the running PHP links, without its date, as `10.49`: it compiles the patterns and answers what only the engine knows |
 | `jit` | bool | The `pcre.jit` setting, read as PHP reads it; the setting, not whether JIT is available |
 | `backtrack_limit` | int | The `pcre.backtrack_limit` setting |
 | `recursion_limit` | int | The `pcre.recursion_limit` setting |
+
+The runtime is not the target: a lint for PHP 8.2 may run on 8.4. It says
+which Unicode data a caseless verdict was computed with, see
+[Verdicts that depend on the running PHP](../concepts/pcre.md#verdicts-that-depend-on-the-running-php).
 
 ### Validation: `validation`
 
@@ -1222,8 +1217,7 @@ lint issue. It is the JSON form of `RedosAnalysis`; the
 | `replayed` | bool \| null | Whether the witness made the running PCRE fail; `null` when it was not replayed |
 | `abstractions` | list of strings | What the model analysed differently from the pattern as written |
 | `target` | object | The PHP, the PCRE2 and the locale the verdict was computed for: an [analysis target](#analysis-target-redos_analysistarget) |
-| `pcre_version` | string | The PCRE2 release that ran the analysis, as `10.49`; the pattern is read for `target`, which may name another PHP and PCRE2 |
-| `php_version` | string | The PHP release that ran the analysis, as `8.4.26`: under `iu` the proof reads a character's other case from its mbstring tables |
+| `runtime` | object | The PHP and the PCRE2 that ran the analysis: an [analysis runtime](#analysis-runtime-redos_analysisruntime); the pattern is read for `target`, which may name another PHP and PCRE2 |
 | `analysis_version` | string | The version of the model; a verdict is the same for the same release and model version |
 | `search_cost` | object \| null | The cost of an unanchored search whose every attempt is proven linear: a [search cost](#search-cost-redos_analysissearch_cost); `null` when no witness was found, which does not prove the search linear |
 | `upper_bound_degree` | int \| null | The degree `d` of a proven bound `n^d` on the steps of one attempt, with or without an attack; `null` when no polynomial bound is proven. A ceiling, not the verdict: it may be above 1 next to a linear one |
@@ -1263,7 +1257,7 @@ the analysis carries no finding and no hotspot, and `vulnerable_part`,
 
 What the verdict is a verdict of: the target of the parser that read the
 pattern, as `PcreTarget::toArray()` writes it. It is not the engine that ran
-the analysis, which `pcre_version` and `php_version` name: under one running
+the analysis, which `runtime` names: under one running
 engine, `/^(?:a{,3}b?)+$/` is exponential for PHP 8.4, where `{,3}` repeats,
 and linear for PHP 8.2, where it is text. In the documents of the `regex`
 command it is the floor of the document's own
@@ -1274,6 +1268,18 @@ command it is the floor of the document's own
 | `php` | string | The PHP version, as `major.minor`, or `major.minor.patch` when its patch is not 0 |
 | `pcre` | string | The PCRE2 release, as `major.minor` |
 | `locale` | string | The `LC_CTYPE` locale the pattern was read under, as the C library names it: `C` for PCRE2's own character tables |
+
+### Analysis runtime: `redos_analysis.runtime`
+
+The engine that ran the analysis, keyed as the target is: the
+[runtime](#runtime-runtime) of the regex command without the engine's
+settings. A replayed verdict names the settings of its replay in its
+`confirmation`.
+
+| key | type | meaning |
+|---|---|---|
+| `php` | string | The PHP release that ran the analysis, as `8.4.26`: under `iu` the proof reads a character's other case from its mbstring tables |
+| `pcre` | string | The PCRE2 release that ran the analysis, without its date, as `10.49` |
 
 ### Witness: `redos_analysis.witness`
 

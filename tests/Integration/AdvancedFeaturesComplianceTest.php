@@ -33,8 +33,7 @@ final class AdvancedFeaturesComplianceTest extends TestCase
     public function test_sample_generator_handles_recursion(int $seed, string $expectedSample): void
     {
         $regex = Regex::create()->parse('/a(?R)?z/');
-        $generator = new SampleGenerator();
-        $generator->setSeed($seed);
+        $generator = new SampleGenerator(seed: $seed);
 
         $this->assertSame($expectedSample, $regex->accept($generator));
     }

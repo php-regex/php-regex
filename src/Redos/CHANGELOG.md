@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
+   `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
+   properties keep their names, `$phpVersion` and `$pcreVersion`.
  * `RedosWitness::$call`, a `WitnessCall` (`WithMatches`, `WithoutMatches`),
    is the call of `preg_match()` a witness gives up in, `call` in its JSON
    and in `toArray()`, and `ConfirmationRunner` replays a witness by it.
@@ -19,7 +22,7 @@ CHANGELOG
    analysis, which the target need not be: under one running engine,
    `/^(?:a{,3}b?)+$/` is exponential for PHP 8.4 and linear for PHP 8.2.
    In JSON the analysis carries it as `target`, `{"php": "8.4", "pcre":
-   "10.44", "locale": "C"}`, before `pcre_version`.
+   "10.44", "locale": "C"}`, before `runtime`.
  * The paths one attempt tries at once are counted more exactly where they
    meet. Counted stretch by stretch, a loop is entered by the ways of every
    stretch before it, added up whether or not one input brings them

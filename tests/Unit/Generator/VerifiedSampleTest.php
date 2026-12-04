@@ -140,10 +140,9 @@ final class VerifiedSampleTest extends TestCase
     #[Test]
     public function test_a_seed_makes_the_checked_sample_reproducible(): void
     {
-        $generator = new SampleGenerator();
-        $generator->setSeed(42);
+        $generator = new SampleGenerator(seed: 42);
         $first = $generator->generate('/[A-Z]{3}-\d{4}/');
-        $generator->setSeed(42);
+        $generator = new SampleGenerator(seed: 42);
 
         $this->assertSame($first, $generator->generate('/[A-Z]{3}-\d{4}/'));
     }

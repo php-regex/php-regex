@@ -75,9 +75,8 @@ final class SampleGeneratorReferenceTest extends TestCase
         $this->assertSame(1, preg_match($pattern, $sample));
 
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
         for ($seed = 0; $seed < 16; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $this->assertSame($sample, $tree->accept($generator));
         }
     }

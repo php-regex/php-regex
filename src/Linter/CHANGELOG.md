@@ -11,6 +11,9 @@ CHANGELOG
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
    `changes` in the JSON report no longer say "Removed a flag nothing in
    the pattern reads.".
+ * The JSON report names the engine that ran the lint `runtime`, as the
+   documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
+   backtrack_limit, recursion_limit}`, the engine's settings included.
  * `checks.optimizations.options.word` in `regex.json` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The console reports colour a pattern with the highlighter of
@@ -930,8 +933,10 @@ CHANGELOG
    `regex.pcre.runtime`, as the language server reports it, and baselined
    under it.
  * The target of the JSON report names where each of its parts came from:
-   `source` the PHP's alone, `pcre_source` the PCRE2 release's and
-   `locale_source` the locale's, `null` when nothing named them.
+   `php_source` the PHP's, `pcre_source` the PCRE2 release's and
+   `locale_source` the locale's, the last two `null` when nothing named
+   them.
+   `ProjectTarget::toArray()` writes them so.
  * `SourcePatterns::read(string $source)` is the public door on the regex
    patterns a PHP source hands to the functions the linter reads,
    delimiters and modifiers included, in the order they are written. A

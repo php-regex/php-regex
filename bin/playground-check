@@ -1002,8 +1002,7 @@ async function main() {
   const redosToCompare = stripped(redos, ['timing', 'notices']);
   if (redosToCompare.redos) {
     // The verdict names the PHP and PCRE2 that ran it: the engine's, not the sample's.
-    delete redosToCompare.redos.pcre_version;
-    delete redosToCompare.redos.php_version;
+    delete redosToCompare.redos.runtime;
   }
   const redosDifference = firstDifference(redosToCompare, data.redos);
   expect(redosDifference === null, `The engine's ReDoS verdict differs from the sample at ${redosDifference}.`);

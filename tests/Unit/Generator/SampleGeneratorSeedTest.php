@@ -20,30 +20,26 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A seed makes the samples reproducible, given to the constructor or set
- * later: both lock the same random source, and each sample drawn on one
- * instance starts again from it.
+ * A seed makes the samples reproducible: given to the constructor, it locks
+ * the random source of the instance, and each sample drawn on it starts
+ * again from the seed.
  */
 final class SampleGeneratorSeedTest extends TestCase
 {
     #[Test]
     #[DataProvider('provideSeededPatterns')]
-    public function test_the_constructor_seed_draws_what_set_seed_draws(string $pattern, int $seed): void
+    public function test_two_instances_given_one_seed_draw_one_sample(string $pattern, int $seed): void
     {
-        $set = new SampleGenerator();
-        $set->setSeed($seed);
-
-        $this->assertSame($set->generate($pattern), (new SampleGenerator(seed: $seed))->generate($pattern));
+        $this->assertSame((new SampleGenerator(seed: $seed))->generate($pattern), (new SampleGenerator(seed: $seed))->generate($pattern));
         $tree = RegexParser::create(['cache' => null])->parse($pattern);
-        $this->assertSame($tree->accept($set), $tree->accept(new SampleGenerator(seed: $seed)));
+        $this->assertSame($tree->accept(new SampleGenerator(seed: $seed)), $tree->accept(new SampleGenerator(seed: $seed)));
     }
 
     #[Test]
     #[DataProvider('provideSeededPatterns')]
     public function test_every_sample_on_one_seeded_instance_restarts_from_the_seed(string $pattern, int $seed): void
     {
-        $set = new SampleGenerator();
-        $set->setSeed($seed);
+        $set = new SampleGenerator(seed: $seed);
         $first = $set->generate($pattern);
 
         $this->assertSame($first, $set->generate($pattern));
@@ -66,31 +62,33 @@ final class SampleGeneratorSeedTest extends TestCase
     }
 
     /**
-     * The seed comes after the repetition cap, the parser last, as every
-     * service takes it; generate() takes the pattern alone.
+     * The parser comes first, as every service of the library takes it, then
+     * the repetition cap and the seed; generate() takes the pattern alone.
      */
     #[Test]
-    public function test_the_seed_follows_the_repetition_cap_and_the_parser_comes_last(): void
+    public function test_the_parser_comes_first_then_the_repetition_cap_and_the_seed(): void
     {
         $parameters = (new \ReflectionMethod(SampleGenerator::class, '__construct'))->getParameters();
 
-        $this->assertSame(['maxRepetition', 'seed', 'parser'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters));
-        $this->assertTrue($parameters[1]->isDefaultValueAvailable());
-        $this->assertNull($parameters[1]->getDefaultValue());
+        $this->assertSame(['parser', 'maxRepetition', 'seed'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters));
+        $this->assertNull($parameters[0]->getDefaultValue());
+        $this->assertSame(3, $parameters[1]->getDefaultValue());
         $this->assertNull($parameters[2]->getDefaultValue());
         $this->assertSame(['regex'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), (new \ReflectionMethod(SampleGenerator::class, 'generate'))->getParameters()));
-        $this->assertSame((new SampleGenerator(seed: 42))->generate('/[a-z]{5}\d+/'), (new SampleGenerator(3, 42))->generate('/[a-z]{5}\d+/'));
+        $this->assertSame((new SampleGenerator(seed: 42))->generate('/[a-z]{5}\d+/'), (new SampleGenerator(RegexParser::create(), 3, 42))->generate('/[a-z]{5}\d+/'));
     }
 
+    /**
+     * The seed is the constructor's: an instance draws with one random
+     * source all its life.
+     */
     #[Test]
-    public function test_a_seed_set_after_a_reset_draws_what_the_constructor_seed_draws(): void
+    public function test_the_seed_is_set_by_the_constructor_alone(): void
     {
-        $pattern = '/[A-Z]{3}-\d{4}/';
-        $generator = new SampleGenerator(seed: 42);
-        $generator->resetSeed();
-        $generator->setSeed(42);
+        $class = new \ReflectionClass(SampleGenerator::class);
 
-        $this->assertSame((new SampleGenerator(seed: 42))->generate($pattern), $generator->generate($pattern));
+        $this->assertFalse($class->hasMethod('setSeed'));
+        $this->assertFalse($class->hasMethod('resetSeed'));
     }
 
     /**

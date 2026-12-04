@@ -44,10 +44,9 @@ final class RequiredLiteralAnalyzerTest extends TestCase
     public function test_every_match_the_engine_finds_holds_them(string $pattern, array $expected): void
     {
         $ast = RegexParser::create()->parse($pattern);
-        $generator = new SampleGenerator();
 
         for ($seed = 0; $seed < 20; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $subject = $ast->accept($generator);
             $this->assertSame(1, preg_match($pattern, $subject, $matches), \sprintf('%s must match %s.', $pattern, json_encode($subject)));
 

@@ -525,6 +525,21 @@ final class EdgeCaseTest extends TestCase
         $this->assertSame([4, 4], [\count($letters), \count($digits)]);
     }
 
+    /**
+     * The draws read with the parser the fallback is given, and the same
+     * pair gets the same subjects on every run.
+     */
+    #[Test]
+    public function test_fallback_draws_with_the_parser_it_is_given(): void
+    {
+        $subjects = (new DifferentialFallback(RegexParser::create(['cache' => null])))->subjects('/[a-z]{6}/', '/[0-9]{6}/');
+
+        $this->assertCount(2 * DifferentialFallback::SAMPLES, $subjects);
+        $this->assertSame($subjects, (new DifferentialFallback())->subjects('/[a-z]{6}/', '/[0-9]{6}/'));
+        // A parser that refuses both patterns leaves nothing to draw.
+        $this->assertSame([], (new DifferentialFallback(RegexParser::create(['cache' => null, 'max_pattern_length' => 5])))->subjects('/[a-z]{6}/', '/[0-9]{6}/'));
+    }
+
     #[Test]
     public function test_fallback_draws_from_the_pattern_it_can_sample(): void
     {

@@ -11,18 +11,27 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Cli;
+namespace PHPRegex\Linter;
 
 use PHPRegex\Parser\Engine\IniFlag;
 use PHPRegex\Parser\Text\Ascii;
 
 /**
+ * The engine a run used: the running PHP, the PCRE2 release it links and
+ * the settings it runs the patterns under. The lint report and the
+ * documents of the regex command name it "runtime", keyed as a target is.
+ *
  * @internal
  */
 final class PcreRuntimeInfo implements \JsonSerializable
 {
+    /**
+     * @param string $phpVersion  the running PHP, as PHP_VERSION spells it
+     * @param string $pcreVersion the PCRE2 release it links, without its date
+     */
     public function __construct(
-        public readonly string $version,
+        public readonly string $phpVersion,
+        public readonly string $pcreVersion,
         public readonly ?string $jitSetting,
         public readonly ?int $backtrackLimit,
         public readonly ?int $recursionLimit,
@@ -30,15 +39,9 @@ final class PcreRuntimeInfo implements \JsonSerializable
 
     public static function fromIni(): self
     {
-        $version = 'unknown';
-        if (\defined('PCRE_VERSION')) {
-            $version = (string) \PCRE_VERSION;
-        } elseif (false !== ($pcreVersion = phpversion('pcre'))) {
-            $version = (string) $pcreVersion;
-        }
-
         return new self(
-            $version,
+            \PHP_VERSION,
+            explode(' ', \PCRE_VERSION)[0],
             self::iniValue('pcre.jit'),
             self::iniInt('pcre.backtrack_limit'),
             self::iniInt('pcre.recursion_limit'),
@@ -47,7 +50,8 @@ final class PcreRuntimeInfo implements \JsonSerializable
 
     /**
      * @return array{
-     *     version: string,
+     *     php: string,
+     *     pcre: string,
      *     jit: bool|null,
      *     backtrack_limit: int|null,
      *     recursion_limit: int|null,
@@ -56,7 +60,8 @@ final class PcreRuntimeInfo implements \JsonSerializable
     public function jsonSerialize(): array
     {
         return [
-            'version' => $this->version,
+            'php' => $this->phpVersion,
+            'pcre' => $this->pcreVersion,
             'jit' => null === $this->jitSetting ? null : IniFlag::isOn($this->jitSetting),
             'backtrack_limit' => $this->backtrackLimit,
             'recursion_limit' => $this->recursionLimit,
@@ -75,6 +80,7 @@ final class PcreRuntimeInfo implements \JsonSerializable
 
         $value = ini_get($key);
         if (false === $value) {
+            // Reached only for a setting PHP does not know: the pcre ones are always registered.
             return null;
         }
 
@@ -85,6 +91,7 @@ final class PcreRuntimeInfo implements \JsonSerializable
     {
         $value = self::iniValue($key);
         if (null === $value) {
+            // Reached only where ini_get() is disabled; the tests run that case in a child PHP process.
             return null;
         }
 

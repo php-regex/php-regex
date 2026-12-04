@@ -14,13 +14,13 @@ declare(strict_types=1);
 namespace PHPRegex\Cli\Command;
 
 use PHPRegex\Cli\Output;
-use PHPRegex\Cli\PcreRuntimeInfo;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\Formatter\LintSummary;
 use PHPRegex\Linter\Formatter\RelativePathHelper;
 use PHPRegex\Linter\Formatter\ReportSpelling;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\Parallel\ForkedWorkerPool;
+use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Toolkit\Regex;
 

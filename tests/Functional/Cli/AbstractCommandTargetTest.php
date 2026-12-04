@@ -63,10 +63,10 @@ final class AbstractCommandTargetTest extends TestCase
         JsonContract::assertShape('validate', $document);
         $target = JsonContract::asArray($document['target'] ?? null);
         $running = ProjectTarget::fromSources([], [], null, [])->toArray();
-        $this->assertSame('running PHP', $running['source']);
+        $this->assertSame('running PHP', $running['php_source']);
         $this->assertSame($running, $target);
         $this->assertCount(1, JsonContract::asArray($document['range'] ?? null), 'The running PHP alone is judged.');
-        $this->assertSame('regex.json', JsonContract::asArray(JsonContract::decodeDocument($lint)['target'] ?? null)['source'] ?? null, 'lint reads the project.');
+        $this->assertSame('regex.json', JsonContract::asArray(JsonContract::decodeDocument($lint)['target'] ?? null)['php_source'] ?? null, 'lint reads the project.');
     }
 
     /**
@@ -124,7 +124,7 @@ final class AbstractCommandTargetTest extends TestCase
         $this->assertSame(0, $exitCode, $stdout);
         $target = JsonContract::asArray(JsonContract::decodeDocument($stdout)['target'] ?? null, $stdout);
         $this->assertSame(JsonContract::decodeDocument($lint)['target'] ?? null, $target);
-        $this->assertSame('--php-version', $target['source'] ?? null);
+        $this->assertSame('--php-version', $target['php_source'] ?? null);
         $this->assertSame(array_map(ProjectTarget::phpLabel(...), $points), array_column(JsonContract::asArray($target['range'] ?? null), 'php'));
     }
 
@@ -157,7 +157,7 @@ final class AbstractCommandTargetTest extends TestCase
         $this->assertSame('config', JsonContract::decodeDocument($lint)['stage'] ?? null, $lint);
         $this->assertSame(0, $exitCode, $stdout.$stderr);
         $this->assertSame('', $stderr);
-        $this->assertSame('running PHP', JsonContract::asArray(JsonContract::decodeDocument($stdout)['target'] ?? null)['source'] ?? null);
+        $this->assertSame('running PHP', JsonContract::asArray(JsonContract::decodeDocument($stdout)['target'] ?? null)['php_source'] ?? null);
     }
 
     /**

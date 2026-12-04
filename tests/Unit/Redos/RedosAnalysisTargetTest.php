@@ -141,7 +141,7 @@ final class RedosAnalysisTargetTest extends TestCase
 
     /**
      * In JSON the target stands beside the engine that ran: "target" is
-     * what was judged, "pcre_version" and "php_version" what computed it.
+     * what was judged, "runtime" what computed it, keyed as the target is.
      */
     #[Test]
     public function test_the_json_of_an_analysis_names_its_target(): void
@@ -152,11 +152,10 @@ final class RedosAnalysisTargetTest extends TestCase
 
         $this->assertSame(['php' => '8.4.25', 'pcre' => '10.44', 'locale' => 'C'], $json['target']);
         $this->assertSame($target->toArray(), $json['target']);
-        $this->assertSame(explode(' ', \PCRE_VERSION)[0], $json['pcre_version']);
-        $this->assertSame(\PHP_VERSION, $json['php_version']);
+        $this->assertSame(['php' => \PHP_VERSION, 'pcre' => explode(' ', \PCRE_VERSION)[0]], $json['runtime']);
 
         $keys = array_keys($json);
-        $this->assertSame(array_search('pcre_version', $keys, true), array_search('target', $keys, true) + 1, 'The target stands before the engine that ran.');
+        $this->assertSame(array_search('runtime', $keys, true), array_search('target', $keys, true) + 1, 'The target stands before the engine that ran.');
 
         $this->assertSame(PcreTarget::runtime()->toArray(), (new RedosAnalyzer())->analyze('/a/')->jsonSerialize()['target']);
     }

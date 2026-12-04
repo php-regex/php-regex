@@ -379,8 +379,8 @@ PHP release, not with the target's PCRE2:
 
 PHP and PCRE2 update their Unicode data on their own schedules, so for a
 character a recent Unicode version added, two machines may disagree on one of
-these verdicts. The JSON outputs name the running PHP: `php_version` in a
-ReDoS verdict, beside `pcre_version`, and `host` in the lint report. A
+these verdicts. The JSON outputs name the running PHP and PCRE2 in their
+`runtime`: in a ReDoS verdict and in the lint report. A
 `\N{name}` is read with ICU when intl is loaded, but PCRE2 refuses
 `\N{name}` (only `\N{U+hhhh}` compiles), so that only shapes the message of a
 pattern the engine refuses.

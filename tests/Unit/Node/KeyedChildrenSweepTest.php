@@ -169,8 +169,7 @@ final class KeyedChildrenSweepTest extends TestCase
             'javascript' => static fn (): object => $regex->transpile($pattern, 'javascript'),
             'python' => static fn (): object => $regex->transpile($pattern, 'python'),
             'sample' => static function () use ($regex, $pattern): string {
-                $generator = new SampleGenerator(parser: $regex->parser());
-                $generator->setSeed(42);
+                $generator = new SampleGenerator(parser: $regex->parser(), seed: 42);
 
                 return $generator->generate($pattern);
             },
@@ -203,10 +202,7 @@ final class KeyedChildrenSweepTest extends TestCase
      */
     private static function issues(RegexNode $tree): array
     {
-        $linter = new PatternLinter();
-        $tree->accept($linter);
-
-        return array_map(static fn (RuleViolation $issue): array => [$issue->id, $issue->offset, $issue->end], $linter->getIssues());
+        return array_map(static fn (RuleViolation $issue): array => [$issue->id, $issue->offset, $issue->end], (new PatternLinter())->analyze($tree));
     }
 
     private static function print(mixed $node): string

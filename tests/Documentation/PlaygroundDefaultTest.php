@@ -56,7 +56,7 @@ final class PlaygroundDefaultTest extends TestCase
         $redos = PlaygroundDriver::tool($bundle['driver'], $bundle['root'], 'redos', $data['default']['regex'], [], $target);
         $verdict = $redos['redos'];
         $this->assertIsArray($verdict);
-        unset($verdict['pcre_version'], $verdict['php_version']);
+        unset($verdict['runtime']);
         $storedRedos = $redos;
         $storedRedos['redos'] = $verdict;
         unset($storedRedos['timing'], $storedRedos['notices']);

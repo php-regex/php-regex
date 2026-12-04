@@ -402,8 +402,8 @@ defuse it).`, the confidence stays `MEDIUM`, and the command exits with 0. A
 polynomial verdict is never replayed.
 
 `--format=json` prints the same verdict under `redos`, with `complexity`,
-`degree`, `proof`, `witness`, `replayed`, `abstractions`, `target`, `pcre_version`,
-`php_version` and `analysis_version` next to `severity`, `score` and the other keys (every key is in the
+`degree`, `proof`, `witness`, `replayed`, `abstractions`, `target`, `runtime`
+and `analysis_version` next to `severity`, `score` and the other keys (every key is in the
 [JSON output reference](../reference/json-output.md#redos-analysis-redos_analysis)):
 
 ```bash
@@ -435,8 +435,10 @@ vendor/bin/regex analyze '/(a+)+$/' --format=json
         "pcre": "10.49",
         "locale": "C"
     },
-    "pcre_version": "10.49",
-    "php_version": "8.4.26",
+    "runtime": {
+        "php": "8.4.26",
+        "pcre": "10.49"
+    },
     "analysis_version": "1"
 },
 ```
@@ -1944,7 +1946,7 @@ Target: PHP 8.2, PCRE2 10.40 (composer.json require.php)
 Machine consumers that need the target programmatically should read the JSON
 report's `target` key (see [JSON](#json) below) rather than parse that line;
 with `--format=json` the notes stay on stderr, so a JSON pipeline that
-discards stderr loses the why behind `target.source`. Two neighbouring
+discards stderr loses the why behind `target.php_source`. Two neighbouring
 surfaces keep their own spelling: the language server logs its own
 `Target: ...` line on initialization, and the Symfony and Laravel commands
 print the stderr line for the JSON format too.
@@ -2439,7 +2441,7 @@ vendor/bin/regex lint src/ --redos --redos-mode=confirmed --no-lint --no-optimiz
     "target": {
         "php": "8.4.26",
         "pcre": "10.49",
-        "source": "running PHP",
+        "php_source": "running PHP",
         "pcre_source": null,
         "locale_source": null,
         "range": [

@@ -514,7 +514,7 @@ final class Regex
     {
         // The generator judges the pattern with this instance's parser and
         // checks each sample with the running engine.
-        return (new SampleGenerator(parser: $this->parser))->generate($regex);
+        return (new SampleGenerator($this->parser))->generate($regex);
     }
 
     /**

@@ -80,11 +80,10 @@ final class SampleGeneratorFlagsTest extends TestCase
     {
         $pattern = '/((?s)^a(.))((?m)^b$)/';
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         $matching = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
             if (1 === preg_match($pattern, $sample)) {
                 $matching[] = $sample;
@@ -105,11 +104,10 @@ final class SampleGeneratorFlagsTest extends TestCase
     public function test_a_line_end_leaves_room_where_m_holds(string $pattern, array $samples): void
     {
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         $drawn = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $drawn[$tree->accept($generator)] = true;
         }
 
@@ -163,11 +161,10 @@ final class SampleGeneratorFlagsTest extends TestCase
     private function characters(string $pattern): array
     {
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         $characters = [];
         for ($seed = 0; $seed < self::SEEDS; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
             $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample) ?: '');
             array_push($characters, ...str_split($sample));

@@ -361,7 +361,7 @@ one.
 | `RegexParser\RegexOptions` | `PHPRegex\Parser\ParserOptions` |
 | `RegexParser\RegexPattern` | `PHPRegex\Parser\DelimitedPattern` |
 | `RegexParser\RegexProblem` | `PHPRegex\Linter\Diagnostic` |
-| `RegexParser\Runtime\PcreRuntimeInfo` | `PHPRegex\Cli\PcreRuntimeInfo` |
+| `RegexParser\Runtime\PcreRuntimeInfo` | `PHPRegex\Linter\PcreRuntimeInfo` |
 | `RegexParser\Severity` | `PHPRegex\Linter\LintSeverity` |
 | `RegexParser\Token` | `PHPRegex\Parser\Token\Token` |
 | `RegexParser\TokenStream` | `PHPRegex\Parser\Token\TokenStream` |
@@ -969,6 +969,7 @@ Reading and judging a pattern moved from the `Regex` facade into
   - `new LanguageSolver(?RegexParser $parser, ...)`, which replaces `RegexSolver` and `RegexLanguageSolver` (see below)
   - `new Transpiler(?RegexParser $parser = null, ...)` and `new Optimizer(?RegexParser $parser = null)`, null building `RegexParser::create()`
   - `new AnalysisService(RegexParser $parser, ...)`, whose `getRegex()` is now `getParser()`
+  - `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)` (1.x `SampleGeneratorNodeVisitor`, which took the repetition cap first): the seed is the constructor's, `setSeed()` and `resetSeed()` are gone, so build one generator per seed, and `new SampleGeneratorNodeVisitor(5)` is `new SampleGenerator(maxRepetition: 5)`
 
 Pass `$regex->parser()` where you passed a `Regex`, or build one with
 `RegexParser::create()`, which takes the options `Regex::create()` takes but
@@ -1349,7 +1350,7 @@ judge one version, name it with `--php-version`. See
 [Several PHP versions](docs/guides/cli.md#several-php-versions).
 
 The JSON report gains a `target` key (`{"php": "8.2", "pcre": "10.40",
-"source": "composer.json require.php", "range": [...]}`), and each issue a
+"php_source": "composer.json require.php", "range": [...]}`), and each issue a
 `target` naming the later PHP that refuses its pattern, `null` for the
 others; the console banner shows the target
 as a `Target` row under `Runtime`, and the GitHub, Checkstyle and JUnit
@@ -1476,6 +1477,7 @@ prints one error envelope. The
 | `analyze` `validation` | `valid` | `is_valid` |
 | baseline entry | `type` | `severity` |
 | `runtime.jit` (`analyze`, `debug`, `redos`) | the `pcre.jit` string, as `"1"` | a bool |
+| `runtime` (`analyze`, `debug`, `redos`) | `version`, the PCRE2 version with its date, as `"10.49 2026-09-28"` | `php` and `pcre`, the running PHP and the PCRE2 release without its date, as `"8.4.26"` and `"10.49"`, keyed as a target is |
 | `confirmation.jit_setting` | a string | a bool |
 | `transpile` | `target`, the dialect | `dialect`; `target` is the PHP versions judged, as in every document |
 | an error | `{"error": "..."}`, or `{"error": "...", "stage": "analyze"}` and `"debug"` | `{"error": "...", "stage": "..."}`, stage `usage`, `config`, `collect`, `analyze`, `pattern` or `internal`; `analyze` now names the step of `lint` that analyses the patterns, a worker that failed or exited, never the `analyze` command |
@@ -1502,13 +1504,19 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
 - The lint report ends with a newline, lists its results sorted by file, line
   and column whatever `--jobs` says, and gives `file` relative to the working
   directory with `/`. `stats` gains `redos_errors`, `infos`, `lint_errors`
-  and `parser_fallbacks`; the report gains `target`.
+  and `parser_fallbacks`; the report gains `target` and `runtime`, the
+  engine that ran the lint, as `analyze`, `debug` and `redos` name it.
+- The `target` of every document names where each of its versions came
+  from: `php_source` for the PHP, `pcre_source` for the PCRE2 release and
+  `locale_source` for the locale, the last two `null` when nothing named
+  them.
 - A ReDoS analysis gains `target`, the `{php, pcre, locale}` it was computed
   for, in every document that carries one (`analyze.redos`, `debug.redos`,
-  the `analysis` of a lint issue) and in `json_encode($redosAnalysis)`;
-  `pcre_version` and `php_version` stay the engine that ran it. In PHP it is
+  the `analysis` of a lint issue) and in `json_encode($redosAnalysis)`, and
+  `runtime`, the `{php, pcre}` that ran it. In PHP the target is
   `RedosAnalysis::$target`, a `PcreTarget`, which the four results of
-  `LanguageSolver` carry too.
+  `LanguageSolver` carry too, and the runtime `$phpVersion` and
+  `$pcreVersion`.
 - The `witness` of a ReDoS analysis gains `call`, `with_matches` or
   `without_matches`: the call of `preg_match()` the attack gives up in.
   `RedosWitness::toArray()` gains it too, and `RedosWitness::$call` is a

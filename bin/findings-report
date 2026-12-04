@@ -131,7 +131,7 @@ foreach ($judged as $slug => [$part, $repo]) {
     $target = [
         'php' => (string) $report['target']['php'],
         'pcre' => (string) $report['target']['pcre'],
-        'source' => targetSource((string) ($report['target']['source'] ?? '')),
+        'source' => targetSource((string) ($report['target']['php_source'] ?? '')),
     ];
     // The repository on GitHub the clone was taken from, which the Composer name is not always: phpunit/phpunit is cloned from sebastianbergmann/phpunit, and its commit is not found under the Composer name.
     $github = github($clone, $repo);
@@ -414,7 +414,7 @@ function witness(string $pattern, array $analysis): ?array
             'suffix' => (string) $spelled['suffix'],
             'n' => $n,
             'length' => $length,
-            'pcre' => explode(' ', (string) ($analysis['pcre_version'] ?? \PCRE_VERSION))[0],
+            'pcre' => explode(' ', (string) ($analysis['runtime']['pcre'] ?? \PCRE_VERSION))[0],
             'limit' => (int) ($analysis['confirmation']['backtrack_limit'] ?? 0),
         ],
         'raw' => $built->build($n),

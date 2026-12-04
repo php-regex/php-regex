@@ -61,7 +61,7 @@ final class RedosAnalysisSurfaceTest extends TestCase
         $analysis = (new RedosAnalyzer())->analyze('/(a+)+$/iu');
 
         $this->assertSame(\PHP_VERSION, $analysis->phpVersion);
-        $this->assertSame(\PHP_VERSION, $analysis->jsonSerialize()['php_version']);
+        $this->assertSame(['php' => \PHP_VERSION, 'pcre' => $analysis->pcreVersion], $analysis->jsonSerialize()['runtime']);
         $this->assertSame(\PHP_VERSION, (new RedosAnalysis(RedosSeverity::Safe, 0))->phpVersion);
     }
 }

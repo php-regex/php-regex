@@ -250,7 +250,7 @@ final class ProjectTargetRangeTest extends TestCase
             'php' => '8.4',
             'pcre' => self::judgedPcre(80400),
             'locale' => 'C',
-            'source' => 'composer.json require.php',
+            'php_source' => 'composer.json require.php',
             'pcre_source' => null,
             'locale_source' => null,
             'range' => [

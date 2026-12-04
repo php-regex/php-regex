@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Transpiler\Oracle;
 
-use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Exception\ExceptionInterface;
@@ -27,6 +26,7 @@ use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\RegexParser;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -138,7 +138,7 @@ final class DifferentialRun
     public function run(): self
     {
         $regex = Regex::create();
-        $generator = new SampleGenerator();
+        $parser = RegexParser::create();
         $whole = 'html_pattern' === $this->target;
 
         $cases = [];
@@ -169,7 +169,7 @@ final class DifferentialRun
             $unicode = str_contains($ast->flags, 'u');
             $subjects = [];
             $expected = [];
-            foreach ($this->corpus->subjects($pattern, $unicode, $generator) as $subject) {
+            foreach ($this->corpus->subjects($pattern, $unicode, $parser) as $subject) {
                 if ($whole && 1 === preg_match('/[\r\n]/', $subject)) {
                     continue;
                 }

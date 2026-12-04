@@ -389,7 +389,7 @@ function defaultData(array $files): array
         unset($payload->timing, $payload->notices);
     }
     if (isset($redos->redos) && $redos->redos instanceof stdClass) {
-        unset($redos->redos->pcre_version, $redos->redos->php_version);
+        unset($redos->redos->runtime);
     }
 
     foreach ([$analyze, $lint, $redos, $transpile, $samples, $format, $checks, $export] as $payload) {

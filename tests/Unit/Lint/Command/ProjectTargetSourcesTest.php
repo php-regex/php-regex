@@ -64,7 +64,7 @@ final class ProjectTargetSourcesTest extends TestCase
             [],
         );
 
-        $this->assertSame(['php' => '8.3', 'pcre' => self::judgedPcre(80300), 'locale' => 'C', 'source' => 'php_regex.php_version', 'pcre_source' => null, 'locale_source' => null, 'range' => [['php' => '8.3', 'pcre' => self::judgedPcre(80300)]]], $resolved->toArray());
+        $this->assertSame(['php' => '8.3', 'pcre' => self::judgedPcre(80300), 'locale' => 'C', 'php_source' => 'php_regex.php_version', 'pcre_source' => null, 'locale_source' => null, 'range' => [['php' => '8.3', 'pcre' => self::judgedPcre(80300)]]], $resolved->toArray());
     }
 
     #[Test]

@@ -161,10 +161,9 @@ final class SampleGeneratorLookaroundTest extends TestCase
     public function test_a_lookbehind_in_a_group_reads_the_text_before_it(string $pattern): void
     {
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         for ($seed = 0; $seed < 32; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
 
             $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s for %s.', $seed, json_encode($sample), $pattern));
@@ -193,10 +192,9 @@ final class SampleGeneratorLookaroundTest extends TestCase
     public function test_a_repeated_assertion_adds_no_text(string $pattern): void
     {
         $tree = Regex::create(['cache' => null])->parse($pattern);
-        $generator = new SampleGenerator();
 
         for ($seed = 0; $seed < 32; $seed++) {
-            $generator->setSeed($seed);
+            $generator = new SampleGenerator(seed: $seed);
             $sample = $tree->accept($generator);
 
             $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d gave %s for %s.', $seed, json_encode($sample), $pattern));
