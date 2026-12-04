@@ -23,8 +23,7 @@ in a pattern that may match the empty string (after an empty match, `preg_match_
 `/(\d+?,?)??/` finds `1` and `2` in `12`, the greedy form `12`) or that sets a
 `(*LIMIT_MATCH=…)`, `(*LIMIT_DEPTH=…)` or `(*LIMIT_HEAP=…)`, which the lazy form, backtracking
 more, may reach first, and past the eighth question it asks the automata about in a pattern.
-Nor does it speak in a pattern whose calls run a group that repeats something, or that calls
-itself whole: the automata read PCRE2's interpreter, and its JIT reads such a pattern by how
+Nor does it speak in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: the automata read PCRE2's interpreter, and its JIT reads such a pattern by how
 all of it is written. `/b*?(a*b)c(?1)d/` finds `abcabd` in `abcabcabd` with the JIT, where
 `/b*(a*b)c(?1)d/` finds `bcabd`, from PCRE2 10.39 to 10.49. A style rule: turn it
 on with `"quantifier.uselessLazy": true` under `checks.lint.rules`.
