@@ -31,8 +31,10 @@ use PHPUnit\Framework\TestCase;
  * 128 of them in: it shows what the engine does on a run of any length
  * only where nothing in the pattern tells those attempts from the ones of
  * a longer run. A repeat that counts past 64, a lookaround that must read
- * further than 64 characters, and a lookaround that goes round a loop of
- * several characters, which holds at one position in so many, do.
+ * further than 64 characters, a lookaround that goes round a loop of
+ * several characters, which holds at one position in so many, and a
+ * lookbehind that may read 64 characters, which reaches the subject's start
+ * from the first pinned attempt, do.
  *
  * "(?=a{200})" fails wherever fewer than 200 "a" follow, as at both pinned
  * attempts, and holds everywhere on a longer run: PHP 8.4.28, PCRE2 10.49,
@@ -110,6 +112,7 @@ final class RedosSearchCostReplayReachTest extends TestCase
         yield 'a count of 64 beside the lookahead' => ['pattern' => '/[a-z]+(?=\d)|x{64}y/', 'run' => 'a'];
         yield 'a count of 8 times 8 beside the lookahead' => ['pattern' => '/[a-z]+(?=\d)|(?:x{8}){8}y/', 'run' => 'a'];
         yield 'a loop of two characters outside the lookahead' => ['pattern' => '/(?:ab)+c(?=\d)/', 'run' => 'ab'];
+        yield 'a lookbehind that reads 63 characters' => ['pattern' => '/(?<=a{63})a*b|x/', 'run' => 'a'];
     }
 
     /**
@@ -138,6 +141,47 @@ final class RedosSearchCostReplayReachTest extends TestCase
         yield 'a count of 65 beside the lookahead' => ['pattern' => '/[a-z]+(?=\d)|x{65}y/'];
         yield 'a count of 65 or more beside the lookahead' => ['pattern' => '/[a-z]+(?=\d)|x{65,}y/'];
         yield 'a count of 8 times 9 beside the lookahead' => ['pattern' => '/[a-z]+(?=\d)|(?:x{8}){9}y/'];
+        yield 'a lookbehind that reads 64 characters' => ['pattern' => '/(?<=a{64})a*b|x/'];
+    }
+
+    /**
+     * A lookbehind that may read 64 characters reaches the subject's start
+     * from the attempt the replay pins 64 run words into a run of one
+     * character, which no attempt of a longer run does: "(?<=^a{64})" holds
+     * there alone, and "(?<!a{64}a|b)", which does not fit before the
+     * start, at it and before it alone. Past 64 characters no attempt reads
+     * the run: each search is linear, and nothing is reported in either
+     * mode, though the attempt pinned 64 characters in takes more steps
+     * than the one pinned 128 in.
+     */
+    #[Test]
+    #[DataProvider('provideLookbehindsThatReachTheStart')]
+    public function test_search_cost_is_not_reported_when_a_lookbehind_reaches_the_start_from_the_replay(string $pattern): void
+    {
+        $subject = str_repeat('a', 1000).'!';
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $this->assertGreaterThan(900, PcreAttemptSteps::steps($pinned, $subject, 64), 'Oracle: the attempt 64 characters in reads the rest of the run with '.$pattern.'.');
+        $past = PcreAttemptSteps::steps($pinned, $subject, 65);
+        $this->assertLessThan(10, $past, 'Oracle: the attempt 65 characters in reads the run with '.$pattern.'.');
+        $this->assertSame($past, PcreAttemptSteps::steps($pinned, $subject, 128), 'Oracle: the attempts past 64 characters differ with '.$pattern.'.');
+
+        $analyzer = new RedosAnalyzer();
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->searchCost, $pattern.' in '.$analysis->mode->value.' mode');
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern.' in '.$analysis->mode->value.' mode');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLookbehindsThatReachTheStart(): iterable
+    {
+        yield 'a lookbehind that holds 64 characters in alone, before a run that fails' => ['pattern' => '/(?<=^a{64})a*b|x/'];
+        yield 'a lookbehind that holds 64 characters in alone, before a short match' => ['pattern' => '/(?<=^a{64})a*b|a/'];
+        yield 'a lookbehind that holds 64 characters in alone, before an empty match' => ['pattern' => '/(?<=^a{64})a*\d|/'];
+        yield 'a lookbehind that does not fit before the start, before a run that fails' => ['pattern' => '/(?<!a{64}a|b)a*b|x/'];
+        yield 'a lookbehind that does not fit before the start, before a short match' => ['pattern' => '/(?<!a{64}a|b)a*b|a/'];
     }
 
     /**

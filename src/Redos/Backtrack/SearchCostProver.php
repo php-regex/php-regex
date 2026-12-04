@@ -587,7 +587,10 @@ final class SearchCostProver
      * and one that goes round a loop of several characters, which holds at
      * one position in so many: "(?=a{200})" fails at both pinned attempts
      * and holds on a longer run, "(?=(?:a{5})*\z)" holds every fifth
-     * character from the end.
+     * character from the end. A lookbehind that may read REPLAY_REACH
+     * characters reaches the subject's start from the first pinned attempt
+     * on a run of one character, where no attempt of a longer run sees it:
+     * "(?<=^a{64})" holds there alone.
      *
      * @param int  $times        the product of the counts of the repeats around the node
      * @param bool $inLookaround whether the node lies in a lookaround
@@ -603,7 +606,9 @@ final class SearchCostProver
         }
 
         if ($node instanceof GroupNode && \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
-            if ($node->child->accept(new LengthRangeCalculator($unicode))[0] > self::REPLAY_REACH) {
+            [$shortest, $longest] = $node->child->accept(new LengthRangeCalculator($unicode));
+            $behind = \in_array($node->type, [GroupType::LookbehindPositive, GroupType::LookbehindNegative], true);
+            if ($shortest > self::REPLAY_REACH || ($behind && ($longest ?? \PHP_INT_MAX) >= self::REPLAY_REACH)) {
                 return false;
             }
 
