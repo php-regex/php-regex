@@ -38,8 +38,8 @@ $pattern = '/(a+)+$/';
 $subject = str_repeat('a', 24) . '!';
 
 preg_match($pattern, $subject, $matches);
-print_r($matches);          // nothing matched
-echo preg_last_error_msg(); // Backtrack limit exhausted
+print_r($matches);                    // nothing matched
+echo preg_last_error_msg(), PHP_EOL;  // Backtrack limit exhausted
 ```
 {: data-run="" }
 

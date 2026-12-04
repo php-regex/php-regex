@@ -182,10 +182,10 @@ $optimizer = new Optimizer();
 
 $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/');
 
-echo $result->optimized;   // '/\d{4}/'
-echo $result->changes[0];  // 'Wrote [0-9] as \d.'
-echo $result->kinds[0]->value; // 'digits', a RewriteKind
-var_dump($result->proven);     // bool(true): the automata checked the rewrite
+echo $result->optimized, PHP_EOL;   // '/\d{4}/'
+echo $result->changes[0], PHP_EOL;  // 'Wrote [0-9] as \d.'
+echo $result->kinds[0]->value, PHP_EOL;  // 'digits', a RewriteKind
+var_dump($result->proven);               // bool(true): the automata checked the rewrite
 ```
 
 Each rewrite is opt-out: turn off the ones you do not want, keep the rest.
@@ -203,8 +203,8 @@ The two off-by-default rewrites, turned on:
 ```php
 $options = new OptimizerOptions(possessive: true, factorize: true);
 
-echo $optimizer->optimize('/[0-9]+;/', $options)->optimized;  // '/\d++;/'
-echo $optimizer->optimize('/abc|abd/', $options)->optimized;  // '/ab(?:c|d)/'
+echo $optimizer->optimize('/[0-9]+;/', $options)->optimized, PHP_EOL;  // '/\d++;/'
+echo $optimizer->optimize('/abc|abd/', $options)->optimized, PHP_EOL;  // '/ab(?:c|d)/'
 ```
 
 The instance keeps the solver its automata checks ask: keep one instance for

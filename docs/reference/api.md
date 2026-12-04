@@ -300,9 +300,9 @@ $delimiter = '/';
 
 $ast = Regex::create()->parsePattern($pattern, $flags, $delimiter);
 
-echo $ast->flags;      // 'i'
-echo $ast->delimiter;  // '/'
-echo $ast->pattern::class;  // PHPRegex\Parser\Node\AlternationNode
+echo $ast->flags, PHP_EOL;      // 'i'
+echo $ast->delimiter, PHP_EOL;  // '/'
+echo $ast->pattern::class, PHP_EOL;  // PHPRegex\Parser\Node\AlternationNode
 ```
 
 ---
@@ -317,14 +317,14 @@ use PHPRegex\Toolkit\Regex;
 
 // Strict parsing
 $ast = Regex::create()->parse('/foo|bar/i');
-echo $ast->flags;      // 'i'
-echo $ast->delimiter;  // '/'
+echo $ast->flags, PHP_EOL;      // 'i'
+echo $ast->delimiter, PHP_EOL;  // '/'
 
 // Tolerant parsing - returns AST even with errors
 $result = Regex::create()->parseTolerant('/[unclosed/i');
 
-echo $result->ast::class;             // PHPRegex\Parser\Node\RegexNode (partial)
-echo $result->errors[0]->getMessage();  // First error
+echo $result->ast::class, PHP_EOL;             // PHPRegex\Parser\Node\RegexNode (partial)
+echo $result->errors[0]->getMessage(), PHP_EOL;  // First error
 ```
 
 ---
@@ -342,9 +342,9 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->validate('/foo|bar/');
 
-var_export($result->isValid);       // true
-echo $result->complexityScore;     // 7
-var_dump($result->category);       // NULL: no error, no category
+echo var_export($result->isValid, true), PHP_EOL;       // true
+echo $result->complexityScore, PHP_EOL;  // 7
+var_dump($result->category);             // NULL: no error, no category
 ```
 
 **ValidationResult Fields:**
@@ -378,11 +378,11 @@ use PHPRegex\Toolkit\Regex;
 
 $report = Regex::create()->analyze('/(a+)+b/');
 
-var_export($report->validation->isValid); // true or false
-echo $report->validation->error;          // why the target refuses the pattern; null when it accepts it
-echo count($report->violations);          // what the lint rules report
-echo $report->redos->severity->value;     // 'critical', 'safe', etc.
-echo $report->optimization->optimized;    // the rewrite offered
+echo var_export($report->validation->isValid, true), PHP_EOL;  // true or false
+echo $report->validation->error, PHP_EOL;                      // why the target refuses the pattern; null when it accepts it
+echo count($report->violations), PHP_EOL;                      // what the lint rules report
+echo $report->redos->severity->value, PHP_EOL;                 // 'critical', 'safe', etc.
+echo $report->optimization->optimized, PHP_EOL;                // the rewrite offered
 ```
 
 **AnalysisReport Fields:**
@@ -410,9 +410,9 @@ project. A pattern that does not parse throws the `ParserException` `parse()` th
 use PHPRegex\Toolkit\Regex;
 
 foreach (Regex::create()->lint('/(?=a)b/') as $violation) {
-    echo $violation->id;       // 'regex.lint.lookaround.impossible'
-    echo $violation->message;  // 'Lookahead "(?=a)" asks for what the pattern after it can never read: ...'
-    echo $violation->offset;   // 0, in bytes from the start of the pattern body
+    echo $violation->id, PHP_EOL;       // 'regex.lint.lookaround.impossible'
+    echo $violation->message, PHP_EOL;  // 'Lookahead "(?=a)" asks for what the pattern after it can never read: ...'
+    echo $violation->offset, PHP_EOL;   // 0, in bytes from the start of the pattern body
 }
 ```
 
@@ -437,20 +437,20 @@ use PHPRegex\Redos\RedosOptions;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
 
-echo $analysis->severity->value;          // 'critical'
-echo $analysis->headline();               // 'Exponential backtracking (proven)'
-echo $analysis->complexity->value;        // 'exponential'
-echo $analysis->proof->value;             // 'proven'
-echo $analysis->witness->render();        // '"a" x n . "!b"'
-echo $analysis->score;                    // 10
-echo $analysis->confidence->value; // 'medium' until replayed
-echo $analysis->vulnerablePart;           // 'a+'
-echo $analysis->recommendations[0];       // Suggested fix
+echo $analysis->severity->value, PHP_EOL;     // 'critical'
+echo $analysis->headline(), PHP_EOL;          // 'Exponential backtracking (proven)'
+echo $analysis->complexity->value, PHP_EOL;   // 'exponential'
+echo $analysis->proof->value, PHP_EOL;        // 'proven'
+echo $analysis->witness->render(), PHP_EOL;   // '"a" x n . "!b"'
+echo $analysis->score, PHP_EOL;               // 10
+echo $analysis->confidence->value, PHP_EOL; // 'medium' until replayed
+echo $analysis->vulnerablePart, PHP_EOL;      // 'a+'
+echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
 // Optional: replay the attack on the running PCRE
 $confirmed = Regex::create()->redos('/(a+)+b/', new RedosOptions(RedosMode::Confirmed));
-echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical'; // 'confirmed'
-var_dump($confirmed->replayed);                               // bool(true)
+echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL;  // 'confirmed'
+var_dump($confirmed->replayed);                                         // bool(true)
 ```
 
 **RedosAnalysis Fields:**
@@ -586,9 +586,9 @@ $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
 // The same, read from a configuration array:
 $result = Regex::create()->optimize('/[0-9]+/', OptimizerOptions::fromArray(['possessive' => false]));
 
-echo $result->original;    // '/[0-9]+/'
-echo $result->optimized;   // '/\d+/'
-echo $result->changes[0];  // 'Wrote [0-9] as \d.'
+echo $result->original, PHP_EOL;    // '/[0-9]+/'
+echo $result->optimized, PHP_EOL;   // '/\d+/'
+echo $result->changes[0], PHP_EOL;  // 'Wrote [0-9] as \d.'
 ```
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
@@ -661,13 +661,13 @@ use PHPRegex\Transpiler\Dialect;
 
 $result = Regex::create()->transpile('/(?P<word>\\w+)/i', Dialect::JavaScript);
 
-echo $result->literal;     // /(?<word>\w+)/i
-echo $result->constructor; // new RegExp("(?<word>\\w+)", "i")
+echo $result->literal, PHP_EOL;      // /(?<word>\w+)/i
+echo $result->constructor, PHP_EOL;  // new RegExp("(?<word>\\w+)", "i")
 
 $result = Regex::create()->transpile('/(?P<word>\\w+)/i', 'python');
 
-echo $result->literal;     // r'(?ai)(?P<word>\w+)'
-echo $result->constructor; // re.compile(r'(?P<word>\w+)', re.ASCII | re.IGNORECASE)
+echo $result->literal, PHP_EOL;      // r'(?ai)(?P<word>\w+)'
+echo $result->constructor, PHP_EOL;  // re.compile(r'(?P<word>\w+)', re.ASCII | re.IGNORECASE)
 ```
 
 Notes:
@@ -795,11 +795,11 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->literals('/user-\d{4}/');
 
-print_r($result->literals);                     // ['user-']
-echo $result->patterns[0];                      // 'user\-'
-echo $result->literalSet->getLongestPrefix();   // 'user-'
-print_r($result->literalSet->suffixes);         // [] (the digits vary)
-echo $result->confidence->value;                // 'medium' (LiteralConfidence::Medium)
+print_r($result->literals);                             // ['user-']
+echo $result->patterns[0], PHP_EOL;                     // 'user\-'
+echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // 'user-'
+print_r($result->literalSet->suffixes);                 // [] (the digits vary)
+echo $result->confidence->value, PHP_EOL;               // 'medium' (LiteralConfidence::Medium)
 ```
 
 ---
@@ -822,9 +822,9 @@ PHP;
 
 $patterns = Regex::create()->patternsIn($source);
 
-echo count($patterns); // 2
-echo $patterns[0];     // /^\d{4}-\d{2}-\d{2}$/
-echo $patterns[1];     // #[^a-z0-9]+#i
+echo count($patterns), PHP_EOL;  // 2
+echo $patterns[0], PHP_EOL;      // /^\d{4}-\d{2}-\d{2}$/
+echo $patterns[1], PHP_EOL;      // #[^a-z0-9]+#i
 ```
 
 A project that installs `php-regex/regex-linter` alone gets the same reading from `PHPRegex\Linter\Extraction\SourcePatterns::read()`: the same source, the same list.
@@ -883,7 +883,7 @@ use PHPRegex\Toolkit\Regex;
 
 // Plain text explanation (the default)
 $text = Regex::create()->explain('/\d{3}-\d{4}/');
-echo $text;
+echo $text, PHP_EOL;
 /*
 Regex matches
   Character Type: A digit [0-9], exactly 3 times
@@ -893,7 +893,7 @@ Regex matches
 
 // HTML explanation for docs/UIs
 $html = Regex::create()->explain('/\d{3}-\d{4}/', ExplainFormat::Html);
-echo $html;
+echo $html, PHP_EOL;
 /*
 <div class="regex-explain">
 <strong>Regex matches:</strong>
@@ -928,14 +928,14 @@ use PHPRegex\Toolkit\Regex;
 
 // ANSI colours for a terminal (the default); with COLORTERM=truecolor, no
 // NO_COLOR and no light COLORFGBG:
-echo Regex::create()->highlight('/\d+/');
+echo Regex::create()->highlight('/\d+/'), PHP_EOL;
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 
 // for a light background
-echo Regex::create()->highlight('/\d+/', HighlightFormat::Console, HighlightTheme::Light);
+echo Regex::create()->highlight('/\d+/', HighlightFormat::Console, HighlightTheme::Light), PHP_EOL;
 
 // HTML for a page, coloured by highlightStylesheet()
-echo Regex::create()->highlight('/[a-z]+/', 'html');
+echo Regex::create()->highlight('/[a-z]+/', 'html'), PHP_EOL;
 // <span class="rx"><span class="rx-delimiter">/</span><span class="rx-pair"><span class="rx-bracket" data-pair="1">[</span>a<span class="rx-bracket">-</span>z<span class="rx-bracket" data-pair="1">]</span></span><span class="rx-quantifier">+</span><span class="rx-delimiter">/</span></span>
 ```
 
@@ -998,16 +998,16 @@ Returned by `validate()`. Provides structured validation feedback.
 $result = Regex::create()->validate('/[unclosed/');
 
 if (!$result->isValid) {
-    echo $result->error;              // "Unclosed character class..."
-    echo $result->errorCode->value;   // "regex.charclass.unclosed"
-    echo $result->offset;             // 9
-    echo $result->caretSnippet;       // "Line 1: [unclosed\n                 ^"
-    echo $result->hint;               // "Close the class with \"]\", or write \"\\[\" ..."
-    echo $result->category->value;    // "syntax"
+    echo $result->error, PHP_EOL;             // "Unclosed character class..."
+    echo $result->errorCode->value, PHP_EOL;  // "regex.charclass.unclosed"
+    echo $result->offset, PHP_EOL;            // 9
+    echo $result->caretSnippet, PHP_EOL;      // "Line 1: [unclosed\n                 ^"
+    echo $result->hint, PHP_EOL;              // "Close the class with \"]\", or write \"\\[\" ..."
+    echo $result->category->value, PHP_EOL;   // "syntax"
 
     // The same parts as one block of plain text, as a console prints it:
     // the message, the caret line, then "Hint: ...". Empty when valid.
-    echo $result->render();
+    echo $result->render(), PHP_EOL;
 }
 ```
 
@@ -1020,9 +1020,9 @@ Returned by `parseTolerant($regex)`. Contains partial AST plus errors.
 ```php
 $result = Regex::create()->parseTolerant('/[broken/i');
 
-echo $result->ast instanceof \PHPRegex\Parser\Node\RegexNode;  // true (partial)
-echo count($result->errors);  // 1
-echo $result->errors[0]->getMessage();  // Unclosed character class "]" at end of input.
+echo $result->ast instanceof \PHPRegex\Parser\Node\RegexNode, PHP_EOL;  // true (partial)
+echo count($result->errors), PHP_EOL;  // 1
+echo $result->errors[0]->getMessage(), PHP_EOL;  // Unclosed character class "]" at end of input.
 ```
 
 ---
@@ -1036,18 +1036,18 @@ $report = Regex::create()->analyze('/(a+)+b/');
 
 if (!$report->validation->isValid) {
     // The verdict of validate(): its message, its code, where the fault is
-    echo $report->validation->error, "\n";
+    echo $report->validation->error, PHP_EOL;
 }
 
 // Check ReDoS safety
 if ($report->redos->severity->value !== 'safe') {
-    echo "Pattern may be vulnerable!";
-    echo $report->redos->recommendations[0];
+    echo "Pattern may be vulnerable!", PHP_EOL;
+    echo $report->redos->recommendations[0], PHP_EOL;
 }
 
 // The lint findings, as lint() gives them
 foreach ($report->violations as $violation) {
-    echo $violation->id, ': ', $violation->message, "\n";
+    echo $violation->id, ': ', $violation->message, PHP_EOL;
 }
 ```
 
@@ -1069,8 +1069,8 @@ use PHPRegex\Optimizer\RewriteKind;
 
 $result = Regex::create()->optimize('/[0-9]+/');
 
-echo $result->original;    // '/[0-9]+/'
-echo $result->optimized;   // '/\d+/'
+echo $result->original, PHP_EOL;   // '/[0-9]+/'
+echo $result->optimized, PHP_EOL;  // '/\d+/'
 
 foreach ($result->changes as $change) {
     echo "- $change\n";
@@ -1103,11 +1103,11 @@ Returned by `transpile()`. Includes the output for the target, JavaScript, the H
 ```php
 $result = Regex::create()->transpile('/(?P<word>\\w+)/i', 'javascript');
 
-echo $result->dialect->value; // javascript
-echo $result->pattern;     // (?<word>\w+)
-echo $result->flags;       // i
-echo $result->literal;     // /(?<word>\w+)/i
-echo $result->constructor; // new RegExp("(?<word>\\w+)", "i")
+echo $result->dialect->value, PHP_EOL; // javascript
+echo $result->pattern, PHP_EOL;      // (?<word>\w+)
+echo $result->flags, PHP_EOL;        // i
+echo $result->literal, PHP_EOL;      // /(?<word>\w+)/i
+echo $result->constructor, PHP_EOL;  // new RegExp("(?<word>\\w+)", "i")
 
 foreach ($result->warnings as $warning) {
     echo "- $warning\n";
@@ -1129,9 +1129,9 @@ Returned by `literals()`. Extracts fixed content.
 ```php
 $result = Regex::create()->literals('/user-\d{4}/');
 
-echo $result->literalSet->getLongestPrefix();   // 'user-'
-var_dump($result->literalSet->complete);        // bool(false)
-echo $result->confidence->value;                // 'medium' (LiteralConfidence::Medium)
+echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // 'user-'
+var_dump($result->literalSet->complete);                // bool(false)
+echo $result->confidence->value, PHP_EOL;               // 'medium' (LiteralConfidence::Medium)
 
 foreach ($result->literals as $literal) {
     echo "Found literal: $literal\n";
@@ -1219,20 +1219,20 @@ use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 try {
     $regex = Regex::create(['invalid_key' => 'value']);
 } catch (InvalidRegexOptionException $e) {
-    echo "Bad option: {$e->getMessage()}";
+    echo "Bad option: {$e->getMessage()}", PHP_EOL;
 }
 
 try {
     $ast = Regex::create()->parse('/[unclosed/');
 } catch (ParserException $e) {
-    echo "Parse failed: {$e->getMessage()}";
+    echo "Parse failed: {$e->getMessage()}", PHP_EOL;
 }
 
 // Catch-all for any library error
 try {
     $result = Regex::create()->validate('/test/');
 } catch (\PHPRegex\Parser\Exception\ExceptionInterface $e) {
-    echo "PHPRegex error: {$e->getMessage()}";
+    echo "PHPRegex error: {$e->getMessage()}", PHP_EOL;
 }
 ```
 

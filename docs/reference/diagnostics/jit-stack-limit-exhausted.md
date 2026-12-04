@@ -17,7 +17,7 @@ The pattern calls itself with nothing to stop it, and the engine ran out of stac
 ```php
 var_dump(preg_match('/(?R)/', 'a'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // JIT stack limit exhausted
 ```
 
@@ -32,7 +32,7 @@ Each call of the pattern inside the match takes a frame on a stack. The stack is
 ```php
 var_dump(preg_match('/(?R)|a/', 'a'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // JIT stack limit exhausted
 ```
 
@@ -41,7 +41,7 @@ echo preg_last_error_msg();
 ```php
 var_dump(preg_match('/((?1)|a)/', 'a'));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // JIT stack limit exhausted
 ```
 
@@ -50,7 +50,7 @@ echo preg_last_error_msg();
 ```php
 var_dump(preg_match('/\((?:[^()]++|(?R))*+\)/', str_repeat('(', 10000) . str_repeat(')', 10000)));
 // bool(false)
-echo preg_last_error_msg();
+echo preg_last_error_msg(), PHP_EOL;
 // JIT stack limit exhausted
 ```
 

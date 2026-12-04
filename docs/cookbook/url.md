@@ -55,10 +55,10 @@ $pattern = '/^https?:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?(\/[^\s]*)?$
 
 $regex = Regex::create();
 $result = $regex->validate($pattern);
-echo $result->isValid ? 'Valid pattern' : 'Invalid pattern';  // Valid pattern
+echo $result->isValid ? 'Valid pattern' : 'Invalid pattern', PHP_EOL;  // Valid pattern
 
 $isMatch = preg_match($pattern, $url) === 1;
-echo $isMatch ? 'Matches' : 'Does not match';                 // Matches
+echo $isMatch ? 'Matches' : 'Does not match', PHP_EOL;                 // Matches
 ```
 
 ---

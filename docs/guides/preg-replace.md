@@ -26,11 +26,11 @@ The result has three shapes:
 - `null`, when the call fails. [When the call returns null](#when-the-call-returns-null) tells why.
 
 ```php
-echo json_encode(preg_replace('/\d+/', 'N', 'a1b22c')); // "aNbNc"
-echo json_encode(preg_replace('/\d+/', 'N', ['a1', 'b22'])); // ["aN","bN"]
-echo json_encode(preg_replace('/\d+/', 'N', 'no digit here')); // "no digit here"
+echo json_encode(preg_replace('/\d+/', 'N', 'a1b22c')), PHP_EOL; // "aNbNc"
+echo json_encode(preg_replace('/\d+/', 'N', ['a1', 'b22'])), PHP_EOL; // ["aN","bN"]
+echo json_encode(preg_replace('/\d+/', 'N', 'no digit here')), PHP_EOL; // "no digit here"
 // preg_replace(): Compilation failed: missing terminating ] for character class at offset 1
-echo json_encode(preg_replace('/[/', 'N', 'a1b22c')); // null
+echo json_encode(preg_replace('/[/', 'N', 'a1b22c')), PHP_EOL; // null
 ```
 
 Two parameters bound the work:
@@ -43,10 +43,10 @@ Two parameters bound the work:
 `preg_replace()` replaces every match by default. There is no flag to add for "replace all". For the first occurrence alone, pass `1` as `$limit`; for the first N, pass `N`.
 
 ```php
-echo preg_replace('/two/', 'TWO', 'two two two'); // TWO TWO TWO
-echo preg_replace('/two/', 'TWO', 'two two two', 1); // TWO two two
-echo preg_replace('/two/', 'TWO', 'two two two', 2); // TWO TWO two
-echo preg_replace('/two/', 'TWO', 'two two two', 0); // two two two
+echo preg_replace('/two/', 'TWO', 'two two two'), PHP_EOL; // TWO TWO TWO
+echo preg_replace('/two/', 'TWO', 'two two two', 1), PHP_EOL; // TWO two two
+echo preg_replace('/two/', 'TWO', 'two two two', 2), PHP_EOL; // TWO TWO two
+echo preg_replace('/two/', 'TWO', 'two two two', 0), PHP_EOL; // two two two
 ```
 
 `$count` says how many were replaced:
@@ -68,10 +68,10 @@ echo preg_replace('/x*/', '-', 'abc'); // -a-b-c-
 A text known in advance is found without a pattern:
 
 ```php
-echo str_replace('cat', 'dog', 'The cat sat'); // The dog sat
-echo str_ireplace('CAT', 'dog', 'The cat sat'); // The dog sat
-echo str_replace('a.c', 'X', 'a.c axc'); // X axc
-echo preg_replace('/a.c/', 'X', 'a.c axc'); // X X
+echo str_replace('cat', 'dog', 'The cat sat'), PHP_EOL; // The dog sat
+echo str_ireplace('CAT', 'dog', 'The cat sat'), PHP_EOL; // The dog sat
+echo str_replace('a.c', 'X', 'a.c axc'), PHP_EOL; // X axc
+echo preg_replace('/a.c/', 'X', 'a.c axc'), PHP_EOL; // X X
 ```
 
 When the text to find is known and fixed, `str_replace()` is the tool: no delimiters, no metacharacter to escape, no reference in the replacement. `str_ireplace()` is its case-insensitive twin. A pattern earns its place when the text varies: `a.c` is a literal text to `str_replace()`, and "an `a`, any character, a `c`" to the engine.
@@ -79,8 +79,8 @@ When the text to find is known and fixed, `str_replace()` is the tool: no delimi
 The two also differ on a run: `str_replace()` replaces each space, and a quantifier takes the run at once.
 
 ```php
-echo str_replace(' ', '_', 'a  b'); // a__b
-echo preg_replace('/ +/', '_', 'a  b'); // a_b
+echo str_replace(' ', '_', 'a  b'), PHP_EOL; // a__b
+echo preg_replace('/ +/', '_', 'a  b'), PHP_EOL; // a_b
 ```
 
 ## Refer to the captured groups in the replacement
@@ -93,17 +93,17 @@ The replacement is a string in which a reference puts back what a group captured
 - `${1}` is `$1` between braces. It is the form to use when a digit follows.
 
 ```php
-echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '$3/$2/$1', '2026-11-27'); // 27/11/2026
-echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '${3}/${2}/${1}', '2026-11-27'); // 27/11/2026
-echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '\3/\2/\1', '2026-11-27'); // 27/11/2026
-echo preg_replace('/\d+/', '[$0]', 'a1b22'); // a[1]b[22]
+echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '$3/$2/$1', '2026-11-27'), PHP_EOL; // 27/11/2026
+echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '${3}/${2}/${1}', '2026-11-27'), PHP_EOL; // 27/11/2026
+echo preg_replace('/(\d{4})-(\d{2})-(\d{2})/', '\3/\2/\1', '2026-11-27'), PHP_EOL; // 27/11/2026
+echo preg_replace('/\d+/', '[$0]', 'a1b22'), PHP_EOL; // a[1]b[22]
 ```
 
 A group that took no part in the match gives an empty string, and so does a reference to a group the pattern does not have. Nothing warns of the second, and JavaScript keeps such a reference as written, where PHP drops it:
 
 ```php
-echo preg_replace('/(a)|b/', '[$1]', 'ab'); // [a][]
-echo preg_replace('/(a)/', '[$2]', 'a'); // []
+echo preg_replace('/(a)|b/', '[$1]', 'ab'), PHP_EOL; // [a][]
+echo preg_replace('/(a)/', '[$2]', 'a'), PHP_EOL; // []
 ```
 
 ## A digit right after a reference
@@ -111,10 +111,10 @@ echo preg_replace('/(a)/', '[$2]', 'a'); // []
 A letter after `$1` belongs to the replacement. A digit does not: a reference reads one or two digits, so `$12` is group 12. When the pattern has fewer groups than that, the reference disappears, as above. Close it with braces before the digit:
 
 ```php
-echo preg_replace('/(a)/', '$1abc', 'a'); // aabc
-echo '[', preg_replace('/(a)/', '$12', 'a'), ']'; // []
-echo '[', preg_replace('/(a)/', '\12', 'a'), ']'; // []
-echo preg_replace('/(a)/', '${1}2', 'a'); // a2
+echo preg_replace('/(a)/', '$1abc', 'a'), PHP_EOL; // aabc
+echo '[', preg_replace('/(a)/', '$12', 'a'), ']', PHP_EOL; // []
+echo '[', preg_replace('/(a)/', '\12', 'a'), ']', PHP_EOL; // []
+echo preg_replace('/(a)/', '${1}2', 'a'), PHP_EOL; // a2
 ```
 
 ## A literal dollar sign or backslash
@@ -122,10 +122,10 @@ echo preg_replace('/(a)/', '${1}2', 'a'); // a2
 Write the replacement in single quotes, and put a backslash before a `$` that should stay a dollar sign:
 
 ```php
-echo preg_replace('/a/', '\$', 'a'); // $
-echo preg_replace('/(a)/', '\$1', 'a'); // $1
-echo preg_replace('/(a)/', '\${1}', 'a'); // ${1}
-echo preg_replace('/(a)/', 'cost: \$1, group: $1', 'a'); // cost: $1, group: a
+echo preg_replace('/a/', '\$', 'a'), PHP_EOL; // $
+echo preg_replace('/(a)/', '\$1', 'a'), PHP_EOL; // $1
+echo preg_replace('/(a)/', '\${1}', 'a'), PHP_EOL; // ${1}
+echo preg_replace('/(a)/', 'cost: \$1, group: $1', 'a'), PHP_EOL; // cost: $1, group: a
 ```
 
 A `$` that opens no reference stays as written: `$x`, `${x}`, a `$` at the very end.
@@ -143,8 +143,8 @@ echo preg_replace('/(a)/', '\\\\$1', 'a'); // \a
 In double quotes, PHP removes the backslash of `\$` first, and the call then reads a bare `$`: `"\$1"` is the reference `$1`. A dollar sign that must reach the call from a double-quoted string is written `"\\$1"`.
 
 ```php
-echo preg_replace('/(a)/', "\$1", 'a'); // a
-echo preg_replace('/(a)/', "\\$1", 'a'); // $1
+echo preg_replace('/(a)/', "\$1", 'a'), PHP_EOL; // a
+echo preg_replace('/(a)/', "\\$1", 'a'), PHP_EOL; // $1
 ```
 
 In double quotes too, `"${1}"` never reaches the call: PHP reads `${…}` as its own interpolation, of a variable named `1` that does not exist, and from PHP 8.2 reports the syntax as deprecated. That was read on PHP 7.4.33, 8.1.34, 8.2.36, 8.3.37 and 8.4.28.
@@ -154,9 +154,9 @@ In double quotes too, `"${1}"` never reaches the call: PHP reads `${…}` as its
 A replacement refers to a group by number only. `${name}` is not a reference in PHP: it stays as written, and so does the `$<name>` of the `replace()` of JavaScript.
 
 ```php
-echo preg_replace('/(?<year>\d{4})-(?<month>\d{2})/', '${year}', '2026-11'); // ${year}
-echo preg_replace('/(?<year>\d{4})-(?<month>\d{2})/', '${2}/${1}', '2026-11'); // 11/2026
-echo preg_replace_callback('/(?<year>\d{4})-(?<month>\d{2})/', static fn (array $m): string => $m['month'].'/'.$m['year'], '2026-11'); // 11/2026
+echo preg_replace('/(?<year>\d{4})-(?<month>\d{2})/', '${year}', '2026-11'), PHP_EOL; // ${year}
+echo preg_replace('/(?<year>\d{4})-(?<month>\d{2})/', '${2}/${1}', '2026-11'), PHP_EOL; // 11/2026
+echo preg_replace_callback('/(?<year>\d{4})-(?<month>\d{2})/', static fn (array $m): string => $m['month'].'/'.$m['year'], '2026-11'), PHP_EOL; // 11/2026
 ```
 
 A named group is numbered like any other, so `(?<year>…)` is group 1 above. Use that number, or a callback, which receives the names as keys of its argument.
@@ -170,19 +170,19 @@ The patterns, the replacements and the subjects each accept an array:
 - Subjects as an array: each goes through the patterns, and the results come back under the keys of the subjects.
 
 ```php
-echo preg_replace(['/a/', '/b/'], 'X', 'ab'); // XX
-echo preg_replace(['/a/', '/b/'], ['1', '2'], 'ab'); // 12
-echo preg_replace(['first' => '/a/', 'second' => '/b/'], ['B', 'A'], 'ab'); // BA
-echo preg_replace(['/a/', '/b/', '/c/'], ['1', '2'], 'abc'); // 12
-echo json_encode(preg_replace('/\d+/', 'N', ['a1' => 'x1', 'b2' => 'y22'])); // {"a1":"xN","b2":"yN"}
+echo preg_replace(['/a/', '/b/'], 'X', 'ab'), PHP_EOL; // XX
+echo preg_replace(['/a/', '/b/'], ['1', '2'], 'ab'), PHP_EOL; // 12
+echo preg_replace(['first' => '/a/', 'second' => '/b/'], ['B', 'A'], 'ab'), PHP_EOL; // BA
+echo preg_replace(['/a/', '/b/', '/c/'], ['1', '2'], 'abc'), PHP_EOL; // 12
+echo json_encode(preg_replace('/\d+/', 'N', ['a1' => 'x1', 'b2' => 'y22'])), PHP_EOL; // {"a1":"xN","b2":"yN"}
 ```
 
 Each pattern works on the result of the one before it, so the order matters. `$limit` applies to each pattern, and `$count` counts them all:
 
 ```php
-echo preg_replace(['/\s+/', '/-/'], ['_', ' '], 'a  b-c'); // a_b c
-echo preg_replace(['/-/', '/\s+/'], [' ', '_'], 'a  b-c'); // a_b_c
-echo preg_replace(['/a/', '/b/'], 'X', 'aabb', 1); // XaXb
+echo preg_replace(['/\s+/', '/-/'], ['_', ' '], 'a  b-c'), PHP_EOL; // a_b c
+echo preg_replace(['/-/', '/\s+/'], [' ', '_'], 'a  b-c'), PHP_EOL; // a_b_c
+echo preg_replace(['/a/', '/b/'], 'X', 'aabb', 1), PHP_EOL; // XaXb
 ```
 
 ## Replace without regard to case, in Unicode, line by line
@@ -193,20 +193,20 @@ The modifiers of the pattern apply to a replacement as they do to a match:
 - `u` reads the text as UTF-8. Without it, `\w` stops before `é`.
 
 ```php
-echo preg_replace('/the/', 'a', 'The cat saw the dog'); // The cat saw a dog
-echo preg_replace('/the/i', 'a', 'The cat saw the dog'); // a cat saw a dog
-echo preg_replace('/\w+/', 'X', 'café'); // Xé
-echo preg_replace('/\w+/u', 'X', 'café'); // X
+echo preg_replace('/the/', 'a', 'The cat saw the dog'), PHP_EOL; // The cat saw a dog
+echo preg_replace('/the/i', 'a', 'The cat saw the dog'), PHP_EOL; // a cat saw a dog
+echo preg_replace('/\w+/', 'X', 'café'), PHP_EOL; // Xé
+echo preg_replace('/\w+/u', 'X', 'café'), PHP_EOL; // X
 ```
 
 - `m` moves `^` and `$` to the line ends.
 - `s` lets the dot match line breaks.
 
 ```php
-echo preg_replace('/^\w+/', 'X', "one\ntwo"); // X\ntwo
-echo preg_replace('/^\w+/m', 'X', "one\ntwo"); // X\nX
-echo preg_replace('/<p>.*<\/p>/', '', "<p>a\nb</p>tail"); // <p>a\nb</p>tail
-echo preg_replace('/<p>.*<\/p>/s', '', "<p>a\nb</p>tail"); // tail
+echo preg_replace('/^\w+/', 'X', "one\ntwo"), PHP_EOL; // X\ntwo
+echo preg_replace('/^\w+/m', 'X', "one\ntwo"), PHP_EOL; // X\nX
+echo preg_replace('/<p>.*<\/p>/', '', "<p>a\nb</p>tail"), PHP_EOL; // <p>a\nb</p>tail
+echo preg_replace('/<p>.*<\/p>/s', '', "<p>a\nb</p>tail"), PHP_EOL; // tail
 ```
 
 In these comments, `\n` is a line break. Each modifier has its section in [PHP regex modifiers](php-regex-modifiers.md).
@@ -216,8 +216,8 @@ In these comments, `\n` is a line break. Each modifier has its section in [PHP r
 When the replacement is computed, `preg_replace_callback()` calls a function for every match and puts what it returns in place of the match. The function receives one argument, the array `preg_match()` would have filled. `$limit` and `$count` mean what they mean in `preg_replace()`.
 
 ```php
-echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello world'); // HELLO WORLD
-echo preg_replace_callback('/(?<first>\w+) (?<last>\w+)/', static fn (array $m): string => $m['last'].', '.$m['first'], 'Ada Lovelace'); // Lovelace, Ada
+echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello world'), PHP_EOL; // HELLO WORLD
+echo preg_replace_callback('/(?<first>\w+) (?<last>\w+)/', static fn (array $m): string => $m['last'].', '.$m['first'], 'Ada Lovelace'), PHP_EOL; // Lovelace, Ada
 ```
 
 **Replace the nth occurrence.** A counter in the callback finds it. The callback returns the replacement for the match numbered `n`, and the match itself for the others:
@@ -232,8 +232,8 @@ function replaceNth(string $pattern, string $replacement, string $subject, int $
     }, $subject);
 }
 
-echo replaceNth('/cat/', 'dog', 'cat cat cat', 2); // cat dog cat
-echo replaceNth('/cat/', 'dog', 'cat cat cat', 1); // dog cat cat
+echo replaceNth('/cat/', 'dog', 'cat cat cat', 2), PHP_EOL; // cat dog cat
+echo replaceNth('/cat/', 'dog', 'cat cat cat', 1), PHP_EOL; // dog cat cat
 ```
 
 The first occurrence alone is a case for `$limit`, and needs no callback.
@@ -262,15 +262,15 @@ echo preg_replace_callback_array(['/a/' => static fn (array $m): string => 'b', 
 A negated class matches everything except what you keep, and replacing it with an empty string removes it:
 
 ```php
-echo preg_replace('/[^A-Za-z0-9 ]/', '', 'Hello, World! #1'); // Hello World 1
-echo preg_replace('/\D/', '', 'Phone: (555) 123-4567'); // 5551234567
+echo preg_replace('/[^A-Za-z0-9 ]/', '', 'Hello, World! #1'), PHP_EOL; // Hello World 1
+echo preg_replace('/\D/', '', 'Phone: (555) 123-4567'), PHP_EOL; // 5551234567
 ```
 
 The first line keeps the ASCII letters, the digits and the spaces. On text that is not ASCII, that class removes `é` and `ö` too, byte by byte. Add `u`, and name what to keep in Unicode terms:
 
 ```php
-echo preg_replace('/[^A-Za-z0-9 ]/', '', 'Héllo, Wörld!'); // Hllo Wrld
-echo preg_replace('/[^\p{L}\p{N} ]/u', '', 'Héllo, Wörld!'); // Héllo Wörld
+echo preg_replace('/[^A-Za-z0-9 ]/', '', 'Héllo, Wörld!'), PHP_EOL; // Hllo Wrld
+echo preg_replace('/[^\p{L}\p{N} ]/u', '', 'Héllo, Wörld!'), PHP_EOL; // Héllo Wörld
 ```
 
 Under `u`, a subject that is not valid UTF-8 makes the call return `null`.
@@ -284,15 +284,15 @@ echo preg_replace('/<[^>]*>/', '', '<p>Hello <b>world</b></p>'); // Hello world
 It stops being right where HTML stops being simple. A `>` inside an attribute ends the tag early for the pattern, and `strip_tags()` keeps reading:
 
 ```php
-echo '[', preg_replace('/<[^>]*>/', '', '<p title="a > b">Hi</p>'), ']'; // [ b">Hi]
-echo '[', strip_tags('<p title="a > b">Hi</p>'), ']'; // [Hi]
+echo '[', preg_replace('/<[^>]*>/', '', '<p title="a > b">Hi</p>'), ']', PHP_EOL; // [ b">Hi]
+echo '[', strip_tags('<p title="a > b">Hi</p>'), ']', PHP_EOL; // [Hi]
 ```
 
 `strip_tags()` is the right tool for HTML then, with a limit of its own: it removes the tags and keeps what they hold, the text of a `<script>` element included. An element to remove with its content is a case for a pattern:
 
 ```php
-echo strip_tags('<script>alert(1)</script>Stay'); // alert(1)Stay
-echo preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', '<script>alert(1)</script>Stay'); // Stay
+echo strip_tags('<script>alert(1)</script>Stay'), PHP_EOL; // alert(1)Stay
+echo preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', '<script>alert(1)</script>Stay'), PHP_EOL; // Stay
 ```
 
 ## Replace line breaks
@@ -301,8 +301,8 @@ A text can bring `\r\n` from Windows, `\n` from Unix and a lone `\r` from an old
 
 ```php
 $text = "one\r\ntwo\nthree\rfour";
-echo preg_replace('/\r/', '\r', preg_replace('/\r?\n/', "\n", $text)); // one\ntwo\nthree\rfour
-echo preg_replace('/\r/', '\r', preg_replace('/\R/', "\n", $text)); // one\ntwo\nthree\nfour
+echo preg_replace('/\r/', '\r', preg_replace('/\r?\n/', "\n", $text)), PHP_EOL; // one\ntwo\nthree\rfour
+echo preg_replace('/\r/', '\r', preg_replace('/\R/', "\n", $text)), PHP_EOL; // one\ntwo\nthree\nfour
 ```
 
 - `\r?\n` matches LF and CRLF, and leaves a lone `\r` in place.
@@ -313,15 +313,15 @@ The same `\R` answers the other questions about line breaks:
 
 ```php
 // Join the lines with a space
-echo preg_replace('/\R/', ' ', "a\r\nb\nc"); // a b c
+echo preg_replace('/\R/', ' ', "a\r\nb\nc"), PHP_EOL; // a b c
 // Remove the line breaks at the end
-echo '[', preg_replace('/\R+\z/', '', "text\n\n"), ']'; // [text]
+echo '[', preg_replace('/\R+\z/', '', "text\n\n"), ']', PHP_EOL; // [text]
 // Remove the empty lines
-echo preg_replace('/^[ \t]*\R/m', '', "a\n\n  \nb"); // a\nb
+echo preg_replace('/^[ \t]*\R/m', '', "a\n\n  \nb"), PHP_EOL; // a\nb
 // Remove the spaces at the end of each line
-echo preg_replace('/[ \t]+\R/', "\n", "a  \nb \nc"); // a\nb\nc
+echo preg_replace('/[ \t]+\R/', "\n", "a  \nb \nc"), PHP_EOL; // a\nb\nc
 // Split the text into lines
-echo json_encode(preg_split('/\R/', "one\r\ntwo\nthree")); // ["one","two","three"]
+echo json_encode(preg_split('/\R/', "one\r\ntwo\nthree")), PHP_EOL; // ["one","two","three"]
 ```
 
 ## When the call returns null
@@ -335,14 +335,14 @@ echo json_encode(preg_split('/\R/', "one\r\ntwo\nthree")); // ["one","two","thre
 var_dump(preg_replace('/cat/g', 'dog', 'cat')); // NULL
 // preg_replace(): Compilation failed: missing terminating ] for character class at offset 1
 var_dump(preg_replace('/[/', 'x', 'cat')); // NULL
-echo preg_last_error_msg(); // Internal error
+echo preg_last_error_msg(), PHP_EOL; // Internal error
 ```
 
 **The subject is not valid UTF-8 under `u`.** No warning is printed, and `preg_last_error()` is `PREG_BAD_UTF8_ERROR`.
 
 ```php
 var_dump(preg_replace('/./u', 'x', "touch\xC3")); // NULL
-echo preg_last_error_msg(); // Malformed UTF-8 characters, possibly incorrectly encoded
+echo preg_last_error_msg(), PHP_EOL; // Malformed UTF-8 characters, possibly incorrectly encoded
 ```
 
 **A limit of the engine is reached.** No warning either, and `preg_last_error()` names the limit:
@@ -350,7 +350,7 @@ echo preg_last_error_msg(); // Malformed UTF-8 characters, possibly incorrectly 
 ```php
 ini_set('pcre.backtrack_limit', '100');
 var_dump(preg_replace('/(a+)+$/', 'x', str_repeat('a', 40).'!')); // NULL
-echo preg_last_error_msg(); // Backtrack limit exhausted
+echo preg_last_error_msg(), PHP_EOL; // Backtrack limit exhausted
 ```
 
 So check the result before using it:
@@ -386,11 +386,11 @@ Three ways out:
 - When the text to find comes from a variable, let `preg_quote()` escape the metacharacters and the delimiter together.
 
 ```php
-echo preg_replace('/<a href="\/docs\/index\.html">/', 'LINK', '<a href="/docs/index.html">Docs</a>'); // LINKDocs</a>
-echo preg_replace('#<a href="/docs/index\.html">#', 'LINK', '<a href="/docs/index.html">Docs</a>'); // LINKDocs</a>
-echo preg_replace('~<a href="/docs/index\.html">~', 'LINK', '<a href="/docs/index.html">Docs</a>'); // LINKDocs</a>
+echo preg_replace('/<a href="\/docs\/index\.html">/', 'LINK', '<a href="/docs/index.html">Docs</a>'), PHP_EOL; // LINKDocs</a>
+echo preg_replace('#<a href="/docs/index\.html">#', 'LINK', '<a href="/docs/index.html">Docs</a>'), PHP_EOL; // LINKDocs</a>
+echo preg_replace('~<a href="/docs/index\.html">~', 'LINK', '<a href="/docs/index.html">Docs</a>'), PHP_EOL; // LINKDocs</a>
 $url = '/docs/index.html?v=1&page=2';
-echo preg_replace('/'.preg_quote($url, '/').'/', 'LINK', 'See /docs/index.html?v=1&page=2 for more'); // See LINK for more
+echo preg_replace('/'.preg_quote($url, '/').'/', 'LINK', 'See /docs/index.html?v=1&page=2 for more'), PHP_EOL; // See LINK for more
 ```
 
 ## The e modifier is gone
@@ -400,7 +400,7 @@ In PHP 5, `/e` made `preg_replace()` run the replacement as PHP code. PHP 7.0 re
 ```php
 // preg_replace(): Unknown modifier 'e'
 var_dump(preg_replace('/\w+/e', 'strtoupper("$1")', 'hello')); // NULL
-echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello'); // HELLO
+echo preg_replace_callback('/\w+/', static fn (array $m): string => strtoupper($m[0]), 'hello'), PHP_EOL; // HELLO
 ```
 
 The releases were read in `ext/pcre/php_pcre.c` at the tags `php-5.6.40`, `php-7.0.0`, `php-8.3.0` and `php-8.4.28` of php-src, and the warning on PHP 7.0.33, 7.3.33, 8.3.37 and 8.4.28.

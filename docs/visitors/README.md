@@ -224,10 +224,10 @@ changing behavior. It is internal: call `Regex::optimize()` (or
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Toolkit\Regex;
 
-echo Regex::create()->optimize('/(?:foo)/')->optimized;  // '/foo/'
+echo Regex::create()->optimize('/(?:foo)/')->optimized, PHP_EOL;  // '/foo/'
 
 $optimizer = new Optimizer();
-echo $optimizer->optimize('/a{0,1}/')->optimized;  // '/a?/'
+echo $optimizer->optimize('/a{0,1}/')->optimized, PHP_EOL;  // '/a?/'
 ```
 
 ---
@@ -325,8 +325,8 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->validate('/(?<n>a)\k<m>/');  // Invalid: no group "m"
 
-var_dump($result->isValid);       // bool(false)
-echo $result->errorCode?->value;  // regex.backref.missingNamedGroup
+var_dump($result->isValid);                // bool(false)
+echo $result->errorCode?->value, PHP_EOL;  // regex.backref.missingNamedGroup
 ```
 
 ---
@@ -386,9 +386,9 @@ The lint rules read the shape of the pattern. The ReDoS verdict comes from `Rege
 use PHPRegex\Toolkit\Regex;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
-echo $analysis->severity->value;            // 'critical'
-echo $analysis->proof->value;               // 'proven'
-echo $analysis->confidence->value;   // 'medium': not replayed on the engine yet
+echo $analysis->severity->value, PHP_EOL;   // 'critical'
+echo $analysis->proof->value, PHP_EOL;      // 'proven'
+echo $analysis->confidence->value, PHP_EOL;   // 'medium': not replayed on the engine yet
 ```
 
 ---
@@ -439,9 +439,9 @@ use PHPRegex\Parser\Analysis\MetricsCollector;
 $ast = Regex::create()->parse('/\d{4}-\d{2}-\d{2}/');
 $metrics = $ast->accept(new MetricsCollector());
 
-echo $metrics['total'];                     // 10
-echo $metrics['maxDepth'];                  // 4
-echo $metrics['counts']['QuantifierNode'];  // 3
+echo $metrics['total'], PHP_EOL;                     // 10
+echo $metrics['maxDepth'], PHP_EOL;                  // 4
+echo $metrics['counts']['QuantifierNode'], PHP_EOL;  // 3
 ```
 
 The full `counts` entry for this pattern:
@@ -472,8 +472,8 @@ use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 $ast = Regex::create()->parse('/a{2,4}b*/');
 [$min, $max] = $ast->accept(new LengthRangeCalculator());
 
-echo $min;        // 2 (aa)
-var_dump($max);   // NULL (unbounded)
+echo $min, PHP_EOL;  // 2 (aa)
+var_dump($max);      // NULL (unbounded)
 ```
 
 ---

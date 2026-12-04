@@ -186,24 +186,24 @@ try {
     $ast = Regex::create()->parse('/[a-z]+/');
 } catch (InvalidRegexOptionException $e) {
     // Configuration error - check your options
-    echo "Invalid configuration: " . $e->getMessage();
+    echo "Invalid configuration: " . $e->getMessage(), PHP_EOL;
 } catch (ParserException $e) {
     // A malformed pattern, whichever stage of the parser met the fault
-    echo "Parse error at offset {$e->offset}: {$e->getMessage()}";
+    echo "Parse error at offset {$e->offset}: {$e->getMessage()}", PHP_EOL;
 } catch (ExceptionInterface $e) {
     // Any other parser/lexer error
-    echo "PHPRegex error: {$e->getMessage()}";
+    echo "PHPRegex error: {$e->getMessage()}", PHP_EOL;
 }
 
 // Handling specific error codes
 try {
     $result = Regex::create()->validate('/(?<=a+)b/');
     if (!$result->isValid) {
-        echo "Error {$result->errorCode?->value}: {$result->error}";
-        echo "Hint: {$result->hint}";
+        echo "Error {$result->errorCode?->value}: {$result->error}", PHP_EOL;
+        echo "Hint: {$result->hint}", PHP_EOL;
     }
 } catch (\Throwable $e) {
-    echo "Unexpected error: {$e->getMessage()}";
+    echo "Unexpected error: {$e->getMessage()}", PHP_EOL;
 }
 ```
 

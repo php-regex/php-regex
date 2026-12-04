@@ -57,14 +57,14 @@ $pattern = '/^[a-z0-9]([a-z0-9._%+-]*[a-z0-9])?@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.
 
 $regex = Regex::create();
 $result = $regex->validate($pattern);
-echo $result->isValid ? 'Valid pattern' : 'Invalid pattern';  // Valid pattern
+echo $result->isValid ? 'Valid pattern' : 'Invalid pattern', PHP_EOL;  // Valid pattern
 
 $isMatch = preg_match($pattern, $email) === 1;
-echo $isMatch ? 'Matches' : 'Does not match';                  // Matches
+echo $isMatch ? 'Matches' : 'Does not match', PHP_EOL;                 // Matches
 
 // ReDoS check
 $analysis = Regex::create()->redos($pattern);
-echo $analysis->headline();                                    // safe (proven)
+echo $analysis->headline(), PHP_EOL;                                   // safe (proven)
 ```
 
 ---

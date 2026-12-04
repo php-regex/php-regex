@@ -81,10 +81,10 @@ echo $matches[0]; // "aa"
 $pattern = '/\((?:[^()]|(?R))*\)/';
 
 preg_match($pattern, '(hello)', $matches);
-echo $matches[0]; // "(hello)"
+echo $matches[0], PHP_EOL; // "(hello)"
 
 preg_match($pattern, '(a(b)c)', $matches);
-echo $matches[0]; // "(a(b)c)"
+echo $matches[0], PHP_EOL; // "(a(b)c)"
 ```
 {: data-run="" }
 

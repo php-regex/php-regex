@@ -44,11 +44,11 @@ use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
 
-$result = $regex->format($pattern);        // FormatResult
-echo $result->pattern;                     // the laid-out pattern
-$result->isChanged();                      // false when it already fit
+$result = $regex->format($pattern);                // FormatResult
+echo $result->pattern, PHP_EOL;                    // the laid-out pattern
+$result->isChanged();                              // false when it already fit
 
-echo $regex->compact($laidOut)->pattern;   // one line again
+echo $regex->compact($laidOut)->pattern, PHP_EOL;  // one line again
 ```
 
 `new PatternFormatter($width)` in `PHPRegex\Parser\Printer` does the same on a tree you already parsed: `format(RegexNode)` and `compact(RegexNode)` both return a `FormatResult`.

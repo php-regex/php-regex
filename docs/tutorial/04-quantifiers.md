@@ -151,8 +151,8 @@ $text = "<div>test</div>";
 preg_match('/<.+>/',  $text, $m1);  // greedy
 preg_match('/<.+?>/', $text, $m2);  // lazy
 
-echo $m1[0]; // <div>test</div>
-echo $m2[0]; // <div>
+echo $m1[0], PHP_EOL; // <div>test</div>
+echo $m2[0], PHP_EOL; // <div>
 ```
 {: data-run="" }
 

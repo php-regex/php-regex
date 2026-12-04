@@ -111,14 +111,14 @@ $result = Regex::create()->validate('/[unclosed/');
 
 if (!$result->isValid) {
     // Access all diagnostic information
-    var_export($result->isValid);   // false
-    echo $result->error;            // "Unclosed character class "]" at end of input."
-    echo $result->errorCode->value; // "regex.charclass.unclosed"
-    echo $result->offset;           // 9
-    echo $result->caretSnippet;     // See below
-    echo $result->hint;             // "Close the class with \"]\", or write \"\\[\" ..."
-    echo $result->complexityScore;  // 0
-    echo $result->category->value;  // "syntax"
+    echo var_export($result->isValid, true), PHP_EOL;  // false
+    echo $result->error, PHP_EOL;                      // "Unclosed character class "]" at end of input."
+    echo $result->errorCode->value, PHP_EOL;           // "regex.charclass.unclosed"
+    echo $result->offset, PHP_EOL;                     // 9
+    echo $result->caretSnippet, PHP_EOL;               // See below
+    echo $result->hint, PHP_EOL;                       // "Close the class with \"]\", or write \"\\[\" ..."
+    echo $result->complexityScore, PHP_EOL;            // 0
+    echo $result->category->value, PHP_EOL;            // "syntax"
 }
 ```
 
