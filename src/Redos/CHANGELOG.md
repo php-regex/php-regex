@@ -415,11 +415,18 @@ CHANGELOG
    the proof asks of the engine, which run under PHP's default limits. Under
    a newline convention the dot and `\N` are read as PCRE2 reads them:
    `/(*CR)^(?:.|\r)+b/` is safe (proven), `/(*CR)^(?:.|\n)+b/` exponential.
+   Under `(*CRLF)` they take a carriage return unless a line feed follows
+   it, at the end of the subject too, and a line feed even after a carriage
+   return: `/(*CRLF)^(?:.|\r\n)+b/` is safe (proven), and
+   `/(*CRLF)^(?:.|\r)+b/` and `/(*CRLF)^(?:\r.|\r\n)+b/` are exponential
+   (PHP exhausts its backtrack limit on 18 rounds of the second's witness,
+   with the JIT and without). The search cost is not looked for there:
+   `/(*CRLF)a.*[xy]/` gets no witness, though its search is quadratic as
+   that of `/a.*[xy]/` is.
    `(*CASELESS_RESTRICT)` is read as r. Kept out of the proof: `(*UTF)`
    without u, under which PHP hands PCRE2 a subject it does not check; under
-   a convention other than LF, an anchor that reads a newline; the dot and
-   `\N` under `(*CRLF)`, which take a carriage return unless a line feed
-   follows it; and caseless matching under `(*TURKISH_CASING)`. The search cost
+   a convention other than LF, an anchor that reads a newline; and caseless
+   matching under `(*TURKISH_CASING)`. The search cost
    reads a leading `.*` after an option as PCRE2 does: `/(*UCP).*[xy]/s`,
    anchored, is no longer reported quadratic, while
    `/(*NO_DOTSTAR_ANCHOR).*[xy]/s` and `/(*NO_START_OPT).*[xy]/` are. The

@@ -79,9 +79,10 @@ use PHPRegex\Redos\Exception\ModelLimitException;
  * the case those tables give it, as PCRE2 compares it, where a class of
  * several characters has Unicode's. Under
  * a convention other than LF an anchor that reads a newline, "$" but under D
- * alone, "\Z", and "^" and "$" under m, is outside the model; under "(*CRLF)"
- * the dot and "\N" are too, as they take a carriage return unless a line feed
- * follows it. "(*CASELESS_RESTRICT)" is r. "(*UTF)" without u, under
+ * alone, "\Z", and "^" and "$" under m, is outside the model. Under "(*CRLF)"
+ * the dot and "\N" take a carriage return unless a line feed follows it: a
+ * character and a look at the next one, no set. "(*CASELESS_RESTRICT)" is
+ * r. "(*UTF)" without u, under
  * which PHP hands the engine a subject it does not check, and caseless
  * matching under "(*TURKISH_CASING)" are outside the model. The other start
  * options change no match one attempt makes. Any other verb is outside the
@@ -210,6 +211,11 @@ final class PnfaBuilder
     private ?CharSet $anyCharacter = null;
 
     /**
+     * Whether a dot or "\N" under "(*CRLF)" was read.
+     */
+    private bool $readsLineCharacters = false;
+
+    /**
      * @var array<string, true> the atoms already charged to the budget
      */
     private array $queried = [];
@@ -251,14 +257,6 @@ final class PnfaBuilder
      * LF, the one the model reads.
      */
     private readonly string $newline;
-
-    /**
-     * The types outside the model: "\R", "\X" and "\C", and under "(*CRLF)"
-     * "\N", which takes a carriage return unless a line feed follows it.
-     *
-     * @var list<string>
-     */
-    private readonly array $outOfModelTypes;
 
     /**
      * The length of the run of options the pattern opens with.
@@ -337,7 +335,6 @@ final class PnfaBuilder
         $newline = [] === $options ? 'LF' : StartOptions::newline($this->source);
         $this->newline = 'LF' === $newline ? '' : '(*'.$newline.')';
         $this->startOptions = $this->newline.(\in_array('UCP', $options, true) ? '(*UCP)' : '');
-        $this->outOfModelTypes = 'CRLF' === $newline ? [...self::OUT_OF_MODEL_TYPES, 'N'] : self::OUT_OF_MODEL_TYPES;
         $this->caselessRestrict = \in_array('CASELESS_RESTRICT', $options, true);
         $this->refusesEmpty = \in_array('NOTEMPTY', $options, true);
         // "(*TURKISH_CASING)" folds "i" with U+0130 and "I" with U+0131.
@@ -428,6 +425,16 @@ final class PnfaBuilder
     public function hasApproximatedSets(): bool
     {
         return null !== $this->anyCharacter;
+    }
+
+    /**
+     * Whether a dot or "\N" under "(*CRLF)" was read: a character and a look
+     * at the next one, no set of the search's characters, which the search
+     * cost does not read.
+     */
+    public function readsLineCharacters(): bool
+    {
+        return $this->readsLineCharacters;
     }
 
     /**
@@ -578,6 +585,7 @@ final class PnfaBuilder
             // An option the pattern opens with, which reads nothing: no other
             // node ends inside their run.
             0 !== $this->startEnd && $node->getEndPosition() <= $this->startEnd => $next,
+            $this->readsLineCharacter($node, $flags) => $this->lineCharacter($pnfa, $next),
             default => $this->char($pnfa, $this->charSet($node, $flags), $next),
         };
     }
@@ -1347,7 +1355,7 @@ final class PnfaBuilder
             return $this->characterSet($node->codePoint, $flags);
         }
 
-        if ($node instanceof CharTypeNode && \in_array($node->value, $this->outOfModelTypes, true)) {
+        if ($node instanceof CharTypeNode && \in_array($node->value, self::OUT_OF_MODEL_TYPES, true)) {
             throw ModelLimitException::outOfModel('\\'.$node->value);
         }
 
@@ -1372,21 +1380,39 @@ final class PnfaBuilder
             return $this->query($this->text($node), $flags);
         }
 
-        if ($node instanceof DotNode) {
-            // Under "(*CRLF)" the dot without s takes a carriage return unless
-            // a line feed follows it: no set of characters.
-            if (0 === ($flags & self::DOT_ALL) && '(*CRLF)' === $this->newline) {
-                throw ModelLimitException::outOfModel('The dot under (*CRLF)');
-            }
-
-            return $this->query($this->text($node), $flags);
-        }
-
-        if ($node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
+        if ($node instanceof DotNode || $node instanceof CharTypeNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode) {
             return $this->query($this->text($node), $flags);
         }
 
         throw ModelLimitException::outOfModel('The node '.(new \ReflectionClass($node))->getShortName());
+    }
+
+    /**
+     * Whether the node is the dot without s, or "\N", under "(*CRLF)": one
+     * character, but not a carriage return a line feed follows, which starts
+     * a newline. No set of characters is that.
+     */
+    private function readsLineCharacter(NodeInterface $node, int $flags): bool
+    {
+        return '(*CRLF)' === $this->newline
+            && (($node instanceof DotNode && 0 === ($flags & self::DOT_ALL)) || ($node instanceof CharTypeNode && 'N' === $node->value));
+    }
+
+    /**
+     * A character of a line under "(*CRLF)": one other than a carriage
+     * return, or a carriage return no line feed follows, at the end of the
+     * subject too. The dot takes the line feed of a pair it starts after.
+     */
+    private function lineCharacter(Pnfa $pnfa, int $next): int
+    {
+        $this->readsLineCharacters = true;
+        $universe = CharSet::universe($this->unicode);
+        $return = CharSet::single(0x0D);
+
+        return $pnfa->epsilon([
+            $this->char($pnfa, $universe->subtract($return), $next),
+            $this->char($pnfa, $return, $pnfa->peek($universe->subtract(CharSet::single(0x0A)), true, $next)),
+        ]);
     }
 
     private function characterSet(int $codePoint, int $flags): CharSet
@@ -1487,8 +1513,8 @@ final class PnfaBuilder
 
         if ($node instanceof CharLiteralNode || $node instanceof ControlCharNode || $node instanceof CharClassNode
             || $node instanceof DotNode || $node instanceof UnicodePropNode || $node instanceof ExtendedCharClassNode
-            || ($node instanceof CharTypeNode && !\in_array($node->value, $this->outOfModelTypes, true))) {
-            return $this->charSet($node, $flags);
+            || ($node instanceof CharTypeNode && !\in_array($node->value, self::OUT_OF_MODEL_TYPES, true))) {
+            return $this->readsLineCharacter($node, $flags) ? null : $this->charSet($node, $flags);
         }
 
         return null;

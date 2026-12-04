@@ -795,6 +795,11 @@ final class RedosSearchCostTest extends TestCase
         yield 'leading dot-star under s with (*NO_START_OPT)' => ['pattern' => '/(*NO_START_OPT).*[xy]/s'];
         yield 'leading dot-star under (*CR), newline-free run' => ['pattern' => '/(*CR).*[xy]/'];
         yield 'leading dot-star under (*ANY), newline-free run' => ['pattern' => '/(*ANY).*[xy]/'];
+        // Under (*CRLF) a line starts after a carriage return and a line
+        // feed (without the JIT, 0.14 then 0.50 ms on 10,000 then 40,000
+        // "!").
+        yield 'leading dot-star under (*CRLF), newline-free run' => ['pattern' => '/(*CRLF).*[xy]/'];
+        yield 'leading \N-star under (*CRLF), newline-free run' => ['pattern' => '/(*CRLF)\N*[xy]/'];
         yield 'leading dot-star after (*UCP), before a top-level alternation' => ['pattern' => '/(*UCP).*[xy]|^z/s'];
         // Without u, a class of every character is PCRE2's any character:
         // the leading [\s\S]* is anchored like ".*" under s (pcre2test 10.49:
@@ -925,7 +930,7 @@ final class RedosSearchCostTest extends TestCase
         yield 'exponential attempt' => ['pattern' => '/(a+)+$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Proven];
         yield 'back reference, heuristic' => ['pattern' => '/(a)\1+/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
         yield 'analysis off' => ['pattern' => '/\s+$/', 'mode' => RedosMode::Off, 'proof' => RedosProof::NotAnalyzed];
-        yield 'start option outside the model' => ['pattern' => '/(*CRLF).*[xy]/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
+        yield 'start option outside the model' => ['pattern' => '/(*CR).*[xy]$/', 'mode' => RedosMode::Theoretical, 'proof' => RedosProof::Heuristic];
     }
 
     /**
