@@ -60,9 +60,10 @@ final class ZeroRepeatReading
 
     /**
      * The repeat read for each tree, false where there is none: the lint
-     * asks it of every zero repeat.
+     * asks it of every zero repeat. The repeat is held weakly: it may be the
+     * tree itself, which a WeakMap value would keep.
      *
-     * @var \WeakMap<NodeInterface, QuantifierNode|false>|null
+     * @var \WeakMap<NodeInterface, \WeakReference<QuantifierNode>|false>|null
      */
     private static ?\WeakMap $repeatMovingTheStart = null;
 
@@ -115,9 +116,14 @@ final class ZeroRepeatReading
     public static function repeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
     {
         self::$repeatMovingTheStart ??= new \WeakMap();
-        $read = self::$repeatMovingTheStart[$tree] ??= self::readRepeatMovingTheStart($tree) ?? false;
+        if (!isset(self::$repeatMovingTheStart[$tree])) {
+            $read = self::readRepeatMovingTheStart($tree);
+            self::$repeatMovingTheStart[$tree] = null === $read ? false : \WeakReference::create($read);
+        }
 
-        return false === $read ? null : $read;
+        $kept = self::$repeatMovingTheStart[$tree];
+
+        return false === $kept ? null : $kept->get();
     }
 
     private static function readRepeatMovingTheStart(NodeInterface $tree): ?QuantifierNode
