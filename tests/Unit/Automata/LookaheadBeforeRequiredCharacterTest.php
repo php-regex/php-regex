@@ -23,6 +23,7 @@ use PHPRegex\Automata\Transform\AssertedFirstCharacter;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\PhpVersionGates;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
@@ -184,7 +185,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     #[DataProvider('provideExtendedClassesInALookahead')]
     public function test_an_extended_class_in_a_lookahead_is_read_as_the_character_it_holds(string $pattern, string $witness, bool $missed): void
     {
-        $this->requiresCompile($pattern);
+        $this->requiresPcre2('10.45', $pattern);
         $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
         $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
@@ -399,6 +400,29 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * A "\K" in the lookahead leaves PCRE2 no character to look for: up to
+     * PHP 8.4 the engine finds the witness, and no lookahead is found for
+     * a PHP 8.4 target. PHP 8.5 compiles without
+     * PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK and refuses the pattern.
+     */
+    #[Test]
+    public function test_a_keep_in_the_lookahead_leaves_pcre2_no_character_to_look_for(): void
+    {
+        $pattern = '/(?=\Ka)b?a/';
+        if (\PHP_VERSION_ID >= PhpVersionGates::NO_KEEP_IN_LOOKAROUND) {
+            $this->assertFalse(@preg_match($pattern, 'a'), $pattern.' is refused from PHP 8.5.');
+        } else {
+            $this->assertSame(1, preg_match($pattern, 'a'), $pattern);
+            $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($pattern, 1), 'a'), $pattern.', without the JIT.');
+        }
+
+        $parser = RegexParser::create(['cache' => null]);
+        foreach (['10.44', '10.45'] as $release) {
+            $this->assertNull(AssertedFirstCharacter::lookahead($parser->parse($pattern), new PcreTarget(80400, $release)), $pattern.' for PCRE2 '.$release);
+        }
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, witness: string, missedBy: string, at: int|null}>
      */
     public static function provideShapes(): iterable
@@ -478,7 +502,6 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a lookahead that may skip its group first' => ['pattern' => '/(?=(?:x)?a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a character that may be skipped in the lookahead' => ['pattern' => '/(?=a?)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a caret in the lookahead' => ['pattern' => '/(?=^a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
-        yield '\K in the lookahead' => ['pattern' => '/(?=\Ka)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'an empty group in the lookahead' => ['pattern' => '/(?=(?:)a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a then without a name in the lookahead' => ['pattern' => '/(?=(*THEN)a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a lookahead first in an alternative of the lookahead' => ['pattern' => '/(?=(?=b)a|a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
