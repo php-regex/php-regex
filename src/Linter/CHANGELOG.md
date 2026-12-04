@@ -827,7 +827,10 @@ CHANGELOG
    same text, at severity `perf`, off by default.
  * `regex.lint.quantifier.uselessLazy`: a lazy quantifier whose greedy form
    writes the same `$matches`, `(a+?)b`, proven by the automata, at severity
-   `style`, off by default.
+   `style`, off by default. It stays silent in a pattern that may match the
+   empty string, through a call of a group that may match nothing as well:
+   `/(x|)(?:(?1)|b{1,2}?.)/` finds `""`, `"bb"`, `""` and `""` in `bba` with
+   `preg_match_all()`, where `/(x|)(?:(?1)|b{1,2}.)/` finds `""`, `"bba"` and `""`.
  * A function or static method declaring a parameter with the attribute
    `PHPRegex\Parser\Attribute\RegexPattern`, or PhpStorm's
    `#[Language('RegExp')]`, is a pattern function, as if

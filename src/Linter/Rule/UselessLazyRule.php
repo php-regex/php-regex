@@ -14,9 +14,11 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\LintSeverity;
+use PHPRegex\Linter\Rule\Support\EndOfLineTail;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuestionBudget;
+use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
@@ -78,8 +80,14 @@ final class UselessLazyRule extends AbstractLintRule
         // preg_match_all(), preg_replace() and preg_split() try again at the
         // same offset for a non-empty one, where the two forms part; and a
         // match limit the pattern sets stops the one that backtracks more.
+        // A reference or a call may read a group that matched nothing:
+        // "/(x|)(?:(?1)|b{1,2}?.)/" may match nothing.
         $pattern = $context->pattern;
-        if (NodePredicates::canBeEmpty($context->parents()[0] ?? $node) || str_contains(StartOptions::of($pattern->source), 'LIMIT_')) {
+        $root = $context->parents()[0] ?? $node;
+        if (NodePredicates::canBeEmpty($root)
+            || (new EndOfLineTail($context->charSetAnalyzer, "\n", $context->groups->pcre ?? PcreGroups::empty()))->canMatchNothingAnywhere($root)
+            || str_contains(StartOptions::of($pattern->source), 'LIMIT_')
+        ) {
             return [];
         }
 
