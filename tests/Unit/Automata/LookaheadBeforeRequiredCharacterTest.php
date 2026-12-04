@@ -170,6 +170,66 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     }
 
     /**
+     * An extended class, from PCRE2 10.45, compiles to a class, from which
+     * the start-up study takes the one character it holds as the first one,
+     * as it takes the character of "[a]", and looks for the character the
+     * pattern requires past it: in the other case, 10.45 to 10.49 miss the
+     * witness, with the JIT and without. The class is read as the character
+     * it holds, written as a set of classes or not. A class of two
+     * characters, one PCRE2 reads past ASCII under UTF, or one the pattern
+     * requires in the same case, leaves the engine finding what the pattern
+     * says: read.
+     */
+    #[Test]
+    #[DataProvider('provideExtendedClassesInALookahead')]
+    public function test_an_extended_class_in_a_lookahead_is_read_as_the_character_it_holds(string $pattern, string $witness, bool $missed): void
+    {
+        $this->requiresCompile($pattern);
+        $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
+        $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
+        $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
+
+        $parser = RegexParser::create(['cache' => null]);
+        foreach (['10.45', '10.49'] as $release) {
+            $lookahead = AssertedFirstCharacter::lookahead($parser->parse($pattern), new PcreTarget(80400, $release));
+            $this->assertSame($missed, $lookahead instanceof GroupNode && GroupType::LookaheadPositive === $lookahead->type, $pattern.' for PCRE2 '.$release);
+        }
+
+        if ($missed) {
+            $this->expectException(ComplexityException::class);
+            $this->expectExceptionMessageIsOrContains(self::MESSAGE);
+        }
+
+        $this->assertTrue(self::accepts((new LanguageSolver(self::parser('10.49')))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial)), $witness, str_ends_with($pattern, 'u')), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, missed: bool}>
+     */
+    public static function provideExtendedClassesInALookahead(): iterable
+    {
+        yield 'a character written as an escape' => ['pattern' => '/(?=(?[\x61]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class of one character' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class of one character under u' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'a union of one character' => ['pattern' => '/(?=(?[ [a] + [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection' => ['pattern' => '/(?=(?[ [a-b] & [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a difference' => ['pattern' => '/(?=(?[ [ab] - [b] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a complement' => ['pattern' => '/(?=(?[ ! [^a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a complement under u' => ['pattern' => '/(?=(?[ ! [^a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection with a type' => ['pattern' => '/(?=(?[ [\w] & [a] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'an intersection with a property' => ['pattern' => '/(?=(?[ \p{Ll} & [a] ]))b?(?i:A)/u', 'witness' => 'a', 'missed' => true];
+        yield 'one alternative of the lookahead' => ['pattern' => '/(?=(?[ [a] ])|a)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a repeated class' => ['pattern' => '/(?=(?[ [a] ])+)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a class before what may match nothing' => ['pattern' => '/(?=(?[ [a] ])x?)b?(?i:A)/', 'witness' => 'a', 'missed' => true];
+        yield 'a byte past ASCII under (*UCP)' => ['pattern' => '/(*UCP)(?=(?[\xE9]))b?(?i:\xC9)/', 'witness' => "\xE9", 'missed' => true];
+        yield 'a class of two characters' => ['pattern' => '/(?=(?[ [ab] ]))b?(?i:A)/', 'witness' => 'a', 'missed' => false];
+        yield 'a class of three bytes past ASCII under (*UCP)' => ['pattern' => '/(*UCP)(?=(?[ [\xE9-\xEB] ]))b?(?i:\xC9)/', 'witness' => "\xE9", 'missed' => false];
+        yield 'a character required in the same case' => ['pattern' => '/(?=(?[ [a] ]))b?(?i:a)/', 'witness' => 'a', 'missed' => false];
+        yield 'a character past ASCII under u' => ['pattern' => '/(?=(?[\x{E9}]))b?(?i:\x{C9})/u', 'witness' => 'é', 'missed' => false];
+        yield 'a character past 0xFF under u' => ['pattern' => '/(?=(?[\x{100}])).?(?i:A)/u', 'witness' => 'Āa', 'missed' => false];
+    }
+
+    /**
      * Where PCRE2 looks for no character a lookahead asserts, or for one the
      * pattern requires nowhere else, every release finds what the pattern
      * says, and a target before 10.45 reads the pattern as before: the
@@ -198,6 +258,12 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a lookahead on a class' => ['pattern' => '/(?=[abx])b?a/'];
         yield 'a character past ASCII under u' => ['pattern' => '/(?=é)b?é/u'];
         yield 'with no start optimisation' => ['pattern' => '/(*NO_START_OPT)(?=a)b?a/'];
+        yield 'a caret before the lookahead' => ['pattern' => '/^(?=a)b?a/'];
+        yield 'an empty group before the lookahead' => ['pattern' => '/(?:)(?=a)b?a/'];
+        yield 'alternatives of the lookahead that disagree' => ['pattern' => '/(?=a|b)x?a/'];
+        yield 'a lookahead that may match nothing first' => ['pattern' => '/(?=b?a)b?a/'];
+        yield 'an alternative of the pattern on a character' => ['pattern' => '/(?=a)b?a|xa/'];
+        yield 'an optional group of the lookahead' => ['pattern' => '/(?:(?=a))?b?a/'];
     }
 
     /**
@@ -356,6 +422,72 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'after a version condition' => ['pattern' => '/(?(VERSION>=99)x)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 17];
         yield 'after a group repeated no time' => ['pattern' => '/(?:x){0}(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 8];
         yield 'after a limit' => ['pattern' => '/(*LIMIT_MATCH=100)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 18];
+        yield 'after a commitment with a name' => ['pattern' => '/(*COMMIT:c)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 11];
+        yield 'after a pruning with a name' => ['pattern' => '/(*PRUNE:p)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 10];
+        yield 'after a skip with a name' => ['pattern' => '/(*SKIP:s)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 9];
+        yield 'after a then with a name' => ['pattern' => '/(*THEN:t)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 9];
+        yield 'after a word boundary not' => ['pattern' => '/\B(?=a)b?a/', 'witness' => 'ba', 'missedBy' => 'releases before 10.45', 'at' => 2];
+        yield 'after a lookbehind of nothing' => ['pattern' => '/(?<=)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 5];
+        yield 'after a non-atomic lookbehind' => ['pattern' => '/(*naplb:)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 9];
+        yield 'after a DEFINE repeated' => ['pattern' => '/(?(DEFINE)x)?(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 13];
+        yield 'after a lookahead repeated no time' => ['pattern' => '/(?=x){0}(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 8];
+        yield 'after an empty option setting' => ['pattern' => '/(?)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 3];
+        yield 'in an atomic script run' => ['pattern' => '/(*asr:(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 6];
+        yield 'in a capturing group repeated' => ['pattern' => '/((?=a))+b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 1];
+        yield 'in a group repeated once or twice' => ['pattern' => '/(?:(?=a)){1,2}b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 3];
+        yield 'in alternatives that agree' => ['pattern' => '/(?:(?=a)|(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 3];
+        yield 'in alternatives that agree, one going on' => ['pattern' => '/(?:(?=a)a|(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 3];
+        yield 'the first of two lookaheads' => ['pattern' => '/(?=a)(?=b?)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'an option setting in the lookahead' => ['pattern' => '/(?=(?i)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'alternatives of the lookahead that agree on more' => ['pattern' => '/(?=ab|ac)b?a/', 'witness' => 'ab', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a repeat in the lookahead before more' => ['pattern' => '/(?=a+b)b?a/', 'witness' => 'ab', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a repeat of one or two in the lookahead' => ['pattern' => '/(?=a{1,2})b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a group repeated in the lookahead' => ['pattern' => '/(?=(?:a)+)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a group repeated no time in the lookahead' => ['pattern' => '/(?=(?:x){0}a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a negative lookahead in the lookahead' => ['pattern' => '/(?=(?!b)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a word boundary in the lookahead' => ['pattern' => '/(?=\ba)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a mark in the lookahead' => ['pattern' => '/(?=(*MARK:m)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a callout in the lookahead' => ['pattern' => '/(?=(?C1)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'a comment in the lookahead' => ['pattern' => '/(?=(?#c)a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'groups in the lookahead' => ['pattern' => '/(?=(?>a)|(a)|(?|a)|(*sr:a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'an escape in a class in the lookahead' => ['pattern' => '/(?=[\x61])b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 0];
+        yield 'after a word boundary' => ['pattern' => '/\b(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 2];
+        yield 'after a negative lookbehind' => ['pattern' => '/(?<!x)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 6];
+        yield 'after a limit of depth' => ['pattern' => '/(*LIMIT_DEPTH=10)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 17];
+        yield 'in an option group' => ['pattern' => '/(?i:(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
+        yield 'in an option group of alternatives that agree' => ['pattern' => '/(?i:(?=a)|(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 4];
+        yield 'in a named group' => ['pattern' => '/(?<n>(?=a))b?a/', 'witness' => 'a', 'missedBy' => 'releases before 10.45', 'at' => 5];
+        yield 'the second character of the lookahead' => ['pattern' => '/(?=ba)b?a/', 'witness' => 'ba', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb in a DEFINE, the other case' => ['pattern' => '/(?(DEFINE)(*ACCEPT))(?=a)b?A/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb repeated no time, the other case' => ['pattern' => '/(?:(*ACCEPT)){0}(?=a)b?A/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a caret before the lookahead' => ['pattern' => '/^(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield '\A before the lookahead' => ['pattern' => '/\A(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield '\G before the lookahead' => ['pattern' => '/\G(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield '\K before the lookahead' => ['pattern' => '/\K(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an empty group before the lookahead' => ['pattern' => '/(?:)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a commitment before the lookahead' => ['pattern' => '/(*COMMIT)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a skip before the lookahead' => ['pattern' => '/(*SKIP)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a conditional before the lookahead' => ['pattern' => '/(?(?=x)x)(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an optional lookahead before the lookahead' => ['pattern' => '/(?=x)?(?=a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an optional group of the lookahead' => ['pattern' => '/(?:(?=a))?b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an alternative of the pattern on a character' => ['pattern' => '/(?=a)b?a|xa/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'alternatives of the pattern on other lookaheads' => ['pattern' => '/(?=a)b?a|(?=b)c?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'alternatives of the lookahead that disagree' => ['pattern' => '/(?=a|b)x?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'alternatives of a group in the lookahead that disagree' => ['pattern' => '/(?=(?:a|b))b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a lookahead that may match nothing first' => ['pattern' => '/(?=b?a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a lookahead that may skip its group first' => ['pattern' => '/(?=(?:x)?a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a character that may be skipped in the lookahead' => ['pattern' => '/(?=a?)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a caret in the lookahead' => ['pattern' => '/(?=^a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield '\K in the lookahead' => ['pattern' => '/(?=\Ka)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an empty group in the lookahead' => ['pattern' => '/(?=(?:)a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a then without a name in the lookahead' => ['pattern' => '/(?=(*THEN)a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a lookahead first in an alternative of the lookahead' => ['pattern' => '/(?=(?=b)a|a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an alternative of a group on a character' => ['pattern' => '/(?:(?=a)|a)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'a dot in the lookahead' => ['pattern' => '/(?=.a)b?a/', 'witness' => 'aa', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb after the character' => ['pattern' => '/(?=a)b?a(*ACCEPT)/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb before the character' => ['pattern' => '/(?=a)(*ACCEPT:x)a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb in the lookahead, the other case' => ['pattern' => '/(?=a(*ACCEPT))b?A/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
+        yield 'an accepting verb after the other case' => ['pattern' => '/(?=a)b?A(*ACCEPT)/i', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a lookahead on a dot' => ['pattern' => '/(?=.)b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a lookahead on a negated class' => ['pattern' => '/(?=[^b])b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
         yield 'a lookahead on a class of three' => ['pattern' => '/(?=[a-c])b?a/', 'witness' => 'a', 'missedBy' => 'nothing', 'at' => null];
@@ -423,7 +555,7 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     {
         // Before 10.45 the engine misses this one: it is refused there for
         // what it is, and read wider from 10.45.
-        $this->requiresPcre2For($pattern, ['10.45' => ['/(?=a)b?[aA]/']]);
+        $this->requiresPcre2For($pattern, ['10.45' => ['/(?=a)b?[aA]/', '/(?=(?[ [Aa] ]))b?(?i:A)/', '/(?=(?[ [\w] & [ab] ]))b?(?i:A)/', '/(?=(?[ [[:alpha:]] & [ab] ]))b?(?i:A)/', '/(?=(?[ [aé] ]))b?(?i:A)/u', '/(*UCP)(?=(?[ [\xE9\xEA] ]))b?(?i:\xC9)/', '/(?=A|(?[ [Aa] ]))/']]);
 
         $found = preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness);
         $this->assertSame($found, preg_match($pattern, $witness), $pattern);
@@ -445,21 +577,21 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         yield 'a byte past ASCII and i' => ['pattern' => '/(?=\xDD)b?i/', 'witness' => "\xDDi", 'release' => '10.45'];
         yield 'I and a byte past ASCII' => ['pattern' => '/(?=I)b?\xFD/', 'witness' => "I\xFD", 'release' => '10.45'];
         yield 'a byte past ASCII read first under (*UCP)' => ['pattern' => '/(*UCP)(?=\xC9)\xE9/i', 'witness' => "\xE9", 'release' => '10.45'];
-        yield 'a caret before the lookahead' => ['pattern' => '/^(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield '\A before the lookahead' => ['pattern' => '/\A(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'an empty group before the lookahead' => ['pattern' => '/(?:)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'alternatives of the lookahead that disagree' => ['pattern' => '/(?=a|b)x?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'a lookahead that may match nothing first' => ['pattern' => '/(?=b?a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after a commitment' => ['pattern' => '/(*COMMIT)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after \K' => ['pattern' => '/\K(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after \G' => ['pattern' => '/\G(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after a conditional' => ['pattern' => '/(?(?=x)x)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'after an optional lookahead' => ['pattern' => '/(?=x)?(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
+        yield 'an extended class of a letter in both cases' => ['pattern' => '/(?=(?[ [Aa] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class a type of the tables may fill' => ['pattern' => '/(?=(?[ [\w] & [ab] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class a POSIX class of the tables may fill' => ['pattern' => '/(?=(?[ [[:alpha:]] & [ab] ]))b?(?i:A)/', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class of a character past ASCII and one in it, under u' => ['pattern' => '/(?=(?[ [aé] ]))b?(?i:A)/u', 'witness' => 'a', 'release' => '10.45'];
+        yield 'an extended class of two bytes past ASCII' => ['pattern' => '/(*UCP)(?=(?[ [\xE9\xEA] ]))b?(?i:\xC9)/', 'witness' => "\xE9", 'release' => '10.45'];
+        yield 'an extended class of both cases beside the letter' => ['pattern' => '/(?=A|(?[ [Aa] ]))/', 'witness' => 'a', 'release' => '10.45'];
         yield 'k read first under u' => ['pattern' => '/(?=k)k/iu', 'witness' => 'k', 'release' => '10.44'];
         yield 's read first under (*UCP)' => ['pattern' => '/(*UCP)(?=s)s/', 'witness' => 's', 'release' => '10.44'];
         yield 'i read first under u' => ['pattern' => '/(?=i)i/u', 'witness' => 'i', 'release' => '10.44'];
         yield 'alternatives that read a character first' => ['pattern' => '/(?=a)a|(?=a)a/', 'witness' => 'a', 'release' => '10.44'];
-        yield 'a character after an accepting verb' => ['pattern' => '/(?=a)(*ACCEPT:x)a/', 'witness' => 'a', 'release' => '10.44'];
+        yield 'after a version condition that holds' => ['pattern' => '/(?(VERSION>=10)x)(?=a)b?a/', 'witness' => 'xa', 'release' => '10.44'];
+        yield 'after a version condition with two branches' => ['pattern' => '/(?(VERSION>=99)x|)(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
+        yield 'after a negative lookahead that may be skipped' => ['pattern' => '/(?!x)?(?=a)b?a/', 'witness' => 'a', 'release' => '10.44'];
+        yield 'a lookahead in a group repeated that may match nothing' => ['pattern' => '/(?:(?=a))+b?a/', 'witness' => 'a', 'release' => '10.44'];
+        yield 'the character repeated in the lookahead' => ['pattern' => '/(?=a{2})b?a/', 'witness' => 'aa', 'release' => '10.44'];
     }
 
     private static function parser(string $release): RegexParser
@@ -467,11 +599,15 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         return RegexParser::create(['cache' => null, 'php_version' => '8.4', 'pcre_version' => $release]);
     }
 
-    private static function accepts(Dfa $dfa, string $subject): bool
+    /**
+     * Whether the automaton accepts the subject, read as bytes, or as code
+     * points under UTF.
+     */
+    private static function accepts(Dfa $dfa, string $subject, bool $unicode = false): bool
     {
         $state = $dfa->startState;
-        foreach ('' === $subject ? [] : str_split($subject) as $byte) {
-            $next = $dfa->getState($state)->transitionFor(\ord($byte));
+        foreach ($unicode ? mb_str_split($subject, 1, 'UTF-8') : ('' === $subject ? [] : str_split($subject)) as $character) {
+            $next = $dfa->getState($state)->transitionFor($unicode ? mb_ord($character, 'UTF-8') : \ord($character));
             if (null === $next) {
                 return false;
             }
