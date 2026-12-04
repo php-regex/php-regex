@@ -871,7 +871,12 @@ CHANGELOG
    `true` for its id in the rules map of `regex.json` turns one on.
  * `regex.lint.quantifier.lazyEnd` also reports a lazy quantifier followed
    only by items that may match nothing and hold no test that can fail,
-   `/a+?b*/`.
+   `/a+?b*/`. It no longer reports one that an empty match runs: after an
+   empty match, `preg_match_all()`, `preg_replace()` and `preg_split()` try
+   again at the same offset for one that is not empty, and there the
+   quantifier takes more than its minimum. `/x|b*?/` finds `""`, `"b"`,
+   `""`, `"b"`, `""` in `bb`, where the `/x|/` it suggested finds three
+   empty matches; `/ab*?/`, `/b+?/` and `/(?>b*?)/` are still reported.
  * `regex.lint.group.redundant` no longer reports an empty group (now
    `group.empty`), a group that keeps an escape from a digit (`(a)\1(?:0)`) or
    braces from a count (`a{(?:2)}`), or a group a quantifier repeats around
