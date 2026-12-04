@@ -253,6 +253,35 @@ when its one constructor argument, a `PcreTarget`, names `C` or `POSIX`;
 by default the class stays as written. `\d` is the ten ASCII digits under every
 locale, so `[0-9]` becomes `\d` without it.
 
+A group whose brackets decide which repeats PCRE2 makes possessive stays as
+well. PCRE2 makes a character repeated before an atomic group, or before a
+possessive repeat of a group, that may match nothing possessive, as if the
+group could not be skipped: `/a+(?:b)?+a/` finds nothing in `aa`, where
+`/a+b?+a/` finds it. The engine reads those brackets on its way from the repeated
+character into that group, no further than the first character that must be
+there, and the others go: `/a+x(?:b)?+a/` becomes `/a+xb?+a/`, as does a group beside
+a repeat that runs lazy, which PCRE2 leaves as written: `/a+?(?:b)?+a/` becomes
+`/a+?b?+a/`, but not under `U`. Of the groups around such a repeated character, one
+stays: `/(?:(?:a))+(?:b|c)?+a/` becomes `/(?:a)+(?:b|c)?+a/`.
+
+A pattern in which a call, through `(?1)`, `(?&name)` or `(?R)`, runs a group
+that repeats something stays as written, whole: PCRE2 makes such a repeat
+possessive by how the pattern is written, and its JIT then misses matches.
+`/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` and
+`/(?:x){0}(a+b)c(?1)d/` find `abcabd`. `/(?:a)+b(?1)(c)/`, whose call runs no
+repeat, becomes `/a+b(?1)(c)/`.
+
+The JIT of PCRE2 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, reads two more
+shapes otherwise than its interpreter, and the Modernizer keeps them for a target
+before 10.44, or without one. In an atomic group a branch of which, after the
+first, may match nothing, that JIT enters the branch again once an earlier one
+matched with a repeated character in it: `/(?>b*+..+|)b/` finds `b` in `bbaa`,
+where `/(?>(?:b)*+..+|)b/` finds nothing, so a pattern that holds such a group
+stays as written, whole. And it keeps what a capture repeated possessively took
+at an earlier start: `/a(a)*+b/` leaves `a` in group 1 on `aacab`, so
+`/a(?:(a))*+b/` keeps its group. `new Modernizer($parser->target())` names the
+release; for 10.44 and later both are modernized.
+
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the
 reference of a condition (`(?(1)a|b)`) alone — those pass through unchanged.

@@ -39,6 +39,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
@@ -80,6 +81,12 @@ final class Modernizer extends AbstractNodeVisitor
     private ?NodeInterface $pattern = null;
 
     /**
+     * The flags of the pattern being modernized: under "U" the repeats
+     * written lazy are the ones PCRE2 may make possessive.
+     */
+    private string $flags = '';
+
+    /**
      * Whether the brackets of a group of the pattern being modernized may
      * decide which repeats PCRE2 makes possessive as if the byte 0xFF were
      * no word character, read under the tables of any locale, whichever one
@@ -94,20 +101,49 @@ final class Modernizer extends AbstractNodeVisitor
     private readonly ?string $locale;
 
     /**
+     * Whether the pattern may run under the JIT of PCRE2 10.39 to 10.42,
+     * which PHP 8.1 to 8.3 bundle: the target names a release before 10.44,
+     * or none.
+     */
+    private readonly bool $jitBefore1044;
+
+    /**
      * @param PcreTarget|null $target the PHP, the PCRE2 and the locale the pattern runs under; null, the release
-     *                                and the locale unknown, writes no "\s"
+     *                                and the locale unknown, writes no "\s" and reads the pattern as the JIT
+     *                                of PCRE2 10.39 to 10.42 does
      */
     public function __construct(?PcreTarget $target = null)
     {
         $this->locale = $target?->locale;
+        $this->jitBefore1044 = null === $target || !$target->pcreAtLeast('10.44');
     }
 
     #[\Override]
     public function visitRegex(RegexNode $node)
     {
+        // Inside a part a call runs that repeats something (see
+        // AutoPossession::repeatingPartsACallRuns()), PCRE2's JIT misses
+        // matches of a repeat it makes possessive, and how the whole pattern
+        // is written decides which: "/(a+b)c(?1)d/" finds nothing in
+        // "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" and
+        // "/(?:x){0}(a+b)c(?1)d/" find "abcabd", and "/(\d+b)c(?1)d/" nothing
+        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". So,
+        // before PCRE2 10.44, does an atomic group a branch of which, after
+        // the first, may match nothing (see
+        // AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing()):
+        // the JIT of 10.39 to 10.42 enters that branch again once an
+        // earlier one matched with a repeated character in it, unless the
+        // character is written as a group. Such a pattern is left as
+        // written.
+        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)
+            || ($this->jitBefore1044 && AutoPossession::atomicGroupWithALaterBranchThatMayMatchNothing($node->pattern))) {
+            return $node;
+        }
+
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->utf = str_contains($node->flags, 'u');
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
+        $this->flags = $node->flags;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
 
         return new RegexNode(
@@ -125,11 +161,12 @@ final class Modernizer extends AbstractNodeVisitor
         $parts = $node->expression instanceof AlternationNode
             ? $node->expression->alternatives
             : [$node->expression];
+        $shorthand = !$node->isNegated && !$this->unicodeProperties;
 
         // "\d" matches the ten ASCII digits under every locale, as C's
         // isdigit() does; with Unicode properties it matches every decimal
         // digit, as U+0663.
-        if (!$node->isNegated && !$this->unicodeProperties && 1 === \count($parts) && $parts[0] instanceof RangeNode) {
+        if ($shorthand && 1 === \count($parts) && $parts[0] instanceof RangeNode) {
             $range = $parts[0];
             if ($range->start instanceof LiteralNode && $range->end instanceof LiteralNode
                 && '0' === $range->start->value && '9' === $range->end->value) {
@@ -142,7 +179,7 @@ final class Modernizer extends AbstractNodeVisitor
         // PHP builds its table from LC_CTYPE once a program calls
         // setlocale(), where most locales give it the no-break space, byte
         // 0xA0; with them, under "/u" or "(*UCP)", it matches U+00A0 too.
-        if (!$node->isNegated && !$this->unicodeProperties && \in_array($this->locale, ['C', 'POSIX'], true) && self::SPACES === $this->codePoints($parts)) {
+        if ($shorthand && \in_array($this->locale, ['C', 'POSIX'], true) && self::SPACES === $this->codePoints($parts)) {
             return new CharTypeNode('s', $node->getStartPosition(), $node->getEndPosition());
         }
 
@@ -174,12 +211,15 @@ final class Modernizer extends AbstractNodeVisitor
         // PCRE2 makes a character repeated before a possessive or atomic
         // group that may match nothing possessive, as if the group could
         // not be skipped, and the brackets decide which: "/a+(?:b)?+a/"
-        // finds nothing in "aa", where "/a+b?+a/" finds it. So do the
+        // finds nothing in "aa", where "/a+b?+a/" finds it. It reads them on
+        // its way from the repeat to that group, no further than the first
+        // character that must be there: "(?:b)" in "/a+x(?:b)?+a/" goes, as
+        // does "(?:)" in "/a+(?:)(?:b|c)?+a/", outside that group. So do the
         // brackets beside a repeat it makes possessive as if the byte 0xFF
         // were no word character: under fr_FR.ISO8859-1 "/(?:\xFF)+\w/"
         // finds "\xFF\xFF", "/\xFF+\w/" nothing.
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
-            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node))
+            && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
             && !$this->bracketsDecideBesideLastByte) {
             return $child;
         }
@@ -233,8 +273,19 @@ final class Modernizer extends AbstractNodeVisitor
 
         // A quantifier repeats the one item written before it: unwrapped,
         // "(?:a+)?" would read "a+?", which is lazy, "(?:ab)+" "ab+", and
-        // "(?:){3}" or "(?:a*)*" would not compile as "{3}" or "a**".
-        if ($node->node instanceof GroupNode && self::isPlain($node->node) && !$this->isOneItem($quantified)) {
+        // "(?:){3}" or "(?:a*)*" would not compile as "{3}" or "a**". Groups
+        // around one character each go alone, a repeat of a group left, and
+        // all gone they make a repeat of that character, which PCRE2 may
+        // make possessive before a group it may skip: one of them stays in
+        // a pattern that holds such a group, "/(?:(?:a))+(?:b|c)?+a/" finding
+        // "aa" where "/a+(?:b|c)?+a/" finds nothing. Before PCRE2 10.44 one
+        // stays around a capture repeated possessively: the JIT of 10.39 to
+        // 10.42 keeps what "(a)*+" captured at an earlier start, "/a(a)*+b/"
+        // leaving "a" in group 1 on "aacab", where "/a(?:(a))*+b/" leaves it
+        // unset.
+        if ($node->node instanceof GroupNode && self::isPlain($node->node)
+            && (!$this->isOneItem($quantified) || ($node->node->child instanceof GroupNode && !$quantified instanceof GroupNode && null !== $this->pattern)
+                || ($this->jitBefore1044 && QuantifierType::Possessive === $node->type && self::captures($quantified)))) {
             $quantified = new GroupNode($quantified, GroupType::NonCapturing, null, null, $node->node->getStartPosition(), $node->node->getEndPosition());
         }
 
@@ -430,6 +481,14 @@ final class Modernizer extends AbstractNodeVisitor
     private static function isPlain(GroupNode $node): bool
     {
         return GroupType::NonCapturing === $node->type && null === $node->name && null === $node->flags;
+    }
+
+    /**
+     * Whether the node is a capture, numbered or named.
+     */
+    private static function captures(NodeInterface $node): bool
+    {
+        return $node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named], true);
     }
 
     /**

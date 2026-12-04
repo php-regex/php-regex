@@ -50,7 +50,20 @@ CHANGELOG
    which became `/a+(?>b?)a/`. `/a+(?:b)?+c/` still becomes `/a+b?+c/`.
    Such a rewrite is checked by the automata whatever `verifyWithAutomata`
    says, and the `Modernizer` keeps the group: it wrote `/a+(?:b)?+a/` as
-   `/a+b?+a/`.
+   `/a+b?+a/`. Of the groups around a repeated character, which each go
+   alone, it keeps one in such a pattern: it wrote `/(?:(?:a))+(?:b|c)?+a/`
+   as `/a+(?:b|c)?+a/`, and now writes `/(?:a)+(?:b|c)?+a/`.
+   It reads the brackets where PCRE2 does, on its way from the repeat into
+   such a group, no further than the first character that must be there,
+   where it kept every group of a pattern that held, anywhere, a repeat
+   before such a group: `/a+x(?:b)?+a/` now becomes `/a+xb?+a/`,
+   `/a+(?>c(?:b)?|)a/` becomes `/a+(?>cb?|)a/`, and
+   `/(?:\\)?define [a-z]++ (?:,x)*+ /` becomes
+   `/\\?define [a-z]++ (?:,x)*+ /`. A group outside such a group goes as
+   before: `/a+(?:)(?>(?:b)?)a/` becomes `/a+(?>(?:b)?)a/`. A repeat that
+   runs lazy, which PCRE2 leaves as written, decides nothing:
+   `/a+?(?:b)?+a/` becomes `/a+?b?+a/`, and `/a+?(?:b)?+a/U` keeps its
+   group.
  * The same brackets stay where they open a counted group, which PCRE2
    compiles once per round: the repeat that ends one round is read against
    the group that opens the next, and `/(?:(?:b)?+a+){2}/` finds nothing in
@@ -246,6 +259,30 @@ CHANGELOG
  * `Modernizer` reads `(*UCP)` from the tree's opening options, not from the
    source text: `/(*UTF)(*UCP)^[0-9]$/` keeps `[0-9]` once the tree was
    rebuilt or modernized twice, where `\d` also matched `٣` (U+0663).
+ * `Modernizer` leaves a group a call runs that repeats something, and a
+   pattern that calls itself whole, as written, groups and classes alike:
+   PCRE2 makes such a repeat possessive by the brackets and the classes
+   written around it, and its JIT then misses matches. It wrote
+   `/((?:a)+b)c(?1)d/` as `/(a+b)c(?1)d/` and `/([0-9]+b)c(?1)d/` as
+   `/(\d+b)c(?1)d/`, which find nothing in `abcabcabd` and `1bc1bc1bd` with
+   the JIT where the patterns find `abcabd` and `1bc1bd`, from PCRE2 10.39
+   to 10.49, and `/x(?R)a|(?:a)*/` as `/x(?R)a|a*/`, which finds the empty
+   string in `xaa`. How the rest of the pattern is written decides it as
+   well: `/(?:x){0}(a+b)c(?1)d/`, written `/x{0}(a+b)c(?1)d/`, found nothing
+   there either. Such a pattern is now left as written, whole; one whose
+   calls run no repeat is modernized as before: `/(?:a)+b(?1)(c)/` becomes
+   `/a+b(?1)(c)/`.
+ * For a target before PCRE2 10.44, or none, `Modernizer` leaves a pattern
+   that holds an atomic group a branch of which, after the first, may
+   match nothing as written, whole, and keeps the group around a capture a
+   possessive quantifier repeats. The JIT of 10.39 to 10.42, which PHP 8.1
+   to 8.3 bundle, enters that branch again once an earlier one matched with
+   a repeated character in it, and keeps what such a capture took at an
+   earlier start: it wrote `/(?>(?:b)*+..+|)b/` as `/(?>b*+..+|)b/`, which
+   finds `b` in `bbaa` with that JIT where the pattern finds nothing, and
+   `/a(?:(a))*+b/` as `/a(a)*+b/`, which leaves `a` in group 1 on `aacab`
+   where the pattern leaves it unset. For 10.44 and later it writes them as
+   before.
  * `OptimizerOptions` exports `OptimizerOptionsArray`, the closed shape of
    the array `optimize()` takes, so PHPStan checks each key and value.
  * `RedosRepairer` tries the rewrites of the quantifiers the analysis blames

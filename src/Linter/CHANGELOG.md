@@ -178,6 +178,14 @@ CHANGELOG
    `/(?:(?>(?:b)?)a+){2}/`, which finds nothing in `aa` where
    `/(?:(?>b?)a+){2}/` finds it, was reported and no longer is. A pattern
    that holds a subroutine call is read whole, as before.
+   `regex.lint.group.empty` reads the same way, and keeps an empty group
+   only where the brackets of the group PCRE2 may skip hold it as well:
+   `(?:)` in `/a+x(?>(?:)|b)a/` and in `/a+(?>c(?:)|)a/` is reported again,
+   and `(?:)` in `/a+(?:)(?>(?:b)?)a/`, outside the atomic group, still is.
+   Neither rule counts a repeat that runs lazy, which PCRE2 leaves as
+   written: `(?:b)` in `/a+?(?:b)?+a/` is reported, and stays in
+   `/a+?(?:b)?+a/U`, where `a+?` runs greedy, as it does after `(?U)`. A
+   pattern that holds a call counts every repeat, as before.
  * `regex.lint.group.empty` no longer calls `(?:)` removable in
    `/(?:(?>(?:)|b)a+){2}/`, which finds `aa` where `/(?:(?>|b)a+){2}/`
    finds nothing: in a counted group, compiled once per round, the repeat
@@ -195,7 +203,13 @@ CHANGELOG
    10.49; so was `(?:a)` in `/x(?R)a|(?:a)*/`, yet `/x(?R)a|a*/` finds the
    empty string in `xaa`, with and without the JIT from PCRE2 10.44, and
    `(?:)` in `/(a+(?:)c)x(?1)d/`. `(?:a)` in `/(?:a)+b(?1)(c)/`, outside
-   the group the call runs, is still reported.
+   the group the call runs, is still reported. Neither rule reports a
+   group anywhere in a pattern whose calls run such a group: how the whole
+   pattern is written decides what the JIT finds. `/(?>)(a+b)c(?1)d/` finds
+   `abcabd` in `abcabcabd` with it, from PCRE2 10.44, where `/(a+b)c(?1)d/`
+   finds nothing, and `/(?:)(?:a)?(?<q>a+b)c(?&q)d/` finds `aabcabd` in
+   `aabcaabcabd`, from PCRE2 10.39, where `/(?:)a?(?<q>a+b)c(?&q)d/` finds
+   nothing; `(?:a)` in `/(?:a)+b(?1)(c+d)/` is no longer reported either.
  * In a pattern whose calls run a group that repeats something some
    number of times, or that calls itself whole, `regex.lint.quantifier.zero`,
    `regex.lint.quantifier.assertion` on a repeat from zero,
@@ -213,6 +227,14 @@ CHANGELOG
    `/((?:a*)+b)c(?1)d/` was offered `a*`, and `/(?:a*(?:b|)a)(a++b)c(?1)d/`
    a quantifier, which the JIT reads otherwise too. In a pattern whose
    calls run groups that repeat nothing each rule reports as before.
+ * For a target before PCRE2 10.44, `regex.lint.group.redundant` and
+   `regex.lint.group.empty` report no group of a pattern that holds an
+   atomic group a branch of which, after the first, may match nothing: the
+   JIT of 10.39 to 10.42, which PHP 8.1 to 8.3 bundle, enters that branch
+   again once an earlier one matched with a repeated character in it.
+   `(?:b)` was reported in `/(?>(?:b)*+..+|)b/`, yet `/(?>b*+..+|)b/` finds
+   `b` in `bbaa` with that JIT, where the pattern finds nothing. From
+   10.44 such groups are reported as before.
  * Without u, `regex.lint.group.redundant` and `regex.lint.group.empty` no
    longer call a group removable in a pattern that holds a repeat of the
    byte 0xFF before `\w`, or of `\w` before that byte, or would hold one
