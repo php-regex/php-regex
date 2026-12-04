@@ -980,7 +980,10 @@ final class RouteConflictAnalyzer
      * answering those with a 404, as the root route tried with a regex
      * answers "//". Where it looks a route up for a request with one
      * trailing slash at most, the route reads its slash as a route tried
-     * with a regex does, and "/" takes no path but its own. The slash of
+     * with a regex does, and "/" takes no path but its own. A route with
+     * a slash after its last text, tried with a regex, takes as is every
+     * path ending on the slash that its regex matches with the "/?" of the
+     * dumper, "/{p}//" taking "/x/", and redirects none of them. The slash of
      * "/" is no trailing one: there, the matcher redirects no request to
      * "/", and passes "//" on where a route reads it for its slash, its
      * last variable left out, as "/{x<[^/]+>?}" does. A regex of the
@@ -1008,7 +1011,8 @@ final class RouteConflictAnalyzer
         $any = $static && $trims ? '/*$' : '/?$';
 
         if ($slash) {
-            return [$static && $trims ? $head.'/+$'.$tail : $regex, $head.$any.$tail, $head.'$'.$tail];
+            // A path ending on the slash is one such a route takes as is.
+            return [$static && $trims ? $head.'/+$'.$tail : $regex, $head.$any.$tail, $head.($static ? '$' : '(?<!/)$').$tail];
         }
 
         if (!$static && !$trims) {
@@ -1138,11 +1142,11 @@ final class RouteConflictAnalyzer
      * GET and HEAD requests, on hosts the earlier one holds, and none on a
      * path the earlier one neither takes nor redirects: after "/{x<admin>}",
      * "/{p<admin/>}" keeps "/admin//", which the "/?" of the dumper ends
-     * after a value ending on the slash. An earlier
-     * route ending on a variable that may end on the slash matches such a
-     * path as is, or redirects it, as PCRE captures the value: matched as
-     * is, the path keeps to the earlier route's schemes, which must then
-     * hold the later route's for a shadow.
+     * after a value ending on the slash. A path the earlier route may take
+     * as is, rather than redirect, keeps to its schemes, which must then
+     * hold the later route's for a shadow: "/{p}//" takes "/x/" as is, and
+     * a route ending on a variable that may end on the slash such a path
+     * as PCRE captures the value.
      *
      * @param bool $hostsUnread whether the solver gave up on the two hosts
      *
@@ -1165,8 +1169,9 @@ final class RouteConflictAnalyzer
             return null;
         }
 
-        $everyPath = $this->solver->subsetOf($takenAsIs ?? $this->pathsTakenAsIs($later, $options), $earlier['slashPattern'], $options)->isSubset;
-        $schemes = $everyPath && self::endsOnAVariable($earlier['path']) && $this->lastVariableMayEndOnTheSlash($earlier, $options) ? $earlier['schemes'] : [];
+        $takenAsIs ??= $this->pathsTakenAsIs($later, $options);
+        $everyPath = $this->solver->subsetOf($takenAsIs, $earlier['slashPattern'], $options)->isSubset;
+        $schemes = $everyPath && !$this->solver->intersection($takenAsIs, $this->pathsItMayTake($earlier, $options), $options)->isEmpty ? $earlier['schemes'] : [];
         $shadowed = $everyPath && true === $this->takesEveryRequestOf(['methods' => ['GET', 'HEAD'], 'schemes' => $schemes] + $earlier, $later, $options);
 
         return $this->redirected($earlier, $later, $shadowed ? 'shadowed' : 'overlap', $redirected->example, $hostsUnread);
@@ -1408,8 +1413,9 @@ final class RouteConflictAnalyzer
      * other on. Which path it reads so is PCRE's ordered choice: for the
      * methods it does not redirect, such a route is read as taking its
      * paths that end on no slash alone, as it is when the solver gives up
-     * on its requirement. A route whose last variable captures the slash
-     * takes every path it matches as is, and redirects none.
+     * on its requirement, and as redirecting on its own schemes alone: a
+     * path it may redirect, it may take as is instead, there alone. A route whose last variable captures the slash takes
+     * every path it matches as is, and redirects none.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -1439,7 +1445,7 @@ final class RouteConflictAnalyzer
         }
 
         if ($redirects) {
-            $requests[] = [self::listOf(['GET', 'HEAD'], ''), self::listOf([], '[a-z][a-z0-9+.\-]*'), $host, $route['redirectPattern']];
+            $requests[] = [self::listOf(['GET', 'HEAD'], ''), false === $end ? self::listOf([], '[a-z][a-z0-9+.\-]*') : $schemes, $host, $route['redirectPattern']];
         }
 
         return $requests;

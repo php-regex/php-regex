@@ -290,6 +290,73 @@ final class RouteReachabilityTest extends TestCase
         ];
     }
 
+    /**
+     * A route takes as is, on its own schemes alone, a path ending on the
+     * slash that its regex matches with the "/?" of the dumper, and
+     * redirects on every scheme only the paths it reads for the slash:
+     * which one it reads so, after a variable a value of which may end on
+     * the slash, is PCRE's ordered choice. A later route keeps on other
+     * schemes the paths the earlier one takes as is.
+     *
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $earlier path, methods, schemes
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $later   path, methods, schemes
+     * @param list<array{0: string, 1: string, 2: string, 3: bool}> $probes  method, scheme, path, and whether the later route takes the request
+     */
+    #[Test]
+    #[DataProvider('provideRoutesTakingAPathAsIsOnTheirSchemes')]
+    public function test_a_route_keeps_on_other_schemes_the_paths_an_earlier_one_takes_as_is(array $earlier, array $later, array $probes, bool $reachable): void
+    {
+        $routes = self::collection([
+            'earlier' => new Route($earlier[0], methods: $earlier[1], schemes: $earlier[2]),
+            'later' => new Route($later[0], methods: $later[1], schemes: $later[2]),
+        ]);
+
+        $taken = [];
+        foreach ($probes as [$method, $scheme, $path, $laterTakesIt]) {
+            $taken[] = 'later' === FrameworkMatcher::reached($routes, $method, $path, $scheme);
+            $this->assertSame($laterTakesIt, end($taken), $method.' '.$scheme.' '.$path);
+        }
+        $this->assertSame($reachable, \in_array(true, $taken, true));
+
+        $route = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'later');
+
+        $this->assertSame($reachable, $route['reachable']);
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: list<string>, 2: list<string>}, later: array{0: string, 1: list<string>, 2: list<string>}, probes: list<array{0: string, 1: string, 2: string, 3: bool}>, reachable: bool}>
+     */
+    public static function provideRoutesTakingAPathAsIsOnTheirSchemes(): iterable
+    {
+        yield 'a catch-all with a slash after it on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/{x<.+>}/', ['GET'], ['https']],
+            'later' => ['/{y<a/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/a/', false], ['GET', 'http', '/a/', true], ['GET', 'http', '/a//', true]],
+            'reachable' => true,
+        ];
+        // The lazy requirement captures "a/" in "/files/a//": the earlier
+        // route takes the path as is, on https alone.
+        yield 'a lazy catch-all on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/files/{p<.+?>}', ['GET'], ['https']],
+            'later' => ['/files/{q<a/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/files/a//', false], ['GET', 'http', '/files/a//', true]],
+            'reachable' => true,
+        ];
+        yield 'a route ending on two slashes on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/{p}//', ['GET'], ['https']],
+            'later' => ['/{q<[^/]+/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/x/', false], ['GET', 'http', '/x/', true]],
+            'reachable' => true,
+        ];
+        // The earlier route redirects "/a" on every scheme.
+        yield 'a route with a slash after its variable on https, before a route for any scheme it redirects' => [
+            'earlier' => ['/{x<a>}/', ['GET'], ['https']],
+            'later' => ['/{y<a>}', ['GET'], []],
+            'probes' => [['GET', 'http', '/a', false], ['HEAD', 'http', '/a', false], ['GET', 'https', '/a', false]],
+            'reachable' => false,
+        ];
+    }
+
     #[Test]
     public function test_a_route_with_a_condition_shadows_nothing(): void
     {

@@ -67,6 +67,17 @@ CHANGELOG
    `--reachability`, where it was reported reachable, and such a route on
    `https` before a route on `http` is no conflict, where the pair was
    skipped.
+ * `regex:routes` reads a path an earlier route may take as is, rather
+   than redirect for its trailing slash, as one it takes on its own
+   schemes alone: `/{q<[^/]+/>}` after `/{p}//` on `https`, and
+   `/a{y<(?:)>}` after `/{x<a>}/` on `https`, are overlaps, where they were
+   reported shadowed. Under `--reachability`, a route with a slash after
+   its last text redirects on any scheme only the paths that end on no
+   slash, and a route that reads a path of its own for the slash, as PCRE
+   captures its last variable, redirects on its own schemes alone:
+   `/{y<a/>}` after `/{x<.+>}/` on `https`, and `/files/{q<a/>}` after
+   `/files/{p<.+?>}` on `https`, are reachable, where they were reported
+   unreachable.
  * `regex:routes` reads a route tried with a regex whose path ends on two
    slashes after other text than a variable as taking the path with one
    of them too: the router trims one off before the optional slash it

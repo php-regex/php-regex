@@ -1798,6 +1798,72 @@ final class RouteConflictAnalyzerTest extends TestCase
     }
 
     /**
+     * A route takes as is, on its own schemes alone, a path ending on the
+     * slash that its regex matches with the "/?" of the dumper: "/{p}//"
+     * takes "/x/", and a route with a slash after its variable takes every
+     * such path. It redirects on every scheme only the paths it reads for
+     * the slash. A later route for any scheme keeps, on the others, a path
+     * the earlier one takes as is: an overlap, never a shadow.
+     *
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $earlier path, methods, schemes
+     * @param array{0: string, 1: list<string>, 2: list<string>}    $later   path, methods, schemes
+     * @param list<array{0: string, 1: string, 2: string, 3: bool}> $probes  method, scheme, path, and whether the later route takes the request
+     */
+    #[Test]
+    #[DataProvider('provideEarlierRoutesTakingAPathAsIsOnTheirSchemes')]
+    public function test_a_later_route_keeps_on_other_schemes_a_path_an_earlier_one_takes_as_is(array $earlier, array $later, array $probes, string $type): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('earlier', (new Route($earlier[0]))->setMethods($earlier[1])->setSchemes($earlier[2]));
+        $collection->add('later', (new Route($later[0]))->setMethods($later[1])->setSchemes($later[2]));
+
+        $taken = [];
+        foreach ($probes as [$method, $scheme, $path, $laterTakesIt]) {
+            $taken[] = 'later' === FrameworkMatcher::reached($collection, $method, $path, $scheme);
+            $this->assertSame($laterTakesIt, end($taken), $method.' '.$scheme.' '.$path);
+        }
+        $this->assertSame('shadowed' !== $type, \in_array(true, $taken, true), 'A request reaches the later route, or none does.');
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame([[$type, 'earlier', 'later']], array_map(
+            static fn (array $conflict): array => [$conflict['type'], $conflict['route']['name'], $conflict['conflict']['name']],
+            $report->conflicts,
+        ));
+        $this->assertSame(0, $report->stats['skipped_pairs']);
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: list<string>, 2: list<string>}, later: array{0: string, 1: list<string>, 2: list<string>}, probes: list<array{0: string, 1: string, 2: string, 3: bool}>, type: string}>
+     */
+    public static function provideEarlierRoutesTakingAPathAsIsOnTheirSchemes(): iterable
+    {
+        yield 'a route ending on two slashes on https, before a route for any scheme ending on a value ending on the slash' => [
+            'earlier' => ['/{p}//', ['GET'], ['https']],
+            'later' => ['/{q<[^/]+/>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/x/', false], ['GET', 'http', '/x/', true], ['HEAD', 'http', '/x/', true], ['GET', 'https', '/x//', false]],
+            'type' => 'overlap',
+        ];
+        // The later route takes "/a/" as is, its value empty, a path of
+        // the earlier route, which takes it on https alone.
+        yield 'a route with a slash after its variable on https, before a route for any scheme taking its path with the slash' => [
+            'earlier' => ['/{x<a>}/', ['GET'], ['https']],
+            'later' => ['/a{y<(?:)>}', ['GET'], []],
+            'probes' => [['GET', 'https', '/a/', false], ['GET', 'http', '/a/', true], ['HEAD', 'http', '/a/', true]],
+            'type' => 'overlap',
+        ];
+        // Every path of the later route differs from one of the earlier
+        // route by the slash alone, which the earlier route redirects on
+        // every scheme.
+        yield 'a route with a slash after its variable on https, before a route for any scheme it redirects' => [
+            'earlier' => ['/{x<a>}/', ['GET'], ['https']],
+            'later' => ['/{y<a>}', ['GET'], []],
+            'probes' => [['GET', 'http', '/a', false], ['HEAD', 'http', '/a', false], ['GET', 'https', '/a', false]],
+            'type' => 'shadowed',
+        ];
+    }
+
+    /**
      * The dumper writes "/?" after every route it tries with a regex, and
      * the matcher takes as is the path that slash ends when the value PCRE
      * captured for the variable the route ends on ends on the slash, or is

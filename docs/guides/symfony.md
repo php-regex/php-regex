@@ -592,7 +592,13 @@ reachable. Such a route with no slash after its variable may read a path
 of its own ending on the slash for the slash, and pass on the requests it
 does not redirect: for those methods it is read as taking its paths that
 end on no slash alone, so `/a/` after `/{x<.+?>}` keeps `POST /a/`, and is
-reachable too. A route whose last variable captures the slash, as
+reachable too, and as redirecting `GET` on its own schemes alone, as it
+may take the path as is instead: after `/files/{p<.+?>}` on `https`,
+`/files/{q<a/>}` keeps `GET http /files/a//`. A route with a slash after
+its last text takes as is every path ending on the slash that its regex
+matches with the optional slash, on its own schemes alone, and redirects
+the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
+`GET http /a/`. A route whose last variable captures the slash, as
 `/{any<.+>}` does, takes every path it matches as is: `/items/{id}/` for
 `POST` after it is unreachable.
 
@@ -767,7 +773,11 @@ its trailing slashes trimmed off, is one of the route, so
 A route ending on two slashes after other text than a variable takes the
 path with one of them as is too, the router trimming one off before its
 optional slash: `/{p}//` takes `/x/`, and after `/{a<[^/]+//>}`, which
-takes `/x//`, it keeps `GET /x/`, an overlap. A later route keeps such a
+takes `/x//`, it keeps `GET /x/`, an overlap. Such a path the earlier
+route takes on its own schemes alone, where it redirects the path with no
+slash on any: `/{q<[^/]+/>}` after `/{p}//` on `https` keeps
+`GET http /x/`, an overlap, and `/{y<a>}` after `/{x<a>}/` on `https` is
+shadowed. A later route keeps such a
 path when the earlier one neither takes nor
 redirects it: `/{p<admin/>}` after `/{x<admin>}` is an overlap, the
 earlier route redirecting `GET /admin/` and the later one keeping
