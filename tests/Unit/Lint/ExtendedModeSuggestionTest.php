@@ -38,8 +38,10 @@ final class ExtendedModeSuggestionTest extends TestCase
      * rewrite does not. With verification off, the optimizer still checks a
      * rewrite that adds a possessive quantifier, and the rest of the rewrite
      * is suggested without it. Before "(?!b)", which looks at what the
-     * repetition gives back, it offers none: on "12b" the pattern matches
-     * "1" and "\d++(?!b)" nothing, and the rest of the rewrite is suggested.
+     * repetition gives back, it offers none where nothing after the
+     * lookahead needs to read a character: on "12b" the pattern matches "1"
+     * and "\d++(?!b)" nothing, on "aab" "a+(?!b)\d?" matches "a" and
+     * "a++(?!b)\d?" nothing, and the rest of the rewrite is suggested.
      */
     #[Test]
     public function test_an_unproven_possessive_is_not_suggested_under_x_with_verification_off(): void
@@ -48,15 +50,17 @@ final class ExtendedModeSuggestionTest extends TestCase
         $this->assertSame(0, preg_match('/ \d++(?!b) /x', '12b'), 'The possessive rewrite misses what the pattern matches.');
         $this->assertSame(1, preg_match('/ (?:[0-9]+b?)1 /x', '11'));
         $this->assertSame(0, preg_match('/ (?:\d++b?)1 /x', '11'), 'The possessive rewrite misses what the pattern matches.');
+        $this->assertSame(1, preg_match("/\n  a+(?!b)  # a run\n  [0-9]?\n/x", 'aab'));
+        $this->assertSame(0, preg_match("/\n  a++(?!b)  # a run\n  \\d?\n/x", 'aab'), 'The possessive rewrite misses what the pattern matches.');
         // The rewrites suggested match what the patterns match, where and
         // what they match included.
         $rewrites = [
             ['/ [0-9]+(?!b) /x', '/ \d+(?!b) /x'],
             ['/ (?:[0-9]+b?)1 /x', '/ (?:\d+b?)1 /x'],
-            ["/\n  a+(?!b)  # a run\n  [0-9]\n/x", "/\n  a+(?!b)  # a run\n  \\d\n/x"],
+            ["/\n  a+(?!b)  # a run\n  [0-9]?\n/x", "/\n  a+(?!b)  # a run\n  \\d?\n/x"],
         ];
         foreach ($rewrites as [$pattern, $rewrite]) {
-            foreach (['12b', '1', '11', '1b1', '12b1', 'aa1', 'aab1', 'ab1', 'a1b'] as $subject) {
+            foreach (['12b', '1', '11', '1b1', '12b1', 'aa1', 'aab', 'aab1', 'ab1', 'a1b'] as $subject) {
                 $this->assertSame(
                     [preg_match($pattern, $subject, $original, \PREG_OFFSET_CAPTURE), $original],
                     [preg_match($rewrite, $subject, $rewritten, \PREG_OFFSET_CAPTURE), $rewritten],
@@ -69,7 +73,7 @@ final class ExtendedModeSuggestionTest extends TestCase
         $optimized = static fn (array $suggestions): array => array_map(static fn (OptimizationResult $suggestion): string => $suggestion->optimized, $suggestions);
         $this->assertSame(['/ (?:\d+b?)1 /x'], $optimized($this->suggestions('/ (?:[0-9]+b?)1 /x', $options)));
         $this->assertSame(['/ \d+(?!b) /x'], $optimized($this->suggestions('/ [0-9]+(?!b) /x', $options)));
-        $this->assertSame(["/\n  a+(?!b)  # a run\n  \\d\n/x"], $optimized($this->suggestions("/\n  a+(?!b)  # a run\n  [0-9]\n/x", $options)));
+        $this->assertSame(["/\n  a+(?!b)  # a run\n  \\d?\n/x"], $optimized($this->suggestions("/\n  a+(?!b)  # a run\n  [0-9]?\n/x", $options)));
     }
 
     /**

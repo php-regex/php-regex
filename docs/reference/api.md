@@ -601,8 +601,9 @@ text before where the search starts (a lookbehind, `\b`, `\B`, `^` under `m`, `\
 as it does or whose changed parts are each proven alone (see [the logic solver](logic-solver.md)). Under `possessive`, a
 rewrite refused for its possessive quantifiers is made again without them, and the other rewrites ship:
 `/\d+y\b/s` becomes `/\d+y\b/`, the word boundary keeping the solver from proving `\d++`. Beside a lookaround, a
-possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`, and
-`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A rewrite refused whole
+possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
+`/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
+`/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole
 still loses the `s` or the `m` nothing in the pattern reads: the flag moves no bracket and no repeat, and goes
 without a proof. `/a+(?:b)?+a/m` becomes `/a+(?:b)?+a/`, the group kept, which PCRE2 reads to make `a+` possessive.
 
