@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -55,6 +56,14 @@ final class ZeroQuantifierRule extends AbstractLintRule
 
         [$min, $max] = QuantifierMath::parseRange($node);
         if (0 !== $min || 0 !== $max || self::removalChangesTheMatch($node->node)) {
+            return [];
+        }
+
+        // PCRE2 reads the second alternative of a group repeated no time as
+        // the item the pattern opens with, where nothing it reads comes
+        // first: "/(?:x|.*){0}a/" finds nothing in "ba", and neither does
+        // "/(?:a|b){0}(?:x|^){0}a/" once its first group is removed.
+        if (ZeroRepeatReading::movesTheStart($context->parents()[0] ?? $node)) {
             return [];
         }
 

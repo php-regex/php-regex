@@ -24,6 +24,8 @@ preg_match('/ac/', $input);
 
 **Fix:** Remove the quantified element or replace it with an empty pattern.
 
+No repeat of zero copies is reported in a pattern where a group repeated no time holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead. PCRE2 passes over the first alternative of such a group alone and reads the second as the item the pattern opens with, so removing the group, or another before it, moves where a match may start: `/(?:x|.*){0}a/` finds nothing in `"ba"`, where `/a/` finds `a`, and `/(?:a|b){0}(?:x|^){0}a/` finds `a` where `/(?:x|^){0}a/` finds nothing, from PCRE2 10.39 to 10.49, with the JIT and without.
+
 ---
 
 **Try it.** [Open `/ab{0}c/` in the playground](/#pattern=%2Fab%7B0%7Dc%2F&subject=ac): the finding is in the Diagnostics tab.

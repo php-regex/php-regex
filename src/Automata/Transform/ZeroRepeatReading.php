@@ -18,6 +18,13 @@ use PHPRegex\Parser\Hir\CharSet;
 use PHPRegex\Parser\Hir\ClassHir;
 use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Hir\RepetitionHir;
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
+use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\QuantifierNode;
 
 /**
  * How PCRE2 reads a group repeated no time to choose where it tries a match.
@@ -78,6 +85,42 @@ final class ZeroRepeatReading
         }
 
         return null;
+    }
+
+    /**
+     * Whether the tree holds a group repeated no time an alternative after
+     * the first of which holds a repeat from zero without bound, an anchor,
+     * an assertion or a lookahead, anywhere in it: wider than the reading
+     * above, as the solvers are. Removing that group, or an item before it
+     * that PCRE2 reads first, then changes where a match may start:
+     * "/(?:a|b){0}(?:x|^){0}a/" finds "a" in "ba", "/(?:x|^){0}a/" nothing.
+     */
+    public static function movesTheStart(NodeInterface $tree): bool
+    {
+        $pending = [[$tree, false, false]];
+        while ([] !== $pending) {
+            [$node, $zero, $later] = array_pop($pending);
+            if ($later && self::mayMoveTheStart($node)) {
+                return true;
+            }
+
+            $zero = $zero || ($node instanceof QuantifierNode && 0 === $node->bounds?->max);
+            foreach ($node->getChildren() as $index => $child) {
+                $pending[] = [$child, $zero, $later || ($zero && $node instanceof AlternationNode && $index > 0)];
+            }
+        }
+
+        return false;
+    }
+
+    private static function mayMoveTheStart(NodeInterface $node): bool
+    {
+        if ($node instanceof QuantifierNode) {
+            return 0 === $node->bounds?->min && null === $node->bounds->max;
+        }
+
+        return $node instanceof AnchorNode || $node instanceof AssertionNode
+            || ($node instanceof GroupNode && GroupType::LookaheadPositive === $node->type);
     }
 
     private static function isDot(Hir $hir): bool
