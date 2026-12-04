@@ -109,6 +109,10 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
         $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
 
+        // An atomic group whose later branch may match nothing is one the
+        // JIT before PCRE2 10.44 may enter again: there the group is kept.
+        $this->requiresPcre2For($pattern, ['10.44' => ['/a+(?>c(?:b)?|)a/']]);
+
         $this->assertContains($group, self::reportedGroups($pattern));
     }
 
