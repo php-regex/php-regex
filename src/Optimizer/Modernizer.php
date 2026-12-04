@@ -86,18 +86,6 @@ final class Modernizer extends AbstractNodeVisitor
     private string $flags = '';
 
     /**
-     * The tree of the pattern being modernized, as written. Inside a part a
-     * call runs that repeats something (see
-     * AutoPossession::standsWhereACallRunsARepeat()), PCRE2's JIT misses
-     * matches of a repeat it makes possessive, and how the part is written
-     * decides which: "/(a+b)c(?1)d/" finds nothing in "abcabcabd" with the
-     * JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd", and "/(\d+b)c(?1)d/"
-     * nothing in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". Such
-     * a part is left as written.
-     */
-    private ?NodeInterface $tree = null;
-
-    /**
      * Whether the brackets of a group of the pattern being modernized may
      * decide which repeats PCRE2 makes possessive as if the byte 0xFF were
      * no word character, read under the tables of any locale, whichever one
@@ -123,9 +111,20 @@ final class Modernizer extends AbstractNodeVisitor
     #[\Override]
     public function visitRegex(RegexNode $node)
     {
+        // Inside a part a call runs that repeats something (see
+        // AutoPossession::repeatingPartsACallRuns()), PCRE2's JIT misses
+        // matches of a repeat it makes possessive, and how the whole pattern
+        // is written decides which: "/(a+b)c(?1)d/" finds nothing in
+        // "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" and
+        // "/(?:x){0}(a+b)c(?1)d/" find "abcabd", and "/(\d+b)c(?1)d/" nothing
+        // in "1bc1bc1bd", where "/([0-9]+b)c(?1)d/" finds "1bc1bd". Such a
+        // pattern is left as written.
+        if ([] !== AutoPossession::repeatingPartsACallRuns($node->pattern)) {
+            return $node;
+        }
+
         $this->unicodeProperties = UnicodeProperties::on($node);
         $this->utf = str_contains($node->flags, 'u');
-        $this->tree = $node->pattern;
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
         $this->flags = $node->flags;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
@@ -145,7 +144,7 @@ final class Modernizer extends AbstractNodeVisitor
         $parts = $node->expression instanceof AlternationNode
             ? $node->expression->alternatives
             : [$node->expression];
-        $shorthand = !$node->isNegated && !$this->unicodeProperties && !$this->standsWhereACallRunsARepeat($node);
+        $shorthand = !$node->isNegated && !$this->unicodeProperties;
 
         // "\d" matches the ten ASCII digits under every locale, as C's
         // isdigit() does; with Unicode properties it matches every decimal
@@ -201,12 +200,10 @@ final class Modernizer extends AbstractNodeVisitor
         // does "(?:)" in "/a+(?:)(?:b|c)?+a/", outside that group. So do the
         // brackets beside a repeat it makes possessive as if the byte 0xFF
         // were no word character: under fr_FR.ISO8859-1 "/(?:\xFF)+\w/"
-        // finds "\xFF\xFF", "/\xFF+\w/" nothing. A part a call runs that
-        // repeats something keeps its brackets (see $tree).
+        // finds "\xFF\xFF", "/\xFF+\w/" nothing.
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
             && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
-            && !$this->bracketsDecideBesideLastByte
-            && !$this->standsWhereACallRunsARepeat($node)) {
+            && !$this->bracketsDecideBesideLastByte) {
             return $child;
         }
 
@@ -453,15 +450,6 @@ final class Modernizer extends AbstractNodeVisitor
         sort($codePoints);
 
         return $codePoints;
-    }
-
-    /**
-     * Whether the node stands in a part a call runs that repeats something
-     * (see $tree); a node modernized alone is its own pattern.
-     */
-    private function standsWhereACallRunsARepeat(NodeInterface $node): bool
-    {
-        return AutoPossession::standsWhereACallRunsARepeat($this->tree ?? $node, $node);
     }
 
     /**

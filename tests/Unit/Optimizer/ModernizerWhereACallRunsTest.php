@@ -28,21 +28,23 @@ use PHPUnit\Framework\TestCase;
  * PCRE2 makes a repeat possessive by how the pattern writes it and what
  * stands around it, and inside a part a call runs its JIT then misses
  * matches its interpreter finds: "/(a+b)c(?1)d/" finds nothing in
- * "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd". The
- * Modernizer leaves such a part as written, groups and classes alike, and
- * modernizes the rest of the pattern.
+ * "abcabcabd" with the JIT, where "/((?:a)+b)c(?1)d/" finds "abcabd".
+ * How the rest of the pattern is written decides it as well:
+ * "/(?:x){0}(a+b)c(?1)d/" finds "abcabd" there with the JIT, and
+ * "/x{0}(a+b)c(?1)d/" nothing. The Modernizer leaves a pattern whose calls
+ * run a repeat as written, whole, and modernizes the others.
  */
 final class ModernizerWhereACallRunsTest extends TestCase
 {
     use PcreGates;
 
     /**
-     * @param string $written what the part would be modernized into
+     * @param string $written what the pattern would be modernized into
      * @param string $subject one the two tell apart with the JIT
      */
     #[Test]
-    #[DataProvider('providePartsACallRuns')]
-    public function test_a_part_a_call_runs_that_repeats_is_left_as_written(string $pattern, string $written, string $subject): void
+    #[DataProvider('providePatternsWhoseCallsRunARepeat')]
+    public function test_a_pattern_whose_calls_run_a_repeat_is_left_as_written(string $pattern, string $written, string $subject): void
     {
         $this->requiresJit($written);
 
@@ -56,7 +58,7 @@ final class ModernizerWhereACallRunsTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, written: string, subject: string}>
      */
-    public static function providePartsACallRuns(): iterable
+    public static function providePatternsWhoseCallsRunARepeat(): iterable
     {
         yield 'a repeat written as a group' => ['pattern' => '/((?:a)+b)c(?1)d/', 'written' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
         yield 'a group after a repeat' => ['pattern' => '/(a+(?:b))c(?1)d/', 'written' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
@@ -64,6 +66,11 @@ final class ModernizerWhereACallRunsTest extends TestCase
         yield 'a repeat written as a group in a pattern that calls itself whole' => ['pattern' => '/x(?R)a|(?:a)*/', 'written' => '/x(?R)a|a*/', 'subject' => 'xaa'];
         yield 'an empty group in a pattern that calls itself whole' => ['pattern' => '/c(?R)b|(?:b)+?(?:(?:))/U', 'written' => '/c(?R)b|b+?/U', 'subject' => 'cbb'];
         yield 'a class of the ten digits repeated' => ['pattern' => '/([0-9]+b)c(?1)d/', 'written' => '/(\d+b)c(?1)d/', 'subject' => '1bc1bc1bd'];
+        // Outside the part the call runs, how the pattern is written decides
+        // what the JIT finds there as well.
+        yield 'a group repeated no time before the part a call runs' => ['pattern' => '/(?:x){0}(a+b)c(?1)d/', 'written' => '/x{0}(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'a group after a lazy class, before the part a call runs' => ['pattern' => '/[a]+?(?:b)?(a*b)c(?1)d/m', 'written' => '/[a]+?b?(a*b)c(?1)d/m', 'subject' => 'aabcaabcaabd'];
+        yield 'a repeat written as a group before the part a call runs' => ['pattern' => '/a?(?:a)+a+(a*b)c(?1)d/', 'written' => '/a?a+a+(a*b)c(?1)d/', 'subject' => 'abaabcaabcabd'];
     }
 
     /**
@@ -93,14 +100,14 @@ final class ModernizerWhereACallRunsTest extends TestCase
     }
 
     /**
-     * Outside every part a call runs that repeats something, the pattern is
-     * modernized as before: written either way, it matches alike.
+     * A pattern none of whose calls runs a repeat is modernized as before:
+     * written either way, it matches alike.
      *
      * @param non-empty-list<string> $subjects
      */
     #[Test]
-    #[DataProvider('providePartsBesideACall')]
-    public function test_a_part_outside_the_parts_a_call_runs_is_modernized(string $pattern, string $expected, array $subjects): void
+    #[DataProvider('providePatternsWhoseCallsRunNoRepeat')]
+    public function test_a_pattern_whose_calls_run_no_repeat_is_modernized(string $pattern, string $expected, array $subjects): void
     {
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
         foreach ($subjects as $subject) {
@@ -116,10 +123,10 @@ final class ModernizerWhereACallRunsTest extends TestCase
     /**
      * @return iterable<string, array{pattern: string, expected: string, subjects: non-empty-list<string>}>
      */
-    public static function providePartsBesideACall(): iterable
+    public static function providePatternsWhoseCallsRunNoRepeat(): iterable
     {
         yield 'a repeat written as a group before a call' => ['pattern' => '/(?:a)+b(?1)(c)/', 'expected' => '/a+b(?1)(c)/', 'subjects' => ['abcc', 'aabcc', 'bcc', 'abc', '']];
-        yield 'a class of digits before a group a call runs that repeats' => ['pattern' => '/[0-9]+b(?1)(c+d)/', 'expected' => '/\d+b(?1)(c+d)/', 'subjects' => ['1bcdcd', '12bccdcd', 'bcdccd', '1bcd', '']];
+        yield 'a class of digits before a group a call runs' => ['pattern' => '/[0-9]+b(?1)(cd)/', 'expected' => '/\d+b(?1)(cd)/', 'subjects' => ['1bcdcd', '12bcdcd', 'bcdcd', '1bcd', '']];
         yield 'a group a call runs that repeats nothing' => ['pattern' => '/((?:a)b)c(?1)d/', 'expected' => '/(ab)c(?1)d/', 'subjects' => ['abcabd', 'abcabcabd', 'abcd', '']];
     }
 

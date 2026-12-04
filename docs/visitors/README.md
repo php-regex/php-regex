@@ -264,11 +264,12 @@ a repeat that runs lazy, which PCRE2 leaves as written: `/a+?(?:b)?+a/` becomes
 `/a+?b?+a/`, but not under `U`. Of the groups around such a repeated character, one
 stays: `/(?:(?:a))+(?:b|c)?+a/` becomes `/(?:a)+(?:b|c)?+a/`.
 
-A group a call runs that repeats something, through `(?1)`, `(?&name)` or
-`(?R)`, stays as written, its groups and classes too: PCRE2 makes such a
-repeat possessive by how it is written, and its JIT then misses matches.
-`/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` finds
-`abcabd`.
+A pattern in which a call, through `(?1)`, `(?&name)` or `(?R)`, runs a group
+that repeats something stays as written, whole: PCRE2 makes such a repeat
+possessive by how the pattern is written, and its JIT then misses matches.
+`/(a+b)c(?1)d/` finds nothing in `abcabcabd`, where `/((?:a)+b)c(?1)d/` and
+`/(?:x){0}(a+b)c(?1)d/` find `abcabd`. `/(?:a)+b(?1)(c)/`, whose call runs no
+repeat, becomes `/a+b(?1)(c)/`.
 
 Its scope is deliberately narrow: it leaves inline flags (`(?i)foo`), legacy
 escapes that PCRE2 still reads (`\0`), redundant quantifiers (`a{1}`) and the

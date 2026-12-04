@@ -68,9 +68,12 @@ final class PossessiveBrackets
      * reaches from "a+". So may a pattern that, a group a repeat reads taken
      * out, holds a repeat PCRE2 may make possessive as if the byte 0xFF were
      * no word character (see AutoPossession::bracketsDecideBesideLastByte()),
-     * or a group that stands where a call runs a repeat (see
-     * AutoPossession::standsWhereACallRunsARepeat()): "(?:)" in
-     * "/(a+(?:)c)x(?1)d/" stays.
+     * or a group in a pattern whose calls run a repeat (see
+     * AutoPossession::repeatingPartsACallRuns()): PCRE2's JIT misses matches
+     * of a repeat it makes possessive there, and how the whole pattern is
+     * written decides which. "(?:)" in "/(a+(?:)c)x(?1)d/" stays, as does
+     * "(?>)" in "/(?>)(a+b)c(?1)d/", which finds "abcabd" in "abcabcabd"
+     * with the JIT where "/(a+b)c(?1)d/" finds nothing, from PCRE2 10.44.
      */
     public static function groupDecides(GroupNode $group, LintContext $context): bool
     {
@@ -84,7 +87,7 @@ final class PossessiveBrackets
             && AutoPossession::groupDecides($pattern, $group, $context->pattern->flags)
             && AutoPossession::groupDecidesBesideARepeat($pattern, $group, $context->pattern->flags))
             || AutoPossession::bracketsDecideBesideLastByte($pattern, $context->pattern->flags, $context->target->locale)
-            || AutoPossession::standsWhereACallRunsARepeat($pattern, $group);
+            || [] !== AutoPossession::repeatingPartsACallRuns($pattern);
     }
 
     /**

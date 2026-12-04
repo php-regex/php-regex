@@ -260,6 +260,39 @@ final class EmptyGroupRuleTest extends TestCase
     }
 
     /**
+     * PCRE2's JIT misses matches of a repeat it makes possessive inside a
+     * part a call runs, and how the whole pattern is written decides which:
+     * an empty group outside that part decides it too, from PCRE2 10.44.
+     * In a pattern whose calls run a repeat, no empty group is reported.
+     *
+     * @param string $subject one the two tell apart with the JIT
+     */
+    #[Test]
+    #[DataProvider('provideEmptyGroupsWhereACallRunsARepeat')]
+    public function test_an_empty_group_in_a_pattern_whose_calls_run_a_repeat_is_not_reported(string $pattern, string $without, string $subject): void
+    {
+        $this->requiresJit($without);
+        $this->requiresPcre2('10.44', $pattern);
+
+        // Oracle, PCRE2 10.44 and 10.49; the interpreter finds the same in both.
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
+        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($without, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $without, $subject));
+        $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject));
+
+        $this->assertNull($this->violation($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, subject: string}>
+     */
+    public static function provideEmptyGroupsWhereACallRunsARepeat(): iterable
+    {
+        yield 'an empty atomic group before the group a call runs' => ['pattern' => '/(?>)(a+b)c(?1)d/', 'without' => '/(a+b)c(?1)d/', 'subject' => 'abcabcabd'];
+        yield 'the same, called by name' => ['pattern' => '/(?>)(?<q>a+b)c(?&q)d/', 'without' => '/(?<q>a+b)c(?&q)d/', 'subject' => 'abcabcabd'];
+        yield 'the same, a letter between' => ['pattern' => '/(?>)a?(a*b)c(?1)d/', 'without' => '/a?(a*b)c(?1)d/', 'subject' => 'abcabcabd'];
+    }
+
+    /**
      * What preg_match() answers, with the text and the offset of the match
      * and of each group.
      *
