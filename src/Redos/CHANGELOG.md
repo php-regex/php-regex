@@ -124,12 +124,18 @@ CHANGELOG
    at the next character: `/\Ba(?:a+\d)?/` (62 ms), not under the `A`
    modifier nor `\G`, which tie the call to its start. Confirmed mode
    replays each, a match now short within 64 run words of the pinned
-   attempt. `/(?<=a)a(?:a+\d)?/` stays unreported: the model keeps no
-   lookaround's condition.
+   attempt.
  * The cost of short matches reads a short match a bounded repeat above 16
    ends, with that repeat written out as its copies, up to 64:
    `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms on
    16,000 `a`, `pcre.jit=0`).
+ * The cost of short matches reads a short match behind a lookaround,
+   whose condition the model does not keep, with each lookaround taken to
+   hold, and reports it in confirmed mode once the replay confirms it:
+   `/(?<=a)a(?:a+\d)?/` (65 ms on 16,000 `a`, `pcre.jit=0`).
+   `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned inside the run each
+   match short, is not reported, its first call reading the whole run with
+   `a+`.
  * Confirmed mode follows the loop of every match from the subject's start
    before it confirms a witness the model does not read exactly, through a
    lookaround or an atomic body: the attempts it pins inside the run may be

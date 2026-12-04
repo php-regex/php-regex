@@ -155,8 +155,13 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     the run and match at a later character, as `/\Ba(?:a+\d)?/` does; any other call must match where it starts. A
     match past 64 run words is not read. One a bounded repeat above 16 ends is read with that repeat written out as
     its copies, up to 64: `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms through
-    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One that stands behind a lookaround, as in
-    `/(?<=a)a(?:a+\d)?/`, is not read: the model keeps no lookaround's condition, and counts no success behind one.
+    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One behind a lookaround, whose condition the model does not
+    keep, is read with each lookaround taken to hold, and reported only once confirmed mode replays it, through the
+    loop from the subject's start: `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned
+    inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms).
+    Calls that pass over a pinned attempt leave such a cost unreported, as those of `/(?<=a)aaa(?:a+\d)?/`, three
+    characters apart from the fifth; so does a lazy `Strings::matchAll()`, whose short matches behind a lookaround
+    are not read.
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

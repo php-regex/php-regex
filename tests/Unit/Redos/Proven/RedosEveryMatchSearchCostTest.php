@@ -345,6 +345,66 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     }
 
     /**
+     * Behind a lookaround the model counts no success: it does not keep the
+     * lookaround's condition. The short matches are then read with each
+     * lookaround taken to hold, and the witness stands on its replay alone,
+     * which follows PHP's own loop from the subject's start up to the
+     * attempts it pins: "(?<=a)a(?:a+\d)?" fails where the subject starts,
+     * and its first call goes on to the next character. The loop of a
+     * lazy nette Strings::matchAll() is not replayed so: its short matches
+     * behind a lookaround are not read.
+     *
+     * PHP 8.4.28, PCRE2 10.49, pcre.jit=0, preg_match_all() on 2,000, 4,000,
+     * 8,000 and 16,000 "a": "(?<=a)a(?:a+\d)?" 1.16, 4.21, 16.56 and
+     * 65.34 ms, "(?<!b)a(?:a+\d)?" 1.18, 4.36, 16.83 and 66.09 ms,
+     * "(?=a)a(?:a+\d)?" 1.15, 4.29, 16.55 and 65.26 ms,
+     * "(?=a)a(?:a+\d|a{1,31})?" 0.04, 0.15, 0.53 and 2.05 ms.
+     */
+    #[Test]
+    #[DataProvider('provideShortMatchesBehindALookaround')]
+    public function test_every_match_search_cost_is_replayed_from_the_start_behind_a_lookaround(string $pattern, string $run, int $words): void
+    {
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat($run, 4 * self::QUARTER).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertLessThanOrEqual(($words + 1) * \strlen($run), $matches[0][1] + \strlen($matches[0][0]), 'Oracle: the first match of '.$pattern.' ends past the run word after its own.');
+        $this->assertGreaterThanOrEqual(intdiv(4 * self::QUARTER, $words) - 1, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() skips most of the run with '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, $run);
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern);
+        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
+        $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first short match.');
+        $this->assertNull($analysis->everyMatchSearchCost, $pattern.' is reported before the engine replay.');
+        $this->assertTrue($analysis->isProvenSafe(), $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertNull($replayed->searchCost, $pattern.': preg_match() stops at the first short match, replayed or not.');
+        $confirmed = $replayed->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $confirmed, $pattern.' in confirmed mode');
+        $this->assertSame(SearchCostCause::ShortMatch, $confirmed->cause, $pattern);
+        $this->assertSame(['', $run, true], [$confirmed->prefix, $confirmed->run, $confirmed->replayed], $pattern);
+        $this->assertGreaterThanOrEqual(intdiv(4 * self::QUARTER, $words) - 1, preg_match_all($interpreted, $confirmed->build(4 * self::QUARTER)), $pattern.' skips most of its witness.');
+
+        $this->assertNull($analyzer->analyzeMatchLoop($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' through the loop of preg_match() calls');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int}>
+     */
+    public static function provideShortMatchesBehindALookaround(): iterable
+    {
+        yield 'lookbehind before the first character' => ['pattern' => '/(?<=a)a(?:a+\d)?/', 'run' => 'a', 'words' => 1];
+        yield 'negative lookbehind before the first character' => ['pattern' => '/(?<!b)a(?:a+\d)?/', 'run' => 'a', 'words' => 1];
+        yield 'lookahead before the first character' => ['pattern' => '/(?=a)a(?:a+\d)?/', 'run' => 'a', 'words' => 1];
+        yield 'lookahead after the first character' => ['pattern' => '/a(?=a)(?:a+\d)?/', 'run' => 'a', 'words' => 1];
+        // The calls start every 32 run words, at both attempts the replay
+        // pins.
+        yield 'bounded repeat past the cutoff behind a lookahead' => ['pattern' => '/(?=a)a(?:a+\d|a{1,31})?/', 'run' => 'a', 'words' => 32];
+    }
+
+    /**
      * The first call starts the subject, where its first attempt may fail
      * though every later one matches: "\B" holds between two letters, not
      * before the first one. The search of that call goes on at the next
@@ -417,6 +477,14 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'A modifier' => ['pattern' => '/\Ba(?:a+\d)?/A', 'matches' => 0];
         yield '\G' => ['pattern' => '/\G\Ba(?:a+\d)?/', 'matches' => 0];
         yield 'a first attempt that matches the whole run' => ['pattern' => '/^a+$|\Ba(?:a+\d)?/', 'matches' => 1];
+        // Each attempt pinned inside the run matches short and reads the
+        // rest of it, but the first call fails behind the lookbehind and its
+        // search matches the whole run with "a+": 0.01 ms through
+        // preg_match_all() on 16,000 "a" with pcre.jit=0.
+        yield 'a first call that matches the whole run behind a lookbehind' => ['pattern' => '/(?<=a{5})a(?:a+\d)?|a+/', 'matches' => 1];
+        yield 'a lookbehind that never holds on the run' => ['pattern' => '/(?<=b)a(?:a+\d)?/', 'matches' => 0];
+        // Five calls, then the loop ends.
+        yield 'a lookbehind that holds at the first five characters alone' => ['pattern' => '/(?<!a{5})a(?:a+\d)?/', 'matches' => 5];
     }
 
     /**

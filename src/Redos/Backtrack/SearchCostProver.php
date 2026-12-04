@@ -130,7 +130,13 @@ use PHPRegex\Redos\SearchCostCause;
  * when the engine replay confirms it. Where none is found so, the bounded
  * repeats read as unbounded are written out as their copies, up to the
  * most run words a short match reads: the engine ends the match at the
- * bound, "a(?:a+\d|a{1,20})?" after twenty-one characters.
+ * bound, "a(?:a+\d|a{1,20})?" after twenty-one characters. Behind a
+ * lookaround the model counts no success; the short matches are then read
+ * with each lookaround taken to hold, which may not be the way the engine
+ * goes, and reported only when the replay, which follows PHP's own loop
+ * from the subject's start, confirms them: "(?<=a{5})a(?:a+\d)?|a+"
+ * matches short at every attempt pinned inside the run, but its first call
+ * fails behind the lookbehind and reads the whole run with "a+".
  *
  * @internal
  */
@@ -263,7 +269,9 @@ final class SearchCostProver
      * the attempt finds after the paths it tries first read to the end of
      * the run and fail, as in "a(?:a+\d)?", "a*b|a" or "a{5}(?:a+\d)?", and
      * each call of the loop starts where the last match ended. Its
-     * RedosSearchCost names SearchCostCause::ShortMatch.
+     * RedosSearchCost names SearchCostCause::ShortMatch. A short match
+     * behind a lookaround, as in "(?<=a)a(?:a+\d)?", is given only when
+     * replayed.
      *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
@@ -410,6 +418,17 @@ final class SearchCostProver
                 $starts = self::starts($automaton, $first, $unicode);
                 $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
                 $exact = [] === $pnfa->marks && null !== $found && $found['exact'];
+            }
+
+            // Behind a lookaround the model counts no success: read with
+            // each lookaround taken to hold, the witness is not read
+            // exactly, and stands on its replay alone, which follows the
+            // loop from the subject's start.
+            if ($everyMatch && null === $found && $replay && !$matchLoop && [] !== $pnfa->marks) {
+                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'), array_values($pnfa->marks));
+                $starts = self::starts($automaton, $first, $unicode);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
+                $exact = false;
             }
         } catch (ModelLimitException) {
             return null;
