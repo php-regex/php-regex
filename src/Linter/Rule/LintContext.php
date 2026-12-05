@@ -18,6 +18,7 @@ use PHPRegex\Automata\Transform\AutoPossession;
 use PHPRegex\Linter\Rule\Support\Continuation;
 use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
+use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
 use PHPRegex\Parser\Analysis\ByteCharSet;
@@ -111,6 +112,15 @@ final class LintContext
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private ?\WeakMap $callsRunARepeat = null;
+
+    /**
+     * Whether the engine reads the pattern in a few ways, counted once for
+     * each pattern: every loop the rule on nested quantifiers would report
+     * asks, and the rule on empty repeats asks that rule of each repeat.
+     *
+     * @var \WeakMap<NodeInterface, bool>|null
+     */
+    private ?\WeakMap $readInAFewWays = null;
 
     /**
      * @param (\Closure(string): bool)|null $ruleEnabled whether the configuration turns a rule on, by its
@@ -441,6 +451,19 @@ final class LintContext
         $this->callsRunARepeat ??= new \WeakMap();
 
         return $this->callsRunARepeat[$pattern] ??= [] !== AutoPossession::repeatingPartsACallRuns($pattern);
+    }
+
+    /**
+     * Whether the pattern the node stands in is counted and the engine
+     * reads it in a few ways (see LoopShape::isReadInAFewWays()), wherever
+     * the node stands.
+     */
+    public function isReadInAFewWays(NodeInterface $node): bool
+    {
+        $pattern = $this->parentStack[0] ?? $node;
+        $this->readInAFewWays ??= new \WeakMap();
+
+        return $this->readInAFewWays[$pattern] ??= LoopShape::isReadInAFewWays($pattern, $this);
     }
 
     /**

@@ -1340,6 +1340,7 @@ final class Str
     }
 }
 
+$input = 'aaa';
 Str::matches($input, '/(a+)+$/'); // linted as preg_match('/(a+)+$/', ...)
 ```
 

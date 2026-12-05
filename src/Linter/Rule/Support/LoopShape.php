@@ -130,14 +130,16 @@ final class LoopShape
     }
 
     /**
-     * Whether the loop is counted, and the pattern around it with it, and
-     * the engine reads the pattern in a few ways: however long the subject,
-     * one attempt then tries a number of ways the pattern alone bounds, and
-     * no subject grows it. The whole pattern is counted, as what comes
-     * before the loop decides how often it is entered and what comes after
-     * it how often it is tried again: "/^(a?){0,10}(a?){0,10}$/", each
-     * loop read in 2,047 ways, runs past PHP's default pcre.backtrack_limit
-     * on 7 "a" then "!", and "/^\w*(a?){0,10}$/" on 400 "a" then "!".
+     * Whether the pattern is counted, every loop in it with it, and the
+     * engine reads it in a few ways: however long the subject, one attempt
+     * then tries a number of ways the pattern alone bounds, and no subject
+     * grows it. The whole pattern a loop stands in is counted, not the loop
+     * alone, as what comes before the loop decides how often it is entered
+     * and what comes after it how often it is tried again:
+     * "/^(a?){0,10}(a?){0,10}$/", each loop read in 2,047 ways, runs past
+     * PHP's default pcre.backtrack_limit on 7 "a" then "!", and
+     * "/^\w*(a?){0,10}$/" on 400 "a" then "!". The rules ask it through
+     * LintContext::isReadInAFewWays(), which counts each pattern once.
      *
      * The ways are counted from the pattern. Items in a row multiply
      * theirs; branches add theirs, or count as the widest of them where no
@@ -181,9 +183,8 @@ final class LoopShape
      * reference, a subroutine call, a conditional, a verb, and anything
      * but a literal, one character of a set or an item that reads none.
      */
-    public static function isReadInAFewWays(QuantifierNode $loop, LintContext $context): bool
+    public static function isReadInAFewWays(NodeInterface $pattern, LintContext $context): bool
     {
-        $pattern = $context->parents()[0] ?? $loop;
         $flags = $context->charSetAnalyzer->flagsAtTheStart(NodePredicates::modifierFlags($context->pattern->flags));
         $bound = $context->pattern->hasFlag('A') || self::startsAtOnePlace($pattern, $flags) ? self::MAX_WAYS : self::MAX_WAYS_FROM_ANY_START;
 

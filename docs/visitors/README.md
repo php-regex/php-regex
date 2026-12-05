@@ -114,7 +114,7 @@ class LiteralCollector extends AbstractTraversingVisitor
 $visitor = new LiteralCollector();
 Regex::create()->parse('/ab(?=cd)e/')->accept($visitor);
 
-echo implode('', $visitor->getLiterals()); // abe
+echo implode('', $visitor->getLiterals()), PHP_EOL; // abe
 ```
 {: data-run="library" }
 
@@ -177,7 +177,7 @@ $ast = Regex::create()->parse('/foo/i');
 
 // Compile back to string, as written
 $pattern = $ast->accept(PatternPrinter::asWritten());
-echo $pattern;  // '/foo/i'
+echo $pattern, PHP_EOL; // /foo/i
 ```
 {: data-run="library" }
 
@@ -227,10 +227,10 @@ changing behavior. It is internal: call `Regex::optimize()` (or
 use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Toolkit\Regex;
 
-echo Regex::create()->optimize('/(?:foo)/')->optimized, PHP_EOL;  // '/foo/'
+echo Regex::create()->optimize('/(?:foo)/')->optimized, PHP_EOL;  // /foo/
 
 $optimizer = new Optimizer();
-echo $optimizer->optimize('/a{0,1}/')->optimized, PHP_EOL;  // '/a?/'
+echo $optimizer->optimize('/a{0,1}/')->optimized, PHP_EOL;  // /a?/
 ```
 {: data-run="library" }
 
@@ -305,7 +305,7 @@ $ast = Regex::create()->parse('/[0-9](?:foo)/');
 $modernized = $ast->accept(new Modernizer());
 
 $pattern = $modernized->accept(PatternPrinter::asWritten());
-echo $pattern;  // '/\dfoo/'
+echo $pattern, PHP_EOL; // /\dfoo/
 ```
 
 ---
@@ -392,9 +392,9 @@ The lint rules read the shape of the pattern. The ReDoS verdict comes from `Rege
 use PHPRegex\Toolkit\Regex;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
-echo $analysis->severity->value, PHP_EOL;   // 'critical'
-echo $analysis->proof->value, PHP_EOL;      // 'proven'
-echo $analysis->confidence->value, PHP_EOL;   // 'medium': not replayed on the engine yet
+echo $analysis->severity->value, PHP_EOL;   // critical
+echo $analysis->proof->value, PHP_EOL;      // proven
+echo $analysis->confidence->value, PHP_EOL;   // medium: not replayed on the engine yet
 ```
 {: data-run="library" }
 
@@ -411,7 +411,7 @@ use PHPRegex\Parser\Analysis\ComplexityScorer;
 $ast = Regex::create()->parse('/^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/');
 $score = $ast->accept(new ComplexityScorer());
 
-echo $score;  // 65
+echo $score, PHP_EOL; // 65
 ```
 {: data-run="library" }
 
@@ -505,11 +505,11 @@ use PHPRegex\Parser\Analysis\LiteralExtractor;
 $ast = Regex::create()->parse('/user-\d{4}\.log/');
 $literals = $ast->accept(new LiteralExtractor());
 
-var_dump($literals->prefixes);            // ['user-']
-var_dump($literals->suffixes);            // ['.log']
-var_dump($literals->getLongestPrefix());  // 'user-'
-var_dump($literals->getLongestSuffix());  // '.log'
-var_dump($literals->complete);            // false
+echo json_encode($literals->prefixes), PHP_EOL;  // ["user-"]
+echo json_encode($literals->suffixes), PHP_EOL;  // [".log"]
+var_dump($literals->getLongestPrefix());         // string(5) "user-"
+var_dump($literals->getLongestSuffix());         // string(4) ".log"
+var_dump($literals->complete);                   // bool(false)
 ```
 {: data-run="library" }
 
@@ -528,7 +528,7 @@ use PHPRegex\Generator\SampleGenerator;
 $ast = Regex::create()->parse('/[A-Z][a-z]{3,5}\d{2}/');
 $sample = $ast->accept(new SampleGenerator());
 
-echo $sample;  // e.g., "Word12"
+echo $sample, PHP_EOL; // e.g. Word12
 ```
 {: data-run="library" }
 
@@ -543,7 +543,7 @@ or with one for the running PHP:
 ```php
 use PHPRegex\Generator\SampleGenerator;
 
-echo (new SampleGenerator())->generate('/(?!^)a/');  // "aa"
+echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 ```
 {: data-run="library" }
 
@@ -631,7 +631,7 @@ use PHPRegex\Explain\HtmlExplainer;
 $ast = Regex::create()->parse('/\w+@\w+\.\w+/');
 $html = $ast->accept(new HtmlExplainer());
 
-echo $html;
+echo $html, PHP_EOL;
 // <div class="regex-explain">
 // <strong>Regex matches:</strong>
 // <ul><li><span title="Character Type: A word character [a-zA-Z_0-9], and the letters of the LC_CTYPE locale when it is not C, one or more times">Character Type: <strong>\w</strong> (A word character [a-zA-Z_0-9], and the letters of the LC_CTYPE locale when it is not C)</span>, one or more times</li>
@@ -781,7 +781,8 @@ terminal or HTML spans (`rx-escape`, `rx-group`, `rx-comment`...) that
 use PHPRegex\Toolkit\Regex;
 
 // with COLORTERM=truecolor, no NO_COLOR and no light COLORFGBG:
-echo Regex::create()->highlight('/\d+/');
+echo Regex::create()->highlight('/\d+/'), PHP_EOL;
+// prints these bytes, written as a PHP string (\033 is ESC):
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 ```
 {: data-run="library" }
@@ -820,7 +821,7 @@ $ast = Regex::create()->parse('/hello world/');
 $visitor = new LiteralCountVisitor();
 $count = $ast->accept($visitor);
 
-echo $count;  // 11, one literal per character
+echo $count, PHP_EOL; // 11, one literal per character
 ```
 
 ---
@@ -854,8 +855,7 @@ $ast = Regex::create()->parse('/(?<year>\d{4})-(?<month>\d{2})/');
 $visitor = new GroupCollectorVisitor();
 $ast->accept($visitor);
 
-print_r($visitor->getGroupNames());
-// Array ( [0] => year [1] => month )
+echo json_encode($visitor->getGroupNames()), PHP_EOL; // ["year","month"]
 ```
 
 ---
@@ -915,7 +915,7 @@ class UppercaserVisitor extends AbstractNodeVisitor
 $ast = Regex::create()->parse('/hello/');
 $newAst = $ast->accept(new UppercaserVisitor());
 
-echo $newAst->accept(PatternPrinter::asWritten());  // '/HELLO/'
+echo $newAst->accept(PatternPrinter::asWritten()), PHP_EOL; // /HELLO/
 ```
 {: data-run="library" }
 

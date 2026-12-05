@@ -199,7 +199,7 @@ Regex::validate('/^[a-z0-9-]{3,}$/')->isValid; // true
 $invalid = Regex::validate('/^(unclosed/');
 
 $invalid->error; // "Expected ) at end of input (found eof)."
-echo $invalid->caretSnippet;
+echo $invalid->caretSnippet, PHP_EOL;
 // Line 1: ^(unclosed
 //                   ^
 ```

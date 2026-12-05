@@ -1,6 +1,6 @@
 ---
-description: "The full specification of PHPRegex's ReDoS verdicts: what (proven) guarantees and where it stops, the witness, confirmed mode, the cost of a search, the heuristics, the budget and every field of the result."
-head_title: "ReDoS analysis reference: guarantees, limits, fields"
+description: "What a PHPRegex ReDoS verdict guarantees and where it stops: the witness, confirmed mode, the cost of a search, the heuristics, every result field."
+head_title: "ReDoS analysis reference: guarantees and limits"
 ---
 # ReDoS Analysis Reference
 
