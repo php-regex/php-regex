@@ -24,6 +24,24 @@ use Symfony\Component\Routing\RouteCollection;
 final class FrameworkMatcherTest extends TestCase
 {
     /**
+     * A path is the one a route reads, as the analyzer gives its examples:
+     * the matcher decodes the path of a request, so a "%" of the route's
+     * path reaches it encoded, never as the start of an escape.
+     */
+    #[Test]
+    public function test_a_path_holding_a_percent_sign_reaches_the_route_that_reads_it(): void
+    {
+        $routes = new RouteCollection();
+        $routes->add('literal', new Route('/literal%41'));
+        $routes->add('decoded', new Route('/literalA'));
+
+        $this->assertSame('literal', FrameworkMatcher::reached($routes, 'GET', '/literal%41'));
+        $this->assertTrue(FrameworkMatcher::serves($routes, 'literal', ['method' => 'GET', 'scheme' => 'http', 'host' => 'localhost', 'path' => '/literal%41']));
+        $this->assertSame('decoded', FrameworkMatcher::reached($routes, 'GET', '/literalA'));
+        $this->assertSame('404', FrameworkMatcher::answer(new RouteCollection(), 'GET', '/literal%41'));
+    }
+
+    /**
      * The matcher's answer to a request: a redirect, a match, a path no
      * route matches, or a path a route matches for other methods alone.
      */

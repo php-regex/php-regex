@@ -134,6 +134,8 @@ final class FrameworkMatcher
             }
         };
 
-        return $matcher->match($path);
+        // The path is the one a route reads, as the analyzer gives it: the
+        // matcher decodes the path of a request, so a "%" reaches it encoded.
+        return $matcher->match(str_replace('%', '%25', $path));
     }
 }
