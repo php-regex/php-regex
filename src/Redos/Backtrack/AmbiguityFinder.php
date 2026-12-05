@@ -222,8 +222,17 @@ final class AmbiguityFinder
      */
     private readonly bool $widens;
 
-    public function __construct(public readonly ItemAutomaton $automaton, private readonly Budget $budget)
-    {
+    /**
+     * @param array<int, true> $jumps where the repeats PCRE2 moves to the end of the subject in one
+     *                                step read, by offset (SearchCostProver::jumpsOf()): such a run is
+     *                                read at once and gives nothing back, so no loop before it reads it
+     *                                again character by character (jumpsToTheEnd())
+     */
+    public function __construct(
+        public readonly ItemAutomaton $automaton,
+        private readonly Budget $budget,
+        public readonly array $jumps = []
+    ) {
         $this->size = $automaton->count();
         $this->widens = [] !== $automaton->pnfa->abstractedLoops || [] !== $automaton->pnfa->keptWhole;
     }
@@ -2615,7 +2624,8 @@ final class AmbiguityFinder
     /**
      * Every pair of cyclic components with a polynomial link: a state of the
      * first with a loop on a word, a path on the same word to a state of the
-     * second, and a loop there on it.
+     * second, and a loop there on it, the second no run PCRE2 reads in one
+     * step (jumpsToTheEnd()).
      *
      * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int}>>
      */
@@ -2627,6 +2637,7 @@ final class AmbiguityFinder
         }
 
         $alphabets = [];
+        $jumping = [];
         foreach ($this->cyclic as $index => $members) {
             $alphabet = $this->automaton->masks[$members[0]];
             foreach ($members as $member) {
@@ -2634,6 +2645,7 @@ final class AmbiguityFinder
             }
 
             $alphabets[$index] = $alphabet;
+            $jumping[$index] = $this->jumpsToTheEnd($members);
         }
 
         $reachable = $this->componentReachability($alphabets);
@@ -2641,7 +2653,9 @@ final class AmbiguityFinder
         $links = [];
         for ($from = 0; $from < $count; $from++) {
             for ($to = 0; $to < $count; $to++) {
-                if (null !== $this->onlyWithin && !isset($this->onlyWithin[$from]) && !isset($this->onlyWithin[$to])) {
+                // A run PCRE2 reads in one step costs the loop before it
+                // nothing.
+                if ($jumping[$to] || (null !== $this->onlyWithin && !isset($this->onlyWithin[$from]) && !isset($this->onlyWithin[$to]))) {
                     continue;
                 }
 
@@ -2719,8 +2733,9 @@ final class AmbiguityFinder
     /**
      * How many states a chain on the pump's word reaches after the state:
      * a state of another cyclic component the word, read once or more from
-     * the state, leads to, which loops on the word and whose continuations
-     * do not all succeed, then the states after it.
+     * the state, leads to, which loops on the word, is no run PCRE2 reads in
+     * one step, and whose continuations do not all succeed, then the states
+     * after it.
      *
      * @param list<int>       $pump   classes
      * @param array<int, int> $chains the chain from each state met, for the pump
@@ -2747,7 +2762,8 @@ final class AmbiguityFinder
         $best = 0;
         foreach ($reached as $next => $_) {
             $nextComponent = $this->component[$next] ?? null;
-            if (null === $nextComponent || $nextComponent === $component || $this->disproved($next) || !isset($this->read([$next => true], $pump)[$next])) {
+            if (null === $nextComponent || $nextComponent === $component || $this->jumpsToTheEnd($this->cyclic[$nextComponent])
+                || $this->disproved($next) || !isset($this->read([$next => true], $pump)[$next])) {
                 continue;
             }
 
@@ -3594,6 +3610,29 @@ final class AmbiguityFinder
 
             $this->cyclic[] = $members;
         }
+    }
+
+    /**
+     * Whether the items of the component each read the character of a
+     * possessive or atomic repeat PCRE2 moves to the end of the subject in
+     * one step: "/\A.+.*+x/s" reads the run once for each character ".+"
+     * gives back, in one step each time, and is linear, where "/\A.+.*+x/"
+     * reads it again character by character, and is quadratic. Such a run
+     * gives nothing back either, and reads up to the end of the subject: no
+     * loop comes after it. It stays a component of its own, the one way it
+     * reads each character.
+     *
+     * @param list<int> $members
+     */
+    private function jumpsToTheEnd(array $members): bool
+    {
+        foreach ($members as $member) {
+            if (!isset($this->jumps[$this->automaton->offsetOf($member)])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

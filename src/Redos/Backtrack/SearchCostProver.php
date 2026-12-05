@@ -40,6 +40,7 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
@@ -318,6 +319,32 @@ final class SearchCostProver
     }
 
     /**
+     * Where the possessive or atomic repeats of any character the target
+     * moves in one step read (jumps()), from the sets its searches read:
+     * the proof of one attempt reads such a run as one step too.
+     *
+     * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
+     *
+     * @return array<int, true> the offsets of their characters
+     */
+    public static function jumpsOf(RegexNode $regex, array $searches, PcreTarget $target): array
+    {
+        $sets = [];
+        foreach ($searches as $pnfa) {
+            foreach ($pnfa->sets as $state => $set) {
+                if (Pnfa::CHAR === $pnfa->kinds[$state]) {
+                    $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
+                }
+            }
+        }
+
+        $jumps = [];
+        self::jumps($regex->pattern, $sets, $searches[0]->unicode, self::caseless($regex), $target, $jumps);
+
+        return $jumps;
+    }
+
+    /**
      * @param bool $everyMatch whether the witness is the one of the loop of every match
      * @param bool $matchLoop  whether that loop calls preg_match() itself, with no retry after an empty
      *                         match
@@ -339,10 +366,7 @@ final class SearchCostProver
             }
         }
 
-        // Whether a class may read the other case of its characters: "i"
-        // set anywhere, or taken off.
-        $caseless = str_contains($regex->flags, 'i')
-            || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'i'));
+        $caseless = self::caseless($regex);
         // Most patterns open with no option: nothing is read for them.
         $source = $regex->source ?? '';
         $startOptions = str_starts_with($source, '(*') ? StartOptions::items($source) : [];
@@ -369,7 +393,7 @@ final class SearchCostProver
         $tied = $everyMatch && (str_contains($regex->flags, 'A')
             || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null)[0] ?? null));
         $jumps = [];
-        self::jumps($regex->pattern, $sets, $unicode, $caseless, $jumps);
+        self::jumps($regex->pattern, $sets, $unicode, $caseless, $target, $jumps);
         // "(*NOTEMPTY)" refuses an empty match at every attempt,
         // "(*NOTEMPTY_ATSTART)" at the one at the search start.
         // The retries of the loop of every match refuse it at each start.
@@ -1097,17 +1121,28 @@ final class SearchCostProver
     }
 
     /**
+     * Whether a class may read the other case of its characters: "i" set
+     * anywhere, or taken off.
+     */
+    private static function caseless(RegexNode $regex): bool
+    {
+        return str_contains($regex->flags, 'i')
+            || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'i'));
+    }
+
+    /**
      * Where the possessive or atomic repeats of any character read: PCRE2
      * moves such a repeat to the end of the subject in one step, so a run
      * read through it costs nothing. A run another loop reads is not
-     * concerned.
+     * concerned. The target says which atoms it reads so
+     * (jumpsAsCompiled()).
      *
      * @param array<int, CharSet> $sets
      * @param array<int, true>    $jumps the offsets of their characters
      *
      * @param-out array<int, true> $jumps
      */
-    private static function jumps(NodeInterface $node, array $sets, bool $unicode, bool $caseless, array &$jumps): void
+    private static function jumps(NodeInterface $node, array $sets, bool $unicode, bool $caseless, PcreTarget $target, array &$jumps): void
     {
         $atomic = $node instanceof GroupNode && GroupType::Atomic === $node->type;
         foreach ($atomic ? self::branchRepeats($node->child) : [$node] as $repeat) {
@@ -1119,14 +1154,31 @@ final class SearchCostProver
             $offset = $repeat->node->getStartPosition();
             $set = $sets[$offset] ?? null;
             if (null !== $bounds && null === $bounds->max && null !== $set && CharSet::universe($unicode)->subtract($set)->isEmpty()
-                && false !== self::isAnyCharacter($repeat->node, $unicode, $caseless)) {
+                && false !== self::isAnyCharacter($repeat->node, $unicode, $caseless) && self::jumpsAsCompiled($repeat->node, $target)) {
                 $jumps[$offset] = true;
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::jumps($child, $sets, $unicode, $caseless, $jumps);
+            self::jumps($child, $sets, $unicode, $caseless, $target, $jumps);
         }
+    }
+
+    /**
+     * Whether the target moves a repeat of the atom, which PCRE2 reads as
+     * its any-character item (isAnyCharacter()), in one step, in its
+     * interpreter and in its JIT. A class of every character is that item
+     * from 10.45, and was read one character at a time before. The dot
+     * under s is that item on every release, and "\p{Any}" from 10.33, but
+     * the JIT moves it in one step from 10.34 only. Measured with
+     * /\A.+X*+x/ on "!" repeated, then "!x": four times the run takes four
+     * times as long where X jumps, sixteen times where it does not, on
+     * PCRE2 10.32 to 10.35 (PHP 7.3, 7.4.5, 7.4.10, 8.0), 10.39 to 10.44
+     * (PHP 8.1 to 8.4), 10.46 and 10.49.
+     */
+    private static function jumpsAsCompiled(NodeInterface $atom, PcreTarget $target): bool
+    {
+        return $target->supports($atom instanceof CharClassNode ? PcreFeature::ClassesCompiledFromMergedRanges : PcreFeature::JitMovesAnyCharacterRunInOneStep);
     }
 
     /**
