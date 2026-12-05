@@ -17,6 +17,7 @@ use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class DotUnderCrLfTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * The engine tells the two apart on the witness, with the JIT and
      * without; so do the questions a rewrite is checked through, and the
@@ -37,8 +40,6 @@ final class DotUnderCrLfTest extends TestCase
     #[DataProvider('providePatternsReadApart')]
     public function test_a_dot_under_crlf_reads_unlike_what_takes_every_character(string $left, string $right, string $witness): void
     {
-        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
-        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($right, 1), $witness));
 
@@ -55,6 +56,11 @@ final class DotUnderCrLfTest extends TestCase
         $this->assertSame(0, preg_match($left, $search->rightOnlyExample));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $search->rightOnlyExample));
         $this->assertSame(1, preg_match($right, $search->rightOnlyExample));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($left);
+        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
+        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
