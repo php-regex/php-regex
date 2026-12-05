@@ -1115,7 +1115,11 @@ final class RouteConflictAnalyzer
     {
         $routes = new RouteCollection();
         foreach ($collection->all() as $name => $route) {
+            // The matcher answers a localized route with the name of its
+            // canonical route, which its variants share: each copy answers
+            // with its own name.
             $copy = (clone $route)->setCondition('');
+            $copy->setDefaults(array_diff_key($copy->getDefaults(), ['_canonical_route' => true]));
             $routes->add((string) $name, (string) $name === $holds || '' === trim($route->getCondition(), " \t\n\r\0\x0B") ? $copy : $copy->setMethods(['']));
         }
 

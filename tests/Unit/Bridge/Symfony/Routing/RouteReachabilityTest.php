@@ -407,6 +407,31 @@ final class RouteReachabilityTest extends TestCase
     }
 
     /**
+     * The matcher answers a localized route with the name of its canonical
+     * route, which its variants share: each variant still gets an example,
+     * one the matcher takes for that variant and not for another.
+     */
+    #[Test]
+    public function test_each_localized_route_gets_an_example_the_matcher_takes_for_it(): void
+    {
+        $routes = self::collection([
+            'product.en' => new Route('/en/{id}', ['_locale' => 'en', '_canonical_route' => 'product'], ['id' => '\\d+']),
+            'product.fr' => new Route('/fr/{id}', ['_locale' => 'fr', '_canonical_route' => 'product'], ['id' => '\\d+']),
+        ]);
+        $this->assertSame('product', FrameworkMatcher::reached($routes, 'GET', '/en/0'));
+
+        $report = self::analyzer()->analyzeReachability($routes);
+        foreach (['en', 'fr'] as $locale) {
+            $route = self::route($report->routes, 'product.'.$locale);
+
+            $this->assertTrue($route['reachable']);
+            $this->assertNotNull($route['example'], 'product.'.$locale.' gets an example');
+            $this->assertStringStartsWith('/'.$locale.'/', $route['example']['path']);
+            $this->assertTrue(FrameworkMatcher::serves($routes, 'product', $route['example']), 'product.'.$locale.' takes '.json_encode($route['example']));
+        }
+    }
+
+    /**
      * The router stops on routes its dumper refuses: no request reaches any
      * of them, and none is given as an example, whatever the verdict.
      */
