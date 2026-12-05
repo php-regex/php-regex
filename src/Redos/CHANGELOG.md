@@ -28,6 +28,23 @@ CHANGELOG
    a negative lookahead reads: `/(?:[^b]|b(?!c)|a)*$/` stays exponential,
    its witness `"aa" x n . "bc"` (447 then 28,671 steps on 6 then 12 `a`),
    where it gave `"aa" x n . "b"`, on which the engine matches.
+ * A lookaround that fails inside a loop that nothing after it can make
+   fail only ends the loop earlier, where the success after it holds: a
+   character after which a success whatever comes next is reached, past no
+   lookaround, or past the one every way on from it crosses, which fails at
+   once or lets the success hold, now ends the attempt once read, as such
+   a character past no lookaround at all did. `/(?:[^b]|b(?!c)|a)*/`,
+   `/(?:\r(?!\n)|a|a)*/`, `/(?:a|a(?!c))*/` (36 then 68 steps on 16 then
+   32 `a` and a `!`) and `/(?:[^b]|b(?=a)|a)*/`, which the heuristics gave
+   a critical score, are safe (proven), as are `/(?<=\$)(\w+)+/i` and
+   `/(?<![a-z-])background-color\s*:\s*[^;]+;?/i`. The same loops before
+   an item that fails after the run keep their verdict:
+   `/(?:[^b]|b(?=a)|a)*x/` stays exponential (575 then 36,863 steps on 6
+   then 12 `a` and a `!`), and `/(?:a|a(?!c))*$/` (319 then 20,479) is left
+   to the heuristics. `/\w(?:\w+ |a(?![^b])|c+){2,}(?:b|)/` and
+   `/^(?:c.?|\n|[^\n]+(?= ))+/`, whose witness the engine ran through in
+   linear time (11, 17 then 29 steps on 6, 12 then 24 `c` for the first),
+   are no longer exponential (proven).
  * The retry `preg_match()` makes without `$matches` after an empty match
    follows the first match of the search, and the call returns after it: a
    witness whose retry starts after a character the pattern looks behind,
