@@ -2,8 +2,7 @@
 
 ## Before the tag
 
-- **Merge #502**: #501 is in, #502 targets 2.x and holds `origin/2.x`.
-- **Refresh the findings pages** once #502 is in: `quantifier.lazyEnd` no
+- **Refresh the findings pages**: since #502 `quantifier.lazyEnd` no
   longer reports eight published findings, where the rewrite it offered
   changes what `preg_replace()` returns (WordPress `canonical.php` lines
   585 and 688, two DataDog copies, four in mpdf).
