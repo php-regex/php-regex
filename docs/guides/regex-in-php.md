@@ -43,18 +43,18 @@ preg_match_all('/\d+/', 'Order 42, Price 99', $matches);
 echo json_encode($matches[0]), PHP_EOL; // ["42","99"]
 
 // Replace
-preg_replace('/\s+/', '-', 'hello world');  // "hello-world"
+echo preg_replace('/\s+/', '-', 'hello world'), PHP_EOL; // hello-world
 
 // Split
-preg_split('/,\s*/', 'a, b, c');  // ['a', 'b', 'c']
+echo json_encode(preg_split('/,\s*/', 'a, b, c')), PHP_EOL; // ["a","b","c"]
 
 // Filter — careful: '|' binds looser than '^', so this is (^admin) OR
 // (moderator anywhere), not "admin or moderator at the start"
 $users = ['admin', 'user1', 'guest', 'moderator'];
-preg_grep('/^admin|moderator/', $users);  // [0 => 'admin', 3 => 'moderator']
+echo json_encode(preg_grep('/^admin|moderator/', $users)), PHP_EOL; // {"0":"admin","3":"moderator"}
 
 // What you usually mean: group the alternation, anchor both ends
-preg_grep('/^(admin|moderator)$/', $users);  // [0 => 'admin', 3 => 'moderator']
+echo json_encode(preg_grep('/^(admin|moderator)$/', $users)), PHP_EOL; // {"0":"admin","3":"moderator"}
 ```
 
 ---
