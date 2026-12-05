@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Tests\Support\DocumentationPages;
+use PHPRegex\Tests\Support\PlaygroundEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -180,6 +181,21 @@ final class GuideExamplesTest extends TestCase
     }
 
     /**
+     * A fence without the library runs on the engine of the playground: PHP
+     * without an ini file, and mbstring, which the playground loads beside
+     * it. A distribution's PHP (Debian, Ubuntu) builds mbstring as a shared
+     * module that only its ini file loads.
+     */
+    #[Test]
+    public function test_a_fence_without_the_library_has_mbstring_as_the_playground_has(): void
+    {
+        [$exit, $stdout, $stderr] = self::runProgram(self::instrumented("var_dump(mb_check_encoding(\"touch\\xC3\", 'UTF-8'));\n// bool(false)"), false);
+
+        $this->assertSame(0, $exit, trim($stderr));
+        $this->assertSame(['ok'], self::lines($stdout));
+    }
+
+    /**
      * A fence that names a class of the library finds it.
      */
     #[Test]
@@ -265,10 +281,11 @@ final class GuideExamplesTest extends TestCase
     }
 
     /**
-     * The program under the interpreter that runs the suite, without an ini
-     * file: the same on every machine. A fence of the library runs with the
-     * ini file, whose extensions it needs, and the autoloader of the
-     * repository. The deadline stops an endless loop.
+     * The program under the interpreter that runs the suite, as the
+     * playground runs it: without an ini file, and with mbstring, the same
+     * on every machine. A fence of the library runs with the ini file,
+     * whose extensions it needs, and the autoloader of the repository. The
+     * deadline stops an endless loop.
      *
      * @return array{int, string, string}
      */
@@ -282,7 +299,7 @@ final class GuideExamplesTest extends TestCase
 
         $settings = $library
             ? ['-d', 'auto_prepend_file='.realpath(DocumentationPages::ROOT.'/vendor/autoload.php')]
-            : ['-n'];
+            : PlaygroundEngine::settings();
         $process = proc_open(
             [\PHP_BINARY, ...$settings, '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', '-d', 'pcre.jit=1', $file],
             [1 => ['file', $stdoutFile, 'w'], 2 => ['file', $stderrFile, 'w']],
