@@ -20,6 +20,7 @@ use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\FirstMatchCandidate;
+use PHPRegex\Automata\Ordered\FirstMatchCell;
 use PHPRegex\Automata\Ordered\FirstMatchPartition;
 use PHPRegex\Automata\Solver\InMemoryDfaCache;
 use PHPRegex\Parser\DelimitedPattern;
@@ -42,8 +43,10 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\NodeFinder;
 use PHPRegex\Toolkit\Regex;
 use Symfony\Component\Routing\CompiledRoute;
+use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\Matcher\CompiledUrlMatcher;
 use Symfony\Component\Routing\Matcher\Dumper\CompiledUrlMatcherDumper;
+use Symfony\Component\Routing\Matcher\RedirectableUrlMatcherInterface;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -78,6 +81,13 @@ final class RouteConflictAnalyzer
      */
     private const MATCHES_NO_DOT = '#^(?:[\w|?*+{},:)-]|\((?!\?)|\(\?[:|]|\\\\[dw]|\[(?:\w|\\\\[dw]|(?<=\w)-(?=\w)|(?<=\[)-|-(?=\]))++\])++$#';
 
+    /**
+     * How many example requests of a reachable route are drawn at most
+     * before none is given: each one the matcher takes elsewhere leaves its
+     * path out of the next draw.
+     */
+    private const EXAMPLE_DRAWS = 3;
+
     private static ?bool $trimsEveryTrailingSlash = null;
 
     private static ?bool $groupsHostsOnAnyVariable = null;
@@ -100,7 +110,7 @@ final class RouteConflictAnalyzer
         $skippedRoutes = [];
         $routesWithConditions = [];
         $routesWithUnsupportedHosts = [];
-        $lookedUpByPath = self::routesLookedUpByPath($collection);
+        [, $lookedUpByPath] = self::compiledMatcher($collection);
         $index = 0;
 
         $options = new SolverOptions(
@@ -372,11 +382,15 @@ final class RouteConflictAnalyzer
      * with a condition, or with a host the analysis cannot read, may take
      * nothing: it shadows no other. An earlier route on a host the matcher
      * may sort after the later one's shadows nothing either.
+     *
+     * The example of a reachable route is a request the matcher the
+     * framework runs takes as is for it, with no condition holding but the
+     * route's own, or none (see servedExample()).
      */
     public function analyzeReachability(RouteCollection $collection): RouteReachabilityReport
     {
         $options = new SolverOptions(matchMode: MatchMode::Full, minimizeDfa: false);
-        $lookedUpByPath = self::routesLookedUpByPath($collection);
+        [$matcher, $lookedUpByPath] = self::compiledMatcher($collection);
         $skipped = $conditions = $hosts = [];
         /** @var list<RouteDescriptor> $routes */
         $routes = [];
@@ -392,6 +406,7 @@ final class RouteConflictAnalyzer
 
         $requests = [];
         $candidates = [];
+        $kept = [];
         $pairs = 0;
         foreach ($routes as $i => $route) {
             $requests[$i] = $this->requestsOf($route, $options);
@@ -415,10 +430,12 @@ final class RouteConflictAnalyzer
             // A path it redirects for the slash is one no later route gets,
             // and one it does not serve either; one the "/?" of the dumper
             // ends after a value ending on the slash is one it may take.
-            $candidates[] = new FirstMatchCandidate($requests[$i], [[...\array_slice($requests[$i][0], 0, 3), $this->pathsItMayTake($route, $options)]], $rivals);
+            $kept[$i] = [...\array_slice($requests[$i][0], 0, 3), $this->pathsItMayTake($route, $options)];
+            $candidates[] = new FirstMatchCandidate($requests[$i], [$kept[$i]], $rivals);
         }
 
-        $cells = (new FirstMatchPartition($this->solver, $options))->partition($candidates);
+        $partition = new FirstMatchPartition($this->solver, $options);
+        $cells = $partition->partition($candidates);
 
         $reach = [];
         $unreachable = $cumulative = $refused = 0;
@@ -438,7 +455,14 @@ final class RouteConflictAnalyzer
                 'index' => $route['index'],
                 'path' => $route['path'],
                 'reachable' => $cell->reachable,
-                'example' => null === $cell->example ? null : self::request($cell->example),
+                'example' => null === $cell->example ? null : $this->servedExample(
+                    $route['hasCondition'] ? self::compiledMatcher($collection, $route['name'])[0] : $matcher,
+                    $route['name'],
+                    $cell,
+                    $kept[$i] ?? [],
+                    $requests,
+                    $partition,
+                ),
                 'takenBy' => $takenBy,
                 'cumulative' => $cell->isShadowedCumulatively(),
                 'refused' => $cell->refused,
@@ -1068,23 +1092,31 @@ final class RouteConflictAnalyzer
     }
 
     /**
-     * The names of the routes the compiled matcher looks up by their path,
-     * before any route it tries with a regex, as the framework's dumper
-     * sorts them: a route with no path variable that no route sorted
-     * before it and tried with a regex matches, the routes being sorted by
-     * host first when one names a host. Conditions play no part in the
-     * sort, and the dumper compiles them only with ExpressionLanguage: it
-     * reads a copy of the routes without them. None when the dumper refuses
-     * the routes, as for a regex the engine refuses, which stops the
-     * router too: every route is then read as tried with a regex.
+     * The matcher the framework runs, as its dumper compiles the routes
+     * with no condition holding but the named route's, and the names of the
+     * routes it looks up by their path, before any route it tries with a
+     * regex: a route with no path variable that no route sorted before it
+     * and tried with a regex matches, the routes being sorted by host first
+     * when one names a host. Every other route with a condition is given no
+     * method, so that the matcher sends it no request, and keeps its place:
+     * the dumper sorts the routes on their paths and hosts alone, and
+     * compiles a condition only with ExpressionLanguage, of which the copy
+     * it reads holds none. The matcher redirects a GET or HEAD request for
+     * its trailing slash or its scheme, which it then takes for no route.
+     * No matcher and no name when the dumper refuses the routes, as for a
+     * regex the engine refuses, which stops the router too: every route is
+     * then read as tried with a regex.
      *
-     * @return array<string, true>
+     * @param string|null $holds the route whose condition is read as holding
+     *
+     * @return array{CompiledUrlMatcher|null, array<string, true>}
      */
-    private static function routesLookedUpByPath(RouteCollection $collection): array
+    private static function compiledMatcher(RouteCollection $collection, ?string $holds = null): array
     {
         $routes = new RouteCollection();
         foreach ($collection->all() as $name => $route) {
-            $routes->add($name, (clone $route)->setCondition(''));
+            $copy = (clone $route)->setCondition('');
+            $routes->add((string) $name, (string) $name === $holds || '' === trim($route->getCondition(), " \t\n\r\0\x0B") ? $copy : $copy->setMethods(['']));
         }
 
         set_error_handler(static fn (): bool => true);
@@ -1093,8 +1125,8 @@ final class RouteConflictAnalyzer
             $compiled = (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
         } catch (\Throwable) {
             // A boundary: the routes belong to the application, and
-            // whatever the dumper throws on them only drops this sort.
-            return [];
+            // whatever the dumper throws on them stops the router too.
+            return [null, []];
         } finally {
             restore_error_handler();
         }
@@ -1109,7 +1141,77 @@ final class RouteConflictAnalyzer
             }
         }
 
-        return $names;
+        $matcher = new class($compiled, new RequestContext()) extends CompiledUrlMatcher implements RedirectableUrlMatcherInterface {
+            /**
+             * @return array{_route: null}
+             */
+            public function redirect(string $path, string $route, ?string $scheme = null): array
+            {
+                return ['_route' => null];
+            }
+        };
+
+        return [$matcher, $names];
+    }
+
+    /**
+     * The example of a reachable route when the matcher the framework runs
+     * takes it as is for the route: it neither redirects it nor takes it
+     * for another route. The partition reads some routes the matcher may
+     * try first as taking less than they may, so that a request it keeps
+     * for the route may not reach it: one the analysis skipped, one on a
+     * host the dumper may sort first, and one that reads a path of its own
+     * for the slash, which it may redirect on any scheme. The matcher
+     * taking the example elsewhere, another is drawn with every path that
+     * ends on its path left out of those the route keeps, a few times at
+     * most. Null when the matcher takes none of them for the route, or when
+     * the dumper refuses the routes, which stops the router.
+     *
+     * @param CompiledUrlMatcher|null             $matcher  the matcher of the routes, the route's condition holding
+     * @param list<string>                        $kept     the patterns of the requests the route may keep: a method, a scheme, a host and a path
+     * @param array<int, list<list<string>>|null> $requests the requests each route takes, by its place
+     *
+     * @return array{method: string, scheme: string, host: string, path: string}|null
+     */
+    private function servedExample(?CompiledUrlMatcher $matcher, string $name, FirstMatchCell $cell, array $kept, array $requests, FirstMatchPartition $partition): ?array
+    {
+        $example = $cell->example;
+        for ($draw = 1; null !== $matcher && null !== $example; $draw++) {
+            $request = self::request($example);
+            if (self::serves($matcher, $name, $request)) {
+                return $request;
+            }
+
+            $end = strrpos($kept[3] ?? '', '$');
+            if (self::EXAMPLE_DRAWS === $draw || false === $end) {
+                return null;
+            }
+
+            // Only the routes sharing a request with the route may take
+            // one of those it keeps of the next draw, which are fewer.
+            $kept[3] = substr_replace($kept[3] ?? '', '(?<!'.preg_quote($request['path'], '{').')', $end, 0);
+            $rivals = array_map(static fn (int $j): FirstMatchCandidate => new FirstMatchCandidate($requests[$j] ?? [], []), array_keys($cell->takenBy));
+            $example = $partition->partition([...$rivals, new FirstMatchCandidate([$kept])])[\count($rivals)]->example ?? null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the matcher takes the request as is for the route. The path
+     * is given to it encoded, as it decodes the path it reads.
+     *
+     * @param array{method: string, scheme: string, host: string, path: string} $request
+     */
+    private static function serves(CompiledUrlMatcher $matcher, string $name, array $request): bool
+    {
+        $matcher->setContext(new RequestContext('', $request['method'], $request['host'], $request['scheme']));
+
+        try {
+            return $name === ($matcher->match(str_replace('%', '%25', $request['path']))['_route'] ?? null);
+        } catch (RoutingException) {
+            return false;
+        }
     }
 
     /**
