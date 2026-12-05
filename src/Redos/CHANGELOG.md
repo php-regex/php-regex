@@ -105,7 +105,16 @@ CHANGELOG
    `$searchCost` or `$everyMatchSearchCost` holds one. `/\s*$/`, whose search
    takes 2 s on 20,000 spaces and `!` with `pcre.jit=0`, keeps the severity
    and the headline of its linear attempt, `safe (proven)`, and is no longer
-   proven safe.
+   proven safe. Nor is a pattern whose search of every match has a witness
+   the model does not read exactly, through a lookaround, an atomic body or
+   a bounded repeat it reads as unbounded, that no replay confirms: that
+   search goes unread, `$abstractions` lists
+   `search of every match not read exactly`, and the verdict of the attempt
+   stands. `/(?<=a)a(?:a+\d)?/`, `/(?<=a)aaa(?:a+\d)?/` and
+   `/a(?>a+\d|a{1,20})?/` (65, 22 and 3.1 ms through `preg_match_all()` on
+   16,000 `a`, `pcre.jit=0`) were proven safe in theoretical mode; so are no
+   longer linear patterns such as `/(?<=a{5})a(?:a+\d)?|a+/`, in either
+   mode.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its
@@ -142,7 +151,9 @@ CHANGELOG
    `/(?<=a)a(?:a+\d)?/` (65 ms on 16,000 `a`, `pcre.jit=0`).
    `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned inside the run each
    match short, is not reported, its first call reading the whole run with
-   `a+`.
+   `a+`. The retry after an empty match behind a lookaround is read the
+   same way, before the short matches: `/(?<=a)(?:a+\d)?/` (133 ms on
+   16,000 `a`, `pcre.jit=0`).
  * Confirmed mode follows the loop of every match from the subject's start
    before it confirms a witness the model does not read exactly, through a
    lookaround or an atomic body: the attempts it pins inside the run may be

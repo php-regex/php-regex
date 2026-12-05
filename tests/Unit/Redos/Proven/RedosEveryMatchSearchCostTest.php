@@ -21,8 +21,10 @@ use PHPRegex\Redos\Backtrack\SearchCostProver;
 use PHPRegex\Redos\Backtrack\SearchCostReplayer;
 use PHPRegex\Redos\Backtrack\SearchCostReplayerInterface;
 use PHPRegex\Redos\ConfirmationOptions;
+use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosConfidence;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
@@ -103,16 +105,18 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
         $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first empty match.');
 
-        $confirmed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertSame(RedosProof::Proven, $replayed->proof, $pattern.' in confirmed mode');
+        $confirmed = $replayed->everyMatchSearchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $confirmed, $pattern.' in confirmed mode');
         $this->assertTrue($confirmed->replayed, $pattern);
         $this->assertSame(SearchCostCause::EmptyMatchRetry, $confirmed->cause, $pattern.': the retry after an empty match pays the run.');
 
         $cost = $analysis->everyMatchSearchCost;
         if (!$exact) {
-            $this->assertNull($cost, $pattern.' is reported before the engine replay.');
-            $this->assertFalse($analysis->hasQuadraticSearch(), $pattern);
-            $this->assertTrue($analysis->isProvenSafe(), $pattern);
+            // Without the replay, the search of every match goes unread.
+            $this->assertSearchOfEveryMatchUnread($analysis, $pattern);
+            $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::High)), $pattern.' above the threshold of the replay');
 
             return;
         }
@@ -158,16 +162,18 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
         $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first short match.');
 
-        $confirmed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertSame(RedosProof::Proven, $replayed->proof, $pattern.' in confirmed mode');
+        $confirmed = $replayed->everyMatchSearchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $confirmed, $pattern.' in confirmed mode');
         $this->assertTrue($confirmed->replayed, $pattern);
         $this->assertSame(SearchCostCause::ShortMatch, $confirmed->cause, $pattern);
 
         $cost = $analysis->everyMatchSearchCost;
         if (!$exact) {
-            $this->assertNull($cost, $pattern.' is reported before the engine replay.');
-            $this->assertFalse($analysis->hasQuadraticSearch(), $pattern);
-            $this->assertTrue($analysis->isProvenSafe(), $pattern);
+            // Without the replay, the search of every match goes unread.
+            $this->assertSearchOfEveryMatchUnread($analysis, $pattern);
+            $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::High)), $pattern.' above the threshold of the replay');
 
             return;
         }
@@ -257,14 +263,19 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
         $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first short match.');
 
-        $confirmed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertSame([RedosProof::Proven, RedosConfidence::High], [$replayed->proof, $replayed->confidence], $pattern.' in confirmed mode');
+        $this->assertNotContains(SearchCostProver::UNREAD, $replayed->abstractions, $pattern.' in confirmed mode');
+        $confirmed = $replayed->everyMatchSearchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $confirmed, $pattern.' in confirmed mode');
         $this->assertSame(SearchCostCause::ShortMatch, $confirmed->cause, $pattern);
         $this->assertSame(['', $run, true], [$confirmed->prefix, $confirmed->run, $confirmed->replayed], $pattern);
 
         $cost = $analysis->everyMatchSearchCost;
         if (!$exact) {
-            $this->assertNull($cost, $pattern.' is reported before the engine replay.');
+            // Without the replay, the search of every match goes unread.
+            $this->assertSearchOfEveryMatchUnread($analysis, $pattern);
+            $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::High)), $pattern.' above the threshold of the replay');
 
             return;
         }
@@ -331,7 +342,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * repeat past 64, which stays read as unbounded: the model may take a
      * round the engine does not, and the replay vouches for nothing counted
      * past its reach. The cost is left unreported, though the attempts grow
-     * on the engine, "a+\d" reading the rest of the run.
+     * on the engine, "a+\d" reading the rest of the run, and the search of
+     * every match goes unread, replayed or not.
      */
     #[Test]
     public function test_every_match_search_cost_is_not_reported_when_a_path_before_the_match_counts_past_64(): void
@@ -342,8 +354,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
     }
 
     /**
@@ -352,9 +364,11 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * lookaround taken to hold, and the witness stands on its replay alone,
      * which follows PHP's own loop from the subject's start up to the
      * attempts it pins: "(?<=a)a(?:a+\d)?" fails where the subject starts,
-     * and its first call goes on to the next character. The loop of a
-     * lazy nette Strings::matchAll() is not replayed so: its short matches
-     * behind a lookaround are not read.
+     * and its first call goes on to the next character. Without the
+     * replay, in theoretical mode or above its threshold, the search of
+     * every match goes unread: one attempt stays proven linear, and the
+     * pattern is no longer proven safe. The loop of a lazy nette Strings::matchAll() is not replayed
+     * so: its short matches behind a lookaround are not read.
      *
      * PHP 8.4.28, PCRE2 10.49, pcre.jit=0, preg_match_all() on 2,000, 4,000,
      * 8,000 and 16,000 "a": "(?<=a)a(?:a+\d)?" 1.16, 4.21, 16.56 and
@@ -376,13 +390,13 @@ final class RedosEveryMatchSearchCostTest extends TestCase
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
-        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern);
-        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern);
         $this->assertNull($analysis->searchCost, $pattern.': preg_match() stops at the first short match.');
-        $this->assertNull($analysis->everyMatchSearchCost, $pattern.' is reported before the engine replay.');
-        $this->assertTrue($analysis->isProvenSafe(), $pattern);
+        // Without the replay, the search of every match goes unread.
+        $this->assertSearchOfEveryMatchUnread($analysis, $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::High)), $pattern.' above the threshold of the replay');
 
         $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertSame([RedosProof::Proven, RedosConfidence::High], [$replayed->proof, $replayed->confidence], $pattern.' in confirmed mode');
         $this->assertNull($replayed->searchCost, $pattern.': preg_match() stops at the first short match, replayed or not.');
         $confirmed = $replayed->everyMatchSearchCost;
         $this->assertInstanceOf(RedosSearchCost::class, $confirmed, $pattern.' in confirmed mode');
@@ -461,34 +475,45 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * tie it to its start, and the loop ends at once. An attempt that reads
      * to the end of the run before it fails or matches there is not one
      * that fails inside the run: "^a+$" matches the whole run.
+     *
+     * Behind a lookbehind the model does not keep, the short matches read
+     * with it taken to hold stand on the replay, which refutes them: the
+     * search of every match goes unread, and these linear patterns are no
+     * longer proven safe all the same, the price of the floor.
      */
     #[Test]
     #[DataProvider('provideFirstCallsThatFindNoShortMatch')]
-    public function test_every_match_search_cost_is_not_reported_when_the_first_call_finds_no_short_match(string $pattern, int $matches): void
+    public function test_every_match_search_cost_is_not_reported_when_the_first_call_finds_no_short_match(string $pattern, int $matches, bool $proven): void
     {
         $this->assertSame($matches, preg_match_all(PcreInterpreter::pattern($pattern), str_repeat('a', 4 * self::QUARTER)), 'Oracle: '.$pattern);
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern.' in '.$analysis->mode->value.' mode');
+            if ($proven) {
+                $this->assertTrue($analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
+            } else {
+                $this->assertSearchOfEveryMatchUnread($analysis, $pattern.' in '.$analysis->mode->value.' mode');
+            }
+        }
     }
 
     /**
-     * @return iterable<string, array{pattern: string, matches: int}>
+     * @return iterable<string, array{pattern: string, matches: int, proven: bool}>
      */
     public static function provideFirstCallsThatFindNoShortMatch(): iterable
     {
-        yield 'A modifier' => ['pattern' => '/\Ba(?:a+\d)?/A', 'matches' => 0];
-        yield '\G' => ['pattern' => '/\G\Ba(?:a+\d)?/', 'matches' => 0];
-        yield 'a first attempt that matches the whole run' => ['pattern' => '/^a+$|\Ba(?:a+\d)?/', 'matches' => 1];
+        yield 'A modifier' => ['pattern' => '/\Ba(?:a+\d)?/A', 'matches' => 0, 'proven' => true];
+        yield '\G' => ['pattern' => '/\G\Ba(?:a+\d)?/', 'matches' => 0, 'proven' => true];
+        yield 'a first attempt that matches the whole run' => ['pattern' => '/^a+$|\Ba(?:a+\d)?/', 'matches' => 1, 'proven' => true];
         // Each attempt pinned inside the run matches short and reads the
         // rest of it, but the first call fails behind the lookbehind and its
         // search matches the whole run with "a+": 0.01 ms through
         // preg_match_all() on 16,000 "a" with pcre.jit=0.
-        yield 'a first call that matches the whole run behind a lookbehind' => ['pattern' => '/(?<=a{5})a(?:a+\d)?|a+/', 'matches' => 1];
-        yield 'a lookbehind that never holds on the run' => ['pattern' => '/(?<=b)a(?:a+\d)?/', 'matches' => 0];
+        yield 'a first call that matches the whole run behind a lookbehind' => ['pattern' => '/(?<=a{5})a(?:a+\d)?|a+/', 'matches' => 1, 'proven' => false];
+        yield 'a lookbehind that never holds on the run' => ['pattern' => '/(?<=b)a(?:a+\d)?/', 'matches' => 0, 'proven' => false];
         // Five calls, then the loop ends.
-        yield 'a lookbehind that holds at the first five characters alone' => ['pattern' => '/(?<!a{5})a(?:a+\d)?/', 'matches' => 5];
+        yield 'a lookbehind that holds at the first five characters alone' => ['pattern' => '/(?<!a{5})a(?:a+\d)?/', 'matches' => 5, 'proven' => false];
     }
 
     /**
@@ -497,7 +522,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * before a short or empty match: the loop of every match makes no call
      * there, and is linear. A witness the model does not read exactly is
      * replayed through PHP's own loop from the subject's start first, and
-     * is not reported.
+     * is not reported; the search of every match goes unread, and the
+     * pattern is no longer proven safe.
      */
     #[Test]
     #[DataProvider('provideFirstCallsThatMatchTheRun')]
@@ -516,8 +542,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         }
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
     }
 
     /**
@@ -548,8 +574,12 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertTrue($far - $near < self::QUARTER || $covers, \sprintf('Oracle: the attempt of %s grows with the rest of the run (%d then %d steps), and its match stops inside it.', $pattern, $far, $near));
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern.' in '.$analysis->mode->value.' mode');
+            // A linear attempt keeps its proof.
+            $this->assertSame(RedosComplexity::Linear === $analysis->complexity, $analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
+            $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
+        }
     }
 
     /**
@@ -571,6 +601,10 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'possessive repeat of every character in a later branch' => ['pattern' => '/a(?:a+\d|.*+)?/s', 'run' => 'a'];
         // The paths tried before the match fail on the next character.
         yield 'run word of two characters the paths tried before fail inside' => ['pattern' => '/ab(?:ac)?|(?:ab)+\d/', 'run' => 'ab'];
+        // Read with the lookbehind taken to hold, no short match reads the
+        // run either: the pattern stays proven safe.
+        yield 'lookbehind before an optional group of a fixed length' => ['pattern' => '/(?<=a)a(?:a\d)?/', 'run' => 'a'];
+        yield 'lookahead after a match that reads the run' => ['pattern' => '/a+(?=a|$)/', 'run' => 'a'];
     }
 
     /**
@@ -696,6 +730,11 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         // The replay follows PHP's loop from the subject's start: one whole
         // character on after each retry, two bytes.
         yield 'lookahead after a run of characters of two bytes' => ['pattern' => '/(?:é+(?=\d))?/u', 'run' => 'é', 'exact' => false];
+        // Behind the lookbehind the model counts no empty match: read with
+        // it taken to hold, the retry pays the run. 2.32, 8.67, 33.89 and
+        // 132.93 ms through preg_match_all() on 2,000 to 16,000 "a", 1.88,
+        // 7.13, 27.55 and 107.63 ms with pcre.jit=1.
+        yield 'lookbehind before the optional group' => ['pattern' => '/(?<=a)(?:a+\d)?/', 'run' => 'a', 'exact' => false];
     }
 
     /**
@@ -979,7 +1018,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
 
     /**
      * A library failure inside the proof of every match gives no cost, as
-     * the other proof does; anything else surfaces.
+     * the other proof does; anything else surfaces. One inside the replay
+     * of a witness the model does not read exactly leaves the search of
+     * every match unread: nothing confirmed the witness.
      */
     #[Test]
     public function test_every_match_search_cost_is_null_when_its_replay_throws_a_library_exception(): void
@@ -1037,9 +1078,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertFalse($failing->reached, 'A witness the model reads exactly is not replayed from the start.');
 
         // So does the replay from the subject's start, of a witness the
-        // model does not read exactly.
+        // model does not read exactly, which leaves the search unread.
         $this->assertInstanceOf(RedosSearchCost::class, self::findEveryMatch('/a(?>a+\d)?/', new SearchCostReplayer()), 'control: the witness through an atomic body is found and replayed');
-        $this->assertNull(self::findEveryMatch('/a(?>a+\d)?/', $failing));
+        $this->assertFalse(self::findEveryMatch('/a(?>a+\d)?/', $failing));
         $this->assertTrue($failing->reached, 'The failure was met inside the replay from the start.');
 
         // So does the replay of a loop that calls preg_match() itself.
@@ -1050,6 +1091,27 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $this->assertInstanceOf(RedosSearchCost::class, (new SearchCostProver(new SearchCostReplayer()))->findMatchLoop('/(?:a+\d)?/', $ast, $outcome, true), 'control: the witness of the loop is found and replayed');
         $this->assertNull((new SearchCostProver($failing))->findMatchLoop('/(?:a+\d)?/', $ast, $outcome, true));
         $this->assertTrue($failing->called, 'The failure was met inside the proof of the loop.');
+    }
+
+    /**
+     * The search of every match went through a shape the model does not
+     * read exactly, and no replay confirmed the witness found there: one
+     * attempt stays proven linear and safe, its verdict and headline those
+     * of the attempt, with no heuristics, but the pattern is no longer
+     * proven safe, the unread search listed in the abstractions.
+     */
+    private function assertSearchOfEveryMatchUnread(RedosAnalysis $analysis, string $pattern): void
+    {
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern.': one attempt stays proven.');
+        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern.': one attempt stays proven linear.');
+        $this->assertSame(RedosSeverity::Safe, $analysis->severity, $pattern);
+        $this->assertSame(RedosConfidence::High, $analysis->confidence, $pattern);
+        $this->assertSame('safe (proven)', $analysis->headline(), $pattern.': the headline speaks of one attempt.');
+        $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+        $this->assertFalse($analysis->hasQuadraticSearch(), $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern.': the proof of safety goes.');
+        $this->assertSame([[], []], [$analysis->findings, $analysis->hotspots], $pattern.': the heuristics do not run.');
+        $this->assertContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
     }
 
     /**
@@ -1111,7 +1173,7 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * What the proof of every match finds after a fresh per-attempt proof,
      * replayed by the replayer given.
      */
-    private static function findEveryMatch(string $pattern, SearchCostReplayerInterface $replayer): ?RedosSearchCost
+    private static function findEveryMatch(string $pattern, SearchCostReplayerInterface $replayer): RedosSearchCost|false|null
     {
         $ast = RegexParser::create()->parse($pattern);
         $options = new RedosOptions();

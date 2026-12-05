@@ -143,6 +143,13 @@ use PHPRegex\Redos\SearchCostCause;
 final class SearchCostProver
 {
     /**
+     * The abstraction a search of every match left unread lists: its
+     * witness went through a shape the model does not read exactly, and no
+     * replay confirmed it.
+     */
+    public const UNREAD = 'search of every match not read exactly';
+
+    /**
      * The most run words tried, and the most a cycle gives.
      */
     private const MAX_WORDS = 48;
@@ -242,7 +249,7 @@ final class SearchCostProver
     public function find(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
     {
         try {
-            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false);
+            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false) ?: null;
         } catch (ExceptionInterface) {
             return null;
         }
@@ -274,10 +281,16 @@ final class SearchCostProver
      * behind a lookaround, as in "(?<=a)a(?:a+\d)?", is given only when
      * replayed.
      *
+     * False when the witness found goes through a shape the model does not
+     * read exactly, a lookaround, an atomic body or a bounded repeat it
+     * reads as unbounded, and no replay confirms it: the search of every
+     * match goes unread, and no proof covers it. Null when no witness is
+     * found.
+     *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
      */
-    public function findEveryMatch(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
+    public function findEveryMatch(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): RedosSearchCost|false|null
     {
         try {
             return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, true);
@@ -304,11 +317,13 @@ final class SearchCostProver
      * reported match starts. Under u a call that ends on an empty match
      * before a character of several bytes starts the next one inside that
      * character, which PCRE2 refuses: no run of such a character is read.
+     * False when the search of that loop goes unread, as for
+     * findEveryMatch().
      *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
      */
-    public function findMatchLoop(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
+    public function findMatchLoop(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): RedosSearchCost|false|null
     {
         try {
             return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, true, true);
@@ -318,11 +333,15 @@ final class SearchCostProver
     }
 
     /**
+     * The witness, replayed when asked; false when the one found goes
+     * through a shape the model does not read exactly and no replay
+     * confirms it, null when none is found.
+     *
      * @param bool $everyMatch whether the witness is the one of the loop of every match
      * @param bool $matchLoop  whether that loop calls preg_match() itself, with no retry after an empty
      *                         match
      */
-    private function seek(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, PcreTarget $target, ?ConfirmationOptions $options, bool $everyMatch, bool $matchLoop = false): ?RedosSearchCost
+    private function seek(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, PcreTarget $target, ?ConfirmationOptions $options, bool $everyMatch, bool $matchLoop = false): RedosSearchCost|false|null
     {
         $search = $proof->search;
         if (null === $search || (!$everyMatch && str_contains($regex->flags, 'A')) || ($matchLoop && self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof KeepNode))) {
@@ -395,19 +414,7 @@ final class SearchCostProver
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
             // nor does a loop that calls preg_match() itself.
-            $found = null === $refused || $matchLoop ? null : $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts);
-            // preg_match() stops at an empty match inside the run, where the
-            // loop of every match retries: without one, every call pays the
-            // run.
-            if ($everyMatch && null !== $found && !self::matchesEmptyInside($automaton, $found['run'])) {
-                $found = null;
-            }
-
-            // The loop reaches the run only when its first call, tied to
-            // the subject's start, ends there on an empty match too.
-            if ($tied && null !== $found && !self::matchesEmptyBefore($automaton, $automaton->initials[0]['items'], [...$found['prefix'], ...$found['run']][0])) {
-                $found = null;
-            }
+            $found = null === $refused || $matchLoop ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, $everyMatch, $tied);
 
             // Or preg_match() stops at a short match, which the attempt
             // finds after it read the run, and the loop starts a call where
@@ -430,13 +437,17 @@ final class SearchCostProver
             }
 
             // Behind a lookaround the model counts no success: read with
-            // each lookaround taken to hold, the witness is not read
+            // each lookaround taken to hold, the witness of the retry after
+            // an empty match, or else of short matches, is not read
             // exactly, and stands on its replay alone, which follows the
-            // loop from the subject's start.
-            if ($everyMatch && null === $found && $replay && !$matchLoop && [] !== $pnfa->marks) {
+            // loop from the subject's start. Without the replay, it leaves
+            // the search unread.
+            if ($everyMatch && null === $found && !$matchLoop && [] !== $pnfa->marks) {
                 $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'), array_values($pnfa->marks));
                 $starts = self::starts($automaton, $first, $unicode);
-                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
+                $found = null === $refused ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, true, $tied);
+                $cause = null === $found ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
+                $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
                 $exact = false;
             }
         } catch (ModelLimitException) {
@@ -477,9 +488,10 @@ final class SearchCostProver
         $breakers = array_map(static fn (array $breaker): string => Utf8::encode($breaker, $unicode), $found['breakers']);
 
         // A witness the model does not read exactly stands on its replay,
-        // which vouches for nothing the pattern counts past its reach.
+        // which vouches for nothing the pattern counts past its reach:
+        // without it, the search goes unread.
         if (!$exact && (!$replay || !self::countsWithinTheReplay($regex->pattern, $unicode, 1, false))) {
-            return null;
+            return false;
         }
 
         if (!$replay) {
@@ -500,26 +512,36 @@ final class SearchCostProver
         // loop is followed from the subject's start first, and the replay
         // pins two of its own calls.
         $fromTheStart = $everyMatch && !$exact;
-        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
-            foreach ($pinnable ? $breakers : [] as $breaker) {
-                $calls = $fromTheStart ? $this->replayer->callsFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : null;
-                $pinned = $calls ?: null;
-                $replays = $fromTheStart && null === $pinned ? $calls : match (true) {
-                    $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options, $pinned),
-                    default => match ($cause) {
-                        SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options, $pinned),
-                        SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options, $pinned),
-                        SearchCostCause::UnanchoredSearch => $this->replayer->replays($counted, $prefix, $run, $breaker, $options),
-                    },
-                };
-                if (true === $replays) {
-                    $replayed = $breaker;
 
-                    return;
+        try {
+            CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
+                foreach ($pinnable ? $breakers : [] as $breaker) {
+                    $calls = $fromTheStart ? $this->replayer->callsFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : null;
+                    $pinned = $calls ?: null;
+                    $replays = $fromTheStart && null === $pinned ? $calls : match (true) {
+                        $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options, $pinned),
+                        default => match ($cause) {
+                            SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options, $pinned),
+                            SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options, $pinned),
+                            SearchCostCause::UnanchoredSearch => $this->replayer->replays($counted, $prefix, $run, $breaker, $options),
+                        },
+                    };
+                    if (true === $replays) {
+                        $replayed = $breaker;
+
+                        return;
+                    }
+                    $measured = $measured && null !== $replays;
                 }
-                $measured = $measured && null !== $replays;
+            });
+        } catch (ExceptionInterface $e) {
+            // A failure of the library confirms nothing: the witness the
+            // model does not read exactly leaves the search unread, the
+            // other gives none.
+            if ($exact) {
+                throw $e;
             }
-        });
+        }
 
         if (null !== $replayed) {
             return new RedosSearchCost(2, $cause, $prefix, $run, $replayed, $unicode, true);
@@ -527,7 +549,9 @@ final class SearchCostProver
 
         // Under limits too low to count, the replay neither confirms nor
         // refutes the witness: "replayed" is null, as for a skipped replay.
-        return $exact ? new RedosSearchCost(2, $cause, $prefix, $run, $breakers[0], $unicode, $measured ? false : null) : null;
+        // One the model does not read exactly stands on the replay alone:
+        // unconfirmed, it leaves the search unread.
+        return $exact ? new RedosSearchCost(2, $cause, $prefix, $run, $breakers[0], $unicode, $measured ? false : null) : false;
     }
 
     /**
@@ -1183,6 +1207,43 @@ final class SearchCostProver
         }
 
         return $node;
+    }
+
+    /**
+     * The witness of the retry, as witness() reads it, in the loop of every
+     * match only where the pattern matches the empty string inside its run,
+     * where preg_match() stops and the loop retries, and, for a loop tied
+     * to the subject's start, where its first call ends there on an empty
+     * match too: the loop reaches the run only then. Null otherwise.
+     *
+     * @param array{int, ?int}|null $required   the code unit PCRE2 requires, as witness() takes it
+     * @param array<int, true>      $jumps      where the repeats that jump to the end read
+     * @param array<int, int>|null  $starts     the character of each class an attempt starts at; null
+     *                                          when an attempt starts anywhere
+     * @param bool                  $everyMatch whether the witness is the one of the loop of every match
+     * @param bool                  $tied       whether each call of that loop tries its offset alone
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
+     */
+    private function retryWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool $everyMatch, bool $tied): ?array
+    {
+        $found = $this->witness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts);
+        // preg_match() stops at an empty match inside the run, where the
+        // loop of every match retries: without one, every call pays the
+        // run.
+        if ($everyMatch && null !== $found && !self::matchesEmptyInside($automaton, $found['run'])) {
+            return null;
+        }
+
+        // The loop reaches the run only when its first call, tied to the
+        // subject's start, ends there on an empty match too.
+        if ($tied && null !== $found && !self::matchesEmptyBefore($automaton, $automaton->initials[0]['items'], [...$found['prefix'], ...$found['run']][0])) {
+            return null;
+        }
+
+        return $found;
     }
 
     /**
