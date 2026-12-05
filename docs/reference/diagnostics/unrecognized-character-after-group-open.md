@@ -19,7 +19,7 @@ preg_match('/(?qabc)/', $value);
 // preg_match(): Compilation failed: unrecognized character after (? or (?- at offset 3
 ```
 
-A `(` followed by `?` starts a special group, and `q` is neither a flag nor the start of a construct. PCRE2 stops at it. The offset is the character it could not read. `preg_replace()` and the other functions print the same message under their own name.
+A `(` followed by `?` starts a special group, and `q` is neither a flag nor the start of a construct. PCRE2 stops at it. The offset is the character it could not read. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print each of them one lower, 2 here. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 
@@ -80,7 +80,7 @@ preg_match('/(?<year>\d{4})/', '2024');
 
 ## What PHPRegex reports
 
-- `regex.group.syntax` for `/(?qabc)/`: `Invalid group modifier syntax at position 3.` For `/(?P{name}x)/`, the message is `Invalid syntax after (?P at position 4: "<", ">" or "=" is expected.` The library gives the same offset as PHP, and no hint.
+- `regex.group.syntax` for `/(?qabc)/`: `Invalid group modifier syntax at position 3.` For `/(?P{name}x)/`, the message is `Invalid syntax after (?P at position 4: "<", ">" or "=" is expected.` The library gives the same offset as PCRE2 10.49, and no hint.
 
 [Open `/(?qabc)/` in the playground](/#pattern=%2F%28%3Fqabc%29%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

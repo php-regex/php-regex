@@ -52,7 +52,7 @@ preg_match('/(?<1abc>x)/', $value);
 // preg_match(): Compilation failed: subpattern name must start with a non-digit at offset 4
 ```
 
-The message differs, and the cause is the name again. A name starts with a letter or `_`.
+The message differs, and the cause is the name again. A name starts with a letter or `_`. PCRE2 10.49 prints offset 4, past the digit; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print 3, the digit itself. The other offsets of this page are the same on every release.
 
 ## How to fix it
 
@@ -86,7 +86,7 @@ preg_match('/(?<year_2024>x)/', 'x');
 - `regex.group.nameInvalid` for `/(?<1abc>x)/`: `Invalid group name "1abc": names must contain only word characters and must not start with a digit.` The hint is: `Start a group name with a letter or "_", then use letters, digits and "_" only.`
 - `regex.group.nameExpected` for `/(?<>x)/`: `Expected group name at position 3.`
 
-The library gives the same offset as PHP for each of them, and a hint only for the name that starts with a digit.
+The library gives the same offset as PCRE2 10.49 for each of them, and a hint only for the name that starts with a digit.
 
 [Open `/(?<name abc)/` in the playground](/#pattern=%2F%28%3F%3Cname%20abc%29%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

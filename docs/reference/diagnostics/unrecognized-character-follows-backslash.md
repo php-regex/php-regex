@@ -19,7 +19,7 @@ preg_match('/\y/', $value);
 // preg_match(): Compilation failed: unrecognized character follows \ at offset 2
 ```
 
-In a pattern, a backslash starts an escape. PCRE2 knows `\d`, `\w` and `\b`. It does not know `\y`, and it refuses the pattern instead of reading a literal `y`. The offset, counted from the opening delimiter, is the letter after the backslash.
+In a pattern, a backslash starts an escape. PCRE2 knows `\d`, `\w` and `\b`. It does not know `\y`, and it refuses the pattern instead of reading a literal `y`. The offset, counted from the opening delimiter, is the letter after the backslash. That is how PCRE2 10.49 counts the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print each of them one lower, 1 here.
 
 ## Why PHP prints it
 
