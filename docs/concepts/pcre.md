@@ -521,6 +521,7 @@ after: that case is `@internal`, and a minor release may merge or remove it.
 | `LookbehindLengthOverflowRefused` | 10.34 | A lookbehind branch whose length passes what a 32-bit integer holds is too long, where its length wrapped around. |
 | `LongestLookbehindCountsItsBranchesOnly` | 10.34 | The longest lookbehind reported is the longest branch of a lookbehind, where it was the longest branch measured for one, of a group or a called group too. |
 | `CasePairClassIsACaselessCharacter` | 10.34 | A class of a character and its other case, as "[aA]", compiles to that character matched caselessly, where it was a class. |
+| `JitMovesAnyCharacterRunInOneStep` | 10.34 | The JIT moves a possessive or atomic repeat of any character, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time. |
 | `NonAtomicAssertionShortSyntax` | 10.35 | "(?*" and "(?<*" spell the non-atomic lookarounds. |
 | `GroupHoldingItsOwnReferenceBacktracks` | 10.35 | A group that holds a reference to itself may be backtracked into, where it was atomic. |
 | `RepeatedAssertionKeepsItsCount` | 10.35 | A repeated assertion runs as many times as its count asks, where it ran once. |

@@ -947,7 +947,9 @@ async function main() {
     php.addEventListener('error', (event) => { output += Array.isArray(event.detail) ? event.detail.join('') : String(event.detail || ''); });
     return php.binary.then(async (binary) => {
       const FS = binary.FS;
-      const files = withLibrary ? bundle.files : { 'driver.php': bundle.files['driver.php'] };
+      // The driver requires the class loader beside it, with or without the
+      // library's sources.
+      const files = withLibrary ? bundle.files : { 'driver.php': bundle.files['driver.php'], 'autoload.php': bundle.files['autoload.php'] };
       for (const file of Object.keys(files)) {
         const target = `${LIBRARY_DIR}/${file}`;
         FS.createPath('/', target.substring(1, target.lastIndexOf('/')));

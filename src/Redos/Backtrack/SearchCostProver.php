@@ -40,6 +40,7 @@ use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
@@ -143,6 +144,13 @@ use PHPRegex\Redos\SearchCostCause;
 final class SearchCostProver
 {
     /**
+     * The abstraction a search of every match left unread lists: its
+     * witness went through a shape the model does not read exactly, and no
+     * replay confirmed it.
+     */
+    public const UNREAD = 'search of every match not read exactly';
+
+    /**
      * The most run words tried, and the most a cycle gives.
      */
     private const MAX_WORDS = 48;
@@ -242,7 +250,7 @@ final class SearchCostProver
     public function find(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
     {
         try {
-            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false);
+            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false) ?: null;
         } catch (ExceptionInterface) {
             return null;
         }
@@ -274,10 +282,16 @@ final class SearchCostProver
      * behind a lookaround, as in "(?<=a)a(?:a+\d)?", is given only when
      * replayed.
      *
+     * False when the witness found goes through a shape the model does not
+     * read exactly, a lookaround, an atomic body or a bounded repeat it
+     * reads as unbounded, and no replay confirms it: the search of every
+     * match goes unread, and no proof covers it. Null when no witness is
+     * found.
+     *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
      */
-    public function findEveryMatch(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
+    public function findEveryMatch(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): RedosSearchCost|false|null
     {
         try {
             return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, true);
@@ -304,11 +318,13 @@ final class SearchCostProver
      * reported match starts. Under u a call that ends on an empty match
      * before a character of several bytes starts the next one inside that
      * character, which PCRE2 refuses: no run of such a character is read.
+     * False when the search of that loop goes unread, as for
+     * findEveryMatch().
      *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for; the
      *                                running engine's when null
      */
-    public function findMatchLoop(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
+    public function findMatchLoop(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): RedosSearchCost|false|null
     {
         try {
             return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, true, true);
@@ -318,11 +334,41 @@ final class SearchCostProver
     }
 
     /**
+     * Where the possessive or atomic repeats of any character the target
+     * moves in one step read (jumps()), from the sets its searches read:
+     * the proof of one attempt reads such a run as one step too.
+     *
+     * @param list<Pnfa> $searches the pattern's own search and those of its lookarounds
+     *
+     * @return array<int, true> the offsets of their characters
+     */
+    public static function jumpsOf(RegexNode $regex, array $searches, PcreTarget $target): array
+    {
+        $sets = [];
+        foreach ($searches as $pnfa) {
+            foreach ($pnfa->sets as $state => $set) {
+                if (Pnfa::CHAR === $pnfa->kinds[$state]) {
+                    $sets[$pnfa->offsets[$state] ?? 0] ??= $set;
+                }
+            }
+        }
+
+        $jumps = [];
+        self::jumps($regex->pattern, $sets, $searches[0]->unicode, self::caseless($regex), \in_array('UCP', StartOptions::items($regex->source ?? ''), true), $target, $jumps);
+
+        return $jumps;
+    }
+
+    /**
+     * The witness, replayed when asked; false when the one found goes
+     * through a shape the model does not read exactly and no replay
+     * confirms it, null when none is found.
+     *
      * @param bool $everyMatch whether the witness is the one of the loop of every match
      * @param bool $matchLoop  whether that loop calls preg_match() itself, with no retry after an empty
      *                         match
      */
-    private function seek(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, PcreTarget $target, ?ConfirmationOptions $options, bool $everyMatch, bool $matchLoop = false): ?RedosSearchCost
+    private function seek(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, PcreTarget $target, ?ConfirmationOptions $options, bool $everyMatch, bool $matchLoop = false): RedosSearchCost|false|null
     {
         $search = $proof->search;
         if (null === $search || (!$everyMatch && str_contains($regex->flags, 'A')) || ($matchLoop && self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof KeepNode))) {
@@ -339,10 +385,7 @@ final class SearchCostProver
             }
         }
 
-        // Whether a class may read the other case of its characters: "i"
-        // set anywhere, or taken off.
-        $caseless = str_contains($regex->flags, 'i')
-            || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'i'));
+        $caseless = self::caseless($regex);
         // Most patterns open with no option: nothing is read for them.
         $source = $regex->source ?? '';
         $startOptions = str_starts_with($source, '(*') ? StartOptions::items($source) : [];
@@ -357,7 +400,8 @@ final class SearchCostProver
         $dotLeaves = $afterReturn ? CharSet::single(0x0D) : $lineEnds;
         $anchorsDotStar = !\in_array('NO_DOTSTAR_ANCHOR', $startOptions, true);
         $startsAtLines = $anchorsDotStar && !\in_array('NO_START_OPT', $startOptions, true);
-        $start = self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null, $everyMatch);
+        $ucp = \in_array('UCP', $startOptions, true);
+        $start = self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, $ucp, $target, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null, $everyMatch);
         if (null === $start || $start[0]) {
             return null;
         }
@@ -367,9 +411,9 @@ final class SearchCostProver
         // alone under the A modifier, and where a search would be tied to
         // its start, as behind "\G": the loop ends where one fails.
         $tied = $everyMatch && (str_contains($regex->flags, 'A')
-            || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null)[0] ?? null));
+            || false !== (self::start($regex->pattern, $sets, str_contains($regex->flags, 'm'), $unicode, $caseless, $ucp, $target, false, $anchorsDotStar, $startsAtLines ? $dotLeaves : null)[0] ?? null));
         $jumps = [];
-        self::jumps($regex->pattern, $sets, $unicode, $caseless, $jumps);
+        self::jumps($regex->pattern, $sets, $unicode, $caseless, $ucp, $target, $jumps);
         // "(*NOTEMPTY)" refuses an empty match at every attempt,
         // "(*NOTEMPTY_ATSTART)" at the one at the search start.
         // The retries of the loop of every match refuse it at each start.
@@ -395,19 +439,7 @@ final class SearchCostProver
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
             // nor does a loop that calls preg_match() itself.
-            $found = null === $refused || $matchLoop ? null : $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts);
-            // preg_match() stops at an empty match inside the run, where the
-            // loop of every match retries: without one, every call pays the
-            // run.
-            if ($everyMatch && null !== $found && !self::matchesEmptyInside($automaton, $found['run'])) {
-                $found = null;
-            }
-
-            // The loop reaches the run only when its first call, tied to
-            // the subject's start, ends there on an empty match too.
-            if ($tied && null !== $found && !self::matchesEmptyBefore($automaton, $automaton->initials[0]['items'], [...$found['prefix'], ...$found['run']][0])) {
-                $found = null;
-            }
+            $found = null === $refused || $matchLoop ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, $everyMatch, $tied);
 
             // Or preg_match() stops at a short match, which the attempt
             // finds after it read the run, and the loop starts a call where
@@ -430,13 +462,17 @@ final class SearchCostProver
             }
 
             // Behind a lookaround the model counts no success: read with
-            // each lookaround taken to hold, the witness is not read
+            // each lookaround taken to hold, the witness of the retry after
+            // an empty match, or else of short matches, is not read
             // exactly, and stands on its replay alone, which follows the
-            // loop from the subject's start.
-            if ($everyMatch && null === $found && $replay && !$matchLoop && [] !== $pnfa->marks) {
+            // loop from the subject's start. Without the replay, it leaves
+            // the search unread.
+            if ($everyMatch && null === $found && !$matchLoop && [] !== $pnfa->marks) {
                 $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'), array_values($pnfa->marks));
                 $starts = self::starts($automaton, $first, $unicode);
-                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
+                $found = null === $refused ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, true, $tied);
+                $cause = null === $found ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
+                $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
                 $exact = false;
             }
         } catch (ModelLimitException) {
@@ -477,9 +513,10 @@ final class SearchCostProver
         $breakers = array_map(static fn (array $breaker): string => Utf8::encode($breaker, $unicode), $found['breakers']);
 
         // A witness the model does not read exactly stands on its replay,
-        // which vouches for nothing the pattern counts past its reach.
+        // which vouches for nothing the pattern counts past its reach:
+        // without it, the search goes unread.
         if (!$exact && (!$replay || !self::countsWithinTheReplay($regex->pattern, $unicode, 1, false))) {
-            return null;
+            return false;
         }
 
         if (!$replay) {
@@ -491,33 +528,45 @@ final class SearchCostProver
         // "\G" holds where a replay pins an attempt, as it does at each call
         // of the loop of every match, never at a later attempt of a search.
         $pinnable = $everyMatch || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
-        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless);
+        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive);
         $replayed = null;
         $measured = true;
         // A witness the model does not read exactly may stand on attempts
         // the loop of every match never makes, past a first call that
-        // matches the whole run: that loop is followed from the subject's
-        // start first.
+        // matches the whole run, or between calls that pass over them: that
+        // loop is followed from the subject's start first, and the replay
+        // pins two of its own calls.
         $fromTheStart = $everyMatch && !$exact;
-        CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
-            foreach ($pinnable ? $breakers : [] as $breaker) {
-                $reaches = $fromTheStart ? $this->replayer->reachesFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : true;
-                $replays = true !== $reaches ? $reaches : match (true) {
-                    $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options),
-                    default => match ($cause) {
-                        SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options),
-                        SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options),
-                        SearchCostCause::UnanchoredSearch => $this->replayer->replays($counted, $prefix, $run, $breaker, $options),
-                    },
-                };
-                if (true === $replays) {
-                    $replayed = $breaker;
 
-                    return;
+        try {
+            CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
+                foreach ($pinnable ? $breakers : [] as $breaker) {
+                    $calls = $fromTheStart ? $this->replayer->callsFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : null;
+                    $pinned = $calls ?: null;
+                    $replays = $fromTheStart && null === $pinned ? $calls : match (true) {
+                        $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options, $pinned),
+                        default => match ($cause) {
+                            SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options, $pinned),
+                            SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options, $pinned),
+                            SearchCostCause::UnanchoredSearch => $this->replayer->replays($counted, $prefix, $run, $breaker, $options),
+                        },
+                    };
+                    if (true === $replays) {
+                        $replayed = $breaker;
+
+                        return;
+                    }
+                    $measured = $measured && null !== $replays;
                 }
-                $measured = $measured && null !== $replays;
+            });
+        } catch (ExceptionInterface $e) {
+            // A failure of the library confirms nothing: the witness the
+            // model does not read exactly leaves the search unread, the
+            // other gives none.
+            if ($exact) {
+                throw $e;
             }
-        });
+        }
 
         if (null !== $replayed) {
             return new RedosSearchCost(2, $cause, $prefix, $run, $replayed, $unicode, true);
@@ -525,7 +574,9 @@ final class SearchCostProver
 
         // Under limits too low to count, the replay neither confirms nor
         // refutes the witness: "replayed" is null, as for a skipped replay.
-        return $exact ? new RedosSearchCost(2, $cause, $prefix, $run, $breakers[0], $unicode, $measured ? false : null) : null;
+        // One the model does not read exactly stands on the replay alone:
+        // unconfirmed, it leaves the search unread.
+        return $exact ? new RedosSearchCost(2, $cause, $prefix, $run, $breakers[0], $unicode, $measured ? false : null) : false;
     }
 
     /**
@@ -544,10 +595,16 @@ final class SearchCostProver
      * "\Q\E(?:\Qa\E)\E++", the last "\E" then ending no quote. Where the
      * group's "?", ":" or ")" is the delimiter, the pattern moves to one its
      * body does not hold, and stays as written where it holds every one.
+     * A repeat PCRE2 makes possessive before a group it may skip is written
+     * possessive, "/a*(?:b)?+a/" read as "/(?:a)*+(?:b)?+a/": PCRE2 makes
+     * no repeat of a group possessive.
      *
-     * @param array<int, CharSet> $sets the set the automaton reads for the atom at each offset
+     * @param array<int, CharSet> $sets      the set the automaton reads for the atom at each offset
+     * @param bool                $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())
+     * @param array<int, int>     $possessed where the quantifier ends of each repeat PCRE2 makes
+     *                                       possessive, by where its atom starts (Pnfa::$madePossessive)
      */
-    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless): string
+    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed): string
     {
         $parts = NoJit::split($pattern);
         if (null === $parts) {
@@ -566,14 +623,15 @@ final class SearchCostProver
 
         $universe = CharSet::universe($unicode);
         $atoms = [];
-        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $atoms);
+        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $atoms);
         krsort($atoms);
         foreach ($atoms as $start => [$end, $literal]) {
             $atom = substr($body, $start, $end - $start);
             // A quoted character is written as it is read, and ends where
             // "\E" ends the quote.
             $group = $atom === $literal && '\E' === substr($body, $end, 2) ? '\E(?:\Q'.$atom.'\E)' : '(?:'.$atom.')';
-            $body = substr($body, 0, $start).$group.substr($body, $end);
+            $quantifier = isset($possessed[$start]) ? substr($body, $end, $possessed[$start] - $end).'+' : '';
+            $body = substr($body, 0, $start).$group.$quantifier.substr($body, $possessed[$start] ?? $end);
         }
 
         return $open.$body.$close.$flags;
@@ -590,18 +648,18 @@ final class SearchCostProver
      *
      * @param-out array<int, array{int, string|null}> $atoms
      */
-    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, array &$atoms): void
+    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array &$atoms): void
     {
         if ($node instanceof QuantifierNode) {
             $atom = $node->node;
             $set = $sets[$atom->getStartPosition()] ?? null;
-            if (null !== $set && (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless))) {
+            if (null !== $set && (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp))) {
                 $atoms[$atom->getStartPosition()] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $atoms);
+            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $atoms);
         }
     }
 
@@ -813,9 +871,13 @@ final class SearchCostProver
      * whether it starts only at the subject's start or after a newline, read
      * as PCRE2 reads the first item of each alternative under the m option
      * in force there; null when the start is undecided. An option the
-     * pattern opens with reads nothing: the proof leaves no other verb.
+     * pattern opens with reads nothing: the proof leaves no other verb. A
+     * leading repeat of every character ties it where the target compiles
+     * it to its any-character item (anchorsAsCompiled()).
      *
      * @param array<int, CharSet> $sets           the set the automaton reads for the atom at each offset
+     * @param bool                $ucp            whether the pattern opens with "(*UCP)" (isAnyCharacter())
+     * @param PcreTarget          $target         the PCRE2 the pattern is read for
      * @param bool                $anchorsDotStar whether PCRE2 ties a leading ".*" under s to the search start
      * @param CharSet|null        $dotLeaves      what the first state of the dot without s leaves out,
      *                                            where PCRE2 starts a leading ".*" without s at line
@@ -826,14 +888,14 @@ final class SearchCostProver
      *
      * @return array{bool, bool}|null
      */
-    private static function start(NodeInterface $node, array $sets, bool $multiline, bool $unicode, bool $caseless, bool $atomic, bool $anchorsDotStar, ?CharSet $dotLeaves, bool $everyCall = false): ?array
+    private static function start(NodeInterface $node, array $sets, bool $multiline, bool $unicode, bool $caseless, bool $ucp, PcreTarget $target, bool $atomic, bool $anchorsDotStar, ?CharSet $dotLeaves, bool $everyCall = false): ?array
     {
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $child) {
                 if (self::isOptionSetting($child)) {
                     $multiline = self::multilineUnder((string) $child->flags, $multiline);
                 } elseif (!$child instanceof CommentNode && !$child instanceof PcreVerbNode && !$child instanceof LimitMatchNode && !($child instanceof LiteralNode && '' === $child->value)) {
-                    return self::start($child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
+                    return self::start($child, $sets, $multiline, $unicode, $caseless, $ucp, $target, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
                 }
             }
 
@@ -844,7 +906,7 @@ final class SearchCostProver
             $anchored = true;
             $lineStart = true;
             foreach ($node->alternatives as $alternative) {
-                $start = self::start($alternative, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
+                $start = self::start($alternative, $sets, $multiline, $unicode, $caseless, $ucp, $target, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
                 if (null === $start) {
                     return null;
                 }
@@ -861,9 +923,9 @@ final class SearchCostProver
 
         if ($node instanceof GroupNode) {
             return match ($node->type) {
-                GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset => self::start($node->child, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
-                GroupType::InlineFlags => self::start($node->child, $sets, self::multilineUnder((string) $node->flags, $multiline), $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
-                GroupType::Atomic => self::start($node->child, $sets, $multiline, $unicode, $caseless, true, $anchorsDotStar, $dotLeaves, $everyCall),
+                GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::BranchReset => self::start($node->child, $sets, $multiline, $unicode, $caseless, $ucp, $target, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
+                GroupType::InlineFlags => self::start($node->child, $sets, self::multilineUnder((string) $node->flags, $multiline), $unicode, $caseless, $ucp, $target, $atomic, $anchorsDotStar, $dotLeaves, $everyCall),
+                GroupType::Atomic => self::start($node->child, $sets, $multiline, $unicode, $caseless, $ucp, $target, true, $anchorsDotStar, $dotLeaves, $everyCall),
                 default => [false, false],
             };
         }
@@ -884,7 +946,7 @@ final class SearchCostProver
 
         $bounds = $node->bounds;
         if (null !== $bounds && $bounds->min > 0) {
-            return self::start($node->node, $sets, $multiline, $unicode, $caseless, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
+            return self::start($node->node, $sets, $multiline, $unicode, $caseless, $ucp, $target, $atomic, $anchorsDotStar, $dotLeaves, $everyCall);
         }
 
         // A leading ".*": PCRE2 anchors it under s, and starts it after a
@@ -901,7 +963,11 @@ final class SearchCostProver
         }
 
         if ($universe->subtract($set)->isEmpty()) {
-            $anchored = self::isAnyCharacter($node->node, $unicode, $caseless);
+            if (!self::anchorsAsCompiled($node->node, $target)) {
+                return [false, false];
+            }
+
+            $anchored = self::isAnyCharacter($node->node, $unicode, $caseless, $ucp);
 
             return null === $anchored ? null : [$anchored, false];
         }
@@ -912,42 +978,86 @@ final class SearchCostProver
     }
 
     /**
+     * Whether the target compiles a repeat of the atom, which PCRE2 reads as
+     * its any-character item (isAnyCharacter()), to that item, which it
+     * anchors when it leads every alternative. The dot under s is that item
+     * on every release, "\p{Any}" from 10.33 and a class of every character
+     * from 10.45; before, PCRE2 reads them one character at a time, and
+     * tries the search at every start. The interpreter then pays the rest of
+     * the subject at each, where the JIT stays linear: the interpreter
+     * decides. Measured with /X*x!\d/ on "x!" repeated, then four times as
+     * often, in the interpreter and the JIT of PCRE2 10.32 to 10.35 (PHP
+     * 7.3, 7.4.5, 7.4.10, 8.0), 10.39 to 10.44 (PHP 8.1 to 8.4), 10.46 and
+     * 10.49.
+     */
+    private static function anchorsAsCompiled(NodeInterface $atom, PcreTarget $target): bool
+    {
+        return match (true) {
+            $atom instanceof CharClassNode => $target->supports(PcreFeature::ClassesCompiledFromMergedRanges),
+            $atom instanceof UnicodePropNode => $target->supports(PcreFeature::AnyPropertyMatchesAnyCharacter),
+            default => true,
+        };
+    }
+
+    /**
      * Whether PCRE2 reads the atom, which matches every character, as its
      * any-character item, which it anchors when it leads the pattern
      * repeated and moves to the end of the subject in one step when
-     * possessive: the dot under s, "\p{Any}", and a class without u. Under u
-     * (UTF and UCP) a class reads every item into a bitmap below U+0100,
-     * and above it only its characters, ranges, "\h", "\v", "[:ascii:]",
-     * "[:blank:]" and their negations: it is that item when these cover
-     * every code point from U+0100, the surrogates included, when it holds
-     * "\p{Any}", or when it is the negation of "\P{Any}" alone (pcre2test
-     * 10.49). "\d", "\s", "\w", their negations, the other POSIX classes
-     * and the other properties count for nothing there, so "[\s\S]" is no
-     * such class. Another negated class is undecided, and so is under i a
-     * class whose gaps the other cases may fill: null.
+     * possessive (on the releases anchorsAsCompiled() and jumpsAsCompiled()
+     * name): the dot under s, "\p{Any}" alone among the properties, and a
+     * class. Without u a class is that item when it holds no property but
+     * "\p{Any}" and "\P{Any}": "[\p{L}\P{L}]", "[\x00-\xff\p{L}]" or
+     * "[\p{Any}\p{L}\x00-\xff]" is read one character at a time, though it
+     * matches every byte. Under "(*UCP)", "\d", "\s", "\w", their negations
+     * and the POSIX classes but "[:ascii:]" and "[:blank:]" are properties
+     * too, so "[\s\S]" is no such class there. Under u (UTF and UCP) a class
+     * reads every item into a bitmap below U+0100, and above it only its
+     * characters, ranges, "\h", "\v", "[:ascii:]", "[:blank:]" and their
+     * negations: it is that item when these cover every code point from
+     * U+0100, the surrogates included, or when it holds "\p{Any}". "\d",
+     * "\s", "\w", their negations, the other POSIX classes and the other
+     * properties count for nothing there, so "[\s\S]" is no such class. A
+     * negated class is that item only as the negation of "\P{Any}" alone
+     * (pcre2test 10.49; the search of /[^\p{Cs}]*x!\d/u is quadratic on
+     * 10.46 and 10.49). Under u and i, a class whose gaps the other cases
+     * may fill is undecided, and so is one holding an item not read here:
+     * null.
+     *
+     * @param bool $ucp whether the pattern opens with "(*UCP)", read without u
      */
-    private static function isAnyCharacter(NodeInterface $atom, bool $unicode, bool $caseless): ?bool
+    private static function isAnyCharacter(NodeInterface $atom, bool $unicode, bool $caseless, bool $ucp): ?bool
     {
-        if ($atom instanceof DotNode || $atom instanceof UnicodePropNode) {
+        if ($atom instanceof DotNode) {
             return true;
+        }
+
+        if ($atom instanceof UnicodePropNode) {
+            return true === self::anyProperty($atom);
         }
 
         if (!$atom instanceof CharClassNode) {
             return false;
         }
 
-        if (!$unicode) {
-            return true;
+        if ($atom->isNegated) {
+            return $atom->expression instanceof UnicodePropNode && false === self::anyProperty($atom->expression);
         }
 
-        if ($atom->isNegated) {
-            return $atom->expression instanceof UnicodePropNode && false === self::anyProperty($atom->expression) ? true : null;
+        $parts = $atom->expression instanceof AlternationNode ? $atom->expression->alternatives : [$atom->expression];
+        if (!$unicode) {
+            foreach ($parts as $part) {
+                if (self::isPropertyWithoutUtf($part, $ucp)) {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         $every = CharSet::range(0, 0x10FFFF);
         $covered = CharSet::empty();
         $undecided = false;
-        foreach ($atom->expression instanceof AlternationNode ? $atom->expression->alternatives : [$atom->expression] as $part) {
+        foreach ($parts as $part) {
             if ($part instanceof UnicodePropNode && true === self::anyProperty($part)) {
                 return true;
             }
@@ -995,6 +1105,22 @@ final class SearchCostProver
         }
 
         return 'any' === $name ? !$negated : null;
+    }
+
+    /**
+     * Whether PCRE2 reads the part of a class without u as a Unicode
+     * property: any property but "\p{Any}" and "\P{Any}", and under
+     * "(*UCP)" "\d", "\s", "\w", their negations and the POSIX classes but
+     * "[:ascii:]" and "[:blank:]" (pcre2pattern, "POSIX character classes").
+     */
+    private static function isPropertyWithoutUtf(NodeInterface $part, bool $ucp): bool
+    {
+        return match (true) {
+            $part instanceof UnicodePropNode => null === self::anyProperty($part),
+            $part instanceof CharTypeNode => $ucp && \in_array($part->value, ['d', 'D', 's', 'S', 'w', 'W'], true),
+            $part instanceof PosixClassNode => $ucp && !\in_array($part->class, ['ascii', '^ascii', 'blank', '^blank'], true),
+            default => false,
+        };
     }
 
     /**
@@ -1097,17 +1223,28 @@ final class SearchCostProver
     }
 
     /**
+     * Whether a class may read the other case of its characters: "i" set
+     * anywhere, or taken off.
+     */
+    private static function caseless(RegexNode $regex): bool
+    {
+        return str_contains($regex->flags, 'i')
+            || self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof GroupNode && GroupType::InlineFlags === $node->type && str_contains((string) $node->flags, 'i'));
+    }
+
+    /**
      * Where the possessive or atomic repeats of any character read: PCRE2
      * moves such a repeat to the end of the subject in one step, so a run
      * read through it costs nothing. A run another loop reads is not
-     * concerned.
+     * concerned. The target says which atoms it reads so
+     * (jumpsAsCompiled()).
      *
      * @param array<int, CharSet> $sets
      * @param array<int, true>    $jumps the offsets of their characters
      *
      * @param-out array<int, true> $jumps
      */
-    private static function jumps(NodeInterface $node, array $sets, bool $unicode, bool $caseless, array &$jumps): void
+    private static function jumps(NodeInterface $node, array $sets, bool $unicode, bool $caseless, bool $ucp, PcreTarget $target, array &$jumps): void
     {
         $atomic = $node instanceof GroupNode && GroupType::Atomic === $node->type;
         foreach ($atomic ? self::branchRepeats($node->child) : [$node] as $repeat) {
@@ -1119,14 +1256,31 @@ final class SearchCostProver
             $offset = $repeat->node->getStartPosition();
             $set = $sets[$offset] ?? null;
             if (null !== $bounds && null === $bounds->max && null !== $set && CharSet::universe($unicode)->subtract($set)->isEmpty()
-                && false !== self::isAnyCharacter($repeat->node, $unicode, $caseless)) {
+                && false !== self::isAnyCharacter($repeat->node, $unicode, $caseless, $ucp) && self::jumpsAsCompiled($repeat->node, $target)) {
                 $jumps[$offset] = true;
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::jumps($child, $sets, $unicode, $caseless, $jumps);
+            self::jumps($child, $sets, $unicode, $caseless, $ucp, $target, $jumps);
         }
+    }
+
+    /**
+     * Whether the target moves a repeat of the atom, which PCRE2 reads as
+     * its any-character item (isAnyCharacter()), in one step, in its
+     * interpreter and in its JIT. A class of every character is that item
+     * from 10.45, and was read one character at a time before. The dot
+     * under s is that item on every release, and "\p{Any}" from 10.33, but
+     * the JIT moves it in one step from 10.34 only. Measured with
+     * /\A.+X*+x/ on "!" repeated, then "!x": four times the run takes four
+     * times as long where X jumps, sixteen times where it does not, on
+     * PCRE2 10.32 to 10.35 (PHP 7.3, 7.4.5, 7.4.10, 8.0), 10.39 to 10.44
+     * (PHP 8.1 to 8.4), 10.46 and 10.49.
+     */
+    private static function jumpsAsCompiled(NodeInterface $atom, PcreTarget $target): bool
+    {
+        return $target->supports($atom instanceof CharClassNode ? PcreFeature::ClassesCompiledFromMergedRanges : PcreFeature::JitMovesAnyCharacterRunInOneStep);
     }
 
     /**
@@ -1181,6 +1335,43 @@ final class SearchCostProver
         }
 
         return $node;
+    }
+
+    /**
+     * The witness of the retry, as witness() reads it, in the loop of every
+     * match only where the pattern matches the empty string inside its run,
+     * where preg_match() stops and the loop retries, and, for a loop tied
+     * to the subject's start, where its first call ends there on an empty
+     * match too: the loop reaches the run only then. Null otherwise.
+     *
+     * @param array{int, ?int}|null $required   the code unit PCRE2 requires, as witness() takes it
+     * @param array<int, true>      $jumps      where the repeats that jump to the end read
+     * @param array<int, int>|null  $starts     the character of each class an attempt starts at; null
+     *                                          when an attempt starts anywhere
+     * @param bool                  $everyMatch whether the witness is the one of the loop of every match
+     * @param bool                  $tied       whether each call of that loop tries its offset alone
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
+     */
+    private function retryWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool $everyMatch, bool $tied): ?array
+    {
+        $found = $this->witness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts);
+        // preg_match() stops at an empty match inside the run, where the
+        // loop of every match retries: without one, every call pays the
+        // run.
+        if ($everyMatch && null !== $found && !self::matchesEmptyInside($automaton, $found['run'])) {
+            return null;
+        }
+
+        // The loop reaches the run only when its first call, tied to the
+        // subject's start, ends there on an empty match too.
+        if ($tied && null !== $found && !self::matchesEmptyBefore($automaton, $automaton->initials[0]['items'], [...$found['prefix'], ...$found['run']][0])) {
+            return null;
+        }
+
+        return $found;
     }
 
     /**

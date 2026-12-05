@@ -55,11 +55,20 @@ final class RedosSearchCostTest extends TestCase
     use PhpUnitForwardCompat;
 
     /**
-     * The rows that spell a property loosely, which PCRE2 reads from 10.40.
+     * The rows whose class of every character PCRE2 compiles to its
+     * any-character item from 10.45, which it anchors when it leads the
+     * pattern and moves to the end of the subject in one step when
+     * possessive; earlier releases read it one character at a time
+     * (RedosLeadingRunSearchStartTest, RedosPossessiveAnyRunTest). Those
+     * that spell a property loosely, "\p{A_ny}", PCRE2 reads from 10.40.
      */
-    private const LOOSELY_SPELLED = [
-        '/[\p{A_ny}]*\d$/u', '/[\p{ Any }]*\d$/u', '/[\p{a-n-y}]*\d$/u', '/[\P{^A_ny}]*\d$/u', '/[^\P{a_ny}]*\d$/u',
-        '/a[\p{A_ny}]*+b/u', '/a[\s\S\p{ any}]*+b/u', '/a[\P{^A_ny}]*+b/u',
+    private const CLASSES_OF_EVERY_CHARACTER = [
+        '/[\s\S]*\d$/', '/[\p{Any}]*\d$/u', '/[\p{A_ny}]*\d$/u', '/[\p{ Any }]*\d$/u', '/[\p{a-n-y}]*\d$/u', '/[\P{^A_ny}]*\d$/u',
+        '/[\x00-\x{10FFFF}]*\d$/u', '/[\x{0}-\x{10FFFF}]*[xy]/u', '/[\x00-\x{10FFFF}\d]*\d$/u', '/[\h\H]*\d$/u', '/[\v\V]*\d$/u',
+        '/[\x00-\x{10FFFF}\pL]*\d$/u', '/[^\P{Any}]*\d$/u', '/[^\P{a_ny}]*\d$/u', '/[[:^ascii:]\x00-\x7F]*\d$/u', '/[[:^blank:]\h]*\d$/u',
+        '/[[:blank:][:^blank:]]*\d$/u', '/[[:^blank:]\x00-\x{FF}\x{1680}\x{180E}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]*\d$/u',
+        '/[\x00-\x40\x42-\x{10FFFF}]*\d$/iu',
+        '/a[\x00-\x{10FFFF}]*+b/u', '/a[\p{A_ny}]*+b/u', '/a[\s\S\p{ any}]*+b/u', '/a[\P{^A_ny}]*+b/u',
     ];
 
     #[Test]
@@ -751,7 +760,7 @@ final class RedosSearchCostTest extends TestCase
             $this->requiresPcre2('10.48', $pattern);
         }
 
-        $this->requiresPcre2For($pattern, ['10.40' => self::LOOSELY_SPELLED]);
+        $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -797,9 +806,10 @@ final class RedosSearchCostTest extends TestCase
         yield 'leading dot-star under (*CR), newline-free run' => ['pattern' => '/(*CR).*[xy]/'];
         yield 'leading dot-star under (*ANY), newline-free run' => ['pattern' => '/(*ANY).*[xy]/'];
         yield 'leading dot-star after (*UCP), before a top-level alternation' => ['pattern' => '/(*UCP).*[xy]|^z/s'];
-        // Without u, a class of every character is PCRE2's any character:
-        // the leading [\s\S]* is anchored like ".*" under s (pcre2test 10.49:
-        // "anchored"; not under utf and ucp, see the quadratic rows).
+        // Without u, a class of every character is PCRE2's any character
+        // from 10.45: the leading [\s\S]* is anchored like ".*" under s
+        // (pcre2test 10.49: "anchored"; not under utf and ucp, see the
+        // quadratic rows). Each class row below holds from 10.45.
         yield 'leading [\s\S]* without u' => ['pattern' => '/[\s\S]*\d$/'];
         // Each row below takes 0.1 / 0.2 / 0.3 ms or less on "!"x5k/10k/20k
         // with pcre.jit=0: one long attempt.
@@ -939,7 +949,7 @@ final class RedosSearchCostTest extends TestCase
     #[DataProvider('provideSearchesWithoutWitness')]
     public function test_search_cost_is_not_reported_without_a_breaking_suffix(string $pattern): void
     {
-        $this->requiresPcre2For($pattern, ['10.40' => self::LOOSELY_SPELLED]);
+        $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -973,9 +983,9 @@ final class RedosSearchCostTest extends TestCase
         // pcre.jit=0 (measured, not asserted), against 62.8 / 251.2 ms for
         // the same pattern without s.
         yield 'atomic leading dot-star under s' => ['pattern' => '/(?>.*)[xy]/s'];
-        // A class of every code point is PCRE2's any character under u: the
-        // possessive repeat moves to the end in one step (0.2 / 0.3 / 0.5 ms
-        // on "a"x5k/10k/20k."b", pcre.jit=0).
+        // A class of every code point is PCRE2's any character under u from
+        // 10.45: the possessive repeat moves to the end in one step (0.2 /
+        // 0.3 / 0.5 ms on "a"x5k/10k/20k."b", pcre.jit=0).
         yield 'possessive class of every code point under u' => ['pattern' => '/a[\x00-\x{10FFFF}]*+b/u'];
         // So is a class holding "\p{Any}" loosely spelled (0.1 / 0.3 / 0.5 ms
         // on "a"x5k/10k/20k."b", pcre.jit=0).
@@ -1208,22 +1218,22 @@ final class RedosSearchCostTest extends TestCase
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of every match is not asked.');
             }
 
-            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of short matches is not asked.');
             }
 
-            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
 
-            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
@@ -1258,22 +1268,22 @@ final class RedosSearchCostTest extends TestCase
                 throw new \LogicException('A bug in the replay.');
             }
 
-            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of every match is not asked.');
             }
 
-            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of short matches is not asked.');
             }
 
-            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
 
-            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
