@@ -1118,7 +1118,7 @@ verdict is replayed on the running PCRE: when the replay reproduces it, the
 log says at which length `preg_match()` gives up. A polynomial verdict is not
 replayed, and an exponential one the replay does not reproduce, or cannot run
 because the limits cannot be set, carries no length (see
-[Confirmed mode](guides/redos.md#confirmed-mode)). The merged
+[Confirmed mode](reference/redos-analysis.md#confirmed-mode)). The merged
 `var/log/corpus.log` keeps the issue format of a single run and gains one
 `###` header per repository; each repository's own
 log stays under `var/log/corpus-parts/`. `--only` and `--limit` sweep a slice

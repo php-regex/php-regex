@@ -31,7 +31,7 @@ License: MIT
 - [LSP](https://php-regex.com/guides/lsp/): diagnostics, hovers and code actions in any editor
 - [MCP](https://php-regex.com/guides/mcp/): validation, explanations, layout, translation and ReDoS verdicts for a coding agent, over the Model Context Protocol
 - [CLI](https://php-regex.com/guides/cli/): seventeen subcommands, config files, output formats, CI recipes
-- [ReDoS guide](https://php-regex.com/guides/redos/): verdicts, guarantees, confirmed mode, fixes
+- [ReDoS guide](https://php-regex.com/guides/redos/): ReDoS from plain PHP to a fixed pattern: the attack, the verdict, confirmed mode, the fixes
 - [Formatting patterns](https://php-regex.com/guides/formatting/): a long pattern laid out over lines, or compacted to one, without changing what it matches
 - [Cookbook](https://php-regex.com/cookbook/): ready-made patterns with their safety verdicts
   - [Email](https://php-regex.com/cookbook/email/): a simplified RFC 5322 address — what it accepts, what it refuses, why it is linear
@@ -64,6 +64,7 @@ License: MIT
 - [Reference index](https://php-regex.com/reference/): the reference material on one page
 - [Lint rules](https://php-regex.com/reference/rules/): every diagnostic, rule and optimization
 - [API](https://php-regex.com/reference/api/): entry points, return objects, exceptions
+- [ReDoS analysis](https://php-regex.com/reference/redos-analysis/): what a ReDoS verdict guarantees and its limits, the witness, confirmed mode, the cost of a search, the heuristics, every result field
 - [Diagnostics](https://php-regex.com/reference/diagnostics/): error types, messages, and how to map them to fixes
 - [Errors PHP prints](https://php-regex.com/reference/diagnostics/#the-errors-php-prints): one page per warning preg_* prints and per error of a match — the pattern that prints it, the cause, the fix, the code PHPRegex gives
 - [Unknown modifier](https://php-regex.com/reference/diagnostics/unknown-modifier/): a delimiter inside the pattern, or a modifier PHP does not know
