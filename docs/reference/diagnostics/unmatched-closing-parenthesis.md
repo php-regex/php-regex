@@ -19,7 +19,7 @@ preg_match('/abc)/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 4
 ```
 
-The pattern opens no group, so the `)` has nothing to close. The offset is that of the `)` itself. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print each of them one lower, 3 here. `preg_replace()` and the other functions print the same message under their own name.
+The pattern opens no group, so the `)` has nothing to close. The offset is that of the `)` itself. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 3 here. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 

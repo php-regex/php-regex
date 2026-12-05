@@ -21,7 +21,7 @@ preg_match('/(?:a){8192}/', $value);
 
 The limit is on the compiled pattern, not on the text: this one is 13 characters long. PCRE2 keeps a group repeated by a count as one copy per repetition, 8192 here. The limit is 64 KiB, 65536 bytes of compiled pattern.
 
-PCRE2 10.49 prints offset 0 for this pattern, for the group repeated 5041 times and for the alternation below. PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print the end of the pattern instead: 11 here, 19 for the group and 43897 for the alternation, except 10.40, the release of PHP 8.2, which prints 0 for the alternation. The long text prints 32765, its end, on every release.
+PCRE2 10.49 prints offset 0 for this pattern, for the group repeated 5041 times and for the alternation below. PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print the end of the pattern instead: 11 here, 19 for the group and 43897 for the alternation, except the 10.40 PHP 8.2 bundles, which prints 0 for the alternation. The long text prints 32765, its end, on every release.
 
 ## Why PHP prints it
 

@@ -19,7 +19,7 @@ preg_match('/\b+a/', $value);
 // preg_match(): Compilation failed: quantifier does not follow a repeatable item at offset 3
 ```
 
-`\b` is a word boundary. It holds no character for `+` to repeat, so PCRE2 refuses the pattern. The offset is that of the quantifier. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print each of them one lower, 2 here. `preg_replace()` and the other functions print the same message under their own name.
+`\b` is a word boundary. It holds no character for `+` to repeat, so PCRE2 refuses the pattern. The offset is that of the quantifier. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 2 here. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 

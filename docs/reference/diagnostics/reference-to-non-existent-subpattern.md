@@ -25,7 +25,7 @@ preg_match('/(a)\2/', $value);
 // preg_match(): Compilation failed: reference to non-existent subpattern at offset 5
 ```
 
-`\2` refers to group 2. The pattern has one group, `(a)`, so PCRE2 has nothing for the reference to point at. The offsets of the numbered references, 5 here and 10 below, are those PCRE2 10.49 prints; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print each of them one lower. The named reference and the call below print the same offset on every release. `preg_replace()` and the other functions print the same message under their own name.
+`\2` refers to group 2. The pattern has one group, `(a)`, so PCRE2 has nothing for the reference to point at. The offsets of the numbered references, 5 here and 10 below, are those PCRE2 10.49 prints; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower. The named reference and the call below print the same offset on every release. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 
@@ -94,7 +94,7 @@ A number moves when a group is added before it: in `/(a)(x)(b)\2/`, `\2` refers 
 - `regex.subroutine.missingNamedGroup` for `/(a)(?&b)/`: `Subroutine call to non-existent named group: "b".` The hint is: `Name a group "b" with (?<b>...), or call a group the pattern names.`
 - `regex.backref.zero` for `/(a)\g{0}/`: `Backreference \g{0} is not valid.` The hint is: `Use \g<0> for recursion to the whole pattern.`
 
-The library gives the same offset as PCRE2 10.49 for each of them.
+The library gives each of them the offset of the PCRE2 it targets, the one PHP runs unless a PHP version is given: those above on PCRE2 10.49, and for the numbered references one lower on 10.39 to 10.44.
 
 [Open `/(a)\2/` in the playground](/#pattern=%2F%28a%29%5C2%2F&subject=aa): the Diagnostics tab shows the code, its message, and what PHP says.
 
