@@ -467,13 +467,13 @@ A pattern one attempt of which is proven linear while its unanchored search
 is quadratic in PCRE2's interpreter is `RegexRedosSearch`, the extension's
 `regex.lint.redos.search`: `Quadratic search (ReDoS): <pattern>`, followed by what
 the cost means and its attack (see
-[the cost of an unanchored search](redos.md#the-cost-of-an-unanchored-search)).
+[the cost of an unanchored search](../reference/redos-analysis.md#the-cost-of-an-unanchored-search)).
 It is `medium`, so `<redosThreshold>medium</redosThreshold>` or `low` shows it.
 So is the cost of the loop of `preg_match_all()`, `preg_replace()`,
 `preg_filter()`, `preg_replace_callback()`, `preg_replace_callback_array()`
 and `preg_split()`, which PHP retries after each empty match, on a pattern
 whose `preg_match()` search stops there (see
-[the search of the functions that look for every match](redos.md#the-search-of-the-functions-that-look-for-every-match)).
+[the search of the functions that look for every match](../reference/redos-analysis.md#the-search-of-the-functions-that-look-for-every-match)).
 The message then names the function. A `preg_match()` call of that pattern is
 not reported, and neither is a call whose limit, as its type says, bounds the
 matches. In `app/Fields.php`:
