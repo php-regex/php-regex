@@ -69,7 +69,7 @@ preg_match("/a\xFFb/", $value);
 
 ## What PHPRegex reports
 
-- `regex.encoding.invalidUtf8` for the pattern above: "Input string is not valid UTF-8." The library gives the offset of the byte, 1 here, and no hint. It reports the byte only with `u`: without the modifier, the pattern is valid to the library, as it is to PHP.
+- `regex.encoding.invalidUtf8` for the pattern above: <q>Input string is not valid UTF-8.</q> The library gives the offset of the byte, 1 here, and no hint. It reports the byte only with `u`: without the modifier, the pattern is valid to the library, as it is to PHP.
 
 No link opens the playground on this pattern: a link carries text, and `\xFF` typed there is the escape, which is valid under `u`.
 

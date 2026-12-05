@@ -20,7 +20,7 @@ PHPRegex is built and maintained by [Younes ENNAJI](https://github.com/yoeunes) 
 
 - **Sponsoring goes through [GitHub Sponsors]({{ sp.github }})**, once or on a recurring basis, for the amount you choose. GitHub takes care of the payment and the receipt.
 - **A developer** gets their name and avatar among the backers on every documentation page.
-- **A company** gets its logo in the "Backed by" footer of every page.
+- **A company** gets its logo in the <q>Backed by</q> footer of every page.
 - **A company can also take a spot** — a part of PHPRegex it backs alone for a whole release. The first to ask takes it.
 - **Once listed, always listed.** The page is empty today, which is exactly why backing it now is the better deal: the first sponsors are the most visible, and they stay visible for good.
 
@@ -32,7 +32,7 @@ There is no price list: any amount, one-time or monthly, counts the same.
 |---|---|
 | Anyone | Our thanks, and your name in [BACKERS.md]({{ sp.backers_md }}). GitHub adds a sponsor badge to your profile on its own. |
 | A developer | Your name and avatar [among the backers](#backers) at the foot of every documentation page and in BACKERS.md, and a thank-you post on X. |
-| A company | Your logo in the "Backed by" footer of every page, in the README and BACKERS.md, and a thank-you in the release notes. |
+| A company | Your logo in the <q>Backed by</q> footer of every page, in the README and BACKERS.md, and a thank-you in the release notes. |
 | A company with a spot | Everything above, plus [a spot](#spots): your company alone on that part's pages, and named in the README of its packages for the whole release. |
 
 ## Spots {#spots}
@@ -41,7 +41,7 @@ A spot is a part of PHPRegex that one company backs for a whole release — ever
 
 - **The sponsor frame at the foot of every page of the spot shows your company alone**, with your logo, your name and one line about what you do.
 - **The README of each of the spot's packages names you.** That README ships with the package: Composer installs it into the `vendor/` folder of every project that requires it, and GitHub and Packagist show it on the package's page.
-- **Your logo joins the "Backed by" footer** of every other page.
+- **Your logo joins the <q>Backed by</q> footer** of every other page.
 
 {% for spot in sp.spots %}
 {% if spot.id == 'core' or spot.id == 'linter-redos' or spot.id == 'education' %}

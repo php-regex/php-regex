@@ -42,13 +42,13 @@ Input:   "aaaaaaaaaaaaaaaaaaa!"
 
 In PHP, a vulnerable pattern rarely hangs: it fails silently. Measured with PHP 8.4 and PCRE2 10.49, the default `pcre.backtrack_limit` of 1,000,000 and the JIT (PCRE2's just-in-time compiler, enabled by default since PHP 7.0 via `pcre.jit=1`) on:
 
-- `/(a+)+$/`, `/(\w+\s?)+$/` and `/^(\d+)*$/` make `preg_match()` return `false` ("Backtrack limit exhausted") on 19 characters followed by `!`, after about 2 ms. `/(a|aa)*$/` fails from 29 bytes, `/a*a*a*$/` from 1,412. Code that reads the result as a boolean lets through, or rejects, whatever it is given.
+- `/(a+)+$/`, `/(\w+\s?)+$/` and `/^(\d+)*$/` make `preg_match()` return `false` (<q>Backtrack limit exhausted</q>) on 19 characters followed by `!`, after about 2 ms. `/(a|aa)*$/` fails from 29 bytes, `/a*a*a*$/` from 1,412. Code that reads the result as a boolean lets through, or rejects, whatever it is given.
 - A polynomial pattern is a CPU problem the limit does not see. `/a*a*$/` never trips it, but takes about 20 ms on 10,000 characters, 0.4 s on 50,000 and 6.5 s on 200,000.
 - PCRE's optimizations defuse some ambiguity, never add any. `/(a+)+b/` rejects 5,000 `a`s at once, because the `b` every match needs is absent; with a `b` after a character the loop cannot take, as `a…a!b`, it fails from 21 bytes like `/(a+)+$/`.
 - Lookaround bodies backtrack too: `/(?=(a+)+b)/` fails from 21 bytes on `a…acb`.
 - Atomic groups and possessive quantifiers do not backtrack: `/^(?>a+)+$/` rejects 5,000 `a` and a `!` in a few hundredths of a millisecond.
 - The functions that look for every match cost more than `preg_match()`: `/a*b|a/` takes no measurable time with `preg_match()` on 80,000 `a`, and about a second with `preg_match_all()`.
-- `preg_match()` called without `$matches` does not stop at an empty match: it searches again for a non-empty one. `/a*|(b+)+$/` returns `1` on 25 `b` and a `!` when `$matches` is passed, and `false` ("Backtrack limit exhausted") when it is not.
+- `preg_match()` called without `$matches` does not stop at an empty match: it searches again for a non-empty one. `/a*|(b+)+$/` returns `1` on 25 `b` and a `!` when `$matches` is passed, and `false` (<q>Backtrack limit exhausted</q>) when it is not.
 
 ## What the verdict means
 
@@ -275,7 +275,7 @@ The verdict is about one match attempt. An unanchored `preg_match()` may start a
 | `/^\s+\|\s+$/` | `"!" . " " x n . "!"` | 491, 1,963 ms for n = 10,000, 20,000 | 4.0 ms for n = 800,000 |
 | `/a+b/` | `"a" x n . "cb"` | 24, 97 ms for n = 10,000, 20,000 | 0.0 ms |
 | `/(?:ab)+c/` | `"ab" x n . "dc"`, 5,000 and 10,000 characters | 51, 201 ms | 3.5, 13.8 ms |
-| `/(?:a\|b)+c/` | `"ab" x n . "dc"`, 5,000 and 10,000 characters | 331, 1,325 ms | 27.5 ms, then `false` ("JIT stack limit exhausted") |
+| `/(?:a\|b)+c/` | `"ab" x n . "dc"`, 5,000 and 10,000 characters | 331, 1,325 ms | 27.5 ms, then `false` (<q>JIT stack limit exhausted</q>) |
 | `/^\s+$/` | `" " x n . "x"` | 0.2 ms for n = 20,000 | 0.0 ms |
 
 The cost is stated for the interpreter: `pcre.jit=0`, a PHP built without JIT, or a pattern that starts with `(*NO_JIT)`. The JIT may avoid it for some patterns, here every loop on one character, not for all. `pcre.backtrack_limit` does not stop it: the limit counts each attempt apart, so with the default limit `/\s+$/` spends two seconds on 20,000 spaces and returns `0` without an error; it trips only when one attempt exceeds it.

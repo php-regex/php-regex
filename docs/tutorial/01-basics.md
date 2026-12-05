@@ -14,7 +14,7 @@ head_title: "Regex basics in PHP: literals, delimiters, flags"
 
 A **regular expression** (regex) is a way to describe text. A **pattern** is that description.
 
-Think of it like a wanted poster: instead of saying "find the exact word cat", you write a short description that the engine uses to look for matches in some text.
+Think of it like a wanted poster: instead of saying <q>find the exact word cat</q>, you write a short description that the engine uses to look for matches in some text.
 
 ```
 Text:    "The cat sat on the mat"
@@ -57,7 +57,7 @@ You don't need any extra library to follow this chapter. What matters is underst
 
 ## 3) Delimiters: Wrapping the Pattern
 
-In PHP and PCRE, a regex pattern is almost always **wrapped by delimiters**. The delimiters tell PHP: "everything between these two characters is the pattern, everything after is a [modifier/flag](#5-case-and-flags)".
+In PHP and PCRE, a regex pattern is almost always **wrapped by delimiters**. The delimiters tell PHP: <q>everything between these two characters is the pattern, everything after is a [modifier/flag](#5-case-and-flags)</q>.
 
 The most common delimiter is `/`:
 
@@ -182,7 +182,7 @@ Write a pattern that matches `hello`, `HELLO` or `Hello`.
 </details>
 
 ### Exercise 3: Literal dot
-Write a pattern that matches `file.txt` literally (not "file" followed by any character followed by "txt").
+Write a pattern that matches `file.txt` literally (not <q>file</q> followed by any character followed by <q>txt</q>).
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -220,7 +220,7 @@ Take the pattern `/https://example.com/` and rewrite it using `#` as the delimit
 
 ## Optional: Tools to Inspect Patterns
 
-If you ever want a second opinion on "what does this pattern actually mean?", there are tools that can explain it to you. These are **completely optional**. You can skip this section and come back to it later.
+If you ever want a second opinion on <q>what does this pattern actually mean?</q>, there are tools that can explain it to you. These are **completely optional**. You can skip this section and come back to it later.
 
 ### PHPRegex CLI
 

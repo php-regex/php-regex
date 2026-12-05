@@ -293,7 +293,7 @@ echo preg_quote('a+b (c)', '/'), PHP_EOL; // a\+b \(c\)
 - `preg_split()` — an array: the subject cut at every match.
 - `preg_grep()` — the entries of an array that match, with their keys.
 - `preg_quote()` — a text with its metacharacters escaped, ready to stand in a pattern.
-- `preg_last_error()` — the error of the last call, `PREG_NO_ERROR` when all went well; `preg_last_error_msg()` says it in words. A call that fails returns `false`: that is not "no match".
+- `preg_last_error()` — the error of the last call, `PREG_NO_ERROR` when all went well; `preg_last_error_msg()` says it in words. A call that fails returns `false`: that is not <q>no match</q>.
 
 ```php
 echo preg_match('/\d+/', 'abc123'), PHP_EOL; // 1

@@ -46,7 +46,7 @@ int(1)
 
 Same file, two different answers.
 
-On PHP 8.3, `preg_match()` returns `false` and prints a warning. That `false` matters: it does not mean "no match". It means the engine refused to read the pattern at all. On PHP 8.4, the pattern just works.
+On PHP 8.3, `preg_match()` returns `false` and prints a warning. That `false` matters: it does not mean <q>no match</q>. It means the engine refused to read the pattern at all. On PHP 8.4, the pattern just works.
 
 What changed is the engine underneath. PHP 8.3 ships PCRE2 10.42, and PHP 8.4 ships PCRE2 10.44. In between, PCRE2 10.43 (16 February 2024) learned to accept lookbehinds whose length can vary, up to 255 characters.
 
@@ -187,7 +187,7 @@ So the engine can change in two ways. A bundled engine changes only when you upg
 
 In practice, the table above tells you what a php.net build or an official Docker image runs. For any other build, trust `PCRE_VERSION`. A linked engine can even be *older* than the bundled one, and then it refuses patterns the table says your PHP accepts.
 
-## Fixing "lookbehind assertion is not fixed length"
+## Fixing <q>lookbehind assertion is not fixed length</q>
 
 If your code still has to run on PHP 8.3 or older, there is a simple way out: give the lookbehind branches that each have one fixed length. A *branch* is one of the alternatives between `|` signs, so `(?<=a|aa|aaa)` has three branches, of length 1, 2 and 3.
 
@@ -210,7 +210,7 @@ int(1)
 
 PHP 8.2, with PCRE2 10.40, accepts it and matches. Branches of *different* fixed lengths were always allowed. What PCRE2 10.43 added is a single branch whose own length varies, like `a{1,3}` or `ab?`.
 
-> **Note:** a lookbehind with no maximum length, such as `(?<=a+)`, is refused on every PHP version, 8.6 included. From PHP 8.4 the error says "length of lookbehind assertion is not limited"; older versions give the same "not fixed length" error as above. PCRE2 10.43 allows a length that varies, but it still needs a maximum.
+> **Note:** a lookbehind with no maximum length, such as `(?<=a+)`, is refused on every PHP version, 8.6 included. From PHP 8.4 the error says <q>length of lookbehind assertion is not limited</q>; older versions give the same <q>not fixed length</q> error as above. PCRE2 10.43 allows a length that varies, but it still needs a maximum.
 
 ## Same engine, new rule: `\K` in PHP 8.5
 
@@ -267,7 +267,7 @@ Every example here runs on plain PHP 8.1 or newer; the side-by-side runs only ad
 
 ## Catching it before your users do
 
-Both patterns that failed above compile fine on the Mac I used: PCRE2 10.49, and a PHP 8.4 that still allows `\K` in lookarounds. Your laptop says "fine", and a server on PHP 8.3 or 8.5 says otherwise. What you need is a check made for your *servers*, not for the machine in front of you.
+Both patterns that failed above compile fine on the Mac I used: PCRE2 10.49, and a PHP 8.4 that still allows `\K` in lookarounds. Your laptop says <q>fine</q>, and a server on PHP 8.3 or 8.5 says otherwise. What you need is a check made for your *servers*, not for the machine in front of you.
 
 That is what PHPRegex, the library behind this site, does. It reads the regex patterns in your PHP files and judges each one for a target PHP and PCRE2 version. Its command-line tool is a dev dependency:
 
@@ -335,7 +335,7 @@ If your servers link a system PCRE2, add `--pcre-version=10.46` (or whatever `PC
 - Your PHP version picks the bundled PCRE2: 10.40 on PHP 8.2, 10.42 on 8.3, 10.44 on 8.4, 8.5 and 8.6. No PHP release bundles anything newer.
 - A PHP linked to a system PCRE2 runs that library instead, so the same PHP version can run different engines.
 - `PCRE_VERSION` names the engine; `phpversion('pcre')` only repeats the PHP version.
-- "lookbehind assertion is not fixed length" means an engine older than 10.43: split the lookbehind into fixed-length branches.
+- <q>lookbehind assertion is not fixed length</q> means an engine older than 10.43: split the lookbehind into fixed-length branches.
 - PHP 8.5 refuses `\K` inside a lookaround, on the same engine as 8.4: move the `\K` out.
 
 Other constructs depend on the PCRE2 release too, such as loose `\p{...}` property names and `a{,2}`. If you are curious, [PCRE vs other engines](../concepts/pcre.md#pcre-version-in-php) lists each one with the PHP version it needs. And if regular expressions are new to you, the [basics chapter](../tutorial/01-basics.md) is a gentle place to start.

@@ -94,7 +94,7 @@ Raising the limit moves the wall: at `10000000` the example takes 22 `a` and fai
 
 PHPRegex refuses nothing here: the pattern is valid. Its ReDoS analysis names the loop:
 
-- `regex.lint.redos` for `/^(a+)+$/`, which `regex lint --redos` reports: "Exponential backtracking (proven). Severity: CRITICAL, confidence: MEDIUM." The hint carries the attack, `Attack: "a" x n . "!"`, to read as `str_repeat("a", $n) . "!"`. Confirmed mode replays it on the running PCRE2, without the JIT, and adds "Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off)." The [ReDoS guide](../../guides/redos.md) has the verdicts and the replay.
+- `regex.lint.redos` for `/^(a+)+$/`, which `regex lint --redos` reports: <q>Exponential backtracking (proven). Severity: CRITICAL, confidence: MEDIUM.</q> The hint carries the attack, `Attack: "a" x n . "!"`, to read as `str_repeat("a", $n) . "!"`. Confirmed mode replays it on the running PCRE2, without the JIT, and adds <q>Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).</q> The [ReDoS guide](../../guides/redos.md) has the verdicts and the replay.
 
 The linter also warns `regex.lint.quantifier.nested`: "Nested quantifiers in capturing group 1 "(a+)" can cause catastrophic backtracking."
 

@@ -136,7 +136,7 @@ removed classes.
 
 ## What the rules rewrite
 
-Rector produced every "after" below from the "before" above it.
+Rector produced every <q>after</q> below from the <q>before</q> above it.
 
 ```php
 function check(string $url, string $path, string $method, string $status, string $text, string $csv): void

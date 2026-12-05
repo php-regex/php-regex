@@ -53,7 +53,7 @@ echo preg_match('/^cat$/', 'The cat'), PHP_EOL;  // 0
 ```
 {: data-run="" }
 
-This is extremely useful for validation. If you want "this input must be exactly X", anchors are your friend.
+This is extremely useful for validation. If you want <q>this input must be exactly X</q>, anchors are your friend.
 
 ---
 
@@ -99,7 +99,7 @@ echo preg_match('/^cat\z/', "cat\n"), PHP_EOL; // 0
 ```
 {: data-run="" }
 
-If you truly mean "the entire input must be exactly this", `\A...\z` is the clearest and safest choice.
+If you truly mean <q>the entire input must be exactly this</q>, `\A...\z` is the clearest and safest choice.
 
 ---
 
@@ -246,7 +246,7 @@ Write a pattern using `\A` and `\z` that matches **exactly** `cat`.
 
 - **Forgetting anchors in validation** — `/\d+/` will match digits *inside* a longer string. `/^\d+$/` requires the whole string to be digits.
 - **Mixing up `\b` and spaces** — `\b` doesn't match a space, it matches the *position* between space and word.
-- **Using `$` when you mean "end, no newline"** — in strict validation, consider `\z` over `$`.
+- **Using `$` when you mean <q>end, no newline</q>** — in strict validation, consider `\z` over `$`.
 
 ---
 

@@ -16,7 +16,7 @@ This guide helps you resolve common issues when using PHPRegex.
 
 ## Common Error Messages
 
-### "Pattern exceeds maximum length"
+### <q>Pattern exceeds maximum length</q>
 
 **Problem:**
 
@@ -179,7 +179,7 @@ vendor/bin/regex validate '/\u{41}/' --php-version 8.2
 
 ## Parser/Lexer Errors
 
-### "Unable to tokenize pattern at position X"
+### <q>Unable to tokenize pattern at position X</q>
 
 **Problem:**
 
