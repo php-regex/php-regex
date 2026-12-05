@@ -3210,7 +3210,8 @@
     return TOOLS.indexOf(request.type) !== -1 || request.type === 'check' || request.type === 'trace-input';
   }
   var SEVERITY_WORDS = { safe: 'safe', low: 'low risk', medium: 'medium risk', high: 'high risk', critical: 'critical', unknown: 'no verdict' };
-  var TARGET_LABELS = { js: 'JavaScript', html: 'HTML pattern', python: 'Python' };
+  // The names the transpile commands print after "Dialect:".
+  var TARGET_LABELS = { js: 'JavaScript', html: 'HTML pattern attribute', python: 'Python' };
   var PYTHON_VERSIONS = ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13'];
 
   // A first visit opens on the tree; a tab the visitor chose is opened
@@ -3792,7 +3793,7 @@
 
   function renderTranspileControls(panel) {
     var row = text('div', 'pg-tool-row');
-    var label = text('label', null, 'Target');
+    var label = text('label', null, 'Dialect');
     label.htmlFor = 'pg-transpile-target';
     var select = document.createElement('select');
     select.id = 'pg-transpile-target';
@@ -3848,7 +3849,7 @@
     // The literal and the constructor, each on a row of its own with its
     // own copy: which one Copy took is never a guess.
     var language = TARGET_LABELS[toolSettings.transpile.target];
-    codeRow(panel, 'Literal', result.literal, 'the ' + language + ' pattern');
+    codeRow(panel, 'Literal', result.literal, 'the ' + language + ' literal');
     if (result.constructor && result.constructor !== result.literal) {
       codeRow(panel, 'Constructor', result.constructor, 'the ' + language + ' constructor');
     }

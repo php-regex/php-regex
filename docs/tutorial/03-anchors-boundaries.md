@@ -28,7 +28,8 @@ Think of them like bookmarks: start of string, end of string, or the edge betwee
 
 ```php
 echo preg_match('/^cat/', 'cat food'), PHP_EOL; // 1
-echo preg_match('/^cat/', 'The cat'), PHP_EOL;  // 0 (not at start)
+// "cat" is not at the start:
+echo preg_match('/^cat/', 'The cat'), PHP_EOL;  // 0
 ```
 {: data-run="" }
 
@@ -38,7 +39,8 @@ echo preg_match('/^cat/', 'The cat'), PHP_EOL;  // 0 (not at start)
 
 ```php
 echo preg_match('/cat$/', 'The cat'), PHP_EOL;  // 1
-echo preg_match('/cat$/', 'cat food'), PHP_EOL; // 0 (not at end)
+// "cat" is not at the end:
+echo preg_match('/cat$/', 'cat food'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -64,8 +66,9 @@ With the `m` ([multiline](01-basics.md#5-case-and-flags)) flag, `^` and `$` can 
 ```php
 $text = "cat\nbird";
 
-echo preg_match('/^cat/m', $text), PHP_EOL;  // 1 (start of first line)
-echo preg_match('/^bird/m', $text), PHP_EOL; // 1 (start of second line)
+// at the start of the first line, then of the second:
+echo preg_match('/^cat/m', $text), PHP_EOL;  // 1
+echo preg_match('/^bird/m', $text), PHP_EOL; // 1
 ```
 {: data-run="" }
 
@@ -83,9 +86,10 @@ Sometimes you want to be strict and **ignore** the multiline behavior entirely.
 ```php
 $text = "cat\nbird";
 
-echo preg_match('/\Acat/m', $text), PHP_EOL;  // 1 (absolute start)
+// "cat" is at the absolute start, "bird" at the absolute end:
+echo preg_match('/\Acat/m', $text), PHP_EOL;  // 1
 echo preg_match('/\Abird/m', $text), PHP_EOL; // 0
-echo preg_match('/bird\z/m', $text), PHP_EOL; // 1 (absolute end)
+echo preg_match('/bird\z/m', $text), PHP_EOL; // 1
 ```
 {: data-run="" }
 
@@ -94,7 +98,8 @@ echo preg_match('/bird\z/m', $text), PHP_EOL; // 1 (absolute end)
 One subtle point: without `m`, `$` doesn't only match at the very end — it also accepts the position right before a newline that is the **last character** of the subject. That's why `/^cat$/` matches `"cat\n"`: the `$` sits just before that final newline. `\z` never does this — it only matches at the very end, with nothing after it, not even a newline.
 
 ```php
-echo preg_match('/^cat$/', "cat\n"), PHP_EOL; // 1 (before the final newline)
+// $ matches before the final newline, \z does not:
+echo preg_match('/^cat$/', "cat\n"), PHP_EOL;  // 1
 echo preg_match('/^cat\z/', "cat\n"), PHP_EOL; // 0
 ```
 {: data-run="" }
@@ -113,7 +118,8 @@ Crucially, `\b` matches **a position, not a space**. It won't add extra characte
 
 ```php
 echo preg_match('/\bcat\b/', 'the cat sat'), PHP_EOL; // 1
-echo preg_match('/\bcat\b/', 'category'), PHP_EOL;    // 0 (cat is part of the word)
+// "cat" is part of a longer word:
+echo preg_match('/\bcat\b/', 'category'), PHP_EOL;    // 0
 echo preg_match('/\bcat\b/', 'wildcat'), PHP_EOL;     // 0
 ```
 {: data-run="" }
@@ -129,7 +135,8 @@ echo preg_match('/\bcat\b/', 'wildcat'), PHP_EOL;     // 0
 You can also use `\B` for the **opposite**: a position where there is **no** word boundary (i.e. between two word characters, or two non-word characters).
 
 ```php
-echo preg_match('/\Bcat\B/', 'concatenate'), PHP_EOL; // 1 ("cat" in the middle)
+// "cat" in the middle of a word:
+echo preg_match('/\Bcat\B/', 'concatenate'), PHP_EOL; // 1
 echo preg_match('/\Bcat\B/', 'the cat'), PHP_EOL;     // 0
 ```
 {: data-run="" }
@@ -263,7 +270,15 @@ vendor/bin/regex diagram '/\bcat\b/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/^hello$/');
+echo $regex->explain('/^hello$/'), PHP_EOL;
+// Regex matches
+//   Anchor: the start of the subject
+//   'h'
+//   'e'
+//   'l'
+//   'l'
+//   'o'
+//   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 
 ---

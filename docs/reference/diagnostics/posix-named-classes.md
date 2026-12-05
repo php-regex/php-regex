@@ -20,7 +20,7 @@ preg_match('/[:alpha:]+/', $value);
 // preg_match(): Compilation failed: POSIX named classes are supported only within a class at offset 9
 ```
 
-`[[:alpha:]]` is a character class with one member, the POSIX class `alpha`. Alone, `[:alpha:]` has no class around it. PCRE2 recognizes the form and refuses it at the `]` that ends it: offset 9, counted from the opening delimiter.
+`[[:alpha:]]` is a character class with one member, the POSIX class `alpha`. Alone, `[:alpha:]` has no class around it. PCRE2 recognizes the form and refuses it at the `]` that ends it: offset 9, counted from the opening delimiter. That is the offset PCRE2 10.49 prints, and so are the others of this page. PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print another for each example: 0 here, the `[` that opens the form, then 5 and 3.
 
 ## Why PHP prints it
 

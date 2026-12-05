@@ -18,7 +18,7 @@ For most applications, you don't need a perfect RFC email regex. A simple, ancho
 $pattern = '/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/';
 
 if (preg_match($pattern, 'user@example.com')) {
-    echo "Looks valid";
+    echo 'Looks valid', PHP_EOL; // Looks valid
 }
 ```
 {: data-run="" }
@@ -30,7 +30,8 @@ if (preg_match($pattern, 'user@example.com')) {
 
 ```php
 $pattern = '/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i';
-echo preg_match($pattern, 'USER@Example.COM'), PHP_EOL; // 1 — the i flag covers the case
+// the i flag covers the case
+echo preg_match($pattern, 'USER@Example.COM'), PHP_EOL; // 1
 ```
 
 ---
@@ -43,7 +44,7 @@ Validate the format with [anchors](03-anchors-boundaries.md) and [alternation](0
 $pattern = '/^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/';
 
 if (preg_match($pattern, '2025-10-23')) {
-    echo "Valid format";
+    echo 'Valid format', PHP_EOL; // Valid format
 }
 ```
 {: data-run="" }
@@ -55,7 +56,7 @@ $input = '2025-10-23';
 
 if (preg_match('/^(?<y>(?:19|20)\d{2})-(?<m>0[1-9]|1[0-2])-(?<d>0[1-9]|[12]\d|3[01])$/', $input, $m)) {
     if (checkdate((int)$m['m'], (int)$m['d'], (int)$m['y'])) {
-        echo "Valid date";
+        echo 'Valid date', PHP_EOL; // Valid date
     }
 }
 ```
@@ -71,8 +72,9 @@ A practical pattern for `http://` and `https://`.
 $pattern = '~^https?://[a-z0-9.-]+\.[a-z]{2,}(/[^\s]*)?$~i';
 
 $urls = ['https://example.com', 'http://site.org/path?q=1'];
+// both URLs pass: each prints OK
 foreach ($urls as $url) {
-    echo preg_match($pattern, $url) ? "OK\n" : "NO\n";
+    echo preg_match($pattern, $url) ? "OK\n" : "NO\n"; // OK
 }
 ```
 {: data-run="" }
@@ -88,10 +90,9 @@ Covers common formats with spaces, dashes, or parentheses.
 ```php
 $pattern = '/^(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}$/';
 
-preg_match($pattern, '+1 (555) 123-4567'); // matches
 echo preg_match($pattern, '+1 (555) 123-4567'), PHP_EOL; // 1
-preg_match($pattern, '555-123-4567');     // matches — the country prefix is optional
-echo preg_match($pattern, '555-123-4567'), PHP_EOL; // 1
+// the country prefix is optional
+echo preg_match($pattern, '555-123-4567'), PHP_EOL;      // 1
 ```
 {: data-run="" }
 
@@ -109,7 +110,7 @@ Regex shines at pulling parts out of strings.
 $text = 'Learning #php and #regex today!';
 
 preg_match_all('/#(\w+)/', $text, $matches);
-print_r($matches[1]); // ["php", "regex"]
+echo json_encode($matches[1]), PHP_EOL; // ["php","regex"]
 ```
 {: data-run="" }
 
@@ -117,7 +118,7 @@ print_r($matches[1]); // ["php", "regex"]
 
 ```php
 preg_match('/@(.+)$/', 'user@example.com', $m);
-echo $m[1]; // "example.com"
+echo $m[1], PHP_EOL; // example.com
 ```
 {: data-run="" }
 
@@ -125,7 +126,7 @@ echo $m[1]; // "example.com"
 
 ```php
 preg_match_all('/-?\d+/', 'Price: $49, Tax: $5', $matches);
-print_r($matches[0]); // ["49", "5"]
+echo json_encode($matches[0]), PHP_EOL; // ["49","5"]
 ```
 {: data-run="" }
 
@@ -140,7 +141,7 @@ Use `preg_replace()` to transform strings.
 ```php
 $text = "Hello   world\n\nfrom   PHP";
 $clean = preg_replace('/\s+/', ' ', $text);
-echo $clean; // "Hello world from PHP"
+echo $clean, PHP_EOL; // Hello world from PHP
 ```
 {: data-run="" }
 
@@ -149,7 +150,7 @@ echo $clean; // "Hello world from PHP"
 ```php
 $card = '1234567812345678';
 $masked = preg_replace('/\d(?=\d{4})/', 'X', $card);
-echo $masked; // "XXXXXXXXXXXX5678"
+echo $masked, PHP_EOL; // XXXXXXXXXXXX5678
 ```
 {: data-run="" }
 
@@ -172,8 +173,8 @@ function isStrongPassword(string $p): bool {
     return (bool) preg_match('/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/', $p);
 }
 
-var_dump(isValidUsername('john_doe')); // true
-var_dump(isStrongPassword('pass1234')); // true
+var_dump(isValidUsername('john_doe')); // bool(true)
+var_dump(isStrongPassword('pass1234')); // bool(true)
 ```
 {: data-run="" }
 
@@ -202,7 +203,7 @@ Create a pattern to convert spaces to hyphens and remove unwanted characters. Us
 $text = "Hello World! & PHP";
 $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $text));
 $slug = trim($slug, '-');
-echo $slug; // "hello-world-php"
+echo $slug, PHP_EOL; // hello-world-php
 ```
 {: data-run="" }
 
@@ -217,7 +218,7 @@ Extract all email addresses from a text using `preg_match_all()`.
 ```php
 $text = 'Contact us at a@b.com or support@test.org';
 preg_match_all('/[\w.-]+@[\w.-]+\.[a-z]{2,}/i', $text, $matches);
-print_r($matches[0]);
+echo json_encode($matches[0]), PHP_EOL; // ["a@b.com","support@test.org"]
 ```
 {: data-run="" }
 
@@ -250,7 +251,8 @@ function validateUsername(string $u): bool {
 }
 
 echo validateUsername('john_doe') ? "OK\n" : "NO\n"; // OK
-echo validateUsername('1john')    ? "OK\n" : "NO\n"; // NO (must start with a letter)
+// a username must start with a letter
+echo validateUsername('1john')    ? "OK\n" : "NO\n"; // NO
 ```
 {: data-run="" }
 
@@ -297,7 +299,16 @@ vendor/bin/regex diagram '/^(?=.*\d)[A-Za-z\d]{8,}$/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/\d{5}(?:-\d{4})?$/');
+echo $regex->explain('/\d{5}(?:-\d{4})?$/'), PHP_EOL;
+// Regex matches
+//   Character Type: A digit [0-9], exactly 5 times
+//   Quantified group, once or not at all
+//     Non-capturing group
+//       '-'
+//       Character Type: A digit [0-9], exactly 4 times
+//     End group
+//   End quantified group
+//   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 
 ---

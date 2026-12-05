@@ -41,6 +41,9 @@ $regex = Regex::create([
 2. Validate pattern before storing:
 
 ```php
+use PHPRegex\Toolkit\Regex;
+
+$pattern = '/^\d{4}-\d{2}-\d{2}$/';
 $regex = Regex::create();
 $validation = $regex->validate($pattern);
 
@@ -84,18 +87,19 @@ if (strlen($pattern) > 100_000) {
 ```php
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Toolkit\Regex;
 
-$result = Regex::create()->redos(
-    $pattern,
-    RedosSeverity::High,
+$pattern = '/(a+)+$/';
+$result = Regex::create()->redos($pattern, new RedosOptions(
     RedosMode::Confirmed,
+    RedosSeverity::High,
     new ConfirmationOptions(backtrackLimit: 100_000),
-);
+));
 
-echo 'Confirmed: ', $result->isConfirmed() ? 'yes' : 'no', "\n";
-echo 'Confidence: ', $result->confidence->value, "\n";
+echo 'Confirmed: ', $result->isConfirmed() ? 'yes' : 'no', "\n";   // Confirmed: yes
+echo 'Confidence: ', $result->confidence->value, "\n";              // Confidence: high
 ```
 
 A proven verdict PCRE does not reproduce keeps `medium` confidence, and the CLI says `Not reproduced on PCRE2 …`. It is never an error in confirmed mode.
@@ -155,7 +159,7 @@ $pattern = '/ab\cA/';       // matches "ab" . "\x01"
 
 // Or use the hexadecimal escape instead
 $pattern = '/\x01/';        // Hexadecimal (recommended)
-$pattern = '/\x{41}';       // Hexadecimal with braces
+$pattern = '/\x{41}/';      // Hexadecimal with braces (matches "A")
 ```
 
 3. Fix common typos:
@@ -256,8 +260,9 @@ vendor/bin/regex debug '/.*a.*b.*a.*/'
 
 ```php
 // Test with your actual data, not edge cases
+$yourPattern = '/.*a.*b.*a.*/';
+$realisticData = str_repeat('a line as your users send it, ', 1000); // a sample of production data
 
-$realisticData = $yourActualProductionData();
 $start = microtime(true);
 preg_match($yourPattern, $realisticData);
 $elapsed = microtime(true) - $start;
