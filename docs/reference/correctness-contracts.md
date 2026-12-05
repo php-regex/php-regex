@@ -142,12 +142,15 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   pinned at two offsets, which must match within 64 run words; for the loop of a lazy `Strings::matchAll()`, also
   the calls that loop makes next, past one run word, each of which must match within 64 run words of where it
   starts. A witness the model does not read exactly, through a lookaround or an atomic body, is replayed through
-  the loop itself first, followed from the subject's start up to the second offset, PHP's retry after an empty
-  match included (one byte on, with no retry, for the lazy `Strings::matchAll()`): the loop must start a call at
-  both offsets, and end every match on the way within 64 run words of where its call started. `/(?<!a)a+|a*b|a/`,
-  whose first call matches the whole run behind its lookbehind, is not reported, though each pinned attempt reads
-  the rest of the run before it matches one character; nor is `/a(?>a+\d|a{1,20})?/`, whose calls pass over the
-  offsets.
+  the loop itself first, followed from the subject's start, PHP's retry after an empty match included (one byte
+  on, with no retry, for the lazy `Strings::matchAll()`), and pinned at two of its own calls in place of the two
+  offsets: the first 64 run words into the run or past it, the second 64 run words past the first or more, at the
+  same place in a run word, 192 run words into the run at most. Every match on the way must end within 64 run
+  words of where its call started, and the attempt at the first call must take one more step at least than the
+  one at the second per run word between them. `/(?<!a)a+|a*b|a/`, whose first call matches the whole run behind
+  its lookbehind, is not reported, though each attempt pinned at an offset reads the rest of the run before it
+  matches one character; `/a(?>a+\d|a{1,20})?/`, whose calls start every 21 characters, is (3.1 ms through
+  `preg_match_all()` on 16,000 `a`, `pcre.jit=0`).
 - **Limits:**
   - **The JIT** does not avoid the cost of the retry: PCRE2's JIT takes no `PCRE2_ANCHORED` at match time, so the
     retry always runs in the interpreter. It may avoid the cost of short matches for some patterns.
@@ -158,10 +161,9 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One behind a lookaround, whose condition the model does not
     keep, is read with each lookaround taken to hold, and reported only once confirmed mode replays it, through the
     loop from the subject's start: `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned
-    inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms).
-    Calls that pass over a pinned attempt leave such a cost unreported, as those of `/(?<=a)aaa(?:a+\d)?/`, three
-    characters apart from the fifth; so does a lazy `Strings::matchAll()`, whose short matches behind a lookaround
-    are not read.
+    inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms);
+    `/(?<=a)aaa(?:a+\d)?/`, whose calls start three characters apart from the second, is (22 ms). A lazy
+    `Strings::matchAll()` leaves such a cost unreported: its short matches behind a lookaround are not read.
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

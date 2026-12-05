@@ -496,17 +496,19 @@ final class SearchCostProver
         $measured = true;
         // A witness the model does not read exactly may stand on attempts
         // the loop of every match never makes, past a first call that
-        // matches the whole run: that loop is followed from the subject's
-        // start first.
+        // matches the whole run, or between calls that pass over them: that
+        // loop is followed from the subject's start first, and the replay
+        // pins two of its own calls.
         $fromTheStart = $everyMatch && !$exact;
         CharacterTables::under($target->locale, function () use ($pinnable, $breakers, $counted, $prefix, $run, $options, $cause, $matchLoop, $fromTheStart, &$replayed, &$measured): void {
             foreach ($pinnable ? $breakers : [] as $breaker) {
-                $reaches = $fromTheStart ? $this->replayer->reachesFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : true;
-                $replays = true !== $reaches ? $reaches : match (true) {
-                    $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options),
+                $calls = $fromTheStart ? $this->replayer->callsFromTheStart($counted, $prefix, $run, $breaker, $options, !$matchLoop) : null;
+                $pinned = $calls ?: null;
+                $replays = $fromTheStart && null === $pinned ? $calls : match (true) {
+                    $matchLoop => $this->replayer->replaysMatchLoop($counted, $prefix, $run, $breaker, $options, $pinned),
                     default => match ($cause) {
-                        SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options),
-                        SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options),
+                        SearchCostCause::ShortMatch => $this->replayer->replaysShortMatches($counted, $prefix, $run, $breaker, $options, $pinned),
+                        SearchCostCause::EmptyMatchRetry => $this->replayer->replaysEveryMatch($counted, $prefix, $run, $breaker, $options, $pinned),
                         SearchCostCause::UnanchoredSearch => $this->replayer->replays($counted, $prefix, $run, $breaker, $options),
                     },
                 };

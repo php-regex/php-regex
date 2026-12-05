@@ -237,7 +237,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * PHP 8.4.28, PCRE2 10.49, pcre.jit=0, preg_match_all() on 2,000, 4,000,
      * 8,000 and 16,000 "a": "a{5}(?:a+\d)?" 0.22, 0.82, 3.17 and 12.40 ms,
      * "a(?:a+\d|a{20})?" 0.05, 0.20, 0.76 and 2.98 ms, "a(?:a+\d|a{1,20})?"
-     * 0.06, 0.21, 0.80 and 3.13 ms.
+     * 0.06, 0.21, 0.80 and 3.13 ms, "a(?>a+\d|a{1,20})?" 0.06, 0.21, 0.80
+     * and 3.11 ms.
      */
     #[Test]
     #[DataProvider('provideShortMatchesOfSeveralRunWords')]
@@ -291,9 +292,10 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'a bounded repeat past 64 in another branch' => ['pattern' => '/a(?:a+\d|a{1,20})?|b{1,65}/', 'run' => 'a', 'words' => 21];
         // The model keeps an atomic body with every way through it, and no
         // lookaround's condition: the witness stands on its replay, which
-        // follows the loop from the subject's start, and the calls start
-        // every 32 run words, at both attempts it pins.
+        // follows the loop from the subject's start and pins two of its
+        // calls, every 32 run words or every 21.
         yield 'a bounded repeat past the cutoff in an atomic group' => ['pattern' => '/a(?>a+\d|a{1,31})?/', 'run' => 'a', 'words' => 32, 'exact' => false];
+        yield 'a bounded repeat past the cutoff in an atomic group, its calls apart from the offsets a quarter and half-way through' => ['pattern' => '/a(?>a+\d|a{1,20})?/', 'run' => 'a', 'words' => 21, 'exact' => false];
         yield 'a lookahead in another branch' => ['pattern' => '/a(?:a+\d|a{1,31})?|(?=b)c/', 'run' => 'a', 'words' => 32, 'exact' => false];
     }
 
@@ -358,7 +360,8 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      * 8,000 and 16,000 "a": "(?<=a)a(?:a+\d)?" 1.16, 4.21, 16.56 and
      * 65.34 ms, "(?<!b)a(?:a+\d)?" 1.18, 4.36, 16.83 and 66.09 ms,
      * "(?=a)a(?:a+\d)?" 1.15, 4.29, 16.55 and 65.26 ms,
-     * "(?=a)a(?:a+\d|a{1,31})?" 0.04, 0.15, 0.53 and 2.05 ms.
+     * "(?=a)a(?:a+\d|a{1,31})?" 0.04, 0.15, 0.53 and 2.05 ms,
+     * "(?<=a)aaa(?:a+\d)?" 0.39, 1.45, 5.54 and 21.67 ms.
      */
     #[Test]
     #[DataProvider('provideShortMatchesBehindALookaround')]
@@ -399,9 +402,10 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'negative lookbehind before the first character' => ['pattern' => '/(?<!b)a(?:a+\d)?/', 'run' => 'a', 'words' => 1];
         yield 'lookahead before the first character' => ['pattern' => '/(?=a)a(?:a+\d)?/', 'run' => 'a', 'words' => 1];
         yield 'lookahead after the first character' => ['pattern' => '/a(?=a)(?:a+\d)?/', 'run' => 'a', 'words' => 1];
-        // The calls start every 32 run words, at both attempts the replay
-        // pins.
         yield 'bounded repeat past the cutoff behind a lookahead' => ['pattern' => '/(?=a)a(?:a+\d|a{1,31})?/', 'run' => 'a', 'words' => 32];
+        // The calls start every three run words from the second: the replay
+        // pins two of them, 64 and 130 run words in.
+        yield 'lookbehind before three characters' => ['pattern' => '/(?<=a)aaa(?:a+\d)?/', 'run' => 'a', 'words' => 3];
     }
 
     /**
@@ -992,28 +996,28 @@ final class RedosEveryMatchSearchCostTest extends TestCase
                 throw new \LogicException('The plain replay is not asked.');
             }
 
-            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 $this->called = true;
 
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 $this->called = true;
 
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 $this->called = true;
 
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 $this->called = true;
                 $this->reached = true;

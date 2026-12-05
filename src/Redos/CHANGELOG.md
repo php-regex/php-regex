@@ -149,7 +149,13 @@ CHANGELOG
    ones the loop never makes. `/(?<!a)a+|a*b|a/` and `/(?<!a)a+|(?:a+\d)?/`,
    whose first call matches the whole run behind the lookbehind, are no
    longer reported, at `preg_match_all()` nor at a lazy
-   `Strings::matchAll()`.
+   `Strings::matchAll()`. The replay then pins two of the calls the loop
+   makes, 64 run words apart or more at the same place in a run word, where
+   it pinned the attempts 64 and 128 run words in: the calls of
+   `/(?<=a)aaa(?:a+\d)?/`, every three characters from the second, and of
+   `/a(?>a+\d|a{1,20})?/`, every 21, passed over them, and both are now
+   reported (22 and 3.1 ms through `preg_match_all()` on 16,000 `a`,
+   `pcre.jit=0`).
  * The cost of short matches is also read for a loop that looks for every
    match with `preg_match()` itself, called again where each match ended
    and one byte on after an empty one, with no retry there, as the
