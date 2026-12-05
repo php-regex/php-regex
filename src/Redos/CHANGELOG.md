@@ -122,6 +122,24 @@ CHANGELOG
    quadratic search for PCRE2 10.44 (1.2 then 18 ms on 2,000 then 8,000
    `a` and an `x` with `pcre.jit=0`), and `/a.*+x/s` for 10.33 and earlier
    (0.68 then 10.7 ms with the JIT of PHP 7.4.5).
+ * The search cost ties a leading repeat of every character to the search
+   start on the releases that compile it to PCRE2's any-character item,
+   which it anchors: the dot under s on every release, `\p{Any}` from
+   10.33, a class of every character from 10.45. Before, PCRE2 reads it one
+   character at a time and tries the search at every position:
+   `/[\s\S]*x!\d/`, safe (proven) for every target, takes 36 then 575 ms
+   on 1,000 then 4,000 `x!` on PCRE2 10.44 with `pcre.jit=0`, and is a
+   quadratic search for 10.44 and earlier, as `/\p{Any}*x!\d/` is for
+   10.32 (16 then 266 ms). Some runs of every character are that item on
+   no release, and were read anchored, or moved in one step, on every one:
+   a property alone other than `\p{Any}` (`\P{Cs}*`), a class holding one
+   without u (`[\p{L}\P{L}]*`, `[\x00-\xff\p{L}]*`), a class holding
+   `\d`, `\s`, `\w` or a POSIX class other than `[:ascii:]` and
+   `[:blank:]` under `(*UCP)` (`[\s\S]*`, 39 then 630 ms on PCRE2 10.49),
+   and a negated class under u other than `[^\P{Any}]` (`[^\p{Cs}]*`).
+   Their searches are quadratic, and the loop before a possessive repeat
+   of them gives back one character at a time: `/\A.+\P{Cs}*+x/` is
+   quadratic (0.68 then 11 ms on 1,000 then 4,000 `!` and `!x`).
  * A repeat of one character PCRE2 makes possessive before an atomic
    group, or a bounded possessive repeat of a group, whose body may match
    nothing, as if the group could not be skipped, is read possessive: it
