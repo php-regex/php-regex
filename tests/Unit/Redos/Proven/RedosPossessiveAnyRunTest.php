@@ -80,7 +80,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive dot-star under (*ANY)' => ['pattern' => '/(*ANY)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
         yield 'an atomic dot-star under s' => ['pattern' => '/\A.+(?>.*)x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
         yield 'a possessive \p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-star tried in a loop' => ['pattern' => '/\A(?:a|.*+b)*c/s', 'pump' => 'a', 'suffix' => '!c', 'words' => 2000, 'from' => null];
+        yield 'a possessive dot-star tried in a loop' => ['pattern' => '/\A(?:a|.*+b)*c/s', 'pump' => 'a', 'suffix' => '!c', 'words' => 8000, 'from' => null];
         yield 'a negative lookahead read again at each step' => ['pattern' => '/\A.+(?!.*+x)y/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
         yield 'a lookahead read again at each step' => ['pattern' => '/\A.+(?=.*+x)/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
         yield 'a possessive [\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
