@@ -38,7 +38,7 @@ echo preg_last_error_msg(), "\n";             // Backtrack limit exhausted
 
 `preg_match()` did not answer <q>no match</q>, which is `0`. It gave up, and returned `false`. Two problems:
 
-- **It is slow.** PHP worked on those 31 bytes until it hit its safety limit, `pcre.backtrack_limit`. Every request that sends them pays that again.
+- **It is slow.** PHP worked about 2 ms on those 31 bytes, until it hit its safety limit, `pcre.backtrack_limit`. Every request that sends them pays that again.
 - **It fails silently.** No exception, no warning. Code that tests `if (preg_match(...))` cannot tell <q>no match</q> from <q>gave up</q>, so a check meant to reject an input can let it through.
 
 The usual advice for <q>Backtrack limit exhausted</q> is to raise `pcre.backtrack_limit`. Don't: that limit is what stops this pattern early. Raise it to a billion, and each extra letter doubles the time:
@@ -68,7 +68,7 @@ How fast the work grows depends on the pattern:
 - **Exponential**: the work doubles with each character. A loop inside a loop, as `(\w+\s?)+` or `(a+)+`, or a loop over alternatives that overlap, as `(a|aa)+`. A few dozen bytes are enough.
 - **Polynomial**: the work grows as n², n³… with the length n of the input. Several loops in a row that can read the same characters. It takes a longer input, but a form field is long enough.
 
-This trim is a polynomial one. Its three loops, `\s*`, `.*?` and `\s*`, can all read the spaces:
+This trim is a polynomial one. Its three loops, `\s*`, `.*?` and `\s*`, can all read the spaces. The newline stops `.*?`, which does not cross lines, and the `!` after it keeps `$` from matching, so every way to share the spaces between the three loops is tried:
 
 ```php
 $input = str_repeat(' ', 200)."!\n!";
@@ -84,7 +84,11 @@ echo preg_last_error_msg(), "\n";               // Backtrack limit exhausted
 
 You do not have to find those inputs yourself. PHPRegex reads the pattern, without running it, and proves whether such an input exists. When one does, it hands it to you.
 
-{% include install.html package="php-regex/regex-cli" dev=true %}
+Install the command-line tool:
+
+{% include install.html package="php-regex/regex-cli" dev=true inline=true %}
+
+Then ask it about the validator:
 
 ```bash
 vendor/bin/regex analyze '/^(\w+\s?)+$/'
