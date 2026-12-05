@@ -114,7 +114,7 @@ One binary for parsing, validation, explanations, diagrams, linting, ReDoS analy
 
 ## Deep dives
 
-- [ReDoS guide](redos.md): verdicts, guarantees, confirmed mode, and fixes.
+- [ReDoS guide](redos.md): see ReDoS in plain PHP, check a pattern, read the verdict, fix it.
 - [Formatting patterns](formatting.md): lay a long pattern out over lines, or compact it to one, without changing what it matches.
 - [Regex in PHP](regex-in-php.md): how PCRE behaves inside `preg_*`.
 - [PHP regex modifiers](php-regex-modifiers.md): every modifier of PHP, what each one changes, and the flags of other languages it answers.

@@ -70,7 +70,7 @@ spots:
     what: the linter and the ReDoS analysis
     packages: [regex-linter, regex-redos, regex-cli]
     pitch: "The pages a team reads when a pattern fails its build: every diagnostic, the rules, the ReDoS guide and the CLI. Twelve PHPRegex packages install php-regex/regex-redos, and its README names this spot's company."
-    pages: [/reference/rules/, /reference/diagnostics/, /reference/diagnostics-cheatsheet/, /reference/sonar/, /reference/json-output/, /guides/redos/, /concepts/redos/, /guides/cli/, /adding-a-lint-rule/]
+    pages: [/reference/rules/, /reference/diagnostics/, /reference/diagnostics-cheatsheet/, /reference/sonar/, /reference/json-output/, /guides/redos/, /reference/redos-analysis/, /concepts/redos/, /guides/cli/, /adding-a-lint-rule/]
     sponsor:
 
   - id: education

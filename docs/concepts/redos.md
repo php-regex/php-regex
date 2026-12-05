@@ -49,7 +49,7 @@ Each pattern below was run through `RedosAnalyzer` and, for the vulnerable ones,
 
 ## How PHPRegex detects ReDoS
 
-PHPRegex reads the pattern, and runs it only to check a **witness** through a lookaround on a few short inputs (or in [confirmed mode](../guides/redos.md#confirmed-mode)). A witness is the input built to drive the worst case: a prefix that reaches the risky part, a pump repeated as the input grows, and a suffix that makes the attempt fail. Step by step:
+PHPRegex reads the pattern, and runs it only to check a **witness** through a lookaround on a few short inputs (or in [confirmed mode](../reference/redos-analysis.md#confirmed-mode)). A witness is the input built to drive the worst case: a prefix that reaches the risky part, a pump repeated as the input grows, and a suffix that makes the attempt fail. Step by step:
 
 1. The lexer and parser build a `RegexNode` AST.
 2. `RedosAnalyzer` builds from it a **prioritized NFA**: a machine - an *automaton* - that lists every way the pattern can be tried, each choice in the order PCRE tries it (NFA stands for nondeterministic finite automaton; *prioritized* because its ε-transitions, the moves that read no character, carry exactly PCRE's order). Atomic groups, possessive quantifiers and atomic lookaround bodies are separate automata, analysed on their own and seen from outside as one step. A lookaround's body runs again each time the attempt passes it, so a proof of a linear attempt also builds the pattern with its lookaheads read in place, and refuses the proof where a loop reads into a loop of a lookahead's body: `/^(?:(?=a+)a)+$/` reads the run again from each position, quadratic.
@@ -59,7 +59,7 @@ PHPRegex reads the pattern, and runs it only to check a **witness** through a lo
 4. From the ambiguous loop it builds the **witness**: a prefix that reaches it, the word to pump, and the shortest suffix that makes the attempt fail. Characters are chosen deterministically: the smallest printable ASCII character of each set, then the other sets of the loop, before giving up. The model does not decide a lookaround: a witness through one is checked on the running PCRE2, its attempt pinned where it starts.
 5. The pattern's class is the worst class over the pattern and its sub-searches.
 
-A pattern is `safe (proven)` only when the automaton holds no ambiguity, but in a loop the engine never backs out of far, and no lookaround reads a run again at each step of a loop (`abstractions` then lists `lookaround at offset N read again at each step of a loop`). In `/^(?:a|a)+./` whatever the loop reads on, the dot can read too: success is sure a character later, every run the engine abandons inside the loop is short, and the pattern is proven linear (see [The guarantee](../guides/redos.md#the-guarantee)). Any other ambiguity for which no witness can be built is not taken as safe: the heuristics decide, and `abstractions` lists `ambiguity without witness at offset N`.
+A pattern is `safe (proven)` only when the automaton holds no ambiguity, but in a loop the engine never backs out of far, and no lookaround reads a run again at each step of a loop (`abstractions` then lists `lookaround at offset N read again at each step of a loop`). In `/^(?:a|a)+./` whatever the loop reads on, the dot can read too: success is sure a character later, every run the engine abandons inside the loop is short, and the pattern is proven linear (see [The guarantee](../reference/redos-analysis.md#the-guarantee)). Any other ambiguity for which no witness can be built is not taken as safe: the heuristics decide, and `abstractions` lists `ambiguity without witness at offset N`.
 
 The model covers characters and classes (exact sets under `/u` and `/i`, computed from the running PCRE2), alternation, groups, every quantifier, atomic groups, possessive quantifiers, atomic lookarounds, anchors and word boundaries. Inline options it reads exactly as PCRE does, rule by rule:
 
@@ -69,7 +69,7 @@ The model covers characters and classes (exact sets under `/u` and `/i`, compute
 - `xx` drops a class's unescaped spaces and tabs (`[a\ b]` still matches a space);
 - `\b` under `aW` reads the ASCII `\w`.
 
-Each rule, with worked patterns, sits in the [ReDoS guide](../guides/redos.md#the-guarantee). A leading `(*UCP)` is read too, every class asked of the engine under it. Backreferences, conditionals, recursion and subroutine calls, backtracking control verbs, the other options a pattern opens with (`(*UTF)`, `(*CR)`, …, and `(*UCP)` beside one of them), callouts, `\X`, `\R`, non-atomic lookarounds such as `(*napla:…)`, `\b` and `\B` under two different ASCII scopes in one pattern (`(?aW:\b)…\b`), and a bounded repeat whose body can match the empty string are outside it: there, as for a pattern over the [analysis budget](../guides/redos.md#outside-the-model-heuristics-and-budget), the structural heuristics of `RedosProfiler` decide:
+Each rule, with worked patterns, sits in the [ReDoS analysis reference](../reference/redos-analysis.md#the-guarantee). A leading `(*UCP)` is read too, every class asked of the engine under it. Backreferences, conditionals, recursion and subroutine calls, backtracking control verbs, the other options a pattern opens with (`(*UTF)`, `(*CR)`, …, and `(*UCP)` beside one of them), callouts, `\X`, `\R`, non-atomic lookarounds such as `(*napla:…)`, `\b` and `\B` under two different ASCII scopes in one pattern (`(?aW:\b)…\b`), and a bounded repeat whose body can match the empty string are outside it: there, as for a pattern over the [analysis budget](../reference/redos-analysis.md#outside-the-model-heuristics-and-budget), the structural heuristics of `RedosProfiler` decide:
 
 - star height: nested unbounded quantifiers;
 - overlapping alternatives inside a repetition, through `CharSetAnalyzer`;
@@ -78,7 +78,7 @@ Each rule, with worked patterns, sits in the [ReDoS guide](../guides/redos.md#th
 - adjacent quantifiers over overlapping character sets;
 - atomic groups and possessive quantifiers lowering the severity.
 
-The result says which of the two decided: `proof` is `proven`, `heuristic`, `budget_exceeded` or `not_analyzed`. The [ReDoS guide](../guides/redos.md#the-guarantee) states what a proof guarantees, and its limits.
+The result says which of the two decided: `proof` is `proven`, `heuristic`, `budget_exceeded` or `not_analyzed`. The [ReDoS analysis reference](../reference/redos-analysis.md#the-guarantee) states what a proof guarantees, and its limits.
 
 {% include install.html package="php-regex/regex-cli" dev=true %}
 
@@ -87,27 +87,24 @@ The CLI commands live in the `regex` binary from `php-regex/regex-cli`; the PHP 
 ## Using PHPRegex for ReDoS protection
 
 The commands and the API live in the guide, kept there once: the
-[ReDoS guide](../guides/redos.md#using-phpregex) shows the three calls that
+[ReDoS guide](../guides/redos.md#check-a-pattern-with-phpregex) shows the calls that
 matter — `vendor/bin/regex analyze '/(a+)+$/'` for a verdict,
 `--redos-mode=confirmed` to replay the attack on the running PCRE, and
-`regex lint src/ --redos --no-lint --no-optimize` over a code base — plus the
-PHP side, `Regex::create()->redos()` with its severity, witness and
-`isProvenSafe()`.
+`regex lint src/ --redos` over a code base — plus the PHP side,
+`Regex::create()->redos()` with its severity and witness.
 
 ## Fixing vulnerable patterns
 
 Every fix works the same way: it removes the ambiguity the automaton found, leaving one way to read each repetition instead of many. Possessive quantifiers and atomic groups commit to the first match and never revisit it; simplifying `(a+)+` to `a+` deletes the second way to split the same text; bounding a repeat caps the work even when overlap remains.
 
-The rewrite cookbook - each repair proven safe (or not) by the analyzer, the quick-reference table of vulnerable vs safer pairs, and the defense-in-depth checklist - lives in the [ReDoS guide](../guides/redos.md#repairs-with-proofs):
-
-- [Repairs with proofs](../guides/redos.md#repairs-with-proofs) - `RedosRepairer` rewrites a pattern and certifies the rewrites
-- [Fixing Vulnerable Patterns](../guides/redos.md#fixing-vulnerable-patterns-verify-behavior) - the seven rewrites, each with its verdict
-- [Quick Reference: Vulnerable vs Safer](../guides/redos.md#quick-reference-vulnerable-vs-safer-verify-behavior) - the pairs at a glance
+- [Fix the pattern](../guides/redos.md#fix-the-pattern) - the usual shapes and their fix, and how to prove a rewrite matches the same strings
 - [Defense in Depth](../guides/redos.md#defense-in-depth) - the checklist beyond rewriting
+- [Repairs with proofs](../reference/redos-analysis.md#repairs-with-proofs) - `RedosRepairer` rewrites a pattern and certifies the rewrites
 
 ## Related concepts
 
-- **[ReDoS Guide](../guides/redos.md)** - The verdict, the witness, confirmed mode and the guarantee
+- **[ReDoS Guide](../guides/redos.md)** - See the problem in plain PHP, check a pattern, read the verdict, fix it
+- **[ReDoS Analysis Reference](../reference/redos-analysis.md)** - What a proof guarantees and its limits, the witness, confirmed mode, every result field
 - **[Architecture](../architecture.md)** - Where the analysis sits in the library
 - **[FAQ & Glossary](../reference/faq-glossary.md)** - Common ReDoS questions
 
