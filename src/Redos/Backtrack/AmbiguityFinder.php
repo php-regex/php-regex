@@ -132,6 +132,12 @@ final class AmbiguityFinder
     private array $ahead = [];
 
     /**
+     * @var list<list<int>> what the body of a negative lookahead reads, tried
+     *                      after a suffix on which the engine still matches
+     */
+    private array $refuting = [];
+
+    /**
      * @var array<int, int> an item of each ambiguity left without witness,
      *                      by its offset in the pattern
      */
@@ -222,8 +228,17 @@ final class AmbiguityFinder
      */
     private readonly bool $widens;
 
-    public function __construct(public readonly ItemAutomaton $automaton, private readonly Budget $budget)
-    {
+    /**
+     * @param array<int, true> $jumps where the repeats PCRE2 moves to the end of the subject in one
+     *                                step read, by offset (SearchCostProver::jumpsOf()): such a run is
+     *                                read at once and gives nothing back, so no loop before it reads it
+     *                                again character by character (jumpsToTheEnd())
+     */
+    public function __construct(
+        public readonly ItemAutomaton $automaton,
+        private readonly Budget $budget,
+        public readonly array $jumps = []
+    ) {
         $this->size = $automaton->count();
         $this->widens = [] !== $automaton->pnfa->abstractedLoops || [] !== $automaton->pnfa->keptWhole;
     }
@@ -341,17 +356,20 @@ final class AmbiguityFinder
      * @param list<list<int>> $leads    what a lookbehind at the attempt start
      *                                  asks to read before it
      * @param list<list<int>> $ahead    what a lookahead asks to read after it
+     * @param list<list<int>> $refuting what the body of a negative lookahead
+     *                                  reads, which makes it fail
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = []): ?array
+    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = []): ?array
     {
         $this->literals = $literals;
         $this->check = $check;
         $this->leads = $leads;
         $this->ahead = $ahead;
+        $this->refuting = $refuting;
         $this->components(false);
         $this->checkAcyclicAmbiguity();
         $cyclic = $this->cyclic;
@@ -2267,10 +2285,13 @@ final class AmbiguityFinder
      * Whether no witness can exist for an ambiguity of the item: after it
      * reads, every continuation is accepted, on paths the model reads as the
      * engine does, or every run abandoned inside its loop is bounded
-     * (abandonsShortRuns()). A bounded repeat read as unbounded, or an atomic
-     * body kept with every way through it, widens what succeeds:
-     * "[^x]{0,20}(?:x|\z)" read as "[^x]*(?:x|\z)" accepts whatever follows,
-     * where the engine fails once twenty characters are not enough.
+     * (abandonsShortRuns()), or the engine, once it reads the item,
+     * succeeds or gives it back before it reads on
+     * (ItemAutomaton::succeedsOnceRead()). A bounded repeat read as
+     * unbounded, or an atomic body kept with every way through it, widens
+     * what succeeds: "[^x]{0,20}(?:x|\z)" read as "[^x]*(?:x|\z)" accepts
+     * whatever follows, where the engine fails once twenty characters are
+     * not enough.
      *
      * Without widening, the end of the subject right after the item may
      * reject (acceptsEveryCharacter()): every round of the ambiguity reads
@@ -2281,7 +2302,7 @@ final class AmbiguityFinder
      */
     private function disproved(int $state): bool
     {
-        if (isset($this->shortRuns[$state])) {
+        if (isset($this->shortRuns[$state]) || $this->automaton->succeedsOnceRead($state)) {
             return true;
         }
 
@@ -2615,7 +2636,8 @@ final class AmbiguityFinder
     /**
      * Every pair of cyclic components with a polynomial link: a state of the
      * first with a loop on a word, a path on the same word to a state of the
-     * second, and a loop there on it.
+     * second, and a loop there on it, the second no run PCRE2 reads in one
+     * step (jumpsToTheEnd()).
      *
      * @return array<int, array<int, array{int, list<string>, bool, bool, bool, int}>>
      */
@@ -2627,6 +2649,7 @@ final class AmbiguityFinder
         }
 
         $alphabets = [];
+        $jumping = [];
         foreach ($this->cyclic as $index => $members) {
             $alphabet = $this->automaton->masks[$members[0]];
             foreach ($members as $member) {
@@ -2634,6 +2657,7 @@ final class AmbiguityFinder
             }
 
             $alphabets[$index] = $alphabet;
+            $jumping[$index] = $this->jumpsToTheEnd($members);
         }
 
         $reachable = $this->componentReachability($alphabets);
@@ -2641,7 +2665,9 @@ final class AmbiguityFinder
         $links = [];
         for ($from = 0; $from < $count; $from++) {
             for ($to = 0; $to < $count; $to++) {
-                if (null !== $this->onlyWithin && !isset($this->onlyWithin[$from]) && !isset($this->onlyWithin[$to])) {
+                // A run PCRE2 reads in one step costs the loop before it
+                // nothing.
+                if ($jumping[$to] || (null !== $this->onlyWithin && !isset($this->onlyWithin[$from]) && !isset($this->onlyWithin[$to]))) {
                     continue;
                 }
 
@@ -2719,8 +2745,9 @@ final class AmbiguityFinder
     /**
      * How many states a chain on the pump's word reaches after the state:
      * a state of another cyclic component the word, read once or more from
-     * the state, leads to, which loops on the word and whose continuations
-     * do not all succeed, then the states after it.
+     * the state, leads to, which loops on the word, is no run PCRE2 reads in
+     * one step, and whose continuations do not all succeed, then the states
+     * after it.
      *
      * @param list<int>       $pump   classes
      * @param array<int, int> $chains the chain from each state met, for the pump
@@ -2747,7 +2774,8 @@ final class AmbiguityFinder
         $best = 0;
         foreach ($reached as $next => $_) {
             $nextComponent = $this->component[$next] ?? null;
-            if (null === $nextComponent || $nextComponent === $component || $this->disproved($next) || !isset($this->read([$next => true], $pump)[$next])) {
+            if (null === $nextComponent || $nextComponent === $component || $this->jumpsToTheEnd($this->cyclic[$nextComponent])
+                || $this->disproved($next) || !isset($this->read([$next => true], $pump)[$next])) {
                 continue;
             }
 
@@ -3148,7 +3176,14 @@ final class AmbiguityFinder
             $undecided = $undecided || $this->meetsUndecided($after, $candidate);
         }
 
-        return null === $this->check ? $found : $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided && !$refusing);
+        if (null === $this->check) {
+            // The retry follows the first match of the search, after which
+            // the call returns: unasked, a retry after a character may never
+            // run.
+            return $refusing && [] !== $before ? null : $found;
+        }
+
+        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
     }
 
     /**
@@ -3161,25 +3196,39 @@ final class AmbiguityFinder
      * of every path tried up to the ambiguity, and a later one may still
      * match after the cost is paid: the witness stands as found.
      *
-     * Without $matches, PHP retries an empty match, which the pinned
-     * attempt does not: such a witness is not asked to fail.
+     * A witness from the start that refuses an empty success stands for
+     * the retry PHP makes without $matches after an empty match: the
+     * engine is asked about that retry, pinned and refusing an empty match
+     * at its start. Where it fails, so does every path of the first attempt
+     * but its empty success: the cost is paid there or in the retry. The
+     * retry follows the first match of the search, after which the call
+     * returns: one after a character stands where the attempt at each
+     * character before fails.
      *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
+     * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided): ?array
+    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing): ?array
     {
         $unicode = $this->automaton->pnfa->unicode;
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
+        // Where the attempts before the retry start, each at a character.
+        $starts = [];
+        $start = 0;
+        foreach ($refusing ? \array_slice($found['prefix'], 0, $before) : [] as $character) {
+            $starts[] = $start;
+            $start += \strlen(Utf8::encode([$character], $unicode));
+        }
 
         if ($crosses) {
             $reached = false;
             foreach ($this->continuations($after) as $continuation) {
-                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset)) {
+                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, $refusing)) {
                     $reached = true;
 
                     break;
@@ -3192,6 +3241,13 @@ final class AmbiguityFinder
         }
 
         if (!$undecided) {
+            $published = Utf8::encode($found['published'], $unicode);
+            foreach ([1, 2, 3] as $pumps) {
+                if (!self::failsAt($check, $head.str_repeat($pump, $pumps).$published, $starts)) {
+                    return null;
+                }
+            }
+
             return $found;
         }
 
@@ -3208,20 +3264,11 @@ final class AmbiguityFinder
             }
         }
 
-        $failing = [];
-        foreach ([...$candidates, $found['suffix'], ...$found['alternatives']] as $suffix) {
-            if (\in_array($suffix, $failing, true)) {
-                continue;
-            }
-
-            $tail = Utf8::encode($suffix, $unicode);
-            foreach ([1, 2, 3] as $pumps) {
-                if (false !== $check->matches($head.str_repeat($pump, $pumps).$tail, $offset)) {
-                    continue 2;
-                }
-            }
-
-            $failing[] = $suffix;
+        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
+        if ([] === $failing) {
+            // A negative lookahead the model leaves undecided may hold where
+            // the suffix ends: what its body reads, read next, makes it fail.
+            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
         }
 
         if ([] === $failing) {
@@ -3235,6 +3282,55 @@ final class AmbiguityFinder
             'alternatives' => \array_slice($failing, 1),
             'published' => $failing[0],
         ];
+    }
+
+    /**
+     * The suffixes, each once, on which the attempt at the offset fails
+     * after one, two and three pumps, and so does the attempt at each of
+     * the starts before it.
+     *
+     * @param list<int>       $starts
+     * @param list<list<int>> $suffixes
+     *
+     * @return list<list<int>>
+     */
+    private static function failingOn(WitnessCheck $check, string $head, string $pump, int $offset, bool $refusing, array $starts, array $suffixes, bool $unicode): array
+    {
+        $failing = [];
+        foreach ($suffixes as $suffix) {
+            if (\in_array($suffix, $failing, true)) {
+                continue;
+            }
+
+            $tail = Utf8::encode($suffix, $unicode);
+            foreach ([1, 2, 3] as $pumps) {
+                $subject = $head.str_repeat($pump, $pumps).$tail;
+                if (false !== $check->matches($subject, $offset, $refusing) || !self::failsAt($check, $subject, $starts)) {
+                    continue 2;
+                }
+            }
+
+            $failing[] = $suffix;
+        }
+
+        return $failing;
+    }
+
+    /**
+     * Whether the first attempt at each of the starts fails on the subject,
+     * so that the search goes past them.
+     *
+     * @param list<int> $starts
+     */
+    private static function failsAt(WitnessCheck $check, string $subject, array $starts): bool
+    {
+        foreach ($starts as $start) {
+            if (false !== $check->matches($subject, $start, false)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -3539,7 +3635,10 @@ final class AmbiguityFinder
      * the start of the pattern. With $blocking, an item is left out when one
      * of the items after it succeeds before whatever character the loop reads
      * next: a pump through it is accepted at once, so no ambiguity through it
-     * can make an attempt fail.
+     * can make an attempt fail. So is an item the engine, once it reads it,
+     * succeeds after or gives back before it reads on, a success the model
+     * leaves undecided for a lookaround included
+     * (ItemAutomaton::succeedsOnceRead()).
      */
     private function components(bool $blocking): void
     {
@@ -3557,6 +3656,12 @@ final class AmbiguityFinder
 
             $blocked = [];
             foreach ($edges as $item => $next) {
+                if ($automaton->succeedsOnceRead($item)) {
+                    $blocked[$item] = true;
+
+                    continue;
+                }
+
                 // The classes the loop may read after the item.
                 $ahead = null;
                 foreach ($next as $successor) {
@@ -3594,6 +3699,29 @@ final class AmbiguityFinder
 
             $this->cyclic[] = $members;
         }
+    }
+
+    /**
+     * Whether the items of the component each read the character of a
+     * possessive or atomic repeat PCRE2 moves to the end of the subject in
+     * one step: "/\A.+.*+x/s" reads the run once for each character ".+"
+     * gives back, in one step each time, and is linear, where "/\A.+.*+x/"
+     * reads it again character by character, and is quadratic. Such a run
+     * gives nothing back either, and reads up to the end of the subject: no
+     * loop comes after it. It stays a component of its own, the one way it
+     * reads each character.
+     *
+     * @param list<int> $members
+     */
+    private function jumpsToTheEnd(array $members): bool
+    {
+        foreach ($members as $member) {
+            if (!isset($this->jumps[$this->automaton->offsetOf($member)])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

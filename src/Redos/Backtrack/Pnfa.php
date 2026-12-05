@@ -174,6 +174,14 @@ final class Pnfa
      */
     public array $abstractedLoops = [];
 
+    /**
+     * @var array<int, int> where the pattern writes the atom of each repeat
+     *                      of one character PCRE2 makes possessive before a
+     *                      group it may skip, and where its quantifier ends:
+     *                      "a*" of "/a*(?:b)?+a/", read as "a*+"
+     */
+    public array $madePossessive = [];
+
     public int $start = 0;
 
     public int $final;

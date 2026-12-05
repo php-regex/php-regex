@@ -1231,7 +1231,11 @@ settles the verdict: next to `"proof": "proven"` and `"complexity": "linear"`
 the analysis carries no finding and no hotspot, and `vulnerable_part`,
 `trigger`, `false_positive_risk` and `suggested_rewrite` are `null` and
 `recommendations` empty. `/a+/`, which the heuristics alone call `medium`, is
-`safe (proven)` with none of them.
+`safe (proven)` with none of them. Where `abstractions` also lists
+`search of every match not read exactly`, the search of every match went
+unread, its witness through a shape the model does not read exactly and
+confirmed by no replay: one attempt is proven linear all the same, and
+`RedosAnalysis::isProvenSafe()` is false.
 
 | key | type | meaning |
 |---|---|---|

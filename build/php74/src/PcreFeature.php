@@ -85,6 +85,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['CasePairClassIsACaselessCharacter'] ??= new self('CasePairClassIsACaselessCharacter');
     }
 
+    public static function JitMovesAnyCharacterRunInOneStep(): self
+    {
+        return self::$instances['JitMovesAnyCharacterRunInOneStep'] ??= new self('JitMovesAnyCharacterRunInOneStep');
+    }
+
     public static function NonAtomicAssertionShortSyntax(): self
     {
         return self::$instances['NonAtomicAssertionShortSyntax'] ??= new self('NonAtomicAssertionShortSyntax');
@@ -379,6 +384,7 @@ final class PcreFeature implements UnitEnum
             self::LookbehindLengthOverflowRefused(),
             self::LongestLookbehindCountsItsBranchesOnly(),
             self::CasePairClassIsACaselessCharacter(),
+            self::JitMovesAnyCharacterRunInOneStep(),
             self::NonAtomicAssertionShortSyntax(),
             self::GroupHoldingItsOwnReferenceBacktracks(),
             self::RepeatedAssertionKeepsItsCount(),
@@ -453,6 +459,7 @@ final class PcreFeature implements UnitEnum
             'LookbehindLengthOverflowRefused' => '10.34',
             'LongestLookbehindCountsItsBranchesOnly' => '10.34',
             'CasePairClassIsACaselessCharacter' => '10.34',
+            'JitMovesAnyCharacterRunInOneStep' => '10.34',
             'NonAtomicAssertionShortSyntax' => '10.35',
             'GroupHoldingItsOwnReferenceBacktracks' => '10.35',
             'RepeatedAssertionKeepsItsCount' => '10.35',
