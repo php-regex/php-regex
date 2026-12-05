@@ -105,15 +105,20 @@ CHANGELOG
    quadratic search for PCRE2 10.44 (1.2 then 18 ms on 2,000 then 8,000
    `a` and an `x` with `pcre.jit=0`), and `/a.*+x/s` for 10.33 and earlier
    (0.68 then 10.7 ms with the JIT of PHP 7.4.5).
- * An atomic group, or a bounded possessive repeat of a group, whose body
-   may match nothing is kept with every way through it where a repeat of
-   one character may stand right before it, unless the body is one repeat
-   of one character: PCRE2 makes that repeat possessive as if the group
-   could not be skipped, and it never gives back what the pattern after the
-   group needs. `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and
-   `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/` were safe (proven), while PHP
-   exhausts its backtrack limit on 26 newlines, which both match without
-   auto-possession.
+ * A repeat of one character PCRE2 makes possessive before an atomic
+   group, or a bounded possessive repeat of a group, whose body may match
+   nothing, as if the group could not be skipped, is read possessive: it
+   never gives back what the pattern after the group needs. `/a*(?:b)?+a/`
+   was safe (proven), while its search is quadratic (16, 64 then 257 ms on
+   8,000, 16,000 then 32,000 `a` and a `!` without the JIT); its search cost
+   is reported, and confirmed mode replays it as `/(?:a)*+(?:b)?+a/`.
+   `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/`,
+   which PHP gives up on with 26 newlines though both match them without
+   auto-possession, were safe (proven) and are exponential. Where PCRE2 may
+   make a repeat possessive so in a case the analysis does not read, a
+   class or a type beside another (`\d*` before `(?:\s)?+`), the group is
+   kept with every way through it, unless its body is one repeat of one
+   character, and the pattern is not safe (proven) for one attempt.
  * A possessive run whose bound is read as unbounded, alone or in an atomic
    group, is kept with every way through it: read as the longest run, it
    left nothing to what follows, where the engine stops at the bound.
