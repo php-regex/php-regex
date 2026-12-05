@@ -249,6 +249,8 @@ final class Str
     }
 }
 
+$str = new Str();
+$input = 'foo';
 $str->matches($input, '/(foo/');
 ```
 

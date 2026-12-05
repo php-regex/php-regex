@@ -48,6 +48,8 @@ preg_match('/\N{LATIN SMALL LETTER A}/', $value);
 // preg_match(): Compilation failed: PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u at offset 3
 ```
 
+PCRE2 10.49 prints offset 3 for the name; PCRE2 10.39 to 10.44, the releases PHP 8.1 to 8.5 bundle, print 2. The other offsets of this page are the same on every release.
+
 ## How to fix it
 
 ```php

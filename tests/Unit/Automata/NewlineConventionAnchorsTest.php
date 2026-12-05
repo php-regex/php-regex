@@ -19,6 +19,7 @@ use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class NewlineConventionAnchorsTest extends TestCase
 {
+    use PcreGates;
     use PhpUnitForwardCompat;
 
     private const BYTES = ['a', 'b', "\r", "\n", "\0"];
@@ -95,7 +97,6 @@ final class NewlineConventionAnchorsTest extends TestCase
     {
         $search = '/'.$options.$body.'/'.$flags;
         $whole = '/'.$options.'\A(?:'.$body.')\z/'.$flags;
-        $this->assertSame($withJit, JitInAFreshProcess::matched($search, "\r\n"));
         $this->assertSame($withoutJit, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n"));
         $this->assertSame(1, preg_match($search, "\r\n", $matches, 0, 1));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n", $matches, 0, 1));
@@ -108,10 +109,13 @@ final class NewlineConventionAnchorsTest extends TestCase
             $this->assertSame($all, self::accepts($full, $subject, false), \sprintf('%s matched against the whole of %s.', $search, json_encode($subject)));
         }
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains('may skip a match that starts between "\r" and "\n"');
+        $refusal = self::refusal(static fn () => $solver->compile($search, new SolverOptions(matchMode: MatchMode::Partial)));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, $search.' is read.');
+        $this->assertStringContainsString('may skip a match that starts between "\r" and "\n"', $refusal->getMessage());
 
-        $solver->compile($search, new SolverOptions(matchMode: MatchMode::Partial));
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($search);
+        $this->assertSame($withJit, JitInAFreshProcess::matched($search, "\r\n"));
     }
 
     /**
@@ -131,7 +135,6 @@ final class NewlineConventionAnchorsTest extends TestCase
         for ($start = 0; $start <= \strlen($witness); $start++) {
             $this->assertSame($start === $between ? 1 : 0, preg_match($search.'A', $witness, $matches, 0, $start), \sprintf('%s tried at %d of %s.', $search, $start, json_encode($witness)));
         }
-        $this->assertSame(1, JitInAFreshProcess::matched($search, $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), $witness));
 
         $partial = (new LanguageSolver())->compile($search, new SolverOptions(matchMode: MatchMode::Partial));
@@ -141,6 +144,10 @@ final class NewlineConventionAnchorsTest extends TestCase
             $this->assertSame($found, 1 === preg_match('/(*NO_JIT)'.substr($search, 1), $subject), \sprintf('%s on %s, without the JIT.', $search, json_encode($subject)));
             $this->assertSame($found, self::accepts($partial, $subject, false), \sprintf('%s searched in %s.', $search, json_encode($subject)));
         }
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($search);
+        $this->assertSame(1, JitInAFreshProcess::matched($search, $witness));
     }
 
     /**
@@ -454,5 +461,21 @@ final class NewlineConventionAnchorsTest extends TestCase
         }
 
         return $all;
+    }
+
+    /**
+     * The refusal the call ends on, or null where it ends on none.
+     *
+     * @param \Closure(): mixed $call
+     */
+    private static function refusal(\Closure $call): ?ComplexityException
+    {
+        try {
+            $call();
+        } catch (ComplexityException $refusal) {
+            return $refusal;
+        }
+
+        return null;
     }
 }

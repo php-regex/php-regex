@@ -26,11 +26,11 @@ PHP compiled the pattern, went to hand it to its JIT, and the JIT returned an er
 
 ```php
 $pattern = '/'.str_repeat('(a)', 6000).'/'; // 6000 capturing groups
-var_dump(preg_match($pattern, str_repeat('a', 6000))); // int(1)
+var_dump(preg_match($pattern, str_repeat('a', 6000))); // int(1), given the memory said below
 // preg_match(): JIT compilation failed: feature is not supported by the JIT compiler
 ```
 
-The warning comes first, then the `int(1)`. Nothing is lost but speed: the call returns what the pattern says, `$matches` is filled, and `preg_last_error()` still says `PREG_NO_ERROR`.
+The warning comes first, then the `int(1)`: the call returns what the pattern says, `$matches` is filled, and `preg_last_error()` still says `PREG_NO_ERROR`. What goes with the JIT is speed, and for this pattern memory. The interpreter keeps a frame for each group it enters, and each frame holds the offsets of all 6000 groups: measured on PCRE2 10.49, the match peaks at 1.5 GB. Under PHP's default `memory_limit` of `128M`, the warning is followed by `Fatal error: Allowed memory size of 134217728 bytes exhausted`, and `int(1)` comes only with a `memory_limit` of `2G` or `-1`.
 
 ## Why PHP prints it
 
@@ -59,7 +59,7 @@ $pattern = '/'.str_repeat('(?:a)', 6000).'/'; // 6000 groups, none capturing
 var_dump(preg_match($pattern, str_repeat('a', 6000))); // int(1)
 ```
 
-**Or turn the JIT off.** The interpreter matches the same strings, slower on a long subject, and the warning goes with the JIT. The setting is `pcre.jit`, and it can be changed anywhere:
+**Or turn the JIT off.** The interpreter matches the same strings, slower on a long subject, and the warning goes with the JIT. The memory the interpreter takes stays: for the pattern of the example, the groups that do not capture are the fix. The setting is `pcre.jit`, and it can be changed anywhere:
 
 ```php
 ini_set('pcre.jit', '0'); // before the first preg_*() call of the process

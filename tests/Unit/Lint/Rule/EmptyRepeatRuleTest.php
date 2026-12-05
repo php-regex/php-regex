@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Toolkit\Regex;
@@ -279,6 +280,50 @@ final class EmptyRepeatRuleTest extends TestCase
         yield 'star on a shorthand range' => ['pattern' => '/(?:\\d{0,3})*/', 'rewrite' => '/\\d*/', 'tip' => '\\d*', 'subjects' => ['', '1', '12345', 'a1', '1a2']];
         // A quoted span closed before the group leaves the operand bare.
         yield 'after a closed quote' => ['pattern' => '/\\Qx*\\E(?:a*)+/', 'rewrite' => '/\\Qx*\\Ea*/', 'tip' => 'a*', 'subjects' => ['x*', 'x*aa', 'xa', 'ax*a']];
+    }
+
+    /**
+     * Each quote holds the items written inside it alone: a repeat before,
+     * between or after quotes is rewritten, an item a quote holds is not,
+     * and an escaped backslash opens no quote.
+     */
+    #[Test]
+    public function test_each_quote_of_a_pattern_holds_its_own_items_alone(): void
+    {
+        $pattern = '/(?:a*)+\Qa\E(?:\Q*\E*)+\Qb\E(?:c*)+\Qd(?:\E(?:\Q+\E*)+(?:e*)+\\\\Q(?:f*)+\Qg/';
+        $rewrite = '/a*\Qa\E(?:\Q*\E*)+\Qb\Ec*\Qd(?:\E(?:\Q+\E*)+e*\\\\Qf*\Qg/';
+
+        // Oracle, PHP 8.4.26 / PCRE2 10.49: the rewrites match what the repeats match.
+        $this->assertSame(1, preg_match($pattern, 'aaa**bccd(?:++ee\\Qffg'));
+        foreach (['', 'aaa**bccd(?:++ee\\Qffg', 'a*bd(?:\\Qg', 'ab\\d(?:+e\\Qg', 'xaa*bcd(?:e\\Qfgy'] as $subject) {
+            $this->assertSame(preg_match($pattern, $subject, $original), preg_match($rewrite, $subject, $rewritten), $subject);
+            $this->assertSame($original, $rewritten, $subject);
+        }
+
+        $linter = new PatternLinter(rules: ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze(Regex::create()->parse($pattern)));
+        $this->assertSame(['Write "a*" instead.', null, 'Write "c*" instead.', null, 'Write "e*" instead.', 'Write "f*" instead.'], $hints);
+    }
+
+    /**
+     * A linter reads the quotes of each pattern anew: a quote left open to
+     * the end of one pattern holds nothing of the next.
+     */
+    #[Test]
+    public function test_the_quotes_of_one_pattern_hold_nothing_of_the_next(): void
+    {
+        // Oracle, PHP 8.4.26 / PCRE2 10.49: the rewrite matches what the repeat matches.
+        foreach (['x', 'xaa', 'yxab'] as $subject) {
+            $this->assertSame(preg_match('/x(?:a*)+/', $subject, $original), preg_match('/xa*/', $subject, $rewritten), $subject);
+            $this->assertSame($original, $rewritten, $subject);
+        }
+
+        $linter = new PatternLinter(rules: ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+        $this->assertSame([], $linter->analyze(Regex::create()->parse('/\Qquoted to the end/')));
+
+        $violations = $linter->analyze(Regex::create()->parse('/x(?:a*)+/'));
+        $this->assertCount(1, $violations);
+        $this->assertSame('Write "a*" instead.', $violations[0]->hint);
     }
 
     /**

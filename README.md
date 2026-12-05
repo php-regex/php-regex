@@ -240,13 +240,13 @@ if (!$result->isValid) {
 
 // Check for ReDoS (theoretical by default)
 $analysis = $regex->redos('/(a+)+$/');
-echo $analysis->severity->value, PHP_EOL;    // 'critical'
-echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
-echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!"': the input that triggers it
+echo $analysis->severity->value, PHP_EOL;    // critical
+echo $analysis->headline(), PHP_EOL;         // Exponential backtracking (proven)
+echo $analysis->witness->render(), PHP_EOL;  // "a" x n . "!": the input that triggers it
 
 // Optional: replay the attack on the running PCRE
 $confirmed = $regex->redos('/(a+)+$/', new RedosOptions(RedosMode::Confirmed));
-echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // 'confirmed'
+echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // confirmed
 
 // Get human-readable explanation
 echo $regex->explain('/\d{4}-\d{2}-\d{2}/'), PHP_EOL;
