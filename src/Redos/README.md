@@ -184,7 +184,8 @@ Documentation
 -------------
 
 * [Quick start](https://php-regex.com/quick-start/) — where the ReDoS check sits in the opening tour
-* [ReDoS guide](https://php-regex.com/guides/redos/) — the verdict and its guarantee, the witness, confirmed mode and the mitigations
+* [ReDoS guide](https://php-regex.com/guides/redos/) — the attack in plain PHP, the verdict, confirmed mode and the fixes
+* [ReDoS analysis reference](https://php-regex.com/reference/redos-analysis/) — what a verdict guarantees and its limits, every field of the result
 * [ReDoS deep dive](https://php-regex.com/concepts/redos/) — how backtracking explodes, shape by shape, and how the model finds it
 * [API reference](https://php-regex.com/reference/api/) — the analyzer's options and the aggregate analysis report
 * [Backward compatibility](https://php-regex.com/reference/backward-compatibility/) — what stays stable across releases

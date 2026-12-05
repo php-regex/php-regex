@@ -22,7 +22,7 @@ rule_ids:
 | `medium`   | polynomial, degree 2 (quadratic) | Monitor and plan fix |
 | `low`      | heuristic finding only           | Accept with logging  |
 
-See the [ReDoS guide](../../guides/redos.md) for the guarantee and its limits.
+See the [ReDoS guide](../../guides/redos.md) to read the verdict and fix the pattern, and the [ReDoS analysis reference](../redos-analysis.md#the-guarantee) for the guarantee and its limits.
 
 **Example:**
 ```php
