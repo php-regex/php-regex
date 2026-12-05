@@ -2285,10 +2285,13 @@ final class AmbiguityFinder
      * Whether no witness can exist for an ambiguity of the item: after it
      * reads, every continuation is accepted, on paths the model reads as the
      * engine does, or every run abandoned inside its loop is bounded
-     * (abandonsShortRuns()). A bounded repeat read as unbounded, or an atomic
-     * body kept with every way through it, widens what succeeds:
-     * "[^x]{0,20}(?:x|\z)" read as "[^x]*(?:x|\z)" accepts whatever follows,
-     * where the engine fails once twenty characters are not enough.
+     * (abandonsShortRuns()), or the engine, once it reads the item,
+     * succeeds or gives it back before it reads on
+     * (ItemAutomaton::succeedsOnceRead()). A bounded repeat read as
+     * unbounded, or an atomic body kept with every way through it, widens
+     * what succeeds: "[^x]{0,20}(?:x|\z)" read as "[^x]*(?:x|\z)" accepts
+     * whatever follows, where the engine fails once twenty characters are
+     * not enough.
      *
      * Without widening, the end of the subject right after the item may
      * reject (acceptsEveryCharacter()): every round of the ambiguity reads
@@ -2299,7 +2302,7 @@ final class AmbiguityFinder
      */
     private function disproved(int $state): bool
     {
-        if (isset($this->shortRuns[$state])) {
+        if (isset($this->shortRuns[$state]) || $this->automaton->succeedsOnceRead($state)) {
             return true;
         }
 
@@ -3632,7 +3635,10 @@ final class AmbiguityFinder
      * the start of the pattern. With $blocking, an item is left out when one
      * of the items after it succeeds before whatever character the loop reads
      * next: a pump through it is accepted at once, so no ambiguity through it
-     * can make an attempt fail.
+     * can make an attempt fail. So is an item the engine, once it reads it,
+     * succeeds after or gives back before it reads on, a success the model
+     * leaves undecided for a lookaround included
+     * (ItemAutomaton::succeedsOnceRead()).
      */
     private function components(bool $blocking): void
     {
@@ -3650,6 +3656,12 @@ final class AmbiguityFinder
 
             $blocked = [];
             foreach ($edges as $item => $next) {
+                if ($automaton->succeedsOnceRead($item)) {
+                    $blocked[$item] = true;
+
+                    continue;
+                }
+
                 // The classes the loop may read after the item.
                 $ahead = null;
                 foreach ($next as $successor) {
