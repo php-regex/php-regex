@@ -17,7 +17,7 @@ rule_ids:
 
 **Visual Explanation:**
 ```
-Pattern: /(a+)+b/
+Pattern: /(a+)+$/
 Input: "aaaaa!"
 Inner (a+) can match 1..n and the outer + repeats 1..n
 Result: many backtracking paths
