@@ -97,6 +97,11 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * the dot, a lookahead read again at each step, a bounded repeat read
      * as unbounded, which keeps the heuristics' verdict. Two loops before a
      * run PCRE2 moves in one step keep their own degree, not one more.
+     *
+     * The bounded repeat is timed on 1,000 then 4,000 "!", under its bound:
+     * 0.64 then 10 ms in the interpreter of PCRE2 10.49. On a quarter of
+     * that, its attempt takes a few hundredths of a millisecond, too little
+     * to time.
      */
     #[Test]
     #[DataProvider('provideRunsReadOneCharacterAtATime')]
@@ -132,7 +137,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 2000, 'degree' => 2];
         yield 'two loops before a possessive dot-star' => ['pattern' => '/\A.+.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 300, 'degree' => 2];
         yield 'a lookahead without s read again at each step' => ['pattern' => '/\A.+(?=[^\n]*+x)/', 'pump' => '!', 'suffix' => '', 'words' => 2000, 'degree' => null];
-        yield 'a bounded possessive dot without s' => ['pattern' => '/\A.+.{0,5000}+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => null];
+        yield 'a bounded possessive dot without s' => ['pattern' => '/\A.+.{0,5000}+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => null];
     }
 
     /**

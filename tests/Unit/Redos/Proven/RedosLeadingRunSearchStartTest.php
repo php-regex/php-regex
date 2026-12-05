@@ -63,7 +63,10 @@ final class RedosLeadingRunSearchStartTest extends TestCase
      * for those targets. The oracle asks for eight times as long on four
      * times the subject, halfway between a linear search and a quadratic
      * one; it reads a longer subject where the run is anchored, whose
-     * search takes too little to time on a short one.
+     * search takes too little to time on a short one. A possessive run the
+     * engine moves in one step leaves that search a microsecond or two on
+     * any subject, which the clock reads as 0 or 1: a search shorter than
+     * a tenth of a millisecond is no quadratic one, whatever its ratio.
      */
     #[Test]
     #[DataProvider('provideRunsAnchoredFromARelease')]
@@ -71,7 +74,7 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     {
         $anchored = null === $from || PcreTarget::runtime()->supports($from);
         [$short, $long] = self::searchSeconds($pattern, $anchored ? 2000 : 500);
-        $this->assertSame(!$anchored, $long >= 8 * $short, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $this->assertSame(!$anchored, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -174,17 +177,19 @@ final class RedosLeadingRunSearchStartTest extends TestCase
      * Nor does PCRE2 move a possessive repeat of such a run to the end of
      * the subject in one step: the loop before it gives back one character
      * at a time, and each costs the rest of the run again. The attempt is
-     * quadratic, as /\A.+[^\n]*+x/ is: /\A.+\P{Cs}*+x/ takes 0.68 then 11 ms
-     * on 1,000 then 4,000 "!" and "!x" in the interpreter of PCRE2 10.49, 0.63
-     * then 10 ms with the JIT.
+     * quadratic, as /\A.+[^\n]*+x/ is: /\A.+\P{Cs}*+x/ takes 2.7 then 42 ms
+     * on 2,000 then 8,000 "!" and "!x" in the interpreter of PCRE2 10.49, 2.4
+     * then 38 ms with the JIT. A run quicker to read is read on a longer
+     * subject, so that each attempt takes milliseconds: a fraction of one
+     * is too little to time.
      */
     #[Test]
     #[DataProvider('provideRunsNeverMovedInOneStep')]
-    public function test_a_possessive_run_read_one_character_at_a_time_keeps_the_loop_before_it_quadratic(string $pattern): void
+    public function test_a_possessive_run_read_one_character_at_a_time_keeps_the_loop_before_it_quadratic(string $pattern, int $words): void
     {
         $interpreted = PcreInterpreter::pattern($pattern);
-        $short = self::seconds($interpreted, str_repeat('!', 1000).'!x');
-        $long = self::seconds($interpreted, str_repeat('!', 4000).'!x');
+        $short = self::seconds($interpreted, str_repeat('!', $words).'!x');
+        $long = self::seconds($interpreted, str_repeat('!', 4 * $words).'!x');
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -196,14 +201,14 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, words: int}>
      */
     public static function provideRunsNeverMovedInOneStep(): iterable
     {
-        yield 'a property alone' => ['pattern' => '/\A.+\P{Cs}*+x/'];
-        yield 'a property and its negation' => ['pattern' => '/\A.+[\p{L}\P{L}]*+x/'];
-        yield 'a negated property under u' => ['pattern' => '/\A.+[^\p{Cs}]*+x/u'];
-        yield '[\s\S] under (*UCP)' => ['pattern' => '/(*UCP)\A.+[\s\S]*+x/'];
+        yield 'a property alone' => ['pattern' => '/\A.+\P{Cs}*+x/', 'words' => 2000];
+        yield 'a property and its negation' => ['pattern' => '/\A.+[\p{L}\P{L}]*+x/', 'words' => 1000];
+        yield 'a negated property under u' => ['pattern' => '/\A.+[^\p{Cs}]*+x/u', 'words' => 1000];
+        yield '[\s\S] under (*UCP)' => ['pattern' => '/(*UCP)\A.+[\s\S]*+x/', 'words' => 1000];
     }
 
     /**
@@ -213,15 +218,17 @@ final class RedosLeadingRunSearchStartTest extends TestCase
      * does for any run PCRE2 does not move in one step. Each attempt at an
      * "a" reads the rest of the subject: 3.9 then 62 ms on 1,000 then 4,000
      * "a" and an "x" for /(*UCP)a[\s\S]*+x/ in the interpreter of PCRE2
-     * 10.49, 0.011 then 0.046 ms with the JIT.
+     * 10.49, 0.011 then 0.046 ms with the JIT; 2.7 then 44 ms on 2,000 then
+     * 8,000 for /a\P{Cs}*+x/, a run quicker to read, timed on a longer
+     * subject for that.
      */
     #[Test]
     #[DataProvider('provideSearchesThroughARunReadOneCharacterAtATime')]
-    public function test_the_replay_counts_a_possessive_run_read_one_character_at_a_time(string $pattern): void
+    public function test_the_replay_counts_a_possessive_run_read_one_character_at_a_time(string $pattern, int $words): void
     {
         $interpreted = PcreInterpreter::pattern($pattern);
-        $short = self::seconds($interpreted, str_repeat('a', 1000).'x');
-        $long = self::seconds($interpreted, str_repeat('a', 4000).'x');
+        $short = self::seconds($interpreted, str_repeat('a', $words).'x');
+        $long = self::seconds($interpreted, str_repeat('a', 4 * $words).'x');
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $cost = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
@@ -232,13 +239,13 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, words: int}>
      */
     public static function provideSearchesThroughARunReadOneCharacterAtATime(): iterable
     {
-        yield '[\s\S] under (*UCP)' => ['pattern' => '/(*UCP)a[\s\S]*+x/'];
-        yield 'a property alone' => ['pattern' => '/a\P{Cs}*+x/'];
-        yield 'a property and its negation' => ['pattern' => '/a[\p{L}\P{L}]*+x/'];
+        yield '[\s\S] under (*UCP)' => ['pattern' => '/(*UCP)a[\s\S]*+x/', 'words' => 1000];
+        yield 'a property alone' => ['pattern' => '/a\P{Cs}*+x/', 'words' => 2000];
+        yield 'a property and its negation' => ['pattern' => '/a[\p{L}\P{L}]*+x/', 'words' => 1000];
     }
 
     /**
