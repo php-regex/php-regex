@@ -130,7 +130,7 @@ preg_match('/\p{L}/u', $text);  // Unicode properties
 
 #### Does this guarantee ReDoS safety?
 
-**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so. The [ReDoS guide](../guides/redos.md#the-guarantee) lists every limit.
+**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so. The [ReDoS analysis reference](redos-analysis.md#the-guarantee) lists every limit.
 
 ```php
 $analysis = Regex::create()->redos('/(a+)+b/');
