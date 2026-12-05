@@ -12,7 +12,7 @@ head_title: "Lookahead and lookbehind in a PHP regex"
 
 ## 1) What are Lookarounds?
 
-A **lookaround** is a **zero-width** assertion. "Zero-width" means it consumes no characters: it only checks <q>Is there X before/after this position?</q> and never adds anything to the match.
+A **lookaround** is a **zero-width** assertion. <q>Zero-width</q> means it consumes no characters: it only checks <q>Is there X before/after this position?</q> and never adds anything to the match.
 
 If the check passes, the engine continues at the same position. If not, it fails.
 
@@ -140,7 +140,7 @@ echo $matches[0], PHP_EOL; // document
 ```
 {: data-run="" }
 
-### Match word only if not followed by "ing"
+### Match word only if not followed by <q>ing</q>
 
 ```php
 preg_match('/\bwalk(?!ing)\b/', 'I walk to work', $matches);
@@ -266,7 +266,7 @@ Extract just the domain from `user@example.com` using lookarounds (no capturing 
 
 ## Common Pitfalls
 
-- **Forgetting zero-width** — `/(?=\d)\d/` matches a single digit; the lookahead doesn't "add" it
+- **Forgetting zero-width** — `/(?=\d)\d/` matches a single digit; the lookahead doesn't <q>add</q> it
 - **Unbounded lookbehind** — avoid `+`, `*` inside lookbehind unless bounded
 - **Using lookbehind when lookahead reads better** — often `/X(?=Y)/` is clearer than trying to reverse things
 - **Greedy conflicts** — check the position where your quantified part actually stops
@@ -293,6 +293,7 @@ echo $regex->explain('/\d+(?=USD)/'), PHP_EOL;
 //     'D'
 //   End group
 ```
+{: data-run="library" }
 
 ---
 

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use PHPRegex\Toolkit\Regex;
+use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,14 +39,34 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class RunnableFenceTest extends TestCase
 {
+    /**
+     * A use of the library: its namespace followed by a name, as an import
+     * or a qualified class reference writes it.
+     */
+    private const LIBRARY_REFERENCE = '/\\\\?PHPRegex\\\\\w/';
+
     private const TUTORIAL = __DIR__.'/../../docs/tutorial';
+
+    private const DOCS = __DIR__.'/../../docs';
+
+    private const AUTOLOAD = __DIR__.'/../../vendor/autoload.php';
+
+    /**
+     * Every php fence of the docs that uses the library, runs on its own and
+     * prints was marked: 102 of them, the quick start's included. A fence
+     * that only illustrates (a fragment, a class without a call) stays
+     * copy-only.
+     */
+    private const MINIMUM_LIBRARY_FENCES = 102;
 
     /**
      * The marking pass left the tutorial with 87 runnable fences: 44 that
      * already printed (two of them gained the subject their prose had left
      * implicit), and 43 silent ones that gained the one line that prints.
      * The floor, not the exact count, is the contract: a chapter yet to be
-     * written adds fences, it does not retire the ones it has.
+     * written adds fences, it does not retire the ones it has. The count is
+     * the tutorial's plain fences only; the other pages are checked fence by
+     * fence, without a floor.
      */
     private const MINIMUM_RUNNABLE_FENCES = 87;
 
@@ -53,7 +75,7 @@ final class RunnableFenceTest extends TestCase
     {
         $count = 0;
         foreach (glob(self::TUTORIAL.'/*.md') ?: [] as $page) {
-            $count += \count(self::runnableFences((string) $page));
+            $count += \count(array_filter(self::runnableFences((string) $page), static fn (array $fence): bool => !$fence['library']));
         }
 
         $this->assertGreaterThanOrEqual(
@@ -88,33 +110,148 @@ final class RunnableFenceTest extends TestCase
     #[DataProvider('provideRunnableFences')]
     public function test_a_runnable_fence_needs_only_the_php_it_runs_on(string $code, string $page, int $line): void
     {
-        // The browser engine is plain PHP: the library is not installed in
-        // it. A fence that names a PHPRegex class would fatal in the panel,
-        // so the library fences stay copy-only and this test holds the line.
-        $this->assertStringNotContainsString(
-            'PHPRegex',
+        // A plain fence runs on the bare engine: the library is not loaded
+        // there, so a fence naming a PHPRegex class must be marked
+        // data-run="library" instead. Only a qualified name counts
+        // (PHPRegex\Toolkit\Regex), the bare word PHPRegex does not.
+        $this->assertDoesNotMatchRegularExpression(
+            self::LIBRARY_REFERENCE,
             $code,
-            sprintf('%s line %d: the runnable engine ships plain PHP only.', basename($page), $line),
+            sprintf('%s line %d: a fence that uses the library must be marked data-run="library".', basename($page), $line),
         );
     }
 
-    /**
-     * @return iterable<string, array{string, string, int}>
-     */
-    public static function provideRunnableFences(): iterable
+    #[Test]
+    public function test_the_docs_mark_enough_library_fences_runnable(): void
     {
-        foreach (glob(self::TUTORIAL.'/*.md') ?: [] as $page) {
-            foreach (self::runnableFences((string) $page) as $fence) {
-                yield basename($page).':'.$fence['line'] => [$fence['code'], (string) $page, $fence['line']];
+        $count = iterator_count(self::provideLibraryFences());
+
+        $this->assertGreaterThanOrEqual(
+            self::MINIMUM_LIBRARY_FENCES,
+            $count,
+            sprintf('Expected at least %d runnable library fences across the docs, found %d.', self::MINIMUM_LIBRARY_FENCES, $count),
+        );
+    }
+
+    #[Test]
+    #[DataProvider('provideLibraryFences')]
+    public function test_a_library_fence_runs_to_a_zero_exit_and_prints(string $code, string $page, int $line): void
+    {
+        $source = str_starts_with(ltrim($code), '<?php') ? $code : "<?php\n\n".$code;
+        $stdout = '';
+        $exitCode = self::runPhp($source, $stdout, self::AUTOLOAD);
+        $this->assertSame(0, $exitCode, sprintf('%s line %d: the library snippet exits with code %d.', basename($page), $line, $exitCode));
+        $this->assertNotSame('', trim($stdout), sprintf('%s line %d: the library snippet prints nothing.', basename($page), $line));
+    }
+
+    #[Test]
+    public function test_a_library_fence_may_open_with_a_declare_statement(): void
+    {
+        // The library is loaded before the snippet, never inside it: a
+        // declare() or a namespace must stay the snippet's first statement.
+        $stdout = '';
+        $exitCode = self::runPhp("<?php\n\ndeclare(strict_types=1);\n\nuse PHPRegex\\Toolkit\\Regex;\n\necho Regex::class, \"\\n\";", $stdout, self::AUTOLOAD);
+
+        $this->assertSame(0, $exitCode, $stdout);
+        $this->assertSame(Regex::class, trim($stdout));
+    }
+
+    #[Test]
+    #[DataProvider('provideLibraryFences')]
+    public function test_a_library_fence_uses_the_library(string $code, string $page, int $line): void
+    {
+        $this->assertMatchesRegularExpression(
+            self::LIBRARY_REFERENCE,
+            $code,
+            sprintf('%s line %d: a fence marked data-run="library" that never names a PHPRegex class loads the library for nothing.', basename($page), $line),
+        );
+    }
+
+    #[Test]
+    public function test_the_extraction_reads_both_markers_and_ignores_other_values(): void
+    {
+        $page = tempnam(sys_get_temp_dir(), 'phpregex-fences');
+        \assert(\is_string($page));
+        file_put_contents($page, implode("\n", [
+            '```php', 'echo 1;', '```', '{: data-run="" }', '',
+            '```php', 'echo 2;', '```', '{: data-run="library" }', '',
+            '```php', 'echo 3;', '```', '{: data-run="other" }', '',
+            '```bash', 'echo 4', '```', '{: data-run="library" }', '',
+        ]));
+
+        try {
+            $fences = self::runnableFences($page);
+        } finally {
+            unlink($page);
+        }
+
+        $this->assertSame([
+            ['code' => 'echo 1;', 'line' => 2, 'library' => false],
+            ['code' => 'echo 2;', 'line' => 7, 'library' => true],
+        ], $fences);
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, int}>
+     */
+    public static function provideRunnableFences(): \Generator
+    {
+        yield from self::fencesOfKind(false);
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, int}>
+     */
+    public static function provideLibraryFences(): \Generator
+    {
+        yield from self::fencesOfKind(true);
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, int}>
+     */
+    private static function fencesOfKind(bool $library): \Generator
+    {
+        foreach (self::pages() as $page) {
+            foreach (self::runnableFences($page) as $fence) {
+                if ($fence['library'] === $library) {
+                    yield substr($page, \strlen((string) realpath(self::DOCS)) + 1).':'.$fence['line'] => [$fence['code'], $page, $fence['line']];
+                }
             }
         }
     }
 
     /**
-     * The same extraction the site's markup expresses: a php fence whose
-     * closing fence line is followed by the attribute line `{: data-run="" }`.
+     * Every Markdown page of the site, the built site and installed
+     * dependencies left out.
      *
-     * @return list<array{code: string, line: int}>
+     * @return list<string>
+     */
+    private static function pages(): array
+    {
+        $root = (string) realpath(self::DOCS);
+        $pages = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            static fn (\SplFileInfo $file): bool => !$file->isDir() || !\in_array($file->getFilename(), ['_site', 'vendor', 'node_modules', '.jekyll-cache'], true),
+        ));
+        foreach ($files as $file) {
+            Assert::assertInstanceOf(\SplFileInfo::class, $file);
+            if ('md' === $file->getExtension()) {
+                $pages[] = $file->getPathname();
+            }
+        }
+        sort($pages);
+
+        return $pages;
+    }
+
+    /**
+     * The same extraction the site's markup expresses: a php fence whose
+     * closing fence line is followed by the attribute line `{: data-run="" }`,
+     * or `{: data-run="library" }` for a fence that runs on the library.
+     *
+     * @return list<array{code: string, line: int, library: bool}>
      */
     private static function runnableFences(string $page): array
     {
@@ -148,8 +285,8 @@ final class RunnableFenceTest extends TestCase
             }
 
             $next = trim($lines[$number + 1] ?? '');
-            if ('php' === $state && 1 === preg_match('/^\{:\s*data-run\s*=\s*""\s*\}$/', $next)) {
-                $fences[] = ['code' => implode("\n", $code), 'line' => $first];
+            if ('php' === $state && 1 === preg_match('/^\{:\s*data-run\s*=\s*"(library)?"\s*\}$/', $next, $marker)) {
+                $fences[] = ['code' => implode("\n", $code), 'line' => $first, 'library' => isset($marker[1])];
             }
 
             $state = 'prose';
@@ -170,8 +307,12 @@ final class RunnableFenceTest extends TestCase
      * proc_get_status() has observed the exit, so the exit code is the one
      * read at that observation, and proc_close() only reaps the child.
      */
-    private static function runPhp(string $source, string &$stdout): int
+    private static function runPhp(string $source, string &$stdout, ?string $prepend = null): int
     {
+        if (null !== $prepend) {
+            Assert::assertFileExists($prepend, 'The library examples run on the installed library: run composer install first.');
+        }
+
         $file = tempnam(sys_get_temp_dir(), 'phpregex-runnable-fence');
         \assert(\is_string($file));
         file_put_contents($file, $source);
@@ -179,7 +320,7 @@ final class RunnableFenceTest extends TestCase
         $stderrFile = $file.'.err';
 
         $process = proc_open(
-            [\PHP_BINARY, '-n', '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', $file],
+            [\PHP_BINARY, '-n', '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', ...(null === $prepend ? [] : ['-d', 'auto_prepend_file='.$prepend]), $file],
             [1 => ['file', $stdoutFile, 'w'], 2 => ['file', $stderrFile, 'w']],
             $pipes,
         );

@@ -51,7 +51,7 @@ assertions (`MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern`,
 `IsLinearPattern`) compose with `assertThat()` and boolean composition.
 Assert no match with `DoesNotMatchPattern` rather than `LogicalNot` around
 `MatchesPattern`: the negation reads a pattern that does not parse, or an
-engine refusal, as "not a match", where `DoesNotMatchPattern` fails with the
+engine refusal, as <q>not a match</q>, where `DoesNotMatchPattern` fails with the
 library's or the engine's words.
 
 ## The capture expectation
@@ -144,7 +144,7 @@ the pattern has no group 2 under the n modifier; only named groups capture under
 A pattern that does not parse fails with the library's message, byte
 position and caret snippet; `preg_match()` answering `false` — invalid
 UTF-8 under `/u`, a backtrack limit — fails with `preg_last_error_msg()`,
-never as "no match".
+never as <q>no match</q>.
 
 A failure message quotes the pattern, the subject and the captured values,
 each under its own ceiling: at most 256 values, an array counted with its

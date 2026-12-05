@@ -49,7 +49,7 @@ Group `1` captures either `"` or `'`, `\1` forces the same one at the end. Note 
 
 ## 2) Subroutines `(?1)`, `(?&name)`
 
-A **subroutine** reuses the **pattern** of another group: it runs that group's regex again at the current position. Captures made during the call last only until it returns: afterwards, the group holds what it held before. The difference from a backreference is what gets repeated: `\1` repeats captured *text*, `(?1)` repeats a *pattern*. Think of it as "insert this group's recipe here".
+A **subroutine** reuses the **pattern** of another group: it runs that group's regex again at the current position. Captures made during the call last only until it returns: afterwards, the group holds what it held before. The difference from a backreference is what gets repeated: `\1` repeats captured *text*, `(?1)` repeats a *pattern*. Think of it as <q>insert this group's recipe here</q>.
 
 ### Numbered subroutine
 
@@ -109,11 +109,11 @@ echo $matches[0], PHP_EOL; // (a(b)c)
 
 ## 4) Conditionals `(?(...)yes|no)`
 
-Conditionals let you do "if this group matched, do X, else do Y".
+Conditionals let you do <q>if this group matched, do X, else do Y</q>.
 
 ### Based on a numbered group
 
-Read `(?(1)b|c)` as: *if group 1 took part in the match, match `b` here, otherwise match `c`*. "Took part" means the group was used on this attempt: an optional group that was skipped, like `(a)?` on `"c"`, did not take part, but a group that matched the empty string, like `(a*)`, did, so `/^(a*)(?(1)b|c)/` still requires `b`.
+Read `(?(1)b|c)` as: *if group 1 took part in the match, match `b` here, otherwise match `c`*. <q>Took part</q> means the group was used on this attempt: an optional group that was skipped, like `(a)?` on `"c"`, did not take part, but a group that matched the empty string, like `(a*)`, did, so `/^(a*)(?(1)b|c)/` still requires `b`.
 
 ```php
 // (?(1)b|c): group 1 took part -> require 'b'; otherwise -> require 'c'
@@ -144,9 +144,9 @@ echo $matches[0], PHP_EOL; // c
 
 ## 5) Practical Tips
 
-- **Backreferences** = "match the same text again"
-- **Subroutines** = "run this group's pattern again"
-- **Recursion** = "run the whole pattern again"
+- **Backreferences** = <q>match the same text again</q>
+- **Subroutines** = <q>run this group's pattern again</q>
+- **Recursion** = <q>run the whole pattern again</q>
 - For most real tasks, you'll use backreferences far more than recursion
 - Matching arbitrary nested HTML with regex is tricky — a proper parser is usually the better choice
 
@@ -259,6 +259,7 @@ echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/'), PHP_EOL;
 //   Backreference: whatever the capturing group "word" matched
 //   Assertion: a word boundary
 ```
+{: data-run="library" }
 
 ---
 

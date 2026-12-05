@@ -78,6 +78,7 @@ const ROOT = __DIR__.'/..';
 const BUNDLE = ROOT.'/docs/assets/playground/bundle.json';
 const DEFAULT_DATA = ROOT.'/docs/_data/playground.json';
 const DRIVER = ROOT.'/docs/assets/playground/driver.php';
+const AUTOLOAD = ROOT.'/docs/assets/playground/autoload.php';
 const MODULE_MANIFEST = ROOT.'/wasm/pcre2-trace/manifest.json';
 const MODULE_BUILD = ROOT.'/wasm/pcre2-trace/build';
 const MODULE_DIR = ROOT.'/docs/assets/playground';
@@ -109,6 +110,7 @@ if (!\function_exists('mb_strlen')) {
 
 $files = collectFiles();
 $files['driver.php'] = php_strip_whitespace(DRIVER);
+$files['autoload.php'] = php_strip_whitespace(AUTOLOAD);
 $modules = collectModules();
 $engine = collectEngine();
 

@@ -113,6 +113,7 @@ try {
     echo "Snippet: " . $e->caretSnippet . "\n";
 }
 ```
+{: data-run="library" }
 
 Catch `RegexException`, the shared parent of every parse failure. A malformed pattern is a `ParserException`, whichever stage met the fault: an unclosed character class is reported while the tokens are read (`LexerException`, a `ParserException`), a missing closing delimiter by the parser itself. Every `RegexException` exposes the same two public properties, `->offset` (a nullable `int`, the offset of the failure in the pattern body) and `->caretSnippet` (a nullable `string`, the offending text with a caret under it), named as `ValidationResult` names them; each may be `null` when the failure carries no single location. The sample above reads them and prints:
 
@@ -140,6 +141,7 @@ $analysis = Regex::create()->redos('/(a+)+$/');
 echo $analysis->severity->value, PHP_EOL; // critical
 // AST allows deep structural analysis
 ```
+{: data-run="library" }
 
 ## Related concepts
 

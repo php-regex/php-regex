@@ -297,6 +297,7 @@ echo $regex->explain('/a+?/'), PHP_EOL;
 // Regex matches
 //   'a', one or more times (as few as possible)
 ```
+{: data-run="library" }
 
 ---
 

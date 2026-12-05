@@ -166,7 +166,7 @@ Everything else reads the catalogue:
   does not hold, and the inline markers, which read the short id;
 - the link of each finding: `docs_url` in the JSON report, the last line of
   the GitHub and Checkstyle messages, the `codeDescription` of the editor's
-  diagnostic and the "Read more" tip of the PHPStan error. The PHPStan rule
+  diagnostic and the <q>Read more</q> tip of the PHPStan error. The PHPStan rule
   reports each finding with the rule id as its error identifier.
 
 Then:
@@ -201,7 +201,7 @@ expected tips end with the new `Read more:` line.
 
 - **`docs/reference/rules/<slug>.md`**: a page of its own, named after the
   slug the catalogue links to, with its heading, then **Identifier:** (with
-  "off by default" when it is), **When it triggers:**, **Message:**,
+  <q>off by default</q> when it is), **When it triggers:**, **Message:**,
   **Example:** and **Fix:**. Its front matter names a `description` (what a
   search result shows), a `head_title`, `parent: /reference/rules/`, the
   `rule_category` (its area, as the reference spells it), its `rule_order`
@@ -223,7 +223,7 @@ expected tips end with the new `Read more:` line.
   fails until each says the new number.
 - **The changelogs**: one line in `CHANGELOG.md`, and an entry in
   `src/Linter/CHANGELOG.md`. For a rule off by default, the entry says so,
-  and the list "The rules off by default are ..." names it:
+  and the list <q>The rules off by default are ...</q> names it:
   `LintRuleInventoryTest::test_the_linter_changelog_names_each_rule_off_by_default`.
 
 ---

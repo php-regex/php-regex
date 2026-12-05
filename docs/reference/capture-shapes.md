@@ -7,8 +7,8 @@ head_title: "Capture shapes: what goes into $matches"
 
 `CaptureShapeAnalyzer` reads, from the pattern alone, what a successful `preg_match()`
 writes into `$matches`: which groups every match sets, which some matches leave unset,
-which no match sets, the strings each group can hold, facts such as "never falsy",
-"digits only" or "lowercase", and what a match proves of the whole subject. It is built for static
+which no match sets, the strings each group can hold, facts such as <q>never falsy</q>,
+<q>digits only</q> or <q>lowercase</q>, and what a match proves of the whole subject. It is built for static
 analysers that type `$matches`, and for anyone who wants to know what a pattern
 captures before running it.
 
@@ -534,7 +534,7 @@ list to `non-empty-list` itself.
 Where it returns `false`, two cases leave `[]`, outside the shape: an offset past the
 subject (`preg_match_all('/(a)/', 'abc', $m, 0, 10)`), and a match that ends before it
 starts, `\K` in a lookahead (`preg_match_all('/a(?=b\K)/', 'xab', $m)`, with the warning
-"Get subpatterns list failed"). A match error, a subject that is not UTF-8 under `/u` or
+<q>Get subpatterns list failed</q>). A match error, a subject that is not UTF-8 under `/u` or
 an exhausted backtrack limit, returns `false` too but stays within the shape: every key
 is written, its list holding the matches found before the error, none for
 `preg_match_all('/(a)/u', "\xff", $m)` (`[[], []]`). An adapter types the call only where

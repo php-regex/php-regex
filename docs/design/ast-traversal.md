@@ -58,6 +58,7 @@ Regex matches
     'r'
 */
 ```
+{: data-run="library" }
 
 ### What happens internally
 
@@ -111,6 +112,7 @@ $visitor = new DepthTrackingVisitor();
 $ast->accept($visitor);
 echo 'Maximum nesting depth: ', $visitor->getMaxDepth(), PHP_EOL; // Maximum nesting depth: 3
 ```
+{: data-run="library" }
 
 The base class does the walking: `AbstractTraversingVisitor` visits every
 node's children in pattern order, so the override only counts. Extending

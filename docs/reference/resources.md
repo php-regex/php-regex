@@ -131,7 +131,7 @@ Tools to test, debug, and visualize regex patterns.
 | **Regexr**                     | Another popular tester            | https://regexr.com/       |
 
 **regex101 tips:**
-1. Set flavor to "PCRE (PHP)"
+1. Set flavor to <q>PCRE (PHP)</q>
 2. Read the explanation panel: it walks every token of the pattern
 3. Check the match information panel for the captured groups
 4. Add sample inputs under Tests to see what matches and what does not

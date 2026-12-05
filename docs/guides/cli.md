@@ -701,7 +701,7 @@ vendor/bin/regex lint src/ --no-interop
 
 Naming presets, on the command line or in `extraction.interop`, turns off the
 ones you do not name, including any preset a later release adds; there is no
-way to say "every preset but one" other than listing the others. To turn every
+way to say <q>every preset but one</q> other than listing the others. To turn every
 preset off, pass `--no-interop` or set `extraction.interop` to `[]`. The native
 calls are still read, and so are the functions you name with
 `--pattern-function` or `extraction.functions`, and the Twig templates, which
@@ -1754,7 +1754,7 @@ spelling overrides what `regex.dist.json` says of it in the other.
 ### Removed Keys
 
 These 1.x keys no longer exist: each is refused like any unknown key, with a
-plain unknown-key error naming it (a "Did you mean" hint appears when a known
+plain unknown-key error naming it (a <q>Did you mean</q> hint appears when a known
 key is close). The table says where each setting went:
 
 | 1.x key                 | Use instead                                                  |
@@ -2918,7 +2918,7 @@ vendor/bin/regex highlight '/^your-pattern$/' --format=html
 
 ## Common Issues
 
-### "Unknown command"
+### <q>Unknown command</q>
 
 Every command name is listed in the [command table](#command-overview). An
 unknown name prints `Unknown command: <name>`, followed by
@@ -2932,7 +2932,7 @@ vendor/bin/regex check '/test/'
 vendor/bin/regex analyze '/test/'
 ```
 
-### "Pattern not found"
+### <q>Pattern not found</q>
 
 The CLI expects a pattern in a specific format:
 ```bash

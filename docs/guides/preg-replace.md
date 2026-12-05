@@ -40,7 +40,7 @@ Two parameters bound the work:
 
 ## How to replace all occurrences, or only the first ones
 
-`preg_replace()` replaces every match by default. There is no flag to add for "replace all". For the first occurrence alone, pass `1` as `$limit`; for the first N, pass `N`.
+`preg_replace()` replaces every match by default. There is no flag to add for <q>replace all</q>. For the first occurrence alone, pass `1` as `$limit`; for the first N, pass `N`.
 
 ```php
 echo preg_replace('/two/', 'TWO', 'two two two'), PHP_EOL; // TWO TWO TWO

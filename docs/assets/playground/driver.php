@@ -124,18 +124,9 @@ if (!\function_exists('phpregex_playground_run')) {
         \define('PHPREGEX_PLAYGROUND_SET_FLAGS', \PREG_SET_ORDER | \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL);
     }
 
-    // The library's sources: the "src" directory beside this file (the layout
-    // of the bundle in the engine's filesystem), or the one the caller names.
-    spl_autoload_register(static function (string $class): void {
-        if (0 !== strncmp($class, 'PHPRegex\\', 9)) {
-            return;
-        }
-        $root = \defined('PHPREGEX_PLAYGROUND_ROOT') ? (string) PHPREGEX_PLAYGROUND_ROOT : __DIR__.'/src';
-        $file = $root.'/'.strtr(substr($class, 9), '\\', '/').'.php';
-        if (is_file($file)) {
-            require $file;
-        }
-    });
+    // The library's class loader, shared with the documentation's runnable
+    // examples.
+    require_once __DIR__.'/autoload.php';
 
     /**
      * Answers the request written in $inputFile, as one enveloped JSON document.

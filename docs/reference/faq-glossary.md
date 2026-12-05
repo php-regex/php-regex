@@ -99,6 +99,7 @@ echo $analysis->severity->value, PHP_EOL; // critical - without running it!
 $regex = Regex::create(['runtime_pcre_validation' => true]);
 $result = $regex->validate('/test/');
 ```
+{: data-run="library" }
 
 ---
 
@@ -235,6 +236,7 @@ echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
 $analysis->isProvenSafe();                    // false: true only for 'safe (proven)'
 ```
+{: data-run="library" }
 
 ---
 
@@ -252,6 +254,7 @@ echo var_export($result->changes, true), PHP_EOL;
 //   0 => 'Wrote [0-9] as \\d.',
 // )
 ```
+{: data-run="library" }
 
 ---
 
@@ -269,6 +272,7 @@ Regex matches
   Character Type: A digit [0-9], exactly 4 times
 */
 ```
+{: data-run="library" }
 
 ---
 
@@ -280,6 +284,7 @@ use PHPRegex\Toolkit\Regex;
 $sample = Regex::create()->generate('/[A-Z][a-z]{3,5}\d{2}/');
 echo $sample, PHP_EOL; // e.g. Word12
 ```
+{: data-run="library" }
 
 ---
 
@@ -306,6 +311,7 @@ try {
 $result = Regex::create()->validate('/[broken/');
 echo $result->isValid ? 'Valid' : "Invalid: {$result->error}", PHP_EOL;
 ```
+{: data-run="library" }
 
 ---
 

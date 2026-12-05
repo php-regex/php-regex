@@ -45,15 +45,15 @@ PHP 7.2 is the last PHP with the old PCRE. Every PHP from 7.3.0 on reports a 10.
 
 One small trap: do not use `phpversion('pcre')` for this. It returns the PHP version, not the engine's. [Which PCRE2 ships with which PHP](which-pcre2-ships-with-which-php.md) explains why, and lists the engine of every PHP release.
 
-## Why a new library, and not "PCRE 9"?
+## Why a new library, and not <q>PCRE 9</q>?
 
 PCRE stands for *Perl Compatible Regular Expressions*. Philip Hazel first released it in 1997, for the Exim mail server, and it became the engine behind PHP's `preg_*` functions. Over 18 years, it grew into the 8.x series.
 
-Then, on 5 January 2015, the same author released PCRE2 10.00. His announcement on the project's mailing list was clear: "You should treat this as a new project, not just a drastic update to PCRE1." It also explained the odd version number: the count starts at 10.00 "to avoid any confusion with PCRE1 versions."
+Then, on 5 January 2015, the same author released PCRE2 10.00. His announcement on the project's mailing list was clear: <q>You should treat this as a new project, not just a drastic update to PCRE1.</q> It also explained the odd version number: the count starts at 10.00 <q>to avoid any confusion with PCRE1 versions.</q>
 
-What made it a new project is the API: the set of functions a program calls to use a library. In the announcement's words, PCRE2 "does not replace the pcre-8.36 release, because the API is not compatible." The PCRE2 manual gives the reason: "After nearly two decades, the limitations of the original API were making development increasingly difficult."
+What made it a new project is the API: the set of functions a program calls to use a library. In the announcement's words, PCRE2 <q>does not replace the pcre-8.36 release, because the API is not compatible.</q> The PCRE2 manual gives the reason: <q>After nearly two decades, the limitations of the original API were making development increasingly difficult.</q>
 
-For a program written in C, that meant real work. A match that used to call `pcre_exec()` now calls `pcre2_match()`, with different arguments. PHP itself is such a program, and the PHP proposal for the move says the code using PCRE "needs to be rewritten to match the PCRE2 API."
+For a program written in C, that meant real work. A match that used to call `pcre_exec()` now calls `pcre2_match()`, with different arguments. PHP itself is such a program, and the PHP proposal for the move says the code using PCRE <q>needs to be rewritten to match the PCRE2 API.</q>
 
 For you, as a PHP developer, the good news is that your functions stay the same: you still call `preg_match()`. The pattern language stays very close too. What can change is how the engine reads a few patterns, and that is where the rest of this article goes.
 
@@ -69,15 +69,15 @@ Both existed years before PCRE2. The only reason the project gives for PCRE2 is 
 
 ## The old PCRE is finished, but not gone
 
-The 8.x series did not stop in 2015. The announcement promised more 8.xx releases "if bugs are fixed", and they came, for six more years. The last one is PCRE 8.45, released on 15 June 2021. Its ChangeLog says it plainly: "This is the final release of PCRE1."
+The 8.x series did not stop in 2015. The announcement promised more 8.xx releases <q>if bugs are fixed</q>, and they came, for six more years. The last one is PCRE 8.45, released on 15 June 2021. Its ChangeLog says it plainly: <q>This is the final release of PCRE1.</q>
 
-Today, pcre.org says the old library "is now at end of life, and is no longer being actively maintained", and that "new projects should use PCRE2 instead." Its source code sits in an archived, read-only repository on GitHub, next to the active PCRE2 one.
+Today, pcre.org says the old library <q>is now at end of life, and is no longer being actively maintained</q>, and that <q>new projects should use PCRE2 instead.</q> Its source code sits in an archived, read-only repository on GitHub, next to the active PCRE2 one.
 
 Finished does not mean gone, though. Programs built against the old library keep running it. On the Mac I used for this article, Homebrew still keeps `pcre` 8.45 next to `pcre2` 10.49, because The Silver Searcher (`ag`) needs it. PHP 7.2 and older run the old PCRE too, but PHP stopped at 8.41 and never shipped 8.45.
 
 ## What changed when PHP 7.3 switched?
 
-PHP 7.3.0, released on 6 December 2018, was the first PHP with PCRE2, version 10.32. The proposal for the move passed 26 votes to 0, in a vote that closed on 13 November 2017. PHP's upgrade notes for 7.3 warned about it in a single line: "character ranges in classes are now more strictly interpreted".
+PHP 7.3.0, released on 6 December 2018, was the first PHP with PCRE2, version 10.32. The proposal for the move passed 26 votes to 0, in a vote that closed on 13 November 2017. PHP's upgrade notes for 7.3 warned about it in a single line: <q>character ranges in classes are now more strictly interpreted</q>.
 
 That line is about *character classes*: a list of allowed characters in square brackets, like `[abc]`. Inside a class, a hyphen between two characters makes a range, so `[a-z]` means any letter from `a` to `z` ([the character classes chapter](../tutorial/02-character-classes.md#use-ranges) covers the rules).
 
@@ -127,7 +127,7 @@ The control matches on every engine: most patterns did not change. The other two
 
 PCRE2 refuses it. `preg_match()` returns `false`, with the warning `Compilation failed: invalid range in character class`.
 
-> **Warning:** `false` does not mean "no match". It means the pattern could not run at all. Code like `if (!preg_match('/^[\w-.]+$/', $name))` reads `false` like `0`, so after the upgrade it rejects every file name, with only a warning in the log. The [error handling section of the regex guide](../guides/regex-in-php.md#error-handling) shows how to tell the two apart.
+> **Warning:** `false` does not mean <q>no match</q>. It means the pattern could not run at all. Code like `if (!preg_match('/^[\w-.]+$/', $name))` reads `false` like `0`, so after the upgrade it rejects every file name, with only a warning in the log. The [error handling section of the regex guide](../guides/regex-in-php.md#error-handling) shows how to tell the two apart.
 
 The fix is small: move the hyphen to the start or the end of the class, where it is always a plain character. `[\w.-]` means the same thing on every engine.
 
@@ -190,7 +190,7 @@ e => 0
 
 Here is why. By default, PHP 7.3 compiles patterns with the option `PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL`, which reads a misplaced escape as a plain character. PCRE2 10.32 applied it here, and read `\d` as the letter `d`.
 
-PCRE2 10.33 made this an error again; its ChangeLog says such escapes "were being treated as literals". PHP 7.4.0, released on 28 November 2019, bundled 10.33, and every PHP since then refuses the pattern.
+PCRE2 10.33 made this an error again; its ChangeLog says such escapes <q>were being treated as literals</q>. PHP 7.4.0, released on 28 November 2019, bundled 10.33, and every PHP since then refuses the pattern.
 
 This is the quiet direction, and the more dangerous one. A pattern that suddenly compiles raises no warning, so nothing tells you that it now runs with a meaning nobody chose.
 
@@ -265,7 +265,7 @@ The same kind of change did not stop at PHP 7.3. PHP 8.4 accepts some lookbehind
 
 ## In short
 
-- PCRE2 is a separate library with a new API, not "PCRE 9". Its numbers start at 10.00 to avoid any confusion.
+- PCRE2 is a separate library with a new API, not <q>PCRE 9</q>. Its numbers start at 10.00 to avoid any confusion.
 - The reason was the API. The JIT and the 16-bit and 32-bit strings were already in PCRE 8.x.
 - The old PCRE ended with 8.45 on 15 June 2021, and PHP 7.2 was the last PHP to use it.
 - PHP 7.3 changed patterns in both directions: `[\w-.]` stopped compiling, and `[a-\d]` started to compile as `[a-d]`, until PHP 7.4.
@@ -281,7 +281,7 @@ All outputs were run on 16 October 2026. The probes ran in the official `php:X.Y
 
 If you would rather check than trust:
 
-- The PCRE2 10.00 announcement by Philip Hazel, 5 January 2015, source of the "new project", "not compatible" and "10.00" quotes: [lists.exim.org](https://lists.exim.org/lurker/message/20150105.162835.0666407a.en.html)
+- The PCRE2 10.00 announcement by Philip Hazel, 5 January 2015, source of the <q>new project</q>, <q>not compatible</q> and <q>10.00</q> quotes: [lists.exim.org](https://lists.exim.org/lurker/message/20150105.162835.0666407a.en.html)
 - The reason for the new API, in the project's manual: [pcre2.html](https://pcre.org/current/doc/html/pcre2.html)
 - The release history: JIT in 8.20, 16-bit in 8.30, 32-bit in 8.32 and the final 8.45 in the [PCRE1 ChangeLog](https://raw.githubusercontent.com/PCRE2Project/pcre1/trunk/ChangeLog); the 10.33 range fix in the [PCRE2 ChangeLog](https://raw.githubusercontent.com/PCRE2Project/pcre2/main/ChangeLog)
 - The end-of-life wording and the 1997 origin: [pcre.org](https://www.pcre.org/); the archived [PCRE2Project/pcre1](https://github.com/PCRE2Project/pcre1) repository

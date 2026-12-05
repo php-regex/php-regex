@@ -285,6 +285,7 @@ echo $regex->explain('/^[a-z]+$/i'), PHP_EOL;
 //   Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
 //   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
+{: data-run="library" }
 
 ---
 

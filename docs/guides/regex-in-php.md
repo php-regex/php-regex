@@ -110,7 +110,7 @@ Add flags after the closing delimiter to change behavior:
 
 | Flag | Name             | Effect                            |
 |------|------------------|-----------------------------------|
-| `i`  | Case-insensitive | `/hello/i` matches "HELLO"        |
+| `i`  | Case-insensitive | `/hello/i` matches <q>HELLO</q>        |
 | `m`  | Multiline        | `^` and `$` match line boundaries |
 | `s`  | Dot-all          | `.` matches newlines too          |
 | `u`  | Unicode          | Unicode support                   |
@@ -447,7 +447,7 @@ echo $email, PHP_EOL; // e.g. vfd@jlbj.k (random each run)
 |--------------------------|------------------------------------|
 | Pattern not matching     | Add `^` and `$` anchors            |
 | Partial matches          | Use anchors to match entire string |
-| Error "unknown modifier" | Check your delimiters              |
+| Error <q>unknown modifier</q> | Check your delimiters              |
 | Unicode not working      | Add `u` flag                       |
 | Performance issues       | Check for ReDoS, set limits        |
 | Complex pattern          | Use PHPRegex to explain it      |

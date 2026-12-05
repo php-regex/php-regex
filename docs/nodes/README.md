@@ -53,6 +53,7 @@ echo $ast->delimiter, PHP_EOL;  // /
 echo $ast->flags, PHP_EOL;      // i
 echo $ast->pattern::class, PHP_EOL;  // PHPRegex\Parser\Node\SequenceNode
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -87,6 +88,7 @@ echo $sequence->children[0]->value, PHP_EOL;  // f
 echo $sequence->children[1]->value, PHP_EOL;  // o
 echo $sequence->children[2]->value, PHP_EOL;  // o
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -134,6 +136,7 @@ foreach ($alternation->alternatives as $index => $alt) {
 // Alternative 1: bar
 // Alternative 2: baz
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -197,6 +200,7 @@ echo $group->name, PHP_EOL;                       // year
 echo $group->child->quantifier, PHP_EOL;          // {4} — the group holds a QuantifierNode over \d
 echo $group->child->node->value, PHP_EOL;         // d — the CharTypeNode being quantified
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -261,6 +265,7 @@ echo $bounds->min, PHP_EOL;  // 2
 echo $bounds->max, PHP_EOL;  // 4
 var_dump($bounds->max);  // int(4); null when unbounded, as in '{2,}'
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -302,6 +307,7 @@ $literal = $ast->pattern->children[0];
 
 echo $literal->value, PHP_EOL; // h
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -352,6 +358,7 @@ $char = $ast->pattern;
 echo $char->codePoint, PHP_EOL;        // 128512
 echo $char->originalRepresentation, PHP_EOL;  // \x{1F600}
 ```
+{: data-run="library" }
 
 ---
 
@@ -377,6 +384,7 @@ $ctrl = $ast->pattern;
 echo $ctrl->char, PHP_EOL;       // M
 echo $ctrl->codePoint, PHP_EOL;  // 13 — \cM is CR
 ```
+{: data-run="library" }
 
 ---
 
@@ -409,6 +417,7 @@ $digitClass = $ast->pattern;
 
 echo $digitClass->value, PHP_EOL; // d
 ```
+{: data-run="library" }
 
 ---
 
@@ -426,6 +435,7 @@ $dot = $ast->pattern;
 
 var_dump($dot instanceof \PHPRegex\Parser\Node\DotNode); // bool(true)
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -471,6 +481,7 @@ $endAnchor = $ast->pattern->children[4];    // after 'f', 'o', 'o'
 echo $startAnchor->value, PHP_EOL;  // ^
 echo $endAnchor->value, PHP_EOL;    // $
 ```
+{: data-run="library" }
 
 ---
 
@@ -507,6 +518,7 @@ $assertion = $ast->pattern->children[0];
 
 echo $assertion->value, PHP_EOL; // b
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -544,6 +556,7 @@ $class = $ast->pattern;
 var_dump($class->isNegated);      // bool(false)
 var_dump($class->expression instanceof \PHPRegex\Parser\Node\RangeNode);      // bool(true)
 ```
+{: data-run="library" }
 
 **Common Errors:**
 ```php
@@ -579,6 +592,7 @@ $range = $ast->pattern->expression;
 echo $range->start->value, PHP_EOL;  // a
 echo $range->end->value, PHP_EOL;    // z
 ```
+{: data-run="library" }
 
 ---
 
@@ -614,6 +628,7 @@ $posix = $ast->pattern->expression;  // the class content, under the CharClassNo
 
 echo $posix->class, PHP_EOL; // digit
 ```
+{: data-run="library" }
 
 ---
 
@@ -653,6 +668,7 @@ $prop = $ast->pattern->children[1]->node;  // the \p{L} under its '+' quantifier
 echo $prop->prop, PHP_EOL;       // {L} — kept as written; bare '\pL' would give 'L'
 var_dump($prop->hasBraces);      // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -708,6 +724,7 @@ $difference = $ast->pattern->expression;
 
 echo $difference->operator->name, PHP_EOL; // Difference
 ```
+{: data-run="library" }
 
 ---
 
@@ -733,6 +750,7 @@ $backref = $ast->pattern->children[1];
 
 echo $backref->ref, PHP_EOL; // \1 — the reference keeps its original spelling
 ```
+{: data-run="library" }
 
 The same node serves as a conditional's group test, where `ref` holds the bare
 number: in `/(?(1)b|c)/` the condition is a `BackrefNode` whose `ref` is `'1'`.
@@ -779,6 +797,7 @@ var_dump($conditional->condition instanceof \PHPRegex\Parser\Node\BackrefNode); 
 echo $conditional->condition->ref, PHP_EOL;  // 1
 echo $conditional->yes->value, PHP_EOL;      // b
 ```
+{: data-run="library" }
 
 ---
 
@@ -804,6 +823,7 @@ $condition = $ast->pattern->condition;  // the ConditionalNode's condition
 echo $condition->operator, PHP_EOL;  // >=
 echo $condition->version, PHP_EOL;   // 10.44
 ```
+{: data-run="library" }
 
 ---
 
@@ -835,6 +855,7 @@ $subroutine = $ast->pattern              // the (?<paren>...) group
 echo $subroutine->reference, PHP_EOL;  // paren
 echo $subroutine->syntax, PHP_EOL;     // &, the (?&name) call marker
 ```
+{: data-run="library" }
 
 ---
 
@@ -858,6 +879,7 @@ $define = $ast->pattern;
 
 var_dump($define->content instanceof \PHPRegex\Parser\Node\SequenceNode); // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -903,6 +925,7 @@ echo $mark->verb, PHP_EOL;      // MARK:here
 echo $mark->name, PHP_EOL;      // MARK
 echo $mark->argument, PHP_EOL;  // here
 ```
+{: data-run="library" }
 
 ---
 
@@ -926,6 +949,7 @@ $limit = $ast->pattern->children[0];
 
 echo $limit->limit, PHP_EOL; // 1000
 ```
+{: data-run="library" }
 
 ---
 
@@ -952,6 +976,7 @@ $run = $ast->pattern;
 echo $run->script, PHP_EOL;  // \d+
 var_dump($run->isAtomic);    // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -970,6 +995,7 @@ $keep = $ast->pattern->children[3];  // after 'f', 'o', 'o'
 
 var_dump($keep instanceof \PHPRegex\Parser\Node\KeepNode);  // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -1001,6 +1027,7 @@ $comment = $ast->pattern->children[1];
 echo $comment->comment, PHP_EOL;  // # trailing note
 var_dump($comment->isExtended);   // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -1031,6 +1058,7 @@ $named = $ast->pattern->children[3];
 var_dump($named->identifier);          // string(3) "tag"
 var_dump($named->isStringIdentifier);  // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -1084,6 +1112,7 @@ echo $literal->endPosition, PHP_EOL;    // 1 — one past the node's single byte
 
 echo $ast->pattern->children[2]->endPosition, PHP_EOL;  // 3, the body's length
 ```
+{: data-run="library" }
 
 ---
 

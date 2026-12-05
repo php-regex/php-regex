@@ -10,7 +10,7 @@ description: 'Why /^(\w+)+$/ doubles its time with each letter, why preg_match()
 
 Here is a regex that looks completely harmless: `/^(\w+)+$/`. It checks that a string is made only of word characters.
 
-Give it 26 letters followed by a `!`, and it needs about 2 seconds to say "no". Add one more letter, and it needs twice as long. Add another, and it doubles again.
+Give it 26 letters followed by a `!`, and it needs about 2 seconds to say <q>no</q>. Add one more letter, and it needs twice as long. Add another, and it doubles again.
 
 This is *catastrophic backtracking*: the regex engine tries every possible way to split your input before it gives up. With PHP's default settings, it does not even get that far. It stops early, and `preg_match()` returns `false`, which a simple `if (preg_match(...))` silently reads as <q>no match</q>.
 
@@ -137,7 +137,7 @@ n=19       12.74 ms  ret=false  Backtrack limit exhausted
 
 At 18 letters, the engine finishes and answers `0`. At 19 letters, it hits the limit and stops, after about 13 ms.
 
-So now `preg_match()` returns `false`, and `preg_last_error_msg()` says `Backtrack limit exhausted`. That `false` is not "no match". It is the engine saying "I gave up before I knew".
+So now `preg_match()` returns `false`, and `preg_last_error_msg()` says `Backtrack limit exhausted`. That `false` is not <q>no match</q>. It is the engine saying <q>I gave up before I knew</q>.
 
 The same switch, from `0` at 18 letters to `false` at 19, happens in the official `php:8.4-cli` image (PCRE2 10.44) and the `php:8.1-cli` image (PCRE2 10.39). A 20-character string is all it takes.
 
@@ -380,7 +380,7 @@ $ vendor/bin/regex analyze '/^(\w+)+$/'
 ```
 {: data-copy="" }
 
-"Exponential" is the doubling we measured. The `Attack` line is the input that triggers it: a run of word characters, then a `!`, the same shape as our `aaa…a!`. Add `--redos-mode=confirmed`, and the tool replays that input on your own PHP:
+<q>Exponential</q> is the doubling we measured. The `Attack` line is the input that triggers it: a run of word characters, then a `!`, the same shape as our `aaa…a!`. Add `--redos-mode=confirmed`, and the tool replays that input on your own PHP:
 
 ```console
 $ vendor/bin/regex analyze '/^(\w+)+$/' --redos-mode=confirmed
@@ -411,8 +411,8 @@ The same checks work from PHP code: the [ReDoS demo script](https://github.com/p
 ## In short
 
 - A quantifier inside a quantifier, as in `/^(\w+)+$/`, gives a failing input of n letters 2^(n−1) paths: each extra letter doubles the time.
-- With PHP's default `pcre.backtrack_limit`, 19 letters and a `!` make `preg_match()` return `false`. The engine gave up; it did not answer "no match".
-- `if (preg_match(...))` reads that `false` as "no match". Compare with `=== false`, and read `preg_last_error_msg()`.
+- With PHP's default `pcre.backtrack_limit`, 19 letters and a `!` make `preg_match()` return `false`. The engine gave up; it did not answer <q>no match</q>.
+- `if (preg_match(...))` reads that `false` as <q>no match</q>. Compare with `=== false`, and read `preg_last_error_msg()`.
 - The JIT is about 7 times faster, but still doubles per letter. Removing the capture or adding a `{1,100}` bound does not help.
 - A possessive quantifier (`\w++`) or an atomic group (`(?>…)`) leaves the engine one path: microseconds, same answers.
 

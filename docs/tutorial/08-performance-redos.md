@@ -21,7 +21,7 @@ Safe:      /a+b/      matches "aaaaab" quickly
 Dangerous: /(a+)+$/   can grind to a halt on "aaaaaaaa...!" 
 ```
 
-In PHP with default settings, this often results in `preg_match()` returning `false` with "backtrack limit exhausted", rather than hanging forever. But it's still a real problem for user input.
+In PHP with default settings, this often results in `preg_match()` returning `false` with <q>backtrack limit exhausted</q>, rather than hanging forever. But it's still a real problem for user input.
 
 ---
 
@@ -130,7 +130,7 @@ Possessive quantifiers are like greedy ones, but they never give back characters
 '/(?:a|aa)++$/'
 ```
 
-Reordering alternatives (`/(aa|a)+$/`) does **not** fix this. Putting the longer alternative first can only make a *successful* match arrive sooner; when the match is going to fail anyway, the engine must still try every path before it can report "no match", whatever the order.
+Reordering alternatives (`/(aa|a)+$/`) does **not** fix this. Putting the longer alternative first can only make a *successful* match arrive sooner; when the match is going to fail anyway, the engine must still try every path before it can report <q>no match</q>, whatever the order.
 
 ---
 
@@ -140,7 +140,7 @@ Reordering alternatives (`/(aa|a)+$/`) does **not** fix this. Putting the longer
 2. **Avoid nesting quantifiers** - `+`, `*`, `{n,m}` should rarely be inside each other
 3. **Be specific** - `[a-z]+` is often safer than `.*`
 4. **Anchor when possible** - `^...$` helps the engine fail faster in some cases, but won't fix catastrophic backtracking
-5. **Test with worst-case inputs** - Think "what if this is all the same character followed by something that won't match?"
+5. **Test with worst-case inputs** - Think <q>what if this is all the same character followed by something that won't match?</q>
 6. **Use atomic/possessive only when needed** - They change behavior, so make sure you still match what you intend
 
 ---

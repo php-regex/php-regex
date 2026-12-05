@@ -141,8 +141,9 @@ final class PlaygroundBundleTest extends TestCase
         $files = PlaygroundDriver::bundle()['files'];
 
         $this->assertArrayHasKey('driver.php', $files);
+        $this->assertArrayHasKey('autoload.php', $files);
         foreach (array_keys($files) as $path) {
-            if ('driver.php' === $path) {
+            if (\in_array($path, ['driver.php', 'autoload.php'], true)) {
                 continue;
             }
             $this->assertStringStartsWith('src/', $path);

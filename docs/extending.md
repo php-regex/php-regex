@@ -525,7 +525,7 @@ method is missing fails in `VisitorExhaustivenessTest`, which runs every
 visitor whose constructor takes no argument over an instance of every node.
 For that, the new node needs a pattern in `provide_node_covering_patterns()`
 and an instance in `test_every_visitor_handles_synthetic_instances_of_all_node_types()`.
-The places marked "read it" are not visitors: they test the node's class
+The places marked <q>read it</q> are not visitors: they test the node's class
 (`instanceof`), and no test names them, so read each one and decide whether
 the new node belongs there.
 
@@ -541,7 +541,7 @@ the new node belongs there.
 | `NodeVisitorInterface.php`, `AbstractNodeVisitor.php` | the visit method and its default | every visitor of the library, with a PHP error |
 | `AbstractTraversingVisitor.php` | the descent | `AbstractTraversingVisitorTest`, which also wants an instance of the node in `everyNodeClass()` |
 | `Validation/Validator.php` | the checks PCRE makes when it compiles | `VisitorExhaustivenessTest`; your tests against the engine |
-| `Validation/CompiledLength.php` | what the item costs in the compiled pattern, for "pattern too large" | read it |
+| `Validation/CompiledLength.php` | what the item costs in the compiled pattern, for <q>pattern too large</q> | read it |
 | `Analysis/LengthRangeCalculator.php`, `ComplexityScorer.php`, `LiteralExtractor.php`, `MetricsCollector.php` | the item's length, score, literals and counts | `VisitorExhaustivenessTest` |
 | `Analysis/CaptureFacts.php` | what the item does to captures | read it |
 | `Hir/HirTranslator.php` | the normalized form: an item the solver cannot read becomes an `OpaqueHir` | read it |
@@ -830,21 +830,21 @@ class YourAnalyzer extends AbstractNodeVisitor
 
 ## Troubleshooting
 
-### "Node not recognized"
+### <q>Node not recognized</q>
 
 Make sure you:
 1. Created the node class
 2. Gave its token a `case` in `parseAtom()`, or read it from `parseGroupModifier()` or `parseSimpleAtom()`
 3. Added the visitor method, and went through the [checklist](#checklist-every-place-a-node-touches)
 
-### "Visitor method not called"
+### <q>Visitor method not called</q>
 
 Check:
 1. Node's `accept()` calls the matching `visitXxx()` method on the visitor
 2. Visitor implements the method
 3. Visitor is registered/used correctly
 
-### "Parse error"
+### <q>Parse error</q>
 
 Verify parser logic:
 1. Token type check is correct

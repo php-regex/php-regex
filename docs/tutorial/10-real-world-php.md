@@ -310,6 +310,7 @@ echo $regex->explain('/\d{5}(?:-\d{4})?$/'), PHP_EOL;
 //   End quantified group
 //   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
+{: data-run="library" }
 
 ---
 

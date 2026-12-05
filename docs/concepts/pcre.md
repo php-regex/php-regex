@@ -373,7 +373,7 @@ PHP release, not with the target's PCRE2:
 - `regex.lint.alternation.overlap`: two branches compared caseless under `u`;
 - the ReDoS search-cost witness (`search_cost`): the other case a class may
   read under `iu`;
-- the floor of the compiled size behind "Regular expression is too large",
+- the floor of the compiled size behind <q>Regular expression is too large</q>,
   for a class whose length is not known for sure: a class of two case
   variants counts as one caseless character.
 
@@ -397,7 +397,7 @@ range, not on the comment left open.
 One judgement is stricter than some PHP releases on purpose: `\C` in UTF-8
 mode. With the `u` flag, PHP 8.4.25 and 8.5.10 refuse it ("using \C is
 incompatible with the 'u' modifier"); under a leading `(*UTF)` or `(*UTF8)`,
-PHP 8.4.29, 8.5.14 and 8.6.1 do ("using \C is incompatible with UTF-8 mode",
+PHP 8.4.29, 8.5.14 and 8.6.1 do (<q>using \C is incompatible with UTF-8 mode</q>,
 [GH-25452](https://github.com/php/php-src/issues/25452)). Earlier releases
 compile it, but matching it can crash PHP
 ([GH-21134](https://github.com/php/php-src/issues/21134)). It is reported for
@@ -414,7 +414,7 @@ read nor its verdict (see [PCRE settings](#pcre-settings)).
 Where the library still departs from what the target's PCRE2 reports:
 
 - **Patterns too large to compile.** PCRE2 refuses a pattern whose compiled
-  form passes 64 KiB, "regular expression is too large", as its first pass
+  form passes 64 KiB, <q>regular expression is too large</q>, as its first pass
   counts it: the library counts each item as the first pass of the targeted
   release does, from 10.32 to 10.49, the other cases of a caseless item
   from the Unicode tables of that release, under the case rules in force
@@ -494,7 +494,7 @@ Where the library still departs from what the target's PCRE2 reports:
   too long there and compile here. For `maxLookbehind` too, a DEFINE group
   inside a lookbehind on those releases is measured as the library reads
   it, not as they do, and `pcre2test` 10.32 to 10.34 give
-  `(?<=(?(DEFINE)(?<=abcd)))` a "Max lookbehind" of 6, the library 4.
+  `(?<=(?(DEFINE)(?<=abcd)))` a <q>Max lookbehind</q> of 6, the library 4.
   Reproducing this would mean replaying that internal form of the pattern;
   PCRE2 10.35 fixed it.
 
@@ -590,7 +590,7 @@ Every part is needed: a repeated branch reset, a non-atomic lookahead
 capturing group 2 in one branch, and in the other a lookahead where group 2
 refers to itself (`(\2?)`). The machine code the JIT generates for the
 reference `\2` reads the capture's text from an address that is no longer
-valid. The interpreter answers "no match" without trouble.
+valid. The interpreter answers <q>no match</q> without trouble.
 
 | where | result |
 |---|---|
