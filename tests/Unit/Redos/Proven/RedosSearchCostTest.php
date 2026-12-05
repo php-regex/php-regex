@@ -1208,22 +1208,22 @@ final class RedosSearchCostTest extends TestCase
                 throw new ResourceLimitException('The replay ran out of its limits.', ErrorCode::PatternTooLong);
             }
 
-            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of every match is not asked.');
             }
 
-            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of short matches is not asked.');
             }
 
-            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
 
-            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
@@ -1258,22 +1258,22 @@ final class RedosSearchCostTest extends TestCase
                 throw new \LogicException('A bug in the replay.');
             }
 
-            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of every match is not asked.');
             }
 
-            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of short matches is not asked.');
             }
 
-            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): bool
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): bool
             {
                 throw new \LogicException('The replay of a loop of preg_match() calls is not asked.');
             }
 
-            public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): bool
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array
             {
                 throw new \LogicException('The replay from the start is not asked.');
             }
