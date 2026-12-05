@@ -318,8 +318,12 @@ final class EmptyRepeatRuleTest extends TestCase
             $this->assertSame($original, $rewritten, $subject);
         }
 
+        // The first pattern asks whether a quote holds its repeat, which
+        // reads its quotes; the last one stays open to the end.
+        $this->assertSame(1, preg_match('/(?:\Q*\E*)+\Qquoted to the end/', '*quoted to the end'));
         $linter = new PatternLinter(rules: ['quantifier.emptyRepeat' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
-        $this->assertSame([], $linter->analyze(Regex::create()->parse('/\Qquoted to the end/')));
+        $hints = array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $linter->analyze(Regex::create()->parse('/(?:\Q*\E*)+\Qquoted to the end/')));
+        $this->assertSame([null], $hints);
 
         $violations = $linter->analyze(Regex::create()->parse('/x(?:a*)+/'));
         $this->assertCount(1, $violations);
