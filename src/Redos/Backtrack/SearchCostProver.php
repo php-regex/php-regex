@@ -491,7 +491,7 @@ final class SearchCostProver
         // "\G" holds where a replay pins an attempt, as it does at each call
         // of the loop of every match, never at a later attempt of a search.
         $pinnable = $everyMatch || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
-        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless);
+        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $pnfa->madePossessive);
         $replayed = null;
         $measured = true;
         // A witness the model does not read exactly may stand on attempts
@@ -544,10 +544,15 @@ final class SearchCostProver
      * "\Q\E(?:\Qa\E)\E++", the last "\E" then ending no quote. Where the
      * group's "?", ":" or ")" is the delimiter, the pattern moves to one its
      * body does not hold, and stays as written where it holds every one.
+     * A repeat PCRE2 makes possessive before a group it may skip is written
+     * possessive, "/a*(?:b)?+a/" read as "/(?:a)*+(?:b)?+a/": PCRE2 makes
+     * no repeat of a group possessive.
      *
-     * @param array<int, CharSet> $sets the set the automaton reads for the atom at each offset
+     * @param array<int, CharSet> $sets      the set the automaton reads for the atom at each offset
+     * @param array<int, int>     $possessed where the quantifier ends of each repeat PCRE2 makes
+     *                                       possessive, by where its atom starts (Pnfa::$madePossessive)
      */
-    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless): string
+    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, array $possessed): string
     {
         $parts = NoJit::split($pattern);
         if (null === $parts) {
@@ -573,7 +578,8 @@ final class SearchCostProver
             // A quoted character is written as it is read, and ends where
             // "\E" ends the quote.
             $group = $atom === $literal && '\E' === substr($body, $end, 2) ? '\E(?:\Q'.$atom.'\E)' : '(?:'.$atom.')';
-            $body = substr($body, 0, $start).$group.substr($body, $end);
+            $quantifier = isset($possessed[$start]) ? substr($body, $end, $possessed[$start] - $end).'+' : '';
+            $body = substr($body, 0, $start).$group.$quantifier.substr($body, $possessed[$start] ?? $end);
         }
 
         return $open.$body.$close.$flags;
