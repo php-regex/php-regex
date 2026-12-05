@@ -66,7 +66,7 @@ preg_match('/^[[:alnum:]_]+$/', 'ab_9'); // matches "ab_9"
 
 ## What PHPRegex reports
 
-- `regex.posix.outsideClass` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset of the PCRE2 it targets, the one PHP runs unless a PHP version is given, 9 on PCRE2 10.49 and 0 on 10.39 to 10.44, and no hint.
+- `regex.posix.outsideClass` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs), 9 on PCRE2 10.49 and 0 on 10.39 to 10.44, and no hint.
 - `regex.posix.invalid` for `/[[:foo:]]/`: "Invalid POSIX class: "foo"." The library gives the offset of the PCRE2 it targets, 8 on PCRE2 10.49 and 3 on 10.39 to 10.44, and no hint.
 
 [Open `/[:alpha:]+/` in the playground](/#pattern=%2F%5B%3Aalpha%3A%5D%2B%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.

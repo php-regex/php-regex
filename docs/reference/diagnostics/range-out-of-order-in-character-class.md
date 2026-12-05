@@ -84,7 +84,7 @@ For `[\d-a]`, decide what the hyphen means. A digit or a hyphen is `[\d-]`.
 
 ## What PHPRegex reports
 
-- `regex.range.reversed` for `/[z-a]/`: `Invalid range "z-a": start character comes after end character.` The library gives the offset of the PCRE2 it targets, the one PHP runs unless a PHP version is given: 4 on PCRE2 10.49, 3 on 10.39 to 10.44. It adds the hint: `Write the lower end of the range first, or escape the "-" as "\-" to match it literally.`
+- `regex.range.reversed` for `/[z-a]/`: `Invalid range "z-a": start character comes after end character.` The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): 4 on PCRE2 10.49, 3 on 10.39 to 10.44. It adds the hint: `Write the lower end of the range first, or escape the "-" as "\-" to match it literally.`
 - `regex.range.invalidBounds` for `/[\d-a]/`, which PHP refuses with `invalid range in character class`: `Invalid range in character class: a character type, POSIX class, or Unicode property cannot be a range endpoint at position 4.`
 
 [Open `/[z-a]/` in the playground](/#pattern=%2F%5Bz-a%5D%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.

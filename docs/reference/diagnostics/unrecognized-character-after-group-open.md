@@ -80,7 +80,7 @@ preg_match('/(?<year>\d{4})/', '2024');
 
 ## What PHPRegex reports
 
-- `regex.group.syntax` for `/(?qabc)/`: `Invalid group modifier syntax at position 3.` For `/(?P{name}x)/`, the message is `Invalid syntax after (?P at position 4: "<", ">" or "=" is expected.` The library gives the offset of the PCRE2 it targets, the one PHP runs unless a PHP version is given: 3 and 4 on PCRE2 10.49, 2 and 3 on 10.39 to 10.44. It adds no hint.
+- `regex.group.syntax` for `/(?qabc)/`: `Invalid group modifier syntax at position 3.` For `/(?P{name}x)/`, the message is `Invalid syntax after (?P at position 4: "<", ">" or "=" is expected.` The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): 3 and 4 on PCRE2 10.49, 2 and 3 on 10.39 to 10.44. It adds no hint.
 
 [Open `/(?qabc)/` in the playground](/#pattern=%2F%28%3Fqabc%29%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

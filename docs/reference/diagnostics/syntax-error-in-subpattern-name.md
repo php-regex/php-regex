@@ -86,7 +86,7 @@ preg_match('/(?<year_2024>x)/', 'x');
 - `regex.group.nameInvalid` for `/(?<1abc>x)/`: `Invalid group name "1abc": names must contain only word characters and must not start with a digit.` The hint is: `Start a group name with a letter or "_", then use letters, digits and "_" only.`
 - `regex.group.nameExpected` for `/(?<>x)/`: `Expected group name at position 3.`
 
-The library gives each of them the offset of the PCRE2 it targets, the one PHP runs unless a PHP version is given: those above on PCRE2 10.49, and 3 for the name that starts with a digit on 10.39 to 10.44. It adds a hint only for that name.
+The library gives each of them the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): those above on PCRE2 10.49, and 3 for the name that starts with a digit on 10.39 to 10.44. It adds a hint only for that name.
 
 [Open `/(?<name abc)/` in the playground](/#pattern=%2F%28%3F%3Cname%20abc%29%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

@@ -69,7 +69,7 @@ In a single-quoted string, `\\\\` is two backslashes in the pattern, and `\\` ma
 
 ## What PHPRegex reports
 
-- `regex.escape.unrecognized` for `/\y/`: "Unrecognized escape sequence "\y"." The library names the escape and gives its offset on the PCRE2 it targets, the one PHP runs unless a PHP version is given: 2 on PCRE2 10.49, 1 on 10.39 to 10.44. It adds no hint.
+- `regex.escape.unrecognized` for `/\y/`: "Unrecognized escape sequence "\y"." The library names the escape and gives its offset on the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): 2 on PCRE2 10.49, 1 on 10.39 to 10.44. It adds no hint.
 
 [Open `/\y/` in the playground](/#pattern=%2F%5Cy%2F&subject=y): the Diagnostics tab shows the code, its message, and what PHP says.
 
