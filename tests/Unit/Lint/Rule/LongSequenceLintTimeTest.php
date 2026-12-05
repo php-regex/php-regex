@@ -186,6 +186,41 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on nested quantifiers asks of each loop it would report in
+     * how many ways the engine reads the whole pattern, and the rule on
+     * repeats of an item that may match nothing asks that rule of each
+     * repeat: the pattern is counted once. 1,000 copies of "x(?:a*)+" took
+     * some 18 s, and twice the copies four times as long, when each loop
+     * counted the ways of the pattern again. The rule on repeats of an item
+     * that may match nothing also asks of each rewrite whether a quote holds
+     * the item, and reads the quotes of the pattern once: 2,000 copies
+     * after 32 letters each took some 4 s when each rewrite read the source
+     * from its start.
+     */
+    #[Test]
+    #[DataProvider('provideRulesOnNestedRepeats')]
+    public function test_the_rules_on_nested_repeats_read_a_long_pattern_once(string $item, string $rule, int $issues): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat($item, 4 * 500).'/');
+        $this->assertLinearTime(static function () use ($tree, $rule): void {
+            $tree->accept(new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)));
+        }, 500, $item.' read by '.$rule);
+        $this->assertCount($issues, (new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)))->analyze($tree));
+    }
+
+    /**
+     * @return iterable<string, array{item: string, rule: string, issues: int}>
+     */
+    public static function provideRulesOnNestedRepeats(): iterable
+    {
+        yield 'repeats of an item that may match nothing' => ['item' => 'x(?:a*)+', 'rule' => 'quantifier.emptyRepeat', 'issues' => 4 * 500];
+        // The last loop ends the pattern: one iteration is enough there.
+        yield 'nested quantifiers' => ['item' => 'x(?:a*)+', 'rule' => 'quantifier.nested', 'issues' => 4 * 500 - 1];
+        yield 'rewrites after long literals' => ['item' => str_repeat('x', 32).'(?:a*)+', 'rule' => 'quantifier.emptyRepeat', 'issues' => 4 * 500];
+    }
+
+    /**
      * @return iterable<string, array{item: string, rule: string}>
      */
     public static function provideItemsAskingWhetherACallRunsARepeat(): iterable
