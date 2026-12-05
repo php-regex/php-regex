@@ -109,7 +109,7 @@ Typing `[0-9]`, `[a-zA-Z0-9_]` etc. gets repetitive. PCRE provides shorthands:
 |-----------|-------------|---------|
 | `\d` | `[0-9]` | Any digit |
 | `\D` | `[^0-9]` | Any non-digit |
-| `\w` | `[a-zA-Z0-9_]` | Any "word" character (letters, digits, underscore) |
+| `\w` | `[a-zA-Z0-9_]` | Any <q>word</q> character (letters, digits, underscore) |
 | `\W` | `[^a-zA-Z0-9_]` | Any non-word character |
 | `\s` | `[ \t\r\n\f\v]` | Any whitespace (space, tab, newline, etc.) |
 | `\S` | `[^ \t\r\n\f\v]` | Any non-whitespace |
@@ -127,7 +127,7 @@ echo $matches[0], PHP_EOL;
 ```
 {: data-run="" }
 
-Note: `.` is not a "character class" in the `[...]` sense, but it's related — it matches broadly. We'll keep using it as we go.
+Note: `.` is not a <q>character class</q> in the `[...]` sense, but it's related — it matches broadly. We'll keep using it as we go.
 
 The `+` in `\w+` means <q>one or more of the preceding</q> — a **quantifier**, which [chapter 4](04-quantifiers.md) covers properly.
 
@@ -145,7 +145,7 @@ echo $matches[0], PHP_EOL;
 ```
 {: data-run="" }
 
-The `^` and `$` around the patterns are [anchors](03-anchors-boundaries.md): read `/^\p{L}+$/u` as "only letters from start to end". They get their own chapter next, with the one exception: `$` also accepts a final newline, which `\z` does not.
+The `^` and `$` around the patterns are [anchors](03-anchors-boundaries.md): read `/^\p{L}+$/u` as <q>only letters from start to end</q>. They get their own chapter next, with the one exception: `$` also accepts a final newline, which `\z` does not.
 
 The `\p{Emoji}` property needs a newer engine (PCRE2 10.40, so PHP 8.2 and newer):
 
@@ -263,9 +263,9 @@ Write a pattern that matches one or more word characters (`\w+`). Test it mental
 
 ## Common Pitfalls
 
-- **`[A-z]` is wrong for "all letters"** — it includes characters between `Z` and `a` in ASCII (`[`, `\`, `]`, `^`, `_`, `` ` ``).
+- **`[A-z]` is wrong for <q>all letters</q>** — it includes characters between `Z` and `a` in ASCII (`[`, `\`, `]`, `^`, `_`, `` ` ``).
 - **Forgetting `u` for `\p{}`** — without `u`, Unicode properties often won't behave as expected.
-- **Confusing `.` and `[.]`** — outside classes `.` is "any character", inside `[.]` it's a literal dot.
+- **Confusing `.` and `[.]`** — outside classes `.` is <q>any character</q>, inside `[.]` it's a literal dot.
 
 ---
 
@@ -284,6 +284,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/[^0-9]/');
 ```
+{: data-run="library" }
 
 ---
 

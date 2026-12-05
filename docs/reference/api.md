@@ -46,6 +46,7 @@ $regex = Regex::create([
 $result = $regex->validate('/foo|bar/');
 echo $result->isValid ? 'Valid' : 'Invalid';
 ```
+{: data-run="library" }
 
 The options are a closed shape, `RegexOptionsArray` (imported from
 `PHPRegex\Toolkit\Regex`): the parser's `OptionsArray` (imported from
@@ -86,6 +87,7 @@ foreach (Regex::create()->tokenize('/foo|bar/i') as $token) {
 // ...
 // eof '' at 7-7
 ```
+{: data-run="library" }
 
 ---
 
@@ -304,6 +306,7 @@ echo $ast->flags, PHP_EOL;      // 'i'
 echo $ast->delimiter, PHP_EOL;  // '/'
 echo $ast->pattern::class, PHP_EOL;  // PHPRegex\Parser\Node\AlternationNode
 ```
+{: data-run="library" }
 
 ---
 
@@ -326,6 +329,7 @@ $result = Regex::create()->parseTolerant('/[unclosed/i');
 echo $result->ast::class, PHP_EOL;             // PHPRegex\Parser\Node\RegexNode (partial)
 echo $result->errors[0]->getMessage(), PHP_EOL;  // First error
 ```
+{: data-run="library" }
 
 ---
 
@@ -346,6 +350,7 @@ echo var_export($result->isValid, true), PHP_EOL;       // true
 echo $result->complexityScore, PHP_EOL;  // 7
 var_dump($result->category);             // NULL: no error, no category
 ```
+{: data-run="library" }
 
 **ValidationResult Fields:**
 
@@ -384,6 +389,7 @@ echo count($report->violations), PHP_EOL;                      // what the lint 
 echo $report->redos->severity->value, PHP_EOL;                 // 'critical', 'safe', etc.
 echo $report->optimization->optimized, PHP_EOL;                // the rewrite offered
 ```
+{: data-run="library" }
 
 **AnalysisReport Fields:**
 
@@ -415,6 +421,7 @@ foreach (Regex::create()->lint('/(?=a)b/') as $violation) {
     echo $violation->offset, PHP_EOL;   // 0, in bytes from the start of the pattern body
 }
 ```
+{: data-run="library" }
 
 Each `RuleViolation` (`PHPRegex\Linter\Rule\RuleViolation`) carries the rule's `id`, its `message`, the `offset`
 and `end` of the text it names in the pattern body, a `hint` when the rule has one, and its `severity`
@@ -452,6 +459,7 @@ $confirmed = Regex::create()->redos('/(a+)+b/', new RedosOptions(RedosMode::Conf
 echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL;  // 'confirmed'
 var_dump($confirmed->replayed);                                         // bool(true)
 ```
+{: data-run="library" }
 
 **RedosAnalysis Fields:**
 
@@ -590,6 +598,7 @@ echo $result->original, PHP_EOL;    // '/[0-9]+/'
 echo $result->optimized, PHP_EOL;   // '/\d+/'
 echo $result->changes[0], PHP_EOL;  // 'Wrote [0-9] as \d.'
 ```
+{: data-run="library" }
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
 pattern on every subject (`LanguageSolver::matchEquivalent()`). Where the match solver does not read the pattern, only
@@ -631,6 +640,7 @@ echo $result->pattern;
 //     $
 // /ix
 ```
+{: data-run="library" }
 
 The formatter parses its own output before returning it; if the tree differs from the input's, it throws
 `FormattingException` (code `regex.formatting.unsafe`) instead of returning a different pattern: a bug of the
@@ -669,6 +679,7 @@ $result = Regex::create()->transpile('/(?P<word>\\w+)/i', 'python');
 echo $result->literal, PHP_EOL;      // r'(?ai)(?P<word>\w+)'
 echo $result->constructor, PHP_EOL;  // re.compile(r'(?P<word>\w+)', re.ASCII | re.IGNORECASE)
 ```
+{: data-run="library" }
 
 Notes:
 - The dialect is a case of `PHPRegex\Transpiler\Dialect` (`JavaScript`, `HtmlPattern`, `Python`), or a name
@@ -801,6 +812,7 @@ echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // 'user-'
 print_r($result->literalSet->suffixes);                 // [] (the digits vary)
 echo $result->confidence->value, PHP_EOL;               // 'medium' (LiteralConfidence::Medium)
 ```
+{: data-run="library" }
 
 ---
 
@@ -826,6 +838,7 @@ echo count($patterns), PHP_EOL;  // 2
 echo $patterns[0], PHP_EOL;      // /^\d{4}-\d{2}-\d{2}$/
 echo $patterns[1], PHP_EOL;      // #[^a-z0-9]+#i
 ```
+{: data-run="library" }
 
 A project that installs `php-regex/regex-linter` alone gets the same reading from `PHPRegex\Linter\Extraction\SourcePatterns::read()`: the same source, the same list.
 
@@ -864,6 +877,7 @@ use PHPRegex\Toolkit\Regex;
 $sample = Regex::create()->generate('/[A-Z][a-z]{3,5}\d{2}/');
 echo $sample;  // e.g., "Word12"
 ```
+{: data-run="library" }
 
 ---
 
@@ -903,6 +917,7 @@ echo $html, PHP_EOL;
 </div>
 */
 ```
+{: data-run="library" }
 
 ---
 
@@ -938,6 +953,7 @@ echo Regex::create()->highlight('/\d+/', HighlightFormat::Console, HighlightThem
 echo Regex::create()->highlight('/[a-z]+/', 'html'), PHP_EOL;
 // <span class="rx"><span class="rx-delimiter">/</span><span class="rx-pair"><span class="rx-bracket" data-pair="1">[</span>a<span class="rx-bracket">-</span>z<span class="rx-bracket" data-pair="1">]</span></span><span class="rx-quantifier">+</span><span class="rx-delimiter">/</span></span>
 ```
+{: data-run="library" }
 
 A terminal gets 24-bit colours where `COLORTERM` is `truecolor` or `24bit`,
 the 16 colours of `TERM=dumb`, 256 otherwise, and none at all where `NO_COLOR`
@@ -1235,6 +1251,7 @@ try {
     echo "PHPRegex error: {$e->getMessage()}", PHP_EOL;
 }
 ```
+{: data-run="library" }
 
 ---
 

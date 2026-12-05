@@ -8,7 +8,7 @@ head_title: "ReDoS deep dive: why backtracking explodes"
 
 ## Simple explanation
 
-Take `/(a+)+$/` and the input `"aaaaaaaaaaaaaaaaaaa!"`. The `!` means the pattern cannot match, but the engine only learns that after trying every way of splitting the `a`s between the inner `+` and the outer `+`. Each extra `a` doubles the number of ways. With PHP's default limits, 19 `a` and a `!` are enough for `preg_match()` to fail with "Backtrack limit exhausted".
+Take `/(a+)+$/` and the input `"aaaaaaaaaaaaaaaaaaa!"`. The `!` means the pattern cannot match, but the engine only learns that after trying every way of splitting the `a`s between the inner `+` and the outer `+`. Each extra `a` doubles the number of ways. With PHP's default limits, 19 `a` and a `!` are enough for `preg_match()` to fail with <q>Backtrack limit exhausted</q>.
 
 ## How ReDoS happens
 
@@ -53,7 +53,7 @@ PHPRegex reads the pattern, and runs it only to check a **witness** through a lo
 
 1. The lexer and parser build a `RegexNode` AST.
 2. `RedosAnalyzer` builds from it a **prioritized NFA**: a machine - an *automaton* - that lists every way the pattern can be tried, each choice in the order PCRE tries it (NFA stands for nondeterministic finite automaton; *prioritized* because its ε-transitions, the moves that read no character, carry exactly PCRE's order). Atomic groups, possessive quantifiers and atomic lookaround bodies are separate automata, analysed on their own and seen from outside as one step. A lookaround's body runs again each time the attempt passes it, so a proof of a linear attempt also builds the pattern with its lookaheads read in place, and refuses the proof where a loop reads into a loop of a lookahead's body: `/^(?:(?=a+)a)+$/` reads the run again from each position, quadratic.
-3. It looks for **ambiguity** in that automaton, after the method of Weideman et al. ("Analyzing Matching Time Behavior of Backtracking Regular Expression Matchers by Using Ambiguous NFA", 2016):
+3. It looks for **ambiguity** in that automaton, after the method of Weideman et al. (<q>Analyzing Matching Time Behavior of Backtracking Regular Expression Matchers by Using Ambiguous NFA</q>, 2016):
    - a state with two different loops reading the same word means **exponential** cost;
    - a chain of k states, each looping on a word and reaching the next on that same word, means **polynomial** cost of degree k.
 4. From the ambiguous loop it builds the **witness**: a prefix that reaches it, the word to pump, and the shortest suffix that makes the attempt fail. Characters are chosen deterministically: the smallest printable ASCII character of each set, then the other sets of the loop, before giving up. The model does not decide a lookaround: a witness through one is checked on the running PCRE2, its attempt pinned where it starts.

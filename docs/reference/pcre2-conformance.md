@@ -7,7 +7,7 @@ head_title: "PCRE2 conformance of PHPRegex validation"
 
 This page measures how often `Regex::validate()` reaches the same compile verdict as PHP's own PCRE2 engine, using the
 PCRE2 project's official test suite. It is the measurement behind the
-["Tested against the real engine"](https://github.com/php-regex/php-regex#tested-against-the-real-engine)
+[<q>Tested against the real engine</q>](https://github.com/php-regex/php-regex#tested-against-the-real-engine)
 section of the README.
 
 ## What is measured
@@ -49,7 +49,7 @@ than the pattern text; no verdict reproducible everywhere can be pinned for it. 
   cannot match both, so its offset agrees if it matches either one; the headline says how many agreements are of that
   kind. An offset neither release reports is a defect.
 - **PHP's compile context wins.** PHP does not compile patterns with pcre2test's defaults. Where the two differ, the
-  expected outcome is what `preg_match()` does, and the affected cases are listed in the "PHP compile context" section.
+  expected outcome is what `preg_match()` does, and the affected cases are listed in the <q>PHP compile context</q> section.
 - **False accepts come first.** For a static analyser, blessing a pattern that PHP refuses to compile is the worst
   outcome, so those are counted separately and lead the fix plan.
 - **The pinned suite is authoritative.** The live-engine tests elsewhere in the test suite describe the PHP build they

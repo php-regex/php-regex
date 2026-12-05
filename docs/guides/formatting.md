@@ -53,7 +53,7 @@ echo $regex->compact($laidOut)->pattern, PHP_EOL;  // one line again
 
 `new PatternFormatter($width)` in `PHPRegex\Parser\Printer` does the same on a tree you already parsed: `format(RegexNode)` and `compact(RegexNode)` both return a `FormatResult`.
 
-In an editor, the [language server](lsp.md) offers both as code actions on a regex literal: "Format pattern over lines" and "Compact pattern to one line".
+In an editor, the [language server](lsp.md) offers both as code actions on a regex literal: <q>Format pattern over lines</q> and <q>Compact pattern to one line</q>.
 
 ## The layout rules
 

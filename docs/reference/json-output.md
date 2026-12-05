@@ -98,7 +98,7 @@ in its own form, not as the envelope.
 
 - Every key is snake_case.
 - Every key a table lists is present, `null` when it does not apply. A key
-  whose type says "optional" may be absent.
+  whose type says <q>optional</q> may be absent.
 - A value listed as one of a few words (a severity, a stage, a category) is
   an open set: a minor release may add a value. Treat a value you do not know
   as you would the closest one you do, or ignore it.

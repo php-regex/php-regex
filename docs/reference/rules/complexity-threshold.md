@@ -21,6 +21,7 @@ use PHPRegex\Toolkit\Regex;
 $result = Regex::create()->validate('/((a|b)+c?){3}(x|y)*[0-9]{2,4}(p|q|r)+\s*z{5,}/');
 echo $result->complexityScore;  // 74
 ```
+{: data-run="library" }
 
 It is off by default. `regex lint` reports it once `regex.json` turns it on, with the threshold you choose:
 

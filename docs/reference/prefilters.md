@@ -96,7 +96,7 @@ It also counts the paths through the pattern, not the strings: a pattern that re
 string along two paths is left alone, as the engine tries both. `(?:a|a)` reaches `a` twice;
 twenty of them reach a string 2^20 ways, and on forty `a` and a `c`,
 `preg_match('/(?:a|a){4}(?:a|a){4}(?:a|a){4}(?:a|a){4}(?:a|a){4}b/', $s)` returns `false`
-("Backtrack limit exhausted") where `str_contains()` answers. `/^a?a?\z/` reaches `a` twice
+(<q>Backtrack limit exhausted</q>) where `str_contains()` answers. `/^a?a?\z/` reaches `a` twice
 too. At most 16 paths are read.
 
 ```php

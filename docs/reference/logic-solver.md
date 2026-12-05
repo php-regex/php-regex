@@ -25,7 +25,7 @@ vendor/bin/regex compare '/edit/' '/[a-z]+/'
   Example:           "edit"
 ```
 
-## Use Case 1: Route Conflict Detection (The "Intersection" Problem)
+## Use Case 1: Route Conflict Detection (The <q>Intersection</q> Problem)
 
 Route A is `/order/\d+` and Route B is `/order/[a-z0-9]+`. They look different, but can they match the same string?
 
@@ -47,7 +47,7 @@ Interpretation: conflict detected on input `order/0`.
 
 **Intersection** asks <q>is there a string that matches BOTH patterns?</q> If the answer is yes, your routes can shadow each other.
 
-## Use Case 2: Security Audits (The "Subset" Problem)
+## Use Case 2: Security Audits (The <q>Subset</q> Problem)
 
 A security policy allows `[a-zA-Z0-9]+`. A developer writes `\w+`, which includes `_` and might be forbidden.
 
@@ -69,7 +69,7 @@ Interpretation: FAIL. Counter-example: `_`.
 
 **Subset** asks <q>does pattern 1 allow ONLY what pattern 2 allows?</q> If not, the counter-example shows the exact violation.
 
-## Use Case 3: Safe Refactoring (The "Equivalence" Problem)
+## Use Case 3: Safe Refactoring (The <q>Equivalence</q> Problem)
 
 You want to simplify `[0-9]` to `\d` and prove it is safe.
 
@@ -87,7 +87,7 @@ Result:
 
 **Equivalence** asks <q>do these patterns accept the exact same set of strings?</q> `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
 
-## Use Case 4: Rewrites that Keep $matches (The "Match Equivalence" Problem)
+## Use Case 4: Rewrites that Keep $matches (The <q>Match Equivalence</q> Problem)
 
 Two patterns match the same strings, yet one replaces the other only if
 `preg_match()` writes the same `$matches` for them. PCRE takes the first alternative that
@@ -350,7 +350,7 @@ The same holds for a route requirement, which the router splices into a larger p
 `a|ab` and `ab|a` write the same `$matches` anchored at both ends, yet before a `b?` they
 capture other text.
 
-## Use Case 5: Live Input Validation (The "Prefix" Problem)
+## Use Case 5: Live Input Validation (The <q>Prefix</q> Problem)
 
 A form field checks a date as it is typed. `preg_match()` says `0` for `2026`
 and for `202a` alike: neither is a whole date, and nothing tells the user which one can
@@ -383,7 +383,7 @@ The consequences:
   classes (`[[:alpha:]]`, also negated `[[:^digit:]]`), Unicode properties
   (`\p{L}`, `\P{L}`, scripts like `\p{Greek}`), extended classes
   (`(?[ \p{L} - [aeiou] ])`) and the class-set operations inside them, and the
-  `\C` "one byte" escape.
+  `\C` <q>one byte</q> escape.
 - **Verdicts are engine-relative. A `(*UTF)` start verb sets the alphabet without Unicode properties: `(*UTF)\w` stays ASCII, as the engine reads it.** What `[[:alpha:]]` means under `/u` is what
   your PCRE2 says it means, and a pattern analyzed on one machine can only be
   compared with a pattern analyzed on the same engine. Every result says which
@@ -505,6 +505,7 @@ try {
     echo $e->getMessage(); // Invalid quantifier range "{2,1}": min > max.
 }
 ```
+{: data-run="library" }
 
 The public classes of `PHPRegex\Automata` are `LanguageSolver`, `Options\SolverOptions`, `Options\MatchMode`,
 `Determinization\DeterminizationAlgorithm`, `Minimization\MinimizationAlgorithm`, the four result classes in
@@ -574,7 +575,7 @@ negative lookahead. A lookbehind asks about what came before: the automaton of "
 then its body" runs from the start of the subject, and the lookbehind reads where it
 stands. The product of the pattern's automaton with the pending promises and those runs is
 an automaton of its own, determinized as any other (Berglund, van der Merwe and van
-Litsenborgh, "Regular Expressions with Lookahead", 2021).
+Litsenborgh, <q>Regular Expressions with Lookahead</q>, 2021).
 
 A word boundary is two lookarounds in disguise, and reads as them: `\b` holds between a
 word character and something else, `(?<=\w)(?!\w)|(?<!\w)(?=\w)`, `\B` where it does not.
@@ -719,7 +720,7 @@ Two refinements inside those rules:
 
 An atom the engine itself refuses to define (the character-set query PCRE
 rejects) is a refusal too, under the first message — never an approximation:
-this solver answers languages, it does not read anything "as any character".
+this solver answers languages, it does not read anything <q>as any character</q>.
 Naming a surrogate code point under `/u` — a literal `\x{D800}`, a class
 member, or the endpoint of a range — is refused before the taxonomy: PCRE
 refuses to compile the pattern at all, so there is no language to read, and
@@ -930,8 +931,8 @@ of a `Language` (`product`, 100,000 pairs of states; `enumeration`, the
 50,000 lengths and states `strings()` and `nonMembers()` remember and the
 million steps they take between two strings). A construct the automata do not
 read (a backreference, a lookaround the solver refuses) carries no `limit`:
-the diagnostic tells "too costly to answer" from "outside what the solver
-reads". The exception says it typed: `isLimitReached()` is true when a budget
+the diagnostic tells <q>too costly to answer</q> from <q>outside what the solver
+reads</q>. The exception says it typed: `isLimitReached()` is true when a budget
 ran out, and `$phase` (`?string`) and `$limit` (`?int`) are the diagnostic's
 `phase` and `limit`, null when it names none.
 
@@ -948,6 +949,7 @@ try {
     var_dump($exception->limit);            // int(20)
 }
 ```
+{: data-run="library" }
 
 The bodies of a pattern's lookarounds are compiled to automata of their own,
 and they share one allowance between them rather than one each: a single

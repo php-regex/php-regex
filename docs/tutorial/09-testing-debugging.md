@@ -270,6 +270,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/^[a-z]+$/i');
 ```
+{: data-run="library" }
 
 ---
 

@@ -66,6 +66,7 @@ echo $isMatch ? 'Matches' : 'Does not match', PHP_EOL;                 // Matche
 $analysis = Regex::create()->redos($pattern);
 echo $analysis->headline(), PHP_EOL;                                   // safe (proven)
 ```
+{: data-run="library" }
 
 ---
 

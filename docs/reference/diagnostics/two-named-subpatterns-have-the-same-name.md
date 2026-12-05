@@ -70,7 +70,7 @@ preg_match('/(?|(?<n>a)|(?<n>b))/', $value);
 
 ## What PHPRegex reports
 
-- `regex.group.duplicateName` for `/(?<n>a)(?<n>b)/`: "Duplicate group name "n" at position 12." The library names the group, gives its position, and adds a hint: "Rename one of the groups, or allow duplicate names with (?J)."
+- `regex.group.duplicateName` for `/(?<n>a)(?<n>b)/`: "Duplicate group name "n" at position 12." The library names the group, gives its position, and adds a hint: <q>Rename one of the groups, or allow duplicate names with (?J).</q>
 
 [Open `/(?<n>a)(?<n>b)/` in the playground](/#pattern=%2F%28%3F%3Cn%3Ea%29%28%3F%3Cn%3Eb%29%2F&subject=ab): the Diagnostics tab shows the code, its message, and what PHP says.
 

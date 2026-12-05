@@ -101,6 +101,7 @@ $regex = Regex::create([
 $result = $regex->validate('/foo|bar/');
 echo $result->isValid ? 'Valid' : 'Invalid';
 ```
+{: data-run="library" }
 
 ### Common Configuration Pitfalls
 
@@ -206,6 +207,7 @@ try {
     echo "Unexpected error: {$e->getMessage()}", PHP_EOL;
 }
 ```
+{: data-run="library" }
 
 ### Exception Reference Table
 
@@ -855,7 +857,7 @@ field, the pattern, the replacement and the second pattern as the subject
 is (2 000 bytes each, 10 000 for the text), with the sentence that says
 so; a limit is kept as the field keeps one, a safe integer of -1 or more
 written in decimal digits. The address is
-computed ahead at each run: the click on "Copy link" or "Share" reads the
+computed ahead at each run: the click on <q>Copy link</q> or <q>Share</q> reads the
 string already there, since Safari forgets the click at the first
 `await`. The address is kept for the state it was built for: when the
 fields say another state — a keystroke waits for its run, or a run is
@@ -921,7 +923,7 @@ under `u`, one `MARK` key, `preg_grep()` on a malformed subject).
 
 ### The step debugger's modules
 
-The Tools panel's "Step through" tab shows the match as PCRE2 ran it. The
+The Tools panel's <q>Step through</q> tab shows the match as PCRE2 ran it. The
 engine that ran it is not the browser's PHP: php-wasm exposes no trace, so
 the tab runs the same PCRE2 release a second time, compiled to WebAssembly
 with `PCRE2_AUTO_CALLOUT` set and a callout recording every item the matcher
@@ -1032,8 +1034,8 @@ until the excerpt and the row agree.
 
 The rule behind all of it: the tab serves no trace it cannot vouch for. A
 php-wasm upgrade whose engine reports a PHP version without a row makes the
-tab say "No trace for PHP x.y.z yet"; an engine whose PCRE2 release has no
-module, "No trace module for PCRE2 x.y yet"; a witness the module and the
+tab say <q>No trace for PHP x.y.z yet</q>; an engine whose PCRE2 release has no
+module, <q>No trace module for PCRE2 x.y yet</q>; a witness the module and the
 engine answer differently disables the tab on that engine with the witness
 named. Each is a sentence in the tab, never a trace of another release
 passed off as the engine's.

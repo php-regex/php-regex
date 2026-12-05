@@ -19,7 +19,7 @@ alternative has an anchor on neither side. The anchor may sit inside a group tha
 nothing about where the alternative matches (`(?:b$)`, `(b$)`, `(?>b$)`, a one-alternative
 `(?|b$)`) or be all a positive lookaround asserts (`b(?=$)`). An alternation whose every
 alternative is anchored on one side is left alone, as the trim idiom `/^\s+|\s+$/` is, and so
-is an alternative that is the anchor alone (`/a|$/`: "or the end"). As in SonarPHP, an anchor anywhere
+is an alternative that is the anchor alone (`/a|$/`: <q>or the end</q>). As in SonarPHP, an anchor anywhere
 but the start of the first alternative and the end of the last shows the anchors are placed
 alternative by alternative, and the rule stays silent (`/^ +| +$|,/`, `/^a|b|^c/`), as it does
 under the `A` modifier, which anchors every alternative at the start. An alternative of verbs

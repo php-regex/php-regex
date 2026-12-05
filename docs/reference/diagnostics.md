@@ -121,6 +121,7 @@ if (!$result->isValid) {
     echo $result->category->value, PHP_EOL;            // "syntax"
 }
 ```
+{: data-run="library" }
 
 **Field Reference Table:**
 

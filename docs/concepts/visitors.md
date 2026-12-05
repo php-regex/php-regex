@@ -15,7 +15,7 @@ Imagine you have an AST (tree structure) and you want to do different things wit
 - **Highlight** the pattern with colors
 - **Analyze** for potential ReDoS risk
 
-Instead of putting all this logic in the AST nodes themselves, we use **visitors** that "walk" the tree and perform specific tasks.
+Instead of putting all this logic in the AST nodes themselves, we use **visitors** that <q>walk</q> the tree and perform specific tasks.
 
 ## How visitors work
 
@@ -186,6 +186,7 @@ $ast->accept($analyzer);
 
 echo $analyzer->getComplexityScore(); // 10: two groups (3 + 3), two quantifiers ({2,4} and +, 2 + 2)
 ```
+{: data-run="library" }
 
 ### Example 2: Named group collector
 
@@ -219,6 +220,7 @@ $ast->accept($collector);
 
 print_r($collector->getNames());
 ```
+{: data-run="library" }
 
 The output lists both names, in pattern order:
 

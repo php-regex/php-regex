@@ -60,6 +60,7 @@ echo $result->isValid ? 'Valid pattern' : 'Invalid pattern', PHP_EOL;  // Valid 
 $isMatch = preg_match($pattern, $url) === 1;
 echo $isMatch ? 'Matches' : 'Does not match', PHP_EOL;                 // Matches
 ```
+{: data-run="library" }
 
 ---
 

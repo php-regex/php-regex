@@ -207,7 +207,7 @@ Fix this so it matches `file.jpg` or `file.png` (not just `jpg` or `png.file`).
 
 - **Forgetting grouping with `|`** — `foo|barbaz` is very different from `(?:foo|bar)baz`
 - **Capturing unnecessarily** — use `(?:...)` unless you actually need to extract the value
-- **Relying on "longest match" from alternation** — PCRE/PCRE2 uses **left-to-right, first match wins** for alternatives, not "prefer the longest alternative"
+- **Relying on <q>longest match</q> from alternation** — PCRE/PCRE2 uses **left-to-right, first match wins** for alternatives, not <q>prefer the longest alternative</q>
 
 ---
 
@@ -224,6 +224,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/(cat|dog)/');
 ```
+{: data-run="library" }
 
 ---
 
