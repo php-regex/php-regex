@@ -60,8 +60,9 @@ const BUILT_HERE = {
 // is analysed here, judged for the older engine, and matched there.
 const ANALYSIS_FLOOR = '8.1';
 const ANALYSIS_FALLBACK = '8.4';
-// Where the bundle lands in the engine's filesystem; the driver finds the
-// library in the "src" directory beside it.
+// Where the bundle lands in the engine's filesystem; the driver and the
+// runnable examples' class loader (autoload.php) find the library in the
+// "src" directory beside it.
 const LIBRARY_DIR = '/lib';
 const INPUT_FILE = '/tmp/in.json';
 const ENVELOPE = /\x1e([\s\S]*)\x1e/;
@@ -69,7 +70,7 @@ const ENVELOPE = /\x1e([\s\S]*)\x1e/;
 const runtimes = new Map();     // PhpWeb.mjs URL -> the PhpWeb class it exports
 const mbstrings = new Map();    // index.mjs URL -> the mbstring extension it exports
 let bundle = null;             // the parsed bundle, fetched once
-const instances = new Map();   // "run:8.4" | "play:8.4" -> runtime instance
+const instances = new Map();   // "run:8.4" | "play:8.4" | "lib:8.4" -> runtime instance
 const engines = new Map();     // PHP version -> { php, pcre } caption
 let job = null;                // the run in flight: { id, capturing, metaOut }
 
@@ -139,11 +140,40 @@ async function caption(version, php) {
   return engines.get(version);
 }
 
+// An example that uses the library: the engine with mbstring and the
+// library's sources, and the class loader alone — never the playground's
+// driver, so an example cannot disturb the playground's own instance.
+async function libraryInstance(version, bundleUrl, id) {
+  const key = 'lib:' + version;
+  if (!instances.has(key)) {
+    progress(id, 'engine');
+    const Web = await runtime(version);
+    const mbstring = await mbstringFor(version);
+    // The class loader runs before the example as its own file, so a
+    // declare() or a namespace stays the example's first statement.
+    const php = new Web({ version: version, sharedLibs: [mbstring], ini: 'auto_prepend_file=' + LIBRARY_DIR + '/autoload.php' });
+    attach(php);
+
+    progress(id, 'library');
+    const files = (await loadBundle(bundleUrl)).files;
+    const FS = (await php.binary).FS;
+    for (const path of Object.keys(files)) {
+      const target = LIBRARY_DIR + '/' + path;
+      FS.createPath('/', target.substring(1, target.lastIndexOf('/')));
+      FS.writeFile(target, files[path]);
+    }
+    instances.set(key, php);
+  }
+  return instances.get(key);
+}
+
 async function run(message) {
   const id = message.id;
   job = { id: id, capturing: false, metaOut: '' };
   try {
-    const php = await instance(message.version);
+    const php = message.library
+      ? await libraryInstance(message.version, message.bundleUrl, id)
+      : await instance(message.version);
     self.postMessage({ id: id, type: 'ready' });
 
     // The fences carry no opening tag; a full script keeps its own.

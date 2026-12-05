@@ -79,7 +79,7 @@ Read the scope before acting on a security finding: [correctness contracts](/ref
 
 ## Try the PHP API
 
-The `Regex` facade is the fastest way to explore the API:
+The `Regex` facade is the fastest way to explore the API. Press **Run** to see what it prints, in your browser, before you install anything:
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -92,7 +92,7 @@ echo $validation->isValid ? "valid\n" : $validation->error."\n";
 $redos = $regex->redos('/^(?:a+)+$/');
 echo $redos->headline(), "\n";
 ```
-{: data-copy="" }
+{: data-run="library" }
 
 If `redos()` proves the pattern vulnerable, the result also carries its witness: the input that makes the pattern backtrack, the one the `Attack:` line prints. Use that witness in a regression test before you rewrite the pattern.
 

@@ -32,6 +32,11 @@
 
   var VERSIONS = ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6'];
   var DEFAULT_VERSION = '8.4';
+  // An example marked data-run="library" runs on the library, which needs
+  // PHP 8.1: its select offers no older engine, and a choice of 8.0 made
+  // elsewhere shows there as 8.1 without being overwritten.
+  var LIBRARY_FLOOR = '8.1';
+  var BUNDLE_URL = '/assets/playground/bundle.json';
   var STORAGE_KEY = 'php-version';
 
   // Lucide's play and loader-circle, vendored under /assets/icons/lucide/
@@ -114,6 +119,17 @@
     }
   }
 
+  // Versions compare as numbers, part by part: "8.10" is newer than "8.9".
+  function older(value, than) {
+    var a = value.split('.').map(Number);
+    var b = than.split('.').map(Number);
+    return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+  }
+
+  function shown(value, library) {
+    return library && older(value, LIBRARY_FLOOR) ? LIBRARY_FLOOR : value;
+  }
+
   function makeRunnable(container, index) {
     var code = container.querySelector('code');
     if (!code || container.querySelector('.run-btn')) {
@@ -131,26 +147,30 @@
     // example, all showing the same choice: moving one moves them all, and
     // the choice persists across the track's pages. It applies to the next
     // Run press — an already-open panel is not silently re-run.
+    var library = container.getAttribute('data-run') === 'library';
     var version = document.createElement('select');
     version.className = 'run-version';
     version.setAttribute('aria-label', 'PHP version for this example');
     VERSIONS.forEach(function (value) {
+      if (library && older(value, LIBRARY_FLOOR)) {
+        return;
+      }
       var option = document.createElement('option');
       option.value = value;
       option.textContent = 'PHP ' + value;
-      option.selected = value === chosen;
       version.appendChild(option);
     });
+    version.value = shown(chosen, library);
     version.addEventListener('change', function () {
       chosen = version.value;
       try {
         localStorage.setItem(STORAGE_KEY, chosen);
       } catch (error) {/* the choice simply does not persist */}
       selects.forEach(function (other) {
-        other.value = chosen;
+        other.select.value = shown(chosen, other.library);
       });
     });
-    selects.push(version);
+    selects.push({ select: version, library: library });
     container.appendChild(version);
 
     var panel = document.createElement('div');
@@ -180,7 +200,7 @@
       busy = true;
       button.disabled = true;
       label(button, 'running', 'Running…');
-      meta.textContent = 'loading the PHP engine (first run only)…';
+      meta.textContent = library ? 'loading the PHP engine and the library (first run only)…' : 'loading the PHP engine (first run only)…';
       out.textContent = '';
       err.textContent = '';
       panel.hidden = false;
@@ -260,7 +280,7 @@
       });
 
       var source = code.innerText;
-      worker.postMessage({ id: id, type: 'run', code: source, version: version.value });
+      worker.postMessage({ id: id, type: 'run', code: source, version: version.value, library: library, bundleUrl: BUNDLE_URL });
     });
   }
 
