@@ -200,14 +200,20 @@ echo $group->child->node->value, PHP_EOL;         // 'd' — the CharTypeNode be
 
 **Common Errors:**
 ```php
-// WRONG: Assuming lookarounds consume characters
-// Pattern: /(?=foo)bar/ matches "bar" at position where "foo" follows
-// It does NOT match "foobar"!
-$lookahead = $ast->pattern->children[0];
-echo $lookahead->type === GroupType::LookaheadPositive;  // true
+use PHPRegex\Toolkit\Regex;
+use PHPRegex\Parser\Node\GroupType;
 
-// RIGHT: Lookarounds are zero-width assertions
-// They match a POSITION, not characters
+// WRONG: reading a lookahead as if it consumed characters.
+// /(?=foo)bar/ never matches: one position cannot start with both "foo" and "bar".
+echo preg_match('/(?=foo)bar/', 'foobar'), PHP_EOL; // 0
+
+// RIGHT: a lookahead is a zero-width assertion. It checks a POSITION:
+// /bar(?=foo)/ matches "bar" where "foo" follows, and leaves "foo" unconsumed.
+echo preg_match('/bar(?=foo)/', 'barfoo', $m), ' ', $m[0], PHP_EOL; // 1 bar
+
+$ast = Regex::create()->parse('/bar(?=foo)/');
+$lookahead = $ast->pattern->children[3];
+var_dump($lookahead->type === GroupType::LookaheadPositive); // bool(true)
 ```
 
 ---

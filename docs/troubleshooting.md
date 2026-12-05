@@ -155,7 +155,7 @@ $pattern = '/ab\cA/';       // matches "ab" . "\x01"
 
 // Or use the hexadecimal escape instead
 $pattern = '/\x01/';        // Hexadecimal (recommended)
-$pattern = '/\x{41}';       // Hexadecimal with braces
+$pattern = '/\x{41}/';      // Hexadecimal with braces (matches "A")
 ```
 
 3. Fix common typos:

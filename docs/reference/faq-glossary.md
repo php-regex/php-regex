@@ -136,7 +136,8 @@ $analysis = Regex::create()->redos('/(a+)+b/');
 echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
 echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!b"': the input that triggers it
 
-var_dump(Regex::create()->redos('/a+b/')->isProvenSafe()); // bool(true)
+var_dump(Regex::create()->redos('/^a+b/')->isProvenSafe()); // bool(true)
+var_dump(Regex::create()->redos('/a+b/')->isProvenSafe());  // bool(false): one attempt is linear, the search is quadratic
 
 // You should still:
 // 1. Check preg_* results for false
