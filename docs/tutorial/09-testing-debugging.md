@@ -54,12 +54,10 @@ var_dump(preg_match($pattern, 'hello!')); // int(0)
 If it's matching too much or too little, check [anchors](03-anchors-boundaries.md).
 
 ```php
-// Matches anywhere
-preg_match('/cat/', 'category'); // matches "cat"
+// Matches anywhere: "cat" inside "category"
 echo preg_match('/cat/', 'category'), PHP_EOL; // 1
 
 // Match whole word only
-preg_match('/\bcat\b/', 'category'); // no match
 echo preg_match('/\bcat\b/', 'category'), PHP_EOL; // 0
 ```
 {: data-run="" }
@@ -72,12 +70,12 @@ If it's greedy when you want lazy, or vice versa, check [quantifiers](04-quantif
 $text = '<b>hi</b>';
 
 // Too much
-preg_match('/<.+>/', $text, $m);  // <b>hi</b>
-echo $m[0], PHP_EOL;
+preg_match('/<.+>/', $text, $m);
+echo $m[0], PHP_EOL; // <b>hi</b>
 
 // Just right
-preg_match('/<.+?>/', $text, $m); // <b>
-echo $m[0], PHP_EOL;
+preg_match('/<.+?>/', $text, $m);
+echo $m[0], PHP_EOL; // <b>
 ```
 {: data-run="" }
 
@@ -86,12 +84,13 @@ echo $m[0], PHP_EOL;
 If `|` is behaving oddly, it's usually a grouping issue ([Chapter 5](05-groups-alternation.md)).
 
 ```php
-// Wrong scope
-preg_match('/jpg|png\.gif/', 'a.png.gif', $m); // matches "png.gif" but for wrong reason
-echo $m[0], PHP_EOL;
+// Wrong scope: matches "png.gif", but for the wrong reason
+preg_match('/jpg|png\.gif/', 'a.png.gif', $m);
+echo $m[0], PHP_EOL; // png.gif
+
 // Better
 preg_match('/(?:jpg|png)\.gif/', 'a.png.gif', $m);
-echo $m[0], PHP_EOL;
+echo $m[0], PHP_EOL; // png.gif
 ```
 {: data-run="" }
 
@@ -103,8 +102,18 @@ echo $m[0], PHP_EOL;
 
 ```php
 preg_match('/(\w+)@(\w+)\.(\w+)/', 'user@example.com', $matches);
-var_dump($matches);
 // Shows full match + each captured group
+var_dump($matches);
+// array(4) {
+//   [0]=>
+//   string(16) "user@example.com"
+//   [1]=>
+//   string(4) "user"
+//   [2]=>
+//   string(7) "example"
+//   [3]=>
+//   string(3) "com"
+// }
 ```
 {: data-run="" }
 
@@ -122,11 +131,9 @@ If a long pattern fails, break it down. Test each part separately, then combine.
 
 ```php
 // Test parts
-preg_match('/^\w+$/', 'user');      // yes
-echo preg_match('/^\w+$/', 'user'), PHP_EOL; // 1
-preg_match('/^@/', '@example');     // yes
-echo preg_match('/^@/', '@example'), PHP_EOL; // 1
-preg_match('/^\w+\.\w+$/', 'com');  // no — this part expects a dot
+echo preg_match('/^\w+$/', 'user'), PHP_EOL;      // 1
+echo preg_match('/^@/', '@example'), PHP_EOL;     // 1
+// no — this part expects a dot
 echo preg_match('/^\w+\.\w+$/', 'com'), PHP_EOL; // 0
 ```
 {: data-run="" }
@@ -144,9 +151,7 @@ echo preg_match($pattern, 'Order 123'), PHP_EOL; // 1
 ### Check case sensitivity
 
 ```php
-preg_match('/hello/', 'HELLO');   // no match
-echo preg_match('/hello/', 'HELLO'), PHP_EOL; // 0
-preg_match('/hello/i', 'HELLO'); // match
+echo preg_match('/hello/', 'HELLO'), PHP_EOL;  // 0
 echo preg_match('/hello/i', 'HELLO'), PHP_EOL; // 1
 ```
 {: data-run="" }
@@ -173,8 +178,8 @@ Before using a pattern anywhere important, ask yourself:
 This pattern is supposed to match dates like `2025-10-23`, but something's wrong. Fix it.
 
 ```php
-$pattern = '/\d{4}\d{2}\d{2}/'; // broken
-echo preg_match($pattern, '2025-10-23'), PHP_EOL; // 0 — it never matches a real date
+$pattern = '/\d{4}\d{2}\d{2}/'; // broken: it never matches a real date
+echo preg_match($pattern, '2025-10-23'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -209,8 +214,8 @@ echo $matches[1], PHP_EOL; // My Page
 Fix this so it matches `cat` only as a whole word, not in `category`.
 
 ```php
-$pattern = '/cat/';
-echo preg_match($pattern, 'category'), PHP_EOL; // 1 — matches too much
+$pattern = '/cat/'; // matches too much
+echo preg_match($pattern, 'category'), PHP_EOL; // 1
 ```
 {: data-run="" }
 
@@ -235,9 +240,15 @@ Write a small test script that checks if an email-like string is valid using anc
 $pattern = '/^[\w.-]+@[\w.-]+\.[a-z]{2,}$/i';
 
 $tests = ['a@b.com', 'bad-email', 'user.name@test.org'];
+$results = [];
 foreach ($tests as $t) {
-    echo $t . ': ' . (preg_match($pattern, $t) ? 'OK' : 'NO') . PHP_EOL;
+    $results[] = $t . ': ' . (preg_match($pattern, $t) ? 'OK' : 'NO');
 }
+
+echo implode(PHP_EOL, $results), PHP_EOL;
+// a@b.com: OK
+// bad-email: NO
+// user.name@test.org: OK
 ```
 {: data-run="" }
 
@@ -268,7 +279,11 @@ vendor/bin/regex diagram '/(\w+)\s+\1/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/^[a-z]+$/i');
+echo $regex->explain('/^[a-z]+$/i'), PHP_EOL;
+// Regex matches (with flags: i)
+//   Anchor: the start of the subject
+//   Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
+//   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 
 ---

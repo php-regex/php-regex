@@ -119,12 +119,12 @@ Read `(?(1)b|c)` as: *if group 1 took part in the match, match `b` here, otherwi
 // (?(1)b|c): group 1 took part -> require 'b'; otherwise -> require 'c'
 $pattern = '/^(a)?(?(1)b|c)/';
 
-preg_match($pattern, 'ab', $matches); // matches: (a) captured 'a', so 'b' is required
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'c',  $matches); // matches: (a) matched nothing, so 'c' runs
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'ac');           // no match: group 1 took part, so 'b' is required
-echo preg_match($pattern, 'ac'), PHP_EOL;  // 0
+preg_match($pattern, 'ab', $matches); // (a) captured 'a', so 'b' is required
+echo $matches[0], PHP_EOL;            // ab
+preg_match($pattern, 'c',  $matches); // (a) matched nothing, so 'c' runs
+echo $matches[0], PHP_EOL;            // c
+// no match: group 1 took part, so 'b' is required
+echo preg_match($pattern, 'ac'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -133,10 +133,10 @@ echo preg_match($pattern, 'ac'), PHP_EOL;  // 0
 ```php
 $pattern = '/^(?<has>a)?(?(has)b|c)/';
 
-preg_match($pattern, 'ab', $matches); // matches
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'c',  $matches); // matches
-echo $matches[0], PHP_EOL;
+preg_match($pattern, 'ab', $matches);
+echo $matches[0], PHP_EOL; // ab
+preg_match($pattern, 'c',  $matches);
+echo $matches[0], PHP_EOL; // c
 ```
 {: data-run="" }
 
@@ -250,7 +250,14 @@ vendor/bin/regex diagram '/(["\'])(.*?)\1/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/');
+echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/'), PHP_EOL;
+// Regex matches
+//   Capturing group (named: 'word')
+//     Character Type: A word character [a-zA-Z_0-9], one or more times
+//   End group
+//   Character Type: A whitespace character [ \t\n\x0B\f\r], one or more times
+//   Backreference: whatever the capturing group "word" matched
+//   Assertion: a word boundary
 ```
 
 ---

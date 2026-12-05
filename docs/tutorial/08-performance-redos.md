@@ -37,9 +37,8 @@ With **nested quantifiers**, those splits multiply. In `/(a+)+$/`, the same run 
 $pattern = '/(a+)+$/';
 $subject = str_repeat('a', 24) . '!';
 
-preg_match($pattern, $subject, $matches);
-print_r($matches);                    // nothing matched
-echo preg_last_error_msg(), PHP_EOL;  // Backtrack limit exhausted
+var_dump(preg_match($pattern, $subject)); // bool(false)
+echo preg_last_error_msg(), PHP_EOL;      // Backtrack limit exhausted
 ```
 {: data-run="" }
 
@@ -222,7 +221,7 @@ use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
 $analysis = $regex->redos('/(a+)+$/');
-// Check $analysis->severity
+echo $analysis->severity->value, PHP_EOL; // critical
 ```
 
 ---

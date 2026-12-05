@@ -35,9 +35,10 @@ By default, parentheses **capture** what they match. In PHP, you can access thos
 ```php
 preg_match('/^(\w+) (\w+)$/', 'hello world', $matches);
 
-echo $matches[0], PHP_EOL; // hello world (full match)
-echo $matches[1], PHP_EOL; // hello (first group)
-echo $matches[2], PHP_EOL; // world (second group)
+// the full match, then the first group, then the second:
+echo $matches[0], PHP_EOL; // hello world
+echo $matches[1], PHP_EOL; // hello
+echo $matches[2], PHP_EOL; // world
 ```
 {: data-run="" }
 
@@ -49,7 +50,8 @@ If you only need grouping for structure (not to extract), use `(?:...)`. It's cl
 preg_match('/(?:https?):\/\/(\w+)/', 'https://example.com', $matches);
 
 echo $matches[0], PHP_EOL; // https://example
-echo $matches[1], PHP_EOL; // example (only the domain group is captured)
+// only the domain group is captured:
+echo $matches[1], PHP_EOL; // example
 ```
 {: data-run="" }
 
@@ -106,11 +108,11 @@ echo $matches[0], PHP_EOL; // png.gif
 
 ```php
 // Match "yes" or "no" possibly with punctuation
-preg_match('/^(?:yes|no)[!?.]?$/i', 'Yes!', $matches); // matches
-preg_match('/^(?:yes|no)[!?.]?$/i', 'maybe', $matches); // no match
+echo preg_match('/^(?:yes|no)[!?.]?$/i', 'Yes!'), PHP_EOL;  // 1
+echo preg_match('/^(?:yes|no)[!?.]?$/i', 'maybe'), PHP_EOL; // 0
 
 // Repeat a group
-preg_match('/^(?:ha)+$/', 'hahahaha', $matches); // matches
+echo preg_match('/^(?:ha)+$/', 'hahahaha'), PHP_EOL; // 1
 
 // Capture just the extension
 preg_match('/\.([a-z]+)$/i', 'photo.jpg', $matches);
@@ -222,7 +224,18 @@ vendor/bin/regex diagram '/(?:jpg|png|gif)/i'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/(cat|dog)/');
+echo $regex->explain('/(cat|dog)/'), PHP_EOL;
+// Regex matches
+//   Capturing group
+//     EITHER
+//       'c'
+//       'a'
+//       't'
+//     OR
+//       'd'
+//       'o'
+//       'g'
+//   End group
 ```
 
 ---

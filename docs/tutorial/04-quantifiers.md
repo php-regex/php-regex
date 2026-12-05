@@ -34,36 +34,36 @@ They work on a single character, a [character class](02-character-classes.md), o
 ### `*` — zero or more
 
 ```php
-preg_match('/ab*/', 'a', $matches);    // matches "a" (zero 'b's)
-echo $matches[0], PHP_EOL;
-preg_match('/ab*/', 'ab', $matches);   // matches "ab"
-echo $matches[0], PHP_EOL;
-preg_match('/ab*/', 'abbb', $matches); // matches "abbb"
-echo $matches[0], PHP_EOL;
+preg_match('/ab*/', 'a', $matches);    // zero 'b's
+echo $matches[0], PHP_EOL;             // a
+preg_match('/ab*/', 'ab', $matches);
+echo $matches[0], PHP_EOL;             // ab
+preg_match('/ab*/', 'abbb', $matches);
+echo $matches[0], PHP_EOL;             // abbb
 ```
 {: data-run="" }
 
 ### `+` — one or more
 
 ```php
-preg_match('/ab+/', 'a'); // no match (needs at least one 'b')
+// no match: + needs at least one 'b'
 echo preg_match('/ab+/', 'a'), PHP_EOL; // 0
-preg_match('/ab+/', 'ab', $matches);   // matches "ab"
-echo $matches[0], PHP_EOL;
-preg_match('/ab+/', 'abbb', $matches); // matches "abbb"
-echo $matches[0], PHP_EOL;
+preg_match('/ab+/', 'ab', $matches);
+echo $matches[0], PHP_EOL;              // ab
+preg_match('/ab+/', 'abbb', $matches);
+echo $matches[0], PHP_EOL;              // abbb
 ```
 {: data-run="" }
 
 ### `?` — zero or one (optional)
 
 ```php
-preg_match('/ab?/', 'a', $matches);   // matches "a"
-echo $matches[0], PHP_EOL;
-preg_match('/ab?/', 'ab', $matches);  // matches "ab"
-echo $matches[0], PHP_EOL;
-preg_match('/ab?/', 'abb', $matches); // matches "ab" (only takes one 'b')
-echo $matches[0], PHP_EOL;
+preg_match('/ab?/', 'a', $matches);
+echo $matches[0], PHP_EOL;            // a
+preg_match('/ab?/', 'ab', $matches);
+echo $matches[0], PHP_EOL;            // ab
+preg_match('/ab?/', 'abb', $matches); // only takes one 'b'
+echo $matches[0], PHP_EOL;            // ab
 ```
 {: data-run="" }
 
@@ -72,12 +72,12 @@ echo $matches[0], PHP_EOL;
 This is where quantifiers become really useful.
 
 ```php
-preg_match('/\d+/', 'Order 123', $matches);      // matches "123"
-echo $matches[0], PHP_EOL;
-preg_match('/[a-z]+/', 'Hello World', $matches); // matches "ello"
-echo $matches[0], PHP_EOL;
-preg_match('/\s*/', 'abc', $matches);            // matches "" (zero spaces)
-echo '[' . $matches[0] . ']', PHP_EOL; // [] — an empty match
+preg_match('/\d+/', 'Order 123', $matches);
+echo $matches[0], PHP_EOL;                       // 123
+preg_match('/[a-z]+/', 'Hello World', $matches);
+echo $matches[0], PHP_EOL;                       // ello
+preg_match('/\s*/', 'abc', $matches);            // zero spaces: an empty match
+echo '[' . $matches[0] . ']', PHP_EOL;           // []
 ```
 {: data-run="" }
 
@@ -88,18 +88,17 @@ echo '[' . $matches[0] . ']', PHP_EOL; // [] — an empty match
 When you need precision, use curly braces.
 
 ```php
-preg_match('/\d{3}/', '123', $matches);     // matches "123"
-echo $matches[0], PHP_EOL;
-preg_match('/\d{3}/', '12');                // no match
-echo preg_match('/\d{3}/', '12'), PHP_EOL;       // 0
-preg_match('/\d{3}/', '12345', $matches);   // matches "123" (first 3)
-echo $matches[0], PHP_EOL;
-preg_match('/\d{2,4}/', '12345', $matches); // matches "1234" (up to 4)
-echo $matches[0], PHP_EOL;
-preg_match('/\d{2,}/', '1');                // no match (needs at least 2)
-echo preg_match('/\d{2,}/', '1'), PHP_EOL;       // 0
-preg_match('/\d{2,}/', '123', $matches);    // matches "123"
-echo $matches[0], PHP_EOL;
+preg_match('/\d{3}/', '123', $matches);
+echo $matches[0], PHP_EOL;                  // 123
+echo preg_match('/\d{3}/', '12'), PHP_EOL;  // 0
+preg_match('/\d{3}/', '12345', $matches);   // the first 3
+echo $matches[0], PHP_EOL;                  // 123
+preg_match('/\d{2,4}/', '12345', $matches); // up to 4
+echo $matches[0], PHP_EOL;                  // 1234
+// no match: {2,} needs at least 2
+echo preg_match('/\d{2,}/', '1'), PHP_EOL;  // 0
+preg_match('/\d{2,}/', '123', $matches);
+echo $matches[0], PHP_EOL;                  // 123
 ```
 {: data-run="" }
 
@@ -294,7 +293,9 @@ vendor/bin/regex diagram '/\d{2,4}/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/a+?/');
+echo $regex->explain('/a+?/'), PHP_EOL;
+// Regex matches
+//   'a', one or more times (as few as possible)
 ```
 
 ---

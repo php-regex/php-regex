@@ -28,7 +28,8 @@ Match only if what follows matches `...`
 
 ```php
 preg_match('/\d+(?=USD)/', 'Price: 100USD', $matches);
-echo $matches[0], PHP_EOL; // 100 (USD is not included)
+// USD is not included:
+echo $matches[0], PHP_EOL; // 100
 ```
 {: data-run="" }
 
@@ -53,14 +54,15 @@ The match is `"10"`:
 
 ```php
 preg_match('/\d+(?!USD)/', 'Price: 100USD', $matches);
-echo $matches[0], PHP_EOL; // 10 — not "no match"!
+// a match, not "no match"!
+echo $matches[0], PHP_EOL; // 10
 ```
 {: data-run="" }
 
 To truly reject `"100USD"`, anchor the pattern or add context so there's nowhere to backtrack to:
 
 ```php
-preg_match('/\b\d+\b(?!USD)/', 'Price: 100USD'); // no match — see below
+// no match — see below
 echo preg_match('/\b\d+\b(?!USD)/', 'Price: 100USD'), PHP_EOL; // 0
 ```
 {: data-run="" }
@@ -94,7 +96,8 @@ Match only if what **precedes** matches `...`
 
 ```php
 preg_match('/(?<=\$)\d+/', 'Total: $49', $matches);
-echo $matches[0], PHP_EOL; // 49 ($ is not included)
+// $ is not included:
+echo $matches[0], PHP_EOL; // 49
 ```
 {: data-run="" }
 
@@ -112,14 +115,15 @@ echo $matches[0], PHP_EOL; // 49
 
 ```php
 preg_match('/(?<!\$)\d+/', 'Total: $49', $matches);
-echo $matches[0], PHP_EOL; // 9 — not "no match"!
+// a match, not "no match"!
+echo $matches[0], PHP_EOL; // 9
 ```
 {: data-run="" }
 
 To reject the entire number, anchor it so the engine can't skip the first digit:
 
 ```php
-preg_match('/(?<!\$)\b\d+/', 'Total: $49'); // no match (word boundary forces start at "4")
+// no match: the word boundary forces the start at "4"
 echo preg_match('/(?<!\$)\b\d+/', 'Total: $49'), PHP_EOL; // 0
 ```
 {: data-run="" }
@@ -139,10 +143,9 @@ echo $matches[0], PHP_EOL; // document
 ### Match word only if not followed by "ing"
 
 ```php
-preg_match('/\bwalk(?!ing)\b/', 'I walk to work', $matches); // matches
-echo $matches[0], PHP_EOL;
-preg_match('/\bwalk(?!ing)\b/', 'I am walking');             // no match
-echo preg_match('/\bwalk(?!ing)\b/', 'I am walking'), PHP_EOL;    // 0
+preg_match('/\bwalk(?!ing)\b/', 'I walk to work', $matches);
+echo $matches[0], PHP_EOL;                                      // walk
+echo preg_match('/\bwalk(?!ing)\b/', 'I am walking'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -153,10 +156,9 @@ You can chain lookaheads at the start to assert things exist, without consuming 
 ```php
 // Must be at least 8 chars and contain at least one digit
 $pattern = '/^(?=.*\d).{8,}$/';
-preg_match($pattern, 'abcdefg1', $matches); // matches
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'abcdefg');            // no match
-echo preg_match($pattern, 'abcdefg'), PHP_EOL;   // 0
+preg_match($pattern, 'abcdefg1', $matches);
+echo $matches[0], PHP_EOL;                     // abcdefg1
+echo preg_match($pattern, 'abcdefg'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -175,13 +177,12 @@ This is important to know in PHP/PCRE:
 If you're ever unsure, test with a fixed length, or restructure with a lookahead instead.
 
 ```php
-// Unbounded — every engine refuses it
-preg_match('/(?<=a+)b/', 'aaab');
-var_dump(preg_match('/(?<=a+)b/', 'aaab')); // bool(false), with a compile warning
+// Unbounded — every engine refuses it, with a compile warning
+var_dump(preg_match('/(?<=a+)b/', 'aaab')); // bool(false)
 
-// Bounded — recent engines accept it (PCRE2 10.43, so PHP 8.4+)
-preg_match('/(?<=a{1,5})b/', 'aaab');
-var_dump(preg_match('/(?<=a{1,5})b/', 'aaab')); // int(1); bool(false) with the same warning on older engines
+// Bounded — recent engines accept it (PCRE2 10.43, so PHP 8.4+);
+// older engines print bool(false), with the same warning
+var_dump(preg_match('/(?<=a{1,5})b/', 'aaab')); // int(1)
 ```
 {: data-run="" }
 
@@ -283,7 +284,14 @@ vendor/bin/regex diagram '/^(?=.*\d).{8,}$/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/\d+(?=USD)/');
+echo $regex->explain('/\d+(?=USD)/'), PHP_EOL;
+// Regex matches
+//   Character Type: A digit [0-9], one or more times
+//   Positive lookahead
+//     'U'
+//     'S'
+//     'D'
+//   End group
 ```
 
 ---
