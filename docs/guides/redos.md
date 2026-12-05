@@ -132,7 +132,7 @@ The status says how the work grows with the length of the input, and how PHPRege
 | `Potential backtracking (heuristic)` | The pattern uses a feature the proof does not cover, such as a backreference `\1`, and a check of its shape found a risk. | from that check |
 | `no risk found (heuristic)` | Same, and the check of its shape found nothing. This is not a proof. | `safe` or `low` |
 
-`(proven)` is a proof: PHPRegex builds a model of how PCRE backtracks through the pattern, and computes the answer from it. `(heuristic)` is an educated guess from the shape of the pattern: a reason to look, not a verdict. `not analyzed` means the check was off, or could not run.
+`(proven)` is a proof: PHPRegex builds a model of how PCRE backtracks through the pattern, and computes the answer from it. `(heuristic)` is an educated guess from the shape of the pattern: a reason to look, not a verdict. `not analyzed` means the check was off, or could not run. [The guarantee](../reference/redos-analysis.md#the-guarantee) says exactly what `safe (proven)` covers, and where it stops.
 
 ### Attack: the input that breaks it
 
@@ -176,7 +176,7 @@ vendor/bin/regex analyze '/^(\w+\s?)+$/' --redos-mode=confirmed
   Hotspot:   2-5
 ```
 
-PCRE gave up on 17 bytes, under a limit ten times lower than PHP's default: the confidence is now `HIGH`. A polynomial verdict is not replayed: the time it takes depends on the machine, so its confidence stays `MEDIUM`.
+PCRE gave up on 17 bytes, under a limit ten times lower than PHP's default: the confidence is now `HIGH`. A polynomial verdict is not replayed: the time it takes depends on the machine, so its confidence stays `MEDIUM`. [Confirmed mode](../reference/redos-analysis.md#confirmed-mode) has the details.
 
 ## Fix the pattern
 
@@ -277,13 +277,13 @@ One more issue may show up, under its own id, `regex.lint.redos.search`: a patte
 
 The analysis finds vulnerable patterns before they ship. Your code should still survive one it was never shown:
 
-- **Check for `false`.** `preg_match()` returns `false` when it gives up, `preg_replace()` returns `null`. Turn it into an error:
+- **Check for `false`.** `preg_match()` returns `false` when it gives up, `preg_replace()` returns `null`. Test for it, and throw in your own code:
 
   ```php
   $input = str_repeat('a', 30).'!';
 
   if (false === preg_match('/^(\w+\s?)+$/', $input)) {
-      echo 'Gave up: ', preg_last_error_msg(), "\n"; // Gave up: Backtrack limit exhausted
+      echo preg_last_error_msg(), "\n"; // Backtrack limit exhausted
   }
   ```
   {: data-run="" }
