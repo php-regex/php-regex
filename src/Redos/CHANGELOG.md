@@ -16,6 +16,29 @@ CHANGELOG
    which gives up on `"aa" x n . "!"` only without them, was `replayed`
    true from the analyzer's own replay and false once the same
    `ConfirmationRunner` was passed to `RedosAnalyzer`.
+ * A witness of the retry `preg_match()` makes without `$matches` after an
+   empty match is asked of that retry when the pattern holds a lookaround:
+   the engine runs the attempt pinned and refusing an empty match at its
+   start, where the witness stood unasked. `/(?:[^b]|b(?!c)|a)*/` and
+   `/(?:\r(?!\n)|a|a)*/`, whose one attempt matches the whole of
+   `"b" . "a" x n` (43 then 75 steps on 16 then 32 `a` and a `!`, either
+   call), and `/(?:|(?=b)(?:a|a)*$)/`, whose retry stops at the lookahead,
+   are no longer exponential (proven). Where the engine matches on every
+   suffix the model found, each is tried again followed by what the body of
+   a negative lookahead reads: `/(?:[^b]|b(?!c)|a)*$/` stays exponential,
+   its witness `"aa" x n . "bc"` (447 then 28,671 steps on 6 then 12 `a`),
+   where it gave `"aa" x n . "b"`, on which the engine matches.
+ * The retry `preg_match()` makes without `$matches` after an empty match
+   follows the first match of the search, and the call returns after it: a
+   witness whose retry starts after a character the pattern looks behind,
+   through a lookbehind, `\b` or `\B`, holds where the attempt at each
+   character before it fails, which the engine is now asked.
+   `/(?:|(?<=!)(?:a|a)*$)/` and `/(?:|\B(?:a|a)*$)/`, which match empty at
+   the start of any subject (3 or 4 steps on `"!" . "a" x n . "!"`, whatever
+   n), are no longer exponential (proven); `/(?<=!)(?:|(?:a|a)*$)/` and
+   `/\B(?:|(?:a|a)*$)/`, whose first match is the empty one after the `!`
+   or the `0`, stay so (258 then 16,386 steps without `$matches` on 6 then
+   12 `a`).
  * `RedosAnalysis::$target` is the `PcreTarget` the verdict was computed
    for: the PHP version, the PCRE2 release and the locale of the analyzer's
    parser. `$pcreVersion` and `$phpVersion` stay the engine that ran the

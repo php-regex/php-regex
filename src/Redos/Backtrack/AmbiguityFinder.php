@@ -132,6 +132,12 @@ final class AmbiguityFinder
     private array $ahead = [];
 
     /**
+     * @var list<list<int>> what the body of a negative lookahead reads, tried
+     *                      after a suffix on which the engine still matches
+     */
+    private array $refuting = [];
+
+    /**
      * @var array<int, int> an item of each ambiguity left without witness,
      *                      by its offset in the pattern
      */
@@ -350,17 +356,20 @@ final class AmbiguityFinder
      * @param list<list<int>> $leads    what a lookbehind at the attempt start
      *                                  asks to read before it
      * @param list<list<int>> $ahead    what a lookahead asks to read after it
+     * @param list<list<int>> $refuting what the body of a negative lookahead
+     *                                  reads, which makes it fail
      *
      * @throws ModelLimitException
      *
      * @return Verdict|null
      */
-    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = []): ?array
+    public function find(array $literals = [], ?WitnessCheck $check = null, array $leads = [], array $ahead = [], array $refuting = []): ?array
     {
         $this->literals = $literals;
         $this->check = $check;
         $this->leads = $leads;
         $this->ahead = $ahead;
+        $this->refuting = $refuting;
         $this->components(false);
         $this->checkAcyclicAmbiguity();
         $cyclic = $this->cyclic;
@@ -3164,7 +3173,14 @@ final class AmbiguityFinder
             $undecided = $undecided || $this->meetsUndecided($after, $candidate);
         }
 
-        return null === $this->check ? $found : $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided && !$refusing);
+        if (null === $this->check) {
+            // The retry follows the first match of the search, after which
+            // the call returns: unasked, a retry after a character may never
+            // run.
+            return $refusing && [] !== $before ? null : $found;
+        }
+
+        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
     }
 
     /**
@@ -3177,25 +3193,39 @@ final class AmbiguityFinder
      * of every path tried up to the ambiguity, and a later one may still
      * match after the cost is paid: the witness stands as found.
      *
-     * Without $matches, PHP retries an empty match, which the pinned
-     * attempt does not: such a witness is not asked to fail.
+     * A witness from the start that refuses an empty success stands for
+     * the retry PHP makes without $matches after an empty match: the
+     * engine is asked about that retry, pinned and refusing an empty match
+     * at its start. Where it fails, so does every path of the first attempt
+     * but its empty success: the cost is paid there or in the retry. The
+     * retry follows the first match of the search, after which the call
+     * returns: one after a character stands where the attempt at each
+     * character before fails.
      *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
+     * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided): ?array
+    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing): ?array
     {
         $unicode = $this->automaton->pnfa->unicode;
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
+        // Where the attempts before the retry start, each at a character.
+        $starts = [];
+        $start = 0;
+        foreach ($refusing ? \array_slice($found['prefix'], 0, $before) : [] as $character) {
+            $starts[] = $start;
+            $start += \strlen(Utf8::encode([$character], $unicode));
+        }
 
         if ($crosses) {
             $reached = false;
             foreach ($this->continuations($after) as $continuation) {
-                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset)) {
+                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, $refusing)) {
                     $reached = true;
 
                     break;
@@ -3208,6 +3238,13 @@ final class AmbiguityFinder
         }
 
         if (!$undecided) {
+            $published = Utf8::encode($found['published'], $unicode);
+            foreach ([1, 2, 3] as $pumps) {
+                if (!self::failsAt($check, $head.str_repeat($pump, $pumps).$published, $starts)) {
+                    return null;
+                }
+            }
+
             return $found;
         }
 
@@ -3224,20 +3261,11 @@ final class AmbiguityFinder
             }
         }
 
-        $failing = [];
-        foreach ([...$candidates, $found['suffix'], ...$found['alternatives']] as $suffix) {
-            if (\in_array($suffix, $failing, true)) {
-                continue;
-            }
-
-            $tail = Utf8::encode($suffix, $unicode);
-            foreach ([1, 2, 3] as $pumps) {
-                if (false !== $check->matches($head.str_repeat($pump, $pumps).$tail, $offset)) {
-                    continue 2;
-                }
-            }
-
-            $failing[] = $suffix;
+        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
+        if ([] === $failing) {
+            // A negative lookahead the model leaves undecided may hold where
+            // the suffix ends: what its body reads, read next, makes it fail.
+            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
         }
 
         if ([] === $failing) {
@@ -3251,6 +3279,55 @@ final class AmbiguityFinder
             'alternatives' => \array_slice($failing, 1),
             'published' => $failing[0],
         ];
+    }
+
+    /**
+     * The suffixes, each once, on which the attempt at the offset fails
+     * after one, two and three pumps, and so does the attempt at each of
+     * the starts before it.
+     *
+     * @param list<int>       $starts
+     * @param list<list<int>> $suffixes
+     *
+     * @return list<list<int>>
+     */
+    private static function failingOn(WitnessCheck $check, string $head, string $pump, int $offset, bool $refusing, array $starts, array $suffixes, bool $unicode): array
+    {
+        $failing = [];
+        foreach ($suffixes as $suffix) {
+            if (\in_array($suffix, $failing, true)) {
+                continue;
+            }
+
+            $tail = Utf8::encode($suffix, $unicode);
+            foreach ([1, 2, 3] as $pumps) {
+                $subject = $head.str_repeat($pump, $pumps).$tail;
+                if (false !== $check->matches($subject, $offset, $refusing) || !self::failsAt($check, $subject, $starts)) {
+                    continue 2;
+                }
+            }
+
+            $failing[] = $suffix;
+        }
+
+        return $failing;
+    }
+
+    /**
+     * Whether the first attempt at each of the starts fails on the subject,
+     * so that the search goes past them.
+     *
+     * @param list<int> $starts
+     */
+    private static function failsAt(WitnessCheck $check, string $subject, array $starts): bool
+    {
+        foreach ($starts as $start) {
+            if (false !== $check->matches($subject, $start, false)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
