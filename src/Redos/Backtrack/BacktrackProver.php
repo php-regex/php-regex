@@ -278,9 +278,12 @@ final class BacktrackProver
 
             $bound = null === $bound ? null : $this->boundOf($automaton, $bound);
             $literals = self::requiredLiterals(null === $pnfa->parent ? $regex->pattern : $pnfa->body, $pnfa->unicode);
+            // A pattern that looks at the character before its start has
+            // witnesses whose retry starts after one: it runs only where the
+            // attempts before fail, which the engine is asked.
             $verdict = null === $pnfa->parent && null !== $pattern && [] !== $pnfa->marks
                 ? self::throughLookarounds($pattern, $searches, $index, $finder, $contexts, $budget, $literals, $target?->locale)
-                : $finder->find($literals);
+                : $finder->find($literals, null === $pnfa->parent && null !== $pattern && $pnfa->looksBehindStart ? new WitnessCheck($pattern, new PcreEngine(), $target?->locale) : null);
             if (null === $pnfa->parent) {
                 $search = [$automaton, $budget];
             }

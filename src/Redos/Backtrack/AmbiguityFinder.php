@@ -3157,7 +3157,14 @@ final class AmbiguityFinder
             $undecided = $undecided || $this->meetsUndecided($after, $candidate);
         }
 
-        return null === $this->check ? $found : $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
+        if (null === $this->check) {
+            // The retry follows the first match of the search, after which
+            // the call returns: unasked, a retry after a character may never
+            // run.
+            return $refusing && [] !== $before ? null : $found;
+        }
+
+        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
     }
 
     /**
@@ -3174,7 +3181,10 @@ final class AmbiguityFinder
      * the retry PHP makes without $matches after an empty match: the
      * engine is asked about that retry, pinned and refusing an empty match
      * at its start. Where it fails, so does every path of the first attempt
-     * but its empty success: the cost is paid there or in the retry.
+     * but its empty success: the cost is paid there or in the retry. The
+     * retry follows the first match of the search, after which the call
+     * returns: one after a character stands where the attempt at each
+     * character before fails.
      *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
@@ -3188,6 +3198,13 @@ final class AmbiguityFinder
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
+        // Where the attempts before the retry start, each at a character.
+        $starts = [];
+        $start = 0;
+        foreach ($refusing ? \array_slice($found['prefix'], 0, $before) : [] as $character) {
+            $starts[] = $start;
+            $start += \strlen(Utf8::encode([$character], $unicode));
+        }
 
         if ($crosses) {
             $reached = false;
@@ -3205,6 +3222,13 @@ final class AmbiguityFinder
         }
 
         if (!$undecided) {
+            $published = Utf8::encode($found['published'], $unicode);
+            foreach ([1, 2, 3] as $pumps) {
+                if (!self::failsAt($check, $head.str_repeat($pump, $pumps).$published, $starts)) {
+                    return null;
+                }
+            }
+
             return $found;
         }
 
@@ -3221,11 +3245,11 @@ final class AmbiguityFinder
             }
         }
 
-        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
+        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
         if ([] === $failing) {
             // A negative lookahead the model leaves undecided may hold where
             // the suffix ends: what its body reads, read next, makes it fail.
-            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
+            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
         }
 
         if ([] === $failing) {
@@ -3243,13 +3267,15 @@ final class AmbiguityFinder
 
     /**
      * The suffixes, each once, on which the attempt at the offset fails
-     * after one, two and three pumps.
+     * after one, two and three pumps, and so does the attempt at each of
+     * the starts before it.
      *
+     * @param list<int>       $starts
      * @param list<list<int>> $suffixes
      *
      * @return list<list<int>>
      */
-    private static function failingOn(WitnessCheck $check, string $head, string $pump, int $offset, bool $refusing, array $suffixes, bool $unicode): array
+    private static function failingOn(WitnessCheck $check, string $head, string $pump, int $offset, bool $refusing, array $starts, array $suffixes, bool $unicode): array
     {
         $failing = [];
         foreach ($suffixes as $suffix) {
@@ -3259,7 +3285,8 @@ final class AmbiguityFinder
 
             $tail = Utf8::encode($suffix, $unicode);
             foreach ([1, 2, 3] as $pumps) {
-                if (false !== $check->matches($head.str_repeat($pump, $pumps).$tail, $offset, $refusing)) {
+                $subject = $head.str_repeat($pump, $pumps).$tail;
+                if (false !== $check->matches($subject, $offset, $refusing) || !self::failsAt($check, $subject, $starts)) {
                     continue 2;
                 }
             }
@@ -3268,6 +3295,23 @@ final class AmbiguityFinder
         }
 
         return $failing;
+    }
+
+    /**
+     * Whether the first attempt at each of the starts fails on the subject,
+     * so that the search goes past them.
+     *
+     * @param list<int> $starts
+     */
+    private static function failsAt(WitnessCheck $check, string $subject, array $starts): bool
+    {
+        foreach ($starts as $start) {
+            if (false !== $check->matches($subject, $start, false)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Backtrack\BacktrackProver;
+use PHPRegex\Redos\Backtrack\ProofOutcome;
+use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
@@ -185,6 +189,122 @@ final class RedosEmptyMatchRetryTest extends TestCase
     {
         yield 'a lookahead before the loop' => ['pattern' => '/(?:|(?=b)(?:a|a)*$)/', 'unit' => 'aa'];
         yield 'a negative lookahead before the loop' => ['pattern' => '/(?:|(?!a)(?:a|a)*$)/', 'unit' => 'aa'];
+    }
+
+    /**
+     * The retry follows the first match of the search, and the call returns
+     * after it: a witness whose retry starts after a character holds only
+     * where every attempt before it fails. Here the search matches empty at
+     * the subject's start, before the run is reached.
+     */
+    #[Test]
+    #[DataProvider('provideRetriesAfterAnEarlierMatch')]
+    public function test_a_retry_after_an_earlier_match_is_not_proven_superlinear(string $pattern, string $lead, string $unit, string $tail): void
+    {
+        $counted = self::counted($pattern);
+        $short = $lead.str_repeat($unit, 16).$tail;
+        $long = $lead.str_repeat($unit, 32).$tail;
+        $this->assertSame(1, preg_match($counted, $long, $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($long)));
+        $this->assertSame(['', 0], $matches[0], \sprintf('Oracle: the first match of %s in %s is empty, at the start.', $pattern, json_encode($long)));
+        $steps = [self::stepsWithoutMatches($counted, $short), self::stepsWithoutMatches($counted, $long)];
+        $this->assertLessThan(5 * $steps[0], 2 * $steps[1], \sprintf('Oracle: %s takes %d then %d steps without $matches on 16 then 32 %s.', $pattern, $steps[0], $steps[1], json_encode($unit)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertFalse(
+            RedosProof::Proven === $analysis->proof && RedosComplexity::Linear !== $analysis->complexity,
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string, unit: string, tail: string}>
+     */
+    public static function provideRetriesAfterAnEarlierMatch(): iterable
+    {
+        yield 'a lookbehind beside the empty branch' => ['pattern' => '/(?:|(?<=!)(?:a|a)*$)/', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
+        yield 'a lookbehind under a lazy optional group' => ['pattern' => '/(?:(?<=a)(?:a|a)*$)??/', 'lead' => 'a', 'unit' => 'aa', 'tail' => '!'];
+        yield 'a lookbehind in a loop beside an empty branch' => ['pattern' => '/(?=a)(?:|(?:b*|(?<=a)a){1,}c)/', 'lead' => 'aa', 'unit' => 'b', 'tail' => '!c'];
+        yield 'a word boundary refused beside the empty branch' => ['pattern' => '/(?:|\B(?:a|a)*$)/', 'lead' => '0', 'unit' => 'aa', 'tail' => '!'];
+    }
+
+    /**
+     * Where every attempt before the run fails, the search reaches it: its
+     * first match is the empty one there, and the retry pays for the loop.
+     */
+    #[Test]
+    #[DataProvider('provideRetriesWhereTheFirstMatchIs')]
+    public function test_a_retry_where_the_first_match_is_stays_exponential(string $pattern, string $lead): void
+    {
+        $counted = self::counted($pattern);
+        $subject = $lead.str_repeat('a', 12).'!';
+        $this->assertSame(1, preg_match($counted, $subject, $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($subject)));
+        $this->assertSame(['', \strlen($lead)], $matches[0], \sprintf('Oracle: the first match of %s in %s is empty, after %s.', $pattern, json_encode($subject), json_encode($lead)));
+        $short = self::stepsWithoutMatches($counted, $lead.str_repeat('a', 6).'!');
+        $long = self::stepsWithoutMatches($counted, $subject);
+        $this->assertGreaterThanOrEqual(16 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps without $matches on 6 then 12 "a" and "!".', $pattern, $short, $long));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame(WitnessCall::WithoutMatches, $analysis->witness?->call, $pattern);
+
+        $confirmed = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertTrue($confirmed->replayed, \sprintf('%s: the witness %s does not reproduce.', $pattern, $confirmed->witness?->render() ?? 'none'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string}>
+     */
+    public static function provideRetriesWhereTheFirstMatchIs(): iterable
+    {
+        yield 'a lookbehind before the empty branch' => ['pattern' => '/(?<=!)(?:|(?:a|a)*$)/', 'lead' => '!'];
+        yield 'a lookbehind of a letter before the empty branch' => ['pattern' => '/(?<=a)(?:|(?:a|a)*$)/', 'lead' => 'a'];
+        yield 'a word boundary refused before the empty branch' => ['pattern' => '/\B(?:|(?:a|a)*$)/', 'lead' => '0'];
+        yield 'a lookbehind of two characters before the empty branch' => ['pattern' => '/(?<=!!)(?:|(?:a|a)*$)/', 'lead' => '!!'];
+        yield 'a lookbehind of two characters of two bytes before the empty branch' => ['pattern' => '/(?<=éé)(?:|(?:a|a)*$)/u', 'lead' => 'éé'];
+    }
+
+    /**
+     * Without the pattern, the engine cannot be asked: a retry after a
+     * character is no witness, which an attempt after one, the first of the
+     * search there, stays.
+     */
+    #[Test]
+    public function test_unasked_a_retry_after_a_character_is_no_witness(): void
+    {
+        $pattern = '/(?:|\B(?:a|a)*$)/';
+        $subject = '0'.str_repeat('a', 16).'!';
+        $this->assertSame(1, preg_match(self::counted($pattern), $subject, $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($subject)));
+        $this->assertSame(['', 0], $matches[0], \sprintf('Oracle: the first match of %s in %s is empty, at the start.', $pattern, json_encode($subject)));
+
+        $outcome = self::proveUnasked($pattern);
+        $this->assertNull($outcome->result, $pattern);
+        $this->assertInstanceOf(ModelLimitException::class, $outcome->limit, $pattern);
+    }
+
+    #[Test]
+    public function test_unasked_an_attempt_after_a_character_stays_a_witness(): void
+    {
+        $pattern = '/\B(?:a|a)*$/';
+        $counted = self::counted($pattern);
+        $this->assertSame(0, preg_match($counted.'A', '0'.str_repeat('a', 12).'!'), \sprintf('Oracle: %s fails at the start of "0" . "a" x 12 . "!".', $pattern));
+        $short = PcreAttemptSteps::steps($counted, '0'.str_repeat('a', 6).'!');
+        $long = PcreAttemptSteps::steps($counted, '0'.str_repeat('a', 12).'!');
+        $this->assertGreaterThanOrEqual(16 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps with $matches on 6 then 12 "a" after "0".', $pattern, $short, $long));
+
+        $result = self::proveUnasked($pattern)->result;
+        $this->assertSame(RedosComplexity::Exponential, $result?->complexity, $pattern);
+        $this->assertSame('0', $result->prefix, $pattern);
+        $this->assertFalse($result->withoutMatches, $pattern);
+    }
+
+    /**
+     * The proof of the pattern's tree alone, the pattern itself not given.
+     */
+    private static function proveUnasked(string $pattern): ProofOutcome
+    {
+        $options = new RedosOptions();
+
+        return (new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff))->prove(RegexParser::create()->parse($pattern));
     }
 
     /**
