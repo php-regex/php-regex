@@ -437,13 +437,14 @@ final class BacktrackProver
         $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
         $leads = [];
         $ahead = [];
+        $refuting = [];
         $atStart = [];
         foreach ($automaton->initials as $start) {
             $atStart += array_fill_keys($start['marks'], true);
         }
 
         foreach ($searches as $search => $sub) {
-            if ($index !== $sub->parent || $sub->negative) {
+            if ($index !== $sub->parent) {
                 continue;
             }
 
@@ -452,14 +453,16 @@ final class BacktrackProver
                 continue;
             }
 
-            if (!$sub->lookbehind) {
+            if ($sub->negative) {
+                $refuting[] = $word;
+            } elseif (!$sub->lookbehind) {
                 $ahead[] = $word;
             } elseif (isset($atStart[$search]) && !\in_array($word, $leads, true)) {
                 $leads[] = $word;
             }
         }
 
-        $verdict = $finder->find($literals, $check, $leads, $ahead);
+        $verdict = $finder->find($literals, $check, $leads, $ahead, $refuting);
         $item = null === $verdict || null === $verdict['unwitnessed'] ? null : $finder->unwitnessedItem($verdict['unwitnessed']);
         if (null === $verdict || null === $item) {
             return $verdict;
@@ -478,7 +481,7 @@ final class BacktrackProver
             return $verdict;
         }
 
-        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget))->find($literals, $check, $leads, $ahead);
+        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget))->find($literals, $check, $leads, $ahead, $refuting);
         if (null === $again || null !== $again['unwitnessed'] || self::outranks($verdict['complexity'], $verdict['degree'], $again['complexity'], $again['degree'])) {
             return $verdict;
         }
