@@ -99,7 +99,7 @@ final class PullRequestScopeTest extends TestCase
 
     /**
      * The PHP files the prose carries on purpose: the playground's driver
-     * and the class loader it shares with the runnable examples, which the
+     * and the class loader its library examples run on, which the
      * documentation workflow tests and bundles.
      */
     private const PROSE_CODE = ['docs/assets/playground/autoload.php', 'docs/assets/playground/driver.php'];
