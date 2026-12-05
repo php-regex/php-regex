@@ -252,6 +252,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/');
 ```
+{: data-run="library" }
 
 ---
 

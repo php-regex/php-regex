@@ -243,6 +243,7 @@ $result = $regex->validate('/cat/i');
 // Explain
 echo $regex->explain('/cat/i');
 ```
+{: data-run="library" }
 
 **You do not need these to learn regex.** They're here to help debug or visualize once you already understand the pattern you're looking at.
 

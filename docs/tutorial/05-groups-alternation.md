@@ -224,6 +224,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/(cat|dog)/');
 ```
+{: data-run="library" }
 
 ---
 

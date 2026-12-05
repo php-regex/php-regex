@@ -172,6 +172,7 @@ echo $analysis->witness->render(), "\n"; // "a" x n . "!"
 var_dump(preg_match('/(a+)+$/', $analysis->witness->build(30))); // bool(false)
 echo preg_last_error_msg(), "\n";                                 // Backtrack limit exhausted
 ```
+{: data-run="library" }
 
 `toArray()` gives the three parts, escaped and unquoted, as the JSON output carries them.
 
@@ -256,6 +257,7 @@ echo $analysis->confidence->value, "\n";               // high
 echo $analysis->confirmation->samples[0]->inputLength, "\n"; // 18
 echo $analysis->confirmation->samples[0]->pregError, "\n";   // Backtrack limit exhausted
 ```
+{: data-run="library" }
 
 Only a verdict the engine reproduced, or a proven one it could not replay because `ini_set()` is disabled or refuses a limit, at `high` or above, is an error: it makes `analyze`, `debug` and `lint` exit with 1. A theoretical verdict is a warning, whatever its severity, so no build turns red from a theoretical verdict, nor from one the engine ran without reproducing it (a `lint` run still fails on a pattern that does not compile, or on a lint rule of error severity).
 
@@ -460,6 +462,7 @@ $analysis = $analyzer->analyze('/^(?:\d{1,16}|[a-f]{1,16})+$/');
 echo $analysis->proof->value, "\n"; // budget_exceeded
 echo $analysis->headline(), "\n";   // Potential backtracking (heuristic)
 ```
+{: data-run="library" }
 
 With the default budget, the same pattern is `Exponential backtracking (proven)`. The budget bounds the memory of the analysis as well as its work: a pattern built to exhaust it ends with `budget_exceeded`.
 
@@ -594,6 +597,7 @@ echo $analysis->severity->value, "\n";   // critical
 echo $analysis->headline(), "\n";        // Exponential backtracking (proven)
 echo $analysis->witness->render(), "\n"; // "a" x n . "!b"
 ```
+{: data-run="library" }
 
 ## How to Report a Vulnerability Responsibly
 

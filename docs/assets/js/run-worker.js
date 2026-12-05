@@ -149,9 +149,7 @@ async function libraryInstance(version, bundleUrl, id) {
     progress(id, 'engine');
     const Web = await runtime(version);
     const mbstring = await mbstringFor(version);
-    // The class loader runs before the example as its own file, so a
-    // declare() or a namespace stays the example's first statement.
-    const php = new Web({ version: version, sharedLibs: [mbstring], ini: 'auto_prepend_file=' + LIBRARY_DIR + '/autoload.php' });
+    const php = new Web({ version: version, sharedLibs: [mbstring] });
     attach(php);
 
     progress(id, 'library');
@@ -162,6 +160,13 @@ async function libraryInstance(version, bundleUrl, id) {
       FS.createPath('/', target.substring(1, target.lastIndexOf('/')));
       FS.writeFile(target, files[path]);
     }
+
+    // The class loader is registered once, in a run of its own, and stays
+    // for the instance's later runs — as the playground's driver does — so
+    // the example itself is run untouched: a declare() or a namespace stays
+    // its first statement.
+    progress(id, 'bootstrap');
+    await php.run('<?php require "' + LIBRARY_DIR + '/autoload.php";');
     instances.set(key, php);
   }
   return instances.get(key);

@@ -285,6 +285,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/\d+(?=USD)/');
 ```
+{: data-run="library" }
 
 ---
 

@@ -186,6 +186,7 @@ $ast->accept($analyzer);
 
 echo $analyzer->getComplexityScore(); // 10: two groups (3 + 3), two quantifiers ({2,4} and +, 2 + 2)
 ```
+{: data-run="library" }
 
 ### Example 2: Named group collector
 
@@ -219,6 +220,7 @@ $ast->accept($collector);
 
 print_r($collector->getNames());
 ```
+{: data-run="library" }
 
 The output lists both names, in pattern order:
 

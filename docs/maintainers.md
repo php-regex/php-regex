@@ -101,6 +101,7 @@ $regex = Regex::create([
 $result = $regex->validate('/foo|bar/');
 echo $result->isValid ? 'Valid' : 'Invalid';
 ```
+{: data-run="library" }
 
 ### Common Configuration Pitfalls
 
@@ -206,6 +207,7 @@ try {
     echo "Unexpected error: {$e->getMessage()}", PHP_EOL;
 }
 ```
+{: data-run="library" }
 
 ### Exception Reference Table
 

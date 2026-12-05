@@ -284,6 +284,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/[^0-9]/');
 ```
+{: data-run="library" }
 
 ---
 

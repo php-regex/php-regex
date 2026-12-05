@@ -116,6 +116,7 @@ Regex::create()->parse('/ab(?=cd)e/')->accept($visitor);
 
 echo implode('', $visitor->getLiterals()); // abe
 ```
+{: data-run="library" }
 
 ---
 
@@ -158,6 +159,7 @@ class StartsWithCaret extends AbstractNodeVisitor
 
 var_dump(Regex::create()->parse('/^abc/')->accept(new StartsWithCaret())); // bool(true)
 ```
+{: data-run="library" }
 
 ---
 
@@ -177,6 +179,7 @@ $ast = Regex::create()->parse('/foo/i');
 $pattern = $ast->accept(PatternPrinter::asWritten());
 echo $pattern;  // '/foo/i'
 ```
+{: data-run="library" }
 
 Three printers write a pattern back:
 
@@ -229,6 +232,7 @@ echo Regex::create()->optimize('/(?:foo)/')->optimized, PHP_EOL;  // '/foo/'
 $optimizer = new Optimizer();
 echo $optimizer->optimize('/a{0,1}/')->optimized, PHP_EOL;  // '/a?/'
 ```
+{: data-run="library" }
 
 ---
 
@@ -328,6 +332,7 @@ $result = Regex::create()->validate('/(?<n>a)\k<m>/');  // Invalid: no group "m"
 var_dump($result->isValid);                // bool(false)
 echo $result->errorCode?->value, PHP_EOL;  // regex.backref.missingNamedGroup
 ```
+{: data-run="library" }
 
 ---
 
@@ -358,6 +363,7 @@ foreach ($linter->analyze(Regex::create()->parse('/(a+)+b/')) as $issue) {
 // Nested quantifiers in capturing group 1 "(a+)" can cause catastrophic backtracking.
 // Quantified capturing group 1 "(a+)" with "+": only the last iteration's capture is retained.
 ```
+{: data-run="library" }
 
 `analyze()` takes the root of the tree, the `RegexNode` `parse()` gives: the rules read the groups and the flags of
 the whole pattern, so a node below the root is no pattern to lint. It returns the findings, which nothing gives again,
@@ -390,6 +396,7 @@ echo $analysis->severity->value, PHP_EOL;   // 'critical'
 echo $analysis->proof->value, PHP_EOL;      // 'proven'
 echo $analysis->confidence->value, PHP_EOL;   // 'medium': not replayed on the engine yet
 ```
+{: data-run="library" }
 
 ---
 
@@ -406,6 +413,7 @@ $score = $ast->accept(new ComplexityScorer());
 
 echo $score;  // 65
 ```
+{: data-run="library" }
 
 **Interpretation:**
 
@@ -443,6 +451,7 @@ echo $metrics['total'], PHP_EOL;                     // 10
 echo $metrics['maxDepth'], PHP_EOL;                  // 4
 echo $metrics['counts']['QuantifierNode'], PHP_EOL;  // 3
 ```
+{: data-run="library" }
 
 The full `counts` entry for this pattern:
 
@@ -475,6 +484,7 @@ $ast = Regex::create()->parse('/a{2,4}b*/');
 echo $min, PHP_EOL;  // 2 (aa)
 var_dump($max);      // NULL (unbounded)
 ```
+{: data-run="library" }
 
 ---
 
@@ -501,6 +511,7 @@ var_dump($literals->getLongestPrefix());  // 'user-'
 var_dump($literals->getLongestSuffix());  // '.log'
 var_dump($literals->complete);            // false
 ```
+{: data-run="library" }
 
 `getLongestPrefix()` and `getLongestSuffix()` return `null` when the list is empty.
 
@@ -519,6 +530,7 @@ $sample = $ast->accept(new SampleGenerator());
 
 echo $sample;  // e.g., "Word12"
 ```
+{: data-run="library" }
 
 Visiting the tree draws a sample from the tree alone: an assertion, a condition or a
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
@@ -533,6 +545,7 @@ use PHPRegex\Generator\SampleGenerator;
 
 echo (new SampleGenerator())->generate('/(?!^)a/');  // "aa"
 ```
+{: data-run="library" }
 
 ---
 
@@ -579,6 +592,7 @@ Regex matches
   Character Type: A digit [0-9], exactly 4 times
 */
 ```
+{: data-run="library" }
 
 Both explainers take an optional `PcreTarget`, the PHP version, PCRE2 release and locale the pattern is judged
 for. With it, what moved across releases or locales is explained as that engine reads it: `\w` under `u` with
@@ -627,6 +641,7 @@ echo $html;
 // <li><span title="Character Type: A word character [a-zA-Z_0-9], and the letters of the LC_CTYPE locale when it is not C, one or more times">Character Type: <strong>\w</strong> (A word character [a-zA-Z_0-9], and the letters of the LC_CTYPE locale when it is not C)</span>, one or more times</li></ul>
 // </div>
 ```
+{: data-run="library" }
 
 ---
 
@@ -650,6 +665,7 @@ Regex(delimiter: /, flags: )
     Literal('o')
 */
 ```
+{: data-run="library" }
 
 ---
 
@@ -665,6 +681,7 @@ $ast = Regex::create()->parse('/(a)+\1/i');
 
 echo json_encode($ast->accept(new JsonDumper()), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
 ```
+{: data-run="library" }
 
 The document carries the format's `version`, the `delimiter`, the `flags`, the `source` between the delimiters and the tree under `pattern`. Each node gives its kind under `type`, a stable name such as `group`, `quantifier` or `char_class` rather than a class name, its byte offsets in the pattern under `start` and `end`, and its own fields:
 
@@ -701,6 +718,7 @@ graph TD;
     node0 --> node1
 */
 ```
+{: data-run="library" }
 
 ---
 
@@ -725,6 +743,7 @@ Regex
     \-- Anchor ($)
 */
 ```
+{: data-run="library" }
 
 ---
 
@@ -746,6 +765,7 @@ $svg = $ast->accept(new RailroadSvgRenderer());
 echo $svg;
 // <svg ...>...</svg>
 ```
+{: data-run="library" }
 
 ---
 
@@ -764,6 +784,7 @@ use PHPRegex\Toolkit\Regex;
 echo Regex::create()->highlight('/\d+/');
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 ```
+{: data-run="library" }
 
 ---
 
@@ -896,6 +917,7 @@ $newAst = $ast->accept(new UppercaserVisitor());
 
 echo $newAst->accept(PatternPrinter::asWritten());  // '/HELLO/'
 ```
+{: data-run="library" }
 
 For a transformation that spans the whole tree, every container node
 (`GroupNode`, `QuantifierNode`, `AlternationNode`…) needs the same rebuild —

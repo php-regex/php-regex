@@ -299,6 +299,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/\d{5}(?:-\d{4})?$/');
 ```
+{: data-run="library" }
 
 ---
 

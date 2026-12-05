@@ -265,6 +265,7 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 echo $regex->explain('/^hello$/');
 ```
+{: data-run="library" }
 
 ---
 

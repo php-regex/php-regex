@@ -505,6 +505,7 @@ try {
     echo $e->getMessage(); // Invalid quantifier range "{2,1}": min > max.
 }
 ```
+{: data-run="library" }
 
 The public classes of `PHPRegex\Automata` are `LanguageSolver`, `Options\SolverOptions`, `Options\MatchMode`,
 `Determinization\DeterminizationAlgorithm`, `Minimization\MinimizationAlgorithm`, the four result classes in
@@ -948,6 +949,7 @@ try {
     var_dump($exception->limit);            // int(20)
 }
 ```
+{: data-run="library" }
 
 The bodies of a pattern's lookarounds are compiled to automata of their own,
 and they share one allowance between them rather than one each: a single

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -51,10 +52,12 @@ final class RunnableFenceTest extends TestCase
     private const AUTOLOAD = __DIR__.'/../../vendor/autoload.php';
 
     /**
-     * The quick start's "Try the PHP API" example is the first fence that
-     * runs on the library; the floor keeps it marked.
+     * Every php fence of the docs that uses the library, runs on its own and
+     * prints was marked: 102 of them, the quick start's included. A fence
+     * that only illustrates (a fragment, a class without a call) stays
+     * copy-only.
      */
-    private const MINIMUM_LIBRARY_FENCES = 1;
+    private const MINIMUM_LIBRARY_FENCES = 102;
 
     /**
      * The marking pass left the tutorial with 87 runnable fences: 44 that
@@ -150,7 +153,7 @@ final class RunnableFenceTest extends TestCase
         $exitCode = self::runPhp("<?php\n\ndeclare(strict_types=1);\n\nuse PHPRegex\\Toolkit\\Regex;\n\necho Regex::class, \"\\n\";", $stdout, self::AUTOLOAD);
 
         $this->assertSame(0, $exitCode, $stdout);
-        $this->assertSame('PHPRegex\\Toolkit\\Regex', trim($stdout));
+        $this->assertSame(Regex::class, trim($stdout));
     }
 
     #[Test]
