@@ -350,6 +350,7 @@ The examples below use the `Regex` facade; the [Quick Start](../quick-start.md) 
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
+$userPattern = '/(foo/'; // a pattern a user typed
 
 $result = $regex->validate($userPattern);
 
