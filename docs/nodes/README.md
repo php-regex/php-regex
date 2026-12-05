@@ -49,9 +49,9 @@ use PHPRegex\Toolkit\Regex;
 
 $ast = Regex::create()->parse('/foo/i');
 
-echo $ast->delimiter, PHP_EOL;  // '/'
-echo $ast->flags, PHP_EOL;      // 'i'
-echo $ast->pattern::class, PHP_EOL;  // 'PHPRegex\Parser\Node\SequenceNode'
+echo $ast->delimiter, PHP_EOL;  // /
+echo $ast->flags, PHP_EOL;      // i
+echo $ast->pattern::class, PHP_EOL;  // PHPRegex\Parser\Node\SequenceNode
 ```
 
 **Common Errors:**
@@ -83,9 +83,9 @@ $ast = Regex::create()->parse('/foo/');
 $sequence = $ast->pattern;
 
 echo count($sequence->children), PHP_EOL;  // 3
-echo $sequence->children[0]->value, PHP_EOL;  // 'f'
-echo $sequence->children[1]->value, PHP_EOL;  // 'o'
-echo $sequence->children[2]->value, PHP_EOL;  // 'o'
+echo $sequence->children[0]->value, PHP_EOL;  // f
+echo $sequence->children[1]->value, PHP_EOL;  // o
+echo $sequence->children[2]->value, PHP_EOL;  // o
 ```
 
 **Common Errors:**
@@ -147,7 +147,7 @@ foreach ($alternation->alternatives as $alt) {
 // RIGHT: Compile an alternative when you need its text
 $printer = \PHPRegex\Parser\Printer\PatternPrinter::asWritten();
 foreach ($alternation->alternatives as $alt) {
-    echo $alt->accept($printer), "\n";  // 'a', 'b' for /a|b/
+    echo $alt->accept($printer), "\n";  // a, then b, for /a|b/
 }
 ```
 
@@ -192,10 +192,10 @@ use PHPRegex\Parser\Node\GroupType;
 $ast = Regex::create()->parse('/(?<year>\d{4})-(?<month>\d{2})/');
 $group = $ast->pattern->children[0];  // First child is GroupNode
 
-echo $group->type === GroupType::Named, PHP_EOL;  // true
-echo $group->name, PHP_EOL;                       // 'year'
-echo $group->child->quantifier, PHP_EOL;          // '{4}' — the group holds a QuantifierNode over \d
-echo $group->child->node->value, PHP_EOL;         // 'd' — the CharTypeNode being quantified
+var_dump($group->type === GroupType::Named);      // bool(true)
+echo $group->name, PHP_EOL;                       // year
+echo $group->child->quantifier, PHP_EOL;          // {4} — the group holds a QuantifierNode over \d
+echo $group->child->node->value, PHP_EOL;         // d — the CharTypeNode being quantified
 ```
 
 **Common Errors:**
@@ -253,8 +253,8 @@ use PHPRegex\Parser\Node\QuantifierType;
 $ast = Regex::create()->parse('/a{2,4}?/');  // Lazy quantifier
 $quantifier = $ast->pattern;
 
-echo $quantifier->quantifier, PHP_EOL;  // '{2,4}' — the lazy '?' lives in the type
-echo $quantifier->type === QuantifierType::Lazy, PHP_EOL;  // true
+echo $quantifier->quantifier, PHP_EOL;  // {2,4} — the lazy '?' lives in the type
+var_dump($quantifier->type === QuantifierType::Lazy);      // bool(true)
 
 $bounds = $quantifier->bounds;
 echo $bounds->min, PHP_EOL;  // 2
@@ -264,14 +264,18 @@ var_dump($bounds->max);  // int(4); null when unbounded, as in '{2,}'
 
 **Common Errors:**
 ```php
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Toolkit\Regex;
+
 // WRONG: Confusing quantifier with literal
 // Pattern: /a+/ contains a QUANTIFIER, not a plus literal
 $literal = Regex::create()->parse('/a+/')->pattern;
-echo $literal instanceof QuantifierNode, PHP_EOL;  // true
+var_dump($literal instanceof QuantifierNode);   // bool(true)
 
 // RIGHT: Access the quantified node
-echo $literal->node instanceof LiteralNode, PHP_EOL;  // true
-echo $literal->node->value, PHP_EOL;  // 'a'
+var_dump($literal->node instanceof LiteralNode); // bool(true)
+echo $literal->node->value, PHP_EOL;  // a
 ```
 
 ---
@@ -296,7 +300,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/hello/');
 $literal = $ast->pattern->children[0];
 
-echo $literal->value;  // 'h'
+echo $literal->value, PHP_EOL; // h
 ```
 
 **Common Errors:**
@@ -311,7 +315,7 @@ $text = '';
 foreach ($ast->pattern->children as $child) {
     $text .= $child->value;
 }
-echo $text, PHP_EOL;  // 'hello'
+echo $text, PHP_EOL;  // hello
 ```
 
 ---
@@ -346,7 +350,7 @@ $ast = Regex::create()->parse('/\x{1F600}/');  // Grinning face emoji
 $char = $ast->pattern;
 
 echo $char->codePoint, PHP_EOL;        // 128512
-echo $char->originalRepresentation, PHP_EOL;  // '\x{1F600}'
+echo $char->originalRepresentation, PHP_EOL;  // \x{1F600}
 ```
 
 ---
@@ -370,7 +374,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/\cM/');
 $ctrl = $ast->pattern;
 
-echo $ctrl->char, PHP_EOL;       // 'M'
+echo $ctrl->char, PHP_EOL;       // M
 echo $ctrl->codePoint, PHP_EOL;  // 13 — \cM is CR
 ```
 
@@ -403,7 +407,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/\d/');
 $digitClass = $ast->pattern;
 
-echo $digitClass->value;  // 'd'
+echo $digitClass->value, PHP_EOL; // d
 ```
 
 ---
@@ -420,7 +424,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/./');
 $dot = $ast->pattern;
 
-echo $dot instanceof \PHPRegex\Parser\Node\DotNode;  // true
+var_dump($dot instanceof \PHPRegex\Parser\Node\DotNode); // bool(true)
 ```
 
 **Common Errors:**
@@ -464,8 +468,8 @@ $ast = Regex::create()->parse('/^foo$/');
 $startAnchor = $ast->pattern->children[0];  // the sequence starts with '^'
 $endAnchor = $ast->pattern->children[4];    // after 'f', 'o', 'o'
 
-echo $startAnchor->value, PHP_EOL;  // '^'
-echo $endAnchor->value, PHP_EOL;    // '$'
+echo $startAnchor->value, PHP_EOL;  // ^
+echo $endAnchor->value, PHP_EOL;    // $
 ```
 
 ---
@@ -501,7 +505,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/\bword\b/');
 $assertion = $ast->pattern->children[0];
 
-echo $assertion->value;  // 'b'
+echo $assertion->value, PHP_EOL; // b
 ```
 
 **Common Errors:**
@@ -537,8 +541,8 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/[a-z]/');
 $class = $ast->pattern;
 
-echo $class->isNegated, PHP_EOL;  // false
-echo $class->expression instanceof \PHPRegex\Parser\Node\RangeNode, PHP_EOL;  // true
+var_dump($class->isNegated);      // bool(false)
+var_dump($class->expression instanceof \PHPRegex\Parser\Node\RangeNode);      // bool(true)
 ```
 
 **Common Errors:**
@@ -572,8 +576,8 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/[a-z]/');
 $range = $ast->pattern->expression;
 
-echo $range->start->value, PHP_EOL;  // 'a'
-echo $range->end->value, PHP_EOL;    // 'z'
+echo $range->start->value, PHP_EOL;  // a
+echo $range->end->value, PHP_EOL;    // z
 ```
 
 ---
@@ -608,7 +612,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/[[:digit:]]/');
 $posix = $ast->pattern->expression;  // the class content, under the CharClassNode
 
-echo $posix->class;  // 'digit'
+echo $posix->class, PHP_EOL; // digit
 ```
 
 ---
@@ -646,8 +650,8 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/^\p{L}+$/u');  // Unicode letters only
 $prop = $ast->pattern->children[1]->node;  // the \p{L} under its '+' quantifier
 
-echo $prop->prop, PHP_EOL;       // '{L}' — kept as written; bare '\pL' would give 'L'
-echo $prop->hasBraces, PHP_EOL;  // true
+echo $prop->prop, PHP_EOL;       // {L} — kept as written; bare '\pL' would give 'L'
+var_dump($prop->hasBraces);      // bool(true)
 ```
 
 ---
@@ -702,7 +706,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create(['pcre_version' => '10.45'])->parse('/(?[ \p{L} - [aeiou] ])/u');
 $difference = $ast->pattern->expression;
 
-echo $difference->operator->name;  // 'Difference'
+echo $difference->operator->name, PHP_EOL; // Difference
 ```
 
 ---
@@ -727,7 +731,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(\w+)\1/');  // Match doubled word
 $backref = $ast->pattern->children[1];
 
-echo $backref->ref;  // '\1' — the reference keeps its original spelling
+echo $backref->ref, PHP_EOL; // \1 — the reference keeps its original spelling
 ```
 
 The same node serves as a conditional's group test, where `ref` holds the bare
@@ -771,9 +775,9 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(a)?(?(1)b|c)/');  // If 'a' captured, expect 'b'; else expect 'c'
 $conditional = $ast->pattern->children[1];  // after the quantified (a)?
 
-echo $conditional->condition instanceof \PHPRegex\Parser\Node\BackrefNode, PHP_EOL;  // true
-echo $conditional->condition->ref, PHP_EOL;  // '1'
-echo $conditional->yes->value, PHP_EOL;      // 'b'
+var_dump($conditional->condition instanceof \PHPRegex\Parser\Node\BackrefNode);      // bool(true)
+echo $conditional->condition->ref, PHP_EOL;  // 1
+echo $conditional->yes->value, PHP_EOL;      // b
 ```
 
 ---
@@ -797,8 +801,8 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(?(VERSION>=10.44)a|b)/');
 $condition = $ast->pattern->condition;  // the ConditionalNode's condition
 
-echo $condition->operator, PHP_EOL;  // '>='
-echo $condition->version, PHP_EOL;   // '10.44'
+echo $condition->operator, PHP_EOL;  // >=
+echo $condition->version, PHP_EOL;   // 10.44
 ```
 
 ---
@@ -828,8 +832,8 @@ $subroutine = $ast->pattern              // the (?<paren>...) group
     ->child                              // the alternation [^()]++ | (?&paren)
     ->alternatives[1];                   // the (?&paren) call
 
-echo $subroutine->reference, PHP_EOL;  // 'paren'
-echo $subroutine->syntax, PHP_EOL;     // '&', the (?&name) call marker
+echo $subroutine->reference, PHP_EOL;  // paren
+echo $subroutine->syntax, PHP_EOL;     // &, the (?&name) call marker
 ```
 
 ---
@@ -852,7 +856,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(?(DEFINE)(?<digit>\d+)(?<number>\g<digit>))/');
 $define = $ast->pattern;
 
-echo $define->content instanceof \PHPRegex\Parser\Node\SequenceNode;  // true
+var_dump($define->content instanceof \PHPRegex\Parser\Node\SequenceNode); // bool(true)
 ```
 
 ---
@@ -890,14 +894,14 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/foo(*FAIL)bar/');
 $verb = $ast->pattern->children[3];  // after 'f', 'o', 'o'
 
-echo $verb->verb, PHP_EOL;  // 'FAIL'
-echo $verb->name, PHP_EOL;  // 'FAIL'
+echo $verb->verb, PHP_EOL;  // FAIL
+echo $verb->name, PHP_EOL;  // FAIL
 var_dump($verb->argument);  // NULL
 
 $mark = Regex::create()->parse('/(*:here)foo/')->pattern->children[0];
-echo $mark->verb, PHP_EOL;      // 'MARK:here'
-echo $mark->name, PHP_EOL;      // 'MARK'
-echo $mark->argument, PHP_EOL;  // 'here'
+echo $mark->verb, PHP_EOL;      // MARK:here
+echo $mark->name, PHP_EOL;      // MARK
+echo $mark->argument, PHP_EOL;  // here
 ```
 
 ---
@@ -920,7 +924,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(*LIMIT_MATCH=1000)foo/');
 $limit = $ast->pattern->children[0];
 
-echo $limit->limit;  // 1000
+echo $limit->limit, PHP_EOL; // 1000
 ```
 
 ---
@@ -945,7 +949,7 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/(*asr:\d+)/');
 $run = $ast->pattern;
 
-echo $run->script, PHP_EOL;  // '\d+'
+echo $run->script, PHP_EOL;  // \d+
 var_dump($run->isAtomic);    // bool(true)
 ```
 
@@ -988,13 +992,13 @@ use PHPRegex\Toolkit\Regex;
 $ast = Regex::create()->parse('/a(?# a note)b/');
 $comment = $ast->pattern->children[1];
 
-echo $comment->comment, PHP_EOL;  // ' a note'
+echo $comment->comment, PHP_EOL;  //  a note
 var_dump($comment->isExtended);   // bool(false)
 
 $ast = Regex::create()->parse('/a # trailing note/x');
 $comment = $ast->pattern->children[1];
 
-echo $comment->comment, PHP_EOL;  // '# trailing note'
+echo $comment->comment, PHP_EOL;  // # trailing note
 var_dump($comment->isExtended);   // bool(true)
 ```
 

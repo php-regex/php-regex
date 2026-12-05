@@ -97,7 +97,7 @@ Optimize a pattern:
 
 ```php
 $optimized = $regex->optimize('/[0-9]{4}-[0-9]{2}/');
-echo $optimized->optimized; // /\d{4}-\d{2}/
+echo $optimized->optimized, PHP_EOL; // /\d{4}-\d{2}/
 ```
 
 Or transpile it for another engine:

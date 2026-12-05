@@ -19,7 +19,7 @@ $pattern = '/\d{3}/';
 $text = 'Order 123 and 456';
 
 if (preg_match($pattern, $text, $matches)) {
-    echo "Found: " . $matches[0]; // "123"
+    echo "Found: " . $matches[0], PHP_EOL; // Found: 123
 }
 ```
 {: data-run="" }
@@ -28,7 +28,7 @@ To find **all** matches:
 
 ```php
 preg_match_all('/\d+/', 'a1 b22 c333', $matches);
-print_r($matches[0]); // ["1", "22", "333"]
+echo json_encode($matches[0]), PHP_EOL; // ["1","22","333"]
 ```
 {: data-run="" }
 
@@ -112,7 +112,7 @@ var_dump($matches);
 
 ```php
 preg_match_all('/\b\w{4}\b/', 'cat dog bird fish', $matches);
-print_r($matches[0]); // ["bird", "fish"]
+echo json_encode($matches[0]), PHP_EOL; // ["bird","fish"]
 ```
 {: data-run="" }
 
@@ -199,7 +199,7 @@ Extract just `title` from `<title>My Page</title>`. Use a lazy match.
 
 ```php
 preg_match('/<title>(.*?)<\/title>/', '<title>My Page</title>', $matches);
-echo $matches[1]; // "My Page"
+echo $matches[1], PHP_EOL; // My Page
 ```
 {: data-run="" }
 

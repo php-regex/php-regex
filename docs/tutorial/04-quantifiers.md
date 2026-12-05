@@ -115,7 +115,7 @@ By default, quantifiers are **greedy**. That means: <q>take as much as possible 
 $text = "<p>hello</p>";
 
 preg_match('/<.+>/', $text, $matches);
-echo $matches[0]; // Output: "<p>hello</p>"
+echo $matches[0], PHP_EOL; // <p>hello</p>
 ```
 {: data-run="" }
 
@@ -139,7 +139,7 @@ A lazy quantifier does the opposite: <q>take as little as possible</q>.
 $text = "<p>hello</p>";
 
 preg_match('/<.+?>/', $text, $matches);
-echo $matches[0]; // Output: "<p>"
+echo $matches[0], PHP_EOL; // <p>
 ```
 {: data-run="" }
 
@@ -164,7 +164,7 @@ To get just the inside of the first tag, lazy is perfect:
 $text = "<p>hello</p><p>world</p>";
 
 preg_match('/<p>(.+?)<\/p>/', $text, $matches);
-echo $matches[1]; // "hello"
+echo $matches[1], PHP_EOL; // hello
 ```
 {: data-run="" }
 
@@ -176,7 +176,7 @@ If you want **all** matches, use `preg_match_all()`.
 $text = "<p>hello</p><p>world</p>";
 
 preg_match_all('/<p>(.+?)<\/p>/', $text, $matches);
-print_r($matches[1]); // ["hello", "world"]
+echo json_encode($matches[1]), PHP_EOL; // ["hello","world"]
 ```
 {: data-run="" }
 

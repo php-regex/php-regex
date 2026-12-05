@@ -300,8 +300,8 @@ $delimiter = '/';
 
 $ast = Regex::create()->parsePattern($pattern, $flags, $delimiter);
 
-echo $ast->flags, PHP_EOL;      // 'i'
-echo $ast->delimiter, PHP_EOL;  // '/'
+echo $ast->flags, PHP_EOL;      // i
+echo $ast->delimiter, PHP_EOL;  // /
 echo $ast->pattern::class, PHP_EOL;  // PHPRegex\Parser\Node\AlternationNode
 ```
 
@@ -317,8 +317,8 @@ use PHPRegex\Toolkit\Regex;
 
 // Strict parsing
 $ast = Regex::create()->parse('/foo|bar/i');
-echo $ast->flags, PHP_EOL;      // 'i'
-echo $ast->delimiter, PHP_EOL;  // '/'
+echo $ast->flags, PHP_EOL;      // i
+echo $ast->delimiter, PHP_EOL;  // /
 
 // Tolerant parsing - returns AST even with errors
 $result = Regex::create()->parseTolerant('/[unclosed/i');
@@ -410,8 +410,8 @@ project. A pattern that does not parse throws the `ParserException` `parse()` th
 use PHPRegex\Toolkit\Regex;
 
 foreach (Regex::create()->lint('/(?=a)b/') as $violation) {
-    echo $violation->id, PHP_EOL;       // 'regex.lint.lookaround.impossible'
-    echo $violation->message, PHP_EOL;  // 'Lookahead "(?=a)" asks for what the pattern after it can never read: ...'
+    echo $violation->id, PHP_EOL;       // regex.lint.lookaround.impossible
+    echo $violation->message, PHP_EOL;  // Lookahead "(?=a)" asks for what the pattern after it can never read: ...
     echo $violation->offset, PHP_EOL;   // 0, in bytes from the start of the pattern body
 }
 ```
@@ -437,19 +437,19 @@ use PHPRegex\Redos\RedosOptions;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
 
-echo $analysis->severity->value, PHP_EOL;     // 'critical'
-echo $analysis->headline(), PHP_EOL;          // 'Exponential backtracking (proven)'
-echo $analysis->complexity->value, PHP_EOL;   // 'exponential'
-echo $analysis->proof->value, PHP_EOL;        // 'proven'
-echo $analysis->witness->render(), PHP_EOL;   // '"a" x n . "!b"'
+echo $analysis->severity->value, PHP_EOL;     // critical
+echo $analysis->headline(), PHP_EOL;          // Exponential backtracking (proven)
+echo $analysis->complexity->value, PHP_EOL;   // exponential
+echo $analysis->proof->value, PHP_EOL;        // proven
+echo $analysis->witness->render(), PHP_EOL;   // "a" x n . "!b"
 echo $analysis->score, PHP_EOL;               // 10
-echo $analysis->confidence->value, PHP_EOL; // 'medium' until replayed
-echo $analysis->vulnerablePart, PHP_EOL;      // 'a+'
+echo $analysis->confidence->value, PHP_EOL; // medium until replayed
+echo $analysis->vulnerablePart, PHP_EOL;      // a+
 echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
 // Optional: replay the attack on the running PCRE
 $confirmed = Regex::create()->redos('/(a+)+b/', new RedosOptions(RedosMode::Confirmed));
-echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL;  // 'confirmed'
+echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL;  // confirmed
 var_dump($confirmed->replayed);                                         // bool(true)
 ```
 
@@ -586,9 +586,9 @@ $result = Regex::create()->optimize('/[0-9]+/', new OptimizerOptions(
 // The same, read from a configuration array:
 $result = Regex::create()->optimize('/[0-9]+/', OptimizerOptions::fromArray(['possessive' => false]));
 
-echo $result->original, PHP_EOL;    // '/[0-9]+/'
-echo $result->optimized, PHP_EOL;   // '/\d+/'
-echo $result->changes[0], PHP_EOL;  // 'Wrote [0-9] as \d.'
+echo $result->original, PHP_EOL;    // /[0-9]+/
+echo $result->optimized, PHP_EOL;   // /\d+/
+echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
 ```
 
 When `verifyWithAutomata` is enabled, as it is by default, PHPRegex validates that the optimization writes the same `$matches` as the
@@ -619,7 +619,7 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->format('/^(?<user>[\w.+-]+)@(?<domain>(?:[a-z0-9-]+\.)+[a-z]{2,})$/i', 40);
 
-echo $result->pattern;
+echo $result->pattern, PHP_EOL;
 // /
 //     ^
 //     (?<user>[\w.+-]+)
@@ -645,7 +645,7 @@ Writes the pattern on one line: no `x`, no layout, no comments. Where removing t
 empty `(?:)` separates them.
 
 ```php
-echo Regex::create()->compact("/\n    (?<year>\d{4})   # year\n    -\n    (?<month>\d{2})  # month\n/x")->pattern;
+echo Regex::create()->compact("/\n    (?<year>\d{4})   # year\n    -\n    (?<month>\d{2})  # month\n/x")->pattern, PHP_EOL;
 // /(?<year>\d{4})-(?<month>\d{2})/
 ```
 
@@ -795,11 +795,11 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->literals('/user-\d{4}/');
 
-print_r($result->literals);                             // ['user-']
-echo $result->patterns[0], PHP_EOL;                     // 'user\-'
-echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // 'user-'
-print_r($result->literalSet->suffixes);                 // [] (the digits vary)
-echo $result->confidence->value, PHP_EOL;               // 'medium' (LiteralConfidence::Medium)
+echo json_encode($result->literals), PHP_EOL;             // ["user-"]
+echo $result->patterns[0], PHP_EOL;                       // user\-
+echo $result->literalSet->getLongestPrefix(), PHP_EOL;    // user-
+echo json_encode($result->literalSet->suffixes), PHP_EOL; // [] (the digits vary)
+echo $result->confidence->value, PHP_EOL;                 // medium (LiteralConfidence::Medium)
 ```
 
 ---
@@ -862,7 +862,7 @@ repeats that add text are not counted.
 use PHPRegex\Toolkit\Regex;
 
 $sample = Regex::create()->generate('/[A-Z][a-z]{3,5}\d{2}/');
-echo $sample;  // e.g., "Word12"
+echo $sample, PHP_EOL; // e.g. Word12
 ```
 
 ---
@@ -929,6 +929,7 @@ use PHPRegex\Toolkit\Regex;
 // ANSI colours for a terminal (the default); with COLORTERM=truecolor, no
 // NO_COLOR and no light COLORFGBG:
 echo Regex::create()->highlight('/\d+/'), PHP_EOL;
+// prints these bytes, written as a PHP string (\033 is ESC):
 // "\033[38;2;125;135;153m/\033[0m\033[38;2;253;186;116m\\d\033[0m\033[38;2;94;234;212m+\033[0m\033[38;2;125;135;153m/\033[0m"
 
 // for a light background
@@ -998,12 +999,13 @@ Returned by `validate()`. Provides structured validation feedback.
 $result = Regex::create()->validate('/[unclosed/');
 
 if (!$result->isValid) {
-    echo $result->error, PHP_EOL;             // "Unclosed character class..."
-    echo $result->errorCode->value, PHP_EOL;  // "regex.charclass.unclosed"
+    echo $result->error, PHP_EOL;             // Unclosed character class...
+    echo $result->errorCode->value, PHP_EOL;  // regex.charclass.unclosed
     echo $result->offset, PHP_EOL;            // 9
-    echo $result->caretSnippet, PHP_EOL;      // "Line 1: [unclosed\n                 ^"
-    echo $result->hint, PHP_EOL;              // "Close the class with \"]\", or write \"\\[\" ..."
-    echo $result->category->value, PHP_EOL;   // "syntax"
+    echo $result->caretSnippet, PHP_EOL;      // Line 1: [unclosed
+                                              //                  ^
+    echo $result->hint, PHP_EOL;              // Close the class with "]", or write "\[" ...
+    echo $result->category->value, PHP_EOL;   // syntax
 
     // The same parts as one block of plain text, as a console prints it:
     // the message, the caret line, then "Hint: ...". Empty when valid.
@@ -1020,7 +1022,7 @@ Returned by `parseTolerant($regex)`. Contains partial AST plus errors.
 ```php
 $result = Regex::create()->parseTolerant('/[broken/i');
 
-echo $result->ast instanceof \PHPRegex\Parser\Node\RegexNode, PHP_EOL;  // true (partial)
+var_dump($result->ast instanceof \PHPRegex\Parser\Node\RegexNode);      // bool(true) (partial)
 echo count($result->errors), PHP_EOL;  // 1
 echo $result->errors[0]->getMessage(), PHP_EOL;  // Unclosed character class "]" at end of input.
 ```
@@ -1069,8 +1071,8 @@ use PHPRegex\Optimizer\RewriteKind;
 
 $result = Regex::create()->optimize('/[0-9]+/');
 
-echo $result->original, PHP_EOL;   // '/[0-9]+/'
-echo $result->optimized, PHP_EOL;  // '/\d+/'
+echo $result->original, PHP_EOL;   // /[0-9]+/
+echo $result->optimized, PHP_EOL;  // /\d+/
 
 foreach ($result->changes as $change) {
     echo "- $change\n";
@@ -1129,9 +1131,9 @@ Returned by `literals()`. Extracts fixed content.
 ```php
 $result = Regex::create()->literals('/user-\d{4}/');
 
-echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // 'user-'
+echo $result->literalSet->getLongestPrefix(), PHP_EOL;  // user-
 var_dump($result->literalSet->complete);                // bool(false)
-echo $result->confidence->value, PHP_EOL;               // 'medium' (LiteralConfidence::Medium)
+echo $result->confidence->value, PHP_EOL;               // medium (LiteralConfidence::Medium)
 
 foreach ($result->literals as $literal) {
     echo "Found literal: $literal\n";

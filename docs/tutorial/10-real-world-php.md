@@ -109,7 +109,7 @@ Regex shines at pulling parts out of strings.
 $text = 'Learning #php and #regex today!';
 
 preg_match_all('/#(\w+)/', $text, $matches);
-print_r($matches[1]); // ["php", "regex"]
+echo json_encode($matches[1]), PHP_EOL; // ["php","regex"]
 ```
 {: data-run="" }
 
@@ -117,7 +117,7 @@ print_r($matches[1]); // ["php", "regex"]
 
 ```php
 preg_match('/@(.+)$/', 'user@example.com', $m);
-echo $m[1]; // "example.com"
+echo $m[1], PHP_EOL; // example.com
 ```
 {: data-run="" }
 
@@ -125,7 +125,7 @@ echo $m[1]; // "example.com"
 
 ```php
 preg_match_all('/-?\d+/', 'Price: $49, Tax: $5', $matches);
-print_r($matches[0]); // ["49", "5"]
+echo json_encode($matches[0]), PHP_EOL; // ["49","5"]
 ```
 {: data-run="" }
 
@@ -140,7 +140,7 @@ Use `preg_replace()` to transform strings.
 ```php
 $text = "Hello   world\n\nfrom   PHP";
 $clean = preg_replace('/\s+/', ' ', $text);
-echo $clean; // "Hello world from PHP"
+echo $clean, PHP_EOL; // Hello world from PHP
 ```
 {: data-run="" }
 
@@ -149,7 +149,7 @@ echo $clean; // "Hello world from PHP"
 ```php
 $card = '1234567812345678';
 $masked = preg_replace('/\d(?=\d{4})/', 'X', $card);
-echo $masked; // "XXXXXXXXXXXX5678"
+echo $masked, PHP_EOL; // XXXXXXXXXXXX5678
 ```
 {: data-run="" }
 
@@ -172,8 +172,8 @@ function isStrongPassword(string $p): bool {
     return (bool) preg_match('/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/', $p);
 }
 
-var_dump(isValidUsername('john_doe')); // true
-var_dump(isStrongPassword('pass1234')); // true
+var_dump(isValidUsername('john_doe')); // bool(true)
+var_dump(isStrongPassword('pass1234')); // bool(true)
 ```
 {: data-run="" }
 
@@ -202,7 +202,7 @@ Create a pattern to convert spaces to hyphens and remove unwanted characters. Us
 $text = "Hello World! & PHP";
 $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $text));
 $slug = trim($slug, '-');
-echo $slug; // "hello-world-php"
+echo $slug, PHP_EOL; // hello-world-php
 ```
 {: data-run="" }
 

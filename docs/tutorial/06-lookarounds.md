@@ -28,7 +28,7 @@ Match only if what follows matches `...`
 
 ```php
 preg_match('/\d+(?=USD)/', 'Price: 100USD', $matches);
-echo $matches[0]; // "100" (USD is not included)
+echo $matches[0], PHP_EOL; // 100 (USD is not included)
 ```
 {: data-run="" }
 
@@ -38,7 +38,7 @@ Match only if what follows **does not** match `...`
 
 ```php
 preg_match('/\d+(?!USD)/', 'Price: 100EUR', $matches);
-echo $matches[0]; // "100"
+echo $matches[0], PHP_EOL; // 100
 ```
 {: data-run="" }
 
@@ -53,7 +53,7 @@ The match is `"10"`:
 
 ```php
 preg_match('/\d+(?!USD)/', 'Price: 100USD', $matches);
-echo $matches[0]; // "10" — not "no match"!
+echo $matches[0], PHP_EOL; // 10 — not "no match"!
 ```
 {: data-run="" }
 
@@ -74,11 +74,11 @@ Remember [quantifiers](04-quantifiers.md) are greedy by default. A greedy quanti
 ```php
 // Greedy \w+ takes as much as it can
 preg_match('/\w+(?=\d)/', 'test123', $matches);
-echo $matches[0], PHP_EOL; // "test12"
+echo $matches[0], PHP_EOL; // test12
 
 // Lazy \w+? takes as little as possible
 preg_match('/\w+?(?=\d)/', 'test123', $matches);
-echo $matches[0], PHP_EOL; // "test"
+echo $matches[0], PHP_EOL; // test
 ```
 {: data-run="" }
 
@@ -94,7 +94,7 @@ Match only if what **precedes** matches `...`
 
 ```php
 preg_match('/(?<=\$)\d+/', 'Total: $49', $matches);
-echo $matches[0]; // "49" ($ is not included)
+echo $matches[0], PHP_EOL; // 49 ($ is not included)
 ```
 {: data-run="" }
 
@@ -104,7 +104,7 @@ Match only if what **precedes does not** match `...`
 
 ```php
 preg_match('/(?<!\$)\d+/', 'Total: 49', $matches);
-echo $matches[0]; // "49"
+echo $matches[0], PHP_EOL; // 49
 ```
 {: data-run="" }
 
@@ -112,7 +112,7 @@ echo $matches[0]; // "49"
 
 ```php
 preg_match('/(?<!\$)\d+/', 'Total: $49', $matches);
-echo $matches[0]; // "9" — not "no match"!
+echo $matches[0], PHP_EOL; // 9 — not "no match"!
 ```
 {: data-run="" }
 
@@ -132,7 +132,7 @@ echo preg_match('/(?<!\$)\b\d+/', 'Total: $49'), PHP_EOL; // 0
 
 ```php
 preg_match('/^.+?(?=\.[a-z]+$)/i', 'document.pdf', $matches);
-echo $matches[0]; // "document"
+echo $matches[0], PHP_EOL; // document
 ```
 {: data-run="" }
 

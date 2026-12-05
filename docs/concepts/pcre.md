@@ -30,7 +30,7 @@ The `preg_*` family - what each function returns, with examples - is tabulated i
 
 ```php
 // Check your PCRE version
-echo PCRE_VERSION; // e.g., "10.42 2022-12-11"
+echo PCRE_VERSION, PHP_EOL; // e.g. 10.42 2022-12-11
 ```
 
 Some syntax depends on that release. PHP 7.3 bundles PCRE2 10.32, the first

@@ -256,7 +256,7 @@ echo preg_match('/(?<*\d{2})px/', '24px', $m) ? $m[0] : 'none', PHP_EOL; // px
 A lookbehind needs a maximum length. Before PHP 8.4, each of its branches must have one fixed length: `(?<=a|bb)` is accepted and `(?<=a{1,3})` is refused. From PHP 8.4, a branch may cover several lengths, as long as it has a maximum of 255 characters. `(?<=a+)`, which has none, is refused on every PHP. The message by release, and the rewrites: [lookbehind assertion is not fixed length](reference/diagnostics/lookbehind-assertion-is-not-fixed-length.md).
 
 ```php
-echo preg_match('/(?<=a|bb)c/', 'bbc'), ' ', preg_match('/(?<=a{1,3})b/', 'aaab'); // 1 1
+echo preg_match('/(?<=a|bb)c/', 'bbc'), ' ', preg_match('/(?<=a{1,3})b/', 'aaab'), PHP_EOL; // 1 1
 ```
 
 A non-atomic lookbehind of several lengths gives a wrong answer under the JIT of PCRE2 10.44, the release PHP 8.4 to 8.6 bundle: `/(?<*(aaa|a)b)\1c/` finds nothing in `aaabac` with the default `pcre.jit=1`, and `ac` with `pcre.jit=0`. The change log of PCRE2 dates the correction to 10.48.

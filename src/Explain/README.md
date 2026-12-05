@@ -57,7 +57,7 @@ use PHPRegex\Parser\RegexParser;
 
 $ast = RegexParser::create()->parse('/[A-Z][a-z]+\d*/');
 
-echo $ast->accept(new TextExplainer());
+echo $ast->accept(new TextExplainer()), PHP_EOL;
 // Regex matches
 //   Character Class: any character in [ Range: from 'A' to 'Z' ]
 //   Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
@@ -75,7 +75,7 @@ use PHPRegex\Parser\PcreTarget;
 
 $ast = RegexParser::create()->parse('/\w+/u');
 
-echo $ast->accept(new TextExplainer(new PcreTarget(80300, '10.42')));
+echo $ast->accept(new TextExplainer(new PcreTarget(80300, '10.42'))), PHP_EOL;
 // Regex matches (with flags: u)
 //   Character Type: A word character: a Unicode letter (\p{L}) or number (\p{N}), or an underscore, one or more times
 ```
@@ -87,7 +87,7 @@ use PHPRegex\Explain\AsciiTreeRenderer;
 
 $ast = RegexParser::create()->parse('/(?<year>\d{4})-\d{2}/');
 
-echo $ast->accept(new AsciiTreeRenderer());
+echo $ast->accept(new AsciiTreeRenderer()), PHP_EOL;
 // Regex
 // \-- Sequence
 //     |-- Group (named) name="year"

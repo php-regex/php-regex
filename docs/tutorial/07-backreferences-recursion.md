@@ -19,7 +19,7 @@ A **backreference** lets you match **exactly the same text** that was captured b
 ```php
 // Match repeated words like "hello hello"
 preg_match('/\b(\w+)\s+\1\b/', 'hello hello world', $matches);
-echo $matches[0]; // "hello hello"
+echo $matches[0], PHP_EOL; // hello hello
 ```
 {: data-run="" }
 
@@ -31,7 +31,7 @@ Easier to read when you have multiple groups:
 
 ```php
 preg_match('/\b(?<word>\w+)\s+\k<word>\b/', 'test test', $matches);
-echo $matches[0]; // "test test"
+echo $matches[0], PHP_EOL; // test test
 ```
 {: data-run="" }
 
@@ -39,7 +39,7 @@ echo $matches[0]; // "test test"
 
 ```php
 preg_match('/(["\'])(.*?)\1/', '"hello"', $matches);
-echo $matches[0]; // '"hello"'
+echo $matches[0], PHP_EOL; // "hello"
 ```
 {: data-run="" }
 
@@ -56,7 +56,7 @@ A **subroutine** reuses the **pattern** of another group: it runs that group's r
 ```php
 // Reuse group 1's pattern
 preg_match('/(a)(?1)/', 'aa', $matches);
-echo $matches[0]; // "aa"
+echo $matches[0], PHP_EOL; // aa
 ```
 {: data-run="" }
 
@@ -66,7 +66,7 @@ Group 1 matches `a`, `(?1)` runs the same pattern again (`a`).
 
 ```php
 preg_match('/(?<char>a)(?&char)/', 'aa', $matches);
-echo $matches[0]; // "aa"
+echo $matches[0], PHP_EOL; // aa
 ```
 {: data-run="" }
 
@@ -81,10 +81,10 @@ echo $matches[0]; // "aa"
 $pattern = '/\((?:[^()]|(?R))*\)/';
 
 preg_match($pattern, '(hello)', $matches);
-echo $matches[0], PHP_EOL; // "(hello)"
+echo $matches[0], PHP_EOL; // (hello)
 
 preg_match($pattern, '(a(b)c)', $matches);
-echo $matches[0], PHP_EOL; // "(a(b)c)"
+echo $matches[0], PHP_EOL; // (a(b)c)
 ```
 {: data-run="" }
 

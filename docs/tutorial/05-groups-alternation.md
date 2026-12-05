@@ -35,9 +35,9 @@ By default, parentheses **capture** what they match. In PHP, you can access thos
 ```php
 preg_match('/^(\w+) (\w+)$/', 'hello world', $matches);
 
-echo $matches[0], PHP_EOL; // "hello world" (full match)
-echo $matches[1], PHP_EOL; // "hello" (first group)
-echo $matches[2], PHP_EOL; // "world" (second group)
+echo $matches[0], PHP_EOL; // hello world (full match)
+echo $matches[1], PHP_EOL; // hello (first group)
+echo $matches[2], PHP_EOL; // world (second group)
 ```
 {: data-run="" }
 
@@ -48,8 +48,8 @@ If you only need grouping for structure (not to extract), use `(?:...)`. It's cl
 ```php
 preg_match('/(?:https?):\/\/(\w+)/', 'https://example.com', $matches);
 
-echo $matches[0], PHP_EOL; // "https://example"
-echo $matches[1], PHP_EOL; // "example" (only the domain group is captured)
+echo $matches[0], PHP_EOL; // https://example
+echo $matches[1], PHP_EOL; // example (only the domain group is captured)
 ```
 {: data-run="" }
 
@@ -60,9 +60,9 @@ You can give a group a name to make extraction clearer.
 ```php
 preg_match('/(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/', '2024-01-15', $matches);
 
-echo $matches['year'], PHP_EOL;   // "2024"
-echo $matches['month'], PHP_EOL;  // "01"
-echo $matches['day'], PHP_EOL;    // "15"
+echo $matches['year'], PHP_EOL;   // 2024
+echo $matches['month'], PHP_EOL;  // 01
+echo $matches['day'], PHP_EOL;    // 15
 ```
 {: data-run="" }
 
@@ -76,7 +76,7 @@ The `|` means **or**. It tries alternatives from **left to right** and takes the
 
 ```php
 preg_match('/cat|dog/', 'I have a dog', $matches);
-echo $matches[0]; // "dog"
+echo $matches[0], PHP_EOL; // dog
 ```
 {: data-run="" }
 
@@ -87,7 +87,7 @@ Without grouping, `|` has very wide scope.
 ```php
 // Matches "jpg" OR "png.gif"
 preg_match('/jpg|png.gif/', 'image.png.gif', $matches);
-echo $matches[0]; // "png.gif"
+echo $matches[0], PHP_EOL; // png.gif
 ```
 {: data-run="" }
 
@@ -96,7 +96,7 @@ Group to limit what alternation applies to:
 ```php
 // Matches "jpg" OR "png" followed by ".gif"
 preg_match('/(?:jpg|png)\.gif/', 'image.png.gif', $matches);
-echo $matches[0]; // "png.gif"
+echo $matches[0], PHP_EOL; // png.gif
 ```
 {: data-run="" }
 
@@ -114,7 +114,7 @@ preg_match('/^(?:ha)+$/', 'hahahaha', $matches); // matches
 
 // Capture just the extension
 preg_match('/\.([a-z]+)$/i', 'photo.jpg', $matches);
-echo $matches[1]; // "jpg"
+echo $matches[1], PHP_EOL; // jpg
 ```
 {: data-run="" }
 
