@@ -221,6 +221,9 @@ final class BacktrackProver
     private function attempt(RegexNode $regex, ?string $pattern, PnfaBuilder $builder, Budget $budget, ?int &$stepBound, ?array &$search, ?PcreTarget $target): ProofResult
     {
         $searches = $builder->build();
+        // A possessive or atomic run PCRE2 moves to the end of the subject in
+        // one step costs the loops before it nothing.
+        $jumps = $searches[0]->holdsPossessive ? SearchCostProver::jumpsOf($regex, $searches, $target ?? PcreTarget::runtime()) : [];
 
         // A search's automaton is kept only while a lookaround of it is still
         // to analyse: the others are released as soon as they are read, but
@@ -271,7 +274,7 @@ final class BacktrackProver
 
             // A lookaround's body runs once for each path through its mark:
             // the paths of the search around it multiply its own.
-            $finder = new AmbiguityFinder($automaton, $budget);
+            $finder = new AmbiguityFinder($automaton, $budget, $jumps);
             if (\count($searches) > 1) {
                 $marks[$index] = $finder->checkWays(null === $pnfa->parent || null === $pnfa->mark ? 1 : max(1, $marks[$pnfa->parent][$pnfa->mark] ?? 1));
             }
@@ -333,13 +336,13 @@ final class BacktrackProver
             // Each search linear, a negative lookahead read again in a loop
             // may still cost a product, which the search read in place
             // proves where the body fails all over its witness.
-            $best = $this->throughFailingLookaheads($regex, $searches, $target, null, $lookaroundPumps);
+            $best = $this->throughFailingLookaheads($regex, $searches, $target, null, $lookaroundPumps, $jumps);
             if (null === $best) {
                 if ($beyond) {
                     throw ModelLimitException::outOfModel(\sprintf('One attempt tried more than %d paths at once', AmbiguityFinder::MAX_ACYCLIC_AMBIGUITY));
                 }
 
-                $this->rereadLookarounds($regex, $searches, $target);
+                $this->rereadLookarounds($regex, $searches, $target, $jumps);
 
                 return new ProofResult(RedosComplexity::Linear, null, null, null, null, [], $unicode);
             }
@@ -353,7 +356,7 @@ final class BacktrackProver
         }
 
         if (RedosComplexity::Polynomial === $best['complexity']) {
-            $best = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps);
+            $best = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $jumps);
         }
 
         $others = [];
@@ -478,7 +481,7 @@ final class BacktrackProver
             return $verdict;
         }
 
-        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget))->find($literals, $check, $leads, $ahead);
+        $again = (new AmbiguityFinder(new ItemAutomaton($pnfa, $budget, $contexts, $held), $budget, $finder->jumps))->find($literals, $check, $leads, $ahead);
         if (null === $again || null !== $again['unwitnessed'] || self::outranks($verdict['complexity'], $verdict['degree'], $again['complexity'], $again['degree'])) {
             return $verdict;
         }
@@ -501,11 +504,12 @@ final class BacktrackProver
      * started after each kind of character: a pattern that does not look
      * at the character before reads the same from each.
      *
-     * @param list<Pnfa> $searches
+     * @param list<Pnfa>       $searches
+     * @param array<int, true> $jumps    where the runs PCRE2 moves in one step read
      *
      * @throws ModelLimitException
      */
-    private function rereadLookarounds(RegexNode $regex, array $searches, ?PcreTarget $target): void
+    private function rereadLookarounds(RegexNode $regex, array $searches, ?PcreTarget $target, array $jumps): void
     {
         $loops = false;
         foreach ($searches as $pnfa) {
@@ -519,7 +523,7 @@ final class BacktrackProver
         $budget = $this->budget();
         $inPlace = (new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, true))->build()[0];
         $contexts = [ItemAutomaton::CONTEXT_START, ItemAutomaton::CONTEXT_WORD, ItemAutomaton::CONTEXT_NEWLINE, ItemAutomaton::CONTEXT_OTHER];
-        $offset = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, $contexts), $budget))->rereadLookaround();
+        $offset = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, $contexts), $budget, $jumps))->rereadLookaround();
         if (null !== $offset) {
             throw ModelLimitException::rereadLookaround($offset);
         }
@@ -547,13 +551,14 @@ final class BacktrackProver
      * the verdict is then left as it is; so it is when that search runs out
      * of budget, proves no higher degree, or finds no such witness.
      *
-     * @param list<Pnfa>      $searches
-     * @param Verdict|null    $best            the verdict of the searches, null when each is linear
-     * @param list<list<int>> $lookaroundPumps the pumps of the lookarounds' own polynomials
+     * @param list<Pnfa>       $searches
+     * @param Verdict|null     $best            the verdict of the searches, null when each is linear
+     * @param list<list<int>>  $lookaroundPumps the pumps of the lookarounds' own polynomials
+     * @param array<int, true> $jumps           where the runs PCRE2 moves in one step read
      *
      * @return ($best is null ? Verdict|null : Verdict)
      */
-    private function throughFailingLookaheads(RegexNode $regex, array $searches, ?PcreTarget $target, ?array $best, array $lookaroundPumps): ?array
+    private function throughFailingLookaheads(RegexNode $regex, array $searches, ?PcreTarget $target, ?array $best, array $lookaroundPumps, array $jumps): ?array
     {
         $loops = false;
         $bodies = [];
@@ -578,7 +583,7 @@ final class BacktrackProver
 
         try {
             $inPlace = (new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, true))->build()[0];
-            $verdict = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, self::startContexts($inPlace)), $budget))->find(self::requiredLiterals($regex->pattern, $inPlace->unicode));
+            $verdict = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, self::startContexts($inPlace)), $budget, $jumps))->find(self::requiredLiterals($regex->pattern, $inPlace->unicode));
             if (null === $verdict || RedosComplexity::Polynomial !== $verdict['complexity'] || $verdict['approximated'] || null !== $verdict['unwitnessed']
                 || ($verdict['degree'] ?? 0) <= (null === $best ? 1 : $best['degree'] ?? 0) || (null !== $best && !\in_array($verdict['pump'], $lookaroundPumps, true))) {
                 return $best;

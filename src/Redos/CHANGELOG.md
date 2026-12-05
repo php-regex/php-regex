@@ -62,6 +62,26 @@ CHANGELOG
    exponential ambiguity was left without witness for that reason may now
    be proven polynomial: `/^\w+[bj]+(?:c|k)+?\w{0,14}[dl]+\w{0,14}[e]+.{0,2}f+\w{0,6}(?:g|g)+./s`,
    quadratic on the engine, is.
+ * The proof of one attempt reads a possessive or atomic repeat of every
+   character as PCRE2 runs it, moved to the end of the subject in one step
+   and giving nothing back: the loops before it read it at no cost.
+   `/\A.+.*+x/s` (0.10 then 0.41 ms on 8,000 then 32,000 `!` and `!x` with
+   `pcre.jit=0`), `/(*CRLF)\A.+.*+x/s`, `/\A.+(?>.*)x/s`,
+   `/\A(?:a|.*+b)*c/s` and `/\A.+(?!.*+x)y/s` are safe (proven) where they
+   were polynomial, and so are `/\A.+[\s\S]*+x/` and `/\A.+[\x00-\xff]*+x/`
+   for PCRE2 10.45 and later, which compiles such a class to the dot under
+   s; `/\A[ab]+[ab]+(?:b+!|.*+)x/s` is cubic on `b`, its witness, no longer
+   on `a`. The dot without s, `\N`, `[\s\S]` under u and a group around
+   the dot are read one character at a time, and keep their degree:
+   `/\A.+.*+x/` is quadratic (2.7 then 43 ms on 2,000 then 8,000), and so
+   is a class of every character for PCRE2 10.44 and earlier
+   (`/\A.+[\s\S]*+x/`, 1.1 then 18 ms), and the dot under s and `\p{Any}`
+   for 10.33 and earlier, whose JIT reads them one character at a time. A
+   bounded repeat keeps the verdict it had. The search cost follows the
+   same releases: `/a[\s\S]*+x/`, proven safe for every target, is a
+   quadratic search for PCRE2 10.44 (1.2 then 18 ms on 2,000 then 8,000
+   `a` and an `x` with `pcre.jit=0`), and `/a.*+x/s` for 10.33 and earlier
+   (0.68 then 10.7 ms with the JIT of PHP 7.4.5).
  * An atomic group, or a bounded possessive repeat of a group, whose body
    may match nothing is kept with every way through it where a repeat of
    one character may stand right before it, unless the body is one repeat
