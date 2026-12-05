@@ -30,7 +30,7 @@ var_dump(preg_match($pattern, str_repeat('a', 6000))); // int(1), given the memo
 // preg_match(): JIT compilation failed: feature is not supported by the JIT compiler
 ```
 
-The warning comes first, then the `int(1)`: the call returns what the pattern says, `$matches` is filled, and `preg_last_error()` still says `PREG_NO_ERROR`. What goes with the JIT is speed, and for this pattern memory. The interpreter keeps a frame for each group it enters, and each frame holds the offsets of all 6000 groups: measured on PCRE2 10.49, the match peaks at 1.5 GB. Under PHP's default `memory_limit` of `128M`, the warning is followed by `Fatal error: Allowed memory size of 134217728 bytes exhausted`, and `int(1)` comes only with a `memory_limit` of `2G` or `-1`.
+The warning comes first, then the `int(1)`: the call returns what the pattern says, a `$matches` passed to it is filled, and `preg_last_error()` still says `PREG_NO_ERROR`. What goes with the JIT is speed, and for this pattern memory. The interpreter keeps a frame for each group it enters, and each frame holds the offsets of all 6000 groups: measured on PCRE2 10.49, the match peaks at 1.5 GB. PHP counts that memory from PCRE2 10.42: under its default `memory_limit` of `128M`, the warning is followed by `Fatal error: Allowed memory size of 134217728 bytes exhausted`, and `int(1)` comes only with a `memory_limit` of `2G` or `-1`. On PCRE2 10.39 and 10.40 (PHP 8.1 and 8.2) it does not, and the match returns `int(1)` under `128M`.
 
 ## Why PHP prints it
 
