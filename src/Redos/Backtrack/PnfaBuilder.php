@@ -394,8 +394,10 @@ final class PnfaBuilder
 
         // Read before any state, under the options in force where each
         // repeat stands: which repeats PCRE2 makes possessive decides which
-        // groups are kept whole.
-        if ($this->autoPossesses) {
+        // groups are kept whole. Only an atomic group or a possessive repeat
+        // is a group PCRE2 may skip as if it could not.
+        $possessive = self::holdsPossessive($this->regex->pattern);
+        if ($this->autoPossesses && $possessive) {
             $this->markMadePossessive($this->regex->pattern, $flags);
         }
 
@@ -418,7 +420,6 @@ final class PnfaBuilder
             $lineStart = $lineStart || $search->hasLineStart;
         }
 
-        $possessive = self::holdsPossessive($this->regex->pattern);
         foreach ($this->searches as $search) {
             $search->wordSet ??= $wordSet;
             $search->hasLineStart = $search->hasLineStart || $lineStart;
@@ -659,13 +660,20 @@ final class PnfaBuilder
             return false;
         }
 
-        $read = $this->comparedSet($repeat->node, $flags);
+        // The characters the repeat reads, only once something follows it
+        // that they are compared with.
+        $read = null;
         $written = $this->isWrittenCharacter($repeat->node);
         [$next, $nextFlags] = $after;
         while (null === ($firsts = $this->skippableFirsts($next, $nextFlags))) {
             // A repeat allowed no round of a character the repeat cannot
             // read is passed over.
-            if (!$next instanceof QuantifierNode || 0 !== ($next->bounds->min ?? 1) || !$this->isComparedCharacter($next->node) || !$this->readsApart($read, $written, $next->node, $nextFlags)) {
+            if (!$next instanceof QuantifierNode || 0 !== ($next->bounds->min ?? 1) || !$this->isComparedCharacter($next->node)) {
+                return false;
+            }
+
+            $read ??= $this->comparedSet($repeat->node, $flags);
+            if (!$this->readsApart($read, $written, $next->node, $nextFlags)) {
                 return false;
             }
 
@@ -681,6 +689,7 @@ final class PnfaBuilder
             return false;
         }
 
+        $read ??= $this->comparedSet($repeat->node, $flags);
         foreach ($firsts as [$first, $firstFlags]) {
             if (!$this->readsApart($read, $written, $first, $firstFlags)) {
                 return false;
