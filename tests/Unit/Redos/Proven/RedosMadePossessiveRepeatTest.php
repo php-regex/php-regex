@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Backtrack\BacktrackProver;
+use PHPRegex\Redos\Backtrack\SearchCostProver;
+use PHPRegex\Redos\Backtrack\SearchCostReplayer;
+use PHPRegex\Redos\Backtrack\SearchCostReplayerInterface;
+use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
@@ -155,17 +161,23 @@ final class RedosMadePossessiveRepeatTest extends TestCase
      * the run once "a*" read the rest of it: 16, 64 and 251 ms on 8,000,
      * 16,000 and 32,000 "a" and a "!" without the JIT, where "b?+" lets the
      * first attempt match. The model keeps no lookaround's condition, so the
-     * witness stands on the replay of confirmed mode.
+     * witness stands on the replay of confirmed mode. The replay runs
+     * without auto-possession, so it is given the repeat in the lookahead
+     * written possessive, as PCRE2 makes it, and matches nowhere either.
      */
     #[Test]
     public function test_a_lookahead_whose_repeat_is_made_possessive_costs_the_search_once_replayed(): void
     {
         $pattern = '/(?=a*(?:b)?+a)(?:a+\d)?/';
+        $counted = '/(?=(?:a)*+(?:b)?+a)(?:(?:a)+\d)?/';
         $subject = str_repeat('a', 64).'!';
         $this->assertSame(0, preg_match($pattern, $subject), 'Oracle: '.$pattern.' matches nowhere on the run.');
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle: '.$pattern.' matches nowhere on the run without the JIT.');
         $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
         $this->assertSame(1, preg_match('/(?=a*b?+a)(?:a+\d)?/', $subject), 'Oracle: written "b?+", the first attempt matches.');
+        $this->assertSame(0, preg_match(PcreAttemptSteps::counted($counted), $subject), 'Oracle: '.$counted.' matches as '.$pattern.' does, without auto-possession.');
+
+        $this->assertSame([$counted], self::replayedPatterns($pattern));
 
         $analyzer = new RedosAnalyzer();
         $cost = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
@@ -274,5 +286,69 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     private static function withoutAutoPossession(string $pattern): string
     {
         return $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+    }
+
+    /**
+     * The patterns the search proof hands the engine's replay, each once.
+     *
+     * @return list<string>
+     */
+    private static function replayedPatterns(string $pattern): array
+    {
+        $replayer = new class implements SearchCostReplayerInterface {
+            /**
+             * @var list<string>
+             */
+            public array $patterns = [];
+
+            private readonly SearchCostReplayer $engine;
+
+            public function __construct()
+            {
+                $this->engine = new SearchCostReplayer();
+            }
+
+            public function replays(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool
+            {
+                $this->patterns[] = $pattern;
+
+                return $this->engine->replays($pattern, $prefix, $run, $breaker, $options);
+            }
+
+            public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool
+            {
+                $this->patterns[] = $pattern;
+
+                return $this->engine->replaysEveryMatch($pattern, $prefix, $run, $breaker, $options, $calls);
+            }
+
+            public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool
+            {
+                $this->patterns[] = $pattern;
+
+                return $this->engine->replaysShortMatches($pattern, $prefix, $run, $breaker, $options, $calls);
+            }
+
+            public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool
+            {
+                $this->patterns[] = $pattern;
+
+                return $this->engine->replaysMatchLoop($pattern, $prefix, $run, $breaker, $options, $calls);
+            }
+
+            public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null
+            {
+                $this->patterns[] = $pattern;
+
+                return $this->engine->callsFromTheStart($pattern, $prefix, $run, $breaker, $options, $retries);
+            }
+        };
+
+        $ast = RegexParser::create(['cache' => null])->parse($pattern);
+        $options = new RedosOptions();
+        $outcome = (new BacktrackProver($options->maxStates, $options->maxSteps, $options->boundedRepeatCutoff))->prove($ast);
+        (new SearchCostProver($replayer))->find($pattern, $ast, $outcome, true);
+
+        return array_values(array_unique($replayer->patterns));
     }
 }

@@ -623,7 +623,7 @@ final class SearchCostProver
 
         $universe = CharSet::universe($unicode);
         $atoms = [];
-        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $atoms);
+        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $atoms);
         krsort($atoms);
         foreach ($atoms as $start => [$end, $literal]) {
             $atom = substr($body, $start, $end - $start);
@@ -640,26 +640,34 @@ final class SearchCostProver
     /**
      * Where the characters repeats read one at a time stand: the atom of
      * each repeat the automaton reads as one set, but a set of every
-     * character PCRE2 may read as its any character.
+     * character PCRE2 may read as its any character, and the atom of each
+     * repeat PCRE2 makes possessive, in a lookaround too, whose atoms the
+     * automaton of the pattern does not read: the replay runs without
+     * auto-possession, and "/(?=a*(?:b)?+a)a/", which finds nothing in "a",
+     * matches it there with "a*" left as written. Such a repeat reads none
+     * of the characters of what follows it, so it is no repeat of every
+     * character.
      *
      * @param array<int, CharSet>                 $sets
-     * @param array<int, array{int, string|null}> $atoms the end of each such atom, by its start, and the
-     *                                                   character it is where it is a literal one
+     * @param array<int, int>                     $possessed the repeats PCRE2 makes possessive (countingReads())
+     * @param array<int, array{int, string|null}> $atoms     the end of each such atom, by its start, and the
+     *                                                       character it is where it is a literal one
      *
      * @param-out array<int, array{int, string|null}> $atoms
      */
-    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array &$atoms): void
+    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, array &$atoms): void
     {
         if ($node instanceof QuantifierNode) {
             $atom = $node->node;
-            $set = $sets[$atom->getStartPosition()] ?? null;
-            if (null !== $set && (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp))) {
-                $atoms[$atom->getStartPosition()] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
+            $start = $atom->getStartPosition();
+            $set = $sets[$start] ?? null;
+            if (null === $set ? isset($possessed[$start]) : (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp))) {
+                $atoms[$start] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $atoms);
+            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $atoms);
         }
     }
 
