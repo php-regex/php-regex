@@ -26,21 +26,23 @@ use PHPUnit\Framework\TestCase;
  * check who owns their directory, which outside Windows takes
  * posix_geteuid(). What they do without it has tests of its own, run in a
  * process that disables the function; the tests of what they keep need it,
- * and the suite says so when it starts on a host that lacks it.
+ * and the suite says so when it starts on a host that lacks it. It says as
+ * much of a run as root, who opens a file whatever its mode: the tests of a
+ * file the library cannot read find it readable there.
  */
 final class HostRequirementsTest extends TestCase
 {
     #[Test]
     public function test_a_host_that_can_check_the_owner_lacks_nothing(): void
     {
-        $this->assertSame([], HostRequirements::missing(windows: false, ownerCheck: true, jq: true));
+        $this->assertSame([], HostRequirements::missing(windows: false, ownerCheck: true, jq: true, root: false));
     }
 
     #[Test]
     public function test_windows_checks_no_owner_and_lacks_nothing(): void
     {
-        $this->assertSame([], HostRequirements::missing(windows: true, ownerCheck: false, jq: false));
-        $this->assertSame([], HostRequirements::missing(windows: true, ownerCheck: true, jq: true));
+        $this->assertSame([], HostRequirements::missing(windows: true, ownerCheck: false, jq: false, root: false));
+        $this->assertSame([], HostRequirements::missing(windows: true, ownerCheck: true, jq: true, root: false));
     }
 
     #[Test]
@@ -48,7 +50,7 @@ final class HostRequirementsTest extends TestCase
     {
         $this->assertSame(
             ['posix_geteuid() is missing or disabled: the AST file cache and the class-set store keep nothing where they cannot check who owns their directory, and the tests of what they keep fail on this host.'],
-            HostRequirements::missing(windows: false, ownerCheck: false, jq: true),
+            HostRequirements::missing(windows: false, ownerCheck: false, jq: true, root: false),
         );
     }
 
@@ -57,9 +59,25 @@ final class HostRequirementsTest extends TestCase
     {
         $this->assertSame(
             ['jq is not on the PATH: the tests of the CI workflows and of bin/ci-answer stand in for gh and filter its answers through jq, as gh --jq does, and fail on this host.'],
-            HostRequirements::missing(windows: false, ownerCheck: true, jq: false),
+            HostRequirements::missing(windows: false, ownerCheck: true, jq: false, root: false),
         );
-        $this->assertCount(2, HostRequirements::missing(windows: false, ownerCheck: false, jq: false));
+        $this->assertCount(2, HostRequirements::missing(windows: false, ownerCheck: false, jq: false, root: false));
+    }
+
+    /**
+     * Root opens a file whatever its mode, so a test that takes the read
+     * bits off a file, or the write bits off a directory, sees the library
+     * open it all the same. Windows knows no such user.
+     */
+    #[Test]
+    public function test_a_run_as_root_is_named_with_the_tests_that_fail_there(): void
+    {
+        $this->assertSame(
+            ['The suite runs as root, who reads and writes a file whatever its mode: the tests of a file the library cannot read, or of a directory it cannot write to, fail on this host. Run it as another user.'],
+            HostRequirements::missing(windows: false, ownerCheck: true, jq: true, root: true),
+        );
+        $this->assertCount(2, HostRequirements::missing(windows: false, ownerCheck: true, jq: false, root: true));
+        $this->assertSame([], HostRequirements::missing(windows: true, ownerCheck: true, jq: true, root: true));
     }
 
     /**
@@ -92,7 +110,7 @@ final class HostRequirementsTest extends TestCase
     public function test_this_host_is_judged_by_its_system_and_its_functions(): void
     {
         $this->assertSame(
-            HostRequirements::missing(Path::onWindows(), \function_exists('posix_geteuid'), HostRequirements::onPath('jq', (string) getenv('PATH'))),
+            HostRequirements::missing(Path::onWindows(), \function_exists('posix_geteuid'), HostRequirements::onPath('jq', (string) getenv('PATH')), HostRequirements::asRoot()),
             HostRequirements::ofThisHost(),
         );
     }
@@ -130,6 +148,25 @@ final class HostRequirementsTest extends TestCase
     }
 
     /**
+     * A test run in a process of its own loads the bootstrap again, and
+     * PHPUnit takes what that process writes to the standard error for the
+     * failure of the test: the notice is said once, by the process that
+     * starts the suite, and never by one PHPUnit starts for a test.
+     */
+    #[Test]
+    public function test_a_test_run_in_a_process_of_its_own_is_told_nothing(): void
+    {
+        $disabled = ['-d', 'disable_functions=posix_geteuid'];
+        $this->assertSame(!Path::onWindows(), '' !== $this->bootstrapErrors($disabled));
+
+        // PHPUnit declares this function in such a process before it loads the bootstrap.
+        [$output, $errors] = $this->runPhp([...$disabled, '-r', 'function __phpunit_run_isolated_test(): void {} require $argv[1];', '--', \dirname(__DIR__, 2).'/bootstrap.php']);
+
+        $this->assertSame('', $output);
+        $this->assertSame('', $errors);
+    }
+
+    /**
      * What a process started with these settings is told when the suite
      * starts in it.
      *
@@ -137,7 +174,10 @@ final class HostRequirementsTest extends TestCase
      */
     private function expectedNotice(array $settings): string
     {
-        return HostRequirements::notice(HostRequirements::missing(Path::onWindows(), $this->canCheckOwner($settings), HostRequirements::onPath('jq', (string) getenv('PATH'))));
+        $ownerCheck = $this->canCheckOwner($settings);
+
+        // A process that cannot ask who runs it does not know it is root.
+        return HostRequirements::notice(HostRequirements::missing(Path::onWindows(), $ownerCheck, HostRequirements::onPath('jq', (string) getenv('PATH')), $ownerCheck && HostRequirements::asRoot()));
     }
 
     /**
