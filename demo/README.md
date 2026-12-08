@@ -16,7 +16,10 @@ php demo/validate/validate.php
   - `php demo/parser/version-targets.php` — judge the same pattern for a pinned PHP and PCRE2 target
 - **[validate/](validate/)** — is the pattern correct?
   - `php demo/validate/validate.php` — validation with the error, the hint and the complexity score
+  - `php demo/validate/errors.php` — what a failed validation carries: the error code, the offset, the caret snippet and the hint
   - `php demo/validate/complexity.php` — the complexity score and the full analysis report in one call
+- **[lint/](lint/)** — the mistakes that still compile
+  - `php demo/lint/lint.php` — the rule violations of one pattern, and of the patterns of a PHP source
 - **[explain/](explain/)** — patterns in plain English
   - `php demo/explain/explain.php` — a URL pattern explained
   - `php demo/explain/formats.php` — text, HTML and terminal highlighting
@@ -26,14 +29,18 @@ php demo/validate/validate.php
 - **[automata/](automata/)** — patterns as machines
   - `php demo/automata/build-dfa.php` — compile a pattern to a DFA and query prefixes
   - `php demo/automata/compare-patterns.php` — equivalence and sublanguage proofs, with witnesses
+  - `php demo/automata/intersection.php` — a string two patterns both match, or the proof that there is none
 - **[diagrams/](diagrams/)** — a pattern, drawn
   - `php demo/diagrams/railroad.php` — the pattern as an SVG railroad diagram
 - **[visitors/](visitors/)** — the visitor pattern on the AST
   - `php demo/visitors/custom-visitor.php` — count nodes with a custom traversing visitor
 - **[generate/](generate/)** — strings that match
   - `php demo/generate/generate.php` — samples proven against the real engine
+  - `php demo/generate/test-cases.php` — matching and non-matching cases for a data provider
 - **[optimize/](optimize/)** — better patterns
   - `php demo/optimize/optimize.php` — the rewrites the optimizer applies
+- **[format/](format/)** — long patterns, readable
+  - `php demo/format/format.php` — a pattern laid out over lines under `x`, and compacted back to one
 - **[transpile/](transpile/)** — other dialects
   - `php demo/transpile/transpile.php` — the pattern rewritten for JavaScript and Python
 - **[real-world/](real-world/)** — complete use cases
