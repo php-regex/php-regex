@@ -34,10 +34,10 @@ The square brackets `[...]` define the set. The pattern matches **exactly one ch
 Put characters between `[` and `]`:
 
 ```php
-preg_match('/[aeiou]/', 'hello', $matches); // matches 'e'
-echo $matches[0], PHP_EOL;
-preg_match('/[bcd]/', 'cat', $matches);     // matches 'c'
-echo $matches[0], PHP_EOL;
+preg_match('/[aeiou]/', 'hello', $matches);
+echo $matches[0], PHP_EOL; // e
+preg_match('/[bcd]/', 'cat', $matches);
+echo $matches[0], PHP_EOL; // c
 ```
 {: data-run="" }
 
@@ -46,12 +46,12 @@ echo $matches[0], PHP_EOL;
 To avoid listing every letter or digit, use `-` to define a range:
 
 ```php
-preg_match('/[0-9]/', 'Age: 42', $matches); // matches '4'
-echo $matches[0], PHP_EOL;
-preg_match('/[a-z]/', 'Hello', $matches);   // matches 'e' (lowercase only)
-echo $matches[0], PHP_EOL;
-preg_match('/[A-Z]/', 'Hello', $matches);   // matches 'H'
-echo $matches[0], PHP_EOL;
+preg_match('/[0-9]/', 'Age: 42', $matches);
+echo $matches[0], PHP_EOL; // 4
+preg_match('/[a-z]/', 'Hello', $matches);   // lowercase only
+echo $matches[0], PHP_EOL; // e
+preg_match('/[A-Z]/', 'Hello', $matches);
+echo $matches[0], PHP_EOL; // H
 ```
 {: data-run="" }
 
@@ -64,10 +64,10 @@ Ranges work based on character codes. For ASCII letters and digits this is fine.
 Prefix with `^` inside the brackets to match **anything except** what's in the set:
 
 ```php
-preg_match('/[^0-9]/', 'ABC123', $matches);  // matches 'A' (stops at the first hit)
-echo $matches[0], PHP_EOL;
-preg_match_all('/[^aeiou]/', 'apple', $matches); // matches 'p', 'p', 'l' — every non-vowel
-print_r($matches[0]);
+preg_match('/[^0-9]/', 'ABC123', $matches);      // stops at the first hit
+echo $matches[0], PHP_EOL;                       // A
+preg_match_all('/[^aeiou]/', 'apple', $matches); // every non-vowel
+echo implode(', ', $matches[0]), PHP_EOL;        // p, p, l
 ```
 {: data-run="" }
 
@@ -86,14 +86,14 @@ Rules change a little inside `[...]`. Most characters lose their special meaning
 - `^` only negates when it's the **first** character. Elsewhere it's literal.
 
 ```php
-preg_match('/[.]/', 'a.b', $matches);      // matches '.'
-echo $matches[0], PHP_EOL;
-preg_match('/[abc-]/', 'a-b', $matches);   // matches 'a' or '-' (dash at end)
-echo $matches[0], PHP_EOL;
-preg_match('/[-abc]/', '-abc', $matches); // matches '-' (dash at start)
-echo $matches[0], PHP_EOL;
-preg_match('/[\]]/', 'a]b', $matches);     // matches ']'
-echo $matches[0], PHP_EOL;
+preg_match('/[.]/', 'a.b', $matches);
+echo $matches[0], PHP_EOL;                // .
+preg_match('/[abc-]/', 'a-b', $matches);  // 'a' or '-' (dash at end)
+echo $matches[0], PHP_EOL;                // a
+preg_match('/[-abc]/', '-abc', $matches); // '-' or 'a' (dash at start)
+echo $matches[0], PHP_EOL;                // -
+preg_match('/[\]]/', 'a]b', $matches);
+echo $matches[0], PHP_EOL;                // ]
 ```
 {: data-run="" }
 
@@ -116,14 +116,14 @@ Typing `[0-9]`, `[a-zA-Z0-9_]` etc. gets repetitive. PCRE provides shorthands:
 | `.` | *(special)* | Any single character **except** newline (by default) |
 
 ```php
-preg_match('/\d/', 'Order 123', $matches);     // matches '1'
-echo $matches[0], PHP_EOL;
-preg_match('/\w+/', 'hello_world', $matches);  // matches 'hello_world'
-echo $matches[0], PHP_EOL;
-preg_match('/\s/', "hello world", $matches);   // matches space
-echo $matches[0], PHP_EOL;
-preg_match('/./', 'abc', $matches);            // matches 'a'
-echo $matches[0], PHP_EOL;
+preg_match('/\d/', 'Order 123', $matches);
+echo $matches[0], PHP_EOL;    // 1
+preg_match('/\w+/', 'hello_world', $matches);
+echo $matches[0], PHP_EOL;    // hello_world
+preg_match('/\s/', "hello world", $matches);
+var_dump($matches[0]);        // string(1) " "
+preg_match('/./', 'abc', $matches);
+echo $matches[0], PHP_EOL;    // a
 ```
 {: data-run="" }
 
@@ -138,10 +138,10 @@ The `+` in `\w+` means <q>one or more of the preceding</q> — a **quantifier**,
 If you need to match letters from other languages, digits from other scripts, or emoji, you can use Unicode properties with the `u` [flag](01-basics.md#5-case-and-flags).
 
 ```php
-preg_match('/^\p{L}+$/u', 'café', $matches); // matches (letters)
-echo $matches[0], PHP_EOL;
-preg_match('/^\p{N}+$/u', '١٢٣', $matches);   // matches (Arabic-Indic digits)
-echo $matches[0], PHP_EOL;
+preg_match('/^\p{L}+$/u', 'café', $matches); // letters
+echo $matches[0], PHP_EOL;                   // café
+preg_match('/^\p{N}+$/u', '١٢٣', $matches);  // Arabic-Indic digits
+echo $matches[0], PHP_EOL;                   // ١٢٣
 ```
 {: data-run="" }
 
@@ -282,7 +282,9 @@ vendor/bin/regex diagram '/\d+/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/[^0-9]/');
+echo $regex->explain('/[^0-9]/'), PHP_EOL;
+// Regex matches
+//   Character Class: any character except [ Range: from '0' to '9' ]
 ```
 {: data-run="library" }
 

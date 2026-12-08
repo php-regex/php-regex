@@ -61,7 +61,7 @@ use PHPRegex\Transpiler\TranspileOptions;
 
 $result = (new Transpiler())->transpile('/\d++(?>px|em)/', Dialect::Python, new TranspileOptions(pythonVersion: '3.12'));
 
-echo $result->literal; // r'(?a)\d++(?>px|em)'
+echo $result->literal, PHP_EOL; /* r'(?a)\d++(?>px|em)' */
 ```
 
 A possessive quantifier is the atomic group around the greedy repetition to PCRE, and is written so where Python's
@@ -119,7 +119,7 @@ echo $result->warnings[0], PHP_EOL;  // Added /u for Unicode property escapes.
 echo $transpiler->transpile('/\p{Han}+/u', 'javascript')->literal, PHP_EOL; // /\p{Script_Extensions=Han}+/u
 
 try {
-    $transpiler->transpile('/a++/', 'javascript');
+    $transpiler->transpile('/\w++\d/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
     echo $e->getMessage(), PHP_EOL;  // Possessive quantifiers are not supported in JavaScript.
 }

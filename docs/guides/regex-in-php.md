@@ -36,25 +36,25 @@ PCRE = Perl Compatible Regular Expressions
 ```php
 // Find first match
 preg_match('/\d+/', 'Order 42', $matches);
-echo $matches[0], PHP_EOL;  // "42"
+echo $matches[0], PHP_EOL;  // 42
 
 // Find all matches
 preg_match_all('/\d+/', 'Order 42, Price 99', $matches);
-print_r($matches[0]);  // Array ( [0] => "42", [1] => "99" )
+echo json_encode($matches[0]), PHP_EOL; // ["42","99"]
 
 // Replace
-preg_replace('/\s+/', '-', 'hello world');  // "hello-world"
+echo preg_replace('/\s+/', '-', 'hello world'), PHP_EOL; // hello-world
 
 // Split
-preg_split('/,\s*/', 'a, b, c');  // Array ( [0] => "a", [1] => "b", [2] => "c" )
+echo json_encode(preg_split('/,\s*/', 'a, b, c')), PHP_EOL; // ["a","b","c"]
 
 // Filter — careful: '|' binds looser than '^', so this is (^admin) OR
 // (moderator anywhere), not "admin or moderator at the start"
 $users = ['admin', 'user1', 'guest', 'moderator'];
-preg_grep('/^admin|moderator/', $users);  // Array ( [0] => "admin", [3] => "moderator" )
+echo json_encode(preg_grep('/^admin|moderator/', $users)), PHP_EOL; // {"0":"admin","3":"moderator"}
 
 // What you usually mean: group the alternation, anchor both ends
-preg_grep('/^(admin|moderator)$/', $users);  // Array ( [0] => "admin", [3] => "moderator" )
+echo json_encode(preg_grep('/^(admin|moderator)$/', $users)), PHP_EOL; // {"0":"admin","3":"moderator"}
 ```
 
 ---
@@ -75,7 +75,7 @@ Use a different delimiter:
 
 ```php
 // Problem: / appears in the pattern
-$pattern = '/https://example.com/';  // Error: unescaped delimiter
+$pattern = '/https://example.com/';  // preg_match() warns: Unknown modifier '/'
 
 // Solution: Use # as delimiter
 $pattern = '#https://example\.com#';
@@ -219,7 +219,7 @@ $pattern = "/$userInput/";  // Could fail or match unexpected things
 // SAFE: Escape user input
 $userInput = 'test+';
 $pattern = '/'.preg_quote($userInput, '/').'/';
-echo $pattern;  // "/test\+/"
+echo $pattern, PHP_EOL; // /test\+/
 ```
 
 ### Syntax
@@ -272,7 +272,7 @@ $result = preg_match('/(a+)+$/m', str_repeat('a', 1000000) . '!');
 
 if ($result === false) {
     echo "Pattern too complex or input too long", PHP_EOL;
-    echo "Error: " . preg_last_error_msg(), PHP_EOL;  // Backtrack limit exhausted
+    echo "Error: " . preg_last_error_msg(), PHP_EOL;  // Error: Backtrack limit exhausted
 }
 ```
 
@@ -329,11 +329,11 @@ $html = '<p>Hello</p><p>World</p>';
 
 // Greedy: matches everything to the last >
 preg_match('/<p>.*<\/p>/', $html, $m);
-echo $m[0], PHP_EOL;  // "<p>Hello</p><p>World</p>"
+echo $m[0], PHP_EOL;  // <p>Hello</p><p>World</p>
 
 // Lazy: matches to the first >
 preg_match('/<p>.*?<\/p>/', $html, $m);
-echo $m[0], PHP_EOL;  // "<p>Hello</p>"
+echo $m[0], PHP_EOL;  // <p>Hello</p>
 ```
 
 ---
@@ -350,6 +350,7 @@ The examples below use the `Regex` facade; the [Quick Start](../quick-start.md) 
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
+$userPattern = '/(foo/'; // a pattern a user typed
 
 $result = $regex->validate($userPattern);
 
@@ -396,7 +397,7 @@ if ($analysis->severity->value === 'critical') {
 ```php
 // Generate a valid email for testing
 $email = $regex->generate('/^[a-z]+@[a-z]+\.[a-z]+$/i');
-echo $email;  // Example output: "vfd@jlbj.k" (random each run)
+echo $email, PHP_EOL; // e.g. vfd@jlbj.k (random each run)
 ```
 
 ---
