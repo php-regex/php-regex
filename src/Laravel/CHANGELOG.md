@@ -185,6 +185,9 @@ CHANGELOG
    `ruby`, `java`, `csharp` and `swift` values, which never transpiled
    either, are gone; an unknown dialect is a usage error (exit 2, `stage`
    `usage` in JSON). `--format` values are case-insensitive.
+ * `regex:transpile` prints the literal of the translation, the flags written
+   in (`/a.b/s`, `` `(?s)a.b` ``), where it printed the pattern followed by
+   `(flags: s)`, which lost the flags of the dialects that carry them inline.
  * `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
    `#[Language('RegExp')]`) in the configured `paths` (the linted ones when
    none are), with `exclude` where they are linted, and in `vendor/` whatever

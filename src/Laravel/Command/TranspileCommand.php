@@ -25,6 +25,7 @@ use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileOptions;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Transpile a PCRE regex to another dialect.
@@ -143,12 +144,11 @@ final class TranspileCommand extends Command
             $this->line('  '.ConsoleWriter::pattern($this->regex, $this->output, $pattern));
             $this->newLine();
 
+            // The literal, the flags written in: Go, Rust and Python carry
+            // them inside the pattern, "(?s)a.b", where the pattern alone
+            // would lose them.
             $this->line('<fg=white;options=bold>Transpiled ('.$result->dialect->label().'):</>');
-            $translation = $result->pattern;
-            if ('' !== $result->flags) {
-                $translation .= ' <fg=gray>(flags: '.$result->flags.')</>';
-            }
-            $this->line('  <fg=green>'.$translation.'</>');
+            $this->line('  <fg=green>'.OutputFormatter::escape($result->literal).'</>');
             $this->newLine();
 
             if (!empty($result->warnings)) {
