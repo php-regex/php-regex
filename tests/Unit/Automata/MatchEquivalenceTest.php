@@ -465,15 +465,19 @@ final class MatchEquivalenceTest extends TestCase
             $this->assertSame(self::matchesOf($left, $subject), self::matchesOf($right, $subject), \sprintf('%s and %s on %s.', $left, $right, json_encode($subject)));
             $this->assertSame(self::matchesOf('/(*NO_JIT)'.substr($left, 1), $subject), self::matchesOf('/(*NO_JIT)'.substr($right, 1), $subject), \sprintf('%s and %s on %s, without the JIT.', $left, $right, json_encode($subject)));
         }
-        $matches = JitInAFreshProcess::matches($left, $witness);
-        $this->assertSame($matches, JitInAFreshProcess::matches($right, $witness));
-        $this->assertSame(1, \is_array($matches) && \is_array($matches[0] ?? null) ? $matches[0][1] : null);
-        $this->assertSame($matches, self::matchesOf('/(*NO_JIT)'.substr($left, 1), $witness));
+        $read = self::matchesOf('/(*NO_JIT)'.substr($left, 1), $witness);
+        $this->assertSame(1, \is_array($read) && \is_array($read[0] ?? null) ? $read[0][1] : null);
 
         $result = (new LanguageSolver())->matchEquivalent($left, $right);
 
         $this->assertTrue($result->isEquivalent);
         $this->assertNull($result->counterExample);
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($left);
+        $matches = JitInAFreshProcess::matches($left, $witness);
+        $this->assertSame($matches, JitInAFreshProcess::matches($right, $witness));
+        $this->assertSame($matches, $read);
     }
 
     /**
@@ -499,7 +503,6 @@ final class MatchEquivalenceTest extends TestCase
             $this->assertSame(0, preg_match($pattern, "\na\r\nb"));
             $this->assertSame(1, preg_match($pattern, "\na\rb"));
         }
-        $this->assertSame(0, JitInAFreshProcess::matched('/(*CRLF)\na.b/', "\na\r\nb"));
 
         try {
             (new LanguageSolver())->matchEquivalent('/(*CRLF)\na.b/', '/(*CRLF)\na\rb/');
@@ -509,6 +512,10 @@ final class MatchEquivalenceTest extends TestCase
             $this->assertStringContainsString('Under (*CRLF) the dot reads a "\r" alone', $refusal->getMessage());
             $this->assertSame(10, $refusal->offset);
         }
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit('/(*CRLF)\na.b/');
+        $this->assertSame(0, JitInAFreshProcess::matched('/(*CRLF)\na.b/', "\na\r\nb"));
     }
 
     /**

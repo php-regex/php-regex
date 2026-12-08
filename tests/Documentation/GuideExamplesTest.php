@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Tests\Support\DocumentationPages;
+use PHPRegex\Tests\Support\PlaygroundEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -29,8 +30,18 @@ use PHPUnit\Framework\TestCase;
  *     echo preg_replace('/\d+/', 'N', 'a1b22c'); // aNbNc
  *
  * A `\n` in the comment is a line break (what var_dump() prints, one
- * trailing break removed). A fence that printed a line no comment gives
- * fails the page: what a reader sees as the result is what PHP printed.
+ * trailing break removed). A statement that prints several lines may give
+ * them instead in the comment lines right under it, one printed line each:
+ *
+ *     echo $regex->explain('/cat/i'), PHP_EOL;
+ *     // Regex matches (with flags: i)
+ *     //   'c'
+ *
+ * A fence that names a class of the library runs with the autoloader of
+ * the repository. A fence that holds no statement at all, a list of
+ * patterns, is shown to the reader and not run. A fence that printed a
+ * line no comment gives fails the page: what a reader sees as the result
+ * is what PHP printed.
  */
 #[Group('documentation')]
 final class GuideExamplesTest extends TestCase
@@ -42,12 +53,52 @@ final class GuideExamplesTest extends TestCase
         'docs/guides/preg-replace.md',
         'docs/guides/php-regex-modifiers.md',
         'docs/cheat-sheet.md',
+        'docs/tutorial/README.md',
+        'docs/tutorial/01-basics.md',
+        'docs/tutorial/02-character-classes.md',
+        'docs/tutorial/03-anchors-boundaries.md',
+        'docs/tutorial/04-quantifiers.md',
+        'docs/tutorial/05-groups-alternation.md',
+        'docs/tutorial/06-lookarounds.md',
+        'docs/tutorial/07-backreferences-recursion.md',
+        'docs/tutorial/08-performance-redos.md',
+        'docs/tutorial/09-testing-debugging.md',
+        'docs/tutorial/10-real-world-php.md',
+        'docs/cookbook/credit-card.md',
+        'docs/cookbook/date.md',
+        'docs/cookbook/datetime.md',
+        'docs/cookbook/email.md',
+        'docs/cookbook/hex-color.md',
+        'docs/cookbook/ipv4.md',
+        'docs/cookbook/ipv6.md',
+        'docs/cookbook/password.md',
+        'docs/cookbook/phone-number.md',
+        'docs/cookbook/semantic-version.md',
+        'docs/cookbook/slug.md',
+        'docs/cookbook/time.md',
+        'docs/cookbook/url.md',
+        'docs/cookbook/username.md',
+        'docs/cookbook/uuid.md',
+        'docs/reference/diagnostics/allocation-of-jit-memory-failed.md',
+        'docs/reference/diagnostics/malformed-utf-8-characters.md',
+        'docs/reference/rules/complexity-threshold.md',
+        'src/Generator/README.md',
     ];
 
     /**
      * The statements whose comment gives what they print.
      */
     private const STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\/[ \t]?(?P<expected>.*)$/';
+
+    /**
+     * A statement that prints, with no comment on its line.
+     */
+    private const BARE_STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*$/';
+
+    /**
+     * A comment line under such a statement: one line it prints.
+     */
+    private const OUTPUT_LINE = '/^[ \t]*\/\/(?: (?P<line>.*))?$/';
 
     /**
      * The pages show what the release they document prints, PHP 8.4 and
@@ -58,7 +109,7 @@ final class GuideExamplesTest extends TestCase
     #[RequiresPhp('>= 8.4.0')]
     public function test_a_fence_runs_and_prints_what_its_comments_say(string $page, int $line, string $code): void
     {
-        [$exit, $stdout, $stderr] = self::runProgram(self::instrumented($code));
+        [$exit, $stdout, $stderr] = self::runProgram(self::instrumented($code), self::namesTheLibrary($code));
         $at = $page.' line '.$line;
 
         $this->assertSame(0, $exit, $at.': the fence exits with code '.$exit.' — '.trim($stderr));
@@ -72,11 +123,33 @@ final class GuideExamplesTest extends TestCase
         foreach (self::PAGES as $page) {
             $statements = 0;
             foreach (DocumentationPages::phpFences($page) as $fence) {
-                $statements += preg_match_all(self::STATEMENT, $fence['code']);
+                $statements += substr_count(self::instrumented($fence['code']), '__start(); ');
             }
 
             $this->assertGreaterThan(0, $statements, $page.' checks what its examples print.');
         }
+    }
+
+    /**
+     * A fence that is not run lists patterns: nothing in it prints, so
+     * nothing in it goes unchecked.
+     */
+    #[Test]
+    public function test_a_fence_that_is_not_run_prints_nothing(): void
+    {
+        $listings = 0;
+        foreach (self::PAGES as $page) {
+            foreach (DocumentationPages::phpFences($page) as $fence) {
+                if (!self::isListing($fence['code'])) {
+                    continue;
+                }
+
+                $listings++;
+                $this->assertDoesNotMatchRegularExpression('/^[ \t]*(?:echo|print|var_dump|var_export|print_r)\b/m', $fence['code'], $page.' line '.$fence['line'].': a fence with no statement prints nothing.');
+            }
+        }
+
+        $this->assertGreaterThan(0, $listings, 'The tutorial lists patterns in fences of their own.');
     }
 
     /**
@@ -87,10 +160,52 @@ final class GuideExamplesTest extends TestCase
     #[Test]
     public function test_a_line_ended_as_on_windows_is_compared_without_its_line_end(): void
     {
-        [$exit, $stdout] = self::runProgram(self::instrumented("echo 'a', \"\\r\\n\"; // a\necho 'b', \"\\r\\n\", 'c', \"\\r\\n\"; // b\\nc"));
+        [$exit, $stdout] = self::runProgram(self::instrumented("echo 'a', \"\\r\\n\"; // a\necho 'b', \"\\r\\n\", 'c', \"\\r\\n\"; // b\\nc"), false);
 
         $this->assertSame(0, $exit);
         $this->assertSame(['ok', 'ok'], self::lines($stdout));
+    }
+
+    /**
+     * The comment lines right under a statement are the lines it prints;
+     * a line that differs, or one more or one less, is a mismatch, and a
+     * comment after a blank line is prose again.
+     */
+    #[Test]
+    public function test_the_comment_lines_under_a_statement_give_the_lines_it_prints(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented("echo \"a\\n  b\\n\";\n// a\n//   b\n\n// prose\necho 'c', PHP_EOL;\n// d"), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'MISMATCH: expected "d", printed "c\n"'], self::lines($stdout));
+    }
+
+    /**
+     * A fence without the library runs on the engine of the playground: PHP
+     * without an ini file, and mbstring, which the playground loads beside
+     * it. A distribution's PHP (Debian, Ubuntu) builds mbstring as a shared
+     * module that only its ini file loads.
+     */
+    #[Test]
+    public function test_a_fence_without_the_library_has_mbstring_as_the_playground_has(): void
+    {
+        [$exit, $stdout, $stderr] = self::runProgram(self::instrumented("var_dump(mb_check_encoding(\"touch\\xC3\", 'UTF-8'));\n// bool(false)"), false);
+
+        $this->assertSame(0, $exit, trim($stderr));
+        $this->assertSame(['ok'], self::lines($stdout));
+    }
+
+    /**
+     * A fence that names a class of the library finds it.
+     */
+    #[Test]
+    public function test_a_fence_of_the_library_runs_with_its_autoloader(): void
+    {
+        $code = "use PHPRegex\\Toolkit\\Regex;\n\necho Regex::create()->optimize('/[0-9]+/')->optimized, PHP_EOL; // /\\d+/";
+        [$exit, $stdout] = self::runProgram(self::instrumented($code), self::namesTheLibrary($code));
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok'], self::lines($stdout));
     }
 
     /**
@@ -100,9 +215,27 @@ final class GuideExamplesTest extends TestCase
     {
         foreach (self::PAGES as $page) {
             foreach (DocumentationPages::phpFences($page) as $index => $fence) {
-                yield basename($page, '.md').' fence '.$index => [$page, $fence['line'], $fence['code']];
+                if (self::isListing($fence['code'])) {
+                    continue;
+                }
+
+                yield $page.' fence '.$index => [$page, $fence['line'], $fence['code']];
             }
         }
+    }
+
+    /**
+     * A fence without a single statement: patterns shown as the reader
+     * writes them in a call, `'/\d+/'`, or as they read, `/pattern/`.
+     */
+    private static function isListing(string $code): bool
+    {
+        return !str_contains($code, ';');
+    }
+
+    private static function namesTheLibrary(string $code): bool
+    {
+        return str_contains($code, 'PHPRegex\\');
     }
 
     /**
@@ -113,11 +246,22 @@ final class GuideExamplesTest extends TestCase
      */
     private static function instrumented(string $code): string
     {
+        $source = preg_split('/\R/', $code) ?: [];
         $lines = [];
-        foreach (preg_split('/\R/', $code) ?: [] as $line) {
+        foreach ($source as $index => $line) {
             if (1 === preg_match(self::STATEMENT, $line, $statement)) {
                 $expected = str_replace('\\n', "\n", $statement['expected']);
                 $lines[] = $statement['indent'].'__start(); '.$statement['statement'].' __end('.var_export($expected, true).');';
+
+                continue;
+            }
+
+            if (1 === preg_match(self::BARE_STATEMENT, $line, $statement) && 1 === preg_match(self::OUTPUT_LINE, $source[$index + 1] ?? '')) {
+                $printed = [];
+                for ($next = $index + 1; 1 === preg_match(self::OUTPUT_LINE, $source[$next] ?? '', $output); $next++) {
+                    $printed[] = $output['line'] ?? '';
+                }
+                $lines[] = $statement['indent'].'__start(); '.$statement['statement'].' __end('.var_export(implode("\n", $printed), true).');';
 
                 continue;
             }
@@ -137,12 +281,15 @@ final class GuideExamplesTest extends TestCase
     }
 
     /**
-     * The program under the interpreter that runs the suite, without an ini
-     * file: the same on every machine. The deadline stops an endless loop.
+     * The program under the interpreter that runs the suite, as the
+     * playground runs it: without an ini file, and with mbstring, the same
+     * on every machine. A fence of the library runs with the ini file,
+     * whose extensions it needs, and the autoloader of the repository. The
+     * deadline stops an endless loop.
      *
      * @return array{int, string, string}
      */
-    private static function runProgram(string $source): array
+    private static function runProgram(string $source, bool $library): array
     {
         $file = tempnam(sys_get_temp_dir(), 'phpregex-guide-fence');
         \assert(\is_string($file));
@@ -150,8 +297,11 @@ final class GuideExamplesTest extends TestCase
         $stdoutFile = $file.'.out';
         $stderrFile = $file.'.err';
 
+        $settings = $library
+            ? ['-d', 'auto_prepend_file='.realpath(DocumentationPages::ROOT.'/vendor/autoload.php')]
+            : PlaygroundEngine::settings();
         $process = proc_open(
-            [\PHP_BINARY, '-n', '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', '-d', 'pcre.jit=1', $file],
+            [\PHP_BINARY, ...$settings, '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', '-d', 'pcre.jit=1', $file],
             [1 => ['file', $stdoutFile, 'w'], 2 => ['file', $stderrFile, 'w']],
             $pipes,
         );

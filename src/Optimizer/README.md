@@ -180,9 +180,9 @@ $optimizer = new Optimizer();
 
 $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/');
 
-echo $result->optimized, PHP_EOL;   // '/\d{4}/'
-echo $result->changes[0], PHP_EOL;  // 'Wrote [0-9] as \d.'
-echo $result->kinds[0]->value, PHP_EOL;  // 'digits', a RewriteKind
+echo $result->optimized, PHP_EOL;   // /\d{4}/
+echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
+echo $result->kinds[0]->value, PHP_EOL;  // digits, a RewriteKind
 var_dump($result->proven);               // bool(true): the automata checked the rewrite
 ```
 
@@ -193,7 +193,7 @@ use PHPRegex\Optimizer\OptimizerOptions;
 
 $result = $optimizer->optimize('/[abc][0-9]/', new OptimizerOptions(digits: false));
 
-echo $result->optimized;  // '/[a-c][0-9]/'
+echo $result->optimized, PHP_EOL; // /[a-c][0-9]/
 ```
 
 The two off-by-default rewrites, turned on:
@@ -201,8 +201,8 @@ The two off-by-default rewrites, turned on:
 ```php
 $options = new OptimizerOptions(possessive: true, factorize: true);
 
-echo $optimizer->optimize('/[0-9]+;/', $options)->optimized, PHP_EOL;  // '/\d++;/'
-echo $optimizer->optimize('/abc|abd/', $options)->optimized, PHP_EOL;  // '/ab(?:c|d)/'
+echo $optimizer->optimize('/[0-9]+;/', $options)->optimized, PHP_EOL;  // /\d++;/
+echo $optimizer->optimize('/abc|abd/', $options)->optimized, PHP_EOL;  // /ab(?:c|d)/
 ```
 
 The instance keeps the solver its automata checks ask: keep one instance for
@@ -217,7 +217,7 @@ To take the rewrite unproven, faster:
 ```php
 $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/', new OptimizerOptions(verifyWithAutomata: false));
 
-echo $result->optimized;  // '/\d{4}/'
+echo $result->optimized, PHP_EOL; // /\d{4}/
 ```
 
 The `Modernizer` visitor rewrites old syntax on the AST; render its result with
@@ -231,7 +231,7 @@ use PHPRegex\Parser\RegexParser;
 $parser = RegexParser::create();
 $modernized = $parser->parse('/a\-(?:[0-9])/')->accept(new Modernizer());
 
-echo $modernized->accept(PatternPrinter::asWritten());  // '/a-\d/'
+echo $modernized->accept(PatternPrinter::asWritten()), PHP_EOL; // /a-\d/
 ```
 
 `[\t\n\x0B\f\r ]` becomes `\s` only when the Modernizer is given a target whose

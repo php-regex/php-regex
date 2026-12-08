@@ -144,7 +144,7 @@ $ast = $regex->parse('/a+b*c?/');
 $counter = new QuantifierCounter();
 $ast->accept($counter);
 
-echo "Quantifiers found: " . $counter->getCount(); // "3"
+echo 'Quantifiers found: ', $counter->getCount(), PHP_EOL; // Quantifiers found: 3
 ```
 
 ## Real-world examples
@@ -184,7 +184,7 @@ $ast = Regex::create()->parse('/(?:(a+)|b){2,4}/');
 $analyzer = new ComplexityAnalyzer();
 $ast->accept($analyzer);
 
-echo $analyzer->getComplexityScore(); // 10: two groups (3 + 3), two quantifiers ({2,4} and +, 2 + 2)
+echo $analyzer->getComplexityScore(), PHP_EOL; // 10: two groups (3 + 3), two quantifiers ({2,4} and +, 2 + 2)
 ```
 {: data-run="library" }
 

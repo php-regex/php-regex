@@ -20,6 +20,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +52,8 @@ use PHPUnit\Framework\TestCase;
 final class PossessiveProofLimitsTest extends TestCase
 {
     use InstalledLocales;
+
+    use PcreGates;
 
     use PhpUnitForwardCompat;
 
@@ -204,14 +207,7 @@ final class PossessiveProofLimitsTest extends TestCase
     #[DataProvider('providePossessiveCapturingRepeats')]
     public function test_a_possessive_repeat_of_a_capturing_group_is_refused_before_pcre2_10_44(string $left, string $right, string $witness, bool $jitKeepsTheGroup): void
     {
-        $running = PcreTarget::runtime();
         $this->assertSame(self::matchesOf(PcreInterpreter::pattern($left), $witness), self::matchesOf(PcreInterpreter::pattern($right), $witness), 'The interpreter writes the same matches.');
-        $jit = [JitInAFreshProcess::matches($left, $witness), JitInAFreshProcess::matches($right, $witness)];
-        if (!$jitKeepsTheGroup || $running->pcreAtLeast('10.44')) {
-            $this->assertSame($jit[0], $jit[1], 'The JIT writes the same matches.');
-        } elseif (!$running->pcreAtLeast('10.43')) {
-            $this->assertNotSame($jit[0], $jit[1], 'The JIT keeps the group.');
-        }
 
         $this->assertTrue(self::solverFor('10.44')->matchEquivalent($left, $right)->isEquivalent);
 
@@ -222,6 +218,16 @@ final class PossessiveProofLimitsTest extends TestCase
             } catch (ComplexityException $refusal) {
                 $this->assertStringContainsString(self::POSSESSIVE_CAPTURE, $refusal->getMessage());
             }
+        }
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($left);
+        $running = PcreTarget::runtime();
+        $jit = [JitInAFreshProcess::matches($left, $witness), JitInAFreshProcess::matches($right, $witness)];
+        if (!$jitKeepsTheGroup || $running->pcreAtLeast('10.44')) {
+            $this->assertSame($jit[0], $jit[1], 'The JIT writes the same matches.');
+        } elseif (!$running->pcreAtLeast('10.43')) {
+            $this->assertNotSame($jit[0], $jit[1], 'The JIT keeps the group.');
         }
     }
 
