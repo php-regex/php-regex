@@ -81,6 +81,10 @@ final class LinearTimeRefusalTest extends TestCase
             'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0],
             'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0],
             'a property PCRE alone names' => ['/\p{Xan}/u', 'Unsupported Unicode property in %s: Xan.', 0],
+            // The characters no script takes: neither engine compiles a pattern that names them.
+            'the Unknown script' => ['/\p{sc:Unknown}/u', 'The script Unknown has no name in %s.', 0],
+            'the Unknown script by its code, bare' => ['/\p{Zzzz}/u', 'The script Unknown has no name in %s.', 0],
+            'the Unknown script negated in a class' => ['/[a\P{sc=Unknown}]/u', 'The script Unknown has no name in %s.', 2],
         ];
 
         foreach (self::ENGINES as $dialect => $engine) {

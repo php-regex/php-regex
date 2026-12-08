@@ -908,8 +908,16 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         return $this->script($script, $extensions, $node);
     }
 
+    /**
+     * A script as the engine names it. Neither names Unknown, the script of
+     * the characters no script takes: both refuse to compile it.
+     */
     private function script(string $script, bool $extensions, UnicodePropNode $node): string
     {
+        if ('Unknown' === $script) {
+            return $this->unsupported('The script Unknown has no name in '.$this->engine->label().'.', $node);
+        }
+
         if (!$extensions || \in_array($script, ['Common', 'Inherited'], true)) {
             return LinearTimeEngine::Go === $this->engine ? $script : 'sc='.$script;
         }

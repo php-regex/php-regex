@@ -168,7 +168,9 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
 - Scripts. PCRE2 reads a bare script name as its script extensions from
   10.40, and `sc:` as the script alone. Rust names both, `\p{scx=Greek}` and
   `\p{sc=Greek}`. Go knows the script alone: `/\p{sc:Greek}/u` is `\p{Greek}`
-  there, and `/\p{Greek}/u` is refused with that advice.
+  there, and `/\p{Greek}/u` is refused with that advice. Neither names
+  Unknown, the script of the characters no script takes: `\p{sc:Unknown}`,
+  `\p{Zzzz}` and their other spellings are refused.
 
 In two places neither engine can say what PCRE says, and a refusal would
 refuse most patterns: the pattern is written, with a warning. `$` without `D`,
