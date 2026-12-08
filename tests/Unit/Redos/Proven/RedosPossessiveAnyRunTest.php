@@ -21,6 +21,7 @@ use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,6 +50,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class RedosPossessiveAnyRunTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * A run PCRE2 moves in one step costs the loop before it nothing: the
      * attempt is linear where the engine jumps, and stays quadratic on a
@@ -211,32 +214,52 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * dot under s is that item on every release, and "\p{Any}" from 10.33,
      * but the JIT of 10.33 reads it one character at a time: 2.7 then 43 ms
      * for /\A.+.*+x/s on PHP 7.4.5, 0.01 then 0.04 ms on PHP 7.4.10 (10.34).
+     *
+     * The running engine is read first, its interpreter, then its JIT where
+     * PHP has one: on the run, then four times the run, an attempt that
+     * jumps stays linear, one that reads the run one character at a time
+     * takes sixteen times as long. A run that jumps is read on 8,000 "!", so
+     * that each attempt takes a tenth of a millisecond at least; one that
+     * does not on 1,000, which its quadratic attempt makes long enough. The
+     * targets are read apart: each says what its release does, whichever
+     * runs here.
+     *
+     * @param array<string, bool> $targets whether the run jumps, by the release targeted
      */
     #[Test]
     #[DataProvider('provideTargets')]
-    public function test_the_target_says_which_run_is_read_in_one_step(string $pattern, string $pcre, bool $jumps): void
+    public function test_the_target_says_which_run_is_read_in_one_step(string $pattern, PcreFeature $from, array $targets): void
     {
-        $analysis = Regex::create(['cache' => null, 'pcre_version' => $pcre])->redos($pattern);
+        $jumps = PcreTarget::runtime()->supports($from);
+        [$short, $long] = self::runSeconds(PcreInterpreter::pattern($pattern), $jumps);
+        $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $this->assertSame($jumps, (new RedosAnalyzer())->analyze($pattern)->isProvenSafe(), $pattern.' on PCRE2 '.\PCRE_VERSION);
 
-        $this->assertSame(RedosProof::Proven, $analysis->proof, self::describe($pattern, $pcre, $analysis));
-        $this->assertSame($jumps ? RedosComplexity::Linear : RedosComplexity::Polynomial, $analysis->complexity, self::describe($pattern, $pcre, $analysis));
-        $this->assertSame($jumps, $analysis->isProvenSafe(), self::describe($pattern, $pcre, $analysis));
+        foreach ($targets as $pcre => $targetJumps) {
+            $analysis = Regex::create(['cache' => null, 'pcre_version' => $pcre])->redos($pattern);
+
+            $this->assertSame(RedosProof::Proven, $analysis->proof, self::describe($pattern, $pcre, $analysis));
+            $this->assertSame($targetJumps ? RedosComplexity::Linear : RedosComplexity::Polynomial, $analysis->complexity, self::describe($pattern, $pcre, $analysis));
+            $this->assertSame($targetJumps, $analysis->isProvenSafe(), self::describe($pattern, $pcre, $analysis));
+        }
+
+        // Spelled with another delimiter, the pattern is compiled here, with
+        // the JIT, whatever the suite compiled before with it off.
+        $this->requiresJit($pattern);
+        $end = (int) strrpos($pattern, '/');
+        [$short, $long] = self::runSeconds('~'.substr($pattern, 1, $end - 1).'~'.substr($pattern, $end + 1), $jumps);
+        $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the JIT of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, pcre: string, jumps: bool}>
+     * @return iterable<string, array{pattern: string, from: PcreFeature, targets: array<string, bool>}>
      */
     public static function provideTargets(): iterable
     {
-        yield '[\s\S] on 10.44' => ['pattern' => '/\A.+[\s\S]*+x/', 'pcre' => '10.44', 'jumps' => false];
-        yield '[\s\S] on 10.45' => ['pattern' => '/\A.+[\s\S]*+x/', 'pcre' => '10.45', 'jumps' => true];
-        yield 'an atomic [\s\S] on 10.44' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'pcre' => '10.44', 'jumps' => false];
-        yield 'an atomic [\s\S] on 10.45' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'pcre' => '10.45', 'jumps' => true];
-        yield 'the dot under s on 10.33' => ['pattern' => '/\A.+.*+x/s', 'pcre' => '10.33', 'jumps' => false];
-        yield 'the dot under s on 10.34' => ['pattern' => '/\A.+.*+x/s', 'pcre' => '10.34', 'jumps' => true];
-        yield 'the dot under s on 10.44' => ['pattern' => '/\A.+.*+x/s', 'pcre' => '10.44', 'jumps' => true];
-        yield '\p{Any} on 10.33' => ['pattern' => '/\A.+\p{Any}*+x/', 'pcre' => '10.33', 'jumps' => false];
-        yield '\p{Any} on 10.34' => ['pattern' => '/\A.+\p{Any}*+x/', 'pcre' => '10.34', 'jumps' => true];
+        yield '[\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
+        yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
+        yield 'the dot under s' => ['pattern' => '/\A.+.*+x/s', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'targets' => ['10.33' => false, '10.34' => true, '10.44' => true]];
+        yield '\p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'targets' => ['10.33' => false, '10.34' => true]];
     }
 
     /**
@@ -276,6 +299,23 @@ final class RedosPossessiveAnyRunTest extends TestCase
     }
 
     /**
+     * The CPU time of the attempt on "!" repeated then "!x", the pattern as
+     * given to the engine, then on four times the run: 8,000 "!" where the
+     * run is expected to jump, 1,000 where it is not.
+     *
+     * @return array{float, float}
+     */
+    private static function runSeconds(string $pattern, bool $jumps): array
+    {
+        $words = $jumps ? 8000 : 1000;
+
+        return [
+            self::searchSeconds($pattern, str_repeat('!', $words).'!x', true),
+            self::searchSeconds($pattern, str_repeat('!', 4 * $words).'!x', true),
+        ];
+    }
+
+    /**
      * The CPU time of one attempt in the interpreter on the pump repeated
      * $words times, then four times as often, each the least of three runs.
      *
@@ -291,9 +331,13 @@ final class RedosPossessiveAnyRunTest extends TestCase
         ];
     }
 
-    private static function searchSeconds(string $pattern, string $subject): float
+    /**
+     * The CPU time of the search, the least of three runs: in the
+     * interpreter, or the pattern as given where $asGiven says so.
+     */
+    private static function searchSeconds(string $pattern, string $subject, bool $asGiven = false): float
     {
-        $interpreted = str_contains($pattern, PcreInterpreter::VERB) ? $pattern : PcreInterpreter::pattern($pattern);
+        $interpreted = $asGiven || str_contains($pattern, PcreInterpreter::VERB) ? $pattern : PcreInterpreter::pattern($pattern);
         $seconds = \INF;
         for ($run = 0; $run < 3; $run++) {
             $seconds = min($seconds, CpuClock::time(static function () use ($interpreted, $subject): void {
