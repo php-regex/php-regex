@@ -291,7 +291,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $repeated = '(?:'.$repeated.')';
         }
 
-        $repeated .= $this->normalizeQuantifier($node->quantifier);
+        $repeated .= $this->writtenQuantifier($node);
         if ($possessive) {
             // Nothing that follows takes back what it matched: greedy, and
             // greedy still under U, reads the same matches.
@@ -965,6 +965,20 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         return $result;
+    }
+
+    /**
+     * The quantifier without its lazy mark. A count is written from its
+     * bounds: Go reads one with a leading zero, "{01}", as text.
+     */
+    private function writtenQuantifier(QuantifierNode $node): string
+    {
+        $bounds = $node->bounds;
+        if (null === $bounds || !str_starts_with($node->quantifier, '{')) {
+            return $this->normalizeQuantifier($node->quantifier);
+        }
+
+        return '{'.$bounds->min.($bounds->min === $bounds->max ? '' : ','.$bounds->max).'}';
     }
 
     /**

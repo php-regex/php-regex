@@ -476,6 +476,30 @@ final class GoTranspilerTest extends TestCase
     }
 
     /**
+     * Go reads a count with a leading zero as text: "a{01}" matches "a{01}"
+     * there, where PCRE reads one "a". The count is written as its number.
+     */
+    #[Test]
+    #[DataProvider('provideCountsWithLeadingZeroes')]
+    public function test_a_count_is_written_without_its_leading_zeroes(string $pattern, string $subject, string $match, string $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject, $matches), 'Oracle: '.$pattern);
+        $this->assertSame($match, $matches[0], 'Oracle: '.$pattern);
+
+        $this->assertSame($expected, Regex::create(['cache' => null])->transpile($pattern, 'go')->pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, match: string, expected: string}>
+     */
+    public static function provideCountsWithLeadingZeroes(): iterable
+    {
+        yield 'an exact count' => ['pattern' => '/\Aa{01}/', 'subject' => 'aa{01}', 'match' => 'a', 'expected' => '\Aa{1}'];
+        yield 'a range' => ['pattern' => '/a{002,03}/', 'subject' => 'aaaa', 'match' => 'aaa', 'expected' => 'a{2,3}'];
+        yield 'a lazy range without bound' => ['pattern' => '/a{01,}?/', 'subject' => 'aa', 'match' => 'a', 'expected' => 'a{1,}?'];
+    }
+
+    /**
      * "\w" under u as the running PCRE reads it: from PCRE2 10.43 it takes
      * the combining marks and the connector punctuation.
      */
