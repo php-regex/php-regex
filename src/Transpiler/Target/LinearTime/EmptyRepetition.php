@@ -61,6 +61,11 @@ final class EmptyRepetition
     private array $emptyNodes = [];
 
     /**
+     * @var array<int, list<int>> the items of each sequence read so far that never match empty, keyed by its object id
+     */
+    private array $itemsNeverEmpty = [];
+
+    /**
      * @param array<int, bool> $lazyRepeats whether each repeat is lazy where it stands, keyed by its object id
      * @param bool             $ungreedy    whether /U or "(?U)" may swap greedy and lazy somewhere in the pattern, for a repeat the first leaves out
      */
@@ -139,7 +144,7 @@ final class EmptyRepetition
 
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $index => $child) {
-                if ($this->prefersEmpty($child) && $this->allMatchEmpty($node->children, $index)) {
+                if ($this->prefersEmpty($child) && $this->othersMatchEmpty($node, $index)) {
                     return true;
                 }
             }
@@ -168,7 +173,7 @@ final class EmptyRepetition
 
         if ($node instanceof SequenceNode) {
             foreach ($node->children as $index => $child) {
-                if ($this->setsGroupWhenEmpty($child) && $this->allMatchEmpty($node->children, $index)) {
+                if ($this->setsGroupWhenEmpty($child) && $this->othersMatchEmpty($node, $index)) {
                     return true;
                 }
             }
@@ -190,19 +195,15 @@ final class EmptyRepetition
     }
 
     /**
-     * Whether every item of the sequence but the one at $except may match empty.
-     *
-     * @param list<NodeInterface> $children
+     * Whether every item of the sequence but the one at $except may match
+     * empty. The items that never do are found once for the sequence, not
+     * once for each item asked about.
      */
-    private function allMatchEmpty(array $children, int $except): bool
+    private function othersMatchEmpty(SequenceNode $node, int $except): bool
     {
-        foreach ($children as $index => $child) {
-            if ($index !== $except && !$this->matchesEmpty($child)) {
-                return false;
-            }
-        }
+        $never = $this->itemsNeverEmpty[spl_object_id($node)] ??= array_keys(array_filter($node->children, fn (NodeInterface $child): bool => !$this->matchesEmpty($child)));
 
-        return true;
+        return [] === $never || [$except] === $never;
     }
 
     /**
@@ -213,7 +214,7 @@ final class EmptyRepetition
     {
         return $this->emptyNodes[spl_object_id($node)] ??= match (true) {
             $node instanceof LiteralNode => '' === $node->value,
-            $node instanceof SequenceNode => $this->allMatchEmpty($node->children, -1),
+            $node instanceof SequenceNode => $this->othersMatchEmpty($node, -1),
             $node instanceof AlternationNode => [] !== array_filter($node->alternatives, $this->matchesEmpty(...)),
             $node instanceof QuantifierNode => 0 === $node->bounds?->min || $this->matchesEmpty($node->node),
             $node instanceof GroupNode => $this->matchesEmpty($node->child),

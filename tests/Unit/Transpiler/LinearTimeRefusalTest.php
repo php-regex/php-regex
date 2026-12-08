@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LinearTimeRefusalTest extends TestCase
 {
+    use LinearTimeAssertions;
     use PhpUnitForwardCompat;
 
     private const ENGINES = ['go' => 'Go regexp', 'rust' => 'Rust regex'];
@@ -195,6 +197,32 @@ final class LinearTimeRefusalTest extends TestCase
             yield 'a lowest count without bound, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??b?){2,}/', 'subject' => 'bba', 'matched' => 'bb'];
             yield 'an optional item under U, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a?b?)*/U', 'subject' => 'ab', 'matched' => ''];
         }
+    }
+
+    /**
+     * Each item of a sequence is read once for whether it may match empty,
+     * not once for every other item: a repeat of thousands of lazy items
+     * before a "b" is refused in time.
+     */
+    #[Test]
+    public function test_a_long_sequence_of_lazy_items_is_read_in_linear_time(): void
+    {
+        $pattern = static fn (int $items): string => '/(?:|'.str_repeat('a??', $items).'b)*/';
+        // Oracle: PCRE compiles the pattern at the size timed, and takes the empty repetition first.
+        $this->assertSame(1, preg_match($pattern(5000), 'aab', $matches));
+        $this->assertSame('', $matches[0]);
+
+        $regex = Regex::create(['cache' => null]);
+        $refusal = null;
+        $this->assertLinearTime(static function (int $items) use ($regex, $pattern, &$refusal): void {
+            try {
+                $regex->transpile($pattern($items), 'go');
+            } catch (TranspileException $e) {
+                $refusal = $e->getMessage();
+            }
+        }, 1250, 'Lazy items before a "b" under a repeat without bound');
+
+        $this->assertSame(\sprintf(self::EMPTY_REPETITION_TAKEN_FIRST, 'Go regexp'), $refusal);
     }
 
     /**
