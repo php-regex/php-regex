@@ -86,7 +86,7 @@ enum PcreFeature
     case CasePairClassIsACaselessCharacter;
 
     /**
-     * The JIT moves a possessive or atomic repeat of any character, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
+     * The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
      */
     case JitMovesAnyCharacterRunInOneStep;
 

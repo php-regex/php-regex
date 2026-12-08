@@ -1268,10 +1268,10 @@ final class SearchCostProver
     }
 
     /**
-     * Where the possessive or atomic repeats of any character read: PCRE2
-     * moves such a repeat to the end of the subject in one step, so a run
-     * read through it costs nothing. A run another loop reads is not
-     * concerned. The target says which atoms it reads so
+     * Where the possessive or atomic repeats of any character with no upper
+     * bound read: PCRE2 moves such a repeat to the end of the subject in one
+     * step, so a run read through it costs nothing. A run another loop reads
+     * is not concerned. The target says which atoms it reads so
      * (jumpsAsCompiled()); a class undecided (isAnyCharacter()) keeps its
      * reads.
      *

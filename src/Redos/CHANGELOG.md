@@ -103,7 +103,7 @@ CHANGELOG
    be proven polynomial: `/^\w+[bj]+(?:c|k)+?\w{0,14}[dl]+\w{0,14}[e]+.{0,2}f+\w{0,6}(?:g|g)+./s`,
    quadratic on the engine, is.
  * The proof of one attempt reads a possessive or atomic repeat of every
-   character as PCRE2 runs it, moved to the end of the subject in one step
+   character with no upper bound as PCRE2 runs it, moved to the end of the subject in one step
    and giving nothing back: the loops before it read it at no cost.
    `/\A.+.*+x/s` (0.10 then 0.41 ms on 8,000 then 32,000 `!` and `!x` with
    `pcre.jit=0`), `/(*CRLF)\A.+.*+x/s`, `/\A.+(?>.*)x/s`,

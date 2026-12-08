@@ -73,8 +73,9 @@ CHANGELOG
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
-   possessive or atomic repeat of the dot under s or of `\p{Any}` to the
-   end of the subject in one step, as the interpreter does: the search of
+   possessive or atomic repeat of the dot under s or of `\p{Any}` with no
+   upper bound to the end of the subject in one step (a bounded one stops at
+   its bound), as the interpreter does: the search of
    `/a.*+x/s` on 2,000 then 8,000 `a` and an `x` takes 0.68 then 10.7 ms
    with the JIT of 10.33, 0.02 then 0.08 ms with that of 10.34.
  * `Analysis\GroupNumbering::getWrittenGroupCount()` counts the capturing
