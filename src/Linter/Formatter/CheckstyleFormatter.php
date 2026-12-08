@@ -68,7 +68,7 @@ final class CheckstyleFormatter extends AbstractOutputFormatter
 
         $lines[] = '</checkstyle>';
 
-        return implode("\n", $lines);
+        return implode("\n", $lines)."\n";
     }
 
     public function formatError(string $message): string
@@ -85,7 +85,7 @@ final class CheckstyleFormatter extends AbstractOutputFormatter
             '</checkstyle>',
         ];
 
-        return implode("\n", $lines);
+        return implode("\n", $lines)."\n";
     }
 
     /**

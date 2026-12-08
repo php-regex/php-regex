@@ -38,7 +38,7 @@ final class CheckstyleFormatterTest extends TestCase
 
         $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $output);
         $this->assertStringContainsString('<checkstyle version="4.3">', $output);
-        $this->assertStringContainsString('</checkstyle>', $output);
+        $this->assertStringEndsWith("</checkstyle>\n", $output);
         $this->assertStringNotContainsString('<file', $output);
     }
 
@@ -259,7 +259,7 @@ final class CheckstyleFormatterTest extends TestCase
         $this->assertStringContainsString('<checkstyle version="4.3">', $output);
         $this->assertStringContainsString('<file name="php-regex">', $output);
         $this->assertStringContainsString('Test error message with &lt;tags&gt; &amp; &quot;quotes&quot;', $output);
-        $this->assertStringContainsString('</checkstyle>', $output);
+        $this->assertStringEndsWith("</checkstyle>\n", $output);
     }
 
     #[Test]

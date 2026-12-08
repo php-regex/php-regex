@@ -74,6 +74,36 @@ final class LintMachineReportTest extends TestCase
         }
     }
 
+    /**
+     * A report is a text document: its last line ends as the others do, so
+     * that what the terminal prints next, a status line or the prompt,
+     * starts on a line of its own. The file --output writes is the same
+     * document.
+     */
+    #[Test]
+    #[DataProvider('provideMachineFormats')]
+    public function test_lint_ends_a_machine_report_with_one_newline(string $format): void
+    {
+        $this->enterProject(self::PROJECT);
+
+        [$exitCode, $stdout] = $this->runRegex(['lint', 'src', '--format='.$format, '--jobs=1', '--no-redos', '--output=report.out']);
+
+        $this->assertSame(0, $exitCode, $stdout);
+        $this->assertStringEndsWith("\n", $stdout);
+        $this->assertStringEndsNotWith("\n\n", $stdout);
+        $this->assertSame($stdout, file_get_contents('report.out'));
+    }
+
+    /**
+     * @return iterable<string, array{format: string}>
+     */
+    public static function provideMachineFormats(): iterable
+    {
+        foreach (['json', 'github', 'checkstyle', 'junit'] as $format) {
+            yield $format => ['format' => $format];
+        }
+    }
+
     #[Test]
     public function test_lint_json_option_prints_the_json_report(): void
     {

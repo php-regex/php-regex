@@ -97,7 +97,7 @@ final class JunitFormatter extends AbstractOutputFormatter
 
         $lines[] = '</testsuite>';
 
-        return implode("\n", $lines);
+        return implode("\n", $lines)."\n";
     }
 
     public function formatError(string $message): string
@@ -115,7 +115,7 @@ final class JunitFormatter extends AbstractOutputFormatter
             '</testsuite>',
         ];
 
-        return implode("\n", $lines);
+        return implode("\n", $lines)."\n";
     }
 
     /**
