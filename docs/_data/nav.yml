@@ -118,6 +118,8 @@
       pages:
         - title: JSON output
           url: /reference/json-output/
+        - title: ReDoS analysis
+          url: /reference/redos-analysis/
         - title: Capture shapes
           url: /reference/capture-shapes/
         - title: Pattern info

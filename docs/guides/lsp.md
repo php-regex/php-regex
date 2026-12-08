@@ -364,6 +364,7 @@ final class Str
     }
 }
 
+$input = 'abc';
 Str::matches($input, '/(a/'); // reported: missing closing parenthesis
 ```
 

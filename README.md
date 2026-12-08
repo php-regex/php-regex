@@ -129,7 +129,7 @@ PHPRegex separates what it can guarantee from what is heuristic:
 
 - Guaranteed: parsing and AST structure for the targeted PHP/PCRE version.
 - Measured: syntax validation and error offsets follow PHP's engine; the [PCRE2 conformance page](https://php-regex.com/reference/pcre2-conformance/) publishes how closely, case by case.
-- Proven: a ReDoS verdict marked `(proven)` holds for one match attempt on a model of PCRE's backtracking; `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length (a linear number): matching time grows with the text, never faster. The [ReDoS guide](https://php-regex.com/guides/redos/#the-guarantee) lists its limits.
+- Proven: a ReDoS verdict marked `(proven)` holds for one match attempt on a model of PCRE's backtracking; `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length (a linear number): matching time grows with the text, never faster. The [ReDoS analysis reference](https://php-regex.com/reference/redos-analysis/#the-guarantee) lists its limits.
 - Heuristic: patterns outside that model (backreferences, conditionals, recursion, …) are judged by structural rules, marked `(heuristic)`; treat those as potential risk unless confirmed.
 - Context matters: PCRE version, JIT, and backtrack/recursion limits change practical impact.
 
@@ -240,13 +240,13 @@ if (!$result->isValid) {
 
 // Check for ReDoS (theoretical by default)
 $analysis = $regex->redos('/(a+)+$/');
-echo $analysis->severity->value, PHP_EOL;    // 'critical'
-echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
-echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!"': the input that triggers it
+echo $analysis->severity->value, PHP_EOL;    // critical
+echo $analysis->headline(), PHP_EOL;         // Exponential backtracking (proven)
+echo $analysis->witness->render(), PHP_EOL;  // "a" x n . "!": the input that triggers it
 
 // Optional: replay the attack on the running PCRE
 $confirmed = $regex->redos('/(a+)+$/', new RedosOptions(RedosMode::Confirmed));
-echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // 'confirmed'
+echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // confirmed
 
 // Get human-readable explanation
 echo $regex->explain('/\d{4}-\d{2}-\d{2}/'), PHP_EOL;

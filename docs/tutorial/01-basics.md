@@ -46,7 +46,7 @@ If you want to test quickly, you can use PHP's built-in engine:
 $text = 'The cat sat on the mat';
 
 if (preg_match('/cat/', $text)) {
-    echo "Found it!";
+    echo 'Found it!', PHP_EOL; // Found it!
 }
 ```
 {: data-run="" }
@@ -129,8 +129,9 @@ Sometimes you want to ignore case. You can add a **flag** after the closing deli
 The most common one to know right now is `i` (case-insensitive):
 
 ```php
-echo preg_match('/cat/i', 'CAT'), PHP_EOL; // 1 — matches
-echo preg_match('/cat/i', 'Cat'), PHP_EOL; // 1 — matches
+// i ignores case: both match
+echo preg_match('/cat/i', 'CAT'), PHP_EOL; // 1
+echo preg_match('/cat/i', 'Cat'), PHP_EOL; // 1
 ```
 {: data-run="" }
 
@@ -239,9 +240,14 @@ $regex = Regex::create();
 
 // Validate
 $result = $regex->validate('/cat/i');
+var_dump($result->isValid); // bool(true)
 
 // Explain
-echo $regex->explain('/cat/i');
+echo $regex->explain('/cat/i'), PHP_EOL;
+// Regex matches (with flags: i)
+//   'c'
+//   'a'
+//   't'
 ```
 {: data-run="library" }
 

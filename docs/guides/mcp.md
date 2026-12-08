@@ -206,7 +206,7 @@ Exponential backtracking (proven)
 Nested unbounded quantifiers detected. This allows exponential backtracking. …
 ```
 
-The [ReDoS guide](redos.md) explains the verdicts and their guarantees.
+The [ReDoS guide](redos.md) explains the verdicts, and the [ReDoS analysis reference](../reference/redos-analysis.md) what they guarantee.
 
 ---
 
@@ -258,5 +258,5 @@ Without `--php-version`, the server judges for the PHP that runs it, which is th
 
 - **[CLI guide](cli.md)** — the commands whose documents the tools answer
 - **[JSON output reference](../reference/json-output.md)** — every key of every document
-- **[ReDoS guide](redos.md)** — what the verdicts guarantee
+- **[ReDoS analysis reference](../reference/redos-analysis.md)** — what the verdicts guarantee
 - **[LSP guide](lsp.md)** — the same judgement in an editor

@@ -27,7 +27,6 @@ use PHPRegex\Parser\PhpVersionGates;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreGates;
-use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +51,6 @@ use PHPUnit\Framework\TestCase;
 final class LookaheadBeforeRequiredCharacterTest extends TestCase
 {
     use PcreGates;
-    use PhpUnitForwardCompat;
 
     private const MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.';
 
@@ -69,17 +67,19 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     public function test_a_lookahead_on_a_character_the_pattern_requires_again_is_refused_before_pcre2_10_45(string $pattern, string $witness): void
     {
         $found = PcreTarget::runtime()->pcreAtLeast('10.45') ? 1 : 0;
-        $this->assertSame($found, JitInAFreshProcess::matched($pattern, $witness));
         $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness));
 
         $partial = new SolverOptions(matchMode: MatchMode::Partial);
         $this->assertTrue(self::accepts((new LanguageSolver(self::parser('10.45')))->compile($pattern, $partial), $witness));
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(self::MESSAGE);
+        $refusal = self::refusal(static fn () => (new LanguageSolver(self::parser('10.44')))->compile($pattern, $partial));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read for PCRE2 10.44.');
+        $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
 
-        (new LanguageSolver(self::parser('10.44')))->compile($pattern, $partial);
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame($found, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -126,7 +126,6 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     #[DataProvider('provideCharactersRequiredInTheOtherCase')]
     public function test_a_lookahead_on_a_character_the_pattern_requires_in_the_other_case_is_refused_in_every_release(string $pattern, string $witness): void
     {
-        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness));
 
@@ -138,6 +137,10 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
                 $this->assertSame(self::MESSAGE, $refusal->getMessage(), $release);
             }
         }
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -186,7 +189,6 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
     public function test_an_extended_class_in_a_lookahead_is_read_as_the_character_it_holds(string $pattern, string $witness, bool $missed): void
     {
         $this->requiresPcre2('10.45', $pattern);
-        $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
         $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
 
@@ -196,12 +198,18 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
             $this->assertSame($missed, $lookahead instanceof GroupNode && GroupType::LookaheadPositive === $lookahead->type, $pattern.' for PCRE2 '.$release);
         }
 
+        $compile = static fn (): Dfa => (new LanguageSolver(self::parser('10.49')))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial));
         if ($missed) {
-            $this->expectException(ComplexityException::class);
-            $this->expectExceptionMessageIsOrContains(self::MESSAGE);
+            $refusal = self::refusal($compile);
+            $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read for PCRE2 10.49.');
+            $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
+        } else {
+            $this->assertTrue(self::accepts($compile(), $witness, str_ends_with($pattern, 'u')), $pattern);
         }
 
-        $this->assertTrue(self::accepts((new LanguageSolver(self::parser('10.49')))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial)), $witness, str_ends_with($pattern, 'u')), $pattern);
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
     }
 
     /**
@@ -661,5 +669,21 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         }
 
         return $subjects;
+    }
+
+    /**
+     * The refusal the call ends on, or null where it ends on none.
+     *
+     * @param \Closure(): mixed $call
+     */
+    private static function refusal(\Closure $call): ?ComplexityException
+    {
+        try {
+            $call();
+        } catch (ComplexityException $refusal) {
+            return $refusal;
+        }
+
+        return null;
     }
 }

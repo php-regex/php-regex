@@ -351,7 +351,7 @@ final class SearchFilter
   `/a*a*$/` (`medium`) passes. `redosMessage` takes {% raw %}`{{ value }}`{% endraw %} and
   {% raw %}`{{ severity }}`{% endraw %}; the code is `ValidRegex::REDOS_ERROR`. An invalid pattern
   is never analysed for ReDoS.
-  A pattern whose [search is quadratic](redos.md#the-cost-of-an-unanchored-search), as
+  A pattern whose [search is quadratic](../reference/redos-analysis.md#the-cost-of-an-unanchored-search), as
   `/\s*$/`, ranks `medium`: one attempt is linear, the search is not.
 - Null and the empty string are valid, as for every Symfony constraint: add
   `NotBlank` to refuse them.
@@ -601,6 +601,13 @@ the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
 `GET http /a/`. A route whose last variable captures the slash, as
 `/{any<.+>}` does, takes every path it matches as is: `/items/{id}/` for
 `POST` after it is unreachable.
+A reachable route comes with an example request, one the framework's
+compiled matcher takes for that route as is, neither redirected nor passed
+on: the analysis checks the request it draws on that matcher, a localized
+route under its own name, and draws again a few times when another route
+takes it. A reachable route whose drawn requests all go elsewhere, or
+whose routes the dumper refuses, as the router then refuses them, gets no
+example.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless

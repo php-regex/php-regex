@@ -150,4 +150,11 @@ $regex = Regex::create();
 
 $result  = $regex->validate('/cat/i');
 $explain = $regex->explain('/cat/i');
+
+var_dump($result->isValid); // bool(true)
+echo $explain, PHP_EOL;
+// Regex matches (with flags: i)
+//   'c'
+//   'a'
+//   't'
 ```

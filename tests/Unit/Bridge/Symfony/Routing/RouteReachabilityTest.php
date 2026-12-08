@@ -19,6 +19,7 @@ use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Matcher\Dumper\CompiledUrlMatcherDumper;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
@@ -221,7 +222,7 @@ final class RouteReachabilityTest extends TestCase
         $this->assertSame($reachable, $route['reachable']);
         if ($reachable) {
             $this->assertNotNull($route['example']);
-            $this->assertSame('later', FrameworkMatcher::reached($routes, $route['example']['method'], $route['example']['path']), 'later takes '.json_encode($route['example']));
+            $this->assertTrue(FrameworkMatcher::serves($routes, 'later', $route['example']), 'later takes '.json_encode($route['example']));
         }
     }
 
@@ -282,6 +283,15 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/a/', 'earlier'], ['HEAD', '/a/', 'earlier'], ['GET', '/a', 'earlier']],
             'reachable' => false,
         ];
+        // PCRE captures "a" first in "/a/": the later route reads the path
+        // for its slash, and passes the POST request on, which no route
+        // takes. It takes "/a//" as is, "a/" captured.
+        yield 'a route for POST before a route for POST whose values may end on the slash' => [
+            'earlier' => ['/a', ['POST']],
+            'later' => ['/{y<a|a/>}', ['POST']],
+            'probes' => [['POST', '/a', 'earlier'], ['POST', '/a/', null], ['POST', '/a//', 'later']],
+            'reachable' => true,
+        ];
         yield 'a route whose values end on no slash, for any method, before the same paths' => [
             'earlier' => ['/n/{x<\\d+>}', []],
             'later' => ['/n/{y<\\d+>}', []],
@@ -321,6 +331,12 @@ final class RouteReachabilityTest extends TestCase
         $route = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'later');
 
         $this->assertSame($reachable, $route['reachable']);
+        if ($reachable) {
+            // The example is a request the matcher takes as is for the
+            // route, never one the earlier route redirects on any scheme.
+            $this->assertNotNull($route['example']);
+            $this->assertTrue(FrameworkMatcher::serves($routes, 'later', $route['example']), 'later takes '.json_encode($route['example']));
+        }
     }
 
     /**
@@ -366,10 +382,80 @@ final class RouteReachabilityTest extends TestCase
             'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
         ]);
 
-        $either = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'either');
+        $report = self::analyzer()->analyzeReachability($routes);
+        $either = self::route($report->routes, 'either');
 
         $this->assertTrue($either['reachable']);
         $this->assertSame('/n/0', $either['example']['path'] ?? null);
+
+        // Each example is a request the matcher takes as is for its route
+        // when no condition holds but the route's own.
+        $withoutDigits = self::collection([
+            'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+            'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
+        ]);
+        $this->assertNotNull($either['example']);
+        $this->assertTrue(FrameworkMatcher::serves($withoutDigits, 'either', $either['example']), 'either takes '.json_encode($either['example']));
+        $digits = self::route($report->routes, 'digits');
+        $withDigits = self::collection([
+            'digits' => new Route('/n/{x}', requirements: ['x' => '\d+']),
+            'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+            'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
+        ]);
+        $this->assertNotNull($digits['example']);
+        $this->assertTrue(FrameworkMatcher::serves($withDigits, 'digits', $digits['example']), 'digits takes '.json_encode($digits['example']));
+    }
+
+    /**
+     * The matcher answers a localized route with the name of its canonical
+     * route, which its variants share: each variant still gets an example,
+     * one the matcher takes for that variant and not for another.
+     */
+    #[Test]
+    public function test_each_localized_route_gets_an_example_the_matcher_takes_for_it(): void
+    {
+        $routes = self::collection([
+            'product.en' => new Route('/en/{id}', ['_locale' => 'en', '_canonical_route' => 'product'], ['id' => '\\d+']),
+            'product.fr' => new Route('/fr/{id}', ['_locale' => 'fr', '_canonical_route' => 'product'], ['id' => '\\d+']),
+        ]);
+        $this->assertSame('product', FrameworkMatcher::reached($routes, 'GET', '/en/0'));
+
+        $report = self::analyzer()->analyzeReachability($routes);
+        foreach (['en', 'fr'] as $locale) {
+            $route = self::route($report->routes, 'product.'.$locale);
+
+            $this->assertTrue($route['reachable']);
+            $this->assertNotNull($route['example'], 'product.'.$locale.' gets an example');
+            $this->assertStringStartsWith('/'.$locale.'/', $route['example']['path']);
+            $this->assertTrue(FrameworkMatcher::serves($routes, 'product', $route['example']), 'product.'.$locale.' takes '.json_encode($route['example']));
+        }
+    }
+
+    /**
+     * The router stops on routes its dumper refuses: no request reaches any
+     * of them, and none is given as an example, whatever the verdict.
+     */
+    #[Test]
+    public function test_no_example_is_given_where_the_dumper_refuses_the_routes(): void
+    {
+        $routes = self::collection([
+            'broken' => new Route('/x/{a}/{a}'),
+            'fine' => new Route('/y'),
+        ]);
+
+        $refused = null;
+
+        try {
+            (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
+        } catch (\LogicException $exception) {
+            $refused = $exception;
+        }
+        $this->assertInstanceOf(\LogicException::class, $refused, 'The dumper refuses the routes.');
+
+        $fine = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'fine');
+
+        $this->assertTrue($fine['reachable']);
+        $this->assertNull($fine['example']);
     }
 
     #[Test]
@@ -445,11 +531,22 @@ final class RouteReachabilityTest extends TestCase
         ]);
 
         $this->assertSame('lower', FrameworkMatcher::reached($routes, 'GET', '/p', 'http', 'a.x.example.com'));
+        $this->assertSame('lower', FrameworkMatcher::reached($routes, 'GET', '/p', 'http', 'A.x.example.com'));
 
-        $lower = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'lower');
+        $report = self::analyzer()->analyzeReachability($routes);
+        $lower = self::route($report->routes, 'lower');
 
         $this->assertTrue($lower['reachable']);
         $this->assertSame([], $lower['takenBy']);
+        $this->assertNotNull($lower['example']);
+        $this->assertTrue(FrameworkMatcher::serves($routes, 'lower', $lower['example']), 'lower takes '.json_encode($lower['example']));
+
+        // The earlier route is not said unreachable, but the matcher tries
+        // the later one first on every host of it: no request is given as
+        // one it takes.
+        $upper = self::route($report->routes, 'upper');
+        $this->assertTrue($upper['reachable']);
+        $this->assertNull($upper['example']);
     }
 
     #[Test]

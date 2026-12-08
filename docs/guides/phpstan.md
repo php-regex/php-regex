@@ -249,6 +249,8 @@ final class Str
     }
 }
 
+$str = new Str();
+$input = 'foo';
 $str->matches($input, '/(foo/');
 ```
 
@@ -417,7 +419,7 @@ an attempt at each later position of the subject, and on a run of spaces each on
 to the end of the run before it fails: PCRE2's interpreter takes a number of
 steps quadratic in the length of the run. `pcre.backtrack_limit` does not stop
 it, as the limit counts each attempt apart, and the JIT may avoid it for some
-patterns, not for all (see the [ReDoS guide](redos.md#the-cost-of-an-unanchored-search)).
+patterns, not for all (see the [ReDoS analysis reference](../reference/redos-analysis.md#the-cost-of-an-unanchored-search)).
 Such a pattern is reported under its own identifier, `regex.lint.redos.search`,
 with the message `Quadratic search (ReDoS): <pattern>`, frozen for 2.x like
 the three others. It has no setting of its own: it follows `checks.redos.enabled`
@@ -428,10 +430,10 @@ The same identifier and message cover the calls that look for every match:
 `preg_match_all()`, `preg_replace()`, `preg_filter()`, `preg_replace_callback()`,
 `preg_replace_callback_array()` and `preg_split()`, their `Safe\` drop-ins, and the
 composer/pcre, nette/utils, spatie/regex and Laravel `Str` methods that call them
-([the list](redos.md#the-calls-that-run-the-loop)). A pattern such as `/(?:a+\d)?/` stops the
+([the list](../reference/redos-analysis.md#the-calls-that-run-the-loop)). A pattern such as `/(?:a+\d)?/` stops the
 search of `preg_match()` at an empty match, but these functions go on, and PHP's
 retry after each empty match reads to the end of the run (see the
-[ReDoS guide](redos.md#the-search-of-the-functions-that-look-for-every-match)).
+[ReDoS analysis reference](../reference/redos-analysis.md#the-search-of-the-functions-that-look-for-every-match)).
 The tip then starts with `Quadratic search after an empty match` and names the
 function. A pattern such as `/a*b|a/` stops the search of `preg_match()` at a
 short match, found after `a*b` read to the end of the run, and these functions

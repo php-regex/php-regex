@@ -93,7 +93,7 @@ use PHPRegex\Toolkit\Regex;
 
 // Static analysis - does NOT execute
 $analysis = Regex::create()->redos('/(a+)+b/');
-echo $analysis->severity->value;  // 'critical' - without running it!
+echo $analysis->severity->value, PHP_EOL; // critical - without running it!
 
 // Runtime validation (optional, uses PCRE)
 $regex = Regex::create(['runtime_pcre_validation' => true]);
@@ -130,14 +130,15 @@ preg_match('/\p{L}/u', $text);  // Unicode properties
 
 #### Does this guarantee ReDoS safety?
 
-**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so. The [ReDoS guide](../guides/redos.md#the-guarantee) lists every limit.
+**Within limits.** For the patterns its backtracking model covers, PHPRegex proves the cost of one match attempt: `safe (proven)` means no input can make that attempt take more than a number of steps proportional to the input's length. Three limits bound that guarantee. It covers one attempt at one position: an unanchored search, which retries along the subject, and `preg_match_all()` repeat the attempt, and those retries are not counted. It covers the pattern as the analysis read it: when the analysis simplifies a part, its `abstractions` say so. And it holds for the PCRE2 release it ran with. Patterns with backreferences, conditionals or recursion are judged by heuristics, and say so. The [ReDoS analysis reference](redos-analysis.md#the-guarantee) lists every limit.
 
 ```php
 $analysis = Regex::create()->redos('/(a+)+b/');
-echo $analysis->headline(), PHP_EOL;         // 'Exponential backtracking (proven)'
-echo $analysis->witness->render(), PHP_EOL;  // '"a" x n . "!b"': the input that triggers it
+echo $analysis->headline(), PHP_EOL;         // Exponential backtracking (proven)
+echo $analysis->witness->render(), PHP_EOL;  // "a" x n . "!b": the input that triggers it
 
-var_dump(Regex::create()->redos('/a+b/')->isProvenSafe()); // bool(true)
+var_dump(Regex::create()->redos('/^a+b/')->isProvenSafe()); // bool(true)
+var_dump(Regex::create()->redos('/a+b/')->isProvenSafe());  // bool(false): one attempt is linear, the search is quadratic
 
 // You should still:
 // 1. Check preg_* results for false
@@ -228,9 +229,9 @@ use PHPRegex\Toolkit\Regex;
 
 $analysis = Regex::create()->redos('/(a+)+b/');
 
-echo $analysis->severity->value, PHP_EOL;     // 'critical' ('safe', 'low', 'unknown', 'medium', 'high', 'critical')
-echo $analysis->headline(), PHP_EOL;          // 'Exponential backtracking (proven)'
-echo $analysis->confidence->value, PHP_EOL; // 'medium' ('high' once replayed on PCRE)
+echo $analysis->severity->value, PHP_EOL;     // critical ('safe', 'low', 'unknown', 'medium', 'high', 'critical')
+echo $analysis->headline(), PHP_EOL;          // Exponential backtracking (proven)
+echo $analysis->confidence->value, PHP_EOL; // medium ('high' once replayed on PCRE)
 echo $analysis->recommendations[0], PHP_EOL;  // Suggested fix
 
 $analysis->isProvenSafe();                    // false: true only for 'safe (proven)'
@@ -246,8 +247,8 @@ use PHPRegex\Toolkit\Regex;
 
 $result = Regex::create()->optimize('/[0-9]+/');
 
-echo $result->original, PHP_EOL;   // '/[0-9]+/'
-echo $result->optimized, PHP_EOL;  // '/\d+/'
+echo $result->original, PHP_EOL;   // /[0-9]+/
+echo $result->optimized, PHP_EOL;  // /\d+/
 echo var_export($result->changes, true), PHP_EOL;
 // array (
 //   0 => 'Wrote [0-9] as \\d.',
@@ -281,7 +282,7 @@ Regex matches
 use PHPRegex\Toolkit\Regex;
 
 $sample = Regex::create()->generate('/[A-Z][a-z]{3,5}\d{2}/');
-echo $sample;  // e.g., "Word12"
+echo $sample, PHP_EOL; // e.g. Word12
 ```
 {: data-run="library" }
 

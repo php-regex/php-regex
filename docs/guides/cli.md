@@ -341,7 +341,7 @@ Regex matches (with flags: i)
 ```
 
 `Status` is the verdict in one line, from `safe (proven)` to `Exponential
-backtracking (proven)`; [the ReDoS guide](redos.md#what-the-verdict-means)
+backtracking (proven)`; [the ReDoS analysis reference](../reference/redos-analysis.md#what-the-verdict-means)
 lists every verdict and what it means. Up to three lines follow it:
 
 - `Model:` what the analysis read differently from the pattern as written, as
@@ -1340,6 +1340,7 @@ final class Str
     }
 }
 
+$input = 'aaa';
 Str::matches($input, '/(a+)+$/'); // linted as preg_match('/(a+)+$/', ...)
 ```
 
@@ -1470,7 +1471,7 @@ When one attempt is proven linear but the unanchored search retries it along a
 run, as `/\s+$/` on a run of spaces, the issue is `regex.lint.redos.search`: the
 search is quadratic in PCRE2's interpreter, `pcre.backtrack_limit` does not stop
 it, and the JIT may avoid it for some patterns (see the
-[ReDoS guide](redos.md#the-cost-of-an-unanchored-search)). It runs
+[ReDoS analysis reference](../reference/redos-analysis.md#the-cost-of-an-unanchored-search)). It runs
 under `--redos`, is `medium` like a proven quadratic attempt, so the default
 `high` threshold hides it, and is a warning in every mode:
 
@@ -1501,12 +1502,12 @@ The same issue is raised at a call of `preg_match_all()`, `preg_replace()`,
 `preg_split()`, or a `Safe\`, composer/pcre, nette/utils, spatie/regex or
 Laravel `Str` form of one, or a `RegexIterator` built in the `ALL_MATCHES`,
 `SPLIT` or `REPLACE` mode, that no literal limit bounds (see the
-[ReDoS guide](redos.md#the-calls-that-run-the-loop) for the list). The pattern is one whose `preg_match()` search stops at an empty match
+[ReDoS analysis reference](../reference/redos-analysis.md#the-calls-that-run-the-loop) for the list). The pattern is one whose `preg_match()` search stops at an empty match
 inside a run: these functions go on after it, and PHP's retry of each empty match
 reads to the end of the run. Or it stops at a short match inside the run, which
 its attempt finds after it read to the end of the run: these functions start
 again where it ends, and pay the run at each match (see the
-[ReDoS guide](redos.md#the-search-of-the-functions-that-look-for-every-match)).
+[ReDoS analysis reference](../reference/redos-analysis.md#the-search-of-the-functions-that-look-for-every-match)).
 The message then starts with `Quadratic search over short matches`. Its attack
 is in the analysis' `every_match_search_cost`:
 
@@ -1610,7 +1611,7 @@ The input is the witness of a proven verdict, 32 pumps of an exponential one and
 what every match needs: `/(a+)+b/` runs on `"a" x 32 . "!b"`, where `"a" x 50 . "!"` would be rejected before any
 backtracking for want of a `b`. Without a proof, the input is built from the culprit the heuristics name.
 `--safe '<pattern>'` measures a fixed variant alongside, `--input` pins the subject,
-`--jit 0` forces the interpreter. See the [ReDoS guide](redos.md#confirmed-mode) for
+`--jit 0` forces the interpreter. See the [ReDoS analysis reference](../reference/redos-analysis.md#confirmed-mode) for
 what a replay does and does not prove.
 
 `--repeat <n>` repeats the input n times between `--prefix` and `--suffix`. The repeated

@@ -157,6 +157,27 @@ final class RunnableFenceTest extends TestCase
     }
 
     #[Test]
+    public function test_a_library_fence_runs_with_the_extensions_the_library_requires(): void
+    {
+        // A distribution's PHP (Debian, Ubuntu, the CI runners) builds
+        // mbstring and tokenizer as shared modules its ini file loads:
+        // without them the library calls an undefined mb_convert_encoding()
+        // to explain a pattern.
+        $manifest = json_decode((string) file_get_contents(self::DOCS.'/../composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($manifest) && \is_array($manifest['require']));
+        $required = array_values(array_map(static fn (string $package): string => substr($package, 4), array_filter(array_map(strval(...), array_keys($manifest['require'])), static fn (string $package): bool => str_starts_with($package, 'ext-'))));
+        $this->assertContains('mbstring', $required);
+
+        $stdout = '';
+        $exitCode = self::runPhp("<?php\n\nuse PHPRegex\\Toolkit\\Regex;\n\nforeach (".var_export($required, true)." as \$name) {\n    echo \$name, ' ', var_export(extension_loaded(\$name), true), \"\\n\";\n}\n\necho Regex::create()->explain('/^a$/');", $stdout, self::AUTOLOAD);
+
+        $this->assertSame(0, $exitCode, $stdout);
+        foreach ($required as $name) {
+            $this->assertStringContainsString($name." true\n", $stdout);
+        }
+    }
+
+    #[Test]
     #[DataProvider('provideLibraryFences')]
     public function test_a_library_fence_uses_the_library(string $code, string $page, int $line): void
     {
@@ -300,6 +321,10 @@ final class RunnableFenceTest extends TestCase
      * error or a fatal writes to stdout/stderr with a non-zero code; an
      * endless loop dies at the deadline instead of taking the suite down.
      *
+     * A plain snippet runs without an ini file, like the bare engine of the
+     * browser. A snippet of the library runs with the ini file, whose
+     * extensions it needs, and the autoloader prepended.
+     *
      * The output lands in files, never in pipes: a pipe read can block on
      * Windows whatever the blocking mode says (php bug 47918), and a child
      * stuck in a loop closes nothing. A file is read only once the child
@@ -320,7 +345,7 @@ final class RunnableFenceTest extends TestCase
         $stderrFile = $file.'.err';
 
         $process = proc_open(
-            [\PHP_BINARY, '-n', '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', ...(null === $prepend ? [] : ['-d', 'auto_prepend_file='.$prepend]), $file],
+            [\PHP_BINARY, ...(null === $prepend ? ['-n'] : ['-d', 'auto_prepend_file='.$prepend]), '-d', 'display_errors=0', '-d', 'error_reporting=E_ALL', $file],
             [1 => ['file', $stdoutFile, 'w'], 2 => ['file', $stderrFile, 'w']],
             $pipes,
         );

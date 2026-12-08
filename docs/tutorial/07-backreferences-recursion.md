@@ -19,7 +19,7 @@ A **backreference** lets you match **exactly the same text** that was captured b
 ```php
 // Match repeated words like "hello hello"
 preg_match('/\b(\w+)\s+\1\b/', 'hello hello world', $matches);
-echo $matches[0]; // "hello hello"
+echo $matches[0], PHP_EOL; // hello hello
 ```
 {: data-run="" }
 
@@ -31,7 +31,7 @@ Easier to read when you have multiple groups:
 
 ```php
 preg_match('/\b(?<word>\w+)\s+\k<word>\b/', 'test test', $matches);
-echo $matches[0]; // "test test"
+echo $matches[0], PHP_EOL; // test test
 ```
 {: data-run="" }
 
@@ -39,7 +39,7 @@ echo $matches[0]; // "test test"
 
 ```php
 preg_match('/(["\'])(.*?)\1/', '"hello"', $matches);
-echo $matches[0]; // '"hello"'
+echo $matches[0], PHP_EOL; // "hello"
 ```
 {: data-run="" }
 
@@ -56,7 +56,7 @@ A **subroutine** reuses the **pattern** of another group: it runs that group's r
 ```php
 // Reuse group 1's pattern
 preg_match('/(a)(?1)/', 'aa', $matches);
-echo $matches[0]; // "aa"
+echo $matches[0], PHP_EOL; // aa
 ```
 {: data-run="" }
 
@@ -66,7 +66,7 @@ Group 1 matches `a`, `(?1)` runs the same pattern again (`a`).
 
 ```php
 preg_match('/(?<char>a)(?&char)/', 'aa', $matches);
-echo $matches[0]; // "aa"
+echo $matches[0], PHP_EOL; // aa
 ```
 {: data-run="" }
 
@@ -81,10 +81,10 @@ echo $matches[0]; // "aa"
 $pattern = '/\((?:[^()]|(?R))*\)/';
 
 preg_match($pattern, '(hello)', $matches);
-echo $matches[0], PHP_EOL; // "(hello)"
+echo $matches[0], PHP_EOL; // (hello)
 
 preg_match($pattern, '(a(b)c)', $matches);
-echo $matches[0], PHP_EOL; // "(a(b)c)"
+echo $matches[0], PHP_EOL; // (a(b)c)
 ```
 {: data-run="" }
 
@@ -119,12 +119,12 @@ Read `(?(1)b|c)` as: *if group 1 took part in the match, match `b` here, otherwi
 // (?(1)b|c): group 1 took part -> require 'b'; otherwise -> require 'c'
 $pattern = '/^(a)?(?(1)b|c)/';
 
-preg_match($pattern, 'ab', $matches); // matches: (a) captured 'a', so 'b' is required
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'c',  $matches); // matches: (a) matched nothing, so 'c' runs
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'ac');           // no match: group 1 took part, so 'b' is required
-echo preg_match($pattern, 'ac'), PHP_EOL;  // 0
+preg_match($pattern, 'ab', $matches); // (a) captured 'a', so 'b' is required
+echo $matches[0], PHP_EOL;            // ab
+preg_match($pattern, 'c',  $matches); // (a) matched nothing, so 'c' runs
+echo $matches[0], PHP_EOL;            // c
+// no match: group 1 took part, so 'b' is required
+echo preg_match($pattern, 'ac'), PHP_EOL; // 0
 ```
 {: data-run="" }
 
@@ -133,10 +133,10 @@ echo preg_match($pattern, 'ac'), PHP_EOL;  // 0
 ```php
 $pattern = '/^(?<has>a)?(?(has)b|c)/';
 
-preg_match($pattern, 'ab', $matches); // matches
-echo $matches[0], PHP_EOL;
-preg_match($pattern, 'c',  $matches); // matches
-echo $matches[0], PHP_EOL;
+preg_match($pattern, 'ab', $matches);
+echo $matches[0], PHP_EOL; // ab
+preg_match($pattern, 'c',  $matches);
+echo $matches[0], PHP_EOL; // c
 ```
 {: data-run="" }
 
@@ -250,7 +250,14 @@ vendor/bin/regex diagram '/(["\'])(.*?)\1/'
 use PHPRegex\Toolkit\Regex;
 
 $regex = Regex::create();
-echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/');
+echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/'), PHP_EOL;
+// Regex matches
+//   Capturing group (named: 'word')
+//     Character Type: A word character [a-zA-Z_0-9], one or more times
+//   End group
+//   Character Type: A whitespace character [ \t\n\x0B\f\r], one or more times
+//   Backreference: whatever the capturing group "word" matched
+//   Assertion: a word boundary
 ```
 {: data-run="library" }
 

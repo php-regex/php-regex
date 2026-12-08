@@ -28,6 +28,7 @@ This section freezes behavior you build against: diagnostics, output shapes, com
 ## Use the data
 
 - [API reference](api.md): entry points, result objects, and exceptions.
+- [ReDoS analysis](redos-analysis.md): what a ReDoS verdict guarantees and its limits, the witness, confirmed mode, and every result field.
 - [JSON output](json-output.md): every key the CLI and the Symfony and Laravel reports print.
 - [Capture shapes](capture-shapes.md): what `preg_match()` writes into `$matches`.
 - [Pattern info](pattern-info.md): capture count, lengths, limits, and target compatibility.
