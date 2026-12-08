@@ -130,6 +130,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         yield 'JavaScript' => ['dialect' => 'js', 'heading' => 'Transpiled (JavaScript):'];
         yield 'the HTML pattern attribute' => ['dialect' => 'html', 'heading' => 'Transpiled (HTML pattern attribute):'];
         yield 'Python' => ['dialect' => 'python', 'heading' => 'Transpiled (Python):'];
+        yield 'Go' => ['dialect' => 'go', 'heading' => 'Transpiled (Go):'];
+        yield 'Rust' => ['dialect' => 'rust', 'heading' => 'Transpiled (Rust):'];
     }
 
     #[Test]
@@ -139,7 +141,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py", $output);
+        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs", $output);
     }
 
     #[Test]

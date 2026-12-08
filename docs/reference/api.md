@@ -663,7 +663,7 @@ echo Regex::create()->compact("/\n    (?<year>\d{4})   # year\n    -\n    (?<mon
 
 ### transpile(string $regex, Dialect|string $dialect, ?TranspileOptions $options = null): TranspileResult
 
-Transpiles a PCRE literal to another regex dialect: JavaScript, the HTML `pattern` attribute, or Python.
+Transpiles a PCRE literal to another regex dialect: JavaScript, the HTML `pattern` attribute, Python, Go or Rust.
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -682,12 +682,31 @@ echo $result->constructor, PHP_EOL;  // re.compile(r'(?P<word>\w+)', re.ASCII | 
 {: data-run="library" }
 
 Notes:
-- The dialect is a case of `PHPRegex\Transpiler\Dialect` (`JavaScript`, `HtmlPattern`, `Python`), or a name
-  `Dialect::fromName()` takes: `javascript` or `js`, `html_pattern`, `html-pattern` or `html`, `python` or `py`,
-  in any case.
+- The dialect is a case of `PHPRegex\Transpiler\Dialect` (`JavaScript`, `HtmlPattern`, `Python`, `Go`, `Rust`), or
+  a name `Dialect::fromName()` takes: `javascript` or `js`, `html_pattern`, `html-pattern` or `html`, `python` or
+  `py`, `go` or `golang`, `rust` or `rs`, in any case.
   `Dialect::names()` lists them. A name no dialect answers to throws `InvalidRegexOptionException`, before the
   pattern is read. `$dialect->label()` is the name the console commands show it under: `JavaScript`,
-  `HTML pattern attribute` or `Python`.
+  `HTML pattern attribute`, `Python`, `Go` or `Rust`.
+- Go's `regexp` package and Rust's `regex` crate read one syntax and match in a time linear in the subject. Neither
+  language has a regex literal: `literal` is a raw string, `` `^\d+$` `` for Go and `r"^[0-9]+$"` for Rust, with the
+  flags the engine reads written before the pattern (`(?ims)`), and `constructor` a `regexp.MustCompile()` or a
+  `Regex::new()` call. Such an engine keeps no text to match again, never looks around and never commits: a
+  backreference, a lookaround, a recursion, a conditional, `\K`, `\G` and a verb throw `TranspileException`, and so
+  does a possessive quantifier or an atomic group whose commitment decides the match (`/a++a/`; `/a++b/` is written
+  `a+b`, with a note). What the engines read otherwise is written as PCRE reads it: without `u`, case is spelled out
+  (`/ok/i` is `[oO][kK]`, since `(?i)` folds `k` with the Kelvin sign in both engines) and Rust's Unicode `\d`, `\w`,
+  `\s` and `\b` are `[0-9]`, `[[:word:]]`, `[[:space:]]` and `(?-u:\b)`; under `u`, `(?i)` is written, and `\d`,
+  `\w` and `\s` are `\p{Nd}`, `[\p{L}\p{N}_]` and a class of the spaces, while `\b` and a POSIX class are refused. A
+  bare script name, which PCRE2 reads as the script extensions from 10.40, is `\p{scx=Greek}` for Rust and refused
+  for Go, which knows the script alone (`\p{sc:Greek}` is `\p{Greek}` there). Under a repeat without bound PCRE
+  takes one repetition that matches empty, with the groups it sets, where these engines take none: such a repeat
+  whose empty repetition sets a group (`/(a?)+/`) or is tried before a longer one (`/(?:a??b?)*/`) is refused. Go
+  alone refuses a count past 1000, the counts of the repeats it stands in multiplied, and a group named past ASCII.
+  Two differences are written with a warning in `$result->warnings`, no lookahead being there to write them with:
+  `$` without `D` and `\Z` also match before a newline that ends the subject, where the engines read the end alone
+  (`Add D`, or write `\z`, and the two agree), and under `m` a `^` that a match may end on (`/^$/m`) does not match
+  after a newline that ends the subject, where theirs does.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
@@ -1116,7 +1135,7 @@ Returned by `format()` and `compact()`, never built by hand: its constructor is 
 
 ### TranspileResult
 
-Returned by `transpile()`. Includes the output for the target, JavaScript, the HTML `pattern` attribute or Python, and diagnostics.
+Returned by `transpile()`. Includes the output for the target, JavaScript, the HTML `pattern` attribute, Python, Go or Rust, and diagnostics.
 
 ```php
 $result = Regex::create()->transpile('/(?P<word>\\w+)/i', 'javascript');

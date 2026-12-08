@@ -13,8 +13,9 @@ CHANGELOG
  * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
    transpile` does: `--target` and `-t` are unknown options. The console
    output heads the translation with the dialect's display name,
-   `Transpiled (JavaScript):` (`HTML pattern attribute`, `Python`), the
-   pair of `Source (PCRE):`, where it said `Target (Javascript):`.
+   `Transpiled (JavaScript):` (`HTML pattern attribute`, `Python`, `Go`,
+   `Rust`), the pair of `Source (PCRE):`, where it said
+   `Target (Javascript):`.
  * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
    as the toolkit's `Regex` does, where 1.x said `getCache()` and
    `getCacheStats()`.
@@ -178,9 +179,11 @@ CHANGELOG
    `{error, details, snippet}` errors; `regex:lint` prints its machine reports
    under `--quiet` and a JSON failure as the error envelope, with its `stage`.
  * `regex:transpile --dialect` takes the transpiler's dialects, as `regex
-   transpile` does: `javascript` (alias `js`) and `python` (alias `py`). The
-   `ruby`, `go`, `rust`, `java`, `csharp` and `swift` values, which never
-   transpiled, are gone; an unknown dialect is a usage error (exit 2, `stage`
+   transpile` does: `javascript` (alias `js`), `html_pattern` (alias `html`),
+   `python` (alias `py`), `go` (alias `golang`) and `rust` (alias `rs`). `go`
+   and `rust`, which 1.x listed and never transpiled, are translated now. The
+   `ruby`, `java`, `csharp` and `swift` values, which never transpiled
+   either, are gone; an unknown dialect is a usage error (exit 2, `stage`
    `usage` in JSON). `--format` values are case-insensitive.
  * `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
    `#[Language('RegExp')]`) in the configured `paths` (the linted ones when

@@ -1566,10 +1566,12 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `{error, details, snippet}` error is the envelope: `error` holds what
   `details` held, and the snippet is `validation.caret_snippet`.
 - Laravel's `regex:transpile --dialect` takes the transpiler's dialects:
-  `javascript` (or `js`, as in the CLI) and `python` (or `py`). `ruby`, `go`,
-  `rust`, `java`, `csharp` and `swift` were listed but never translated: 1.x
-  accepted them, then failed with exit code 1. They are an unknown dialect
-  now, a usage error with exit code 2, stage `usage` in JSON.
+  `javascript` (or `js`, as in the CLI), `html_pattern` (or `html`), `python`
+  (or `py`), `go` (or `golang`) and `rust` (or `rs`). `ruby`, `go`, `rust`,
+  `java`, `csharp` and `swift` were listed but never translated: 1.x
+  accepted them, then failed with exit code 1. `go` and `rust` are
+  translated now; the four others are an unknown dialect, a usage error
+  with exit code 2, stage `usage` in JSON.
 - Enum values are in snake_case, as every other value: the indexed
   determinizer is `subset_indexed` (`DeterminizationAlgorithm::SubsetIndexed`,
   `regex compare --determinizer`, `automata.determinization_algorithm` in the

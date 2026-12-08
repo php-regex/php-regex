@@ -549,7 +549,7 @@ final class HelpCommandTest extends TestCase
 
     /**
      * `transpile --dialect=html` writes an HTML pattern attribute: the page
-     * and the overview name the three dialects, each one the command takes,
+     * and the overview name the five dialects, each one the command takes,
      * in the row of the option with its short alias.
      */
     #[Test]
@@ -558,10 +558,10 @@ final class HelpCommandTest extends TestCase
         $rows = self::section(self::commandHelp('transpile'), 'Options');
         $page = $rows['-d, --dialect <dialect>'] ?? null;
 
-        $this->assertSame('Dialect (js, html, python)', $page);
+        $this->assertSame('Dialect (js, html, python, go, rust)', $page);
         $this->assertSame([], preg_grep('/--target\b/', array_keys($rows)));
 
-        foreach (['js', 'html', 'python'] as $dialect) {
+        foreach (['js', 'html', 'python', 'go', 'rust'] as $dialect) {
             $this->assertContains($dialect, Dialect::names());
         }
     }

@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Transpiler;
+
+use PHPRegex\Toolkit\Regex;
+use PHPRegex\Transpiler\Exception\TranspileException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Go's regexp and Rust's regex match in a time linear in the subject: they
+ * keep no text to match again, never look around and never commit. What
+ * PCRE says with one of those has no equivalent there and is refused, for
+ * both, with the same words.
+ */
+final class LinearTimeRefusalTest extends TestCase
+{
+    private const ENGINES = ['go' => 'Go regexp', 'rust' => 'Rust regex'];
+
+    private const GROUP_SET_BY_AN_EMPTY_REPETITION = 'A capturing group in a repetition without bound that may match empty cannot be carried into %1$s: PCRE takes an empty repetition and the groups it sets, %1$s never does.';
+
+    private const EMPTY_REPETITION_TAKEN_FIRST = 'A repetition without bound that may match empty before it tries a longer match cannot be carried into %1$s: PCRE takes the empty repetition and stops, %1$s goes on to the longer one.';
+
+    #[Test]
+    #[DataProvider('provideRefusals')]
+    public function test_what_a_linear_time_engine_cannot_say_is_refused(string $dialect, string $pattern, string $message, int $offset): void
+    {
+        try {
+            Regex::create(['cache' => null])->transpile($pattern, $dialect);
+            $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
+        } catch (TranspileException $e) {
+            $this->assertSame($message, $e->getMessage());
+            $this->assertSame($offset, $e->offset);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, pattern: string, message: string, offset: int}>
+     */
+    public static function provideRefusals(): iterable
+    {
+        $refusals = [
+            'a lookahead' => ['/a(?=b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1],
+            'a negative lookahead' => ['/a(?!b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1],
+            'a lookbehind' => ['/(?<=a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0],
+            'a negative lookbehind' => ['/(?<!a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0],
+            'a backreference' => ['/(a)\1/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 3],
+            'a named backreference' => ['/(?<q>[\'"]).*?\k<q>/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 13],
+            'an atomic group that commits' => ['/(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched.', 0],
+            'a possessive quantifier that commits' => ['/a++a/', 'Possessive quantifiers are not supported in %s, which never commits to what it matched.', 0],
+            'a match start reset' => ['/a\Kb/', '\K is not supported in %s.', 1],
+            'the end of the last match' => ['/\Ga/', '\G is not supported in %s.', 0],
+            'a conditional' => ['/(a)?(?(1)b|c)/', 'Conditional subpatterns are not supported in %s.', 4],
+            'a recursion' => ['/(a|b(?1))/', 'Subroutine calls are not supported in %s.', 4],
+            'a verb' => ['/a(*SKIP)b/', 'PCRE verbs are not supported in %s.', 1],
+            'a branch reset' => ['/(?|(a)|(b))/', 'Branch reset groups are not supported in %s.', 0],
+            'a callout' => ['/a(?C1)b/', 'Callouts are not supported in %s.', 1],
+            'a character but the newline' => ['/a\Nb/', 'Unsupported character type in %s: \N.', 1],
+            'a grapheme cluster' => ['/\X/u', 'Unsupported character type in %s: \X.', 0],
+            'a byte' => ['/a\Cb/', 'Unsupported character type in %s: \C.', 1],
+            'duplicate names' => ['/(?J)(?<a>x)|(?<a>y)/', 'The inline flags (?J) cannot be carried into %s.', 0],
+            // Under u PHP compiles with UCP: a word character is a letter of any script, in ASCII for both engines but for Rust's Unicode "\b", which reads other characters than PCRE's.
+            'a word boundary under u' => ['/\bé/u', '%s reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', 0],
+            'a POSIX class under u' => ['/[[:alpha:]]/u', 'Under u PCRE reads [:alpha:] with the Unicode properties, where %s reads it in ASCII: write the property, as \p{L} for [:alpha:].', 1],
+            // PCRE2 reads them as any cased letter under /i from 10.45, as themselves before.
+            'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0],
+            'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0],
+            'a property PCRE alone names' => ['/\p{Xan}/u', 'Unsupported Unicode property in %s: Xan.', 0],
+        ];
+
+        foreach (self::ENGINES as $dialect => $engine) {
+            foreach ($refusals as $name => [$pattern, $message, $offset]) {
+                yield $name.', for '.$dialect => ['dialect' => $dialect, 'pattern' => $pattern, 'message' => \sprintf($message, $engine), 'offset' => $offset];
+            }
+        }
+    }
+
+    /**
+     * What the transpiler refuses for every target is refused for these
+     * two in the same words: a byte that is no character, and a group
+     * repeated no time that PCRE2 reads the start of the pattern from.
+     */
+    #[Test]
+    #[DataProvider('provideRefusalsOfEveryTarget')]
+    public function test_what_every_target_refuses_is_refused(string $dialect, string $pattern, string $message): void
+    {
+        $this->expectException(TranspileException::class);
+        $this->expectExceptionMessage($message);
+
+        Regex::create(['cache' => null])->transpile($pattern, $dialect);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, pattern: string, message: string}>
+     */
+    public static function provideRefusalsOfEveryTarget(): iterable
+    {
+        foreach (array_keys(self::ENGINES) as $dialect) {
+            yield 'a byte above ASCII, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/\xE9/', 'message' => 'A byte above 0x7F has no equivalent in this target, which reads characters, not bytes: without the u flag PCRE matches that byte alone. Add u.'];
+            yield 'a multibyte character in a class, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/[é]/', 'message' => 'A multibyte character in a class has no equivalent in this target'];
+            yield 'a zero repeat that moves the start, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x|.*){0}a/', 'message' => 'A group repeated no time that holds, in an alternative after its first'];
+        }
+    }
+
+    /**
+     * Under a repeat without bound, PCRE takes one repetition that matches
+     * empty, with the groups it sets, and stops there. An engine that
+     * simulates an automaton never takes an empty repetition: the groups
+     * keep what the last repetition that took a character gave them.
+     *
+     * @param list<array{string, int}> $groups the groups preg_match() reports, each with its offset
+     */
+    #[Test]
+    #[DataProvider('provideGroupsSetByAnEmptyRepetition')]
+    public function test_a_group_an_empty_repetition_sets_is_refused(string $dialect, string $engine, string $pattern, string $subject, array $groups): void
+    {
+        // Oracle: the groups PCRE reports, each with its offset; Go 1.24 and
+        // regex 1.13 report the group of the repetition before, "a" at 0 for
+        // "(a?)+" on "a".
+        $this->assertSame(1, preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame($groups, $matches);
+
+        try {
+            Regex::create(['cache' => null])->transpile($pattern, $dialect);
+            $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
+        } catch (TranspileException $e) {
+            $this->assertSame(\sprintf(self::GROUP_SET_BY_AN_EMPTY_REPETITION, $engine), $e->getMessage());
+            $this->assertSame(0, $e->offset);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, engine: string, pattern: string, subject: string, groups: list<array{string, int}>}>
+     */
+    public static function provideGroupsSetByAnEmptyRepetition(): iterable
+    {
+        foreach (self::ENGINES as $dialect => $engine) {
+            yield 'an optional item in a group repeated, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(a?)+/', 'subject' => 'a', 'groups' => [['a', 0], ['', 1]]];
+            yield 'a star in a group under a star, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(a*)*/', 'subject' => 'aa', 'groups' => [['aa', 0], ['', 2]]];
+            yield 'a lowest count without bound, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(a?){2,}/', 'subject' => 'aa', 'groups' => [['aa', 0], ['', 2]]];
+            yield 'a group inside the repeated one, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:(a?)b?)+/', 'subject' => 'ab', 'groups' => [['ab', 0], ['', 2]]];
+        }
+    }
+
+    /**
+     * A repetition that tries empty first: PCRE takes it and stops, the
+     * match ending where the repeat was entered, and the engines go on to
+     * the longer one.
+     */
+    #[Test]
+    #[DataProvider('provideEmptyRepetitionsTakenFirst')]
+    public function test_a_repetition_that_tries_empty_first_is_refused(string $dialect, string $engine, string $pattern, string $subject, string $matched): void
+    {
+        // Oracle: what PCRE finds; Go 1.24 and regex 1.13 find "ba" with
+        // "(?:a??b?)*" in "ba".
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($matched, $matches[0]);
+
+        try {
+            Regex::create(['cache' => null])->transpile($pattern, $dialect);
+            $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
+        } catch (TranspileException $e) {
+            $this->assertSame(\sprintf(self::EMPTY_REPETITION_TAKEN_FIRST, $engine), $e->getMessage());
+            $this->assertSame(0, $e->offset);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, engine: string, pattern: string, subject: string, matched: string}>
+     */
+    public static function provideEmptyRepetitionsTakenFirst(): iterable
+    {
+        foreach (self::ENGINES as $dialect => $engine) {
+            yield 'a lazy item before an optional one, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??b?)*/', 'subject' => 'ba', 'matched' => 'b'];
+            yield 'a lazy item alone, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??)*/', 'subject' => 'a', 'matched' => ''];
+            yield 'a lowest count without bound, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??b?){2,}/', 'subject' => 'bba', 'matched' => 'bb'];
+            yield 'an optional item under U, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a?b?)*/U', 'subject' => 'ab', 'matched' => ''];
+        }
+    }
+
+    /**
+     * A repetition with a bound, one that takes a character each time, and
+     * one whose empty repetition sets no group and comes after the longer
+     * one read alike in PCRE and in both engines: they are written.
+     */
+    #[Test]
+    #[DataProvider('provideRepetitionsReadAlike')]
+    public function test_a_repetition_both_read_alike_is_written(string $dialect, string $pattern, string $expected): void
+    {
+        $result = Regex::create(['cache' => null])->transpile($pattern, $dialect);
+
+        $this->assertSame($expected, $result->pattern);
+        $this->assertSame([], $result->warnings);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, pattern: string, expected: string}>
+     */
+    public static function provideRepetitionsReadAlike(): iterable
+    {
+        foreach (array_keys(self::ENGINES) as $dialect) {
+            yield 'a group that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a|b)*c/', 'expected' => '(a|b)*c'];
+            yield 'a repeat that takes a character under a star, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a+)*b/', 'expected' => '(a+)*b'];
+            yield 'a group repeated a counted number of times, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a?){2}b/', 'expected' => '(a?){2}b'];
+            yield 'a lazy item repeated up to a bound, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??b?){1,3}c/', 'expected' => '(?:a??b?){1,3}c'];
+            yield 'an optional item without a group, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a?)*b/', 'expected' => '(?:a?)*b'];
+            yield 'an empty branch after the longer one, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a|)+b/', 'expected' => '(?:a|)+b'];
+            yield 'a group the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)|b?)+c/', 'expected' => '(?:(a)|b?)+c'];
+            yield 'optional groups the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)?(b)?)+c/', 'expected' => '(?:(a)?(b)?)+c'];
+        }
+    }
+}

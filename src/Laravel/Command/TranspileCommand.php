@@ -42,7 +42,7 @@ final class TranspileCommand extends Command
      */
     protected $signature = 'regex:transpile
         {pattern : The regex pattern to transpile}
-        {--d|dialect=javascript : Dialect (javascript, js, html_pattern, html-pattern, html, python, py)}
+        {--d|dialect=javascript : Dialect (javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs)}
         {--python-version= : The Python release the pattern runs on (3.11 carries atomic groups)}
         {--format=console : Output format (console, json)}';
 

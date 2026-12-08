@@ -48,7 +48,8 @@ final class Transpiler
      *
      * @param string                $regex   The regex as written, delimiters and flags included ("/[a-z]+/i")
      * @param Dialect|string        $dialect The dialect, or a name Dialect::fromName() takes: "javascript"
-     *                                       or "js", "html_pattern" or "html", "python" or "py"
+     *                                       or "js", "html_pattern" or "html", "python" or "py", "go"
+     *                                       or "golang", "rust" or "rs"
      * @param TranspileOptions|null $options What the dialects may do; null reads the defaults
      *
      * @throws InvalidRegexOptionException when $dialect is a name no dialect answers to
