@@ -136,10 +136,15 @@ CHANGELOG
    without u (`[\p{L}\P{L}]*`, `[\x00-\xff\p{L}]*`), a class holding
    `\d`, `\s`, `\w` or a POSIX class other than `[:ascii:]` and
    `[:blank:]` under `(*UCP)` (`[\s\S]*`, 39 then 630 ms on PCRE2 10.49),
-   and a negated class under u other than `[^\P{Any}]` (`[^\p{Cs}]*`).
-   Their searches are quadratic, and the loop before a possessive repeat
-   of them gives back one character at a time: `/\A.+\P{Cs}*+x/` is
-   quadratic (0.68 then 11 ms on 1,000 then 4,000 `!` and `!x`).
+   a negated class under u other than `[^\P{Any}]` (`[^\p{Cs}]*`), and,
+   under u and i, a class whose ranges leave out a character that no other
+   case of theirs fills, though a property beside them matches it
+   (`[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*`, 7 then 114 ms on 500 then
+   2,000 `x!` on PCRE2 10.49; ranges that leave out U+0100 and hold U+0101
+   are that item). Their searches are quadratic, and the loop before a
+   possessive repeat of them gives back one character at a time:
+   `/\A.+\P{Cs}*+x/` is quadratic (0.68 then 11 ms on 1,000 then 4,000 `!`
+   and `!x`).
  * A repeat of one character PCRE2 makes possessive before an atomic
    group, or a bounded possessive repeat of a group, whose body may match
    nothing, as if the group could not be skipped, is read possessive: it

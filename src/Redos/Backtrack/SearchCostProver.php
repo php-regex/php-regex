@@ -45,6 +45,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Parser\Validation\OtherCases;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\RedosSearchCost;
@@ -528,7 +529,7 @@ final class SearchCostProver
         // "\G" holds where a replay pins an attempt, as it does at each call
         // of the loop of every match, never at a later attempt of a search.
         $pinnable = $everyMatch || !self::holds($regex->pattern, static fn (NodeInterface $node): bool => $node instanceof AssertionNode && 'G' === $node->value);
-        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive);
+        $counted = self::countingReads($pattern, $regex, $sets, $unicode, $caseless, $ucp, $pnfa->madePossessive, $target);
         $replayed = null;
         $measured = true;
         // A witness the model does not read exactly may stand on attempts
@@ -604,7 +605,7 @@ final class SearchCostProver
      * @param array<int, int>     $possessed where the quantifier ends of each repeat PCRE2 makes
      *                                       possessive, by where its atom starts (Pnfa::$madePossessive)
      */
-    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed): string
+    private static function countingReads(string $pattern, RegexNode $regex, array $sets, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target): string
     {
         $parts = NoJit::split($pattern);
         if (null === $parts) {
@@ -623,7 +624,7 @@ final class SearchCostProver
 
         $universe = CharSet::universe($unicode);
         $atoms = [];
-        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $atoms);
+        self::repeatedCharacters($regex->pattern, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
         krsort($atoms);
         foreach ($atoms as $start => [$end, $literal]) {
             $atom = substr($body, $start, $end - $start);
@@ -655,19 +656,19 @@ final class SearchCostProver
      *
      * @param-out array<int, array{int, string|null}> $atoms
      */
-    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, array &$atoms): void
+    private static function repeatedCharacters(NodeInterface $node, array $sets, CharSet $universe, bool $unicode, bool $caseless, bool $ucp, array $possessed, PcreTarget $target, array &$atoms): void
     {
         if ($node instanceof QuantifierNode) {
             $atom = $node->node;
             $start = $atom->getStartPosition();
             $set = $sets[$start] ?? null;
-            if (null === $set ? isset($possessed[$start]) : (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp))) {
+            if (null === $set ? isset($possessed[$start]) : (!$universe->subtract($set)->isEmpty() || false === self::isAnyCharacter($atom, $unicode, $caseless, $ucp, $target))) {
                 $atoms[$start] = [$atom->getEndPosition(), $atom instanceof LiteralNode ? $atom->value : null];
             }
         }
 
         foreach ($node->getChildren() as $child) {
-            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $atoms);
+            self::repeatedCharacters($child, $sets, $universe, $unicode, $caseless, $ucp, $possessed, $target, $atoms);
         }
     }
 
@@ -975,7 +976,7 @@ final class SearchCostProver
                 return [false, false];
             }
 
-            $anchored = self::isAnyCharacter($node->node, $unicode, $caseless, $ucp);
+            $anchored = self::isAnyCharacter($node->node, $unicode, $caseless, $ucp, $target);
 
             return null === $anchored ? null : [$anchored, false];
         }
@@ -1027,13 +1028,20 @@ final class SearchCostProver
      * properties count for nothing there, so "[\s\S]" is no such class. A
      * negated class is that item only as the negation of "\P{Any}" alone
      * (pcre2test 10.49; the search of /[^\p{Cs}]*x!\d/u is quadratic on
-     * 10.46 and 10.49). Under u and i, a class whose gaps the other cases
-     * may fill is undecided, and so is one holding an item not read here:
-     * null.
+     * 10.46 and 10.49). Under u and i, PCRE2 adds to a class the other case
+     * of each character it holds, never one a property matches: the gap the
+     * class leaves is filled where the other case of each of its characters,
+     * in the target's tables, is one the class holds. The search of
+     * /[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*x!\d/iu is linear on 10.49, that of
+     * /[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*x!\d/iu quadratic: U+4E00
+     * has no other case, and "\p{L}" alone matches it. A character whose
+     * caseless set holds a third, which another case in the set may bring,
+     * counts as left out. A class holding an item not read here is
+     * undecided: null.
      *
      * @param bool $ucp whether the pattern opens with "(*UCP)", read without u
      */
-    private static function isAnyCharacter(NodeInterface $atom, bool $unicode, bool $caseless, bool $ucp): ?bool
+    private static function isAnyCharacter(NodeInterface $atom, bool $unicode, bool $caseless, bool $ucp, PcreTarget $target): ?bool
     {
         if ($atom instanceof DotNode) {
             return true;
@@ -1089,9 +1097,28 @@ final class SearchCostProver
             return null;
         }
 
-        // The other cases may fill a gap under i, never one among the
-        // surrogates, which have none.
-        return $caseless && $gap->intersect(CharSet::range(0xD800, 0xDFFF))->isEmpty() ? null : false;
+        return $caseless && self::otherCasesFill($gap, $covered, $target);
+    }
+
+    /**
+     * Whether the other case of each character of the gap is one the class
+     * holds (isAnyCharacter()). The first character without one ends the
+     * read, so it goes through the characters that have another case at
+     * most. A surrogate has none.
+     */
+    private static function otherCasesFill(CharSet $gap, CharSet $covered, PcreTarget $target): bool
+    {
+        $cases = OtherCases::of($target);
+        foreach ($gap->ranges as [$from, $to]) {
+            for ($codePoint = $from; $codePoint <= $to; $codePoint++) {
+                $other = $cases->otherCase($codePoint);
+                if ($other === $codePoint || !$covered->contains($other)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -1245,7 +1272,8 @@ final class SearchCostProver
      * moves such a repeat to the end of the subject in one step, so a run
      * read through it costs nothing. A run another loop reads is not
      * concerned. The target says which atoms it reads so
-     * (jumpsAsCompiled()).
+     * (jumpsAsCompiled()); a class undecided (isAnyCharacter()) keeps its
+     * reads.
      *
      * @param array<int, CharSet> $sets
      * @param array<int, true>    $jumps the offsets of their characters
@@ -1264,7 +1292,7 @@ final class SearchCostProver
             $offset = $repeat->node->getStartPosition();
             $set = $sets[$offset] ?? null;
             if (null !== $bounds && null === $bounds->max && null !== $set && CharSet::universe($unicode)->subtract($set)->isEmpty()
-                && false !== self::isAnyCharacter($repeat->node, $unicode, $caseless, $ucp) && self::jumpsAsCompiled($repeat->node, $target)) {
+                && true === self::isAnyCharacter($repeat->node, $unicode, $caseless, $ucp, $target) && self::jumpsAsCompiled($repeat->node, $target)) {
                 $jumps[$offset] = true;
             }
         }

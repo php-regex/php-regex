@@ -44,9 +44,13 @@ use PHPUnit\Framework\TestCase;
  * where its bytes cover every one, nor is one holding "\d", "\s", "\w" or a
  * POSIX class other than "[:ascii:]" and "[:blank:]" under "(*UCP)", which
  * reads them as properties, nor a property alone other than "\p{Any}", nor
- * under u a negated class other than that of "\P{Any}" alone: PCRE2 reads
- * them one character at a time on every release, and moves no possessive
- * repeat of them in one step either.
+ * under u a negated class other than that of "\P{Any}" alone, nor under u
+ * and i a class whose ranges leave out a character that no other case of
+ * theirs fills, though a property beside them matches it (U+4E00, which
+ * has no other case, beside "\p{L}"): PCRE2 reads them one character at a
+ * time on every release, and moves no possessive repeat of them in one step
+ * either. The other case of a character the ranges hold fills the gap:
+ * ranges that leave out U+0100 and hold U+0101 are that item under i.
  *
  * Engine, the interpreter, the search on "x!" repeated 1,000 then 4,000
  * times: /[\s\S]*x!\d/ takes 36 then 575 ms on PCRE2 10.44 (PHP 8.4
@@ -115,6 +119,7 @@ final class RedosLeadingRunSearchStartTest extends TestCase
         yield '\P{Any} beside every byte' => ['pattern' => '/[\P{Any}\x00-\xff]*x!\d/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield '[\p{Any}] under u' => ['pattern' => '/[\p{Any}]*x!\d/u', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a class of every code point under u' => ['pattern' => '/[\x{0}-\x{10ffff}]*x!\d/u', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a class under iu whose gap the other cases fill' => ['pattern' => '/[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*x!\d/iu', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield '[\h\H] under u' => ['pattern' => '/[\h\H]*x!\d/u', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield '[^\P{Any}] under u' => ['pattern' => '/[^\P{Any}]*x!\d/u', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a class of every byte under (*UCP)' => ['pattern' => '/(*UCP)[\x00-\xff]*x!\d/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
@@ -167,6 +172,8 @@ final class RedosLeadingRunSearchStartTest extends TestCase
         yield 'a negated property' => ['pattern' => '/[^\p{Cs}]*x!\d/'];
         yield 'a negated property under u' => ['pattern' => '/[^\p{Cs}]*x!\d/u'];
         yield 'a negated property beside \P{Any} under u' => ['pattern' => '/[^\P{Any}\p{Cs}]*x!\d/u'];
+        yield 'a class under iu whose gap only a property fills' => ['pattern' => '/[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*x!\d/iu'];
+        yield 'a class under iu whose gap holds two cases it leaves out' => ['pattern' => '/[\x{0}-\x{FF}\x{102}-\x{10FFFF}\p{L}]*x!\d/iu'];
         yield 'a property alone' => ['pattern' => '/\P{Cs}*x!\d/'];
         yield 'a property alone under u' => ['pattern' => '/\P{Cs}*x!\d/u'];
         yield 'a property alone, negated inside its braces' => ['pattern' => '/\p{^Cs}*x!\d/'];

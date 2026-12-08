@@ -35,7 +35,11 @@ use PHPUnit\Framework\TestCase;
  * and "\p{Any}", both moved in one step by the JIT from PCRE2 10.34 only; a
  * class that matches every character compiles to it from 10.45, and was
  * read one character at a time before. The dot without s and "\N" never are
- * that item, nor is a group around it.
+ * that item, nor is a group around it. Under u and i, PCRE2 adds the other
+ * case of each character a class holds, never those a property matches: a
+ * class whose ranges leave out U+0100 and hold U+0101 is that item, one
+ * whose ranges leave out U+4E00, which has no other case, is not, though
+ * "\p{L}" beside them matches it.
  *
  * Engine, the interpreter, "!" repeated then "!x", four times as long:
  * /\A.+[\s\S]*+x/ 0.06 then 0.22 ms on PCRE2 10.49 (PHP 8.4.28), 4.6 then
@@ -88,6 +92,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a possessive [\p{Any}] under u' => ['pattern' => '/\A.+[\p{Any}]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a possessive [\h\H] under u' => ['pattern' => '/\A.+[\h\H]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+        yield 'a possessive class under iu whose gap the other cases fill' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
     }
 
     /**
@@ -132,6 +137,8 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive dot-star without s' => ['pattern' => '/\A.+.*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
         yield 'a possessive \N-star under s' => ['pattern' => '/\A.+\N*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
         yield 'a possessive [\s\S] under u' => ['pattern' => '/\A.+[\s\S]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
+        yield 'a possessive class under iu whose gap only a property fills' => ['pattern' => '/\A.+[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
+        yield 'a possessive class under iu whose gap holds two cases it leaves out' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{102}-\x{10FFFF}\p{L}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'degree' => 2];
         yield 'a possessive [^\n]' => ['pattern' => '/\A.+[^\n]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'degree' => 2];
         yield 'a possessive repeat of a group around the dot' => ['pattern' => '/\A.+(?:.)*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 250, 'degree' => 2];
         yield 'a possessive dot-star without s tried in a loop' => ['pattern' => '/\A(?:a|[^\n]*+b)*c/', 'pump' => 'a', 'suffix' => '!c', 'words' => 2000, 'degree' => 2];
