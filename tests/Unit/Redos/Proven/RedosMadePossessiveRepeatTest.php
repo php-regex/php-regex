@@ -27,6 +27,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -247,6 +248,28 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     }
 
     /**
+     * What each way into an atomic group starts with is gathered once per
+     * way: "a*" before an atomic group of 8,000 characters under u, about
+     * the most PCRE2 compiles, is read in the time the same group takes with
+     * its empty alternative last, which no way is gathered for. Gathered by
+     * copying the ways so far again at each one, the group with its empty
+     * alternative first took half as long again (0.28 then 0.19 s, PHP
+     * 8.4.28).
+     */
+    #[Test]
+    public function test_the_ways_into_a_wide_atomic_group_are_gathered_once_each(): void
+    {
+        $characters = implode('|', array_map(static fn (int $code): string => \sprintf('\x{%X}', $code), range(0x100, 0x100 + 7999)));
+        $emptyFirst = '/a*(?>|'.$characters.')a/u';
+        $emptyLast = '/a*(?>'.$characters.'|)a/u';
+        $this->assertSame([1, 1], [preg_match($emptyFirst, 'aa'), preg_match($emptyLast, 'aa')], 'Oracle: PCRE2 compiles both groups.');
+
+        $first = self::analysisSeconds($emptyFirst);
+        $last = self::analysisSeconds($emptyLast);
+        $this->assertLessThan(1.25 * $last, $first, \sprintf('The empty alternative first: %.3f s, last: %.3f s.', $first, $last));
+    }
+
+    /**
      * A repeat made possessive gives nothing back to what follows the
      * group, and the loop before it backtracks: the first attempt of
      * "/^(?:x|x)+x*(?:y)?+x/" exhausts the backtrack limit on 30 "x", where
@@ -286,6 +309,21 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     private static function withoutAutoPossession(string $pattern): string
     {
         return $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+    }
+
+    /**
+     * The CPU time of the analysis of the pattern, the least of three runs.
+     */
+    private static function analysisSeconds(string $pattern): float
+    {
+        $seconds = \INF;
+        for ($run = 0; $run < 3; $run++) {
+            $seconds = min($seconds, CpuClock::time(static function () use ($pattern): void {
+                (new RedosAnalyzer())->analyze($pattern);
+            }));
+        }
+
+        return $seconds;
     }
 
     /**

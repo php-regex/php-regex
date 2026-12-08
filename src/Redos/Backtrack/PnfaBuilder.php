@@ -801,7 +801,9 @@ final class PnfaBuilder
                     return null;
                 }
 
-                $firsts = [...$firsts, ...$first];
+                // Appended in place: a copy of the list so far at each
+                // alternative grows with the square of their number.
+                array_push($firsts, ...$first);
                 $flags = $this->flagsAfter($alternative, $flags);
             }
 
