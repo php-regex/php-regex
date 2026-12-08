@@ -2776,6 +2776,51 @@ final class RouteConflictAnalyzerTest extends TestCase
     }
 
     /**
+     * A route the analysis skips still takes requests in the router: a
+     * route after it is not said unreachable, but no request the skipped
+     * route takes is given as its example.
+     *
+     * @param list<array{0: string, 1: string}> $probes method and path of requests the skipped route takes
+     */
+    #[Test]
+    #[DataProvider('provideRoutesAfterARouteTheAnalysisSkips')]
+    public function test_a_route_after_one_the_analysis_skips_gets_no_example_the_skipped_one_takes(Route $odd, Route $fine, array $probes): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('odd', $odd);
+        $collection->add('fine', $fine);
+
+        foreach ($probes as [$method, $path]) {
+            $this->assertSame('odd', FrameworkMatcher::reached($collection, $method, $path), $method.' '.$path);
+        }
+
+        $analyzer = new RouteConflictAnalyzer(Regex::create());
+        $this->assertSame(['odd'], array_column($analyzer->analyze($collection, true)->skippedRoutes, 'route'));
+        $reach = $analyzer->analyzeReachability($collection)->routes;
+
+        $this->assertSame(['fine'], array_column($reach, 'name'));
+        $this->assertTrue($reach[0]['reachable']);
+        $this->assertNull($reach[0]['example']);
+    }
+
+    /**
+     * @return iterable<string, array{odd: Route, fine: Route, probes: list<array{0: string, 1: string}>}>
+     */
+    public static function provideRoutesAfterARouteTheAnalysisSkips(): iterable
+    {
+        yield 'a path with no variable' => [
+            'odd' => new CompiledAsRoute('/x', new CompiledRoute('/x', '{^/x$}sDx', [], [])),
+            'fine' => new Route('/x'),
+            'probes' => [['GET', '/x'], ['POST', '/x'], ['A', '/x']],
+        ];
+        yield 'a path ending on a variable' => [
+            'odd' => new CompiledAsRoute('/{a}', new CompiledRoute('/', '{^/(?P<a>[^/]++)$}sDx', [['variable', '/', '[^/]++', 'a']], ['a'], null, [], [], ['a'])),
+            'fine' => new Route('/{b}'),
+            'probes' => [['A', "/\0"], ['A', "/\1"], ['A', "/\2"], ['A', "/\3"], ['GET', '/a']],
+        ];
+    }
+
+    /**
      * A route condition is not evaluated: the route is named once, and
      * its conflicts say so. A condition of blanks is none.
      */

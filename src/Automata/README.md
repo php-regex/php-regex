@@ -122,7 +122,7 @@ use PHPRegex\Automata\Exception\ComplexityException;
 try {
     $solver->equivalent('/(a)\1/', '/aa/');
 } catch (ComplexityException $e) {
-    echo $e->getMessage(); // Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.
+    echo $e->getMessage(), PHP_EOL; // Backreferences, subroutines, callouts and control verbs carry match state the automata solver cannot read as a pure language.
 }
 ```
 
@@ -136,7 +136,7 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
 try {
     $solver->intersection('/a{2,1}/', '/a/');
 } catch (SemanticErrorException $e) {
-    echo $e->getMessage(); // Invalid quantifier range "{2,1}": min > max.
+    echo $e->getMessage(), PHP_EOL; // Invalid quantifier range "{2,1}": min > max.
 }
 ```
 

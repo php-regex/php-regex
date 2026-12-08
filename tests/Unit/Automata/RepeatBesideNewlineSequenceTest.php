@@ -19,7 +19,7 @@ use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
-use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RepeatBesideNewlineSequenceTest extends TestCase
 {
-    use PhpUnitForwardCompat;
+    use PcreGates;
 
     private const MESSAGE = 'PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot or "\N", as if "\R" took no character the dot takes, which the automata solver does not read.';
 
@@ -46,14 +46,16 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
     #[DataProvider('provideRepeatsMadePossessive')]
     public function test_a_repeat_made_possessive_beside_a_newline_sequence_is_refused(string $pattern, string $witness): void
     {
-        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_AUTO_POSSESS)'.substr($pattern, 1), $witness));
 
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageIsOrContains(self::MESSAGE);
+        $refusal = self::refusal(static fn () => (new LanguageSolver())->compile($pattern, new SolverOptions(matchMode: MatchMode::Full)));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read.');
+        $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
 
-        (new LanguageSolver())->compile($pattern, new SolverOptions(matchMode: MatchMode::Full));
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -87,8 +89,6 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
     #[DataProvider('providePatternsReadApart')]
     public function test_a_repeat_beside_a_newline_sequence_reads_like_no_other(string $left, string $right, string $witness): void
     {
-        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
-        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($right, 1), $witness));
 
@@ -99,6 +99,11 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertFalse($solver->rewritesAlikeInPlace($left, $right));
         $this->assertFalse($solver->rewritesAlikeInPlace($right, $left));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($left);
+        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
+        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
@@ -134,8 +139,6 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
     public function test_a_pattern_that_may_meet_a_newline_sequence_where_spliced_reads_like_no_other(string $left, string $right, string $before, string $after, string $witness): void
     {
         $splice = static fn (string $pattern): string => '/^'.$before.'(?P<a>'.substr($pattern, 1, -1).')'.$after.'$/D';
-        $this->assertSame(1, JitInAFreshProcess::matched($splice($left), $witness));
-        $this->assertSame(0, JitInAFreshProcess::matched($splice($right), $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($splice($left), 1), $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($splice($right), 1), $witness));
 
@@ -143,6 +146,11 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
 
         $this->assertFalse($solver->readAlike($left, $right));
         $this->assertFalse($solver->readAlike($right, $left));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($splice($left));
+        $this->assertSame(1, JitInAFreshProcess::matched($splice($left), $witness));
+        $this->assertSame(0, JitInAFreshProcess::matched($splice($right), $witness));
     }
 
     /**
@@ -362,5 +370,21 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         }
 
         return $all;
+    }
+
+    /**
+     * The refusal the call ends on, or null where it ends on none.
+     *
+     * @param \Closure(): mixed $call
+     */
+    private static function refusal(\Closure $call): ?ComplexityException
+    {
+        try {
+            $call();
+        } catch (ComplexityException $refusal) {
+            return $refusal;
+        }
+
+        return null;
     }
 }

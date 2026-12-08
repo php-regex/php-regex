@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -70,19 +71,27 @@ final class PlaygroundAutoloadTest extends TestCase
     private static function resolve(string $entry): string
     {
         return self::php(sprintf(
-            'define("PHPREGEX_PLAYGROUND_ROOT", %s); require %s; echo (string) (new ReflectionClass(PHPRegex\\Toolkit\\Regex::class))->getFileName();',
+            'define("PHPREGEX_PLAYGROUND_ROOT", %s); require %s; echo (string) realpath((string) (new ReflectionClass(PHPRegex\\Toolkit\\Regex::class))->getFileName());',
             var_export((string) realpath(self::SRC), true),
             var_export($entry, true),
         ));
     }
 
+    /**
+     * The code under the interpreter that runs the suite, given as an
+     * argument no shell reads: on Windows, escapeshellarg() blanks every
+     * double quote of it. The path of the file a class came from is the
+     * real one, as the separators the loader joins differ there.
+     */
     private static function php(string $code): string
     {
-        $output = [];
-        exec(escapeshellarg(\PHP_BINARY).' -d display_errors=stderr -r '.escapeshellarg($code).' 2>&1', $output, $exitCode);
-        $text = implode("\n", $output);
-        self::assertSame(0, $exitCode, $text);
+        $process = proc_open([\PHP_BINARY, '-d', 'display_errors=stderr', '-r', $code], ProcessPipes::descriptors(), $pipes);
+        self::assertIsResource($process);
+        [$stdout, $stderr] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        self::assertSame(0, proc_close($process), $stdout.$stderr);
 
-        return $text;
+        return trim($stdout);
     }
 }

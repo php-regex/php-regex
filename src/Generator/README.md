@@ -63,7 +63,7 @@ with `preg_match()`, padding the sample when an assertion asks for text around i
 ```php
 use PHPRegex\Generator\SampleGenerator;
 
-echo (new SampleGenerator())->generate('/(?!^)a/'); // "aa"
+echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 ```
 
 A sample is at most 1,048,576 bytes, and so is every piece built on the way to it, a lookahead's
@@ -93,7 +93,7 @@ use PHPRegex\Parser\RegexParser;
 
 $generator = new SampleGenerator(seed: 42);
 
-echo RegexParser::create()->parse('/[A-Z]{3}-\d{4}/')->accept($generator); // "VEL-0403"
+echo RegexParser::create()->parse('/[A-Z]{3}-\d{4}/')->accept($generator), PHP_EOL; // VEL-0403
 ```
 
 Test cases, matching and not, each one checked against the running engine (`preg_match()`
@@ -105,8 +105,8 @@ use PHPRegex\Parser\RegexParser;
 
 $cases = RegexParser::create()->parse('/\d{3}-\d{4}/')->accept(new TestCaseGenerator());
 
-echo $cases['matching'][0], PHP_EOL;      // "000-0000"
-echo $cases['non_matching'][0], PHP_EOL;  // "00.000"
+echo $cases['matching'][0], PHP_EOL;      // 000-0000
+echo $cases['non_matching'][0], PHP_EOL;  // 00.000
 ```
 
 When no sample can be built, the visitor says why:
@@ -119,7 +119,7 @@ use PHPRegex\Parser\RegexParser;
 try {
     RegexParser::create()->parse('/(?&missing)/')->accept(new SampleGenerator());
 } catch (SampleGenerationException $e) {
-    echo $e->getMessage(); // "Sample generation for subroutines is not supported."
+    echo $e->getMessage(), PHP_EOL; // Sample generation for subroutines is not supported.
 }
 ```
 

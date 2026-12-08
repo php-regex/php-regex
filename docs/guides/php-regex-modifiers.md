@@ -207,7 +207,7 @@ A named group still captures, and it keeps a number: `(?<first>a)` below is grou
 
 ```php
 preg_match('/(?<first>a)(b)/n', 'ab', $matches);
-echo json_encode($matches); // {"0":"ab","first":"a","1":"a"}
+echo json_encode($matches), PHP_EOL; // {"0":"ab","first":"a","1":"a"}
 ```
 
 Before PHP 8.2 the letter is unknown: PHP 8.1 answers `Unknown modifier 'n'`. That is read in the list of modifiers of `ext/pcre/php_pcre.c`, which has `n` at the `php-8.2.0` tag of php-src and not at `php-8.1.0`, and run on PHP 8.1.34 and 8.2.36.
