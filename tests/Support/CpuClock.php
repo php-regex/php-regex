@@ -82,6 +82,35 @@ final class CpuClock
     }
 
     /**
+     * The least CPU time each piece of work takes over $runs rounds, for
+     * the reads a test compares by their times: within a round the pieces
+     * run in turn, and a first round is left out. A machine slower for a
+     * while, as it warms or as a shared runner serves others, then charges
+     * every piece alike, where timing the runs of one piece before those of
+     * the next charged the slow start to the first alone.
+     *
+     * @template K of array-key
+     *
+     * @param array<K, \Closure(): void> $works
+     *
+     * @return array<K, float>
+     */
+    public static function leastInTurn(array $works, int $runs = 3): array
+    {
+        $least = [];
+        for ($round = 0; $round <= $runs; $round++) {
+            foreach ($works as $key => $work) {
+                $seconds = self::time($work);
+                if (0 < $round) {
+                    $least[$key] = min($least[$key] ?? \INF, $seconds);
+                }
+            }
+        }
+
+        return $least;
+    }
+
+    /**
      * What $work returns, the CPU time it took written to $seconds, with
      * the cycle collector held as time() holds it: for the work whose
      * result the test reads.

@@ -195,8 +195,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
     public function test_a_run_read_in_one_step_after_a_lookbehind_adds_no_degree(): void
     {
         $pattern = '/(?<!a)(\w+)\w*(?:\(([0-9]+,?[0-9]*)\)|).*+/is';
-        $short = self::searchSeconds($pattern, '0('.str_repeat('0', 1000));
-        $long = self::searchSeconds($pattern, '0('.str_repeat('0', 4000));
+        [$short, $long] = self::searchSeconds($pattern, '0('.str_repeat('0', 1000), '0('.str_repeat('0', 4000));
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: %s on "0(" then "0" repeated, %.3f then %.3f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -282,8 +281,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
     public function test_the_search_reads_a_run_of_any_character_as_the_target_does(string $pattern, ?PcreFeature $from, string $since): void
     {
         $jumps = null === $from || PcreTarget::runtime()->supports($from);
-        $short = self::searchSeconds($pattern, str_repeat('a', 2000).'x');
-        $long = self::searchSeconds($pattern, str_repeat('a', 8000).'x');
+        [$short, $long] = self::searchSeconds($pattern, str_repeat('a', 2000).'x', str_repeat('a', 8000).'x');
         $this->assertSame(!$jumps, $long >= 8 * $short, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -315,10 +313,7 @@ final class RedosPossessiveAnyRunTest extends TestCase
     {
         $words = $jumps ? 8000 : 1000;
 
-        return [
-            self::searchSeconds($pattern, str_repeat('!', $words).'!x', true),
-            self::searchSeconds($pattern, str_repeat('!', 4 * $words).'!x', true),
-        ];
+        return self::searchSeconds($pattern, str_repeat('!', $words).'!x', str_repeat('!', 4 * $words).'!x', true);
     }
 
     /**
@@ -331,27 +326,29 @@ final class RedosPossessiveAnyRunTest extends TestCase
     {
         $interpreted = PcreInterpreter::pattern($pattern);
 
-        return [
-            self::searchSeconds($interpreted, str_repeat($pump, $words).$suffix),
-            self::searchSeconds($interpreted, str_repeat($pump, 4 * $words).$suffix),
-        ];
+        return self::searchSeconds($interpreted, str_repeat($pump, $words).$suffix, str_repeat($pump, 4 * $words).$suffix);
     }
 
     /**
-     * The CPU time of the search, the least of three runs: in the
-     * interpreter, or the pattern as given where $asGiven says so.
+     * The CPU time of the search of the short subject, then of the long
+     * one, each the least of three runs, timed in turn: in the interpreter,
+     * or the pattern as given where $asGiven says so.
+     *
+     * @return array{float, float}
      */
-    private static function searchSeconds(string $pattern, string $subject, bool $asGiven = false): float
+    private static function searchSeconds(string $pattern, string $short, string $long, bool $asGiven = false): array
     {
         $interpreted = $asGiven || str_contains($pattern, PcreInterpreter::VERB) ? $pattern : PcreInterpreter::pattern($pattern);
-        $seconds = \INF;
-        for ($run = 0; $run < 3; $run++) {
-            $seconds = min($seconds, CpuClock::time(static function () use ($interpreted, $subject): void {
-                @preg_match($interpreted, $subject);
-            }));
-        }
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($interpreted, $short): void {
+                @preg_match($interpreted, $short);
+            },
+            'long' => static function () use ($interpreted, $long): void {
+                @preg_match($interpreted, $long);
+            },
+        ]);
 
-        return $seconds;
+        return [$seconds['short'], $seconds['long']];
     }
 
     private static function describe(string $pattern, string $pcre, RedosAnalysis $analysis): string

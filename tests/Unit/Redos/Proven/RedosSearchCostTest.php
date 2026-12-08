@@ -875,8 +875,7 @@ final class RedosSearchCostTest extends TestCase
     public function test_search_cost_reads_the_dot_and_n_under_crlf(string $pattern, string $run, int $words, bool $quadratic): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
-        $short = self::searchSeconds($counted, str_repeat($run, $words).'!');
-        $long = self::searchSeconds($counted, str_repeat($run, 4 * $words).'!');
+        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 4 * $words).'!');
         $this->assertSame($quadratic, $long >= 10 * $short, \sprintf('Oracle disagrees with the row %s: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -917,8 +916,7 @@ final class RedosSearchCostTest extends TestCase
     public function test_a_run_of_the_dot_or_n_kept_whole_under_crlf_is_not_proven(string $pattern, string $run, int $words): void
     {
         $counted = PcreAttemptSteps::counted($pattern);
-        $short = self::searchSeconds($counted, str_repeat($run, $words).'!');
-        $long = self::searchSeconds($counted, str_repeat($run, 4 * $words).'!');
+        [$short, $long] = self::searchSeconds($counted, str_repeat($run, $words).'!', str_repeat($run, 4 * $words).'!');
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -1354,17 +1352,22 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
-     * The CPU time of the search, the least of three runs.
+     * The CPU time of the search of the short subject, then of the long
+     * one, each the least of three runs, timed in turn.
+     *
+     * @return array{float, float}
      */
-    private static function searchSeconds(string $pattern, string $subject): float
+    private static function searchSeconds(string $pattern, string $short, string $long): array
     {
-        $seconds = \INF;
-        for ($run = 0; $run < 3; $run++) {
-            $seconds = min($seconds, CpuClock::time(static function () use ($pattern, $subject): void {
-                preg_match($pattern, $subject);
-            }));
-        }
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($pattern, $short): void {
+                preg_match($pattern, $short);
+            },
+            'long' => static function () use ($pattern, $long): void {
+                preg_match($pattern, $long);
+            },
+        ]);
 
-        return $seconds;
+        return [$seconds['short'], $seconds['long']];
     }
 }
