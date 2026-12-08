@@ -17,7 +17,8 @@ use PHPRegex\Tests\Support\ProcessPipes;
 
 /**
  * A target regex engine run as a child process: Node for JavaScript and the
- * HTML pattern attribute, Python for its re module.
+ * HTML pattern attribute, Python for its re module, Go for its regexp
+ * package and a program built by Cargo for Rust's regex crate.
  *
  * The cases go to the engine in batches of JSON, one process per batch. A
  * pattern can backtrack for ever in an engine that has no backtracking
@@ -36,13 +37,17 @@ final class TargetEngine
     private const SECONDS = 30;
 
     /**
-     * @param list<string> $command the engine and the script it runs, as for proc_open
-     * @param list<string> $probe   a command that exits 0 when the engine can run the script
+     * @param list<string> $command              the engine and the script it runs, as for proc_open
+     * @param list<string> $probe                a command that exits 0 when the engine can run the script
+     * @param bool         $searchesPastTheStart whether the engine searches a subject from a character
+     *                                           other than its first, reading what precedes it: Go's
+     *                                           regexp searches a text from its start alone
      */
     private function __construct(
         public readonly string $name,
         private readonly array $command,
         private readonly array $probe,
+        public readonly bool $searchesPastTheStart = true,
     ) {}
 
     /**
@@ -67,6 +72,33 @@ final class TargetEngine
         $binary = getenv('TRANSPILER_ORACLE_PYTHON') ?: 'python3';
 
         return new self('python3', [$binary, '-I', __DIR__.'/python.py'], [$binary, '-I', '-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)']);
+    }
+
+    /**
+     * Go, whose regexp package the program reads from the standard
+     * library: the run was checked with Go 1.24. TRANSPILER_ORACLE_GO
+     * names another binary. The probe builds the program, which each batch
+     * then runs from Go's build cache.
+     */
+    public static function go(): self
+    {
+        $binary = getenv('TRANSPILER_ORACLE_GO') ?: 'go';
+
+        return new self('go', [$binary, 'run', __DIR__.'/go.go'], [$binary, 'build', '-o', '\\' === \DIRECTORY_SEPARATOR ? 'NUL' : '/dev/null', __DIR__.'/go.go'], false);
+    }
+
+    /**
+     * The regex crate rust/Cargo.lock names, built by Cargo into the
+     * temporary directory of the system: the probe builds it, fetching the
+     * crate the first time, and each batch runs what it built.
+     * TRANSPILER_ORACLE_CARGO names another binary.
+     */
+    public static function rust(): self
+    {
+        $binary = getenv('TRANSPILER_ORACLE_CARGO') ?: 'cargo';
+        $project = ['--quiet', '--release', '--locked', '--manifest-path', __DIR__.'/rust/Cargo.toml', '--target-dir', sys_get_temp_dir().'/php-regex-transpiler-oracle-rust'];
+
+        return new self('rust', [$binary, 'run', ...$project], [$binary, 'build', ...$project]);
     }
 
     /**
