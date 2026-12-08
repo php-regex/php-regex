@@ -72,10 +72,10 @@ bridge supports.
 ```bash
 # Symfony (PHP 8.4+)
 composer install -d demo/symfony
-php demo/symfony/bin/console list --raw | grep 'regex:'   # the six bridge commands
+php demo/symfony/bin/console list --raw | grep 'regex:'   # the eight bridge commands
 (cd demo/symfony && bin/phpunit)
 
-# Laravel (PHP 8.2+)
+# Laravel (PHP 8.4+, as its lock file resolves Symfony 8 components and PHPUnit 13)
 composer install -d demo/laravel
 cp -n demo/laravel/.env.example demo/laravel/.env
 php demo/laravel/artisan key:generate
