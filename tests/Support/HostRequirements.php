@@ -34,13 +34,20 @@ final class HostRequirements
      * filter its answers through jq, as `gh --jq` does: the runners of
      * GitHub and Homebrew hosts have it, a minimal Linux may not.
      *
-     * @param bool $windows    the host is Windows, where neither is used
+     * Root reads and writes a file whatever its mode: a test that takes the
+     * read bits off a file, or the write bits off a directory, to see what
+     * the library says of one it cannot open, sees it opened. A container
+     * runs as root unless told otherwise, which is why the workflows that
+     * run the suite in one hand it to another user first.
+     *
+     * @param bool $windows    the host is Windows, where none of this applies
      * @param bool $ownerCheck posix_geteuid() can be called
      * @param bool $jq         jq is on the PATH
+     * @param bool $root       the suite runs as root
      *
      * @return list<string>
      */
-    public static function missing(bool $windows, bool $ownerCheck, bool $jq): array
+    public static function missing(bool $windows, bool $ownerCheck, bool $jq, bool $root): array
     {
         if ($windows) {
             return [];
@@ -52,6 +59,9 @@ final class HostRequirements
         }
         if (!$jq) {
             $missing[] = 'jq is not on the PATH: the tests of the CI workflows and of bin/ci-answer stand in for gh and filter its answers through jq, as gh --jq does, and fail on this host.';
+        }
+        if ($root) {
+            $missing[] = 'The suite runs as root, who reads and writes a file whatever its mode: the tests of a file the library cannot read, or of a directory it cannot write to, fail on this host. Run it as another user.';
         }
 
         return $missing;
@@ -73,13 +83,21 @@ final class HostRequirements
     }
 
     /**
+     * Whether the suite runs as root, as far as the host lets it ask.
+     */
+    public static function asRoot(): bool
+    {
+        return \function_exists('posix_geteuid') && 0 === posix_geteuid();
+    }
+
+    /**
      * What the host running the suite lacks.
      *
      * @return list<string>
      */
     public static function ofThisHost(): array
     {
-        return self::missing(Path::onWindows(), \function_exists('posix_geteuid'), self::onPath('jq', (string) getenv('PATH')));
+        return self::missing(Path::onWindows(), \function_exists('posix_geteuid'), self::onPath('jq', (string) getenv('PATH')), self::asRoot());
     }
 
     /**
