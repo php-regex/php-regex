@@ -170,6 +170,14 @@ final class GoTranspilerTest extends TestCase
         yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'subject' => 'a', 'match' => 'a', 'expected' => '\Aa\z'];
         yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'subject' => 'ab-1', 'match' => 'ab-', 'expected' => '[[:alpha:][:^digit:]]+'];
         yield 'a comment' => ['pattern' => '/a(?#note)b/', 'subject' => 'ab', 'match' => 'ab', 'expected' => 'ab'];
+        yield 'an option set inside a group, which ends with it' => ['pattern' => '/(?:(?i)a)b/', 'subject' => 'xAb', 'match' => 'Ab', 'expected' => '(?:[aA])b'];
+        yield 'an empty quoted run under an option' => ['pattern' => '/a(?i)\Q\E/u', 'subject' => 'xa', 'match' => 'a', 'expected' => 'a'];
+        yield 'a class under an option set in the pattern' => ['pattern' => '/(?i)[a]/u', 'subject' => 'xA', 'match' => 'A', 'expected' => '(?i:[a])'];
+        yield 'letters between runs of digits, caseless' => ['pattern' => '/12a34b5/i', 'subject' => 'x12A34b5', 'match' => '12A34b5', 'expected' => '12[aA]34[bB]5'];
+        yield 'a digit and a letter by their codes, caseless' => ['pattern' => '/\x31\x41/i', 'subject' => 'x1a', 'match' => '1a', 'expected' => '\x31[\x41\x61]'];
+        yield 'control bytes and a delete as they stand in the pattern' => ['pattern' => "/a\x7F~ \x01b/", 'subject' => "a\x7F~ \x01b", 'match' => "a\x7F~ \x01b", 'expected' => 'a\x7F~ \x01b'];
+        yield 'a vertical tab and a form feed' => ['pattern' => '/\x0B\x0C/', 'subject' => "\v\f", 'match' => "\v\f", 'expected' => '\x0B\f'];
+        yield 'the last code point of a byte and the first past it' => ['pattern' => '/\x{FF}\x{100}/u', 'subject' => "\u{FF}\u{100}", 'match' => "\u{FF}\u{100}", 'expected' => '\xFF\x{100}'];
     }
 
     /**
@@ -252,6 +260,65 @@ final class GoTranspilerTest extends TestCase
     }
 
     /**
+     * Without u a caseless class is written with the bytes PCRE takes for
+     * it, one that takes every byte past ASCII by the ASCII it leaves out,
+     * and a letter by its code with its other case beside it.
+     */
+    #[Test]
+    #[DataProvider('provideCaselessSpellings')]
+    public function test_a_caseless_spelling_takes_the_bytes_pcre_takes(string $pattern, string $expected): void
+    {
+        // Oracle: what PCRE finds in each of the 256 bytes, with the source
+        // and with the pattern written.
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $expected, array_map(\chr(...), range(0x00, 0xFF)));
+
+        $result = Regex::create(['cache' => null])->transpile($pattern, 'go');
+        $this->assertSame($expected, $result->pattern);
+        $this->assertSame([self::SPELLED], $result->notes);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, expected: string}>
+     */
+    public static function provideCaselessSpellings(): iterable
+    {
+        yield 'every byte but the first' => ['pattern' => '/[^\x00]/i', 'expected' => '[^\x00]'];
+        yield 'every byte but the last of ASCII' => ['pattern' => '/[^\x7F]/i', 'expected' => '[^\x7F]'];
+        yield 'every byte but the first past ASCII' => ['pattern' => '/[^\x80]/i', 'expected' => '[\x00-\x7F\x81-\xFF]'];
+        yield 'every byte but the last' => ['pattern' => '/[^\xFF]/i', 'expected' => '[\x00-\xFE]'];
+        yield 'a byte past ASCII, which has no other case' => ['pattern' => '/[\xE9]/i', 'expected' => '[\xE9]'];
+        yield 'a tilde' => ['pattern' => '/[~a]/i', 'expected' => '[Aa\~]'];
+        yield 'a closing bracket' => ['pattern' => '/[\]a]/i', 'expected' => '[A\]a]'];
+        yield 'a form feed' => ['pattern' => '/[\fa]/i', 'expected' => '[\fAa]'];
+        yield 'a letter by its code' => ['pattern' => '/\x41/i', 'expected' => '[\x41\x61]'];
+    }
+
+    /**
+     * Without u PCRE takes a byte where Go takes a character: a set that
+     * takes a byte past ASCII is warned of.
+     */
+    #[Test]
+    #[DataProvider('provideSetsPastAscii')]
+    public function test_a_set_that_takes_a_byte_past_ascii_is_warned_of_without_u(string $pattern, string $text): void
+    {
+        // Oracle: without u the set takes one of the two bytes of "é".
+        $this->assertSame(0, preg_match('/^'.substr($pattern, 1, -1).'$/', 'é'));
+
+        $this->assertSame([\sprintf('Without the u flag "%s" at offset 0 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.', $text)], Regex::create(['cache' => null])->transpile($pattern, 'go')->warnings);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, text: string}>
+     */
+    public static function provideSetsPastAscii(): iterable
+    {
+        yield 'a dot' => ['pattern' => '/./', 'text' => '.'];
+        yield 'a type' => ['pattern' => '/\S/', 'text' => '\S'];
+        yield 'a negated class' => ['pattern' => '/[^a]/', 'text' => '[^a]'];
+        yield 'a property' => ['pattern' => '/\pL/', 'text' => '\pL'];
+    }
+
+    /**
      * PHP reads the modifier x given twice as x once: a space in a class is
      * still a space, where the inline "(?xx)" would leave it out.
      */
@@ -309,6 +376,9 @@ final class GoTranspilerTest extends TestCase
         $this->assertSame('`(?i)a(?-i:\p{L})`', $regex->transpile('/a\p{L}/iu', 'go')->literal);
         $this->assertSame('`(?i)(?-i:[a'.self::word().'])`', $regex->transpile('/[a\w]/iu', 'go')->literal);
         $this->assertSame('`(?i)(?:[a]|(?-i:[\p{Nd}]))`', $regex->transpile('/[a\p{Nd}]/iu', 'go')->literal);
+        $this->assertSame('`(?i)(?:[kz]|(?-i:[\p{N}\p{Nd}]))`', $regex->transpile('/[\p{N}\p{Nd}kz]/iu', 'go')->literal);
+        $this->assertSame('`(?i)x(?-i:[\p{L}1])y`', $regex->transpile('/x[\p{L}1]y/iu', 'go')->literal);
+        $this->assertSame('[\p{N}k]', $regex->transpile('/[\p{N}k]/u', 'go')->pattern);
     }
 
     #[Test]
@@ -319,6 +389,7 @@ final class GoTranspilerTest extends TestCase
         $this->assertSame('\p{L}\P{N}\P{Lu}', $regex->transpile('/\p{L}\P{N}\p{^Lu}/u', 'go')->pattern);
         // Go names no cased letter: it is one of three categories.
         $this->assertSame('[\p{Lu}\p{Ll}\p{Lt}]', $regex->transpile('/\p{L&}/u', 'go')->pattern);
+        $this->assertSame('[^\p{Lu}\p{Ll}\p{Lt}]', $regex->transpile('/\P{L&}/u', 'go')->pattern);
         $this->assertSame('[\p{Lu}\p{Ll}\p{Lt}\p{Nd}]', $regex->transpile('/[\p{L&}\d]/u', 'go')->pattern);
     }
 
@@ -395,10 +466,13 @@ final class GoTranspilerTest extends TestCase
 
         $this->assertCount(1, $regex->transpile('/^a*/m', 'go')->warnings);
         $this->assertCount(1, $regex->transpile('/(?m)x|^/', 'go')->warnings);
+        $this->assertCount(1, $regex->transpile('/^$|^$/m', 'go')->warnings);
 
         $this->assertSame([], $regex->transpile('/^a/m', 'go')->warnings);
         $this->assertSame([], $regex->transpile('/^\s*#/m', 'go')->warnings);
         $this->assertSame([], $regex->transpile('/^/', 'go')->warnings);
+        $this->assertSame([], $regex->transpile('/(?m)^a/', 'go')->warnings);
+        $this->assertSame([], $regex->transpile('/(?:^a)/m', 'go')->warnings);
     }
 
     #[Test]
@@ -446,7 +520,7 @@ final class GoTranspilerTest extends TestCase
     public function test_what_go_alone_cannot_carry_is_refused(string $pattern, string $message, int $offset): void
     {
         try {
-            Regex::create(['cache' => null])->transpile($pattern, 'go');
+            Regex::create(['cache' => null, 'pcre_version' => '10.49'])->transpile($pattern, 'go');
             $this->fail('Transpiled '.$pattern.' to Go.');
         } catch (TranspileException $e) {
             $this->assertSame($message, $e->getMessage());
@@ -465,6 +539,10 @@ final class GoTranspilerTest extends TestCase
         yield 'the other characters' => ['pattern' => '/\p{C}/u', 'message' => 'Unsupported Unicode property in Go regexp: C.', 'offset' => 0];
         yield 'a negated word type in a class under u' => ['pattern' => '/[\W\d]/u', 'message' => 'Go regexp has no class inside a class to write "\W" under u with.', 'offset' => 1];
         yield 'no cased letter in a class' => ['pattern' => '/[\P{L&}]/u', 'message' => 'Go regexp has no class inside a class to write "\P{L&}" with.', 'offset' => 1];
+        // Read for PCRE2 10.49, which knows the three.
+        yield 'a non-atomic lookahead' => ['pattern' => '/(*napla:a)b/', 'message' => 'Non-atomic assertions are not supported in Go regexp.', 'offset' => 0];
+        yield 'a substring scan' => ['pattern' => '/(a)(*scs:(1)a)/', 'message' => 'Substring scans are not supported in Go regexp.', 'offset' => 3];
+        yield 'a property named by a key other than the script' => ['pattern' => '/\p{bc=L}/u', 'message' => 'Unsupported Unicode property in Go regexp: bc=L.', 'offset' => 0];
     }
 
     /**
@@ -515,6 +593,8 @@ final class GoTranspilerTest extends TestCase
         // "*" counts for nothing, and a repeat of no time gives what it holds the whole limit again.
         yield 'a count under a star' => ['pattern' => '/(?:a{1000})*/', 'expected' => '(?:a{1000})*'];
         yield 'counts in a repeat of no time' => ['pattern' => '/(?:(?:a{500}){2}){0}b/', 'expected' => '(?:(?:a{500}){2}){0}b'];
+        yield 'a repeat of no time inside a count' => ['pattern' => '/(?:(?:a{1000}){0}){2}/', 'expected' => '(?:(?:a{1000}){0}){2}'];
+        yield 'a count under a lowest count of none' => ['pattern' => '/(?:a{1000}){0,}/', 'expected' => '(?:a{1000}){0,}'];
     }
 
     /**

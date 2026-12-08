@@ -176,6 +176,8 @@ final class RustTranspilerTest extends TestCase
         $this->assertSame('[[:space:]]+[[:space:],]', $regex->transpile('/\s+[\s,]/', 'rust')->pattern);
         $this->assertSame('[[:^digit:]][[:^word:]][[:^space:]]', $regex->transpile('/\D\W\S/', 'rust')->pattern);
         $this->assertSame('[^[:word:]0-9]', $regex->transpile('/[^\w\d]/', 'rust')->pattern);
+        $this->assertSame([self::ASCII_TYPES], $regex->transpile('/\s/', 'rust')->notes);
+        $this->assertSame([self::ASCII_TYPES], $regex->transpile('/\bx/', 'rust')->notes);
     }
 
     /**
