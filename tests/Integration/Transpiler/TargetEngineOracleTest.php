@@ -69,12 +69,16 @@ final class TargetEngineOracleTest extends TestCase
         [$engine, $needs] = match ($target) {
             'python' => [TargetEngine::python(), 'Python 3.11 or later'],
             'go' => [TargetEngine::go(), 'Go'],
-            'rust' => [TargetEngine::rust(), 'Cargo, and the regex crate it fetches'],
+            'rust' => [TargetEngine::rust(), 'Cargo'],
             default => [TargetEngine::node(), 'Node 20 or later'],
         };
         if (!$engine->isAvailable()) {
             $this->markTestSkipped(\sprintf('The %s oracle needs %s, which is not installed or too old here.', $target, $needs));
         }
+
+        // A toolchain that is installed and cannot build the oracle fails
+        // the run, with what it said.
+        $this->assertNull($engine->buildError(), \sprintf('The %s oracle does not build with the %s installed here.', $target, $needs));
 
         self::$corpus ??= new OracleCorpus(\dirname(__DIR__, 3));
         self::$patterns ??= self::$corpus->patterns(self::GENERATED);
