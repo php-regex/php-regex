@@ -50,6 +50,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
 use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
 use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
@@ -705,7 +706,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $written = '';
         $run = '';
-        foreach (str_split($value) as $byte) {
+        foreach (Bytes::split($value) as $byte) {
             if (!Ascii::isAlpha($byte)) {
                 $run .= $byte;
 
@@ -970,7 +971,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     {
         $meta = $this->inCharClass ? self::CHAR_CLASS_META : self::META_CHARACTERS;
         $result = '';
-        foreach (str_split($value) as $byte) {
+        foreach (Bytes::split($value) as $byte) {
             $ord = \ord($byte);
             if (isset($meta[$byte])) {
                 $result .= '\\'.$byte;

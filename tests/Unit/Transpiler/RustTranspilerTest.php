@@ -145,6 +145,8 @@ final class RustTranspilerTest extends TestCase
         yield 'punctuation in a class' => ['pattern' => '/[<>!#%]/', 'subject' => 'x%', 'match' => '%', 'expected' => '[<>!#%]'];
         yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'subject' => "\x01\x1B\x00\n", 'match' => "\x01\x1B\x00\n", 'expected' => '\x01\x1B\x00\n'];
         yield 'code points' => ['pattern' => '/\x41\x{1F600}/u', 'subject' => "A\u{1F600}", 'match' => "A\u{1F600}", 'expected' => '\x41\x{1F600}'];
+        // An empty run yields no byte to write on every PHP: str_split() gives [""] for "" on PHP 8.1.
+        yield 'an empty quoted run' => ['pattern' => '/a\Q\Eb/', 'subject' => 'xab', 'match' => 'ab', 'expected' => 'ab'];
         yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'subject' => 'a', 'match' => 'a', 'expected' => '\Aa\z'];
         yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'subject' => 'ab-1', 'match' => 'ab-', 'expected' => '[[:alpha:][:^digit:]]+'];
         // Rust counts as far as the size of the compiled program allows.

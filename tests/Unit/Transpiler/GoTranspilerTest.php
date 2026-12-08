@@ -159,6 +159,8 @@ final class GoTranspilerTest extends TestCase
         yield 'another delimiter' => ['pattern' => '#a/b#', 'subject' => 'a/b', 'match' => 'a/b', 'expected' => 'a/b'];
         yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'subject' => 'a.b$', 'match' => 'a.b$', 'expected' => 'a\.b\$'];
         yield 'a quoted run' => ['pattern' => '/\Qa.b\E/', 'subject' => 'axb a.b', 'match' => 'a.b', 'expected' => 'a\.b'];
+        // An empty run yields no byte to write on every PHP: str_split() gives [""] for "" on PHP 8.1.
+        yield 'an empty quoted run' => ['pattern' => '/a\Q\Eb/', 'subject' => 'xab', 'match' => 'ab', 'expected' => 'ab'];
         yield 'braces that count nothing' => ['pattern' => '/a{,}/', 'subject' => 'a{,}', 'match' => 'a{,}', 'expected' => 'a\{,\}'];
         yield 'an open lower bound' => ['pattern' => '/a{,3}/', 'subject' => 'aaaa', 'match' => 'aaa', 'expected' => 'a{0,3}'];
         yield 'class metacharacters' => ['pattern' => '/[a\-b\]^]/', 'subject' => 'x^', 'match' => '^', 'expected' => '[a\-b\]\^]'];
