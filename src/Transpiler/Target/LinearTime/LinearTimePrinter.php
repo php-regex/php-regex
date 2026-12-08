@@ -215,17 +215,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitSequence(SequenceNode $node): string
     {
+        // Nothing follows the last item inside the sequence: once it is
+        // read, what follows is what followed the sequence.
         $outer = $this->textFollows;
         $after = $this->mayReadLines ? $this->textAfterEach($node->children) : [];
         $result = '';
-
-        try {
-            foreach ($node->children as $index => $child) {
-                $this->textFollows = $outer || ($after[$index] ?? false);
-                $result .= $child->accept($this);
-            }
-        } finally {
-            $this->textFollows = $outer;
+        foreach ($node->children as $index => $child) {
+            $this->textFollows = $outer || ($after[$index] ?? false);
+            $result .= $child->accept($this);
         }
 
         return $result;
@@ -375,9 +372,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->inCharClass ? $set : '['.$set.']';
         }
 
-        if (!$this->inCharClass && 'R' === $type && $this->inert->isInertAtomic($node->getStartPosition())) {
+        if ('R' === $type && $this->inert->isInertAtomic($node->getStartPosition())) {
             // "\R" tries "\r\n" first and keeps it: unless a "\n" may
             // follow, the alternation in that order reads the same matches.
+            // PCRE refuses it in a class.
             return $this->plainCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R');
         }
 
