@@ -160,11 +160,13 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   too, but for `\s`, which leaves the vertical tab out and is written
   `[[:space:]]`. Rust's read Unicode, and are written `[0-9]`, `[[:word:]]`,
   `[[:space:]]` and `(?-u:\b)`. Under `u`, where PHP reads them in Unicode,
-  both get `\p{Nd}`, a class of the spaces and `[\p{L}\p{N}_]`, as the running
-  PCRE2 reads `\w`. `\b` under `u` is refused: neither engine reads the word
-  characters PCRE does there, and neither has the lookaround to write it
-  with. A POSIX class under `u`, which PCRE reads with the Unicode properties
-  and the engines in ASCII, is refused with the property to write instead.
+  both get `\p{Nd}`, a class of the spaces and `[\p{L}\p{N}_\p{Mn}\p{Pc}]`,
+  as PCRE2 reads `\w` from 10.43; for a PCRE2 before, named by `pcre_version`
+  or running, `\w` takes no mark and is `[\p{L}\p{N}_]`. `\b` under `u` is
+  refused: neither engine reads the word characters PCRE does there, and
+  neither has the lookaround to write it with. A POSIX class under `u`, which
+  PCRE reads with the Unicode properties and the engines in ASCII, is refused
+  with the property to write instead.
 - Scripts. PCRE2 reads a bare script name as its script extensions from
   10.40, and `sc:` as the script alone. Rust names both, `\p{scx=Greek}` and
   `\p{sc=Greek}`. Go knows the script alone: `/\p{sc:Greek}/u` is `\p{Greek}`

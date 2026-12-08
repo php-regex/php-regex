@@ -843,7 +843,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return self::rangesOf(($negated ? CharSet::universe(true)->subtract($spaces) : $spaces)->ranges);
         }
 
-        $word = 1 === LibraryPcre::match('/^\w$/u', "\u{300}") ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        $word = $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
         if (!$this->inCharClass) {
             return $this->caseScoped('['.($negated ? '^' : '').$word.']', false);
         }

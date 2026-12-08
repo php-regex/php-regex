@@ -697,7 +697,8 @@ Notes:
   `a+b`, with a note). What the engines read otherwise is written as PCRE reads it: without `u`, case is spelled out
   (`/ok/i` is `[oO][kK]`, since `(?i)` folds `k` with the Kelvin sign in both engines) and Rust's Unicode `\d`, `\w`,
   `\s` and `\b` are `[0-9]`, `[[:word:]]`, `[[:space:]]` and `(?-u:\b)`; under `u`, `(?i)` is written, and `\d`,
-  `\w` and `\s` are `\p{Nd}`, `[\p{L}\p{N}_]` and a class of the spaces, while `\b` and a POSIX class are refused. A
+  `\w` and `\s` are `\p{Nd}`, `[\p{L}\p{N}_\p{Mn}\p{Pc}]` (`[\p{L}\p{N}_]` for a PCRE2 before 10.43, whose `\w` takes
+  no mark) and a class of the spaces, while `\b` and a POSIX class are refused. A
   bare script name, which PCRE2 reads as the script extensions from 10.40, is `\p{scx=Greek}` for Rust and refused
   for Go, which knows the script alone (`\p{sc:Greek}` is `\p{Greek}` there). Under a repeat without bound PCRE
   takes one repetition that matches empty, with the groups it sets, where these engines take none: such a repeat
