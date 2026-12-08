@@ -17,7 +17,7 @@ use PHPRegex\Redos\RedosSeverity;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-$emailPattern = '/^[a-z0-9]([a-z0-9._-]*[a-z0-9])?@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i';
+$emailPattern = '/^[a-z0-9]([a-z0-9._+-]*[a-z0-9])?@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i';
 
 echo "=== Email Validation ===\n";
 echo "Pattern: {$emailPattern}\n\n";
@@ -85,9 +85,12 @@ foreach ($emails as $email) {
 // ✗ user@exam ple.com
 
 echo "\n=== Recommendations ===\n\n";
-echo "1. This is a simplified email pattern (RFC 5322 compliant but simplified)\n";
-echo "2. For production use, consider more robust email validation libraries:\n";
+echo "1. This pattern is deliberately simplified: it covers the common shape of\n";
+echo "   an address, not the whole of RFC 5322 (no quoted local part, no IP literal)\n";
+echo "2. For production use, prefer a dedicated validator:\n";
 echo "   - egulias/email-validator\n";
+echo "   - symfony/validator (the Email constraint)\n";
 echo "   - laminas/laminas-validator\n";
-echo "   - symfony/mailer (EmailValidator)\n";
-echo "3. For strict RFC compliance, use more complex patterns with proper TLD validation\n";
+echo "   - filter_var(\$email, FILTER_VALIDATE_EMAIL) when no dependency is wanted\n";
+echo "3. Whatever validates the syntax, only a confirmation message proves the\n";
+echo "   address exists\n";

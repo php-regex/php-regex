@@ -322,13 +322,14 @@ Key references:
 Contributions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
 ```bash
-# Set up development environment
-composer install
+# Set up the development environment: the library, then each tool under tools/
+# (needs Task, https://taskfile.dev; CONTRIBUTING.md has the steps without it)
+task install
 
 # Run tests
 composer phpunit
 
-# Check code style
+# Fix code style
 composer phpcs
 
 # Run static analysis
