@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class LinearTimeRefusalTest extends TestCase
 {
+    use PhpUnitForwardCompat;
+
     private const ENGINES = ['go' => 'Go regexp', 'rust' => 'Rust regex'];
 
     private const GROUP_SET_BY_AN_EMPTY_REPETITION = 'A capturing group in a repetition without bound that may match empty cannot be carried into %1$s: PCRE takes an empty repetition and the groups it sets, %1$s never does.';
@@ -97,7 +100,7 @@ final class LinearTimeRefusalTest extends TestCase
     public function test_what_every_target_refuses_is_refused(string $dialect, string $pattern, string $message): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         Regex::create(['cache' => null])->transpile($pattern, $dialect);
     }

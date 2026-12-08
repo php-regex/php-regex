@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 final class RustTranspilerTest extends TestCase
 {
     use PcreGates;
+    use PhpUnitForwardCompat;
 
     private const ASCII_TYPES = 'Wrote \d, \w, \s and \b for ASCII: without u PCRE reads them in ASCII, where Rust regex reads Unicode.';
 
@@ -80,7 +82,7 @@ final class RustTranspilerTest extends TestCase
     public function test_a_flag_rust_cannot_carry_is_refused(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessage('Unsupported PCRE flag(s) for Rust: A.');
+        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Rust: A.');
 
         Regex::create(['cache' => null])->transpile('/a/A', 'rust');
     }

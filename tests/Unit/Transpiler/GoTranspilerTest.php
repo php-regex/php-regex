@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 final class GoTranspilerTest extends TestCase
 {
     use PcreGates;
+    use PhpUnitForwardCompat;
 
     private const SPELLED = 'Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where Go regexp folds Unicode; under u both do, and "(?i)" is written.';
 
@@ -98,7 +100,7 @@ final class GoTranspilerTest extends TestCase
     public function test_a_flag_go_cannot_carry_is_refused(): void
     {
         $this->expectException(TranspileException::class);
-        $this->expectExceptionMessage('Unsupported PCRE flag(s) for Go: A.');
+        $this->expectExceptionMessageIsOrContains('Unsupported PCRE flag(s) for Go: A.');
 
         Regex::create(['cache' => null])->transpile('/a/A', 'go');
     }
