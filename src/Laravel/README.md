@@ -90,7 +90,7 @@ Regex::validate('/^[a-z0-9-]{3,}$/')->isValid; // true
 $invalid = Regex::validate('/^(unclosed/');
 
 $invalid->error; // "Expected ) at end of input (found eof)."
-echo $invalid->caretSnippet;
+echo $invalid->caretSnippet, PHP_EOL;
 // Line 1: ^(unclosed
 //                   ^
 ```
@@ -122,7 +122,7 @@ Or transpile it for another engine:
 ```php
 $result = Regex::transpile('/^[a-z]+(?=\d)$/i', 'javascript');
 
-$result->constructor; // 'new RegExp("^[a-z]+(?=\\d)(?=\\n?$)", "i")'
+echo $result->constructor, PHP_EOL; // new RegExp("^[a-z]+(?=\\d)(?=\\n?$)", "i")
 ```
 
 The facade mirrors the whole service: `create`, `fromOptions`, `parse`, `parseTolerant`, `parsePattern`, `parser`, `validate`,

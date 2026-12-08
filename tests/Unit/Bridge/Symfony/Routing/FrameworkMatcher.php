@@ -79,6 +79,24 @@ final class FrameworkMatcher
     }
 
     /**
+     * Whether the matcher takes the request as is for the route: it neither
+     * redirects it nor passes it on.
+     *
+     * @param array<mixed>|RouteCollection                                      $routes  the routes, or what the dumper compiled of them
+     * @param array{method: string, scheme: string, host: string, path: string} $request
+     */
+    public static function serves(array|RouteCollection $routes, string $route, array $request): bool
+    {
+        try {
+            $answer = self::match($routes, $request['method'], $request['path'], $request['scheme'], $request['host']);
+        } catch (RoutingException) {
+            return false;
+        }
+
+        return $route === ($answer['_route'] ?? null) && !isset($answer['_redirect']);
+    }
+
+    /**
      * How the matcher answers a request: "redirect" to a route, "match" of
      * one as is, "405" when a route takes the path for other methods alone,
      * or "404" when no route takes it.
@@ -116,6 +134,8 @@ final class FrameworkMatcher
             }
         };
 
-        return $matcher->match($path);
+        // The path is the one a route reads, as the analyzer gives it: the
+        // matcher decodes the path of a request, so a "%" reaches it encoded.
+        return $matcher->match(str_replace('%', '%25', $path));
     }
 }
