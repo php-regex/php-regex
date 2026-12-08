@@ -200,12 +200,17 @@ final class LinearTimeRefusalTest extends TestCase
     /**
      * A repetition with a bound, one that takes a character each time, and
      * one whose empty repetition sets no group and comes after the longer
-     * one read alike in PCRE and in both engines: they are written.
+     * one read alike in PCRE and in both engines: they are written. U swaps
+     * greedy and lazy where it is in force, and no further.
      */
     #[Test]
     #[DataProvider('provideRepetitionsReadAlike')]
-    public function test_a_repetition_both_read_alike_is_written(string $dialect, string $pattern, string $expected): void
+    public function test_a_repetition_both_read_alike_is_written(string $dialect, string $pattern, string $subject, string $matched, string $expected): void
     {
+        // Oracle: what PCRE finds; Go 1.24 and regex 1.13 find the same.
+        $this->assertSame(1, preg_match($pattern, $subject, $matches));
+        $this->assertSame($matched, $matches[0]);
+
         $result = Regex::create(['cache' => null])->transpile($pattern, $dialect);
 
         $this->assertSame($expected, $result->pattern);
@@ -213,19 +218,22 @@ final class LinearTimeRefusalTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{dialect: string, pattern: string, expected: string}>
+     * @return iterable<string, array{dialect: string, pattern: string, subject: string, matched: string, expected: string}>
      */
     public static function provideRepetitionsReadAlike(): iterable
     {
         foreach (array_keys(self::ENGINES) as $dialect) {
-            yield 'a group that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a|b)*c/', 'expected' => '(a|b)*c'];
-            yield 'a repeat that takes a character under a star, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a+)*b/', 'expected' => '(a+)*b'];
-            yield 'a group repeated a counted number of times, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a?){2}b/', 'expected' => '(a?){2}b'];
-            yield 'a lazy item repeated up to a bound, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??b?){1,3}c/', 'expected' => '(?:a??b?){1,3}c'];
-            yield 'an optional item without a group, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a?)*b/', 'expected' => '(?:a?)*b'];
-            yield 'an empty branch after the longer one, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a|)+b/', 'expected' => '(?:a|)+b'];
-            yield 'a group the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)|b?)+c/', 'expected' => '(?:(a)|b?)+c'];
-            yield 'optional groups the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)?(b)?)+c/', 'expected' => '(?:(a)?(b)?)+c'];
+            yield 'a group that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a|b)*c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(a|b)*c'];
+            yield 'a repeat that takes a character under a star, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a+)*b/', 'subject' => 'aab', 'matched' => 'aab', 'expected' => '(a+)*b'];
+            yield 'a group repeated a counted number of times, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(a?){2}b/', 'subject' => 'ab', 'matched' => 'ab', 'expected' => '(a?){2}b'];
+            yield 'a lazy item repeated up to a bound, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??b?){1,3}c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:a??b?){1,3}c'];
+            yield 'an optional item without a group, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a?)*b/', 'subject' => 'aab', 'matched' => 'aab', 'expected' => '(?:a?)*b'];
+            yield 'an empty branch after the longer one, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a|)+b/', 'subject' => 'aab', 'matched' => 'aab', 'expected' => '(?:a|)+b'];
+            yield 'a group the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)|b?)+c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:(a)|b?)+c'];
+            yield 'optional groups the empty repetition leaves alone, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a)?(b)?)+c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:(a)?(b)?)+c'];
+            yield 'an optional item after U has ended, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?U:x)(?:a?)*b/', 'subject' => 'xaab', 'matched' => 'xaab', 'expected' => '(?:x)(?:a?)*b'];
+            yield 'an optional item after a lazy one U governs, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?U:xa?)(?:a?)*b/', 'subject' => 'xaaab', 'matched' => 'xaaab', 'expected' => '(?:xa??)(?:a?)*b'];
+            yield 'a lazy item U makes greedy, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??)*b/U', 'subject' => 'aab', 'matched' => 'aab', 'expected' => '(?:a?)*?b'];
         }
     }
 }

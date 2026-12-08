@@ -152,6 +152,11 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     private bool $warnedOfALineStart = false;
 
+    /**
+     * @var array<int, bool> whether each repeat printed is lazy where it stands, U swapping greedy and lazy in its scope alone, keyed by its object id
+     */
+    private array $lazyRepeats = [];
+
     public function __construct(TranspileContext $context, private readonly LinearTimeEngine $engine)
     {
         parent::__construct($context);
@@ -178,9 +183,10 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->engineFlags = self::engineFlags($node->flags);
         $this->inert = InertCommitments::of($node);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
+        $this->lazyRepeats = [];
 
         $printed = $node->pattern->accept($this);
-        $divergence = EmptyRepetition::firstDivergence($node, $this->engine);
+        $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
         if (null !== $divergence) {
             $this->unsupported($divergence[0], $divergence[1]);
         }
@@ -277,6 +283,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitQuantifier(QuantifierNode $node): string
     {
         $possessive = QuantifierType::Possessive === $node->type;
+        $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
         if ($possessive && !$this->inert->isInertPossessive($node->getStartPosition())) {
             return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().', which never commits to what it matched.', $node);
         }

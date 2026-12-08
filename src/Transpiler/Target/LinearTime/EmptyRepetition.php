@@ -61,19 +61,22 @@ final class EmptyRepetition
     private array $emptyNodes = [];
 
     /**
-     * @param bool $ungreedy whether /U or "(?U)" may swap greedy and lazy somewhere in the pattern
+     * @param array<int, bool> $lazyRepeats whether each repeat is lazy where it stands, keyed by its object id
+     * @param bool             $ungreedy    whether /U or "(?U)" may swap greedy and lazy somewhere in the pattern, for a repeat the first leaves out
      */
-    private function __construct(private readonly bool $ungreedy) {}
+    private function __construct(private readonly array $lazyRepeats, private readonly bool $ungreedy) {}
 
     /**
      * The first repeat the engines read otherwise, with the reason, or
      * null when there is none.
      *
+     * @param array<int, bool> $lazyRepeats whether each repeat printed is lazy where it stands, U swapping greedy and lazy in its scope alone, keyed by its object id
+     *
      * @return array{string, NodeInterface}|null
      */
-    public static function firstDivergence(RegexNode $ast, LinearTimeEngine $engine): ?array
+    public static function firstDivergence(RegexNode $ast, LinearTimeEngine $engine, array $lazyRepeats = []): ?array
     {
-        $check = new self(str_contains($ast->flags, 'U') || 1 === LibraryPcre::match('/\\(\\?[\\^a-zA-Z]*U/', (string) $ast->source));
+        $check = new self($lazyRepeats, str_contains($ast->flags, 'U') || 1 === LibraryPcre::match('/\\(\\?[\\^a-zA-Z]*U/', (string) $ast->source));
 
         return $check->walk($ast->pattern, $engine);
     }
@@ -109,13 +112,14 @@ final class EmptyRepetition
      * Whether the node may try an empty match before a longer one where it
      * stands: a lazy repetition that may be left out, an alternative that
      * may match empty ahead of one that may not, or an item of a sequence
-     * that does either while every other item may match empty. /U makes
-     * every greedy repetition lazy.
+     * that does either while every other item may match empty. U swaps
+     * greedy and lazy where it is in force, as the printer read it; a
+     * repeat it did not print is taken to be lazy wherever U may be.
      */
     private function prefersEmpty(NodeInterface $node): bool
     {
         if ($node instanceof QuantifierNode) {
-            $lazy = QuantifierType::Lazy === $node->type || ($this->ungreedy && QuantifierType::Greedy === $node->type);
+            $lazy = $this->lazyRepeats[spl_object_id($node)] ?? (QuantifierType::Lazy === $node->type || ($this->ungreedy && QuantifierType::Greedy === $node->type));
 
             return ($lazy && 0 === $node->bounds?->min) || $this->prefersEmpty($node->node);
         }
