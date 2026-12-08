@@ -705,7 +705,7 @@ Notes:
   whose empty repetition sets a group (`/(a?)+/`) or is tried before a longer one (`/(?:a??b?)*/`) is refused. Go
   alone refuses a count past 1000, the counts of the repeats it stands in multiplied, and a group named past ASCII.
   Two differences are written with a warning in `$result->warnings`, no lookahead being there to write them with:
-  `$` without `D` and `\Z` also match before a newline that ends the subject, where the engines read the end alone
+  `$` without `m` or `D` and `\Z` also match before a newline that ends the subject, where the engines read the end alone
   (`Add D`, or write `\z`, and the two agree), and under `m` a `^` that a match may end on (`/^$/m`) does not match
   after a newline that ends the subject, where theirs does.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has

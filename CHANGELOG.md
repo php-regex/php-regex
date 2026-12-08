@@ -203,7 +203,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - `Optimizer\Optimizer`, the optimization `Regex::optimize()` runs, on any `RegexParser`; `OptimizationResult::$changes` names each kind of rewrite made, `$kinds` the `RewriteKind` of each, and `$proven` whether the automata checked the rewrite.
 - `SampleGenerator::generate()` returns a sample the running engine matches.
 - The transpiler's `html_pattern` dialect (`regex transpile --dialect=html`), the value of an HTML `pattern` attribute.
-- The transpiler's `go` and `rust` dialects (`regex transpile --dialect=go`, `--dialect=rust`), for Go's `regexp` package and Rust's `regex` crate: a raw string with the flags written before the pattern, and a `regexp.MustCompile()` or `Regex::new()` call. What an engine that matches in linear time cannot say (a backreference, a lookaround, a recursion, a commitment that decides the match) is refused; `$` without `D`, `\Z` and `^` under `m`, which read a newline that ends the subject otherwise there, are written with a warning. Both are run against their engines by the transpiler oracle.
+- The transpiler's `go` and `rust` dialects (`regex transpile --dialect=go`, `--dialect=rust`), for Go's `regexp` package and Rust's `regex` crate: a raw string with the flags written before the pattern, and a `regexp.MustCompile()` or `Regex::new()` call. What an engine that matches in linear time cannot say (a backreference, a lookaround, a recursion, a commitment that decides the match) is refused; `$` without `m` or `D`, `\Z` and `^` under `m`, which read a newline that ends the subject otherwise there, are written with a warning. Both are run against their engines by the transpiler oracle.
 
 #### Integrations
 

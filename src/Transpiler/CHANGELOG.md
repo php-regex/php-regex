@@ -25,7 +25,7 @@ CHANGELOG
    in multiplied, a group named past ASCII, the script extensions PCRE2
    reads for a bare script name from 10.40, and `\p{Cn}`.
    Two differences neither engine has the lookahead to write are warned
-   of, once per pattern: `$` without `D` and `\Z` also match before a
+   of, once per pattern: `$` without `m` or `D` and `\Z` also match before a
    newline that ends the subject, where the engines read the end alone,
    and under `m` a `^` a match may end on does not match after a newline
    that ends the subject, where theirs does.

@@ -175,12 +175,13 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   `\p{Zzzz}` and their other spellings are refused.
 
 In two places neither engine can say what PCRE says, and a refusal would
-refuse most patterns: the pattern is written, with a warning. `$` without `D`,
-and `\Z`, also match before a newline that ends the subject, where the engines'
-`$` and `\z` are the end alone and no lookahead can say more. And under `m`
-their `^` also matches after a newline that ends the subject, where PCRE's
-does not: a `^` a match may end on (`/^$/m`, `/^a*/m`) is warned of, one a
-character must follow (`/^a/m`) reads alike and is not:
+refuse most patterns: the pattern is written, with a warning. `$` without `m`
+or `D`, and `\Z`, also match before a newline that ends the subject, where the
+engines' `$` and `\z` are the end alone and no lookahead can say more. Under
+`m` the engines' `$` matches before every newline as PCRE's does, and is not
+warned of. And under `m` their `^` also matches after a newline that ends the
+subject, where PCRE's does not: a `^` a match may end on (`/^$/m`, `/^a*/m`)
+is warned of, one a character must follow (`/^a/m`) reads alike and is not:
 
 ```php
 $result = $transpiler->transpile('/^\d+$/', 'go');
