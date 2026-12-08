@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
-use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -28,7 +27,6 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
-use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -48,8 +46,9 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * A repeat with a bound is written out by the engines, one item after the
  * other, and takes an empty repetition as PCRE does.
  *
- * The lookarounds and the backreferences have been refused by then: the
- * reading knows neither.
+ * The lookarounds and the backreferences have been refused by then, but
+ * for a lookaround under a repeat that may leave it out: it is left out of
+ * the pattern written, and the repeats inside it are read as greedy.
  *
  * @internal
  */
@@ -61,15 +60,9 @@ final class EmptyRepetition
     private array $emptyNodes = [];
 
     /**
-     * @var array<int, list<int>> the items of each sequence read so far that never match empty, keyed by its object id
-     */
-    private array $itemsNeverEmpty = [];
-
-    /**
      * @param array<int, bool> $lazyRepeats whether each repeat is lazy where it stands, keyed by its object id
-     * @param bool             $ungreedy    whether /U or "(?U)" may swap greedy and lazy somewhere in the pattern, for a repeat the first leaves out
      */
-    private function __construct(private readonly array $lazyRepeats, private readonly bool $ungreedy) {}
+    private function __construct(private readonly array $lazyRepeats) {}
 
     /**
      * The first repeat the engines read otherwise, with the reason, or
@@ -79,11 +72,9 @@ final class EmptyRepetition
      *
      * @return array{string, NodeInterface}|null
      */
-    public static function firstDivergence(RegexNode $ast, LinearTimeEngine $engine, array $lazyRepeats = []): ?array
+    public static function firstDivergence(RegexNode $ast, LinearTimeEngine $engine, array $lazyRepeats): ?array
     {
-        $check = new self($lazyRepeats, str_contains($ast->flags, 'U') || 1 === LibraryPcre::match('/\\(\\?[\\^a-zA-Z]*U/', (string) $ast->source));
-
-        return $check->walk($ast->pattern, $engine);
+        return (new self($lazyRepeats))->walk($ast->pattern, $engine);
     }
 
     /**
@@ -116,46 +107,38 @@ final class EmptyRepetition
     /**
      * Whether the node may try an empty match before a longer one where it
      * stands: a lazy repetition that may be left out, an alternative that
-     * may match empty ahead of one that may not, or an item of a sequence
-     * that does either while every other item may match empty. U swaps
-     * greedy and lazy where it is in force, as the printer read it; a
-     * repeat it did not print is taken to be lazy wherever U may be.
+     * may match empty ahead of one that may take a character, or an item
+     * of a sequence that does either where the whole sequence may match
+     * empty. U swaps greedy and lazy where it is in force, as the printer
+     * read it; a repeat it did not print is read as greedy. A class is one
+     * character, whatever it holds.
      */
     private function prefersEmpty(NodeInterface $node): bool
     {
-        if ($node instanceof QuantifierNode) {
-            $lazy = $this->lazyRepeats[spl_object_id($node)] ?? (QuantifierType::Lazy === $node->type || ($this->ungreedy && QuantifierType::Greedy === $node->type));
+        return match (true) {
+            $node instanceof QuantifierNode => (($this->lazyRepeats[spl_object_id($node)] ?? false) && 0 === $node->bounds?->min) || $this->prefersEmpty($node->node),
+            $node instanceof AlternationNode => $this->hasEmptyAlternativeFirst($node),
+            $node instanceof SequenceNode => $this->matchesEmpty($node) && [] !== array_filter($node->children, $this->prefersEmpty(...)),
+            $node instanceof GroupNode => $this->prefersEmpty($node->child),
+            default => false,
+        };
+    }
 
-            return ($lazy && 0 === $node->bounds?->min) || $this->prefersEmpty($node->node);
-        }
-
-        if ($node instanceof AlternationNode) {
-            $consumingAfter = false;
-            foreach (array_reverse($node->alternatives) as $alternative) {
-                if ($this->prefersEmpty($alternative) || ($consumingAfter && $this->matchesEmpty($alternative))) {
-                    return true;
-                }
-
-                $consumingAfter = $consumingAfter || self::consumes($alternative);
-            }
-
-            return false;
-        }
-
-        if ($node instanceof SequenceNode) {
-            foreach ($node->children as $index => $child) {
-                if ($this->prefersEmpty($child) && $this->othersMatchEmpty($node, $index)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        foreach ($node->getChildren() as $child) {
-            if ($this->prefersEmpty($child)) {
+    /**
+     * Whether an alternative tries empty first, or may match empty ahead
+     * of one that may take a character. Read from the last: one that never
+     * takes a character matches empty, so the one read just before tells
+     * whether any after it takes one.
+     */
+    private function hasEmptyAlternativeFirst(AlternationNode $node): bool
+    {
+        $takesACharacterAfter = false;
+        foreach (array_reverse($node->alternatives) as $alternative) {
+            if ($this->prefersEmpty($alternative) || ($takesACharacterAfter && $this->matchesEmpty($alternative))) {
                 return true;
             }
+
+            $takesACharacterAfter = self::consumes($alternative);
         }
 
         return false;
@@ -163,7 +146,8 @@ final class EmptyRepetition
 
     /**
      * Whether the node may match empty with a capturing group set: a group
-     * that may match empty.
+     * that may match empty, in a sequence that may as a whole. A repeat of
+     * no time sets none.
      */
     private function setsGroupWhenEmpty(NodeInterface $node): bool
     {
@@ -171,17 +155,7 @@ final class EmptyRepetition
             return true;
         }
 
-        if ($node instanceof SequenceNode) {
-            foreach ($node->children as $index => $child) {
-                if ($this->setsGroupWhenEmpty($child) && $this->othersMatchEmpty($node, $index)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        if ($node instanceof QuantifierNode && 0 === $node->bounds?->max) {
+        if (($node instanceof SequenceNode && !$this->matchesEmpty($node)) || ($node instanceof QuantifierNode && 0 === $node->bounds?->max)) {
             return false;
         }
 
@@ -195,26 +169,15 @@ final class EmptyRepetition
     }
 
     /**
-     * Whether every item of the sequence but the one at $except may match
-     * empty. The items that never do are found once for the sequence, not
-     * once for each item asked about.
-     */
-    private function othersMatchEmpty(SequenceNode $node, int $except): bool
-    {
-        $never = $this->itemsNeverEmpty[spl_object_id($node)] ??= array_keys(array_filter($node->children, fn (NodeInterface $child): bool => !$this->matchesEmpty($child)));
-
-        return [] === $never || [$except] === $never;
-    }
-
-    /**
      * Whether the node may match the empty string; anything not read as a
-     * character, an assertion among them, is taken to.
+     * character, an assertion among them, is taken to. Each node is read
+     * once, however many repeats hold it.
      */
     private function matchesEmpty(NodeInterface $node): bool
     {
         return $this->emptyNodes[spl_object_id($node)] ??= match (true) {
             $node instanceof LiteralNode => '' === $node->value,
-            $node instanceof SequenceNode => $this->othersMatchEmpty($node, -1),
+            $node instanceof SequenceNode => [] === array_filter($node->children, fn (NodeInterface $child): bool => !$this->matchesEmpty($child)),
             $node instanceof AlternationNode => [] !== array_filter($node->alternatives, $this->matchesEmpty(...)),
             $node instanceof QuantifierNode => 0 === $node->bounds?->min || $this->matchesEmpty($node->node),
             $node instanceof GroupNode => $this->matchesEmpty($node->child),

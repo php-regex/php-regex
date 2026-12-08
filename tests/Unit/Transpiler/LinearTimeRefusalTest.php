@@ -175,20 +175,22 @@ final class LinearTimeRefusalTest extends TestCase
             yield 'a star in a group under a star, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(a*)*/', 'subject' => 'aa', 'groups' => [['aa', 0], ['', 2]]];
             yield 'a lowest count without bound, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(a?){2,}/', 'subject' => 'aa', 'groups' => [['aa', 0], ['', 2]]];
             yield 'a group inside the repeated one, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:(a?)b?)+/', 'subject' => 'ab', 'groups' => [['ab', 0], ['', 2]]];
+            yield 'a group repeated a counted number of times inside the repeated one, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:(a?){2})*/', 'subject' => 'aa', 'groups' => [['aa', 0], ['', 2]]];
         }
     }
 
     /**
      * A repetition that tries empty first: PCRE takes it and stops, the
-     * match ending where the repeat was entered, and the engines go on to
-     * the longer one.
+     * match ending where that repetition starts, and the engines go on to
+     * the longer one. An empty branch ahead of one that takes a character
+     * is tried first as well.
      */
     #[Test]
     #[DataProvider('provideEmptyRepetitionsTakenFirst')]
-    public function test_a_repetition_that_tries_empty_first_is_refused(string $dialect, string $engine, string $pattern, string $subject, string $matched): void
+    public function test_a_repetition_that_tries_empty_first_is_refused(string $dialect, string $engine, string $pattern, string $subject, string $matched, int $offset = 0): void
     {
         // Oracle: what PCRE finds; Go 1.24 and regex 1.13 find "ba" with
-        // "(?:a??b?)*" in "ba".
+        // "(?:a??b?)*" in "ba", and "xa" with "(?:x||a)*" in "xa".
         $this->assertSame(1, preg_match($pattern, $subject, $matches));
         $this->assertSame($matched, $matches[0]);
 
@@ -197,12 +199,12 @@ final class LinearTimeRefusalTest extends TestCase
             $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
         } catch (TranspileException $e) {
             $this->assertSame(\sprintf(self::EMPTY_REPETITION_TAKEN_FIRST, $engine), $e->getMessage());
-            $this->assertSame(0, $e->offset);
+            $this->assertSame($offset, $e->offset);
         }
     }
 
     /**
-     * @return iterable<string, array{dialect: string, engine: string, pattern: string, subject: string, matched: string}>
+     * @return iterable<string, array{dialect: string, engine: string, pattern: string, subject: string, matched: string, offset?: int}>
      */
     public static function provideEmptyRepetitionsTakenFirst(): iterable
     {
@@ -211,6 +213,14 @@ final class LinearTimeRefusalTest extends TestCase
             yield 'a lazy item alone, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??)*/', 'subject' => 'a', 'matched' => ''];
             yield 'a lowest count without bound, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a??b?){2,}/', 'subject' => 'bba', 'matched' => 'bb'];
             yield 'an optional item under U, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:a?b?)*/U', 'subject' => 'ab', 'matched' => ''];
+            yield 'a repeat after a character, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/x(?:a??b?)*/', 'subject' => 'xba', 'matched' => 'xb', 'offset' => 1];
+            yield 'a lazy item before an assertion, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:-|a??\b)*/', 'subject' => '-a', 'matched' => '-'];
+            yield 'an empty branch before a letter, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||a)*/', 'subject' => 'xa', 'matched' => 'x'];
+            yield 'an empty branch before a sequence, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||ab)*/', 'subject' => 'xab', 'matched' => 'x'];
+            yield 'an empty branch before an alternation, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||(?:a|b))*/', 'subject' => 'xa', 'matched' => 'x'];
+            yield 'an empty branch before a counted repeat, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||a{1})*/', 'subject' => 'xa', 'matched' => 'x'];
+            yield 'an empty branch before a group, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||(?:a))*/', 'subject' => 'xa', 'matched' => 'x'];
+            yield 'an empty branch before a class, for '.$dialect => ['dialect' => $dialect, 'engine' => $engine, 'pattern' => '/(?:x||[a])*/', 'subject' => 'xa', 'matched' => 'x'];
         }
     }
 
@@ -277,6 +287,27 @@ final class LinearTimeRefusalTest extends TestCase
             yield 'an optional item after U has ended, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?U:x)(?:a?)*b/', 'subject' => 'xaab', 'matched' => 'xaab', 'expected' => '(?:x)(?:a?)*b'];
             yield 'an optional item after a lazy one U governs, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?U:xa?)(?:a?)*b/', 'subject' => 'xaaab', 'matched' => 'xaaab', 'expected' => '(?:xa??)(?:a?)*b'];
             yield 'a lazy item U makes greedy, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??)*b/U', 'subject' => 'aab', 'matched' => 'aab', 'expected' => '(?:a?)*?b'];
+            yield 'a lazy item before a class, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??[b])*c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:a??[b])*c'];
+            yield 'a lazy item before a type, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??\d)*c/u', 'subject' => 'a1c', 'matched' => 'a1c', 'expected' => '(?:a??\p{Nd})*c'];
+            yield 'a lazy item before a dot, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??.)*c/u', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:a??.)*c'];
+            yield 'a lazy item before a character by its code, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??\x62)*c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:a??\x62)*c'];
+            yield 'a lazy item before a property, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??\p{L})*1/u', 'subject' => 'ab1', 'matched' => 'ab1', 'expected' => '(?:a??\p{L})*1'];
+            yield 'a lazy item before a control character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??\cB)*c/', 'subject' => "a\x02c", 'matched' => "a\x02c", 'expected' => '(?:a??\x02)*c'];
+            yield 'a lazy item in a branch that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:a??b|)*c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:a??b|)*c'];
+            yield 'a group in a branch that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a?)b|)*c/', 'subject' => 'abc', 'matched' => 'abc', 'expected' => '(?:(a?)b|)*c'];
+            yield 'a group repeated no time, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:(a?){0}b?)*c/', 'subject' => 'bc', 'matched' => 'bc', 'expected' => '(?:(a?){0}b?)*c'];
+            yield 'a class of a range and a letter beside an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:[a-bc]|)*x/', 'subject' => 'abcx', 'matched' => 'abcx', 'expected' => '(?:[a-bc]|)*x'];
+            yield 'an optional class of a range and a letter, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x?[a-bc]?)*y/', 'subject' => 'xaby', 'matched' => 'xaby', 'expected' => '(?:x?[a-bc]?)*y'];
+            yield 'empty branches alone after one that takes a character, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||)*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||)*'];
+            yield 'a sequence of assertions after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||\A\z)*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||\A\z)*'];
+            yield 'an alternation of assertions after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||(?:\A|\z))*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||(?:\A|\z))*'];
+            yield 'an item repeated no time after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||a{0})*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||a{0})*'];
+            yield 'a repeated assertion after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||(?:\A)*)*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||(?:\A)*)*'];
+            yield 'a group of an assertion after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||(?:\z))*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||(?:\z))*'];
+            yield 'an anchor after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||^)*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||^)*'];
+            yield 'an assertion after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||\z)*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||\z)*'];
+            yield 'a comment after an empty branch, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?:x||(?#c))*/', 'subject' => 'xa', 'matched' => 'x', 'expected' => '(?:x||)*'];
+            yield 'a lazy item in a lookahead left out, for '.$dialect => ['dialect' => $dialect, 'pattern' => '/(?=(?:a??)*)?b/', 'subject' => 'b', 'matched' => 'b', 'expected' => 'b'];
         }
     }
 }
