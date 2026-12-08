@@ -34,6 +34,12 @@ final class GoTranspilerTest extends TestCase
 
     private const SPELLED = 'Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where Go regexp folds Unicode; under u both do, and "(?i)" is written.';
 
+    /**
+     * The rows verified against a newer PCRE2 than the floor: "{,3}" is
+     * "{0,3}" from PCRE2 10.43, and the text "{,3}" before.
+     */
+    private const NEWER_RELEASES = ['10.43' => ['/a{,3}/']];
+
     #[Test]
     public function test_a_pattern_is_a_raw_string_and_a_must_compile_call(): void
     {
@@ -126,6 +132,7 @@ final class GoTranspilerTest extends TestCase
     #[DataProvider('provideSyntax')]
     public function test_the_syntax_is_written_as_go_reads_it(string $pattern, string $expected): void
     {
+        $this->requiresPcre2For($pattern, self::NEWER_RELEASES);
         $this->assertSame($expected, Regex::create(['cache' => null])->transpile($pattern, 'go')->pattern);
     }
 
@@ -142,7 +149,8 @@ final class GoTranspilerTest extends TestCase
         yield 'another delimiter' => ['pattern' => '#a/b#', 'expected' => 'a/b'];
         yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'expected' => 'a\.b\$'];
         yield 'a quoted run' => ['pattern' => '/\Qa.b\E/', 'expected' => 'a\.b'];
-        yield 'braces that count nothing' => ['pattern' => '/a{,3}/', 'expected' => 'a\{,3\}'];
+        yield 'braces that count nothing' => ['pattern' => '/a{,}/', 'expected' => 'a\{,\}'];
+        yield 'an open lower bound' => ['pattern' => '/a{,3}/', 'expected' => 'a{0,3}'];
         yield 'class metacharacters' => ['pattern' => '/[a\-b\]^]/', 'expected' => '[a\-b\]\^]'];
         yield 'what Rust reads as a class operation' => ['pattern' => '/[&~]/', 'expected' => '[\&\~]'];
         yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'expected' => '\x01\x1B\x00\n'];
