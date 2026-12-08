@@ -51,9 +51,24 @@ final class EmptyRepeatRule extends AbstractLintRule
      */
     private readonly array $owners;
 
+    /**
+     * The offsets of the "\" of each "\Q" that opens a quote and each "\E"
+     * that closes one, in the order of the source: read once for each
+     * pattern, as every repeat offered a rewrite asks whether a quote holds
+     * its item.
+     *
+     * @var list<int>|null
+     */
+    private ?array $quoteMarks = null;
+
     public function __construct()
     {
         $this->owners = [new QuantifiedAssertionRule(), new NestedQuantifierRule(), new NestedDotStarRule()];
+    }
+
+    public function begin(LintContext $context): void
+    {
+        $this->quoteMarks = null;
     }
 
     public function getRuleIds(): array
@@ -98,7 +113,7 @@ final class EmptyRepeatRule extends AbstractLintRule
             )];
         }
 
-        $rewrite = self::rewrite($node, $context);
+        $rewrite = $this->rewrite($node, $context);
 
         return [new RuleViolation(
             self::ID,
@@ -180,7 +195,7 @@ final class EmptyRepeatRule extends AbstractLintRule
      * that shape applies, or in a pattern whose calls run a part that
      * repeats something (see LintContext::aCallRunsARepeat()).
      */
-    private static function rewrite(QuantifierNode $node, LintContext $context): ?string
+    private function rewrite(QuantifierNode $node, LintContext $context): ?string
     {
         $group = $node->node;
         if (QuantifierType::Greedy !== $node->type || !$group instanceof GroupNode || GroupType::NonCapturing !== $group->type) {
@@ -205,7 +220,7 @@ final class EmptyRepeatRule extends AbstractLintRule
 
         $operand = LanguageQuestions::text($inner->node, $context);
         // A quoted character's text is the character alone: "\Q*\E" reads "*".
-        if ('' === $operand || self::isQuoted($context->pattern->source, $inner->node->getStartPosition())) {
+        if ('' === $operand || $this->isQuoted($context->pattern->source, $inner->node->getStartPosition())) {
             return null;
         }
 
@@ -249,24 +264,57 @@ final class EmptyRepeatRule extends AbstractLintRule
     }
 
     /**
-     * Whether the offset falls inside a \Q...\E span of the source.
+     * Whether the offset falls inside a \Q...\E span of the source: an odd
+     * number of quote marks stands before it.
      */
-    private static function isQuoted(string $source, int $offset): bool
+    private function isQuoted(string $source, int $offset): bool
     {
+        $marks = $this->quoteMarks ??= self::quoteMarks($source);
+
+        // The marks before the offset, counted by halving the list.
+        $before = 0;
+        $after = \count($marks);
+        while ($before < $after) {
+            $middle = intdiv($before + $after, 2);
+            if ($marks[$middle] < $offset) {
+                $before = $middle + 1;
+            } else {
+                $after = $middle;
+            }
+        }
+
+        return 1 === $before % 2;
+    }
+
+    /**
+     * The offsets of the "\" of each "\Q" that opens a quote and of each
+     * "\E" that closes one: outside a quote a "\" escapes the byte after
+     * it, inside one only "\E" means anything.
+     *
+     * @return list<int>
+     */
+    private static function quoteMarks(string $source): array
+    {
+        $marks = [];
         $quoted = false;
-        for ($i = 0; $i < $offset; $i++) {
+        for ($i = 0, $length = \strlen($source); $i < $length; $i++) {
             if ($quoted) {
                 if ('\\' === $source[$i] && 'E' === ($source[$i + 1] ?? '')) {
+                    $marks[] = $i;
                     $quoted = false;
                     $i++;
                 }
             } elseif ('\\' === $source[$i]) {
                 $quoted = 'Q' === ($source[$i + 1] ?? '');
+                if ($quoted) {
+                    $marks[] = $i;
+                }
+
                 $i++;
             }
         }
 
-        return $quoted;
+        return $marks;
     }
 
     private static function captures(NodeInterface $node): bool

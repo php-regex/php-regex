@@ -98,10 +98,11 @@ final class PullRequestScopeTest extends TestCase
     ];
 
     /**
-     * The one PHP file the prose carries on purpose: the playground's
-     * driver, which the documentation workflow tests and bundles.
+     * The PHP files the prose carries on purpose: the playground's driver
+     * and the class loader its library examples run on, which the
+     * documentation workflow tests and bundles.
      */
-    private const PROSE_CODE = ['docs/assets/playground/driver.php'];
+    private const PROSE_CODE = ['docs/assets/playground/autoload.php', 'docs/assets/playground/driver.php'];
 
     /**
      * A workflow a pull request starts has chosen its scope: it judges the
@@ -222,7 +223,7 @@ final class PullRequestScopeTest extends TestCase
     /**
      * The prose holds no code: a tracked file the prose patterns match is
      * never a PHP file, a test, a manifest or a configuration the code
-     * workflows judge, the playground's driver aside.
+     * workflows judge, the playground's driver and class loader aside.
      */
     #[Test]
     public function test_the_prose_holds_no_code(): void
