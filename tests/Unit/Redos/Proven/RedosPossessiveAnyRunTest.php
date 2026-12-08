@@ -216,23 +216,29 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * for /\A.+.*+x/s on PHP 7.4.5, 0.01 then 0.04 ms on PHP 7.4.10 (10.34).
      *
      * The running engine is read first, its interpreter, then its JIT where
-     * PHP has one: on the run, then four times the run, an attempt that
-     * jumps stays linear, one that reads the run one character at a time
-     * takes sixteen times as long. A run that jumps is read on 8,000 "!", so
-     * that each attempt takes a tenth of a millisecond at least; one that
-     * does not on 1,000, which its quadratic attempt makes long enough. The
+     * PHP has one, each with its own release: the interpreter of 10.33 moves
+     * the dot under s and "\p{Any}" in one step where its JIT does not (on
+     * PHP 7.4.5, 1,000 "!" then four times as many, 0.01 then 0.04 ms in the
+     * interpreter, 0.18 then 2.7 ms with the JIT), and the verdict follows
+     * the JIT. On the run, then four times the run, an attempt that jumps
+     * stays linear, one that reads the run one character at a time takes
+     * sixteen times as long. A run that jumps is read on 8,000 "!", so that
+     * each attempt takes a tenth of a millisecond at least; one that does
+     * not on 1,000, which its quadratic attempt makes long enough. The
      * targets are read apart: each says what its release does, whichever
      * runs here.
      *
-     * @param array<string, bool> $targets whether the run jumps, by the release targeted
+     * @param ?PcreFeature        $interpreterFrom the release from which the interpreter jumps, none where every release does
+     * @param array<string, bool> $targets         whether the run jumps, by the release targeted
      */
     #[Test]
     #[DataProvider('provideTargets')]
-    public function test_the_target_says_which_run_is_read_in_one_step(string $pattern, PcreFeature $from, array $targets): void
+    public function test_the_target_says_which_run_is_read_in_one_step(string $pattern, PcreFeature $from, ?PcreFeature $interpreterFrom, array $targets): void
     {
         $jumps = PcreTarget::runtime()->supports($from);
-        [$short, $long] = self::runSeconds(PcreInterpreter::pattern($pattern), $jumps);
-        $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $interpreterJumps = null === $interpreterFrom || PcreTarget::runtime()->supports($interpreterFrom);
+        [$short, $long] = self::runSeconds(PcreInterpreter::pattern($pattern), $interpreterJumps);
+        $this->assertSame(!$interpreterJumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
         $this->assertSame($jumps, (new RedosAnalyzer())->analyze($pattern)->isProvenSafe(), $pattern.' on PCRE2 '.\PCRE_VERSION);
 
         foreach ($targets as $pcre => $targetJumps) {
@@ -252,14 +258,14 @@ final class RedosPossessiveAnyRunTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, from: PcreFeature, targets: array<string, bool>}>
+     * @return iterable<string, array{pattern: string, from: PcreFeature, interpreterFrom: ?PcreFeature, targets: array<string, bool>}>
      */
     public static function provideTargets(): iterable
     {
-        yield '[\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
-        yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
-        yield 'the dot under s' => ['pattern' => '/\A.+.*+x/s', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'targets' => ['10.33' => false, '10.34' => true, '10.44' => true]];
-        yield '\p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'targets' => ['10.33' => false, '10.34' => true]];
+        yield '[\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'interpreterFrom' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
+        yield 'an atomic [\s\S]' => ['pattern' => '/\A.+(?>[\s\S]*)x/', 'from' => PcreFeature::ClassesCompiledFromMergedRanges, 'interpreterFrom' => PcreFeature::ClassesCompiledFromMergedRanges, 'targets' => ['10.44' => false, '10.45' => true]];
+        yield 'the dot under s' => ['pattern' => '/\A.+.*+x/s', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'interpreterFrom' => null, 'targets' => ['10.33' => false, '10.34' => true, '10.44' => true]];
+        yield '\p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'from' => PcreFeature::JitMovesAnyCharacterRunInOneStep, 'interpreterFrom' => PcreFeature::AnyPropertyMatchesAnyCharacter, 'targets' => ['10.33' => false, '10.34' => true]];
     }
 
     /**
