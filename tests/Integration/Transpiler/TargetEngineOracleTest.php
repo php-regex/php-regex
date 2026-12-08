@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  * any release, for 3.11 or later, where atomic groups are written and
  * possessive quantifiers as atomic groups, and for 3.11.5 or later, where
  * possessive quantifiers are written as they are. The group runs on its
- * own:
+ * own, and fails on an engine missing:
  *
  *     tools/phpunit/vendor/bin/phpunit --group transpiler-oracle
  */
@@ -66,18 +66,16 @@ final class TargetEngineOracleTest extends TestCase
     #[DataProvider('provideTargets')]
     public function test_the_target_engine_matches_what_preg_match_matches(string $target, ?string $pythonVersion = null): void
     {
-        [$engine, $needs] = match ($target) {
-            'python' => [TargetEngine::python(), 'Python 3.11 or later'],
-            'go' => [TargetEngine::go(), 'Go'],
-            'rust' => [TargetEngine::rust(), 'Cargo'],
-            default => [TargetEngine::node(), 'Node 20 or later'],
+        [$engine, $needs, $variable] = match ($target) {
+            'python' => [TargetEngine::python(), 'Python 3.11 or later', 'TRANSPILER_ORACLE_PYTHON'],
+            'go' => [TargetEngine::go(), 'Go', 'TRANSPILER_ORACLE_GO'],
+            'rust' => [TargetEngine::rust(), 'Cargo', 'TRANSPILER_ORACLE_CARGO'],
+            default => [TargetEngine::node(), 'Node 20 or later', 'TRANSPILER_ORACLE_NODE'],
         };
-        if (!$engine->isAvailable()) {
-            $this->markTestSkipped(\sprintf('The %s oracle needs %s, which is not installed or too old here.', $target, $needs));
-        }
-
-        // A toolchain that is installed and cannot build the oracle fails
-        // the run, with what it said.
+        // The group runs when it is asked for: an engine missing, or one
+        // installed that cannot build the oracle, fails the run, with what
+        // the toolchain said.
+        $this->assertTrue($engine->isAvailable(), \sprintf('The %s oracle needs %s: %s names another binary.', $target, $needs, $variable));
         $this->assertNull($engine->buildError(), \sprintf('The %s oracle does not build with the %s installed here.', $target, $needs));
 
         self::$corpus ??= new OracleCorpus(\dirname(__DIR__, 3));
