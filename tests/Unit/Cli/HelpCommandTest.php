@@ -377,6 +377,27 @@ final class HelpCommandTest extends TestCase
     }
 
     #[Test]
+    public function test_render_command_help_for_transpile_shows_an_example_for_each_dialect(): void
+    {
+        $command = new HelpCommand();
+        $output = OutputFactory::create();
+
+        $reflection = new \ReflectionClass($command);
+        $method = $reflection->getMethod('renderCommandHelp');
+
+        ob_start();
+        $result = $method->invoke($command, $output, 'regex', 'transpile');
+        $text = (string) ob_get_clean();
+
+        $this->assertSame(0, $result);
+        // Each example runs as written: the binary, then the command.
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' --dialect=js +# Transpile to JavaScript$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d python +# Transpile to Python$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d go +# Transpile to Go$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d rust +# Transpile to Rust$~m", $text);
+    }
+
+    #[Test]
     public function test_render_command_help_for_validate(): void
     {
         $command = new HelpCommand();

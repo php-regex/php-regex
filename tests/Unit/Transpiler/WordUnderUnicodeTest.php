@@ -14,6 +14,9 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Transpiler\Target\JavaScript\JavaScriptPrinter;
+use PHPRegex\Transpiler\TranspileContext;
+use PHPRegex\Transpiler\TranspileOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +39,20 @@ final class WordUnderUnicodeTest extends TestCase
         // preg_match() does.
         $running = 1 === preg_match('/^\w$/u', "\u{300}");
         $this->assertSame($running ? $from : $before, Regex::create(['cache' => null])->transpile('/\w/u', $dialect)->pattern);
+    }
+
+    /**
+     * A context built without the release the pattern is read for reads
+     * "\w" as the newest PCRE2 does.
+     */
+    #[Test]
+    public function test_a_context_that_names_no_release_reads_the_word_class_as_the_newest_pcre2(): void
+    {
+        $ast = Regex::create(['cache' => null])->parse('/\w/u');
+
+        $printed = $ast->accept(new JavaScriptPrinter(new TranspileContext('/\w/u', 'u', new TranspileOptions()), false, '/'));
+
+        $this->assertSame('[\p{L}\p{N}_\p{Mn}\p{Pc}]', $printed);
     }
 
     /**
