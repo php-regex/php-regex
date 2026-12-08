@@ -995,7 +995,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->normalizeQuantifier($node->quantifier);
         }
 
-        return '{'.$bounds->min.($bounds->min === $bounds->max ? '' : ','.$bounds->max).'}';
+        return '{'.$bounds->min.($bounds->min === $bounds->max ? '' : ','.($bounds->max ?? '')).'}';
     }
 
     /**
