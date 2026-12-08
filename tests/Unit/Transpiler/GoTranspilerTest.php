@@ -240,6 +240,30 @@ final class GoTranspilerTest extends TestCase
     }
 
     /**
+     * PHP reads the modifier x given twice as x once: a space in a class is
+     * still a space, where the inline "(?xx)" would leave it out.
+     */
+    #[Test]
+    #[DataProvider('provideLinearTimeDialects')]
+    public function test_a_class_spelled_under_x_given_twice_keeps_its_space(string $dialect): void
+    {
+        // Oracle: PHP's "xx" keeps the space of the class, as "x" does.
+        $this->assertSame(1, preg_match('/\A[ a]\z/ixx', ' '));
+        $this->assertSame(1, preg_match('/\A[ a]\z/ix', ' '));
+
+        $this->assertSame('\A[ Aa]\z', Regex::create(['cache' => null])->transpile('/\A[ a]\z/ixx', $dialect)->pattern);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string}>
+     */
+    public static function provideLinearTimeDialects(): iterable
+    {
+        yield 'Go' => ['dialect' => 'go'];
+        yield 'Rust' => ['dialect' => 'rust'];
+    }
+
+    /**
      * Under u PCRE folds Unicode, as Go does: "(?i)" is written, for the
      * pattern or around the item an inline option governs.
      */

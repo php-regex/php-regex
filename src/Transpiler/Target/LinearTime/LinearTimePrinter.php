@@ -717,7 +717,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      * A caseless class without u, written with the characters PCRE takes
      * for it, as the running PCRE says: "[a-f]" is "[A-Fa-f]". A class
      * that takes every byte above ASCII, as a negated one does, is
-     * written by the ASCII characters it leaves out.
+     * written by the ASCII characters it leaves out. The class is read
+     * without "xx": PHP reads the modifier x given twice as x once, and
+     * the inline "(?xx)" is refused before a class is.
      */
     private function spelledClass(CharClassNode $node): string
     {
@@ -726,7 +728,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->unsupported('A class that holds a property under /i without u cannot be carried into '.$this->engine->label().': add u.', $node);
         }
 
-        $set = ClassSetProvider::query($text, false, 'i'.(str_contains($this->patternFlags, 'xx') ? 'xx' : ''), '', false);
+        $set = ClassSetProvider::query($text, false, 'i', '', false);
         if (null === $set) {
             return $this->unsupported('PCRE cannot tell which characters '.$text.' matches under /i.', $node);
         }
