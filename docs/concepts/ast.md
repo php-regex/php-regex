@@ -138,7 +138,7 @@ use PHPRegex\Toolkit\Regex;
 
 // Detect potential ReDoS risk
 $analysis = Regex::create()->redos('/(a+)+$/');
-echo $analysis->severity->value; // critical
+echo $analysis->severity->value, PHP_EOL; // critical
 // AST allows deep structural analysis
 ```
 {: data-run="library" }

@@ -110,7 +110,7 @@ class DepthTrackingVisitor extends AbstractTraversingVisitor
 
 $visitor = new DepthTrackingVisitor();
 $ast->accept($visitor);
-echo 'Maximum nesting depth: ' . $visitor->getMaxDepth(); // Output: Maximum nesting depth: 3
+echo 'Maximum nesting depth: ', $visitor->getMaxDepth(), PHP_EOL; // Maximum nesting depth: 3
 ```
 {: data-run="library" }
 

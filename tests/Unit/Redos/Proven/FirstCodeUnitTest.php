@@ -26,6 +26,7 @@ use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Tests\Support\InstalledLocales;
 use PHPRegex\Tests\Support\JitInAFreshProcess;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -53,6 +54,7 @@ use PHPUnit\Framework\TestCase;
 final class FirstCodeUnitTest extends TestCase
 {
     use InstalledLocales;
+    use PcreGates;
 
     private const KOI8_R = 'ru_RU.KOI8-R';
 
@@ -158,10 +160,13 @@ final class FirstCodeUnitTest extends TestCase
             $read[] = preg_match(PcreInterpreter::pattern($pattern), $subject);
             $read[] = preg_match(PcreInterpreter::pattern(self::withoutStartOptimizations($pattern)), $subject);
         });
-        $read[] = JitInAFreshProcess::matched($pattern, $subject, 0, $locale);
-        $this->assertSame([$found, 1, 1], $read->getArrayCopy(), \sprintf('%s on %s under %s', $pattern, bin2hex($subject), $locale));
+        $this->assertSame([$found, 1], $read->getArrayCopy(), \sprintf('%s on %s under %s', $pattern, bin2hex($subject), $locale));
 
         $this->assertFirst($expected, $pattern, $locale);
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject, 0, $locale), \sprintf('%s on %s under %s, with the JIT', $pattern, bin2hex($subject), $locale));
     }
 
     /**

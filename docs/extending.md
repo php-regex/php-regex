@@ -702,7 +702,7 @@ $ast = $regex->parse('/^(?:[a-z]+|\d{3,})+$/');
 $visitor = new ComplexityVisitor();
 $ast->accept($visitor);
 
-echo "Complexity: " . $visitor->getScore();  // Output: Complexity: 30
+echo 'Complexity: ', $visitor->getScore(), PHP_EOL; // Complexity: 30
 // 10 for the alternation, 3 x 5 for the quantifiers, 5 for the character class
 ```
 

@@ -502,7 +502,7 @@ use PHPRegex\Parser\Exception\SemanticErrorException;
 try {
     (new LanguageSolver())->intersection('/a{2,1}/', '/a/');
 } catch (SemanticErrorException $e) {
-    echo $e->getMessage(); // Invalid quantifier range "{2,1}": min > max.
+    echo $e->getMessage(), PHP_EOL; // Invalid quantifier range "{2,1}": min > max.
 }
 ```
 {: data-run="library" }
