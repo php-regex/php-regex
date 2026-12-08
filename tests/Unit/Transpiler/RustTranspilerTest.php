@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\WrittenPatternOracle;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -31,6 +32,7 @@ final class RustTranspilerTest extends TestCase
 {
     use PcreGates;
     use PhpUnitForwardCompat;
+    use WrittenPatternOracle;
 
     private const ASCII_TYPES = 'Wrote \d, \w, \s and \b for ASCII: without u PCRE reads them in ASCII, where Rust regex reads Unicode.';
 
@@ -113,33 +115,41 @@ final class RustTranspilerTest extends TestCase
         yield 'double quotes before hashes' => ['pattern' => '/"#"##/', 'literal' => 'r###""#"##"###'];
     }
 
+    /**
+     * Each construct is written in the syntax Rust reads, which PCRE reads
+     * as well: PCRE finds the same with the pattern written.
+     */
     #[Test]
     #[DataProvider('provideSyntax')]
-    public function test_the_syntax_is_written_as_rust_reads_it(string $pattern, string $expected): void
+    public function test_the_syntax_is_written_as_rust_reads_it(string $pattern, string $subject, string $match, string $expected): void
     {
+        // Oracle: what PCRE finds with the source, and with the pattern written.
+        $this->assertSame($match, $this->pcreMatch($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $expected, [$subject]);
+
         $this->assertSame($expected, Regex::create(['cache' => null])->transpile($pattern, 'rust')->pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, expected: string}>
+     * @return iterable<string, array{pattern: string, subject: string, match: string, expected: string}>
      */
     public static function provideSyntax(): iterable
     {
-        yield 'groups' => ['pattern' => '/(a)(?:b)(?<n>c)/', 'expected' => '(a)(?:b)(?P<n>c)'];
-        yield 'a group named past ASCII' => ['pattern' => '/(?<année>[0-9]+)/u', 'expected' => '(?P<année>[0-9]+)'];
-        yield 'lazy quantifiers' => ['pattern' => '/a{2,3}?b+?c*?/', 'expected' => 'a{2,3}?b+?c*?'];
-        yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'expected' => 'a\.b\$'];
+        yield 'groups' => ['pattern' => '/(a)(?:b)(?<n>c)/', 'subject' => 'xabc', 'match' => 'abc', 'expected' => '(a)(?:b)(?P<n>c)'];
+        yield 'a group named past ASCII' => ['pattern' => '/(?<année>[0-9]+)/u', 'subject' => 'n° 42', 'match' => '42', 'expected' => '(?P<année>[0-9]+)'];
+        yield 'lazy quantifiers' => ['pattern' => '/a{2,3}?b+?c*?/', 'subject' => 'aaabbc', 'match' => 'aaab', 'expected' => 'a{2,3}?b+?c*?'];
+        yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'subject' => 'a.b$', 'match' => 'a.b$', 'expected' => 'a\.b\$'];
         // In a class Rust reads "[" as a class inside it, and "&&", "--" and "~~" as operations.
-        yield 'what a class reads otherwise' => ['pattern' => '/[a&&b][-x-][~~][[]/', 'expected' => '[a\&\&b][\-x\-][\~\~][\[]'];
+        yield 'what a class reads otherwise' => ['pattern' => '/[a&&b][-x-][~~][[]/', 'subject' => 'a-~[', 'match' => 'a-~[', 'expected' => '[a\&\&b][\-x\-][\~\~][\[]'];
         // Rust takes no escape of "<" or ">" in a class.
-        yield 'punctuation in a class' => ['pattern' => '/[<>!#%]/', 'expected' => '[<>!#%]'];
-        yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'expected' => '\x01\x1B\x00\n'];
-        yield 'code points' => ['pattern' => '/\x41\x{1F600}/u', 'expected' => '\x41\x{1F600}'];
-        yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'expected' => '\Aa\z'];
-        yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'expected' => '[[:alpha:][:^digit:]]+'];
+        yield 'punctuation in a class' => ['pattern' => '/[<>!#%]/', 'subject' => 'x%', 'match' => '%', 'expected' => '[<>!#%]'];
+        yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'subject' => "\x01\x1B\x00\n", 'match' => "\x01\x1B\x00\n", 'expected' => '\x01\x1B\x00\n'];
+        yield 'code points' => ['pattern' => '/\x41\x{1F600}/u', 'subject' => "A\u{1F600}", 'match' => "A\u{1F600}", 'expected' => '\x41\x{1F600}'];
+        yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'subject' => 'a', 'match' => 'a', 'expected' => '\Aa\z'];
+        yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'subject' => 'ab-1', 'match' => 'ab-', 'expected' => '[[:alpha:][:^digit:]]+'];
         // Rust counts as far as the size of the compiled program allows.
-        yield 'a count Go refuses' => ['pattern' => '/a{1001}b/', 'expected' => 'a{1001}b'];
-        yield 'counts multiplied past what Go takes' => ['pattern' => '/(?:a{500}){3}/', 'expected' => '(?:a{500}){3}'];
+        yield 'a count Go refuses' => ['pattern' => '/a{1001}b/', 'subject' => str_repeat('a', 1001).'b', 'match' => str_repeat('a', 1001).'b', 'expected' => 'a{1001}b'];
+        yield 'counts multiplied past what Go takes' => ['pattern' => '/(?:a{500}){3}/', 'subject' => str_repeat('a', 1500), 'match' => str_repeat('a', 1500), 'expected' => '(?:a{500}){3}'];
     }
 
     /**
@@ -281,6 +291,12 @@ final class RustTranspilerTest extends TestCase
 
         $this->assertSame('r"a(?s:.)b"', $regex->transpile('/a(?s).b/u', 'rust')->literal);
         $this->assertSame('r"(?m:^)a"', $regex->transpile('/(?m)^a/', 'rust')->literal);
+
+        // Oracle: nothing that follows the commitment takes back what it
+        // matched, and PCRE finds the same with the pattern written plain.
+        $this->assertPcreReadsTheWrittenPatternAlike('/a++b/', 'a+b', ['aab', 'b', 'aac']);
+        $this->assertPcreReadsTheWrittenPatternAlike('/(?>a+)b/', '(?:a+)b', ['aab', 'b', 'aac']);
+        $this->assertPcreReadsTheWrittenPatternAlike('/a\Rb/u', 'a(?:\r\n|[\n-\r\x85\x{2028}\x{2029}])b', ["a\r\nb", "a\nb", "a\rb", "a\u{2028}b", "a\r\rb", "a\vb"]);
 
         $this->assertSame('r"a+b"', $regex->transpile('/a++b/', 'rust')->literal);
         $this->assertSame('r"(?:a+)b"', $regex->transpile('/(?>a+)b/', 'rust')->literal);

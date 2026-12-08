@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\WrittenPatternOracle;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -31,6 +32,7 @@ final class GoTranspilerTest extends TestCase
 {
     use PcreGates;
     use PhpUnitForwardCompat;
+    use WrittenPatternOracle;
 
     private const SPELLED = 'Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where Go regexp folds Unicode; under u both do, and "(?i)" is written.';
 
@@ -128,36 +130,44 @@ final class GoTranspilerTest extends TestCase
         $this->assertSame('regexp.MustCompile("a`\"b\\\\d")', $result->constructor);
     }
 
+    /**
+     * Each construct is written in the syntax Go reads, which PCRE reads
+     * as well: PCRE finds the same with the pattern written.
+     */
     #[Test]
     #[DataProvider('provideSyntax')]
-    public function test_the_syntax_is_written_as_go_reads_it(string $pattern, string $expected): void
+    public function test_the_syntax_is_written_as_go_reads_it(string $pattern, string $subject, string $match, string $expected): void
     {
         $this->requiresPcre2For($pattern, self::NEWER_RELEASES);
+        // Oracle: what PCRE finds with the source, and with the pattern written.
+        $this->assertSame($match, $this->pcreMatch($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $expected, [$subject]);
+
         $this->assertSame($expected, Regex::create(['cache' => null])->transpile($pattern, 'go')->pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, expected: string}>
+     * @return iterable<string, array{pattern: string, subject: string, match: string, expected: string}>
      */
     public static function provideSyntax(): iterable
     {
-        yield 'groups' => ['pattern' => '/(a)(?:b)(?<n>c)/', 'expected' => '(a)(?:b)(?P<n>c)'];
-        yield 'a group named as Python does' => ['pattern' => '/(?P<year>\d{4})-(?P<month>\d{2})/', 'expected' => '(?P<year>\d{4})-(?P<month>\d{2})'];
-        yield 'an alternation with an empty branch' => ['pattern' => '/a|b|/', 'expected' => 'a|b|'];
-        yield 'lazy quantifiers' => ['pattern' => '/a{2,3}?b+?c*?/', 'expected' => 'a{2,3}?b+?c*?'];
-        yield 'a delimiter that needs no escape' => ['pattern' => '/a\/b/', 'expected' => 'a/b'];
-        yield 'another delimiter' => ['pattern' => '#a/b#', 'expected' => 'a/b'];
-        yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'expected' => 'a\.b\$'];
-        yield 'a quoted run' => ['pattern' => '/\Qa.b\E/', 'expected' => 'a\.b'];
-        yield 'braces that count nothing' => ['pattern' => '/a{,}/', 'expected' => 'a\{,\}'];
-        yield 'an open lower bound' => ['pattern' => '/a{,3}/', 'expected' => 'a{0,3}'];
-        yield 'class metacharacters' => ['pattern' => '/[a\-b\]^]/', 'expected' => '[a\-b\]\^]'];
-        yield 'what Rust reads as a class operation' => ['pattern' => '/[&~]/', 'expected' => '[\&\~]'];
-        yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'expected' => '\x01\x1B\x00\n'];
-        yield 'code points' => ['pattern' => '/\x41\x{1F600}/u', 'expected' => '\x41\x{1F600}'];
-        yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'expected' => '\Aa\z'];
-        yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'expected' => '[[:alpha:][:^digit:]]+'];
-        yield 'a comment' => ['pattern' => '/a(?#note)b/', 'expected' => 'ab'];
+        yield 'groups' => ['pattern' => '/(a)(?:b)(?<n>c)/', 'subject' => 'xabc', 'match' => 'abc', 'expected' => '(a)(?:b)(?P<n>c)'];
+        yield 'a group named as Python does' => ['pattern' => '/(?P<year>\d{4})-(?P<month>\d{2})/', 'subject' => 'on 2024-05', 'match' => '2024-05', 'expected' => '(?P<year>\d{4})-(?P<month>\d{2})'];
+        yield 'an alternation with an empty branch' => ['pattern' => '/a|b|/', 'subject' => 'c', 'match' => '', 'expected' => 'a|b|'];
+        yield 'lazy quantifiers' => ['pattern' => '/a{2,3}?b+?c*?/', 'subject' => 'aaabbc', 'match' => 'aaab', 'expected' => 'a{2,3}?b+?c*?'];
+        yield 'a delimiter that needs no escape' => ['pattern' => '/a\/b/', 'subject' => 'a/b', 'match' => 'a/b', 'expected' => 'a/b'];
+        yield 'another delimiter' => ['pattern' => '#a/b#', 'subject' => 'a/b', 'match' => 'a/b', 'expected' => 'a/b'];
+        yield 'escaped metacharacters' => ['pattern' => '/a\.b\$/', 'subject' => 'a.b$', 'match' => 'a.b$', 'expected' => 'a\.b\$'];
+        yield 'a quoted run' => ['pattern' => '/\Qa.b\E/', 'subject' => 'axb a.b', 'match' => 'a.b', 'expected' => 'a\.b'];
+        yield 'braces that count nothing' => ['pattern' => '/a{,}/', 'subject' => 'a{,}', 'match' => 'a{,}', 'expected' => 'a\{,\}'];
+        yield 'an open lower bound' => ['pattern' => '/a{,3}/', 'subject' => 'aaaa', 'match' => 'aaa', 'expected' => 'a{0,3}'];
+        yield 'class metacharacters' => ['pattern' => '/[a\-b\]^]/', 'subject' => 'x^', 'match' => '^', 'expected' => '[a\-b\]\^]'];
+        yield 'what Rust reads as a class operation' => ['pattern' => '/[&~]/', 'subject' => 'x~', 'match' => '~', 'expected' => '[\&\~]'];
+        yield 'control characters' => ['pattern' => '/\cA\e\0\012/', 'subject' => "\x01\x1B\x00\n", 'match' => "\x01\x1B\x00\n", 'expected' => '\x01\x1B\x00\n'];
+        yield 'code points' => ['pattern' => '/\x41\x{1F600}/u', 'subject' => "A\u{1F600}", 'match' => "A\u{1F600}", 'expected' => '\x41\x{1F600}'];
+        yield 'subject anchors' => ['pattern' => '/\Aa\z/', 'subject' => 'a', 'match' => 'a', 'expected' => '\Aa\z'];
+        yield 'a POSIX class without u' => ['pattern' => '/[[:alpha:][:^digit:]]+/', 'subject' => 'ab-1', 'match' => 'ab-', 'expected' => '[[:alpha:][:^digit:]]+'];
+        yield 'a comment' => ['pattern' => '/a(?#note)b/', 'subject' => 'ab', 'match' => 'ab', 'expected' => 'ab'];
     }
 
     /**
@@ -409,6 +419,12 @@ final class GoTranspilerTest extends TestCase
     public function test_a_commitment_to_nothing_is_printed_plain(): void
     {
         $regex = Regex::create(['cache' => null]);
+
+        // Oracle: nothing that follows the commitment takes back what it
+        // matched, and PCRE finds the same with the pattern written plain.
+        $this->assertPcreReadsTheWrittenPatternAlike('/a++b/', 'a+b', ['aab', 'b', 'aac']);
+        $this->assertPcreReadsTheWrittenPatternAlike('/(?>a+)b/', '(?:a+)b', ['aab', 'b', 'aac']);
+        $this->assertPcreReadsTheWrittenPatternAlike('/a\Rb/u', 'a(?:\r\n|[\n-\r\x85\x{2028}\x{2029}])b', ["a\r\nb", "a\nb", "a\rb", "a\u{2028}b", "a\r\rb", "a\vb"]);
 
         $possessive = $regex->transpile('/a++b/', 'go');
         $this->assertSame('a+b', $possessive->pattern);

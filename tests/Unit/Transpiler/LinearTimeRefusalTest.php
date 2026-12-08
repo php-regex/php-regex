@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Transpiler;
 
 use PHPRegex\Tests\Support\LinearTimeAssertions;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
@@ -30,18 +31,32 @@ use PHPUnit\Framework\TestCase;
 final class LinearTimeRefusalTest extends TestCase
 {
     use LinearTimeAssertions;
+    use PcreGates;
     use PhpUnitForwardCompat;
 
     private const ENGINES = ['go' => 'Go regexp', 'rust' => 'Rust regex'];
 
     private const GROUP_SET_BY_AN_EMPTY_REPETITION = 'A capturing group in a repetition without bound that may match empty cannot be carried into %1$s: PCRE takes an empty repetition and the groups it sets, %1$s never does.';
 
+    /**
+     * The rows verified against a newer PCRE2 than the floor: "sc:" and the
+     * four-letter script codes are read from PCRE2 10.40.
+     */
+    private const NEWER_RELEASES = ['10.40' => ['/\p{sc:Unknown}/u', '/\p{Zzzz}/u']];
+
     private const EMPTY_REPETITION_TAKEN_FIRST = 'A repetition without bound that may match empty before it tries a longer match cannot be carried into %1$s: PCRE takes the empty repetition and stops, %1$s goes on to the longer one.';
 
     #[Test]
     #[DataProvider('provideRefusals')]
-    public function test_what_a_linear_time_engine_cannot_say_is_refused(string $dialect, string $pattern, string $message, int $offset): void
+    public function test_what_a_linear_time_engine_cannot_say_is_refused(string $dialect, string $pattern, string $message, int $offset, string $subject, ?string $match): void
     {
+        $this->requiresPcre2For($pattern, self::NEWER_RELEASES);
+        // Oracle: PCRE compiles the pattern and finds what the row says,
+        // nothing where a commitment decides the match.
+        $found = preg_match($pattern, $subject, $matches);
+        $this->assertNotFalse($found, 'Oracle: '.$pattern);
+        $this->assertSame($match, 1 === $found ? $matches[0] : null, 'Oracle: '.$pattern);
+
         try {
             Regex::create(['cache' => null])->transpile($pattern, $dialect);
             $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
@@ -52,46 +67,46 @@ final class LinearTimeRefusalTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{dialect: string, pattern: string, message: string, offset: int}>
+     * @return iterable<string, array{dialect: string, pattern: string, message: string, offset: int, subject: string, match: ?string}>
      */
     public static function provideRefusals(): iterable
     {
         $refusals = [
-            'a lookahead' => ['/a(?=b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1],
-            'a negative lookahead' => ['/a(?!b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1],
-            'a lookbehind' => ['/(?<=a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0],
-            'a negative lookbehind' => ['/(?<!a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0],
-            'a backreference' => ['/(a)\1/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 3],
-            'a named backreference' => ['/(?<q>[\'"]).*?\k<q>/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 13],
-            'an atomic group that commits' => ['/(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched.', 0],
-            'a possessive quantifier that commits' => ['/a++a/', 'Possessive quantifiers are not supported in %s, which never commits to what it matched.', 0],
-            'a match start reset' => ['/a\Kb/', '\K is not supported in %s.', 1],
-            'the end of the last match' => ['/\Ga/', '\G is not supported in %s.', 0],
-            'a conditional' => ['/(a)?(?(1)b|c)/', 'Conditional subpatterns are not supported in %s.', 4],
-            'a recursion' => ['/(a|b(?1))/', 'Subroutine calls are not supported in %s.', 4],
-            'a verb' => ['/a(*SKIP)b/', 'PCRE verbs are not supported in %s.', 1],
-            'a branch reset' => ['/(?|(a)|(b))/', 'Branch reset groups are not supported in %s.', 0],
-            'a callout' => ['/a(?C1)b/', 'Callouts are not supported in %s.', 1],
-            'a character but the newline' => ['/a\Nb/', 'Unsupported character type in %s: \N.', 1],
-            'a grapheme cluster' => ['/\X/u', 'Unsupported character type in %s: \X.', 0],
-            'a byte' => ['/a\Cb/', 'Unsupported character type in %s: \C.', 1],
-            'duplicate names' => ['/(?J)(?<a>x)|(?<a>y)/', 'The inline flags (?J) cannot be carried into %s.', 0],
+            'a lookahead' => ['/a(?=b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1, 'ab', 'a'],
+            'a negative lookahead' => ['/a(?!b)/', 'Lookaheads are not supported in %s, which matches in linear time and never looks around.', 1, 'ac', 'a'],
+            'a lookbehind' => ['/(?<=a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0, 'ab', 'b'],
+            'a negative lookbehind' => ['/(?<!a)b/', 'Lookbehinds are not supported in %s, which matches in linear time and never looks around.', 0, 'cb', 'b'],
+            'a backreference' => ['/(a)\1/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 3, 'aa', 'aa'],
+            'a named backreference' => ['/(?<q>[\'"]).*?\k<q>/', 'Backreferences are not supported in %s, which matches in linear time and keeps no text to match again.', 13, '"x"', '"x"'],
+            'an atomic group that commits' => ['/(?>a|ab)c/', 'Atomic groups are not supported in %s, which never commits to what it matched.', 0, 'abc', null],
+            'a possessive quantifier that commits' => ['/a++a/', 'Possessive quantifiers are not supported in %s, which never commits to what it matched.', 0, 'aa', null],
+            'a match start reset' => ['/a\Kb/', '\K is not supported in %s.', 1, 'ab', 'b'],
+            'the end of the last match' => ['/\Ga/', '\G is not supported in %s.', 0, 'ab', 'a'],
+            'a conditional' => ['/(a)?(?(1)b|c)/', 'Conditional subpatterns are not supported in %s.', 4, 'c', 'c'],
+            'a recursion' => ['/(a|b(?1))/', 'Subroutine calls are not supported in %s.', 4, 'ba', 'ba'],
+            'a verb' => ['/a(*SKIP)b/', 'PCRE verbs are not supported in %s.', 1, 'ab', 'ab'],
+            'a branch reset' => ['/(?|(a)|(b))/', 'Branch reset groups are not supported in %s.', 0, 'b', 'b'],
+            'a callout' => ['/a(?C1)b/', 'Callouts are not supported in %s.', 1, 'ab', 'ab'],
+            'a character but the newline' => ['/a\Nb/', 'Unsupported character type in %s: \N.', 1, 'axb', 'axb'],
+            'a grapheme cluster' => ['/\X/u', 'Unsupported character type in %s: \X.', 0, 'é', 'é'],
+            'a byte' => ['/a\Cb/', 'Unsupported character type in %s: \C.', 1, 'axb', 'axb'],
+            'duplicate names' => ['/(?J)(?<a>x)|(?<a>y)/', 'The inline flags (?J) cannot be carried into %s.', 0, 'y', 'y'],
             // Under u PHP compiles with UCP: a word character is a letter of any script, in ASCII for both engines but for Rust's Unicode "\b", which reads other characters than PCRE's.
-            'a word boundary under u' => ['/\bé/u', '%s reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', 0],
-            'a POSIX class under u' => ['/[[:alpha:]]/u', 'Under u PCRE reads [:alpha:] with the Unicode properties, where %s reads it in ASCII: write the property, as \p{L} for [:alpha:].', 1],
+            'a word boundary under u' => ['/\bé/u', '%s reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', 0, 'é', 'é'],
+            'a POSIX class under u' => ['/[[:alpha:]]/u', 'Under u PCRE reads [:alpha:] with the Unicode properties, where %s reads it in ASCII: write the property, as \p{L} for [:alpha:].', 1, 'é', 'é'],
             // PCRE2 reads them as any cased letter under /i from 10.45, as themselves before.
-            'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0],
-            'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0],
-            'a property PCRE alone names' => ['/\p{Xan}/u', 'Unsupported Unicode property in %s: Xan.', 0],
+            'a case property under i' => ['/\p{Lu}/iu', 'A case property under /i cannot be carried into %s: PCRE2 reads \p{Lu}, \p{Ll} and \p{Lt} as any cased letter from 10.45 and as themselves before.', 0, 'A', 'A'],
+            'a property in a class under i without u' => ['/[\p{L}a]/i', 'A class that holds a property under /i without u cannot be carried into %s: add u.', 0, 'b', 'b'],
+            'a property PCRE alone names' => ['/\p{Xan}/u', 'Unsupported Unicode property in %s: Xan.', 0, '7', '7'],
             // The characters no script takes: neither engine compiles a pattern that names them.
-            'the Unknown script' => ['/\p{sc:Unknown}/u', 'The script Unknown has no name in %s.', 0],
-            'the Unknown script by its code, bare' => ['/\p{Zzzz}/u', 'The script Unknown has no name in %s.', 0],
-            'the Unknown script negated in a class' => ['/[a\P{sc=Unknown}]/u', 'The script Unknown has no name in %s.', 2],
+            'the Unknown script' => ['/\p{sc:Unknown}/u', 'The script Unknown has no name in %s.', 0, "\u{378}", "\u{378}"],
+            'the Unknown script by its code, bare' => ['/\p{Zzzz}/u', 'The script Unknown has no name in %s.', 0, "\u{378}", "\u{378}"],
+            'the Unknown script, bare, negated in a class' => ['/[a\P{Unknown}]/u', 'The script Unknown has no name in %s.', 2, 'b', 'b'],
         ];
 
         foreach (self::ENGINES as $dialect => $engine) {
-            foreach ($refusals as $name => [$pattern, $message, $offset]) {
-                yield $name.', for '.$dialect => ['dialect' => $dialect, 'pattern' => $pattern, 'message' => \sprintf($message, $engine), 'offset' => $offset];
+            foreach ($refusals as $name => [$pattern, $message, $offset, $subject, $match]) {
+                yield $name.', for '.$dialect => ['dialect' => $dialect, 'pattern' => $pattern, 'message' => \sprintf($message, $engine), 'offset' => $offset, 'subject' => $subject, 'match' => $match];
             }
         }
     }
