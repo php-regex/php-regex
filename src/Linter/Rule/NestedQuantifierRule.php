@@ -276,7 +276,7 @@ final class NestedQuantifierRule extends AbstractLintRule
      */
     private function violation(QuantifierNode $node, LintContext $context): array
     {
-        if (LoopShape::isReadInAFewWays($node, $context)) {
+        if ($context->isReadInAFewWays($node)) {
             return [];
         }
 

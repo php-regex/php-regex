@@ -54,13 +54,13 @@ echo preg_replace('/two/', 'TWO', 'two two two', 0), PHP_EOL; // two two two
 ```php
 $count = 0;
 $text = preg_replace('/two/', 'TWO', 'two two two', -1, $count);
-echo $text, ': ', $count; // TWO TWO TWO: 3
+echo $text, ': ', $count, PHP_EOL; // TWO TWO TWO: 3
 ```
 
 A pattern that can match the empty string replaces between the characters too:
 
 ```php
-echo preg_replace('/x*/', '-', 'abc'); // -a-b-c-
+echo preg_replace('/x*/', '-', 'abc'), PHP_EOL; // -a-b-c-
 ```
 
 ## When str_replace() is enough
@@ -131,13 +131,13 @@ echo preg_replace('/(a)/', 'cost: \$1, group: $1', 'a'), PHP_EOL; // cost: $1, g
 A `$` that opens no reference stays as written: `$x`, `${x}`, a `$` at the very end.
 
 ```php
-echo preg_replace('/a/', '$x, ${x}, $', 'a'); // $x, ${x}, $
+echo preg_replace('/a/', '$x, ${x}, $', 'a'), PHP_EOL; // $x, ${x}, $
 ```
 
 A backslash of its own, before a reference, needs a second one in a single-quoted string, where `\\` is one backslash:
 
 ```php
-echo preg_replace('/(a)/', '\\\\$1', 'a'); // \a
+echo preg_replace('/(a)/', '\\\\$1', 'a'), PHP_EOL; // \a
 ```
 
 In double quotes, PHP removes the backslash of `\$` first, and the call then reads a bare `$`: `"\$1"` is the reference `$1`. A dollar sign that must reach the call from a double-quoted string is written `"\\$1"`.
@@ -248,13 +248,13 @@ $html = preg_replace_callback_array(
     ],
     'Plain, *em*, _strong_',
 );
-echo $html; // Plain, <em>em</em>, <strong>strong</strong>
+echo $html, PHP_EOL; // Plain, <em>em</em>, <strong>strong</strong>
 ```
 
 What a callback returns is matched by the patterns after it. Here the `b` of the first callback becomes a `c`:
 
 ```php
-echo preg_replace_callback_array(['/a/' => static fn (array $m): string => 'b', '/b/' => static fn (array $m): string => 'c'], 'ab'); // cc
+echo preg_replace_callback_array(['/a/' => static fn (array $m): string => 'b', '/b/' => static fn (array $m): string => 'c'], 'ab'), PHP_EOL; // cc
 ```
 
 ## Remove what a class matches
@@ -278,7 +278,7 @@ Under `u`, a subject that is not valid UTF-8 makes the call return `null`.
 **Strip HTML tags.** A regex does it on simple markup:
 
 ```php
-echo preg_replace('/<[^>]*>/', '', '<p>Hello <b>world</b></p>'); // Hello world
+echo preg_replace('/<[^>]*>/', '', '<p>Hello <b>world</b></p>'), PHP_EOL; // Hello world
 ```
 
 It stops being right where HTML stops being simple. A `>` inside an attribute ends the tag early for the pattern, and `strip_tags()` keeps reading:
@@ -358,14 +358,14 @@ So check the result before using it:
 ```php
 $result = preg_replace('/./u', 'x', "touch\xC3");
 if ($result === null) {
-    echo 'The call failed: ', preg_last_error_msg(); // The call failed: Malformed UTF-8 characters, possibly incorrectly encoded
+    echo 'The call failed: ', preg_last_error_msg(), PHP_EOL; // The call failed: Malformed UTF-8 characters, possibly incorrectly encoded
 }
 ```
 
 With an array of subjects, an entry that fails is left out of the result, and nothing else says so:
 
 ```php
-echo json_encode(preg_replace('/./u', 'x', ["touch\xC3", 'fine'])); // {"1":"xxxx"}
+echo json_encode(preg_replace('/./u', 'x', ["touch\xC3", 'fine'])), PHP_EOL; // {"1":"xxxx"}
 ```
 
 Each message has its page: [Unknown modifier](../reference/diagnostics/unknown-modifier.md), [No ending delimiter found](../reference/diagnostics/no-ending-delimiter.md), [Malformed UTF-8 characters](../reference/diagnostics/malformed-utf-8-characters.md), [Backtrack limit exhausted](../reference/diagnostics/backtrack-limit-exhausted.md).

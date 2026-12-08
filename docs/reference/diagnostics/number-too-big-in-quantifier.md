@@ -50,7 +50,7 @@ preg_match('/a{1,9223372036854775807}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 23
 ```
 
-The upper bound stands for <q>no limit</q>. For PCRE2 it is a number too large.
+The upper bound stands for <q>no limit</q>. For PCRE2 it is a number too large. PCRE2 10.49 prints offset 23, the end of the number; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print 9, past the fifth digit, where the number already passes 65535. The other offsets of this page are the same on every release.
 
 ## How to fix it
 

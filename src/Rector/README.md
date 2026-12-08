@@ -301,8 +301,9 @@ takes, and each argument a function or a static method marks with
 `#[Language('RegExp')]` receives, as `regex lint` reads them:
 
 ```php
-function matches(#[RegexPattern] string $pattern, string $subject): bool { /* ... */ }
+function matches(#[RegexPattern] string $pattern, string $subject): bool { return 1 === preg_match($pattern, $subject); }
 
+$subject = 'aaa';
 matches('/a{,3}/', $subject);   // becomes matches('/a\{,3}/', $subject) for PHP 8.3 and earlier
 ```
 
