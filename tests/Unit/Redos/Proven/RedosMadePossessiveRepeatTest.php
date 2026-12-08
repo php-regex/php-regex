@@ -182,7 +182,10 @@ final class RedosMadePossessiveRepeatTest extends TestCase
      * the way into it, a repeat of a group, one character repeated inside an
      * atomic group, a group the repeat's character may start, a possessive
      * group from no round up to any number, a dot, "(*NO_AUTO_POSSESS)", a
-     * group allowed no round at all, a group past one the repeat may read,
+     * group allowed no round at all, possessive or in an atomic group
+     * ("/a*(?>(?:b){0})a/" matches "a", where "{0,1}" finds nothing, on
+     * PCRE2 10.40, 10.42, 10.44 and 10.49), a group past one the repeat may
+     * read,
      * an atomic group around a group repeated without bound that is
      * possessive or may end empty, an empty last alternative, a group that
      * may match nothing, and a repeat after one of 1,000 alternatives, whose
@@ -219,6 +222,8 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'a dot' => ['pattern' => '/.*(?:\n)?+a/'];
         yield 'auto-possession off' => ['pattern' => '/(*NO_AUTO_POSSESS)a*(?:b)?+a/'];
         yield 'a possessive group allowed no round at all' => ['pattern' => '/a*(?:b){0}+a/'];
+        yield 'an atomic group around a group allowed no round at all' => ['pattern' => '/a*(?>(?:b){0})a/'];
+        yield 'an atomic group around a group counted from none to none' => ['pattern' => '/a*(?>(?:b){0,0})a/'];
         yield 'a group reached past a group the repeat may read' => ['pattern' => '/a*(?:[ab])?(?:b)?+a/'];
         yield 'an atomic group around a possessive group repeated without bound' => ['pattern' => '/a*(?>(?:b)*+)a/'];
         yield 'an atomic group around a group repeated without bound whose first alternative is empty' => ['pattern' => '/a*(?>(?:|b)*)a/'];

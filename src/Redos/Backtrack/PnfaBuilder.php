@@ -733,14 +733,16 @@ final class PnfaBuilder
             return null;
         }
 
-        // A repeat of a group written out as its copies, possessive or not,
-        // or repeated without bound, whose end PCRE2 does not read past.
+        // A repeat of a group written out as its copies, one at least,
+        // possessive or not, or repeated without bound, whose end PCRE2 does
+        // not read past. Allowed no round, the group compiles to nothing, and
+        // a repeat before the atomic group is left as written.
         $body = $group->child;
         if ($body instanceof QuantifierNode) {
             $bounds = $body->bounds;
             $copies = null !== ($bounds->max ?? null);
 
-            return 0 === ($bounds->min ?? 1) && ($copies || QuantifierType::Possessive !== $body->type)
+            return 0 === ($bounds->min ?? 1) && ($copies ? 0 < ($bounds->max ?? 0) : QuantifierType::Possessive !== $body->type)
                 ? $this->groupFirsts($body->node, $flags, $copies)
                 : null;
         }
