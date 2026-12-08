@@ -243,7 +243,7 @@ Write a pattern that matches `ab` if `a` is present, else matches `c`. Use a nam
 
 ```bash
 vendor/bin/regex explain '/\b(\w+)\s+\1\b/'
-vendor/bin/regex diagram '/(["\'])(.*?)\1/'
+vendor/bin/regex diagram "/([\"'])(.*?)\1/"
 ```
 
 ```php

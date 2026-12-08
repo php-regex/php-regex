@@ -445,8 +445,9 @@ public function test_parse_handles_new_feature(): void
 3. Check deprecation warnings:
 
 ```bash
-# Run with error reporting
-composer phpunit --display-deprecations
+# Show each deprecation; the "--" hands the option to PHPUnit, where
+# Composer would drop it and run the suite without it
+composer phpunit -- --display-deprecations
 
 # Fix deprecations before running full test suite
 ```
