@@ -26,16 +26,17 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * PCRE2 makes a dot or "\N" repeated some number of times possessive before
- * "\R", and "\R" repeated before a dot or "\N", as if the two shared no
- * character. Yet a dot takes every newline of "\R" that is not the one the
- * convention sets, "\r" by default: the repeat keeps the character "\R"
- * needed, and the match is lost. "(*NO_AUTO_POSSESS)" brings it back.
+ * "\R", and "\R" repeated before a dot, "\N" or "\s", as if the two shared
+ * no character. Yet a dot takes every newline of "\R" that is not the one
+ * the convention sets, "\r" by default, and "\s" takes "\r", "\n", "\v" and
+ * "\f" under any: the repeat keeps the character the other needed, and the
+ * match is lost. "(*NO_AUTO_POSSESS)" brings it back.
  */
 final class RepeatBesideNewlineSequenceTest extends TestCase
 {
     use PcreGates;
 
-    private const MESSAGE = 'PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot or "\N", as if "\R" took no character the dot takes, which the automata solver does not read.';
+    private const MESSAGE = 'PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.';
 
     /**
      * The engine finds no match in the witness, with the JIT and without,
@@ -281,6 +282,13 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'dots under (*NUL)' => ['pattern' => '/(*NUL)^.*\R\z/', 'witness' => "a\n"];
         yield 'dots under u' => ['pattern' => '/^.*\R\z/u', 'witness' => "a\r"];
         yield 'a newline sequence or none before a dot under u' => ['pattern' => '/^\R?.\z/u', 'witness' => "\r"];
+        // "\R" some number of times, right before "\s", under every
+        // convention: both take "\r", "\n", "\v" and "\f".
+        yield 'newline sequences before a space' => ['pattern' => '/^\R+\s\z/', 'witness' => "\r\r"];
+        yield 'a newline sequence or none before a space' => ['pattern' => '/^\R?\s\z/', 'witness' => "\r"];
+        yield 'as few newline sequences as may be before a space' => ['pattern' => '/^\R*?\s\z/', 'witness' => "\r"];
+        yield 'newline sequences before a space in a group' => ['pattern' => '/^\R+(?:\s)\z/', 'witness' => "\r\r"];
+        yield 'newline sequences before a space under (*ANY)' => ['pattern' => '/(*ANY)^\R+\s\z/', 'witness' => "\r\r"];
     }
 
     /**
@@ -311,6 +319,9 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'dots and a class of the same characters' => ['left' => '/x.*\R/', 'right' => '/x[^\n]*\R/', 'witness' => "x\r"];
         yield 'dots and a class before a letter' => ['left' => '/x.*\Ra/', 'right' => '/x[^\n]*\Ra/', 'witness' => "x\ra"];
         yield 'no newline and a class after a newline sequence' => ['left' => '/x\R?\N/', 'right' => '/x\R?[^\n]/', 'witness' => "x\r"];
+        // PCRE2 makes no repeat of a group possessive.
+        yield 'newline sequences before a space, and in a group' => ['left' => '/x\R+\s/', 'right' => '/x(?:\R)+\s/', 'witness' => "x\r\r"];
+        yield 'a newline sequence or none before a space, and in a group, under (*ANY)' => ['left' => '/(*ANY)x\R?\s/', 'right' => '/(*ANY)x(?:\R)?\s/', 'witness' => "x\r"];
     }
 
     /**
@@ -324,6 +335,14 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'two newline sequences before a dot' => ['left' => '/x\R{2}./', 'right' => '/x\R{2}\N/'];
         yield 'dots before a lookahead' => ['left' => '/x.*(?=\R)/', 'right' => '/x\N*(?=\R)/'];
         yield 'dots under (*ANY)' => ['left' => '/(*ANY)x.*\R/', 'right' => '/(*ANY)x\N*\R/'];
+        // A repeat counted once, spaces before "\R", and a class of spaces
+        // after it, which PCRE2 does not read as "\s", nor a letter "s".
+        yield 'two newline sequences before a space' => ['left' => '/x\R{2}\s/', 'right' => '/x(?:\R){2}\s/'];
+        yield 'spaces before a newline sequence' => ['left' => '/x\s+\R/', 'right' => '/x(?:\s)+\R/'];
+        yield 'newline sequences before a class of spaces' => ['left' => '/x\R+[\s]/', 'right' => '/x(?:\R)+[\s]/'];
+        yield 'newline sequences before the letter s' => ['left' => '/x\R+s/', 'right' => '/x(?:\R)+s/'];
+        // A repeat of neither a dot nor "\R", before a space.
+        yield 'letters in a group, before a space' => ['left' => '/x(?:a)+\s/', 'right' => '/xa+\s/'];
     }
 
     /**
@@ -338,6 +357,9 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         // not past "[0-9]*".
         yield 'a class of digits or none, between a newline sequence and a dot' => ['left' => '/[0-9]*/', 'right' => '/\d*/', 'before' => '(?P<b>\R?)', 'after' => '(?P<c>.)', 'witness' => "\r"];
         yield 'a class and a dot, after a newline sequence' => ['left' => '/[^\n]x/', 'right' => '/.x/', 'before' => '(?P<b>\R?)', 'after' => '', 'witness' => "\rx"];
+        yield 'a class of spaces and a space, after a newline sequence' => ['left' => '/[\s]x/', 'right' => '/\sx/', 'before' => '(?P<b>\R?)', 'after' => '', 'witness' => "\rx"];
+        // PCRE2 looks past "\d?" to the "\s", and not past "[0-9]?".
+        yield 'a class of digits or none before a space, after a newline sequence' => ['left' => '/[0-9]?\s/', 'right' => '/\d?\s/', 'before' => '(?P<b>\R?)', 'after' => '', 'witness' => "\r"];
     }
 
     private static function accepts(Dfa $dfa, string $subject): bool

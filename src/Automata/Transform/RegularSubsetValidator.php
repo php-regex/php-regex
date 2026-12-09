@@ -64,7 +64,7 @@ final class RegularSubsetValidator
         }
 
         // So does it a repeat of the dot before "\R", and one of "\R" before
-        // a dot, as if "\R" took no character the dot takes.
+        // a dot or "\s", as if "\R" took no character they take.
         $besideNewlineSequence = NewlineSequencePossession::repeat($regex);
         if (null !== $besideNewlineSequence) {
             throw new ComplexityException(HirToNfaTransformer::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);

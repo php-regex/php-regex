@@ -297,15 +297,19 @@ CHANGELOG
    without the JIT, from PCRE2 10.39 to 10.49, where `/^[^\n]*\R\z/`,
    `/^(?:.)*\R\z/` and `/^(?:\R)?.\z/` find them. `/^.*\R\z/` and
    `/^[^\n]*\R\z/` were proven to match the same strings, and `/x.*\R/`
-   and `/x[^\n]*\R/` to read alike. `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
+   and `/x[^\n]*\R/` to read alike. It makes `\R` repeated before `\s`
+   possessive too, under every convention: `/^\R+\s\z/` finds nothing in
+   `"\r\r"`, where `/^(?:\R)+\s\z/` finds it, and the optimizer rewrote
+   `/(?:\R)+\s/` to `/\R+\s/`; under `u` it does so only for an ASCII
+   option, `(?aS)`, and such a pattern is refused there too. `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` now refuse a pattern that holds such a repeat, with the
    other one right after it, past the end of the groups it stands in, into
    the groups that follow, or past what may match nothing; `readAlike()`,
    `rewritesAlikeInPlace()` and `runsOfEveryCall()` read it like no other
    pattern. `readAlike()` reads two patterns apart where one may end with
-   such a repeat, start with a dot or match nothing, and they write that
-   end apart: spliced between `\R?` and a dot, `[0-9]*` finds `"\r"` and
-   `\d*` nothing, as PCRE2 reads past the second alone. `/.[0-9]/` and
+   such a repeat, start with a dot or `\s` or match nothing, and they write
+   that end apart: spliced between `\R?` and a dot, `[0-9]*` finds `"\r"`
+   and `\d*` nothing, as PCRE2 reads past the second alone. `/.[0-9]/` and
    `/.\d/` still read alike, and so do `(?:a?)` and `a?`: a group that
    does not repeat reads as its body there. A repeat counted once, `.{2}\R`, and one a
    character follows first, `.*a\R`, are read as before.

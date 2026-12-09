@@ -154,7 +154,7 @@ final class SearchStartsOfARewriteTest extends TestCase
         yield 'both write a line feed' => ['left' => '/(*ANYCRLF)\n[0-9]b/', 'right' => '/(*ANYCRLF)\n\db/'];
         yield 'both write a line feed under (*CRLF)' => ['left' => '/(*CRLF)\n[0-9]b/', 'right' => '/(*CRLF)\n\db/'];
         yield 'both of one character that writes neither' => ['left' => '/(*ANYCRLF)(?:\s)\z/', 'right' => '/(*ANYCRLF)\s\z/'];
-        yield 'both of one character after a digit or none' => ['left' => '/(*ANY)[0-9]?\s\z/', 'right' => '/(*ANY)\d?\s\z/'];
+        yield 'both of one character after a digit or none' => ['left' => '/(*ANY)[0-9]?\v\z/', 'right' => '/(*ANY)\d?\v\z/'];
         yield 'neither starts with a line feed' => ['left' => '/(*ANYCRLF)a[0-9]b/', 'right' => '/(*ANYCRLF)a\db/'];
         yield 'neither starts with a line feed under (*ANY)' => ['left' => '/(*ANY)a[0-9]\s/', 'right' => '/(*ANY)a\d\s/'];
     }
