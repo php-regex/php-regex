@@ -86,6 +86,11 @@ enum PcreFeature
     case CasePairClassIsACaselessCharacter;
 
     /**
+     * The JIT moves a possessive or atomic repeat of any character with no upper bound, the dot under "s" or "\p{Any}", to the end of the subject in one step, as the interpreter does, where it read the run one character at a time.
+     */
+    case JitMovesAnyCharacterRunInOneStep;
+
+    /**
      * "(?*" and "(?<*" spell the non-atomic lookarounds.
      */
     case NonAtomicAssertionShortSyntax;
@@ -421,7 +426,8 @@ enum PcreFeature
             self::LookbehindInLookaheadMeasured,
             self::LookbehindLengthOverflowRefused,
             self::LongestLookbehindCountsItsBranchesOnly,
-            self::CasePairClassIsACaselessCharacter => '10.34',
+            self::CasePairClassIsACaselessCharacter,
+            self::JitMovesAnyCharacterRunInOneStep => '10.34',
             self::NonAtomicAssertionShortSyntax,
             self::GroupHoldingItsOwnReferenceBacktracks,
             self::RepeatedAssertionKeepsItsCount,
