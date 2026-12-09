@@ -1095,6 +1095,10 @@ final class RedosSearchCostTest extends TestCase
         yield 'a lookahead failing at every position' => ['pattern' => '/(?=a*(?:b)?+a)(?:a+\d)?/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
         yield 'lookaheads in a loop' => ['pattern' => '/(?=a+)(?:c|\w(?=[^b]c)[^b]){2,}(?:b|)/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
         yield 'a lookbehind in a loop' => ['pattern' => '/(?:a|b(?=a))*(?:a(?<=\r))+.?/s', 'run' => 'a', 'breaker' => '', 'words' => 500];
+        // "^" without m holds at the subject's start alone: the lazy loop
+        // reads the rest of the run at each attempt before it fails.
+        yield 'a negative lookahead in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?!ab)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
+        yield 'a negative lookbehind in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?<!b)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
         yield 'a possessive repeat of a caseless group' => ['pattern' => '/(?i:a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
         yield 'a possessive repeat of the dot under s' => ['pattern' => '/(?s:.)*+x!\d/', 'run' => '!', 'breaker' => '', 'words' => 500];
         yield 'an atomic alternation in a loop' => ['pattern' => '/(?>a|ab)*x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
