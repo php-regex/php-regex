@@ -3224,10 +3224,11 @@ final class AmbiguityFinder
      * the retry PHP makes without $matches after an empty match: the
      * engine is asked about that retry, pinned and refusing an empty match
      * at its start. Where it fails, so does every path of the first attempt
-     * but its empty success: the cost is paid there or in the retry. The
-     * retry follows the first match of the search, after which the call
-     * returns: one after a character stands where the attempt at each
-     * character before fails.
+     * but its empty success: the cost is paid there or in the retry.
+     *
+     * The call returns at the first match of the search, and the retry
+     * follows that match: a witness whose attempt, or retry, starts after
+     * a character stands where the attempt at each character before fails.
      *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
@@ -3241,10 +3242,11 @@ final class AmbiguityFinder
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
-        // Where the attempts before the retry start, each at a character.
+        // Where the attempts before the witness's own start, each at a
+        // character: the search gets past them only where each fails.
         $starts = [];
         $start = 0;
-        foreach ($refusing ? \array_slice($found['prefix'], 0, $before) : [] as $character) {
+        foreach (\array_slice($found['prefix'], 0, $before) as $character) {
             $starts[] = $start;
             $start += \strlen(Utf8::encode([$character], $unicode));
         }

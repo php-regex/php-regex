@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Redos\Proven;
+
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosComplexity;
+use PHPRegex\Redos\RedosMode;
+use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Redos\WitnessCall;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A proven exponential verdict comes with a witness the engine, as PHP
+ * runs the pattern, does blow up on. Where the search never gets to the
+ * attempt the model read, the witness is refuted, and the claim goes back
+ * to the heuristics: never to a proof of any class.
+ *
+ * Each row carries its engine fact, measured in the same test: the steps
+ * of the pinned attempt the model read, and of the search as preg_match()
+ * runs it, with and without $matches, in the interpreter, auto-possession
+ * and start optimizations off. PHP 8.4.28, PCRE2 10.49:
+ * "(?:\B(?:a|a)*$|b?)" on "0", 32 "a" and "!" matches empty at the start
+ * in 3 steps, where its attempt after the "0" takes 257 steps on 6 "a"
+ * and 16,385 on 12.
+ */
+final class RedosRefutedWitnessTest extends TestCase
+{
+    private const MAX_STEPS = 10_000_000;
+
+    /**
+     * The attempt the model read starts after a character, and the search
+     * gets there only where the attempt at that character fails. Here it
+     * matches, by a later branch that never reads the run, and the call
+     * returns: the loop is never tried.
+     *
+     * @param array{int, int, int} $growth the pumps of two runs of the attempt after the lead, and
+     *                                     how many times the steps of the first the second takes
+     */
+    #[Test]
+    #[DataProvider('provideAttemptsAfterAnEarlierMatch')]
+    public function test_an_attempt_after_an_earlier_match_is_not_proven_superlinear(string $pattern, string $lead, string $unit, string $tail, string $first, array $growth): void
+    {
+        $counted = self::counted($pattern);
+        $offset = \strlen($lead);
+        [$few, $more, $factor] = $growth;
+        $steps = [
+            PcreAttemptSteps::steps($counted.'A', $lead.str_repeat($unit, $few).$tail, $offset),
+            PcreAttemptSteps::steps($counted.'A', $lead.str_repeat($unit, $more).$tail, $offset),
+        ];
+        $this->assertGreaterThanOrEqual($factor * $steps[0], $steps[1], \sprintf('Oracle: the attempt of %s after %s takes %d then %d steps on %d then %d %s.', $pattern, json_encode($lead), $steps[0], $steps[1], $few, $more, json_encode($unit)));
+
+        $short = $lead.str_repeat($unit, 16).$tail;
+        $long = $lead.str_repeat($unit, 32).$tail;
+        $this->assertSame(1, preg_match($counted, $long, $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($long)));
+        $this->assertSame([$first, 0], $matches[0], \sprintf('Oracle: the first match of %s in %s is %s, at the start.', $pattern, json_encode($long), json_encode($first)));
+
+        $with = [self::searchSteps($counted, $short, true), self::searchSteps($counted, $long, true)];
+        $without = [self::searchSteps($counted, $short, false), self::searchSteps($counted, $long, false)];
+        $this->assertLessThan(5 * $with[0], 2 * $with[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 %s.', $pattern, $with[0], $with[1], json_encode($unit)));
+        $this->assertLessThan(5 * $without[0], 2 * $without[1], \sprintf('Oracle: %s takes %d then %d steps without $matches on 16 then 32 %s.', $pattern, $without[0], $without[1], json_encode($unit)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(
+            RedosProof::Proven,
+            $analysis->proof,
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, lead: string, unit: string, tail: string, first: string, growth: array{int, int, int}}>
+     */
+    public static function provideAttemptsAfterAnEarlierMatch(): iterable
+    {
+        // The steps double with each "a": 257 on 6, 16,385 on 12.
+        $doubling = [3, 6, 16];
+        // The steps grow as the square of the run: 123 on 16, 499 on 32.
+        $squaring = [16, 32, 3];
+
+        yield 'a word boundary refused, beside an optional letter' => ['pattern' => '/(?:\B(?:a|a)*$|b?)/', 'lead' => '0', 'unit' => 'aa', 'tail' => '!', 'first' => '', 'growth' => $doubling];
+        yield 'a word boundary refused, beside a run of letters' => ['pattern' => '/(?:\B(?:a|a)+$|b*)/', 'lead' => '0', 'unit' => 'aa', 'tail' => '!', 'first' => '', 'growth' => $doubling];
+        yield 'a word boundary refused, beside any character' => ['pattern' => '/(?:\B(?:a|a)*$|.)/', 'lead' => '0', 'unit' => 'aa', 'tail' => '!', 'first' => '0', 'growth' => $doubling];
+        yield 'a lookbehind, beside the character it asks for' => ['pattern' => '/(?:(?<=!)(?:a|a)*$|!)/', 'lead' => '!', 'unit' => 'aa', 'tail' => '!', 'first' => '!', 'growth' => $doubling];
+        yield 'a lookbehind of a digit, beside a digit' => ['pattern' => '/(?:(?<=\d)(?:a|a)+$|\d)/', 'lead' => '0', 'unit' => 'aa', 'tail' => '!', 'first' => '0', 'growth' => $doubling];
+        yield 'two runs after a word boundary refused, beside any character' => ['pattern' => '/(?:\B\w+\w+!|.)/', 'lead' => '0', 'unit' => '0', 'tail' => '', 'first' => '0', 'growth' => $squaring];
+        yield 'two runs after a word boundary refused, beside an optional letter' => ['pattern' => '/(?:\Ba+a+!|b?)/', 'lead' => '0', 'unit' => 'a', 'tail' => '', 'first' => '', 'growth' => $squaring];
+        yield 'two runs after a lookbehind, beside the character it asks for' => ['pattern' => '/(?:(?<=x)a+a+!|x)/', 'lead' => 'x', 'unit' => 'a', 'tail' => '"!', 'first' => 'x', 'growth' => $squaring];
+    }
+
+    /**
+     * Where the attempt at the character before fails, the search reaches
+     * the one after it, the first that reads the run: the verdict stands,
+     * its witness replayed by the engine.
+     */
+    #[Test]
+    #[DataProvider('provideAttemptsAfterACharacterTheSearchReaches')]
+    public function test_an_attempt_after_a_character_the_search_reaches_stays_exponential(string $pattern, string $witness, string $lead, string $unit, string $tail): void
+    {
+        $counted = self::counted($pattern);
+        $this->assertSame(0, preg_match($counted.'A', $lead.str_repeat($unit, 6).$tail), \sprintf('Oracle: the attempt of %s at the start of %s fails.', $pattern, json_encode($lead.str_repeat($unit, 6).$tail)));
+        $short = self::searchSteps($counted, $lead.str_repeat($unit, 3).$tail, true);
+        $long = self::searchSteps($counted, $lead.str_repeat($unit, 6).$tail, true);
+        $this->assertGreaterThanOrEqual(16 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps with $matches on 3 then 6 %s after %s.', $pattern, $short, $long, json_encode($unit), json_encode($lead)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame($witness, $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithMatches, $analysis->witness->call, $pattern);
+
+        $confirmed = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertTrue($confirmed->replayed, \sprintf('%s: the witness %s does not reproduce.', $pattern, $confirmed->witness?->render() ?? 'none'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, lead: string, unit: string, tail: string}>
+     */
+    public static function provideAttemptsAfterACharacterTheSearchReaches(): iterable
+    {
+        yield 'a word boundary refused' => ['pattern' => '/\B(?:a|a)*$/', 'witness' => '"0" . "aa" x n . "!"', 'lead' => '0', 'unit' => 'aa', 'tail' => '!'];
+        yield 'a lookbehind' => ['pattern' => '/(?<=!)(?:a|a)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
+        yield 'a word boundary refused, beside a letter the subject does not start with' => ['pattern' => '/(?:\B(?:a|a)*$|b)/', 'witness' => '"0" . "aa" x n . "!b"', 'lead' => '0', 'unit' => 'aa', 'tail' => '!b'];
+        yield 'a lookbehind, beside a letter the subject does not start with' => ['pattern' => '/(?:(?<=!)(?:a|a)*$|b)/', 'witness' => '"!" . "aa" x n . "!b"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!b'];
+    }
+
+    /**
+     * The same where the attempt reads two runs one after the other: the
+     * search pays the square of the run from the character after the lead.
+     */
+    #[Test]
+    #[DataProvider('provideQuadraticAttemptsAfterACharacterTheSearchReaches')]
+    public function test_an_attempt_after_a_character_the_search_reaches_stays_polynomial(string $pattern, string $witness, string $lead, string $unit, string $tail): void
+    {
+        $counted = self::counted($pattern);
+        $this->assertSame(0, preg_match($counted.'A', $lead.str_repeat($unit, 32).$tail), \sprintf('Oracle: the attempt of %s at the start of %s fails.', $pattern, json_encode($lead.str_repeat($unit, 32).$tail)));
+        $short = self::searchSteps($counted, $lead.str_repeat($unit, 16).$tail, true);
+        $long = self::searchSteps($counted, $lead.str_repeat($unit, 32).$tail, true);
+        $this->assertGreaterThanOrEqual(3 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 %s after %s.', $pattern, $short, $long, json_encode($unit), json_encode($lead)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Polynomial, 2], [$analysis->proof, $analysis->complexity, $analysis->degree], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame($witness, $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithMatches, $analysis->witness->call, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, lead: string, unit: string, tail: string}>
+     */
+    public static function provideQuadraticAttemptsAfterACharacterTheSearchReaches(): iterable
+    {
+        yield 'a word boundary refused' => ['pattern' => '/\Ba+a+!/', 'witness' => '"0" . "a" x n . "\"!"', 'lead' => '0', 'unit' => 'a', 'tail' => '"!'];
+        yield 'a lookbehind' => ['pattern' => '/(?<=x)a+a+!/', 'witness' => '"x" . "a" x n . "\"!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '"!'];
+    }
+
+    /**
+     * The pattern run by the interpreter with its steps counted, no start
+     * optimization answering for the attempt.
+     */
+    private static function counted(string $pattern): string
+    {
+        return PcreAttemptSteps::counted($pattern[0].'(*NO_START_OPT)'.substr($pattern, 1));
+    }
+
+    /**
+     * The smallest backtrack limit under which preg_match() finishes its
+     * search, called with $matches or without: without, the retry after an
+     * empty match included. The ini value is restored whatever happens.
+     */
+    private static function searchSteps(string $pattern, string $subject, bool $withMatches): int
+    {
+        $previous = ini_get('pcre.backtrack_limit');
+
+        try {
+            $low = 1;
+            $high = self::MAX_STEPS;
+            while ($low < $high) {
+                $middle = intdiv($low + $high, 2);
+                ini_set('pcre.backtrack_limit', (string) $middle);
+                if (false === ($withMatches ? @preg_match($pattern, $subject, $matches) : @preg_match($pattern, $subject))) {
+                    $low = $middle + 1;
+                } else {
+                    $high = $middle;
+                }
+            }
+
+            return $low;
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
+        }
+    }
+}

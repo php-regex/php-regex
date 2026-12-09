@@ -45,17 +45,20 @@ CHANGELOG
    `/^(?:c.?|\n|[^\n]+(?= ))+/`, whose witness the engine ran through in
    linear time (11, 17 then 29 steps on 6, 12 then 24 `c` for the first),
    are no longer exponential (proven).
- * The retry `preg_match()` makes without `$matches` after an empty match
-   follows the first match of the search, and the call returns after it: a
-   witness whose retry starts after a character the pattern looks behind,
-   through a lookbehind, `\b` or `\B`, holds where the attempt at each
-   character before it fails, which the engine is now asked.
-   `/(?:|(?<=!)(?:a|a)*$)/` and `/(?:|\B(?:a|a)*$)/`, which match empty at
-   the start of any subject (3 or 4 steps on `"!" . "a" x n . "!"`, whatever
-   n), are no longer exponential (proven); `/(?<=!)(?:|(?:a|a)*$)/` and
+ * `preg_match()` returns at the first match of its search, and the retry
+   it makes without `$matches` after an empty match follows that match: a
+   witness whose attempt, or retry, starts after a character the pattern
+   looks behind, through a lookbehind, `\b` or `\B`, holds where the
+   attempt at each character before it fails, which the engine is now
+   asked. `/(?:|(?<=!)(?:a|a)*$)/`, `/(?:|\B(?:a|a)*$)/` and
+   `/(?:\B(?:a|a)*$|b?)/`, which match empty at the start of any subject
+   (3 or 4 steps on their witness, whatever n), are no longer exponential
+   (proven), nor is `/(?:\B\w+\w+!|.)/`, which matches the first
+   character of its witness, polynomial; `/(?<=!)(?:|(?:a|a)*$)/` and
    `/\B(?:|(?:a|a)*$)/`, whose first match is the empty one after the `!`
-   or the `0`, stay so (258 then 16,386 steps without `$matches` on 6 then
-   12 `a`).
+   or the `0`, stay exponential (258 then 16,386 steps without `$matches`
+   on 6 then 12 `a`), and so does `/\B(?:a|a)*$/`, whose attempt at the
+   `0` fails.
  * `RedosAnalysis::$target` is the `PcreTarget` the verdict was computed
    for: the PHP version, the PCRE2 release and the locale of the analyzer's
    parser. `$pcreVersion` and `$phpVersion` stay the engine that ran the
