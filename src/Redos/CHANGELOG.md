@@ -456,6 +456,17 @@ CHANGELOG
    goes through no such body: `/^(?:a|a)+[^x]*(?:x|\z)/`,
    `/^(?:a|a)+.{0,20}/` and `/^(?:a|a)+(?>[^x]*)(?:x|\z)/` stay safe
    (proven).
+ * A success behind an atomic group or a possessive repeat the engine can
+   fail neither in nor after sets a loop aside: one way through the body
+   reads nothing and asks nothing, and after every way out of it the
+   pattern succeeds without reading. `/^(?:a|a)+(?>y|)/`,
+   `/^(?:a|a)+(?:bc)*+y?/` and `/^a+a+(?>b*b?)(?:x|)/`, left to the
+   heuristics since no success was read through such a body, are safe
+   (proven); `/^(?:a|a)+(?>y|)$/`, `/^(?:a|a)+(?>bc|b)/` and
+   `/(*NOTEMPTY)^(?:a|a)+(?>y|)\K/` stay exponential. A loop is also set
+   aside where only the end of the subject right after it fails, on the
+   paths the analysis reads as the engine does: `/^(?:a|a)+[^x]{0,20}./s`
+   is safe (proven), as `/^(?:a|a)+[^x]*./s` was.
  * `RedosAnalysis::$everyMatchSearchCost`, and `every_match_search_cost` in
    its JSON: the search cost of the functions that look for every match.
    After an empty match PHP tries the same offset again with

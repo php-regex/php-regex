@@ -2293,12 +2293,14 @@ final class AmbiguityFinder
      * whatever follows, where the engine fails once twenty characters are
      * not enough.
      *
-     * Without widening, the end of the subject right after the item may
-     * reject (acceptsEveryCharacter()): every round of the ambiguity reads
-     * the item, and the first time the engine reads it with a character
-     * left, it succeeds there. Only the last character may be read by it on
-     * a path that fails: "^" under m after the newline a loop reads last
-     * gives it back and holds before it, "/\A(?:\n|\n)+^/m".
+     * The end of the subject right after the item may reject
+     * (acceptsEveryCharacter(), acceptsEveryCharacterExactly()): every
+     * round of the ambiguity reads the item, and the first time the engine
+     * reads it with a character left, it succeeds there. Only the last
+     * character may be read by it on a path that fails: "^" under m after
+     * the newline a loop reads last gives it back and holds before it,
+     * "/\A(?:\n|\n)+^/m"; the dot of "/^(?:a|a)+[^x]{0,20}./s" reads the "a"
+     * the loop gives back.
      */
     private function disproved(int $state): bool
     {
@@ -2309,7 +2311,7 @@ final class AmbiguityFinder
         $after = $this->automaton->exactSuccessors($state);
         ksort($after);
 
-        return $this->widens ? $this->acceptsEverythingExactly($after) : $this->acceptsEveryCharacter($after);
+        return $this->widens ? $this->acceptsEveryCharacterExactly($after) : $this->acceptsEveryCharacter($after);
     }
 
     /**
@@ -2327,6 +2329,28 @@ final class AmbiguityFinder
         for ($class = 0; $class < $automaton->classCount(); $class++) {
             $next = $automaton->stepSet($items, $class);
             if (null !== $next && null !== $this->rejectingSuffix($next)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The same on paths the model reads as the engine does
+     * (ItemAutomaton::stepExactly()), where it widens what the pattern
+     * reads.
+     *
+     * @param array<int, true> $items
+     *
+     * @throws ModelLimitException
+     */
+    private function acceptsEveryCharacterExactly(array $items): bool
+    {
+        $automaton = $this->automaton;
+        for ($class = 0; $class < $automaton->classCount(); $class++) {
+            $next = $automaton->stepExactly($items, $class);
+            if (null !== $next && !$this->acceptsEverythingExactly($next)) {
                 return false;
             }
         }

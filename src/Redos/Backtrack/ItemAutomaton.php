@@ -144,7 +144,9 @@ final class ItemAutomaton
      * EDGE_ABSTRACTED back into a loop the model abstracted (a bounded repeat
      * read as unbounded), EDGE_LOOKAROUND past a lookaround, EDGE_KEEP past
      * "\K", EDGE_WIDENED through an atomic body kept with every way
-     * through it, or into a further round of a loop the model abstracted.
+     * through it, one the engine can fail neither in nor after set apart
+     * (succeedsFrom()), or into a further round of a loop the model
+     * abstracted.
      *
      * @var array<int, list<int>>
      */
@@ -200,6 +202,13 @@ final class ItemAutomaton
     private array $sureSuccesses = [];
 
     /**
+     * @var array<int, bool> whether the engine, once at each state of the
+     *                       pNFA asked, succeeds whatever comes next
+     *                       (succeedsFrom())
+     */
+    private array $successes = [];
+
+    /**
      * @var array<string, int>
      */
     private array $ids = [];
@@ -210,6 +219,11 @@ final class ItemAutomaton
     private array $closures = [];
 
     private readonly bool $splitsContext;
+
+    /**
+     * Whether the search holds "\K" under "(*NOTEMPTY)" (succeedsFrom()).
+     */
+    private readonly bool $keeps;
 
     /**
      * @param list<int> $startContexts the contexts the search's attempts start in
@@ -223,6 +237,7 @@ final class ItemAutomaton
         private readonly array $held = [],
     ) {
         $this->splitsContext = null !== $pnfa->wordSet || $pnfa->hasLineStart;
+        $this->keeps = \in_array(Pnfa::KEEP, $pnfa->kinds, true);
         foreach ($startContexts as $context) {
             [$items, $marks, , $routes, $dead, $passes] = $this->closure($pnfa->start, $context, false, true);
             if ([] !== $routes) {
@@ -351,13 +366,14 @@ final class ItemAutomaton
      * Whether, once the engine reads the reading item, it succeeds before it
      * reads another character or gives this one back: a success whatever
      * comes next follows it through no atomic body kept with every way
-     * through it, and past no lookaround, or past the one lookaround every
-     * way on from the item crosses, which either fails at once or lets the
-     * success hold. The model leaves that success undecided when the item
-     * lies after a lookaround, which may have failed; but then the engine
-     * never reads the item. "(?:[^b]|b(?!c)|a)*" reads an "a" after "b"
-     * and its lookahead in two ways, and the success after the loop holds
-     * after each: failing inside a loop that nothing after it can make
+     * through it, but one the engine can fail neither in nor after
+     * (succeedsFrom()), and past no lookaround, or past the one lookaround
+     * every way on from the item crosses, which either fails at once or
+     * lets the success hold. The model leaves that success undecided when
+     * the item lies after a lookaround, which may have failed; but then the
+     * engine never reads the item. "(?:[^b]|b(?!c)|a)*" reads an "a" after
+     * "b" and its lookahead in two ways, and the success after the loop
+     * holds after each: failing inside a loop that nothing after it can make
      * fail, a lookaround only ends the loop earlier.
      */
     public function succeedsOnceRead(int $item): bool
@@ -767,7 +783,10 @@ final class ItemAutomaton
             [$current, $peek, $end, $entered, $undecided, $edge] = $frame;
             // A frame costs what it carries: the loops it remembers.
             $this->budget->step(1 + \count($entered));
-            if (isset($pnfa->keptWhole[$current])) {
+            // An atomic body kept with every way through it widens the path,
+            // unless the engine, which gets here whatever comes next, cannot
+            // miss the success from here on.
+            if (isset($pnfa->keptWhole[$current]) && !(null === $peek && $end && $this->succeedsFrom($current))) {
                 $edge |= self::EDGE_WIDENED;
             }
 
@@ -932,6 +951,56 @@ final class ItemAutomaton
         $sure = $bare || ($succeeds && $crossed && 1 === \count($marks));
 
         return $this->closures[$cacheKey] = [$entries, array_keys($marks), $through, $folded, $dead, $passes, $sure];
+    }
+
+    /**
+     * Whether the engine, once at the state, succeeds whatever comes next:
+     * a path from the state to the success reads nothing and asks nothing.
+     * Such a path may cross an atomic body kept with every way through it:
+     * one way through the body then reads nothing, so the body matches
+     * wherever the engine tries it, and whichever way the engine commits
+     * to, it leaves the body by the one state after it, which the path goes
+     * on from. "/^(?:a|a)+(?>y|)/" matches on its first path. The engine gets
+     * to such a body whatever it reads before, a repeat PCRE2 makes
+     * possessive before it included: no success rests on a character given
+     * back. None is sure in a pattern that holds "\K" under "(*NOTEMPTY)":
+     * committed to the way through a body that crosses it, the engine
+     * refuses the empty match it may leave, and has no other way to try.
+     */
+    private function succeedsFrom(int $state): bool
+    {
+        if (isset($this->successes[$state])) {
+            return $this->successes[$state];
+        }
+
+        $pnfa = $this->pnfa;
+        $seen = [$state => true];
+        $queue = $this->keeps ? [] : [$state];
+        for ($head = 0; $head < \count($queue); $head++) {
+            $this->budget->step();
+            $current = $queue[$head];
+            if (Pnfa::FINAL === $pnfa->kinds[$current]) {
+                return $this->successes[$state] = true;
+            }
+
+            $moves = match ($pnfa->kinds[$current]) {
+                Pnfa::EPSILON => $pnfa->targets[$current],
+                // Into a round of a loop, or out of one back to its head,
+                // which may leave it.
+                Pnfa::ENTER, Pnfa::LEAVE => [$pnfa->next[$current]],
+                // Any other state reads or asks something: the path ends
+                // there.
+                default => [],
+            };
+            foreach ($moves as $next) {
+                if (!isset($seen[$next])) {
+                    $seen[$next] = true;
+                    $queue[] = $next;
+                }
+            }
+        }
+
+        return $this->successes[$state] = false;
     }
 
     /**
