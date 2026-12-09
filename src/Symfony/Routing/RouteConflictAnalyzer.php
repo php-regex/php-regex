@@ -83,8 +83,8 @@ final class RouteConflictAnalyzer
 
     /**
      * How many example requests of a reachable route are drawn at most
-     * before none is given: each one the matcher takes elsewhere leaves its
-     * path out of the next draw.
+     * before none is given: each one the matcher takes elsewhere leaves
+     * requests out of the next draw (see requestsLeftOut()).
      */
     private const EXAMPLE_DRAWS = 3;
 
@@ -457,11 +457,12 @@ final class RouteConflictAnalyzer
                 'reachable' => $cell->reachable,
                 'example' => null === $cell->example ? null : $this->servedExample(
                     $route['hasCondition'] ? self::compiledMatcher($collection, $route['name'])[0] : $matcher,
-                    $route['name'],
+                    $route,
                     $cell,
                     $kept[$i] ?? [],
                     $requests,
                     $partition,
+                    $routes,
                 ),
                 'takenBy' => $takenBy,
                 'cumulative' => $cell->isShadowedCumulatively(),
@@ -1102,10 +1103,11 @@ final class RouteConflictAnalyzer
      * the dumper sorts the routes on their paths and hosts alone, and
      * compiles a condition only with ExpressionLanguage, of which the copy
      * it reads holds none. The matcher redirects a GET or HEAD request for
-     * its trailing slash or its scheme, which it then takes for no route.
-     * No matcher and no name when the dumper refuses the routes, as for a
-     * regex the engine refuses, which stops the router too: every route is
-     * then read as tried with a regex.
+     * its trailing slash or its scheme, which it then answers with the
+     * route it redirects to, and with itself as "_redirect", a value no
+     * route can give. No matcher and no name when the dumper refuses the
+     * routes, as for a regex the engine refuses, which stops the router
+     * too: every route is then read as tried with a regex.
      *
      * @param string|null $holds the route whose condition is read as holding
      *
@@ -1147,11 +1149,11 @@ final class RouteConflictAnalyzer
 
         $matcher = new class($compiled, new RequestContext()) extends CompiledUrlMatcher implements RedirectableUrlMatcherInterface {
             /**
-             * @return array{_route: null}
+             * @return array{_route: string, _redirect: $this}
              */
             public function redirect(string $path, string $route, ?string $scheme = null): array
             {
-                return ['_route' => null];
+                return ['_route' => $route, '_redirect' => $this];
             }
         };
 
@@ -1164,58 +1166,139 @@ final class RouteConflictAnalyzer
      * for another route. The partition reads some routes the matcher may
      * try first as taking less than they may, so that a request it keeps
      * for the route may not reach it: one the analysis skipped, one on a
-     * host the dumper may sort first, and one that reads a path of its own
-     * for the slash, which it may redirect on any scheme. The matcher
-     * taking the example elsewhere, another is drawn with every path that
-     * ends on its path left out of those the route keeps, a few times at
-     * most. Null when the matcher takes none of them for the route, or when
-     * the dumper refuses the routes, which stops the router.
+     * host the dumper may sort first, one that reads a path of its own for
+     * the slash, which it may redirect on any scheme, and one that takes
+     * as is a path whose slash PCRE captured. The matcher taking the drawn
+     * request elsewhere, its path is tried under each method and scheme
+     * the route lists, then another request is drawn with those of
+     * requestsLeftOut() left out, a few times at most. Null when the
+     * matcher takes none of them for the route, or when the dumper refuses
+     * the routes, which stops the router.
      *
      * @param CompiledUrlMatcher|null             $matcher  the matcher of the routes, the route's condition holding
      * @param list<string>                        $kept     the patterns of the requests the route may keep: a method, a scheme, a host and a path
      * @param array<int, list<list<string>>|null> $requests the requests each route takes, by its place
      *
+     * @phpstan-param RouteDescriptor       $route
+     * @phpstan-param list<RouteDescriptor> $routes the routes the analysis read
+     *
      * @return array{method: string, scheme: string, host: string, path: string}|null
      */
-    private function servedExample(?CompiledUrlMatcher $matcher, string $name, FirstMatchCell $cell, array $kept, array $requests, FirstMatchPartition $partition): ?array
+    private function servedExample(?CompiledUrlMatcher $matcher, array $route, FirstMatchCell $cell, array $kept, array $requests, FirstMatchPartition $partition, array $routes): ?array
     {
         $example = $cell->example;
+        $leftOut = [];
         for ($draw = 1; null !== $matcher && null !== $example; $draw++) {
-            $request = self::request($example);
-            if (self::serves($matcher, $name, $request)) {
-                return $request;
+            $drawn = self::request($example);
+            foreach (self::underEachMethodAndScheme($route, $drawn) as $request) {
+                if ([$route['name'], false] === self::answer($matcher, $request)) {
+                    return $request;
+                }
             }
 
-            $end = strrpos($kept[3] ?? '', '$');
-            if (self::EXAMPLE_DRAWS === $draw || false === $end) {
+            if (self::EXAMPLE_DRAWS === $draw) {
                 return null;
             }
 
             // Only the routes sharing a request with the route may take
             // one of those it keeps of the next draw, which are fewer.
-            $kept[3] = substr_replace($kept[3] ?? '', '(?<!'.preg_quote($request['path'], '{').')', $end, 0);
+            $leftOut[] = self::requestsLeftOut($matcher, $route['name'], $kept, $drawn, $routes);
             $rivals = array_map(static fn (int $j): FirstMatchCandidate => new FirstMatchCandidate($requests[$j] ?? [], []), array_keys($cell->takenBy));
-            $example = $partition->partition([...$rivals, new FirstMatchCandidate([$kept])])[\count($rivals)]->example ?? null;
+            $example = $partition->partition([...$rivals, new FirstMatchCandidate($leftOut, []), new FirstMatchCandidate([$kept])])[\count($rivals) + 1]->example ?? null;
         }
 
         return null;
     }
 
     /**
-     * Whether the matcher takes the request as is for the route. The path
-     * is given to it encoded, as it decodes the path it reads.
+     * The request under each method and each scheme the route lists, its
+     * own first: a route that redirects a request, or takes it as is, may
+     * pass it on under another method or on another scheme.
      *
      * @param array{method: string, scheme: string, host: string, path: string} $request
+     *
+     * @phpstan-param RouteDescriptor $route
+     *
+     * @return list<array{method: string, scheme: string, host: string, path: string}>
      */
-    private static function serves(CompiledUrlMatcher $matcher, string $name, array $request): bool
+    private static function underEachMethodAndScheme(array $route, array $request): array
+    {
+        $requests = [];
+        foreach (array_unique([$request['method'], ...$route['methods']]) as $method) {
+            foreach (array_unique([$request['scheme'], ...$route['schemes']]) as $scheme) {
+                $requests[] = ['method' => $method, 'scheme' => $scheme] + $request;
+            }
+        }
+
+        return $requests;
+    }
+
+    /**
+     * The requests of a route left out of its next draw, the matcher
+     * having taken the drawn one elsewhere, as patterns: its methods, its
+     * schemes, its hosts and paths. When the matcher answered with another
+     * route, as is or by a redirect, the paths are those that route matches
+     * with the "/?" of the dumper and as many trailing slashes, none, one,
+     * or two and more: the matcher treats the paths of a route alike but
+     * for the slashes they end on, which tell whether it takes a path as
+     * is, redirects it or passes it on. When it answered with no route, or
+     * redirected the request to the route itself, which reads the path for
+     * its slash, they are the paths of the route that end on the drawn
+     * one: which of its own paths a route reads so is PCRE's ordered
+     * choice, "/{p<a|b/>}" reading "/a/" for its slash and taking "/b/".
+     *
+     * @param string                                                            $name  the route the request was drawn for
+     * @param list<string>                                                      $kept  the patterns of the requests the route may keep: a method, a scheme, a host and a path
+     * @param array{method: string, scheme: string, host: string, path: string} $drawn
+     *
+     * @phpstan-param list<RouteDescriptor> $routes the routes the analysis read
+     *
+     * @return list<string>
+     */
+    private static function requestsLeftOut(CompiledUrlMatcher $matcher, string $name, array $kept, array $drawn, array $routes): array
+    {
+        $paths = $kept[3] ?? '';
+        $ending = '(?<='.preg_quote($drawn['path'], '{').')';
+        [$taker] = self::answer($matcher, $drawn);
+        foreach ($routes as $other) {
+            if ($other['name'] === $taker && $name !== $taker && 1 === LibraryPcre::match($other['slashPattern'], $drawn['path'])) {
+                $paths = $other['slashPattern'];
+                $ending = match (true) {
+                    !str_ends_with($drawn['path'], '/') => '(?<!/)',
+                    str_ends_with($drawn['path'], '//') => '(?<=//)',
+                    default => '(?<=/)(?<!//)',
+                };
+            }
+        }
+
+        $end = strrpos($paths, '$');
+
+        return [$kept[0] ?? '', $kept[1] ?? '', $kept[2] ?? '', false === $end ? $paths : substr_replace($paths, $ending, $end, 0)];
+    }
+
+    /**
+     * The route the matcher answers the request with, null when it takes
+     * the request for none, and whether it redirects the request to the
+     * route rather than take it as is. The path is given to it encoded, as
+     * it decodes the path it reads.
+     *
+     * @param array{method: string, scheme: string, host: string, path: string} $request
+     *
+     * @return array{string|null, bool}
+     */
+    private static function answer(CompiledUrlMatcher $matcher, array $request): array
     {
         $matcher->setContext(new RequestContext('', $request['method'], $request['host'], $request['scheme']));
 
         try {
-            return $name === ($matcher->match(str_replace('%', '%25', $request['path']))['_route'] ?? null);
+            $answer = $matcher->match(str_replace('%', '%25', $request['path']));
         } catch (RoutingException) {
-            return false;
+            return [null, false];
         }
+
+        $name = $answer['_route'] ?? null;
+
+        return [\is_string($name) ? $name : null, $matcher === ($answer['_redirect'] ?? null)];
     }
 
     /**

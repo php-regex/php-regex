@@ -604,10 +604,14 @@ the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
 A reachable route comes with an example request, one the framework's
 compiled matcher takes for that route as is, neither redirected nor passed
 on: the analysis checks the request it draws on that matcher, a localized
-route under its own name, and draws again a few times when another route
-takes it. A reachable route whose drawn requests all go elsewhere, or
-whose routes the dumper refuses, as the router then refuses them, gets no
-example.
+route under its own name. When the matcher takes the request elsewhere, it
+tries the same path under each method and scheme the route lists,
+`POST /a/` where an earlier `/{x<.+?>}` for `GET` redirects `GET /a/`,
+then draws again a few times, leaving out the paths with as many trailing
+slashes that the route the matcher answered with matches, or the paths
+ending on the one drawn when it answered with none. A reachable route
+whose drawn requests all go elsewhere, or whose routes the dumper refuses,
+as the router then refuses them, gets no example.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless

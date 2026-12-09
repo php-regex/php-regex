@@ -30,8 +30,12 @@ CHANGELOG
  * `regex:routes --reachability` gives a reachable route an example request
    only when the framework's compiled matcher takes it for that route as
    is, neither redirected nor passed on, a localized route checked under
-   its own name: a reachable route whose drawn requests all go elsewhere,
-   or whose routes the dumper refuses, gets none.
+   its own name. A request the matcher takes elsewhere is tried under each
+   method and scheme the route lists, then drawn again without the paths
+   the answering route matches with as many trailing slashes: `/{y}/` for
+   `GET` and `POST` after `/{x<.+?>}` for `GET` gets a `POST` request. A
+   reachable route whose drawn requests all go elsewhere, or whose routes
+   the dumper refuses, gets none.
  * `regex:routes` reads the trailing slashes of a request as the
    application's `symfony/routing` does: since 6.4.51, 7.4.24 and 8.1.12,
    the router looks a route with no variable up for a request with one

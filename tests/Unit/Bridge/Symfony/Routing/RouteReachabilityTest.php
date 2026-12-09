@@ -373,6 +373,96 @@ final class RouteReachabilityTest extends TestCase
         ];
     }
 
+    /**
+     * The request first drawn for a reachable route may be one the matcher
+     * does not take for it, where the analysis reads an earlier route as
+     * taking less than it does: a route that reads a path of its own for
+     * the slash redirects GET and HEAD on any scheme, and a route takes as
+     * is, on its own methods and schemes, a path whose slash PCRE captured.
+     * The example is then the same path under another method or scheme of
+     * the route, or another path: one the route the matcher answered with
+     * does not match with as many trailing slashes, or, when it answered
+     * with none, one that does not end on the path drawn.
+     *
+     * @param list<array{0: string, 1: list<string>, 2: list<string>}>          $routes  path, methods and schemes, in the order the routes are declared: the last one is read
+     * @param array{method: string, scheme: string, host: string, path: string} $refused the request first drawn for the last route, which the matcher does not take for it
+     * @param array{method: string, scheme: string, host: string, path: string} $example the request the matcher takes as is for the last route
+     */
+    #[Test]
+    #[DataProvider('provideReachableRoutesWhoseFirstRequestGoesElsewhere')]
+    public function test_a_reachable_route_gets_an_example_the_matcher_serves_where_the_first_drawn_goes_elsewhere(array $routes, array $refused, array $example): void
+    {
+        $collection = new RouteCollection();
+        foreach ($routes as $i => [$path, $methods, $schemes]) {
+            $collection->add('r'.$i, new Route($path, methods: $methods, schemes: $schemes));
+        }
+        $name = 'r'.(\count($routes) - 1);
+
+        // Oracle: the matcher does not take the first request for the
+        // route, and takes the other one as is for it.
+        $this->assertFalse(FrameworkMatcher::serves($collection, $name, $refused), $name.' does not take '.json_encode($refused));
+        $this->assertTrue(FrameworkMatcher::serves($collection, $name, $example), $name.' takes '.json_encode($example));
+
+        $route = self::route(self::analyzer()->analyzeReachability($collection)->routes, $name);
+
+        $this->assertTrue($route['reachable']);
+        $this->assertSame($example, $route['example']);
+    }
+
+    /**
+     * @return iterable<string, array{routes: list<array{0: string, 1: list<string>, 2: list<string>}>, refused: array{method: string, scheme: string, host: string, path: string}, example: array{method: string, scheme: string, host: string, path: string}}>
+     */
+    public static function provideReachableRoutesWhoseFirstRequestGoesElsewhere(): iterable
+    {
+        // The lazy route reads "/x/" for its slash: it redirects GET and
+        // HEAD on any scheme, and passes POST on.
+        yield 'another method: after a lazy catch-all for GET on https, which redirects GET on any scheme' => [
+            'routes' => [['/{x<.+?>}', ['GET'], ['https']], ['/{y}/', ['GET', 'POST'], []]],
+            'refused' => ['method' => 'GET', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+            'example' => ['method' => 'POST', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+        ];
+        // The earlier route takes "/a/" as is, "a/" captured and the slash
+        // after its variable left to the one the dumper writes.
+        yield 'another method: after a route for GET that takes the path as is' => [
+            'routes' => [['/{x<a/|b/>}/', ['GET'], []], ['/a/', ['GET', 'POST'], []]],
+            'refused' => ['method' => 'GET', 'scheme' => 'a', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'POST', 'scheme' => 'a', 'host' => '', 'path' => '/a/'],
+        ];
+        yield 'another scheme: after a route on http that takes the path as is' => [
+            'routes' => [['/{x<a/|b/>}/', ['GET'], ['http']], ['/a/', ['GET'], ['http', 'https']]],
+            'refused' => ['method' => 'GET', 'scheme' => 'http', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => '/a/'],
+        ];
+        // The lazy route captures "a/" in "/a//", and takes the path as is,
+        // as it does every path ending on two slashes: it reads "/a/a/"
+        // for its slash, and passes on a request it does not redirect.
+        yield 'another path: after a lazy catch-all, which takes as is every path ending on two slashes' => [
+            'routes' => [['/{x<.+?>}', [], []], ['/{y<[ab]+>}/{z<[ab/]+>}', [], ['https']]],
+            'refused' => ['method' => 'A', 'scheme' => 'https', 'host' => '', 'path' => '/a//'],
+            'example' => ['method' => 'A', 'scheme' => 'https', 'host' => '', 'path' => '/a/a/'],
+        ];
+        // The earlier route takes "/" with an empty value: the path drawn
+        // next is none of those it matches with one trailing slash.
+        yield 'another path: after a route that takes the root with an empty value' => [
+            'routes' => [['/{x<b?>}/', [], []], ['/{y<.*>}/', [], []]],
+            'refused' => ['method' => 'A', 'scheme' => 'a', 'host' => '', 'path' => '/'],
+            'example' => ['method' => 'A', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+        ];
+        yield 'another path: after a route with a slash after its variable that takes the path with one slash as is' => [
+            'routes' => [['/{x<[^/]+/>}/', [], ['https']], ['/{y<.+>}/{z<b?>}/', ['GET', 'POST'], ['https']]],
+            'refused' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => "/\0/"],
+            'example' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => '///'],
+        ];
+        // No route answers POST "/a/": both read it for its slash, and
+        // pass it on. The route takes "/b/", the slash captured, which is
+        // one of its paths with as many slashes.
+        yield 'another path: after no route answers a path the route reads for its slash' => [
+            'routes' => [['/{x<.+?>}', ['POST'], ['https']], ['/{y<a|b/>}', ['POST'], ['https']]],
+            'refused' => ['method' => 'POST', 'scheme' => 'https', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'POST', 'scheme' => 'https', 'host' => '', 'path' => '/b/'],
+        ];
+    }
+
     #[Test]
     public function test_a_route_with_a_condition_shadows_nothing(): void
     {
