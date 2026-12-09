@@ -304,7 +304,16 @@ and `\d`), or one whose changed parts are each proven alone: the strings two pat
 match prove no `$matches`. `/a(?!b)/` and `/a/` match the same strings whole, yet on `"ab"`
 only the second matches; `/(?:a|ab)(?!c)/` and `/(?:ab|a)(?!c)/` match `"a"` and `"ab"`
 there. Two patterns read alike only when their `(?(DEFINE)...)` groups are written alike:
-the normal form leaves out what a DEFINE holds, which only a subroutine call runs.
+the normal form leaves out what a DEFINE holds, which only a subroutine call runs. Under
+`(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the starts a search tries hang on what a pattern
+spells, a `\r` or a `\n` above all (see [Lookarounds](#lookarounds)): a rewrite is
+offered only where both spellings are surely searched from the same starts.
+`/(*ANYCRLF)\n{0}\s\z/` writes a `\n` and finds the `\n` of `"\r\n"`, where
+`/(*ANYCRLF)\s\z/` finds nothing, and `/(*ANYCRLF)(?:.)*\n/` finds it where
+`/(*ANYCRLF).*\n/`, searched line by line, does not: both are kept as written. So is a
+pattern of two characters or more that spells neither and may start with a `\n`, whose
+starts the JIT chooses by the characters it looks for: the JIT of PCRE2 10.49 finds
+`"\n1a"` in `"\r\n1a"` with `/(*ANYCRLF)\s\da/` and nothing with `/(*ANYCRLF)\s[0-9]a/`.
 
 A changed part is proven alone when the rest of both patterns is the same and the part,
 made of characters, classes, alternatives and repetitions only, matches the strings the

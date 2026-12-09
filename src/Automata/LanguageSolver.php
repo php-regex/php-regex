@@ -480,7 +480,9 @@ final class LanguageSolver
      * count, /(?<=a|bc|d)/ and /(?<=[ad]|bc)/ hold alike, each branch of one
      * length. Two sequences of other counts are paired by the parts both
      * keep, when read whole they are not proven: /(?<!x)-----.*-----/i and
-     * /(?<!x)-{5}.*-{5}/i differ in each run of dashes.
+     * /(?<!x)-{5}.*-{5}/i differ in each run of dashes. Under (*CRLF),
+     * (*ANYCRLF) or (*ANY) nothing is proven of two patterns a search may
+     * try from other starts (see triesTheSameStarts()).
      *
      * @internal the check of a rewrite asks it where the match solver does not read the pattern
      *
@@ -503,7 +505,7 @@ final class LanguageSolver
         $translator = new HirTranslator($this->parser->target());
         $leftHir = $translator->translate($leftAst);
         $rightHir = $translator->translate($rightAst);
-        if (self::enters($leftHir) || self::enters($rightHir)) {
+        if (self::enters($leftHir) || self::enters($rightHir) || !self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)) {
             return false;
         }
 
@@ -846,11 +848,14 @@ final class LanguageSolver
      * does PCRE2 a repeat of the dot before "\R", and one of "\R" before a
      * dot, as if "\R" took no character the dot takes, which a dot written
      * in a group or as a class escapes (see NewlineSequencePossession).
+     * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
+     * hang on what each pattern spells (see triesTheSameStarts()).
      */
     private static function readsAlike(RegexNode $leftAst, RegexNode $rightAst, Hir $leftHir, Hir $rightHir, bool $spliced, PcreTarget $target): bool
     {
         return self::sameSettings($leftAst, $rightAst)
             && RewriteSites::shape($leftHir) === RewriteSites::shape($rightHir)
+            && self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)
             && AutoPossession::shape($leftAst->pattern, $spliced) === AutoPossession::shape($rightAst->pattern, $spliced)
             && !self::holdsRepeatMadePossessiveBesideLastByte($target, $leftAst, $rightAst)
             && null === NewlineSequencePossession::repeat($leftAst) && null === NewlineSequencePossession::repeat($rightAst)
@@ -1318,6 +1323,37 @@ final class LanguageSolver
     }
 
     /**
+     * The starts a search for the pattern tries, with the JIT and without:
+     * true for every one, said as well where no match starts between a
+     * "\r" and the "\n" after it, the one start the engine may go past;
+     * false for every one but that one; null where what the pattern writes
+     * does not say, and the JIT and the interpreter may choose apart.
+     */
+    private static function searchesFromEveryStart(RegexNode $ast, Hir $form): ?bool
+    {
+        if (!\in_array(StartOptions::newline($ast->source ?? ''), ['CRLF', 'ANYCRLF', 'ANY'], true) || !self::mayStartBetweenCrAndLf($form) || SearchStarts::triesEveryStart($ast)) {
+            return true;
+        }
+
+        return SearchStarts::skipsTheStartBetweenCrAndLf($ast, $form) ? false : null;
+    }
+
+    /**
+     * Whether a search for either pattern surely tries the starts a search
+     * for the other tries. Under (*CRLF), (*ANYCRLF) or (*ANY) the engine
+     * may go past the start between a "\r" and the "\n" after it, and
+     * whether it does hangs on how a pattern is written, not on what it
+     * matches: "/(*ANYCRLF)\n{0}\s\z/" writes a "\n" and finds the "\n" of
+     * "\r\n", where "/(*ANYCRLF)\s\z/" finds nothing.
+     */
+    private static function triesTheSameStarts(RegexNode $leftAst, Hir $leftHir, RegexNode $rightAst, Hir $rightHir): bool
+    {
+        $left = self::searchesFromEveryStart($leftAst, $leftHir);
+
+        return null !== $left && $left === self::searchesFromEveryStart($rightAst, $rightHir);
+    }
+
+    /**
      * @param array{Nfa, Nfa}|null $nfas the NFAs of both patterns, when a lazy search built them
      *
      * @throws ComplexityException
@@ -1392,9 +1428,10 @@ final class LanguageSolver
         // leads, is searched from every start, and read as written; one of
         // a character or less that writes neither is searched from every
         // start but that one, and read so.
-        if (MatchMode::Partial === $options->matchMode && \in_array($newline, ['CRLF', 'ANYCRLF', 'ANY'], true) && self::mayStartBetweenCrAndLf($hir) && !SearchStarts::triesEveryStart($ast)) {
+        $everyStart = self::searchesFromEveryStart($ast, $hir);
+        if (MatchMode::Partial === $options->matchMode && true !== $everyStart) {
             $skipping = $transformer->transform($hir, $options, true);
-            if (SearchStarts::skipsTheStartBetweenCrAndLf($ast, $hir)) {
+            if (false === $everyStart) {
                 return $skipping;
             }
 

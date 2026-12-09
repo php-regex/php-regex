@@ -374,6 +374,15 @@ CHANGELOG
    `matchEquivalent()` proves `/(*ANYCRLF)\sa|[^\s\S]\n/` writes the
    `$matches` of `/\sa/`. `matchEquivalent()` reads a pattern under
    `(*CRLF)` that holds no dot nor `\N`, where it refused every one.
+   `readAlike()` and the check of a rewrite hold two spellings alike only
+   where both are surely searched from the same starts:
+   `/(*ANYCRLF)\n{0}\s\z/` was rewritten to `/(*ANYCRLF)\s\z/`, where the
+   first finds the `\n` of `"\r\n"` and the second nothing, and
+   `/(*ANYCRLF)(?:.)*\n/` to `/(*ANYCRLF).*\n/`, which finds nothing there.
+   The optimizer keeps such a pattern as written, and one of two characters
+   or more that spells neither and may start with a `\n`, whose starts the
+   JIT chooses: the JIT of PCRE2 10.49 finds `"\n1a"` in `"\r\n1a"` with
+   `/(*ANYCRLF)\s\da/` and nothing with `/(*ANYCRLF)\s[0-9]a/`.
  * `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` read a dot and `\N` under `(*CRLF)` as PCRE2 does: each
    takes a `\r` and a `\n` alone, and not the `\r` a `\n` follows.

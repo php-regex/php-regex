@@ -215,7 +215,12 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         yield 'a dot before digits between anchors' => ['options' => '', 'left' => '^.[0-9]+$', 'right' => '^.\d+$', 'flags' => 'sD'];
         yield 'a letter and dots' => ['options' => '', 'left' => 'x.*', 'right' => 'x.*', 'flags' => ''];
         yield 'digits and dots' => ['options' => '', 'left' => '[0-9]x.*', 'right' => '\dx.*', 'flags' => ''];
-        yield 'a dot under (*CRLF)' => ['options' => '(*CRLF)', 'left' => '.[0-9]', 'right' => '.\d', 'flags' => ''];
+        // Under (*CRLF) a search may go past the start between a "\r" and a
+        // "\n": two spellings read alike where both surely try the same
+        // starts, one character at least here, or no "\n" to start with
+        // (see SearchStartsOfARewriteTest).
+        yield 'a dot under (*CRLF)' => ['options' => '(*CRLF)', 'left' => '.[0-9]?', 'right' => '.\d?', 'flags' => ''];
+        yield 'a digit before a dot under (*CRLF)' => ['options' => '(*CRLF)', 'left' => '[0-9].', 'right' => '\d.', 'flags' => ''];
         // A group that does not repeat stands for its body: PCRE2 reads
         // into it and past its end as it reads the body bare.
         yield 'a letter or none in a group' => ['options' => '', 'left' => '(?:a?)', 'right' => 'a?', 'flags' => ''];

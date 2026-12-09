@@ -224,7 +224,8 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   as a character of its own, in a class too, and that no `^` nor `.*` leads, tries every start, the one between a `\r` and a `\n`
   too, with the JIT and without: the solvers read it as written. One that writes neither, read as bytes, that matches
   one character or none and whose classes each hold both or neither, goes past that start with the JIT and without:
-  `equivalent()` and the other questions about languages read it so.
+  `equivalent()` and the other questions about languages read it so. A rewrite under these three conventions is
+  proven only where both spellings are surely searched from the same starts.
 - **Lookarounds and anchors:** Lookaheads and lookbehinds, positive and negative, are read, and so are `\b` and `\B`,
   as the lookarounds they stand for. `^`, `$`, `\A`, `\z` and `\Z` are read wherever they stand, under `/m` too:
   `/(?:^|,)a/` and `/^\d+$/m` are answered. A lookaround inside a lookaround, an anchor or word boundary inside a
