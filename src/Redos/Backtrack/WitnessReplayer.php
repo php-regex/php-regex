@@ -70,10 +70,14 @@ final class WitnessReplayer
      * that candidate; or the confirmation of the first one when none does.
      *
      * @param non-empty-list<RedosWitness> $candidates
+     * @param bool                         $pastTheCap whether each candidate is tried once more past the
+     *                                                 cap; not where each holds the code unit already,
+     *                                                 and a longer subject could only show a cost that
+     *                                                 grows as a power of its length
      *
      * @return array{Confirmation, RedosWitness|null}
      */
-    public function replay(string $regex, array $candidates, ConfirmationOptions $options, bool $withoutMatches): array
+    public function replay(string $regex, array $candidates, ConfirmationOptions $options, bool $withoutMatches, bool $pastTheCap = true): array
     {
         $skipped = self::skipped($options);
         if (null !== $skipped) {
@@ -111,7 +115,7 @@ final class WitnessReplayer
         // Below the cap, PCRE2 rejects a subject without the code unit an
         // anchored pattern requires before it backtracks: each candidate
         // once more, past it.
-        foreach ($candidates as $candidate) {
+        foreach ($pastTheCap ? $candidates : [] as $candidate) {
             $repetitions = max(1, (int) ceil((self::REQUIRED_UNIT_CAP - \strlen($candidate->build(0))) / max(1, \strlen($candidate->pump))));
             $input = $candidate->build($repetitions);
             $work += \strlen($input) * $options->backtrackLimit;

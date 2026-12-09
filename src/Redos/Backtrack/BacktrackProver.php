@@ -280,7 +280,9 @@ final class BacktrackProver
             }
 
             $bound = null === $bound ? null : $this->boundOf($automaton, $bound);
-            $literals = self::requiredLiterals(null === $pnfa->parent ? $regex->pattern : $pnfa->body, $pnfa->unicode);
+            $literals = null === $pnfa->parent
+                ? self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target))
+                : self::requiredLiterals($pnfa->body, $pnfa->unicode);
             // A pattern that looks at the character before its start has
             // witnesses whose retry starts after one: it runs only where the
             // attempts before fail, which the engine is asked.
@@ -589,7 +591,7 @@ final class BacktrackProver
 
         try {
             $inPlace = (new PnfaBuilder($regex, $budget, $this->boundedRepeatCutoff, $target, true))->build()[0];
-            $verdict = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, self::startContexts($inPlace)), $budget, $jumps))->find(self::requiredLiterals($regex->pattern, $inPlace->unicode));
+            $verdict = (new AmbiguityFinder(new ItemAutomaton($inPlace, $budget, self::startContexts($inPlace)), $budget, $jumps))->find(self::requiredLiterals($regex->pattern, $inPlace->unicode, LastCodeUnit::of($regex, $target)));
             if (null === $verdict || RedosComplexity::Polynomial !== $verdict['complexity'] || $verdict['approximated'] || null !== $verdict['unwitnessed']
                 || ($verdict['degree'] ?? 0) <= (null === $best ? 1 : $best['degree'] ?? 0) || (null !== $best && !\in_array($verdict['pump'], $lookaroundPumps, true))) {
                 return $best;
@@ -823,13 +825,22 @@ final class BacktrackProver
      * ones included: PCRE gives up at once on a subject without a literal it
      * requires, so a replayed witness needs it.
      *
+     * Where the code unit PCRE2 looks for is given, its character comes
+     * first, in place of the literal a match ends with: PCRE2 looks for that
+     * code unit alone, which a literal a match may end with need not hold,
+     * and a whole literal may let the pattern match.
+     *
+     * @param int|null $unit the character of the code unit PCRE2 requires last
+     *
      * @return list<list<int>>
      */
-    private static function requiredLiterals(NodeInterface $search, bool $unicode): array
+    private static function requiredLiterals(NodeInterface $search, bool $unicode, ?int $unit = null): array
     {
         $literals = [];
         $whole = $search->accept(new LiteralExtractor());
-        if ($whole instanceof LiteralSet) {
+        if (null !== $unit) {
+            $literals[] = Utf8::character($unit, $unicode);
+        } elseif ($whole instanceof LiteralSet) {
             foreach ($whole->suffixes as $suffix) {
                 if ('' !== $suffix) {
                     $literals[] = $suffix;

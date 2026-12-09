@@ -407,7 +407,9 @@ final class RedosAnalyzer
             // $matches when the witness needs PHP's retry of an empty match.
             [$confirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
             if (null === $reproduced && [] !== $woven) {
-                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
+                // The literal holds the code unit: past 64 pumps, a subject
+                // could only show a cost that grows as a power of its length.
+                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
                 $confirmation = null === $reproduced ? $confirmation : $wovenConfirmation;
             }
 

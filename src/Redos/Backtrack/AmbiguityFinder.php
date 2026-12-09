@@ -3177,9 +3177,12 @@ final class AmbiguityFinder
 
         $contextCharacter = $automaton->contextCharacter($context);
         $before = [] !== $lead ? $lead : (null === $contextCharacter ? [] : [$contextCharacter]);
-        $characters = [...$before, ...$this->representativesOf($prefix)];
+        $read = $this->representativesOf($prefix);
+        $characters = [...$before, ...$read];
         $pumpCharacters = $this->representativesOf($pump);
-        $withLiterals = $this->suffixesBeforeLiterals($after, $suffix, [...$characters, ...$pumpCharacters, ...$pumpCharacters]);
+        // PCRE2 looks for a code unit from where the attempt starts: one the
+        // characters before it hold is not seen.
+        $withLiterals = $this->suffixesBeforeLiterals($after, $suffix, [...$read, ...$pumpCharacters, ...$pumpCharacters]);
         foreach ($withLiterals as [$classes, $literal]) {
             $alternatives[] = [...$this->representativesOf($classes), ...$literal];
         }
@@ -3283,13 +3286,18 @@ final class AmbiguityFinder
 
         // The suffix with a literal PCRE requires is published when it
         // fails: the model may have picked the character before the literal
-        // on a success it leaves undecided, so each one is tried.
+        // on a success it leaves undecided, so each one is tried, and so is
+        // each after it, where the literal ends the match.
         $candidates = [$found['published']];
-        $held = ','.implode(',', [...$found['prefix'], ...$found['pump'], ...$found['pump']]).',';
+        $held = ','.implode(',', [...\array_slice($found['prefix'], $before), ...$found['pump'], ...$found['pump']]).',';
         foreach (\array_slice($this->literals, 0, 2) as $literal) {
             if (!str_contains($held, ','.implode(',', $literal).',')) {
                 foreach ($this->automaton->representatives as $character) {
                     $candidates[] = [...$found['suffix'], $character, ...$literal];
+                }
+
+                foreach ($this->automaton->representatives as $character) {
+                    $candidates[] = [...$found['suffix'], ...$literal, $character];
                 }
             }
         }
@@ -3545,13 +3553,16 @@ final class AmbiguityFinder
     /**
      * For each literal, the rejecting suffix followed by it, with at least
      * one character before it (the one that ends the pump), the first that
-     * still rejects: the classes before the literal, and the literal.
+     * still rejects: the classes before the literal, and the literal. Where
+     * every way through the literal to the end succeeds, the suffix
+     * followed by the literal and a character that rejects: the classes
+     * before the literal, and the literal with that character.
      *
      * A literal the prefix and the pump already hold needs no repeating.
      *
      * @param array<int, true> $items
      * @param list<int>        $suffix
-     * @param list<int>        $witness the prefix and the pump twice, as characters
+     * @param list<int>        $witness the prefix after the characters before the attempt, and the pump twice, as characters
      *
      * @return list<array{list<int>, list<int>}>
      */
@@ -3566,19 +3577,24 @@ final class AmbiguityFinder
             }
 
             $classes = array_map($automaton->classOf(...), $literal);
+            // The classes before the literal, and those after it.
             $candidates = [];
             if ([] !== $suffix) {
-                $candidates[] = $suffix;
+                $candidates[] = [$suffix, []];
             }
 
             for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $candidates[] = [...$suffix, $class];
+                $candidates[] = [[...$suffix, $class], []];
             }
 
-            $candidates[] = $suffix;
-            foreach ($candidates as $candidate) {
+            $candidates[] = [$suffix, []];
+            for ($class = 0; $class < $automaton->classCount(); $class++) {
+                $candidates[] = [$suffix, [$class]];
+            }
+
+            foreach ($candidates as [$candidate, $then]) {
                 $current = $items;
-                foreach ([...$candidate, ...$classes] as $class) {
+                foreach ([...$candidate, ...$classes, ...$then] as $class) {
                     $current = $automaton->stepSet($current, $class);
                     if (null === $current) {
                         continue 2;
@@ -3586,7 +3602,7 @@ final class AmbiguityFinder
                 }
 
                 if (!$automaton->acceptsAtEnd($current)) {
-                    $found[] = [$candidate, $literal];
+                    $found[] = [$candidate, [...$literal, ...$this->representativesOf($then)]];
 
                     break;
                 }

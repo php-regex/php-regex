@@ -59,6 +59,20 @@ CHANGELOG
    or the `0`, stay exponential (258 then 16,386 steps without `$matches`
    on 6 then 12 `a`), and so does `/\B(?:a|a)*$/`, whose attempt at the
    `0` fails.
+ * A witness holds the code unit PCRE2 requires last, which it looks for
+   before it tries an attempt: after the start of the attempt, where PCRE2
+   looks, and followed by a character that makes the attempt fail where
+   the code unit would end the match. It held the literal a match may end
+   with, or a longer one, and none where the lead held it or where the
+   loop reads it: `/^(?:\n|\n)+x+(?>|y)$/` was exponential on
+   `"\n\n" x n . "!y"`, `/(?<=!)(?:[^b]|a){1,}b?xy/` on
+   `"!" . "aa" x n` and `/(?:.|a){0,}b?x++y?+\Z/s` on `"aa" x n`, which
+   PHP rejects at once; they are now exponential on `"\n\n" x n . "!x"`,
+   `"!" . "aa" x n . "!y"` and `"aa" x n . "x!"`, which it gives up on from
+   9 or 10 pumps. In confirmed mode, a witness replayed with a literal
+   written ahead of the attack stops at 64 pumps, where it went on to
+   5,000 bytes: past 64 pumps, a cost that grows as the square of the run
+   was reported as a replay.
  * `RedosAnalysis::$target` is the `PcreTarget` the verdict was computed
    for: the PHP version, the PCRE2 release and the locale of the analyzer's
    parser. `$pcreVersion` and `$phpVersion` stay the engine that ran the
