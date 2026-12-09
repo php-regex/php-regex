@@ -377,6 +377,27 @@ final class HelpCommandTest extends TestCase
     }
 
     #[Test]
+    public function test_render_command_help_for_transpile_shows_an_example_for_each_dialect(): void
+    {
+        $command = new HelpCommand();
+        $output = OutputFactory::create();
+
+        $reflection = new \ReflectionClass($command);
+        $method = $reflection->getMethod('renderCommandHelp');
+
+        ob_start();
+        $result = $method->invoke($command, $output, 'regex', 'transpile');
+        $text = (string) ob_get_clean();
+
+        $this->assertSame(0, $result);
+        // Each example runs as written: the binary, then the command.
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' --dialect=js +# Transpile to JavaScript$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d python +# Transpile to Python$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d go +# Transpile to Go$~m", $text);
+        $this->assertMatchesRegularExpression("~^ +\\S+ transpile '/a\\+/' -d rust +# Transpile to Rust$~m", $text);
+    }
+
+    #[Test]
     public function test_render_command_help_for_validate(): void
     {
         $command = new HelpCommand();
@@ -549,7 +570,7 @@ final class HelpCommandTest extends TestCase
 
     /**
      * `transpile --dialect=html` writes an HTML pattern attribute: the page
-     * and the overview name the three dialects, each one the command takes,
+     * and the overview name the five dialects, each one the command takes,
      * in the row of the option with its short alias.
      */
     #[Test]
@@ -558,10 +579,10 @@ final class HelpCommandTest extends TestCase
         $rows = self::section(self::commandHelp('transpile'), 'Options');
         $page = $rows['-d, --dialect <dialect>'] ?? null;
 
-        $this->assertSame('Dialect (js, html, python)', $page);
+        $this->assertSame('Dialect (js, html, python, go, rust)', $page);
         $this->assertSame([], preg_grep('/--target\b/', array_keys($rows)));
 
-        foreach (['js', 'html', 'python'] as $dialect) {
+        foreach (['js', 'html', 'python', 'go', 'rust'] as $dialect) {
             $this->assertContains($dialect, Dialect::names());
         }
     }

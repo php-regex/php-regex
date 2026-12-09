@@ -341,7 +341,7 @@ final class Regex
     /**
      * Transpile a PCRE regex literal to another regex dialect.
      *
-     * @param Dialect|string $dialect The dialect, or a name Dialect::fromName() takes ("js", "html", "python"...)
+     * @param Dialect|string $dialect The dialect, or a name Dialect::fromName() takes ("js", "html", "python", "go", "rust"...)
      *
      * @throws InvalidRegexOptionException when $dialect is a name no dialect answers to
      * @throws ParserException             when the pattern does not parse

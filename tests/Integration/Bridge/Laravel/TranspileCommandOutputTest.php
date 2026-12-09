@@ -44,6 +44,38 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $this->assertStringNotContainsString('COMPATIBLE', $output);
     }
 
+    /**
+     * The translation printed is the literal, the flags written in: Go,
+     * Rust and Python carry them inside the pattern, "(?s)a.b", which the
+     * pattern printed alone, "a.b", would lose.
+     */
+    #[Test]
+    #[DataProvider('provideLiterals')]
+    public function test_console_prints_the_literal_with_the_flags_in_it(string $dialect, string $literal): void
+    {
+        // Oracle: under s alone "." takes the newline.
+        $this->assertSame(1, preg_match('/a.b/s', "a\nb"));
+        $this->assertSame(0, preg_match('/a.b/', "a\nb"));
+
+        $status = Artisan::call('regex:transpile', ['pattern' => '/a.b/s', '--dialect' => $dialect]);
+        $output = Newlines::lf(Artisan::output());
+
+        $this->assertSame(0, $status);
+        $this->assertStringContainsString(':'."\n  ".$literal."\n", $output);
+        $this->assertStringNotContainsString('(flags:', $output);
+    }
+
+    /**
+     * @return iterable<string, array{dialect: string, literal: string}>
+     */
+    public static function provideLiterals(): iterable
+    {
+        yield 'JavaScript' => ['dialect' => 'javascript', 'literal' => '/a.b/s'];
+        yield 'Python' => ['dialect' => 'python', 'literal' => "r'(?as)a.b'"];
+        yield 'Go' => ['dialect' => 'go', 'literal' => '`(?s)a.b`'];
+        yield 'Rust' => ['dialect' => 'rust', 'literal' => 'r"(?s)a.b"'];
+    }
+
     #[Test]
     public function test_console_warns_of_a_set_that_takes_a_byte_without_u(): void
     {
@@ -130,6 +162,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         yield 'JavaScript' => ['dialect' => 'js', 'heading' => 'Transpiled (JavaScript):'];
         yield 'the HTML pattern attribute' => ['dialect' => 'html', 'heading' => 'Transpiled (HTML pattern attribute):'];
         yield 'Python' => ['dialect' => 'python', 'heading' => 'Transpiled (Python):'];
+        yield 'Go' => ['dialect' => 'go', 'heading' => 'Transpiled (Go):'];
+        yield 'Rust' => ['dialect' => 'rust', 'heading' => 'Transpiled (Rust):'];
     }
 
     #[Test]
@@ -139,7 +173,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py", $output);
+        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs", $output);
     }
 
     #[Test]

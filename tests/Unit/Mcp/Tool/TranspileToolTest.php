@@ -49,6 +49,9 @@ final class TranspileToolTest extends TestCase
         yield 'html' => ['arguments' => ['pattern' => '/^[a-z]+$/i', 'dialect' => 'html'], 'cli' => ['transpile', '/^[a-z]+$/i', '--dialect=html'], 'isError' => false];
         yield 'python 3.11, an atomic group' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.11'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.11'], 'isError' => false];
         yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.10'], 'isError' => true];
+        yield 'go, /D' => ['arguments' => ['pattern' => '/^\d{4}$/D', 'dialect' => 'go'], 'cli' => ['transpile', '/^\d{4}$/D', '--dialect=go'], 'isError' => false];
+        yield 'rust, a named group' => ['arguments' => ['pattern' => '/(?<year>\d{4})/', 'dialect' => 'rs'], 'cli' => ['transpile', '/(?<year>\d{4})/', '--dialect=rs'], 'isError' => false];
+        yield 'go, a lookahead refused' => ['arguments' => ['pattern' => '/a(?=b)/', 'dialect' => 'golang'], 'cli' => ['transpile', '/a(?=b)/', '--dialect=golang'], 'isError' => true];
         yield 'javascript, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(?>a+)a/', '--dialect=js'], 'isError' => true];
         yield 'javascript, a verb refused' => ['arguments' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js'], 'cli' => ['transpile', '/a(*SKIP)b/', '--dialect=js'], 'isError' => true];
         yield 'an invalid pattern' => ['arguments' => ['pattern' => '/(a/', 'dialect' => 'js'], 'cli' => ['transpile', '/(a/', '--dialect=js'], 'isError' => true];
@@ -128,7 +131,7 @@ final class TranspileToolTest extends TestCase
 
         $this->assertTrue($result->isError);
         $this->assertSame('usage', $result->structured['stage']);
-        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py.', $result->structured['error']);
+        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.', $result->structured['error']);
     }
 
     /**
@@ -140,7 +143,7 @@ final class TranspileToolTest extends TestCase
     {
         $tool = ToolCatalog::create()->get('regex_transpile')->tool;
 
-        foreach (['javascript' => 'javascript', 'js' => 'javascript', 'html_pattern' => 'html_pattern', 'html-pattern' => 'html_pattern', 'html' => 'html_pattern', 'python' => 'python', 'py' => 'python'] as $name => $dialect) {
+        foreach (['javascript' => 'javascript', 'js' => 'javascript', 'html_pattern' => 'html_pattern', 'html-pattern' => 'html_pattern', 'html' => 'html_pattern', 'python' => 'python', 'py' => 'python', 'go' => 'go', 'golang' => 'go', 'rust' => 'rust', 'rs' => 'rust'] as $name => $dialect) {
             $result = $tool->execute(['pattern' => '/a/', 'dialect' => $name]);
 
             $this->assertFalse($result->isError, $name);
@@ -158,7 +161,7 @@ final class TranspileToolTest extends TestCase
 
         $this->assertTrue($result->isError);
         $this->assertSame('usage', $result->structured['stage']);
-        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py.', $result->structured['error']);
+        $this->assertSame('The "dialect" argument is required: one of javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.', $result->structured['error']);
     }
 
     #[Test]

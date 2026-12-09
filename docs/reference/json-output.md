@@ -652,7 +652,7 @@ no equivalent for stops it with the envelope too, stage `pattern`, without a
 
 | key | type | meaning |
 |---|---|---|
-| `dialect` | string | The dialect, by its full name: `javascript`, `html_pattern` or `python`; an open set |
+| `dialect` | string | The dialect, by its full name: `javascript`, `html_pattern`, `python`, `go` or `rust`; an open set |
 | `source` | string | The PCRE pattern given |
 | `pattern` | string | The pattern body in the target dialect |
 | `flags` | string | The target's flags |

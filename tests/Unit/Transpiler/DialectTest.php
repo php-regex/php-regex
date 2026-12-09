@@ -51,6 +51,10 @@ final class DialectTest extends TestCase
         yield 'html' => ['name' => 'html', 'expected' => Dialect::HtmlPattern];
         yield 'python' => ['name' => 'python', 'expected' => Dialect::Python];
         yield 'py' => ['name' => 'py', 'expected' => Dialect::Python];
+        yield 'go' => ['name' => 'go', 'expected' => Dialect::Go];
+        yield 'golang' => ['name' => 'golang', 'expected' => Dialect::Go];
+        yield 'rust' => ['name' => 'rust', 'expected' => Dialect::Rust];
+        yield 'rs' => ['name' => 'rs', 'expected' => Dialect::Rust];
         yield 'an alias in capitals' => ['name' => 'JS', 'expected' => Dialect::JavaScript];
         yield 'a name in mixed case' => ['name' => 'Html_Pattern', 'expected' => Dialect::HtmlPattern];
         yield 'the dashed name in mixed case' => ['name' => 'Html-Pattern', 'expected' => Dialect::HtmlPattern];
@@ -62,7 +66,7 @@ final class DialectTest extends TestCase
     public function test_a_name_no_dialect_answers_to_is_an_invalid_option(string $name): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains(\sprintf('Unknown transpile dialect: %s. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py.', $name));
+        $this->expectExceptionMessageIsOrContains(\sprintf('Unknown transpile dialect: %s. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.', $name));
 
         Dialect::fromName($name);
     }
@@ -84,7 +88,7 @@ final class DialectTest extends TestCase
     #[Test]
     public function test_each_dialect_is_named_in_snake_case(): void
     {
-        $this->assertSame(['javascript', 'html_pattern', 'python'], array_map(static fn (Dialect $dialect): string => $dialect->value, Dialect::cases()));
+        $this->assertSame(['javascript', 'html_pattern', 'python', 'go', 'rust'], array_map(static fn (Dialect $dialect): string => $dialect->value, Dialect::cases()));
     }
 
     #[Test]
@@ -93,6 +97,8 @@ final class DialectTest extends TestCase
         $this->assertSame(['js'], Dialect::JavaScript->aliases());
         $this->assertSame(['html-pattern', 'html'], Dialect::HtmlPattern->aliases());
         $this->assertSame(['py'], Dialect::Python->aliases());
+        $this->assertSame(['golang'], Dialect::Go->aliases());
+        $this->assertSame(['rs'], Dialect::Rust->aliases());
     }
 
     /**
@@ -105,12 +111,14 @@ final class DialectTest extends TestCase
         $this->assertSame('JavaScript', Dialect::JavaScript->label());
         $this->assertSame('HTML pattern attribute', Dialect::HtmlPattern->label());
         $this->assertSame('Python', Dialect::Python->label());
+        $this->assertSame('Go', Dialect::Go->label());
+        $this->assertSame('Rust', Dialect::Rust->label());
     }
 
     #[Test]
     public function test_the_names_list_each_dialect_then_its_aliases(): void
     {
-        $this->assertSame(['javascript', 'js', 'html_pattern', 'html-pattern', 'html', 'python', 'py'], Dialect::names());
+        $this->assertSame(['javascript', 'js', 'html_pattern', 'html-pattern', 'html', 'python', 'py', 'go', 'golang', 'rust', 'rs'], Dialect::names());
 
         foreach (Dialect::names() as $name) {
             $this->assertContains(Dialect::fromName($name), Dialect::cases());
@@ -139,6 +147,8 @@ final class DialectTest extends TestCase
         yield 'JavaScript' => ['dialect' => Dialect::JavaScript, 'literal' => '/^a+(?=\n?$)/'];
         yield 'the HTML pattern attribute' => ['dialect' => Dialect::HtmlPattern, 'literal' => '^a+$'];
         yield 'Python' => ['dialect' => Dialect::Python, 'literal' => "r'(?a)^a+$'"];
+        yield 'Go' => ['dialect' => Dialect::Go, 'literal' => '`^a+$`'];
+        yield 'Rust' => ['dialect' => Dialect::Rust, 'literal' => 'r"^a+$"'];
     }
 
     /**

@@ -62,7 +62,7 @@ final class TranspileDialectOptionTest extends TestCase
 
         $this->assertSame(2, $code);
         $this->assertStringContainsString('Unknown option: '.$option[0], $errors);
-        $this->assertStringContainsString('[--dialect=js|html|python]', $errors);
+        $this->assertStringContainsString('[--dialect=js|html|python|go|rust]', $errors);
     }
 
     /**
