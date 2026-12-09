@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CodePoints;
+use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Parser\Analysis\GroupIndex as PcreGroups;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Engine\LibraryPcre;
@@ -86,6 +87,14 @@ final class UselessIFlagRule extends AbstractLintRule
      * inline option sets i again, they hold it as well.
      */
     private string $flagsWithoutI = '';
+
+    /**
+     * The flags in force at each node of the pattern where it opens
+     * without its own i, by object id: null until a node asks.
+     *
+     * @var array<int, string>|null
+     */
+    private ?array $flagsAtEachNode = null;
 
     private bool $unicodeMode = false;
 
@@ -167,6 +176,7 @@ final class UselessIFlagRule extends AbstractLintRule
     {
         $this->flagMatters = !$context->pattern->hasFlag('i');
         $this->flagsWithoutI = str_replace('i', '', $context->activeFlags());
+        $this->flagsAtEachNode = null;
         $this->unicodeMode = $context->pattern->unicodeMode;
         $this->source = $context->pattern->source;
         $ucpVerb = str_contains(StartOptions::of($this->source), '(*UCP)');
@@ -405,11 +415,52 @@ final class UselessIFlagRule extends AbstractLintRule
     /**
      * Whether an inline option sets i again before the node, which then
      * reads its case alike without the pattern's own i: "(?i)" in
-     * "/(?i)a/i".
+     * "/(?i)a/i". The options in force at every node are read in one walk
+     * of the pattern: read from its start for each letter, those of a long
+     * run of letters after "(?i)" took a time that grew with the square of
+     * its length.
      */
     private function setsIAgain(NodeInterface $node, LintContext $context): bool
     {
-        return str_contains($context->flagsAt($node, $context->parents()[0] ?? $node, $this->flagsWithoutI), 'i');
+        $this->flagsAtEachNode ??= self::flagsAtEachNode($context->parents()[0] ?? $node, $this->flagsWithoutI);
+
+        return str_contains($this->flagsAtEachNode[spl_object_id($node)], 'i');
+    }
+
+    /**
+     * The flags in force at the node and at each node under it, by object
+     * id, where the node opens with the flags given.
+     *
+     * @return array<int, string>
+     */
+    private static function flagsAtEachNode(NodeInterface $node, string $flags): array
+    {
+        $atEachNode = [];
+        self::readFlags($node, $flags, $atEachNode);
+
+        return $atEachNode;
+    }
+
+    /**
+     * Reads the flags as FlagScope::flagsAt() finds them for one node: a
+     * group sets its own inside it, a standalone option holds for the
+     * items after it.
+     *
+     * @param array<int, string> $atEachNode
+     */
+    private static function readFlags(NodeInterface $node, string $flags, array &$atEachNode): void
+    {
+        $atEachNode[spl_object_id($node)] = $flags;
+        if ($node instanceof GroupNode) {
+            self::readFlags($node->child, FlagScope::flagsInside($node, $flags), $atEachNode);
+
+            return;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            self::readFlags($child, $flags, $atEachNode);
+            $flags = FlagScope::flagsAfter($child, $flags);
+        }
     }
 
     /**

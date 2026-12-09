@@ -331,6 +331,11 @@ final class UselessIFlagOfClassesAndInlineOptionsTest extends TestCase
             'a letter after every option reset' => ['/(?^)a/i', true],
             'a letter after the options reset and i turned on again' => ['/(?^i)a/i', true],
             'a letter in a group turning i off' => ['/(?-i:a)/i', true],
+            'a letter in a group turning i on' => ['/(?i:a)/i', true],
+            'a letter in a group turning i on, before a digit' => ['/(?i:a)1/i', true],
+            'a letter in a group turning i on, then a branch turning it on' => ['/(?:(?i:a))|(?i)b/i', true],
+            'a letter in a group turning i on after a branch turning it off' => ['/(?i:(?-i)1|a)/i', true],
+            'letters around a group turning i on, off within it' => ['/(?i)a(?i:b(?-i)1)c/i', true],
             'a letter after a group turning i off' => ['/(?-i:a)b/i', false],
             'a letter after a group turning i on' => ['/(?i:a)b/i', false],
             'a letter turning i on again after a letter with it off' => ['/(?-i)a(?i)b/i', true],
@@ -387,6 +392,31 @@ final class UselessIFlagOfClassesAndInlineOptionsTest extends TestCase
         ] as $name => [$pattern, $useless]) {
             yield $name => ['pattern' => $pattern, 'useless' => $useless];
         }
+    }
+
+    /**
+     * The options in force at the nodes of a pattern are those of that
+     * pattern: a linter reading a second pattern reads them again.
+     */
+    #[Test]
+    public function test_the_options_of_a_pattern_are_not_kept_for_the_next_one(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        $linter = new PatternLinter($regex->target());
+        // Both trees are kept, so that no node of the second takes the
+        // place of one of the first.
+        $first = $regex->parse('/(?i)a/i');
+        $second = $regex->parse('/a(?i)b/i');
+
+        // Oracle: "A" matches the first without its i, not the second.
+        $this->assertSame(1, preg_match('/(?i)a/', 'A'));
+        $this->assertSame(0, preg_match('/a(?i)b/', 'Ab'));
+        $this->assertSame(1, preg_match('/a(?i)b/i', 'Ab'));
+
+        $ids = static fn (array $issues): array => array_map(static fn ($issue): string => $issue->id, $issues);
+        $this->assertContains(self::ID, $ids($linter->analyze($first)));
+        $this->assertNotContains(self::ID, $ids($linter->analyze($second)));
+        $this->assertContains(self::ID, $ids($linter->analyze($first)), 'Read again after another pattern');
     }
 
     /**

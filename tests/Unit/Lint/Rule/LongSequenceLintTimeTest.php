@@ -303,6 +303,37 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on a useless i reads the options in force at every node of
+     * the pattern in one walk: 12,000 letters after "(?i)" took some 37 s
+     * under i, four times the 9 s of half as many, when the options before
+     * each letter were read again from the start of the pattern.
+     */
+    #[Test]
+    #[DataProvider('provideLettersAfterAnOptionSettingI')]
+    public function test_the_rule_on_a_useless_i_reads_a_long_pattern_of_letters_in_linear_time(string $prefix, string $item, int $count): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.$prefix.str_repeat($item, 4 * $count).'/i');
+        $linter = new PatternLinter(rules: ['flag.useless.i' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, $prefix.$item.' under i read by flag.useless.i');
+        $this->assertCount(1, $found, 'Each letter reads its i from the option before it: the i of the pattern is useless.');
+    }
+
+    /**
+     * @return iterable<string, array{prefix: string, item: string, count: int}>
+     */
+    public static function provideLettersAfterAnOptionSettingI(): iterable
+    {
+        yield 'letters after one option' => ['prefix' => '(?i)', 'item' => 'a', 'count' => 3000];
+        yield 'each letter after its own option' => ['prefix' => '', 'item' => '(?i)a', 'count' => 1200];
+        yield 'each letter in a group setting the option' => ['prefix' => '', 'item' => '(?i:a)', 'count' => 1200];
+    }
+
+    /**
      * @return iterable<string, array{prefix: string, item: string, flags: string, count: int, issues: int}>
      */
     public static function provideEndAnchorsBeforeItems(): iterable
