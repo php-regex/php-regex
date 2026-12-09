@@ -40,7 +40,8 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * goes past the "\n" that follows it, unless the pattern writes a "\r" or
  * a "\n" itself: then the search tries every start, the one between the
  * two as well, with the JIT and without. "/(*ANYCRLF)\na/" finds "\na" in
- * "\r\na", where "/(*ANYCRLF)\sa/" finds nothing without the JIT.
+ * "\r\na", and so does "/(*ANYCRLF)[\r\n]a/", where "/(*ANYCRLF)\sa/"
+ * finds nothing without the JIT.
  *
  * A pattern that each alternative starts with "^", or with ".*", is
  * searched by lines instead: after its first try PCRE2 goes from one line
@@ -54,10 +55,8 @@ final class SearchStarts
 {
     /**
      * Whether a search for the pattern tries every start, with the JIT and
-     * without: the pattern writes a "\r" or a "\n" outside a class, and
-     * some alternative of it starts with neither "^" nor ".*". A "\r" or a
-     * "\n" written in a class alone is left out: PCRE2 counts it in some
-     * classes, "[\r\n]", and not in others, "[^\n]".
+     * without: the pattern writes a "\r" or a "\n", and some alternative of
+     * it starts with neither "^" nor ".*".
      */
     public static function triesEveryStart(RegexNode $regex): bool
     {
@@ -67,7 +66,11 @@ final class SearchStarts
     /**
      * Whether the node writes a "\r" or a "\n" as a character of its own,
      * however it is spelled and wherever it stands: counted no time, or in
-     * a branch no subject takes, PCRE2 reads it all the same.
+     * a branch no subject takes, PCRE2 reads it all the same. In a class
+     * it is one of the characters, or either end of a range: "[\r\n]",
+     * "[^a\n]", "[\n-\x0c]", and not "[\x00-\x20]". A class that leaves one
+     * character out, "[^\n]", is that character negated to PCRE2, which
+     * reads no "\n" there.
      */
     private static function writesCrOrLf(NodeInterface $node): bool
     {
@@ -79,7 +82,7 @@ final class SearchStarts
             return 0x0D === $node->codePoint || 0x0A === $node->codePoint;
         }
 
-        if ($node instanceof CharClassNode || $node instanceof ExtendedCharClassNode) {
+        if ($node instanceof ExtendedCharClassNode || ($node instanceof CharClassNode && $node->isNegated && !$node->expression instanceof AlternationNode)) {
             return false;
         }
 

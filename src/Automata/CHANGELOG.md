@@ -357,10 +357,12 @@ CHANGELOG
    may match empty or start with a `\n`: `/(*ANYCRLF)\sa/` was proven to
    write the `$matches` of `/(*ANYCRLF)\sa|[^\s\S]\n/`, where without the
    JIT the one finds nothing in `"\r\na"` and the other `"\na"`. A pattern
-   that writes a `\r` or a `\n` as a character of its own, outside a class,
-   and that no `^` nor `.*` leads, is searched from every start, with the
-   JIT and without, and is read as written: `compile()` reads
-   `/(*ANYCRLF)\na/` as finding `"\na"` in `"\r\na"`, and
+   that writes a `\r` or a `\n` as a character of its own, in a class too
+   (one of its characters or either end of a range, `[\r\n]`, `[^a\n]`,
+   and not `[^\n]`, which PCRE2 reads as one character negated), and that
+   no `^` nor `.*` leads, is searched from every start, with the JIT and
+   without, and is read as written: `compile()` reads `/(*ANYCRLF)\na/`
+   and `/(*ANYCRLF)[\r\n]a/` as finding a match in `"\r\na"`, and
    `matchEquivalent()` proves `/(*ANYCRLF)\sa|[^\s\S]\n/` writes the
    `$matches` of `/\sa/`. `matchEquivalent()` reads a pattern under
    `(*CRLF)` that holds no dot nor `\N`, where it refused every one.

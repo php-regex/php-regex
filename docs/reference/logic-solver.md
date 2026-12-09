@@ -605,12 +605,15 @@ It skips no other start, so the solver reads the search both ways, every start a
 start but those, and answers where both read alike: `/(*ANYCRLF)\r^\n/m` and
 `/(*ANYCRLF)b?$/m` are read, while `/(*ANYCRLF)^$/m` is refused: the only empty line of
 `"x\r\n"` stands between its `\r` and its `\n`, where the engine finds no match. A pattern
-that writes a `\r` or a `\n` as a character of its own (`\n`, `\x0a`, `\cJ`, outside a
-class), in a branch no subject takes too, is searched from every start, with the JIT and
+that writes a `\r` or a `\n` as a character of its own (`\n`, `\x0a`, `\cJ`, or in a
+class as one of its characters or either end of a range: `[\r\n]`, `[^a\n]`, `[\n-\x0c]`),
+in a branch no subject takes too, is searched from every start, with the JIT and
 without, unless each of its alternatives starts with `^` or `.*`: it is read as written.
-`/(*ANYCRLF)\na/` finds `"\na"` in `"\r\na"`, and so does `/(*ANYCRLF)\sa|[^\s\S]\n/`,
-where `/(*ANYCRLF)\sa/` finds nothing without the JIT. A match of the whole string starts
-at its start, and is read whatever the pattern.
+`/(*ANYCRLF)\na/` finds `"\na"` in `"\r\na"`, and so do `/(*ANYCRLF)[\r\n]a/` and
+`/(*ANYCRLF)\sa|[^\s\S]\n/`, where `/(*ANYCRLF)\sa/` finds nothing without the JIT. A class
+that leaves one character out, `[^\n]`, is that character negated to PCRE2, and writes
+none: neither does a range that only holds them, `[\x00-\x20]`. A match of the whole
+string starts at its start, and is read whatever the pattern.
 
 Under `(*CRLF)` the newline is two characters, which no set of one character says: the dot
 and `\N` take a `\r` and a `\n`, each alone, and not the `\r` a `\n` follows. The solver

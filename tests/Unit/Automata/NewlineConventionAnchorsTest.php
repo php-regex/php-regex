@@ -97,6 +97,8 @@ final class NewlineConventionAnchorsTest extends TestCase
     {
         $search = '/'.$options.$body.'/'.$flags;
         $whole = '/'.$options.'\A(?:'.$body.')\z/'.$flags;
+        // An extended class compiles from PCRE2 10.45.
+        $this->requiresCompile($search);
         $this->assertSame($withoutJit, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n"));
         $this->assertSame(1, preg_match($search, "\r\n", $matches, 0, 1));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n", $matches, 0, 1));
@@ -119,12 +121,13 @@ final class NewlineConventionAnchorsTest extends TestCase
     }
 
     /**
-     * A pattern that writes a "\r" or a "\n" as a character of its own is
-     * searched from every start, the one between "\r" and "\n" too, with
-     * the JIT and without, unless each alternative of it starts with "^" or
-     * with ".*", which the engine searches by lines. In the witness the
-     * only match starts between the two: the engine finds it, a PHP of its
-     * own running the JIT, and the automaton reads the search as written.
+     * A pattern that writes a "\r" or a "\n" as a character of its own, in
+     * a class too, is searched from every start, the one between "\r" and
+     * "\n" too, with the JIT and without, unless each alternative of it
+     * starts with "^" or with ".*", which the engine searches by lines. In
+     * the witness the only match starts between the two: the engine finds
+     * it, a PHP of its own running the JIT, and the automaton reads the
+     * search as written.
      */
     #[Test]
     #[DataProvider('provideSearchesThatTryEveryStart')]
@@ -148,6 +151,36 @@ final class NewlineConventionAnchorsTest extends TestCase
         // A PHP of its own runs the JIT whatever the suite compiled before.
         $this->requiresJit($search);
         $this->assertSame(1, JitInAFreshProcess::matched($search, $witness));
+    }
+
+    /**
+     * The match solver reads the same search: a "\r" or a "\n" a class
+     * writes makes the engine try every start, as one written outside a
+     * class does, and both patterns write the same $matches on every
+     * subject, the JIT's in a PHP of its own on the witness.
+     */
+    #[Test]
+    #[DataProvider('provideClassesComparedFromEveryStart')]
+    public function test_the_match_solver_compares_a_search_that_writes_cr_or_lf_in_a_class(string $left, string $right, string $witness): void
+    {
+        foreach (self::subjects(['a', "\r", "\n"], 4) as $subject) {
+            preg_match($left, $subject, $written, \PREG_OFFSET_CAPTURE);
+            preg_match($right, $subject, $other, \PREG_OFFSET_CAPTURE);
+            $this->assertSame($written, $other, \sprintf('%s and %s on %s.', $left, $right, json_encode($subject)));
+            preg_match('/(*NO_JIT)'.substr($left, 1), $subject, $withoutJit, \PREG_OFFSET_CAPTURE);
+            $this->assertSame($written, $withoutJit, \sprintf('%s on %s, without the JIT.', $left, json_encode($subject)));
+            preg_match('/(*NO_JIT)'.substr($right, 1), $subject, $withoutJit, \PREG_OFFSET_CAPTURE);
+            $this->assertSame($written, $withoutJit, \sprintf('%s on %s, without the JIT.', $right, json_encode($subject)));
+        }
+        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($left, 1), $witness, $found, \PREG_OFFSET_CAPTURE));
+        $this->assertSame((int) strpos($witness, "\r\n") + 1, $found[0][1]);
+
+        $this->assertTrue((new LanguageSolver())->matchEquivalent($left, $right)->isEquivalent);
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($left);
+        $this->assertSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness));
+        $this->assertSame(1, JitInAFreshProcess::matched($left, $witness));
     }
 
     /**
@@ -311,13 +344,17 @@ final class NewlineConventionAnchorsTest extends TestCase
         yield 'a line start in a group, once or more' => ['options' => '(*ANYCRLF)', 'body' => '(?:^)+\n', 'flags' => 'm', 'withJit' => 0, 'withoutJit' => 0];
         yield 'a line start in each branch' => ['options' => '(*ANYCRLF)', 'body' => '(?:^\n|^a)', 'flags' => 'm', 'withJit' => 1, 'withoutJit' => 0];
         yield 'a run of dots or a line start' => ['options' => '(*ANYCRLF)', 'body' => '(?:.*|^)\n', 'flags' => 'm', 'withJit' => 0, 'withoutJit' => 0];
-        // The engine tries the start between in these: a lookahead that
+        // The engine tries the start between in this one: a lookahead that
         // holds a "^" leads a search by lines and one that holds a ".*"
-        // does not, and a "\r" or a "\n" written in a class alone counts
-        // for some classes and not for others. Nothing tells them apart
-        // here, and the search is refused.
+        // does not. Nothing tells them apart here, and the search is
+        // refused.
         yield 'a run of dots in a lookahead' => ['options' => '(*ANYCRLF)', 'body' => '(?=.*)\n', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
-        yield 'cr and lf written in a class alone' => ['options' => '(*ANYCRLF)', 'body' => '[\r\n]\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
+        // A class that leaves one character out is that character negated
+        // to PCRE2, which counts no "\n" there: the start is skipped.
+        yield 'a line feed a class leaves out, alone' => ['options' => '(*ANYCRLF)', 'body' => '[^\n]{0}\s\z', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
+        // PCRE2 counts the "\n" of an extended class, which is not read
+        // here: the engine tries the start, and the search is refused.
+        yield 'a line feed in an extended class' => ['options' => '(*ANYCRLF)', 'body' => '(?[[\n]]){0}\s\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
     }
 
     /**
@@ -364,10 +401,35 @@ final class NewlineConventionAnchorsTest extends TestCase
             // Another anchor than "^".
             'a dollar first' => ['(*ANYCRLF)', '$\n', '', "\r\n"],
             'no word boundary first' => ['(*ANYCRLF)', '\B\na', '', "\r\na"],
+            // In a class the "\r" or the "\n" counts as a character of the
+            // class, or as either end of a range.
+            'cr and lf in a class under (*ANYCRLF)' => ['(*ANYCRLF)', '[\r\n]\z', '', "\r\n"],
+            'cr and lf in a class under (*CRLF)' => ['(*CRLF)', '[\r\n]\z', '', "\r\n"],
+            'cr and lf in a class under (*ANY)' => ['(*ANY)', '[\r\n]\z', '', "\r\n"],
+            'a line feed alone in a class' => ['(*ANYCRLF)', '[\n]a', '', "\r\na"],
+            'a line feed beside a letter in a class' => ['(*ANYCRLF)', '[b\n]a', '', "\r\na"],
+            'a range that starts at the line feed' => ['(*ANYCRLF)', '[\n-\x0c]a', '', "\r\na"],
+            'a range that ends at the line feed' => ['(*ANYCRLF)', '[\x00-\n]a', '', "\r\na"],
+            'a carriage return after a class name' => ['(*ANYCRLF)', '(?<=\s)\s|[^\s\S][[:alpha:]\x0d]', '', "\r\n"],
+            // Counted no time, or left out with another character.
+            'a class counted no time' => ['(*ANYCRLF)', '[\r\n]{0}(?<=\s)\s', '', "\r\n"],
+            'a class that leaves cr and lf out' => ['(*ANYCRLF)', '(?<=\s)\s|[^\s\S][^\r\n]', '', "\r\n"],
+            'a class that leaves a letter and a carriage return out' => ['(*ANYCRLF)', '(?<=\s)\s|[^\s\S][^a\r]', '', "\r\n"],
         ];
         foreach ($rows as $name => [$options, $body, $flags, $witness]) {
             yield $name => ['options' => $options, 'body' => $body, 'flags' => $flags, 'witness' => $witness];
         }
+    }
+
+    /**
+     * @return iterable<string, array{left: string, right: string, witness: string}>
+     */
+    public static function provideClassesComparedFromEveryStart(): iterable
+    {
+        yield 'a line feed alone in a class' => ['left' => '/(*ANYCRLF)[\n]a/', 'right' => '/\na/', 'witness' => "\r\na"];
+        yield 'cr and lf in a class under (*CRLF)' => ['left' => '/(*CRLF)[\r\n]a/', 'right' => '/[\r\n]a/', 'witness' => "\r\na"];
+        // The branch nothing takes writes the class the search asks for.
+        yield 'a class that leaves cr and lf out, in a branch nothing takes' => ['left' => '/(*ANY)\sa|[^\s\S][^\r\n]/', 'right' => '/\sa/', 'witness' => "\r\na"];
     }
 
     /**
