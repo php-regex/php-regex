@@ -32,7 +32,8 @@ declare(strict_types=1);
  *   compare   whether two patterns find the same strings, and a string
  *             that each one alone finds
  *   redos     the ReDoS verdict, its witness and the attack string
- *   transpile the pattern in JavaScript, HTML or Python, losses included
+ *   transpile the pattern in JavaScript, HTML, Python, Go or Rust, losses
+ *             included
  *   samples   subjects the engine matches, and some it does not
  *   check     the engine alone: preg_match() without JIT on each subject
  *   export    a regex-phpunit test asserting what the engine answered
