@@ -163,6 +163,15 @@ CHANGELOG
    rewrites ship: the solver proves no possessive in a pattern that holds
    `\b` or a reference, and `/\d+y\b/s` now loses its useless `s`, as it
    does without the option. The second rewrite runs only on such a refusal.
+   The possessive quantifiers are then offered again over what ships, and
+   checked there: the check reads no `m`, and compares two patterns that
+   hold a lookaround as the match solver builds them, so that a possessive
+   quantifier written beside a dropped flag or another rewrite was refused
+   with it. `/a+b/m` now becomes `/a++b/`, `/(?=x)x(?:a|b)+c/` becomes
+   `/(?=x)x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
+   `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
+   `OptimizationResult::$kinds` names the kinds of the first rewrite, then
+   those the second adds, and `$proven` is true where both were checked.
  * A rewrite the check refuses whole no longer keeps the `s` or the `m`
    nothing in the pattern reads: the flag goes on its own, the rest of the
    pattern as written. `/(\[(?:[^\]\[]+|(?R))*+\])/m`, where the check

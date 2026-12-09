@@ -87,6 +87,11 @@ the pattern finds `abcabd`. A rewrite whose possessive
 quantifiers are not proven is made again without them, and the other rewrites
 ship: the proof reads no possessive quantifier in a pattern that holds `\b`
 or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.
+The possessive quantifiers are then offered again over what ships, and proven
+there: the proof reads no `m`, and compares two patterns that hold a
+lookaround as it builds them, so that a possessive quantifier written beside
+a dropped flag or another rewrite is refused with it. `/a+b/m` becomes
+`/a++b/`, and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`.
 A lookaround is read: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s`
 becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A
 repetition right before a lookaround is made possessive where the lookaround

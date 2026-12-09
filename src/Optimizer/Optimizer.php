@@ -88,18 +88,57 @@ final class Optimizer
         $optimizer = self::rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 
+        // A refused rewrite takes with it the "s" or the "m" nothing in
+        // the pattern reads: the flag goes on its own, the rest as written.
+        if (null !== $result || !\in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true)) {
+            return $result ?? $this->withoutUselessFlags($regex, $ast);
+        }
+
         // The check proves a possessive quantifier less often than the
         // other rewrites, none in a pattern that holds "\b" or a
         // reference: a rewrite it refuses with one is made again without
         // the possessive step, and the others ship on their own,
         // "/\d+y\b/s" losing its "s".
-        if (null === $result && \in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true)) {
-            $result = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false);
+        $shipped = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false) ?? $this->withoutUselessFlags($regex, $ast);
+
+        return $this->possessiveOver($shipped, $options) ?? $shipped;
+    }
+
+    /**
+     * The possessive quantifiers offered again over a rewrite that ships
+     * without them, or null where the check refuses them there too, or
+     * nothing is left to make possessive. The check compares two patterns
+     * that hold a lookaround as the match solver builds them, and reads no
+     * "m": a possessive quantifier written beside a class made of an
+     * alternation, or beside a dropped flag, is refused with it,
+     * "/(?=x)x(?:a|b)+c/" into "/(?=x)x[ab]++c/" and "/a+b/m" into
+     * "/a++b/". Over what ships, nothing else stands between the two
+     * patterns the check compares, and a rewrite that writes what the
+     * shipped one writes, writes what the pattern does wherever the shipped
+     * one did.
+     *
+     * @throws RegexException when the rewrite returns a tree that is not a pattern
+     */
+    private function possessiveOver(OptimizationResult $shipped, OptimizerOptions $options): ?OptimizationResult
+    {
+        // Over the pattern as written, the rewrite is the one just refused.
+        $result = $shipped->isChanged()
+            ? $this->rewrite($shipped->optimized, $this->parser->parse($shipped->optimized), self::rewriter($options, $options->possessive), $options, $options->possessive)
+            : null;
+        if (null === $result || !$result->isChanged()) {
+            return null;
         }
 
-        // A refused rewrite takes with it the "s" or the "m" nothing in
-        // the pattern reads: the flag goes on its own, the rest as written.
-        return $result ?? $this->withoutUselessFlags($regex, $ast);
+        $kinds = $shipped->kinds;
+        foreach ($result->kinds as $kind) {
+            if (!\in_array($kind, $kinds, true)) {
+                $kinds[] = $kind;
+            }
+        }
+
+        // Proven as far as its first step is: a flag dropped where the
+        // rest of the rewrite was refused went without the check.
+        return new OptimizationResult($shipped->original, $result->optimized, kinds: $kinds, proven: $shipped->proven && $result->proven);
     }
 
     /**
