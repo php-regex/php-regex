@@ -108,6 +108,8 @@ echo $analysis->proof->value, "\n";      // proven
 Proven safe, and polynomial with its degree:
 
 ```php
+use PHPRegex\Redos\RedosAnalyzer;
+
 $analyzer = new RedosAnalyzer();
 
 var_dump($analyzer->analyze('/^\d{4}-\d{2}-\d{2}$/')->isProvenSafe()); // bool(true)
@@ -120,6 +122,8 @@ echo $adjacent->severity->value, ' ', $adjacent->complexity->value, ' ', $adjace
 The witness — the input family that drives the worst case — and the headline every consumer prints:
 
 ```php
+use PHPRegex\Redos\RedosAnalyzer;
+
 $vuln = (new RedosAnalyzer())->analyze('/(a+)+b/');
 
 echo $vuln->headline(), "\n";        // Exponential backtracking (proven)
@@ -130,6 +134,7 @@ echo $vuln->witness->build(3), "\n"; // aaa!b
 Confirmed mode replays an exponential witness on the running engine; it tries several candidate suffixes and publishes the one that made `preg_match()` exhaust the backtrack limit:
 
 ```php
+use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 
@@ -143,6 +148,7 @@ echo $replayed->confidence->value, "\n"; // high
 What the model analysed differently from the pattern, and the budget it ran under:
 
 ```php
+use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosOptions;
 
 $bounded = (new RedosAnalyzer())->analyze('/(a{1,20})+$/');
@@ -157,6 +163,7 @@ The confirm step, with your own limits on the probe:
 ```php
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\ConfirmationRunner;
+use PHPRegex\Redos\RedosAnalyzer;
 
 $analysis = (new RedosAnalyzer())->analyze('/(\w+\s?)+$/');
 

@@ -85,6 +85,10 @@ var_dump($result->rightOnlyExample); // NULL
 Do two route patterns ever match the same URL?
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
+$solver = new LanguageSolver();
+
 $result = $solver->intersection('/user\/[a-z0-9_]+/', '/user\/[0-9]+/');
 
 var_dump($result->isEmpty);      // bool(false)
@@ -94,6 +98,10 @@ echo $result->example, PHP_EOL;  // user/0
 Is every string of one pattern also matched by the other?
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
+$solver = new LanguageSolver();
+
 var_dump($solver->subsetOf('/\d{3}/', '/\d+/')->isSubset); // bool(true)
 
 $result = $solver->subsetOf('/\d+/', '/\d{3}/');
@@ -105,9 +113,11 @@ var_dump($result->counterExample); // string(1) "0"
 Match semantics change what a pattern means. `/a/` alone accepts only the string `a`; searched anywhere in the input it accepts every string that contains an `a`:
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 
+$solver = new LanguageSolver();
 $options = new SolverOptions(matchMode: MatchMode::Partial);
 
 var_dump($solver->equivalent('/a/', '/^a$/', $options)->isEquivalent); // bool(false)
@@ -118,6 +128,9 @@ Outside the regular subset there is no answer to fake — the exception names th
 
 ```php
 use PHPRegex\Automata\Exception\ComplexityException;
+use PHPRegex\Automata\LanguageSolver;
+
+$solver = new LanguageSolver();
 
 try {
     $solver->equivalent('/(a)\1/', '/aa/');
@@ -131,7 +144,10 @@ Every reason has its own message — conditionals, nested lookarounds, atomic gr
 A pattern PCRE2 refuses to compile has no language at all: every method throws what `validate()` says of it, the parser's exception or a `SemanticErrorException` carrying the validation error:
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Parser\Exception\SemanticErrorException;
+
+$solver = new LanguageSolver();
 
 try {
     $solver->intersection('/a{2,1}/', '/a/');

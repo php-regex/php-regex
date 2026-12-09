@@ -497,6 +497,8 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 `isSafe()` keeps its meaning (`safe` or `low`); `isProvenSafe()` is true only for a proven linear attempt whose search has no quadratic witness. A witness of the search of every match that the model does not read exactly, and that no replay confirms, leaves that search unread: `isProvenSafe()` is then false, and `abstractions` lists `search of every match not read exactly`, while `proof`, `severity` and the headline keep the verdict of the attempt (see [The search of the functions that look for every match](#the-search-of-the-functions-that-look-for-every-match)). `hasQuadraticSearch()` says whether `searchCost` or `everyMatchSearchCost` holds one; `severity` and `headline()` speak of one attempt:
 
 ```php
+use PHPRegex\Redos\RedosAnalyzer;
+
 $analyzer = new RedosAnalyzer();
 
 $analyzer->analyze('/^[a-z0-9-]+$/')->isProvenSafe();    // true:  safe (proven)
@@ -571,5 +573,7 @@ rewrite certified that writes the same `$matches`, as none after it can come bef
 the rewrites after it are not proven: the PHPStan rule asks for that one alone.
 
 ```php
+use PHPRegex\Optimizer\RedosRepairer;
+
 (new RedosRepairer())->firstRepair('/^(?:a+)+$/')?->pattern; // '/^a+$/'
 ```

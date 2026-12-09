@@ -31,8 +31,10 @@ use PHPUnit\Framework\TestCase;
  *     echo preg_replace('/\d+/', 'N', 'a1b22c'); // aNbNc
  *
  * A `\n` in the comment is a line break (what var_dump() prints, one
- * trailing break removed). A statement that prints several lines may give
- * them instead in the comment lines right under it, one printed line each:
+ * trailing break removed). A result that holds the closing tag of PHP
+ * stands in a block comment, which the tag does not end. A statement that
+ * prints several lines may give them instead in the comment lines right
+ * under it, one printed line each:
  *
  *     echo $regex->explain('/cat/i'), PHP_EOL;
  *     // Regex matches (with flags: i)
@@ -123,14 +125,26 @@ final class GuideExamplesTest extends TestCase
         'docs/reference/diagnostics/unrecognized-character-after-group-open.md',
         'docs/reference/diagnostics/unrecognized-character-follows-backslash.md',
         'docs/reference/diagnostics/utf-8-error-in-pattern.md',
+        'docs/reference/logic-solver.md',
+        'docs/reference/redos-analysis.md',
         'docs/reference/rules/complexity-threshold.md',
+        'src/Automata/README.md',
         'src/Generator/README.md',
+        'src/Optimizer/README.md',
+        'src/Redos/README.md',
+        'src/Transpiler/README.md',
     ];
 
     /**
      * The statements whose comment gives what they print.
      */
     private const STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\/[ \t]?(?P<expected>.*)$/';
+
+    /**
+     * The same statement, its result in a block comment: a result that
+     * holds "?>" would end a line comment, and the PHP of the fence.
+     */
+    private const BLOCK_STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\*[ \t]?(?P<expected>.*?)[ \t]?\*\/[ \t]*$/';
 
     /**
      * A statement that prints, with no comment on its line.
@@ -362,6 +376,20 @@ final class GuideExamplesTest extends TestCase
     }
 
     /**
+     * A result that holds "?>" cannot stand in a line comment: the closing
+     * tag ends the comment, and the PHP of the fence with it. It stands in
+     * a block comment, which is read the same way.
+     */
+    #[Test]
+    public function test_a_block_comment_gives_a_result_that_holds_a_closing_tag(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented("echo '(?>a|b)', \"\\n\"; /* (?>a|b) */\necho 'c', \"\\n\"; /* d */"), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'MISMATCH: expected "d", printed "c\n"'], self::lines($stdout));
+    }
+
+    /**
      * The comment lines under a statement that prints nothing give the
      * warnings it raises, in the words of PHP: another wording is a
      * mismatch, and so is a warning that is not raised.
@@ -551,7 +579,7 @@ final class GuideExamplesTest extends TestCase
         $source = preg_split('/\R/', $code) ?: [];
         $lines = [];
         foreach ($source as $index => $line) {
-            if (1 === preg_match(self::STATEMENT, $line, $statement)) {
+            if (1 === preg_match(self::STATEMENT, $line, $statement) || 1 === preg_match(self::BLOCK_STATEMENT, $line, $statement)) {
                 $expected = str_replace('\\n', "\n", $statement['expected']);
                 $lines[] = $statement['indent'].'__start(); '.$statement['statement'].' __end('.var_export($expected, true).');';
 
