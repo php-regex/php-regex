@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Automata\Transform;
 
+use PHPRegex\Parser\Hir\ClassHir;
+use PHPRegex\Parser\Hir\Hir;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -49,6 +51,11 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  * "/(*ANYCRLF)^\n/m" finds the "\n" of "\r\n" with the JIT, and nothing
  * without it.
  *
+ * A pattern that writes neither, of one character or less, goes past that
+ * start with the JIT and without: "/(*ANYCRLF)\s\z/" finds nothing in
+ * "\r\n". Of the others nothing is said here: the JIT may look for a
+ * later character of the pattern and try a start the interpreter skips.
+ *
  * @internal
  */
 final class SearchStarts
@@ -64,15 +71,37 @@ final class SearchStarts
     }
 
     /**
+     * Whether a search for the pattern goes past the start between a "\r"
+     * and the "\n" after it, with the JIT and without: read as bytes, the
+     * pattern matches one character or none, spells no "\r" nor "\n"
+     * anywhere, and each class of its form holds both or neither. PCRE2
+     * then looks for a start by the characters a match may start with and
+     * no further: where they hold the "\n" they hold the "\r", which it
+     * tries, and it goes past the "\n". "/(*ANYCRLF)\s\z/" finds nothing in
+     * "\r\n".
+     *
+     * A class that holds one of the two alone leaves the "\r" untried, and
+     * "/(*ANYCRLF)[\x00-\x0c]\z/" finds the "\n". With two characters the
+     * JIT looks for the second: "/(*ANYCRLF)\sa/" finds "\na" in "\r\na"
+     * with it, and nothing without.
+     */
+    public static function skipsTheStartBetweenCrAndLf(RegexNode $regex, Hir $form): bool
+    {
+        return !$regex->isUnicode() && $form->properties->minLength <= 1
+            && !self::writesCrOrLf($regex->pattern, true) && self::holdsCrAndLfTogether($form);
+    }
+
+    /**
      * Whether the node writes a "\r" or a "\n" as a character of its own,
      * however it is spelled and wherever it stands: counted no time, or in
      * a branch no subject takes, PCRE2 reads it all the same. In a class
      * it is one of the characters, or either end of a range: "[\r\n]",
      * "[^a\n]", "[\n-\x0c]", and not "[\x00-\x20]". A class that leaves one
      * character out, "[^\n]", is that character negated to PCRE2, which
-     * reads no "\n" there.
+     * reads no "\n" there, and an extended class is not read: neither
+     * counts, unless one spelled anywhere is asked for.
      */
-    private static function writesCrOrLf(NodeInterface $node): bool
+    private static function writesCrOrLf(NodeInterface $node, bool $anywhere = false): bool
     {
         if ($node instanceof LiteralNode) {
             return str_contains($node->value, "\r") || str_contains($node->value, "\n");
@@ -82,17 +111,36 @@ final class SearchStarts
             return 0x0D === $node->codePoint || 0x0A === $node->codePoint;
         }
 
-        if ($node instanceof ExtendedCharClassNode || ($node instanceof CharClassNode && $node->isNegated && !$node->expression instanceof AlternationNode)) {
+        if (!$anywhere && ($node instanceof ExtendedCharClassNode || ($node instanceof CharClassNode && $node->isNegated && !$node->expression instanceof AlternationNode))) {
             return false;
         }
 
         foreach ($node->getChildren() as $child) {
-            if (self::writesCrOrLf($child)) {
+            if (self::writesCrOrLf($child, $anywhere)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether each class of the form holds the "\r" and the "\n", or
+     * neither of them.
+     */
+    private static function holdsCrAndLfTogether(Hir $form): bool
+    {
+        if ($form instanceof ClassHir) {
+            return $form->set->contains(0x0D) === $form->set->contains(0x0A);
+        }
+
+        foreach ($form->children() as $child) {
+            if (!self::holdsCrAndLfTogether($child)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

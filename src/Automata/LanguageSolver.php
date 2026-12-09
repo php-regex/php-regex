@@ -1389,12 +1389,18 @@ final class LanguageSolver
         // no match starts there but where another starts too, the subjects
         // a match is found in are the same whatever the engine skips. A
         // pattern that writes a "\r" or a "\n", and that no "^" nor ".*"
-        // leads, is searched from every start, and read as written.
+        // leads, is searched from every start, and read as written; one of
+        // a character or less that writes neither is searched from every
+        // start but that one, and read so.
         if (MatchMode::Partial === $options->matchMode && \in_array($newline, ['CRLF', 'ANYCRLF', 'ANY'], true) && self::mayStartBetweenCrAndLf($hir) && !SearchStarts::triesEveryStart($ast)) {
+            $skipping = $transformer->transform($hir, $options, true);
+            if (SearchStarts::skipsTheStartBetweenCrAndLf($ast, $hir)) {
+                return $skipping;
+            }
+
             $builder = new DfaBuilder();
-            $skipping = $builder->determinize($transformer->transform($hir, $options, true), $options);
             $differ = static fn (bool $left, bool $right): bool => $left !== $right;
-            if (null !== $this->findExample($builder->determinize($nfa, $options), $skipping, $differ, $options)) {
+            if (null !== $this->findExample($builder->determinize($nfa, $options), $builder->determinize($skipping, $options), $differ, $options)) {
                 throw new ComplexityException(self::START_BETWEEN_CR_AND_LF_MESSAGE, 0, $pattern);
             }
         }

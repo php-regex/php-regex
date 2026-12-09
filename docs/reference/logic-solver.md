@@ -603,8 +603,8 @@ that starts between a `\r` and the `\n` after it, where the pattern writes neith
 its first try where a `^` under `/m` or a `.*` leads it, which the JIT does not always do.
 It skips no other start, so the solver reads the search both ways, every start and every
 start but those, and answers where both read alike: `/(*ANYCRLF)\r^\n/m` and
-`/(*ANYCRLF)b?$/m` are read, while `/(*ANYCRLF)^$/m` is refused: the only empty line of
-`"x\r\n"` stands between its `\r` and its `\n`, where the engine finds no match. A pattern
+`/(*ANYCRLF)b?$/m` are read. Where they differ, it answers when what the pattern writes
+says which starts the engine tries, with the JIT and without. A pattern
 that writes a `\r` or a `\n` as a character of its own (`\n`, `\x0a`, `\cJ`, or in a
 class as one of its characters or either end of a range: `[\r\n]`, `[^a\n]`, `[\n-\x0c]`),
 in a branch no subject takes too, is searched from every start, with the JIT and
@@ -612,7 +612,16 @@ without, unless each of its alternatives starts with `^` or `.*`: it is read as 
 `/(*ANYCRLF)\na/` finds `"\na"` in `"\r\na"`, and so do `/(*ANYCRLF)[\r\n]a/` and
 `/(*ANYCRLF)\sa|[^\s\S]\n/`, where `/(*ANYCRLF)\sa/` finds nothing without the JIT. A class
 that leaves one character out, `[^\n]`, is that character negated to PCRE2, and writes
-none: neither does a range that only holds them, `[\x00-\x20]`. A match of the whole
+none: neither does a range that only holds them, `[\x00-\x20]`. A pattern that spells
+neither anywhere, read as bytes, that matches one character or none, and whose classes
+each hold both or neither, is searched from every start but that one, and read so: the
+engine looks for a start by the characters a match may start with, tries the `\r` and
+goes past the `\n`. `/(*ANYCRLF)\s\z/` finds nothing in `"\r\n"`, and `/(*ANYCRLF)^$/m`
+no empty line in `"x\r\n"`, whose only one stands between the `\r` and the `\n`. Any other
+search is refused: with two characters the JIT looks for the second, and `/(*ANYCRLF)\sa/`
+finds `"\na"` in `"\r\na"` with it and nothing without; a class that holds one of the two
+alone leaves the `\r` untried, and `/(*ANYCRLF)[\x00-\x0c]\z/` finds the `\n`; and under
+`/u` a character is more than one code unit. A match of the whole
 string starts at its start, and is read whatever the pattern.
 
 Under `(*CRLF)` the newline is two characters, which no set of one character says: the dot

@@ -352,7 +352,15 @@ CHANGELOG
    that start where the pattern writes neither, and after its first try
    where a `^` under `m` or a `.*` leads it, which the JIT does not always
    do. `/(*CRLF)(?<=\s)\s/` was read as finding `"\n"` in `"\r\n"`, where
-   `preg_match()` finds nothing; the whole string is still read.
+   `preg_match()` finds nothing; the whole string is still read. A pattern
+   that spells no `\r` nor `\n`, read as bytes, that matches one character
+   or none, and whose classes each hold both or neither, goes past that
+   start with the JIT and without, from PCRE2 10.39 to 10.49, and is read
+   so: `/(*CRLF)(?<=\s)\s/` and `/(*ANYCRLF)\s\z/` as finding nothing in
+   `"\r\n"`, `/(*ANYCRLF)^$/m` as finding no empty line in `"x\r\n"`. With
+   two characters the JIT looks for the second, and `/(*ANYCRLF)\sa/`,
+   which finds `"\na"` in `"\r\na"` with it and nothing without, stays
+   refused.
    `matchEquivalent()` refuses a pattern under `(*ANYCRLF)` or `(*ANY)` that
    may match empty or start with a `\n`: `/(*ANYCRLF)\sa/` was proven to
    write the `$matches` of `/(*ANYCRLF)\sa|[^\s\S]\n/`, where without the

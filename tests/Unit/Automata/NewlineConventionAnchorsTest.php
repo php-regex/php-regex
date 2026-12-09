@@ -87,28 +87,31 @@ final class NewlineConventionAnchorsTest extends TestCase
      * first try, which skip it as well, the JIT's or not: the subjects the
      * engine finds a match in then hang on what the pattern writes and on
      * the JIT. A search that may find a match starting there and nowhere
-     * else is refused; the whole string, which the match starts at the
-     * start of, is read. From an offset that leaves the "\r" out, the
-     * start between is the first one tried, and the engine finds a match.
+     * else is refused, unless what it writes says which starts the engine
+     * tries, the JIT's or not; the whole string, which the match starts at
+     * the start of, is read. The witness starts with "\r\n": from an
+     * offset that leaves the "\r" out, the start between is the first one
+     * tried, and the engine finds a match.
      */
     #[Test]
     #[DataProvider('provideStartsBetweenCrAndLf')]
-    public function test_a_search_that_may_start_between_cr_and_lf_is_refused(string $options, string $body, string $flags, int $withJit, int $withoutJit): void
+    public function test_a_search_that_may_start_between_cr_and_lf_is_refused(string $options, string $body, string $flags, int $withJit, int $withoutJit, string $witness = "\r\n"): void
     {
         $search = '/'.$options.$body.'/'.$flags;
         $whole = '/'.$options.'\A(?:'.$body.')\z/'.$flags;
+        $unicode = str_contains($flags, 'u');
         // An extended class compiles from PCRE2 10.45.
         $this->requiresCompile($search);
-        $this->assertSame($withoutJit, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n"));
-        $this->assertSame(1, preg_match($search, "\r\n", $matches, 0, 1));
-        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), "\r\n", $matches, 0, 1));
+        $this->assertSame($withoutJit, preg_match('/(*NO_JIT)'.substr($search, 1), $witness));
+        $this->assertSame(1, preg_match($search, $witness, $matches, 0, 1));
+        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), $witness, $matches, 0, 1));
 
         $solver = new LanguageSolver();
         $full = $solver->compile($search, new SolverOptions(matchMode: MatchMode::Full));
         foreach (self::subjects(self::BYTES, 4) as $subject) {
             $all = 1 === preg_match($whole, $subject);
             $this->assertSame($all, 1 === preg_match('/(*NO_JIT)'.substr($whole, 1), $subject), \sprintf('%s on %s, without the JIT.', $whole, json_encode($subject)));
-            $this->assertSame($all, self::accepts($full, $subject, false), \sprintf('%s matched against the whole of %s.', $search, json_encode($subject)));
+            $this->assertSame($all, self::accepts($full, $subject, $unicode), \sprintf('%s matched against the whole of %s.', $search, json_encode($subject)));
         }
 
         $refusal = self::refusal(static fn () => $solver->compile($search, new SolverOptions(matchMode: MatchMode::Partial)));
@@ -117,7 +120,42 @@ final class NewlineConventionAnchorsTest extends TestCase
 
         // A PHP of its own runs the JIT whatever the suite compiled before.
         $this->requiresJit($search);
-        $this->assertSame($withJit, JitInAFreshProcess::matched($search, "\r\n"));
+        $this->assertSame($withJit, JitInAFreshProcess::matched($search, $witness));
+    }
+
+    /**
+     * A pattern that writes no "\r" nor "\n", that matches one character
+     * or none, and whose classes each hold both or neither, is searched
+     * from every start but the one between a "\r" and the "\n" after it,
+     * with the JIT and without: the engine looks for the start of a match
+     * by the characters the pattern may start with, which hold the "\r"
+     * wherever they hold the "\n", tries the "\r" and passes the "\n"
+     * over. In the witness the pattern matches from there and from nowhere
+     * else: the engine finds nothing, a PHP of its own running the JIT, and
+     * the automaton reads the search as the engine runs it.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesThatSkipTheStartBetween')]
+    public function test_a_search_of_one_character_that_writes_no_cr_nor_lf_skips_the_start_between_them(string $options, string $body, string $flags, string $witness): void
+    {
+        $search = '/'.$options.$body.'/'.$flags;
+        $between = (int) strpos($witness, "\r\n") + 1;
+        $this->assertSame(1, preg_match($search, $witness, $matches, 0, $between));
+        $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), $witness, $matches, 0, $between));
+        $this->assertSame($between, strpos($witness, $matches[0], $between));
+        $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($search, 1), $witness));
+
+        $partial = (new LanguageSolver())->compile($search, new SolverOptions(matchMode: MatchMode::Partial));
+        $this->assertFalse(self::accepts($partial, $witness, false));
+        foreach (self::subjects(self::BYTES, 4) as $subject) {
+            $found = 1 === preg_match($search, $subject);
+            $this->assertSame($found, 1 === preg_match('/(*NO_JIT)'.substr($search, 1), $subject), \sprintf('%s on %s, without the JIT.', $search, json_encode($subject)));
+            $this->assertSame($found, self::accepts($partial, $subject, false), \sprintf('%s searched in %s.', $search, json_encode($subject)));
+        }
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($search);
+        $this->assertSame(0, JitInAFreshProcess::matched($search, $witness));
     }
 
     /**
@@ -316,21 +354,33 @@ final class NewlineConventionAnchorsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{options: string, body: string, flags: string, withJit: int, withoutJit: int}>
+     * @return iterable<string, array{options: string, body: string, flags: string, withJit: int, withoutJit: int, witness?: string}>
      */
     public static function provideStartsBetweenCrAndLf(): iterable
     {
         // A "^" leads: the JIT tries the start between "\r" and "\n", the
         // interpreter goes on to the next line.
         yield 'a line start before a line feed' => ['options' => '(*ANYCRLF)', 'body' => '^\n', 'flags' => 'm', 'withJit' => 1, 'withoutJit' => 0];
-        // No "\r" nor "\n" written: neither tries it.
-        yield 'an empty line' => ['options' => '(*ANYCRLF)', 'body' => '^$', 'flags' => 'm', 'withJit' => 1, 'withoutJit' => 1];
-        yield 'a space after a space under (*ANYCRLF)' => ['options' => '(*ANYCRLF)', 'body' => '(?<=\s)\s', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
-        yield 'a space after a space under (*ANY)' => ['options' => '(*ANY)', 'body' => '(?<=\s)\s', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
-        yield 'a space after a space under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '(?<=\s)\s', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
-        // The dot does not take the "\r" of the pair, and the "\n" is skipped.
-        yield 'a dot under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '.', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
-        yield 'no newline under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '\N+', 'flags' => 's', 'withJit' => 0, 'withoutJit' => 0];
+        // No "\r" nor "\n" written, and two characters or more: the JIT
+        // looks for the letter and finds the space before it, where the
+        // interpreter tries the "\r" and passes the "\n" over.
+        yield 'a space before a letter under (*ANYCRLF)' => ['options' => '(*ANYCRLF)', 'body' => '\sa', 'flags' => '', 'withJit' => 1, 'withoutJit' => 0, 'witness' => "\r\na"];
+        yield 'a space before a letter under (*ANY)' => ['options' => '(*ANY)', 'body' => '\sa', 'flags' => '', 'withJit' => 1, 'withoutJit' => 0, 'witness' => "\r\na"];
+        yield 'a space before a letter under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '\sa', 'flags' => '', 'withJit' => 1, 'withoutJit' => 0, 'witness' => "\r\na"];
+        // Two characters that neither finds: nothing proves it of every one.
+        yield 'two dots under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '.{2}', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0, 'witness' => "\r\n\n"];
+        yield 'two spaces at the end' => ['options' => '(*ANYCRLF)', 'body' => '\s{2}\z', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0, 'witness' => "\r\n\n"];
+        // A class that holds the "\n" and not the "\r": the engine looks
+        // for a character of the class, passes the "\r" over untried, and
+        // tries the start between.
+        yield 'a class that holds the line feed and the form feed' => ['options' => '(*ANYCRLF)', 'body' => '[\x00-\x0c]\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
+        yield 'a class that leaves the carriage return out' => ['options' => '(*ANYCRLF)', 'body' => '[^\x0b-\x20]\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
+        // One that holds the "\r" alone, in a branch the witness does not
+        // take: the engine tries the "\r" there, and nothing is read of it.
+        yield 'a class that holds the carriage return and the tab below it' => ['options' => '(*ANYCRLF)', 'body' => '\s\z|[\x0b-\x20]a', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
+        // Under u a character is more than one code unit: not read.
+        yield 'a space at the end under u' => ['options' => '(*ANYCRLF)', 'body' => '\s\z', 'flags' => 'u', 'withJit' => 0, 'withoutJit' => 0];
+        yield 'a space at the end under (*UTF)' => ['options' => '(*UTF)(*ANYCRLF)', 'body' => '\s\z', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
         // A leading ".*" tries the starts of lines alone, as a "^" does.
         yield 'a line feed after a run of dots' => ['options' => '(*ANY)', 'body' => '.*\n', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
         yield 'a line feed after a run of dots under (*CRLF)' => ['options' => '(*CRLF)', 'body' => '.*\n', 'flags' => '', 'withJit' => 0, 'withoutJit' => 0];
@@ -355,6 +405,46 @@ final class NewlineConventionAnchorsTest extends TestCase
         // PCRE2 counts the "\n" of an extended class, which is not read
         // here: the engine tries the start, and the search is refused.
         yield 'a line feed in an extended class' => ['options' => '(*ANYCRLF)', 'body' => '(?[[\n]]){0}\s\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
+        yield 'cr and lf in an extended class' => ['options' => '(*ANYCRLF)', 'body' => '(?[[\r\n]])\z', 'flags' => '', 'withJit' => 1, 'withoutJit' => 1];
+    }
+
+    /**
+     * @return iterable<string, array{options: string, body: string, flags: string, witness: string}>
+     */
+    public static function provideSearchesThatSkipTheStartBetween(): iterable
+    {
+        $rows = [
+            'an empty line' => ['(*ANYCRLF)', '^$', 'm', "a\r\n"],
+            'an empty line under (*ANY)' => ['(*ANY)', '^$', 'm', "a\r\n"],
+            'a space after a space under (*ANYCRLF)' => ['(*ANYCRLF)', '(?<=\s)\s', '', "\r\n"],
+            'a space after a space under (*ANY)' => ['(*ANY)', '(?<=\s)\s', '', "\r\n"],
+            'a space after a space under (*CRLF)' => ['(*CRLF)', '(?<=\s)\s', '', "\r\n"],
+            'a space at the end under (*ANYCRLF)' => ['(*ANYCRLF)', '\s\z', '', "\r\n"],
+            'a space at the end under (*ANY)' => ['(*ANY)', '\s\z', '', "\r\n"],
+            'a space at the end under (*CRLF)' => ['(*CRLF)', '\s\z', '', "\r\n"],
+            'a space at the start of a line' => ['(*ANYCRLF)', '^\s', 'm', "a\r\n"],
+            'a space before the end, the last newline or not' => ['(*ANYCRLF)', '\s$', 'D', "\r\n"],
+            // The dot does not take the "\r" of the pair, and the "\n" is
+            // passed over.
+            'a dot under (*CRLF)' => ['(*CRLF)', '.', '', "\r\n"],
+            'a dot at the end under (*CRLF)' => ['(*CRLF)', '.\z', '', "\r\n"],
+            'no newline under (*CRLF)' => ['(*CRLF)', '\N+', 's', "\r\n"],
+            'no newline before the end of a line under (*CRLF)' => ['(*CRLF)', '\N$', '', "\r\n\r\n"],
+            'any character at the end under (*ANY)' => ['(*ANY)', '.\z', 's', "\r\n"],
+            // A class that holds both, written as a range or negated.
+            'a range that holds cr and lf' => ['(*ANYCRLF)', '[\x00-\x20]\z', '', "\r\n"],
+            'a class that leaves a letter out' => ['(*ANYCRLF)', '[^a]\z', '', "\r\n"],
+            'no digit, whatever the case' => ['(*ANYCRLF)', '\D\z', 'i', "\r\n"],
+            // One character still: in a group, counted once, or beside
+            // another alternative.
+            'a space or a letter' => ['(*ANYCRLF)', '(?:\s|b)\z', '', "\r\n"],
+            'a class of a tab and a letter, or a space' => ['(*ANYCRLF)', '(?:[\x09a]|\s)\z', '', "\r\n"],
+            'a space counted once' => ['(*ANYCRLF)', '\s{1}\z', '', "\r\n"],
+            'a word boundary or a space' => ['(*ANYCRLF)', '(?=\s)\b|\s\z', '', "\r\n"],
+        ];
+        foreach ($rows as $name => [$options, $body, $flags, $witness]) {
+            yield $name => ['options' => $options, 'body' => $body, 'flags' => $flags, 'witness' => $witness];
+        }
     }
 
     /**
