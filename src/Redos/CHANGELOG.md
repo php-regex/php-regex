@@ -171,11 +171,20 @@ CHANGELOG
    is reported, and confirmed mode replays it as `/(?:a)*+(?:b)?+a/`.
    `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/`,
    which PHP gives up on with 26 newlines though both match them without
-   auto-possession, were safe (proven) and are exponential. Where PCRE2 may
-   make a repeat possessive so in a case the analysis does not read, a
-   class or a type beside another (`\d*` before `(?:\s)?+`), the group is
-   kept with every way through it, unless its body is one repeat of one
-   character, and the pattern is not safe (proven) for one attempt.
+   auto-possession, were safe (proven) and are exponential. Each repeat is
+   compared with what follows it as PCRE2 compares it, in each copy of a
+   repeated group, a class or a type beside another, and the pairs PCRE2's
+   tables name apart though they share a character, as `\h` and `\S`, or
+   `\p{Pc}` and `\w` under `/u`; the comparisons are counted as PCRE2 counts
+   them, the 1,000th leaving its repeat as written. `/\d*(?:\s)?+\d/`,
+   `/a*(?:(?:b)?+)a/` and `/\p{Pc}+\w/u` were safe (proven), and their
+   searches are quadratic (16, 54 then 224 ms on 4,000, 8,000 then 16,000
+   `_` and a `!` for the last); `/^(?:1|1)+\d*(?:\s)?+\d/` is exponential. A
+   repeat PCRE2 makes possessive so while it runs lazy, or in one copy and
+   not in another, or by a comparison the analysis does not read, is outside
+   the model, and so is a pattern whose comparisons read more than 50,000
+   items: `/\h+?\S/`, which finds nothing in `"\xA0\xA0"`, keeps the
+   heuristics' verdict.
  * A possessive run whose bound is read as unbounded, alone or in an atomic
    group, is kept with every way through it: read as the longest run, it
    left nothing to what follows, where the engine stops at the bound.

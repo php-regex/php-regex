@@ -1,0 +1,402 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Unit\Redos\Proven;
+
+use PHPRegex\Parser\PcreFeature;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Backtrack\Budget;
+use PHPRegex\Redos\Backtrack\PnfaBuilder;
+use PHPRegex\Redos\Exception\ModelLimitException;
+use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosProof;
+use PHPRegex\Redos\RedosSearchCost;
+use PHPRegex\Tests\Support\PcreGates;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * PCRE2 makes a repeat of one character possessive when it finds what may
+ * follow it apart from the character, and it finds so of a few items that
+ * do read it: a part of an atomic group that matches nothing, read as if
+ * the group could not be skipped, and the pairs its own tables name apart
+ * (PossessivePairsTest). The repeat then gives nothing back, and the
+ * pattern matches nowhere in a subject that "(*NO_AUTO_POSSESS)" matches:
+ * "/\d*(?:\s)?+\d/" finds nothing in "11". The model reads such a repeat
+ * possessive, every other one as written, and loses the proof where it
+ * cannot tell which PCRE2 does.
+ *
+ * Engine: PHP 8.4.28 / PCRE2 10.49, and the PCRE2 10.40, 10.42 and 10.44 of
+ * the php:8.2, 8.3 and 8.4 images, with and without the JIT: each row
+ * matches, or not, as written here on all of them, but for the rows a
+ * feature of a release decides, which say so.
+ */
+final class RedosAutoPossessionReadingTest extends TestCase
+{
+    use PcreGates;
+
+    /**
+     * @param list<string> $possessive the repeats the model reads possessive, as written
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsMadePossessive')]
+    public function test_a_repeat_made_possessive_beside_what_it_reads_is_read_possessive(string $pattern, string $subject, array $possessive): void
+    {
+        $this->assertSame(0, preg_match($pattern, $subject), 'Oracle: '.$pattern.' matches nowhere.');
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        $this->assertSame($possessive, self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, possessive: list<string>}>
+     */
+    public static function provideRepeatsMadePossessive(): iterable
+    {
+        yield 'a type before an optional type in an atomic group' => ['pattern' => '/\d*(?:\s)?+\d/', 'subject' => '11', 'possessive' => ['\d*']];
+        yield 'a class of one character before a class of one' => ['pattern' => '/[a]*(?:[b])?+a/', 'subject' => 'aa', 'possessive' => ['[a]*']];
+        yield 'classes of one character all along' => ['pattern' => '/[a]*(?:[b])?+[a]/', 'subject' => 'aa', 'possessive' => ['[a]*']];
+        yield 'a class before a class' => ['pattern' => '/[a-z]*(?:[0-9])?+[a-z]/', 'subject' => 'aa', 'possessive' => ['[a-z]*']];
+        yield 'a class before a type' => ['pattern' => '/[a-z]*(?:\d)?+[a-z]/', 'subject' => 'aa', 'possessive' => ['[a-z]*']];
+        yield 'a type before a class' => ['pattern' => '/\d*(?:[a-z])?+\d/', 'subject' => '11', 'possessive' => ['\d*']];
+        yield 'a type before a type under u' => ['pattern' => '/\w*(?:\s)?+\w/u', 'subject' => 'aa', 'possessive' => ['\w*']];
+        yield 'a property before a type' => ['pattern' => '/\pL*(?:\d)?+\pL/u', 'subject' => 'aa', 'possessive' => ['\pL*']];
+        yield 'an empty alternative followed by more of the group' => ['pattern' => '/a*(?:(?:|b)c)?+a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'an atomic group around alternatives, the first of them empty' => ['pattern' => '/\d*(?>|\s)\d/', 'subject' => '11', 'possessive' => ['\d*']];
+        yield 'a bounded possessive repeat of a group' => ['pattern' => '/\d*(?:\s){0,2}+\d/', 'subject' => '11', 'possessive' => ['\d*']];
+        yield 'an atomic group in a group' => ['pattern' => '/a*(?:(?:b)?+)a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'an atomic group around a group' => ['pattern' => '/a*(?:(?>|b))a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'an atomic group in the last alternative' => ['pattern' => '/a*(?:x|(?:b)?+)a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'an atomic group past an optional group' => ['pattern' => '/a*(?:b)?(?:c)?+a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'an atomic group in a capturing group' => ['pattern' => '/a*((?:b)?+)a/', 'subject' => 'aa', 'possessive' => ['a*']];
+        yield 'a connector before word characters under u' => ['pattern' => '/\p{Pc}+\w/u', 'subject' => '__', 'possessive' => ['\p{Pc}+']];
+        yield 'into a group repeated once or twice' => ['pattern' => '/\h+(?:\S){1,2}/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'past a group repeated from none without bound' => ['pattern' => '/\h+(?:a)*\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'past a character allowed no round' => ['pattern' => '/\h+a{0}\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'in each copy of a group repeated once or twice' => ['pattern' => '/(?:a\h+){1,2}\S/', 'subject' => "a\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'horizontal space before what is no space' => ['pattern' => '/\h+\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'what is no space before horizontal space' => ['pattern' => '/\S+\h/', 'subject' => "\xA0\xA0", 'possessive' => ['\S+']];
+        yield 'vertical space before what is no space' => ['pattern' => '/\v+\S/', 'subject' => "\x85\x85", 'possessive' => ['\v+']];
+        yield 'what is no space before vertical space' => ['pattern' => '/\S+\v/', 'subject' => "\x85\x85", 'possessive' => ['\S+']];
+        yield 'a counted repeat' => ['pattern' => '/\h{2,5}\S/', 'subject' => "\xA0\xA0\xA0", 'possessive' => ['\h{2,5}']];
+        yield 'an optional character' => ['pattern' => '/\h?\S/', 'subject' => "\xA0", 'possessive' => ['\h?']];
+        yield 'past an optional item it does not read' => ['pattern' => '/\h+a?\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'out of the group it ends' => ['pattern' => '/(?:a|\h+)\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'into each alternative of a group' => ['pattern' => '/\h+(?:a|\S)/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'into an optional group and past it' => ['pattern' => '/\h+(?:\S)?\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'into a group repeated without bound' => ['pattern' => '/\h+(?:\S)+/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'into the first of two copies' => ['pattern' => '/\h+(?:\S){2}/', 'subject' => "\xA0\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'under an option set in a group' => ['pattern' => '/\h+(?i:\S)/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'word characters before a connector under u' => ['pattern' => '/\w+\p{Pc}/u', 'subject' => 'a__', 'possessive' => ['\w+']];
+        yield 'spaces before a format character under u' => ['pattern' => '/\s+\p{Cf}/u', 'subject' => "\u{180E}\u{180E}", 'possessive' => ['\s+']];
+        yield 'two categories refused' => ['pattern' => '/\P{L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\P{L}+']];
+        yield 'all but the cased letters before a letter or digit' => ['pattern' => '/\P{L&}+\p{Xan}/u', 'subject' => '11', 'possessive' => ['\P{L&}+']];
+        yield 'a property refused by its name' => ['pattern' => '/\p{^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{^L}+']];
+    }
+
+    /**
+     * A repeat PCRE2 leaves as written gives back what the next item needs,
+     * and the model reads it so.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsLeftAsWritten')]
+    public function test_a_repeat_the_engine_leaves_as_written_is_read_as_written(string $pattern, string $subject): void
+    {
+        $this->assertSame(1, preg_match($pattern, $subject), 'Oracle: '.$pattern.' matches.');
+
+        $this->assertSame([], self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideRepeatsLeftAsWritten(): iterable
+    {
+        yield 'a class of horizontal space before what is no space' => ['pattern' => '/[\h]+\S/', 'subject' => "\xA0\xA0"];
+        yield 'horizontal space before a space under u' => ['pattern' => '/\h+\s/u', 'subject' => "\u{A0}\u{A0}"];
+        yield 'auto-possession off' => ['pattern' => '/(*NO_AUTO_POSSESS)\h+\S/', 'subject' => "\xA0\xA0"];
+        yield 'a type before a type it shares with in an atomic group' => ['pattern' => '/\d*(?:\w)?+\d/', 'subject' => '11'];
+        yield 'a type before an optional type and one it reads' => ['pattern' => '/\d*\s?\d/', 'subject' => '11'];
+        yield 'a group it may not skip in the atomic group' => ['pattern' => '/\d*(?>(?:\s)?\d)/', 'subject' => '11'];
+        yield 'a possessive group repeated without bound' => ['pattern' => '/\h+(?:\S)*+/', 'subject' => "\xA0\xA0"];
+        yield 'a group that may match nothing, repeated without bound' => ['pattern' => '/\d*(?>(?:\s|)*)\d/', 'subject' => '11'];
+        yield 'a group allowed no round' => ['pattern' => '/\h+(?:a){0}\S/', 'subject' => "\xA0\xA0"];
+        yield 'a lookahead' => ['pattern' => '/\h+(?=\S)/', 'subject' => "\xA0\xA0"];
+        yield 'a word boundary' => ['pattern' => '/\h+\b\S/', 'subject' => " \xA0a"];
+        yield 'the end of a group repeated without bound' => ['pattern' => '/(?:\h+)+\S/', 'subject' => "\xA0\xA0"];
+        yield 'a character it reads in the first alternative' => ['pattern' => '/\h+(?:\xA0|\S)/', 'subject' => "\xA0\xA0"];
+        yield 'a character it reads past an optional one' => ['pattern' => '/\h+\S?\xA0/', 'subject' => "\xA0\xA0"];
+        yield 'a repeat of an exact count' => ['pattern' => '/\h{2}\S/', 'subject' => "\xA0\xA0!"];
+        yield 'a character before word characters' => ['pattern' => '/a+\w/', 'subject' => 'aa'];
+        yield 'a group that may match nothing, repeated once at least' => ['pattern' => '/a*(?:b?)+a/', 'subject' => 'aa'];
+        yield 'past a group repeated from none, to a character it reads' => ['pattern' => '/a*(?:b)*a/', 'subject' => 'aa'];
+    }
+
+    /**
+     * A repeat PCRE2 makes possessive beside nothing that reads one of its
+     * characters, as at the end of the pattern, matches as written: the
+     * model reads it so, and counts what it would give back. PCRE2 10.49
+     * compiles "\S++" for "/\S+$/", "\h++" for "/a\h+/".
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsMadePossessiveApart')]
+    public function test_a_repeat_made_possessive_beside_nothing_it_reads_is_read_as_written(string $pattern, string $subject): void
+    {
+        $this->assertSame([1, 1], [preg_match($pattern, $subject), preg_match(self::withoutAutoPossession($pattern), $subject)], 'Oracle: '.$pattern.' matches, as without auto-possession.');
+
+        $this->assertSame([], self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideRepeatsMadePossessiveApart(): iterable
+    {
+        yield 'what is no space before the end of the subject' => ['pattern' => '/\S+$/', 'subject' => "ab\x85"];
+        yield 'what is no space before the end of a line' => ['pattern' => '/^\S+$/m', 'subject' => "ab\x85\ncd"];
+        yield 'horizontal space before the very end' => ['pattern' => '/\h+\z/', 'subject' => "\xA0"];
+        yield 'any character but a newline before the very end' => ['pattern' => '/\N+\z/', 'subject' => 'ab'];
+        yield 'a repeat that ends the pattern' => ['pattern' => '/a\h+/', 'subject' => "a\xA0"];
+    }
+
+    /**
+     * The model does not read a lazy repeat possessive, nor copies of one
+     * repeat PCRE2 reads in two ways, nor a pair whose compiled form it
+     * cannot tell: no proof is given then.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsNotRead')]
+    public function test_a_repeat_the_model_cannot_read_loses_the_proof(string $pattern, string $subject, int $offset): void
+    {
+        $this->assertSame(0, preg_match($pattern, $subject), 'Oracle: '.$pattern.' matches nowhere.');
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        try {
+            self::readPossessive($pattern);
+            $this->fail($pattern.' is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame(\sprintf('Whether PCRE2 makes the repeat at offset %d possessive is outside the backtracking model', $offset), $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, offset: int}>
+     */
+    public static function provideRepeatsNotRead(): iterable
+    {
+        yield 'a lazy repeat made possessive' => ['pattern' => '/\h+?\S/', 'subject' => "\xA0\xA0", 'offset' => 0];
+        yield 'a greedy repeat made possessive under U' => ['pattern' => '/a\h+\S/U', 'subject' => "a\xA0\xA0", 'offset' => 1];
+        yield 'two copies read in two ways' => ['pattern' => '/(?:\h+\S?){2}\S/', 'subject' => " \xA0\xA0", 'offset' => 3];
+    }
+
+    /**
+     * The false "safe (proven)" of the family: each pattern finds nothing in
+     * a run of the character and a "!", where it matches at once without
+     * auto-possession, and each attempt reads the rest of the run.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesARepeatMadePossessiveSlowsDown')]
+    public function test_a_search_a_repeat_made_possessive_slows_down_is_not_proven_safe(string $pattern, string $run): void
+    {
+        $subject = str_repeat($run, 64).'!';
+        $this->assertSame(0, preg_match($pattern, $subject), 'Oracle: '.$pattern.' matches nowhere on the run.');
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches the run without auto-possession.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'".');
+        $this->assertInstanceOf(RedosSearchCost::class, $analysis->searchCost, $pattern.' is "'.$analysis->headline().'".');
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertSame($run, $analysis->searchCost->run, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string}>
+     */
+    public static function provideSearchesARepeatMadePossessiveSlowsDown(): iterable
+    {
+        yield 'a type before a type' => ['pattern' => '/\d*(?:\s)?+\d/', 'run' => '0'];
+        yield 'classes of one character' => ['pattern' => '/[a]*(?:[b])?+[a]/', 'run' => 'a'];
+        yield 'an empty alternative followed by more of the group' => ['pattern' => '/a*(?:(?:|b)c)?+a/', 'run' => 'a'];
+        yield 'a property' => ['pattern' => '/\pL*(?:\d)?+\pL/u', 'run' => 'A'];
+        yield 'a class before a class' => ['pattern' => '/[a-z]*(?:[0-9])?+[a-z]/', 'run' => 'a'];
+        yield 'an atomic group in a group' => ['pattern' => '/a*(?:(?:b)?+)a/', 'run' => 'a'];
+        yield 'a connector before word characters' => ['pattern' => '/\p{Pc}+\w/u', 'run' => '_'];
+    }
+
+    /**
+     * PCRE2 stops comparing at its 1,000th comparison for the whole pattern,
+     * and leaves every repeat from there as written. Before "a*(?:b)?+a",
+     * "x*" and an optional group of K alternatives take K + 2 comparisons,
+     * "a*" two more: with 995 alternatives "a*" is made possessive, with 996
+     * its second comparison is the 1,000th. "x*" is made possessive on the
+     * way, read as if "(?:b)?+" could not be skipped.
+     */
+    #[Test]
+    public function test_the_comparisons_are_counted_as_the_engine_counts_them(): void
+    {
+        $pattern = static fn (int $alternatives): string => '/x*(?:'.implode('|', array_map(static fn (int $code): string => \sprintf('\x{%X}', $code), range(0x100, 0xFF + $alternatives))).')?a*(?:b)?+a/u';
+        $this->assertSame([0, 0, 1], [preg_match($pattern(900), 'aa'), preg_match($pattern(995), 'aa'), preg_match($pattern(996), 'aa')], 'Oracle: "a*" is possessive up to 995 alternatives.');
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern(995)), 'aa'), 'Oracle: without auto-possession.');
+
+        $this->assertSame(['x*', 'a*'], self::readPossessive($pattern(900)));
+        $this->assertSame(['x*', 'a*'], self::readPossessive($pattern(995)));
+        $this->assertSame(['x*'], self::readPossessive($pattern(996)));
+    }
+
+    /**
+     * A comparison the model does not read may end sooner in PCRE2, which
+     * then makes fewer: past it the model no longer counts on the bound.
+     * "[\w.]*" before "\s" under u is such a comparison, and takes one: PCRE2
+     * makes "a*" possessive with 994 alternatives, not with 995, and the
+     * model reads it possessive with 994 and gives no proof with 995.
+     */
+    #[Test]
+    public function test_the_comparisons_past_one_not_read_are_not_counted_on(): void
+    {
+        $pattern = static fn (int $alternatives): string => '/[\w.]*\sx*(?:'.implode('|', array_map(static fn (int $code): string => \sprintf('\x{%X}', $code), range(0x100, 0xFF + $alternatives))).')?a*(?:b)?+a/u';
+        $this->assertSame([0, 1], [preg_match($pattern(994), ' aa'), preg_match($pattern(995), ' aa')], 'Oracle: "a*" is possessive up to 994 alternatives.');
+
+        $this->assertSame(['x*', 'a*'], self::readPossessive($pattern(994)));
+
+        try {
+            self::readPossessive($pattern(995));
+            $this->fail('The pattern is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame(\sprintf('Whether PCRE2 makes the repeat at offset %d possessive is outside the backtracking model', \strlen(strstr($pattern(995), 'a*(?:b)?+a', true) ?: '') - 1), $limit->getMessage());
+        }
+    }
+
+    /**
+     * Under i PCRE2 reads "\p{Lu}" as the cased letters, which the model
+     * does not compare: beside an item it shares a character with, the
+     * repeat may be left as written or made possessive, and no proof is
+     * given.
+     */
+    #[Test]
+    public function test_a_case_property_under_i_beside_what_it_reads_loses_the_proof(): void
+    {
+        $this->assertSame(1, preg_match('/^\p{Lu}+a$/iu', 'Aa'), 'Oracle: "\p{Lu}" reads "a" under i.');
+
+        try {
+            self::readPossessive('/\p{Lu}+a/iu');
+            $this->fail('The pattern is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeat at offset 0 possessive is outside the backtracking model', $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze('/\p{Lu}+a/iu')->proof);
+    }
+
+    /**
+     * The end a comparison reads beside a repeat stands before a line feed:
+     * under another newline convention, where "\S" may hold the newline
+     * and PCRE2 still makes "\S+" possessive before "$", an end that reads
+     * a newline is outside the model.
+     */
+    #[Test]
+    public function test_an_end_under_another_newline_convention_is_outside_the_model(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/(*ANY)^\S+$/m', "ab\x85 "), preg_match('/(*NO_AUTO_POSSESS)(*ANY)^\S+$/m', "ab\x85 ")], 'Oracle: "\S+" is possessive before the end of a line.');
+
+        try {
+            self::readPossessive('/(*ANY)^\S+$/m');
+            $this->fail('The pattern is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('The anchor $ under (*ANY) is outside the backtracking model', $limit->getMessage());
+        }
+    }
+
+    /**
+     * PCRE2 bounds the comparisons it starts, not how far each reads: a run
+     * of different optional characters is compared each with all those after
+     * it. The model reads 50,000 items at most, and a longer run is outside
+     * it.
+     */
+    #[Test]
+    public function test_comparisons_reading_too_far_lose_the_proof(): void
+    {
+        $run = static fn (int $length): string => '/'.implode('', array_map(static fn (int $code): string => \sprintf('\x{%X}?', $code), range(0x100, 0xFF + $length))).'/u';
+        $this->assertSame(1, preg_match($run(317), "\u{100}"), 'Oracle: the run compiles.');
+
+        $this->assertSame([], self::readPossessive($run(316)));
+
+        try {
+            self::readPossessive($run(317));
+            $this->fail('The run is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeats of so long a pattern possessive is outside the backtracking model', $limit->getMessage());
+        }
+    }
+
+    /**
+     * From PCRE2 10.43 "\w" under u reads the marks and the connectors,
+     * which the comparison of "\w" with a category, or with a character,
+     * still leaves out: "\w+" is made possessive before "\pM", and so is a
+     * run of U+0301 before "\w". Before 10.43 "\w" reads none of them, and
+     * the repeat made possessive gives nothing back that the next item
+     * could read: the pattern matches as without auto-possession, nowhere
+     * in a run of marks.
+     *
+     * @param int $matchedBefore what the pattern matches before 10.43, with or without auto-possession
+     */
+    #[Test]
+    #[DataProvider('provideWordCharactersBesideAMark')]
+    public function test_word_characters_beside_a_mark_follow_the_release(string $pattern, string $subject, string $repeat, int $matchedBefore): void
+    {
+        $marks = PcreTarget::runtime()->supports(PcreFeature::UcpWordTakesMarksAndConnectors);
+        $this->assertSame($marks ? 1 : $matchedBefore, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' without auto-possession.');
+        $this->assertSame($marks ? 0 : $matchedBefore, preg_match($pattern, $subject), 'Oracle: '.$pattern);
+
+        $this->assertSame($marks ? [$repeat] : [], self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, repeat: string, matchedBefore: int}>
+     */
+    public static function provideWordCharactersBesideAMark(): iterable
+    {
+        yield 'word characters before a mark' => ['pattern' => '/\w+\pM/u', 'subject' => "a\u{301}\u{301}", 'repeat' => '\w+', 'matchedBefore' => 1];
+        yield 'word characters before a nonspacing mark' => ['pattern' => '/\w+\p{Mn}/u', 'subject' => "a\u{301}\u{301}", 'repeat' => '\w+', 'matchedBefore' => 1];
+        yield 'nonspacing marks before word characters' => ['pattern' => '/\p{Mn}+\w/u', 'subject' => "\u{301}\u{301}", 'repeat' => '\p{Mn}+', 'matchedBefore' => 0];
+        yield 'a mark written alone before word characters' => ['pattern' => '/\x{301}+\w/u', 'subject' => "\u{301}\u{301}", 'repeat' => '\x{301}+', 'matchedBefore' => 0];
+    }
+
+    private static function withoutAutoPossession(string $pattern): string
+    {
+        return $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
+    }
+
+    /**
+     * The repeats the model reads possessive where the pattern writes them
+     * greedy, as written.
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<string>
+     */
+    private static function readPossessive(string $pattern): array
+    {
+        $regex = RegexParser::create(['cache' => null])->parse($pattern);
+        $pnfa = (new PnfaBuilder($regex, new Budget(250_000, 2_000), 16))->build()[0];
+        $repeats = [];
+        foreach ($pnfa->madePossessive as $start => $end) {
+            $repeats[] = substr((string) $regex->source, $start, $end - $start);
+        }
+
+        return $repeats;
+    }
+}

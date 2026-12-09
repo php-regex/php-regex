@@ -176,9 +176,10 @@ final class Pnfa
 
     /**
      * @var array<int, int> where the pattern writes the atom of each repeat
-     *                      of one character PCRE2 makes possessive before a
-     *                      group it may skip, and where its quantifier ends:
-     *                      "a*" of "/a*(?:b)?+a/", read as "a*+"
+     *                      of one character PCRE2 makes possessive beside an
+     *                      item that reads one of its characters, and where
+     *                      its quantifier ends: "a*" of "/a*(?:b)?+a/", read
+     *                      as "a*+"
      */
     public array $madePossessive = [];
 

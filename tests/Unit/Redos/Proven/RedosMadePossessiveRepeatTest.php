@@ -304,6 +304,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'an ambiguous loop of newlines' => ['pattern' => '/^(?:\n|\n)+\n*(?:y)?+[\s\S]/', 'subject' => str_repeat("\n", 30), 'complexity' => RedosComplexity::Exponential];
         yield 'two repeats of one character' => ['pattern' => '/^a*a*(?:b)?+a/', 'subject' => str_repeat('a', 30), 'complexity' => RedosComplexity::Polynomial];
         yield 'a repeat passed over on the way to the group' => ['pattern' => '/^(?:x|x)+x*a*(?:y)?+x/', 'subject' => str_repeat('x', 30), 'complexity' => RedosComplexity::Exponential];
+        yield 'a type before a group of a type apart' => ['pattern' => '/^(?:1|1)+\d*(?:\s)?+\d/', 'subject' => str_repeat('1', 30), 'complexity' => RedosComplexity::Exponential];
     }
 
     private static function withoutAutoPossession(string $pattern): string
