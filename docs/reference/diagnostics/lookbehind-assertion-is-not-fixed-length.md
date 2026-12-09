@@ -20,6 +20,7 @@ codes:
 The lookbehind holds a quantifier without a ceiling, and PCRE2 refuses to compile it.
 
 ```php
+$value = 'aaab';
 preg_match('/(?<=a+)b/', $value);
 // preg_match(): Compilation failed: length of lookbehind assertion is not limited at offset 0
 ```
@@ -35,6 +36,7 @@ A quantifier without a ceiling inside a lookbehind gives it no maximum length. `
 **`+`, `*` or `{n,}` in the lookbehind.**
 
 ```php
+$value = 'aaab';
 preg_match('/(?<=a{1,})b/', $value);
 // preg_match(): Compilation failed: length of lookbehind assertion is not limited at offset 0
 ```
@@ -42,6 +44,7 @@ preg_match('/(?<=a{1,})b/', $value);
 **A negative lookbehind.** It is refused the same way:
 
 ```php
+$value = 'aaab';
 preg_match('/(?<!a+)b/', $value);
 // preg_match(): Compilation failed: length of lookbehind assertion is not limited at offset 0
 ```
@@ -49,6 +52,7 @@ preg_match('/(?<!a+)b/', $value);
 **One alternative without a ceiling.** The others may be fixed:
 
 ```php
+$value = 'aaac';
 preg_match('/(?<=a+|b)c/', $value);
 // preg_match(): Compilation failed: length of lookbehind assertion is not limited at offset 0
 ```
@@ -58,6 +62,8 @@ preg_match('/(?<=a+|b)c/', $value);
 Three fixes need no bound:
 
 ```php
+$value = 'aaab';
+
 // Preceded by one or more a is preceded by a: the quantifier goes
 preg_match('/(?<=a)b/', $value); // matches "b" in "aaab"
 
@@ -73,6 +79,8 @@ preg_match('/a+\Kb/', $value, $matches); // matches "b"
 The fourth fix gives the quantifier a ceiling, and works from PHP 8.4: `(?<=a{1,3})b` is accepted from PHP 8.4 and refused before, while `(?<=a|bb)`, two alternatives of different lengths, is accepted on every PHP 8.
 
 ```php
+$value = 'aaab';
+
 // A ceiling, from PHP 8.4
 preg_match('/(?<=a{1,3})b/', $value); // matches "b" in "aaab"
 ```
@@ -80,6 +88,7 @@ preg_match('/(?<=a{1,3})b/', $value); // matches "b" in "aaab"
 The ceiling has one of its own, at 255 characters. `/(?<=a{1,255})b/` compiles, and `/(?<=a{1,256})b/` is refused with another message:
 
 ```php
+$value = 'aaab';
 preg_match('/(?<=a{1,256})b/', $value);
 // preg_match(): Compilation failed: branch too long in variable-length lookbehind assertion at offset 0
 ```

@@ -15,6 +15,7 @@ codes:
 A backslash is followed by a letter PCRE2 has no escape for, and the pattern is refused.
 
 ```php
+$value = 'y';
 preg_match('/\y/', $value);
 // preg_match(): Compilation failed: unrecognized character follows \ at offset 2
 ```
@@ -28,6 +29,7 @@ Three kinds of characters may follow a backslash. A character that is neither a 
 **A typo in an escape.** The key next to the one meant:
 
 ```php
+$value = 'aq';
 preg_match('/\w\q/', $value);
 // preg_match(): Compilation failed: unrecognized character follows \ at offset 4
 ```
@@ -35,6 +37,7 @@ preg_match('/\w\q/', $value);
 **Text that holds a backslash.** A path matched as it is written: PCRE2 takes the backslash for the start of an escape.
 
 ```php
+$path = 'C:\inetpub';
 preg_match('/^C:\inetpub/', $path);
 // preg_match(): Compilation failed: unrecognized character follows \ at offset 5
 ```
@@ -42,6 +45,7 @@ preg_match('/^C:\inetpub/', $path);
 **Inside a class.** The same letters are refused there:
 
 ```php
+$value = 'y';
 preg_match('/[\y]/', $value);
 // preg_match(): Compilation failed: unrecognized character follows \ at offset 3
 ```
@@ -49,6 +53,9 @@ preg_match('/[\y]/', $value);
 ## How to fix it
 
 ```php
+$value = 'abc';
+$path = 'C:\inetpub';
+
 // The escape that was meant
 preg_match('/\w+/', $value);
 

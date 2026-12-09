@@ -20,6 +20,7 @@ codes:
 The pattern names a Unicode property PCRE2 does not know.
 
 ```php
+$value = 'café';
 preg_match('/\p{Foo}/u', $value);
 // preg_match(): Compilation failed: unknown property after \P or \p at offset 7
 ```
@@ -35,6 +36,7 @@ PCRE2 looks the name up among its general categories, scripts and other properti
 **A name PCRE2 does not know.** The general categories go by their short form: `\p{Letter}` and `\p{Number}` are refused, `\p{L}` and `\p{N}` compile.
 
 ```php
+$value = 'café';
 preg_match('/\p{Letter}/u', $value);
 // preg_match(): Compilation failed: unknown property after \P or \p at offset 10
 ```
@@ -42,6 +44,7 @@ preg_match('/\p{Letter}/u', $value);
 **An empty name, or one letter that is not a category.** `/\a\pb/u` prints the message at the `b`:
 
 ```php
+$value = 'café';
 preg_match('/\p{}/u', $value);
 // preg_match(): Compilation failed: unknown property after \P or \p at offset 4
 ```
@@ -49,6 +52,7 @@ preg_match('/\p{}/u', $value);
 **A brace or a letter missing.** The message is then `malformed \P or \p sequence`:
 
 ```php
+$value = 'café';
 preg_match('/\p{L/u', $value);
 // preg_match(): Compilation failed: malformed \P or \p sequence at offset 4
 ```

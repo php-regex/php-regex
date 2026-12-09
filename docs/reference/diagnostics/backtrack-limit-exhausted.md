@@ -27,10 +27,10 @@ The subject holds thirty `a` and a `!`. The `$` cannot match after an `a`, so th
 
 Each match has a budget, `pcre.backtrack_limit`, one million by default. The pattern spends it, and the engine gives up on the whole call.
 
-**Nested quantifiers.** A quantified group holds a quantifier, and both read the same characters. A list validator, on nineteen `a` and a `!`:
+**Nested quantifiers.** A quantified group holds a quantifier, and both read the same characters. A list validator, on thirty `a` and a `!`:
 
 ```php
-var_dump(preg_match('/^(?:\w+,?)+$/', str_repeat('a', 19) . '!'));
+var_dump(preg_match('/^(?:\w+,?)+$/', str_repeat('a', 30) . '!'));
 // bool(false)
 echo preg_last_error_msg(), PHP_EOL;
 // Backtrack limit exhausted

@@ -21,6 +21,7 @@ codes:
 A backreference or a subroutine call names a group the pattern does not have.
 
 ```php
+$value = 'aa';
 preg_match('/(a)\2/', $value);
 // preg_match(): Compilation failed: reference to non-existent subpattern at offset 5
 ```
@@ -34,6 +35,7 @@ A reference is resolved when the pattern compiles. The group it names must exist
 **A number above the count of groups.**
 
 ```php
+$value = 'aba';
 preg_match('/(a)(?:b)\2/', $value);
 // preg_match(): Compilation failed: reference to non-existent subpattern at offset 10
 ```
@@ -43,6 +45,7 @@ The second group was made non-capturing. `(?:b)` gets no number, and `\2` points
 **A name the pattern does not have.**
 
 ```php
+$value = 'hello hello';
 preg_match('/(?<word>\w+)\s+\k<Word>/', $value);
 // preg_match(): Compilation failed: reference to non-existent subpattern at offset 18
 ```
@@ -52,6 +55,7 @@ preg_match('/(?<word>\w+)\s+\k<Word>/', $value);
 **A subroutine call to a missing group.**
 
 ```php
+$value = 'aa';
 preg_match('/(a)(?&b)/', $value);
 // preg_match(): Compilation failed: reference to non-existent subpattern at offset 6
 ```

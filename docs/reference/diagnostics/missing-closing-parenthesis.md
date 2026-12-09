@@ -17,6 +17,7 @@ codes:
 A group opens with `(`, and the pattern ends before a `)` closes it.
 
 ```php
+$value = 'abc';
 preg_match('/(abc/', $value);
 // preg_match(): Compilation failed: missing closing parenthesis at offset 4
 ```
@@ -30,6 +31,7 @@ Every `(` that is neither escaped nor inside a class opens a group, and each gro
 **A `)` left out.**
 
 ```php
+$value = 'abc';
 preg_match('/(a(b)c/', $value);
 // preg_match(): Compilation failed: missing closing parenthesis at offset 6
 ```
@@ -39,6 +41,7 @@ Two groups open and one closes. The inner group is closed, the outer is not.
 **A literal `(` not escaped.**
 
 ```php
+$value = 'Total (incl. tax';
 preg_match('/Total (incl. tax/', $value);
 // preg_match(): Compilation failed: missing closing parenthesis at offset 16
 ```
@@ -48,6 +51,7 @@ The parenthesis belongs to the text to match. For PCRE2 it opens a group that ru
 **A `)` escaped.**
 
 ```php
+$value = 'a)b';
 preg_match('/(a\)b/', $value);
 // preg_match(): Compilation failed: missing closing parenthesis at offset 5
 ```

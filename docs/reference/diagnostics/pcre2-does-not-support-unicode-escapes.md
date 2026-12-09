@@ -17,6 +17,7 @@ codes:
 The pattern writes a character by its code point with `\u`, and PCRE2 has no `\u` escape.
 
 ```php
+$value = 'A';
 preg_match('/\u{41}/', $value);
 // preg_match(): Compilation failed: PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u at offset 2
 ```
@@ -30,6 +31,7 @@ PCRE2 writes a character by its code point with `\x{…}` and no other way. The 
 **The `\u` of JavaScript and Python.** Four hexadecimal digits, or any number between braces:
 
 ```php
+$value = 'A';
 preg_match('/\u0041/', $value);
 // preg_match(): Compilation failed: PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u at offset 2
 ```
@@ -37,6 +39,7 @@ preg_match('/\u0041/', $value);
 **An eight-digit `\U`.** Python reads it; here the offset is still the letter:
 
 ```php
+$value = 'A';
 preg_match('/\U00000041/', $value);
 // preg_match(): Compilation failed: PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u at offset 2
 ```
@@ -44,6 +47,7 @@ preg_match('/\U00000041/', $value);
 **A character by its name.** `\N` alone is another escape, which compiles. Followed by `{` and a name, it is refused at the brace:
 
 ```php
+$value = 'a';
 preg_match('/\N{LATIN SMALL LETTER A}/', $value);
 // preg_match(): Compilation failed: PCRE2 does not support \F, \L, \l, \N{name}, \U, or \u at offset 3
 ```
@@ -53,6 +57,9 @@ PCRE2 10.49 prints offset 3 for the name; PCRE2 10.39 to 10.44, the releases PHP
 ## How to fix it
 
 ```php
+$value = 'A';
+$text = 'café';
+
 // The same code point, the way PCRE2 writes it
 preg_match('/\x{41}/', $value); // matches "A"
 

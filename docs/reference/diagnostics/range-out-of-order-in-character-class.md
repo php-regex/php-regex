@@ -16,6 +16,7 @@ codes:
 A range in a character class runs from a character to one that comes before it.
 
 ```php
+$value = 'abc';
 preg_match('/[z-a]/', $value);
 // preg_match(): Compilation failed: range out of order in character class at offset 4
 ```
@@ -29,6 +30,7 @@ Inside `[…]` a hyphen between two characters makes a range, and its first char
 **A range typed backwards.**
 
 ```php
+$value = '5';
 preg_match('/[9-0]/', $value);
 // preg_match(): Compilation failed: range out of order in character class at offset 4
 ```
@@ -38,6 +40,7 @@ preg_match('/[9-0]/', $value);
 **A capital where a small letter was meant.**
 
 ```php
+$value = 'Hello';
 preg_match('/[a-Z]/', $value);
 // preg_match(): Compilation failed: range out of order in character class at offset 4
 ```
@@ -47,6 +50,7 @@ The capital letters come before the small ones, so `a-Z` runs downwards. `[A-Za-
 **Escapes out of order.**
 
 ```php
+$value = 'Hello';
 preg_match('/[\x{61}-\x{41}]/', $value);
 // preg_match(): Compilation failed: range out of order in character class at offset 14
 ```

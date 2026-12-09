@@ -15,6 +15,7 @@ codes:
 A `)` closes no group: none is open when PCRE2 reads it.
 
 ```php
+$value = 'abc)';
 preg_match('/abc)/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 4
 ```
@@ -28,6 +29,7 @@ A `)` that is neither escaped nor inside a class closes the group opened by the 
 **A literal `)` not escaped.**
 
 ```php
+$value = 'Price (USD)';
 preg_match('/Price \(USD)/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 12
 ```
@@ -37,6 +39,7 @@ Both parentheses belong to the text, and only the first is escaped. It opens no 
 **One `)` too many.**
 
 ```php
+$value = 'abc';
 preg_match('/(abc))/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 6
 ```
@@ -46,6 +49,7 @@ The first `)` closes the group. The second finds nothing left to close.
 **A `(` removed, its `)` left.**
 
 ```php
+$value = 'abcd';
 preg_match('/ab)cd/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 3
 ```

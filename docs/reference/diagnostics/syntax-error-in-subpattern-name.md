@@ -17,6 +17,7 @@ codes:
 The name of a group runs past the point where PCRE2 expected its end.
 
 ```php
+$value = 'abc';
 preg_match('/(?<name abc)/', $value);
 // preg_match(): Compilation failed: syntax error in subpattern name (missing terminator?) at offset 7
 ```
@@ -30,6 +31,7 @@ A name holds letters, digits and `_` only. It ends with the character that opene
 **A character a name cannot hold.**
 
 ```php
+$value = 'x';
 preg_match('/(?<first-name>x)/', $value);
 // preg_match(): Compilation failed: syntax error in subpattern name (missing terminator?) at offset 8
 ```
@@ -39,6 +41,7 @@ A space, a hyphen or a dot ends the name before its terminator. Write `first_nam
 **A terminator missing or mismatched.**
 
 ```php
+$value = 'x';
 preg_match('/(?<x)/', $value);
 // preg_match(): Compilation failed: syntax error in subpattern name (missing terminator?) at offset 4
 ```
@@ -48,6 +51,7 @@ The `>` is missing before the `)` that closes the group. `(?'name>x)` closes a n
 **A name that starts with a digit.**
 
 ```php
+$value = 'x';
 preg_match('/(?<1abc>x)/', $value);
 // preg_match(): Compilation failed: subpattern name must start with a non-digit at offset 4
 ```

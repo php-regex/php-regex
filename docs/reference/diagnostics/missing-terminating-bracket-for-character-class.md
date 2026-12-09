@@ -17,6 +17,7 @@ codes:
 A `[` opened a character class, and no `]` closed it before the pattern ended.
 
 ```php
+$value = 'abc';
 preg_match('/[a-z/', $value);
 // preg_match(): Compilation failed: missing terminating ] for character class at offset 4
 ```
@@ -30,6 +31,7 @@ PCRE2 ends a class at the first `]` that is neither escaped nor in first positio
 **A `]` in first position.**
 
 ```php
+$value = 'abc';
 preg_match('/[]/', $value);
 // preg_match(): Compilation failed: missing terminating ] for character class at offset 2
 ```
@@ -39,6 +41,7 @@ preg_match('/[]/', $value);
 **The closing `]` escaped.**
 
 ```php
+$value = ']';
 preg_match('/[a-z\]/', $value);
 // preg_match(): Compilation failed: missing terminating ] for character class at offset 6
 ```
@@ -48,6 +51,7 @@ The backslash makes the `]` a character of the class.
 **A literal `[` not escaped.**
 
 ```php
+$value = 'See [note';
 preg_match('/See [note/', $value);
 // preg_match(): Compilation failed: missing terminating ] for character class at offset 9
 ```

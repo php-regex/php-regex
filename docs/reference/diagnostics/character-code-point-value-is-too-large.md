@@ -16,6 +16,7 @@ codes:
 The escape names a code point the engine cannot hold, and PCRE2 refuses the pattern.
 
 ```php
+$value = 'A';
 preg_match('/\x{110000}/', $value);
 // preg_match(): Compilation failed: character code point value in \x{} or \o{} is too large at offset 9
 ```
@@ -29,6 +30,7 @@ The value of the escape meets one of two ceilings.
 **Past the last code point.** U+10FFFF is the end of Unicode, with or without `u`:
 
 ```php
+$value = 'A';
 preg_match('/\x{110000}/u', $value);
 // preg_match(): Compilation failed: character code point value in \x{} or \o{} is too large at offset 9
 ```
@@ -36,6 +38,7 @@ preg_match('/\x{110000}/u', $value);
 **Past U+FF without the `u` modifier.** In byte mode, a character is a byte:
 
 ```php
+$value = 'A';
 preg_match('/\x{100}/', $value);
 // preg_match(): Compilation failed: character code point value in \x{} or \o{} is too large at offset 6
 ```
@@ -43,6 +46,7 @@ preg_match('/\x{100}/', $value);
 **An octal value past `\377`.** The ceiling of the byte, with a wording of its own:
 
 ```php
+$value = 'A';
 preg_match('/\777/', $value);
 // preg_match(): Compilation failed: octal value is greater than \377 in 8-bit non-UTF-8 mode at offset 4
 ```
@@ -50,6 +54,8 @@ preg_match('/\777/', $value);
 ## How to fix it
 
 ```php
+$text = 'café';
+
 // Add the u modifier, and the character is read as UTF-8
 preg_match('/\x{E9}/u', $text); // matches "é"
 

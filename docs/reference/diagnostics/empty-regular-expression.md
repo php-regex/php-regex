@@ -15,6 +15,7 @@ codes:
 PHP received a pattern that holds nothing, and refused it.
 
 ```php
+$value = 'abc';
 preg_match('', $value);
 // preg_match(): Empty regular expression
 ```
@@ -28,6 +29,7 @@ PHP reads a pattern from its first character that is not whitespace. When there 
 **A variable holds nothing.** It is declared and never filled, or the setting that should feed it is missing:
 
 ```php
+$value = 'abc';
 $pattern = '';
 preg_match($pattern, $value);
 // preg_match(): Empty regular expression
@@ -36,6 +38,7 @@ preg_match($pattern, $value);
 **The variable holds whitespace only.** A space, a tab or a newline counts as nothing there:
 
 ```php
+$value = 'abc';
 preg_match('   ', $value);
 // preg_match(): Empty regular expression
 ```
@@ -45,6 +48,8 @@ preg_match('   ', $value);
 The call needs a pattern. Give it one before PHP reads the variable.
 
 ```php
+$pattern = '/^[a-z]+$/';
+
 // A pattern that holds nothing never reaches the engine
 if ('' === trim($pattern)) {
     throw new InvalidArgumentException('The pattern is empty.');
@@ -52,6 +57,8 @@ if ('' === trim($pattern)) {
 ```
 
 ```php
+$pattern = '';
+
 // Or a default takes its place before the call: this one accepts every subject
 $pattern = trim($pattern) ?: '/.*/';
 var_dump(preg_match($pattern, 'anything'));

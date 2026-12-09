@@ -15,6 +15,7 @@ codes:
 After `(?`, PCRE2 finds a character that opens none of its group syntaxes.
 
 ```php
+$value = 'abc';
 preg_match('/(?qabc)/', $value);
 // preg_match(): Compilation failed: unrecognized character after (? or (?- at offset 3
 ```
@@ -28,6 +29,7 @@ Of the letters, only `i`, `m`, `s`, `x`, `n`, `r`, `a`, `J` and `U` are flags af
 **A flag PCRE2 does not have.**
 
 ```php
+$value = 'abc';
 preg_match('/(?u)abc/', $value);
 // preg_match(): Compilation failed: unrecognized character after (? or (?- at offset 3
 ```
@@ -37,6 +39,7 @@ preg_match('/(?u)abc/', $value);
 **A `(?P` form.**
 
 ```php
+$value = 'x';
 preg_match('/(?P{name}x)/', $value);
 // preg_match(): Compilation failed: unrecognized character after (?P at offset 4
 ```
@@ -46,6 +49,7 @@ After `(?P`, PCRE2 accepts `<`, `>` and `=` only. Here the message names `(?P`.
 **A name in other brackets.**
 
 ```php
+$value = 'x';
 preg_match('/(?{a}x)/', $value);
 // preg_match(): Compilation failed: unrecognized character after (? or (?- at offset 3
 ```

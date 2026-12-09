@@ -16,6 +16,7 @@ codes:
 A POSIX class stands in the pattern on its own, without the brackets of a character class around it.
 
 ```php
+$value = 'abc';
 preg_match('/[:alpha:]+/', $value);
 // preg_match(): Compilation failed: POSIX named classes are supported only within a class at offset 9
 ```
@@ -29,6 +30,7 @@ A POSIX class is written `[:name:]`, and goes inside a character class, where it
 **The outer brackets are missing.**
 
 ```php
+$date = '2026-11';
 preg_match('/\d{4}[:digit:]\d{2}/', $date);
 // preg_match(): Compilation failed: POSIX named classes are supported only within a class at offset 14
 ```
@@ -36,6 +38,7 @@ preg_match('/\d{4}[:digit:]\d{2}/', $date);
 **A name PCRE2 does not know.** Inside a class, the name is checked:
 
 ```php
+$value = 'abc';
 preg_match('/[[:foo:]]/', $value);
 // preg_match(): Compilation failed: unknown POSIX class name at offset 8
 ```
