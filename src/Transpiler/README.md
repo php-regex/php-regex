@@ -19,20 +19,20 @@
 PHPRegex Transpiler
 ===================
 
-Transpiles PCRE patterns to JavaScript regular expressions, HTML `pattern` attributes and Python regular expressions, with the losses reported.
+Transpiles PCRE patterns to JavaScript regular expressions, HTML `pattern` attributes and Python, Go and Rust regular expressions, with the losses reported.
 
 Documentation: [php-regex.com](https://php-regex.com) — the [API reference](https://php-regex.com/reference/api/) documents `transpile()` in full.
 
 Features
 --------
 
-- Three dialects, the cases of the `Dialect` enum: `JavaScript` (`javascript`, alias `js`), `HtmlPattern` (`html_pattern`, alias `html`) and `Python` (`python`, alias `py`), each producing a paste-ready literal and a constructor call
+- Five dialects, the cases of the `Dialect` enum: `JavaScript` (`javascript`, alias `js`), `HtmlPattern` (`html_pattern`, alias `html`), `Python` (`python`, alias `py`), `Go` (`go`, alias `golang`) and `Rust` (`rust`, alias `rs`), each producing a paste-ready literal and a constructor call
 - Dialect rewrites: `(?P<name>)` becomes `(?<name>)` in JavaScript, `\k<name>` becomes `(?P=name)` in Python, `\h` and `\v` become character classes
 - What a target reads otherwise is written out as PCRE reads it: `$`, which also matches before a final newline, `^` and `$` under `m`, the dot, which leaves out `\n` alone, `\s` without `u`, six bytes in PHP where JavaScript's also takes the Unicode spaces, and `\S`, its complement, which takes a byte of `U+00A0` in PHP where JavaScript's leaves that space out, and, under `u`, `\d`, `\w`, `\s` and `\b`, which PHP reads in Unicode
-- Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; every target drops `/S`, which PHP has ignored since 7.3, with a note
+- Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; every target drops `/S`, which PHP has ignored since 7.3, with a note
 - Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`; notes list the flags applied or dropped
-- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a possessive quantifier or an atomic group in JavaScript, and in Python unless `pythonVersion` is 3.11 or later, a backreference to a group that may not have matched in JavaScript — throws a `TranspileException` carrying the position in the pattern
-- Every target is checked against its own engine: the test suite runs the transpiled patterns in Node and Python on the subjects `preg_match()` is run on, and compares the matches and the groups
+- A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a possessive quantifier or an atomic group in JavaScript, and in Python unless `pythonVersion` is 3.11 or later, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
+- Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
 
 Installation
 ------------
@@ -88,10 +88,11 @@ echo $transpiler->transpile('/^\d+$/', 'javascript')->literal, PHP_EOL; // /^\d+
 
 The dialect is a `Dialect` case, or a name `Dialect::fromName()` takes, as the
 examples below write it: `javascript` or `js`, `html_pattern`, `html-pattern`
-or `html`, `python` or `py`, in any case. `Dialect::names()` lists them all; a name no
-dialect answers to throws `InvalidRegexOptionException` before the pattern is
-read. `$dialect->label()` is the name a console shows it under: `JavaScript`,
-`HTML pattern attribute` or `Python`.
+or `html`, `python` or `py`, `go` or `golang`, `rust` or `rs`, in any case.
+`Dialect::names()` lists them all; a name no dialect answers to throws
+`InvalidRegexOptionException` before the pattern is read. `$dialect->label()`
+is the name a console shows it under: `JavaScript`, `HTML pattern attribute`,
+`Python`, `Go` or `Rust`.
 
 Without a parser the transpiler reads with `RegexParser::create()`; pass the
 one your code reads with, as `new Transpiler($parser)`, to read the pattern for
@@ -106,6 +107,108 @@ $result = $transpiler->transpile('/(?P<word>\w+)\k<word>/i', 'python');
 echo $result->literal, PHP_EOL;      // r'(?ai)(?P<word>\w+)(?P=word)'
 echo $result->constructor, PHP_EOL;  // re.compile(r'(?P<word>\w+)(?P=word)', re.ASCII | re.IGNORECASE)
 ```
+
+Go's `regexp` package and Rust's `regex` crate read one syntax, RE2's, and
+match in a time linear in the subject. Neither language has a regex literal:
+for Go the literal is a raw string between back quotes and the constructor a
+`regexp.MustCompile()` call, for Rust a raw string and a `Regex::new()` call,
+and the flags the engine reads are written before the pattern, `(?ims)`:
+
+```php
+$result = $transpiler->transpile('/^(?<year>\d{4})-(?<month>\d{2})$/D', 'go');
+
+echo $result->literal, PHP_EOL;      // `^(?P<year>\d{4})-(?P<month>\d{2})$`
+echo $result->constructor, PHP_EOL;  // regexp.MustCompile(`^(?P<year>\d{4})-(?P<month>\d{2})$`)
+
+// Without u PCRE reads "\d" in ASCII, as Go does; Rust's reads Unicode.
+$result = $transpiler->transpile('/^(?<year>\d{4})-(?<month>\d{2})$/D', 'rust');
+
+echo $result->literal, PHP_EOL;      // r"^(?P<year>[0-9]{4})-(?P<month>[0-9]{2})$"
+echo $result->constructor, PHP_EOL;  // Regex::new(r"^(?P<year>[0-9]{4})-(?P<month>[0-9]{2})$").unwrap()
+
+echo $transpiler->transpile('/^line \d+:/mu', 'rust')->literal, PHP_EOL; // r"(?m)^line \p{Nd}+:"
+```
+
+An engine that matches in linear time keeps no text to match again, never
+looks around and never commits to what it matched. A backreference, a
+lookahead, a lookbehind, a recursion, a conditional, `\K`, `\G` and a verb
+have no equivalent there, and are refused with the reason. A possessive
+quantifier, an atomic group and `\R` are written plain, with a note, where
+nothing that follows can take back what they matched, and refused where the
+commitment decides the match:
+
+```php
+echo $transpiler->transpile('/\d++px/', 'go')->literal, PHP_EOL; // `\d+px`
+
+try {
+    $transpiler->transpile('/(?<quote>[\'"]).*?\k<quote>/', 'rust');
+} catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
+    echo $e->getMessage(), PHP_EOL;  // Backreferences are not supported in Rust regex, which matches in linear time and keeps no text to match again.
+}
+```
+
+What the two engines read otherwise than PCRE is written as PCRE reads it:
+
+- Case. Without `u` PCRE folds the ASCII letters alone, where `(?i)` folds
+  Unicode in both engines, `k` with the Kelvin sign and `s` with the long s:
+  case is spelled out, `/colou?r/i` is `[cC][oO][lL][oO][uU]?[rR]` and
+  `/[a-f0-9]+/i` is `[0-9A-Fa-f]+`. Under `u` both fold Unicode, and `(?i)` is
+  written. PCRE folds a letter and a range, never `\w` or a property, which
+  the engines fold too: under `/iu` those are written outside the folding,
+  `(?i)a(?-i:\p{L})`.
+- `\d`, `\w`, `\s` and `\b`. Without `u` PCRE reads them in ASCII. Go does
+  too, but for `\s`, which leaves the vertical tab out and is written
+  `[[:space:]]`. Rust's read Unicode, and are written `[0-9]`, `[[:word:]]`,
+  `[[:space:]]` and `(?-u:\b)`. Under `u`, where PHP reads them in Unicode,
+  both get `\p{Nd}`, a class of the spaces and `[\p{L}\p{N}_\p{Mn}\p{Pc}]`,
+  as PCRE2 reads `\w` from 10.43; for a PCRE2 before, named by `pcre_version`
+  or running, `\w` takes no mark and is `[\p{L}\p{N}_]`. `\b` under `u` is
+  refused: neither engine reads the word characters PCRE does there, and
+  neither has the lookaround to write it with. A POSIX class under `u`, which
+  PCRE reads with the Unicode properties and the engines in ASCII, is refused
+  with the property to write instead.
+- Scripts. PCRE2 reads a bare script name as its script extensions from
+  10.40, and `sc:` as the script alone. Rust names both, `\p{scx=Greek}` and
+  `\p{sc=Greek}`. Go knows the script alone: `/\p{sc:Greek}/u` is `\p{Greek}`
+  there, and `/\p{Greek}/u` is refused with that advice. Neither names
+  Unknown, the script of the characters no script takes: `\p{sc:Unknown}`,
+  `\p{Zzzz}` and their other spellings are refused.
+
+In two places neither engine can say what PCRE says, and a refusal would
+refuse most patterns: the pattern is written, with a warning. `$` without `m`
+or `D`, and `\Z`, also match before a newline that ends the subject, where the
+engines' `$` and `\z` are the end alone and no lookahead can say more. Under
+`m` the engines' `$` matches before every newline as PCRE's does, and is not
+warned of. And under `m` their `^` also matches after a newline that ends the
+subject, where PCRE's does not: a `^` a match may end on (`/^$/m`, `/^a*/m`)
+is warned of, one a character must follow (`/^a/m`) reads alike and is not:
+
+```php
+$result = $transpiler->transpile('/^\d+$/', 'go');
+
+echo $result->literal, PHP_EOL;      // `^\d+$`
+echo $result->warnings[0], PHP_EOL;  // Without the D flag "$" at offset 4 also matches before a newline that ends the subject, where Go regexp reads the end alone and has no lookahead to say more: the two differ on a subject that ends with a newline. Add D, which leaves "$" the end alone, and the two agree.
+
+var_dump($transpiler->transpile('/^\d+$/D', 'go')->hasWarnings()); // bool(false)
+```
+
+Under a repeat without bound (`*`, `+`, `{n,}`) PCRE takes one repetition that
+matches empty, with the groups it sets, and stops there, where an engine that
+simulates an automaton never takes one. In `a`, `/(a?)+/` gives group 1 the
+empty string after the `a` in PCRE, and the `a` in Go and Rust; in `ba`,
+`/(?:a??b?)*/` finds `b` in PCRE and `ba` in both. A repeat without bound
+whose repetition sets a group when it matches empty, or tries empty before a
+longer match, is refused. A repeat with a bound, `/(a?){2}/`, and one whose
+empty repetition sets no group and comes last, `/(?:a?)*b/`, read alike and
+are written.
+
+Go compiles a count up to 1000, the counts of the repeats it stands in
+multiplied, and names a group with ASCII letters, digits and underscores:
+`/a{1001}/`, `/(?:a{500}){3}/` and `/(?<année>\d+)/u` are refused for Go and
+written for Rust. Go names no unassigned character (`\p{Cn}`), Rust no
+surrogate (`\p{Cs}`). Rust compiles a pattern into a program of 10 MiB at
+most, which a large count over a class of Unicode passes: `/\w{500}/u` is
+written, and takes `RegexBuilder::size_limit()` raised to compile.
 
 Every rewrite is reported, and what a target cannot express is refused rather than approximated:
 

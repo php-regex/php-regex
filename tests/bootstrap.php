@@ -32,5 +32,10 @@ if ('1' === getenv('INFECTION')) {
 }
 
 // What the suite needs of the host and Composer does not check, said before
-// the failures it causes.
-fwrite(\STDERR, HostRequirements::notice(HostRequirements::ofThisHost()));
+// the failures it causes: once, by the process that starts the suite. A test
+// run in a process of its own loads this file again, after PHPUnit declared
+// the function that runs it, and what that process writes to the standard
+// error is read as the failure of the test.
+if (!function_exists('__phpunit_run_isolated_test')) {
+    fwrite(\STDERR, HostRequirements::notice(HostRequirements::ofThisHost()));
+}

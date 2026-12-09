@@ -753,6 +753,10 @@ CHANGELOG
    report links each finding to the docs on php-regex.com: `docs_url` in the
    JSON report, a `Read more:` line in the GitHub and Checkstyle messages.
  * The Checkstyle `source` is the issue's identifier, without a prefix.
+ * The Checkstyle and JUnit reports end with a newline, as the JSON and
+   GitHub reports do: what a terminal prints after one, a status line such
+   as `Output also written to:` or the prompt, starts on a line of its own
+   where it followed `</checkstyle>` on the same line.
  * Where the PHP cannot fork, Windows among others, `--jobs` above one runs
    in one process and the banner says so beside the count asked for.
  * The console report ends its lines with "\n" on every host, as the rest

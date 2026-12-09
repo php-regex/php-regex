@@ -134,10 +134,10 @@ final class ToolCatalog
             ))
             ->with(new ToolDefinition(
                 'regex_transpile',
-                'Translate a regex pattern to JavaScript, HTML or Python',
-                'A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html_pattern or html) or Python (python or py), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.',
+                'Translate a regex pattern to JavaScript, HTML, Python, Go or Rust',
+                'A PCRE pattern written as in PHP source (/…/flags) rewritten for JavaScript (javascript or js), an HTML pattern attribute (html_pattern or html), Python (python or py), Go (go or golang) or Rust (rust or rs), with every note on what was rewritten and every warning on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated.',
                 self::input([
-                    'dialect' => ['type' => 'string', 'enum' => Dialect::names(), 'description' => 'The dialect: javascript or js, html_pattern or html, python or py.'],
+                    'dialect' => ['type' => 'string', 'enum' => Dialect::names(), 'description' => 'The dialect: javascript or js, html_pattern or html, python or py, go or golang, rust or rs.'],
                     'python_version' => ['type' => 'string', 'description' => 'The Python release the pattern runs on, as "3.11", which carries atomic groups.'],
                 ], ['pattern', 'dialect']),
                 self::output([

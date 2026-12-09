@@ -323,6 +323,8 @@ final class HelpCommand extends AbstractCommand
                 examples: [
                     [[$this->resolveInvocation(), 'transpile', "'/a+/'", '--dialect=js'], 'Transpile to JavaScript'],
                     [[$this->resolveInvocation(), 'transpile', "'/a+/'", '-d', 'python'], 'Transpile to Python'],
+                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '-d', 'go'], 'Transpile to Go'],
+                    [[$this->resolveInvocation(), 'transpile', "'/a+/'", '-d', 'rust'], 'Transpile to Rust'],
                 ],
             ),
             'format' => self::commandHelp(

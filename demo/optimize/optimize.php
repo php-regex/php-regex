@@ -28,5 +28,5 @@ echo "After:   {$result->optimized}\n\n";
 echo "Rewrites applied:\n";
 
 foreach ($result->changes as $change) {
-    echo '  - ' . json_encode($change) . "\n";
+    echo "  - {$change}\n";
 }

@@ -601,7 +601,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
     /**
      * What "\s" or "\w" matches under u, written for a class: "\w" takes
      * the combining marks and the connector punctuation from PCRE2 10.43,
-     * as the running PCRE says.
+     * as the PCRE2 the pattern is read for says.
      */
     private function unicodeSet(string $type): string
     {
@@ -609,7 +609,7 @@ final class JavaScriptPrinter extends AbstractTargetPrinter
             return self::UNICODE_SPACES;
         }
 
-        return 1 === LibraryPcre::match('/^\w$/u', "\u{300}") ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        return $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
     }
 
     /**

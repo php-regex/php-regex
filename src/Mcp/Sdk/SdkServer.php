@@ -46,7 +46,7 @@ final class SdkServer implements ServerInterface
     {
         $builder = (new Builder())
             ->setServerInfo('php-regex', Regex::VERSION)
-            ->setInstructions('Read-only questions about PCRE patterns written as in PHP source (/…/flags): whether a PHP compiles one, what it means, how it lays out, how it reads in JavaScript, HTML or Python, and whether it backtracks catastrophically.')
+            ->setInstructions('Read-only questions about PCRE patterns written as in PHP source (/…/flags): whether a PHP compiles one, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically.')
             ->setLogger($this->logger);
 
         foreach ($this->catalog->tools() as $definition) {

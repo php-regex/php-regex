@@ -23,10 +23,6 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 // Risky pattern with nested quantifiers (classic ReDoS example)
 $riskyPattern = '/^(\w+)+$/';
 
-$optimizations = [
-    'verifyWithAutomata' => false,  // For speed in this example
-];
-
 echo "=== ReDoS Analysis ===\n";
 echo "Risky Pattern: {$riskyPattern}\n\n";
 

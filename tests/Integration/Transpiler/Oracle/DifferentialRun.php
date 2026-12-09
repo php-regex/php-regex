@@ -39,14 +39,21 @@ use PHPRegex\Transpiler\TranspileOptions;
  * interpreter finds, as "/\e?A#\p{Greek}{2}3/u" in "A#\u{308}\u{304}3",
  * and the start-up optimizations of PCRE2 10.44 miss "/(?=a)b?a/" in "a".
  *
- * A search target (JavaScript, Python) is compared on the first match from
- * the start of the subject and from its second character: whether there is
- * one, where it starts and ends, and where each group starts and ends, or
- * that it is unset. Offsets are compared in characters: PHP gives bytes,
- * JavaScript UTF-16 code units, Python code points. The HTML pattern
- * attribute is compared on what it accepts: the value is valid when
- * preg_match() finds the pattern in it. A value holds no line break, so a
- * subject with one is not a value.
+ * A search target (JavaScript, Python, Go, Rust) is compared on the first
+ * match from the start of the subject and from its second character:
+ * whether there is one, where it starts and ends, and where each group
+ * starts and ends, or that it is unset. Go's regexp searches a text from
+ * its start alone, and is compared there. Offsets are compared in
+ * characters: PHP gives bytes, JavaScript UTF-16 code units, Python code
+ * points, and the Go and Rust programs count the characters themselves.
+ * The HTML pattern attribute is compared on what it accepts: the value is
+ * valid when preg_match() finds the pattern in it. A value holds no line
+ * break, so a subject with one is not a value.
+ *
+ * Go and Rust have no lookahead to write what "$" without D and "\Z" also
+ * match, the place before a newline that ends the subject, nor that "^"
+ * under m does not match after one: a pattern written with the warning
+ * that says so is compared on the subjects that do not end with a newline.
  *
  * A pattern the transpiler refuses is no divergence; a transpiled pattern
  * the target cannot compile is one.
@@ -73,6 +80,13 @@ final class DifferentialRun
     public int $timedOut = 0;
 
     public int $insidePairs = 0;
+
+    /**
+     * Subjects left out because they end with a newline, for a pattern
+     * written with the warning that the target reads its end, or its line
+     * start, otherwise there.
+     */
+    public int $finalNewlines = 0;
 
     /**
      * Comparisons left out because the subject holds a character whose
@@ -167,6 +181,7 @@ final class DifferentialRun
 
             $ast = $regex->parse($pattern);
             $unicode = str_contains($ast->flags, 'u');
+            $readsAFinalNewlineOtherwise = [] !== array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'a newline that ends the subject'));
             $subjects = [];
             $expected = [];
             foreach ($this->corpus->subjects($pattern, $unicode, $parser) as $subject) {
@@ -174,8 +189,14 @@ final class DifferentialRun
                     continue;
                 }
 
+                if ($readsAFinalNewlineOtherwise && str_ends_with($subject, "\n")) {
+                    $this->finalNewlines++;
+
+                    continue;
+                }
+
                 $characters = preg_split('//u', $subject, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
-                foreach ($whole || \count($characters) < 2 ? [0] : [0, 1] as $start) {
+                foreach ($whole || !$this->engine->searchesPastTheStart || \count($characters) < 2 ? [0] : [0, 1] as $start) {
                     $php = $this->php($pattern, $subject, $characters, $start, $whole);
                     if (false === $php) {
                         continue;
@@ -228,6 +249,12 @@ final class DifferentialRun
                 }
 
                 $theirs = $this->toCharacters($outcome['results'][$i], $characters);
+                if ('rust' === $this->engine->name && null !== $theirs && null !== $php) {
+                    // The crate lists no group for one repeated no time, as
+                    // "(a){0}", when no group follows it: it is unset.
+                    $theirs = array_pad($theirs, \count($php), null);
+                }
+
                 if (null !== $theirs && \in_array(-1, array_merge(...array_map(static fn (?array $span): array => $span ?? [], $theirs)), true)) {
                     // V8 tries the position inside a surrogate pair under u
                     // when the pattern holds a lookbehind, which the
@@ -308,7 +335,7 @@ final class DifferentialRun
         $probed = [];
         foreach ($characters as $atom => $set) {
             try {
-                $result = $regex->transpile('/'.$atom.'/u', 'python' === $this->target ? 'python' : 'javascript');
+                $result = $regex->transpile('/'.$atom.'/u', 'html_pattern' === $this->target ? 'javascript' : $this->target);
             } catch (TranspileException|ExceptionInterface) {
                 continue;
             }

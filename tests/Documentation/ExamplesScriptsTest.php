@@ -70,6 +70,58 @@ final class ExamplesScriptsTest extends TestCase
         }
     }
 
+    /**
+     * What a script prints when it does what its README line says: the
+     * figures and the verdicts that do not change from one run to the next.
+     * A script that runs to the end and prints something else has stopped
+     * demonstrating the library.
+     *
+     * @return \Generator<string, array{script: string, lines: list<string>}>
+     */
+    public static function provideWhatAScriptDemonstrates(): \Generator
+    {
+        $demonstrated = [
+            'demo/automata/intersection.php' => [
+                '  ✗ Both match: "order/0"',
+                '  ✓ No string matches both',
+            ],
+            'demo/format/format.php' => [
+                'For a width of 120: left as written, it fits',
+                'The pattern as first written: ✓ yes',
+            ],
+            'demo/lint/lint.php' => [
+                '  [warning] regex.lint.flag.useless.i',
+                '  [warning] regex.lint.alternation.duplicateDisjunction',
+                '  [warning] regex.lint.flag.useless.m',
+            ],
+            'demo/optimize/optimize.php' => [
+                'After:   /\d{4}-\d{2}-\d{2}/',
+                '  - Wrote [0-9] as \d.',
+            ],
+            'demo/real-world/email.php' => [
+                '✓ user+tag@example.com',
+                '✗ user@example..com',
+            ],
+            'demo/validate/errors.php' => [
+                '  Code:     regex.group.unclosed',
+                '  Code:     regex.range.reversed',
+                '  Code:     regex.quantifier.invalidRange',
+                '  Code:     regex.lookbehind.unbounded',
+                '  Code:     regex.flag.unknown',
+            ],
+            // Fifteen literals, the six of the class included, and five
+            // quantifiers, the one inside the optional group included.
+            'demo/visitors/custom-visitor.php' => [
+                '✓ Literal characters: 15',
+                '✓ Quantifiers:        5',
+            ],
+        ];
+
+        foreach ($demonstrated as $script => $lines) {
+            yield $script => ['script' => $script, 'lines' => $lines];
+        }
+    }
+
     #[Test]
     #[DataProvider('provideScripts')]
     public function test_example_script_runs_clean(string $script): void
@@ -78,6 +130,30 @@ final class ExamplesScriptsTest extends TestCase
 
         $this->assertSame(0, $exitCode, $output);
         $this->assertNotSame('', $output);
+        // Every error is reported and displayed for the run: a script that
+        // ends with code 0 on a warning or a deprecation is not clean.
+        $this->assertDoesNotMatchRegularExpression(
+            '/^(?:PHP )?(?:Warning|Notice|Deprecated|Fatal error|Parse error): /m',
+            $output,
+            \sprintf('%s raises a PHP error.', $script),
+        );
+    }
+
+    /**
+     * @param list<string> $lines
+     */
+    #[Test]
+    #[DataProvider('provideWhatAScriptDemonstrates')]
+    public function test_example_script_prints_what_it_demonstrates(string $script, array $lines): void
+    {
+        [$output, $exitCode] = $this->runScript($script);
+
+        $this->assertSame(0, $exitCode, $output);
+
+        $printed = explode("\n", $output);
+        foreach ($lines as $line) {
+            $this->assertContains($line, $printed, \sprintf("%s no longer prints the line \"%s\":\n%s", $script, $line, $output));
+        }
     }
 
     #[Test]
@@ -101,7 +177,11 @@ final class ExamplesScriptsTest extends TestCase
     {
         // Started without a shell, both streams read: the quoting of a
         // shell is not the same on every host.
-        $process = proc_open([\PHP_BINARY, \dirname(__DIR__, 2).'/'.$script], ProcessPipes::descriptors(), $pipes);
+        $process = proc_open(
+            [\PHP_BINARY, '-d', 'error_reporting=-1', '-d', 'display_errors=1', \dirname(__DIR__, 2).'/'.$script],
+            ProcessPipes::descriptors(),
+            $pipes,
+        );
         $this->assertIsResource($process);
         $output = implode('', ProcessPipes::drain($pipes));
         fclose($pipes[1]);

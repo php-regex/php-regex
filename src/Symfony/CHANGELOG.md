@@ -12,8 +12,10 @@ CHANGELOG
  * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
    transpile` does, where 1.x read `--target` or `-t`: both are unknown
    options now. The console output shows the dialect under its display
-   name, `Dialect: JavaScript` (`HTML pattern attribute`, `Python`), where
-   it said `Target: JAVASCRIPT`.
+   name, `Dialect: JavaScript` (`HTML pattern attribute`, `Python`, `Go`,
+   `Rust`), where it said `Target: JAVASCRIPT`.
+ * `regex:transpile --dialect=go` and `--dialect=rust` write a pattern for
+   Go's `regexp` package and for Rust's `regex` crate.
  * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The reading of the security configuration says why a `port` or

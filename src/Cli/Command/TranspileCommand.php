@@ -47,7 +47,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
 
     public function getDescription(): string
     {
-        return 'Transpile PCRE regex to other dialects (js, html, python)';
+        return 'Transpile PCRE regex to other dialects (js, html, python, go, rust)';
     }
 
     public function run(Input $input, Output $output): int
@@ -128,11 +128,11 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
     public static function options(): Options
     {
         return new Options(Arguments::Pattern, [
-            Option::value('--dialect', '<dialect>', 'Dialect (js, html, python)', ['-d']),
+            Option::value('--dialect', '<dialect>', 'Dialect (js, html, python, go, rust)', ['-d']),
             Option::value('--python-version', '<x.y>', 'The Python release the pattern runs on (3.11 carries atomic groups)'),
             Option::value('--format', '<format>', 'Output format (console, json)'),
             Option::flag('--json', 'Same as --format=json'),
-        ], "Usage: regex transpile <pattern> [--dialect=js|html|python] [--python-version=<x.y>] [--format=json]\n");
+        ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--format=json]\n");
     }
 
     /**

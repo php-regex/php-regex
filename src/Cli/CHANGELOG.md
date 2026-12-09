@@ -12,8 +12,10 @@ CHANGELOG
  * `regex transpile` names the dialect `--dialect` or `-d`, where 1.x read
    `--target`: `--target` is an unknown option, the PHP target being
    `--php-version`. The console output shows the dialect under its display
-   name, `Dialect: JavaScript` (`HTML pattern attribute`, `Python`), where
-   it said `Target: JAVASCRIPT`.
+   name, `Dialect: JavaScript` (`HTML pattern attribute`, `Python`, `Go`,
+   `Rust`), where it said `Target: JAVASCRIPT`.
+ * `regex transpile --dialect=go` and `--dialect=rust` write a pattern for
+   Go's `regexp` package and for Rust's `regex` crate.
  * The `target` of the JSON documents names where the PHP came from
    `php_source`, beside `pcre_source` and `locale_source`.
  * The `runtime` of `regex analyze`, `regex debug` and `regex redos` in JSON

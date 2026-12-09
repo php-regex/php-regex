@@ -193,12 +193,19 @@ final class ItemAutomaton
     private array $undecidedFinals = [];
 
     /**
+     * @var array<int, bool> whether the engine, once it reads each reading
+     *                       item, succeeds or gives it back before it reads
+     *                       on (succeedsOnceRead())
+     */
+    private array $sureSuccesses = [];
+
+    /**
      * @var array<string, int>
      */
     private array $ids = [];
 
     /**
-     * @var array<string, array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>}> by state and path context
+     * @var array<string, array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool}> by state and path context
      */
     private array $closures = [];
 
@@ -238,11 +245,12 @@ final class ItemAutomaton
                 continue;
             }
 
-            [$this->successors[$item], $this->marksAfter[$item], $this->edges[$item], $routes, $dead, $passes] = $this->closure(
+            [$this->successors[$item], $this->marksAfter[$item], $this->edges[$item], $routes, $dead, $passes, $sure] = $this->closure(
                 $pnfa->next[$this->states[$item]],
                 $this->contexts[$item],
                 $this->uncertain[$item],
             );
+            $this->sureSuccesses[$item] = $sure;
             if ([] !== $routes) {
                 $this->routes[$item] = $routes;
             }
@@ -337,6 +345,24 @@ final class ItemAutomaton
     public function isUnconditional(int $item): bool
     {
         return $this->isFinal($item) && null === $this->peeks[$item] && $this->ends[$item];
+    }
+
+    /**
+     * Whether, once the engine reads the reading item, it succeeds before it
+     * reads another character or gives this one back: a success whatever
+     * comes next follows it through no atomic body kept with every way
+     * through it, and past no lookaround, or past the one lookaround every
+     * way on from the item crosses, which either fails at once or lets the
+     * success hold. The model leaves that success undecided when the item
+     * lies after a lookaround, which may have failed; but then the engine
+     * never reads the item. "(?:[^b]|b(?!c)|a)*" reads an "a" after "b"
+     * and its lookahead in two ways, and the success after the loop holds
+     * after each: failing inside a loop that nothing after it can make
+     * fail, a lookaround only ends the loop earlier.
+     */
+    public function succeedsOnceRead(int $item): bool
+    {
+        return $this->sureSuccesses[$item];
     }
 
     /**
@@ -705,10 +731,11 @@ final class ItemAutomaton
      * a lookaround, whose constraint the model does not keep: a success after
      * one is not counted. Returned: the items, the sub-searches met, what
      * each item's path went through, how many paths reach each item more
-     * than two reach, how many paths end before any item, and how many go
-     * through each sub-search's mark.
+     * than two reach, how many paths end before any item, how many go
+     * through each sub-search's mark, and whether a success is sure once the
+     * path got here (succeedsOnceRead()).
      *
-     * @return array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>}
+     * @return array{list<int>, list<int>, list<int>, array<int, int>, int, array<int, int>, bool}
      */
     private function closure(int $state, int $context, bool $uncertain, bool $attemptStart = false): array
     {
@@ -725,6 +752,11 @@ final class ItemAutomaton
         $dead = 0;
         $marks = [];
         $passes = [];
+        // Whether a success whatever comes next is reached, one past no
+        // lookaround, and whether every path to a character crosses one.
+        $succeeds = false;
+        $bare = false;
+        $crossed = true;
         // Each frame: the state, the constraint on the next character, whether
         // the end may come next, the loops this path entered, whether it went
         // through an undecided check, and what it went through (EDGE_*).
@@ -758,6 +790,8 @@ final class ItemAutomaton
                     $parts = $this->byContext($label);
                     if ([] === $parts) {
                         $dead++;
+                    } else {
+                        $crossed = $crossed && 0 !== ($edge & self::EDGE_LOOKAROUND);
                     }
 
                     foreach ($parts as [$part, $left]) {
@@ -874,6 +908,11 @@ final class ItemAutomaton
                         break;
                     }
 
+                    if (null === $peek && $end && 0 === ($edge & self::EDGE_WIDENED)) {
+                        $succeeds = true;
+                        $bare = $bare || 0 === ($edge & self::EDGE_LOOKAROUND);
+                    }
+
                     $item = $this->item($current, null, $peek, $end, false, self::CONTEXT_OTHER, $undecided);
                     $seen[$item] = ($seen[$item] ?? 0) + 1;
                     if ($seen[$item] <= 2) {
@@ -885,7 +924,14 @@ final class ItemAutomaton
             }
         }
 
-        return $this->closures[$cacheKey] = [$entries, array_keys($marks), $through, $folded, $dead, $passes];
+        // A success sure once the path got here, whatever lookaround it
+        // crossed before; or behind the one lookaround every path to a
+        // character crosses, which fails before anything else is read, or
+        // lets the success hold: a success the next character refuses, on a
+        // path that crosses no lookaround, ends that path at once.
+        $sure = $bare || ($succeeds && $crossed && 1 === \count($marks));
+
+        return $this->closures[$cacheKey] = [$entries, array_keys($marks), $through, $folded, $dead, $passes, $sure];
     }
 
     /**

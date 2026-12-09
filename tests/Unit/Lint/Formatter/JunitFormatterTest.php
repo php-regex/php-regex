@@ -38,7 +38,7 @@ final class JunitFormatterTest extends TestCase
 
         $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $output);
         $this->assertStringContainsString('<testsuite name="php-regex" tests="0" failures="0" errors="0" skipped="0">', $output);
-        $this->assertStringContainsString('</testsuite>', $output);
+        $this->assertStringEndsWith("</testsuite>\n", $output);
     }
 
     #[Test]
@@ -298,6 +298,6 @@ final class JunitFormatterTest extends TestCase
         $this->assertStringContainsString('<testsuite name="php-regex" tests="1" failures="1" errors="0" skipped="0">', $output);
         $this->assertStringContainsString('<testcase name="pattern-collection">', $output);
         $this->assertStringContainsString('Test error message with &lt;tags&gt; &amp; &quot;quotes&quot;', $output);
-        $this->assertStringContainsString('</testsuite>', $output);
+        $this->assertStringEndsWith("</testsuite>\n", $output);
     }
 }
