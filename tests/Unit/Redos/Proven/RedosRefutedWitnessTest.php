@@ -165,6 +165,98 @@ final class RedosRefutedWitnessTest extends TestCase
     {
         yield 'a word boundary refused' => ['pattern' => '/\Ba+a+!/', 'witness' => '"0" . "a" x n . "\"!"', 'lead' => '0', 'unit' => 'a', 'tail' => '"!'];
         yield 'a lookbehind' => ['pattern' => '/(?<=x)a+a+!/', 'witness' => '"x" . "a" x n . "\"!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '"!'];
+        // What the pattern accepts after the run is the end of the subject:
+        // the match that shows the lookbehind held ends where the run does.
+        yield 'a lookbehind, the run up to the end' => ['pattern' => '/(?<=x)a+a+$/', 'witness' => '"x" . "a" x n . "!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '!'];
+    }
+
+    /**
+     * The way to the loop crosses a lookaround, which must hold for the
+     * attempt to get there. Here the attempt leaves that way untried: it
+     * matches by another one, without reading the run, wherever the
+     * witness stands.
+     *
+     * @param list<array{string, string, string}> $subjects what leads the run, its unit and what follows it
+     */
+    #[Test]
+    #[DataProvider('provideWaysToTheLoopTheAttemptLeaves')]
+    public function test_a_way_to_the_loop_the_attempt_leaves_is_not_proven_superlinear(string $pattern, array $subjects): void
+    {
+        $counted = self::counted($pattern);
+        foreach ($subjects as [$lead, $unit, $tail]) {
+            $short = $lead.str_repeat($unit, 16).$tail;
+            $long = $lead.str_repeat($unit, 32).$tail;
+            $this->assertSame(1, preg_match($counted, $long, $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($long)));
+            $this->assertLessThanOrEqual(\strlen($lead.$unit), $matches[0][1] + \strlen($matches[0][0]), \sprintf('Oracle: the first match of %s in %s ends before the run does.', $pattern, json_encode($long)));
+
+            $with = [self::searchSteps($counted, $short, true), self::searchSteps($counted, $long, true)];
+            $without = [self::searchSteps($counted, $short, false), self::searchSteps($counted, $long, false)];
+            $this->assertLessThan(5 * $with[0], 2 * $with[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 %s after %s.', $pattern, $with[0], $with[1], json_encode($unit), json_encode($lead)));
+            $this->assertLessThan(5 * $without[0], 2 * $without[1], \sprintf('Oracle: %s takes %d then %d steps without $matches on 16 then 32 %s after %s.', $pattern, $without[0], $without[1], json_encode($unit), json_encode($lead)));
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(
+            RedosProof::Proven,
+            $analysis->proof,
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subjects: list<array{string, string, string}>}>
+     */
+    public static function provideWaysToTheLoopTheAttemptLeaves(): iterable
+    {
+        yield 'a lookbehind under an optional group' => ['pattern' => '/(?:(?<=a)(?:a|a)*$)?/', 'subjects' => [['', 'aa', '!'], ['a', 'aa', '!']]];
+        yield 'a lookbehind beside an optional letter' => ['pattern' => '/(?:(?<=!)(?:a|a)*$|b?)/', 'subjects' => [['', 'aa', '!'], ['!', 'aa', '!']]];
+        yield 'a lookahead under an optional group' => ['pattern' => '/(?:(?=b)(?:a|a)*$)?/', 'subjects' => [['', 'aa', '!'], ['', 'aa', 'b']]];
+        yield 'two runs after a lookbehind, under an optional group' => ['pattern' => '/(?:(?<=x)a+a+!)?/', 'subjects' => [['', 'a', ''], ['x', 'a', '']]];
+        yield 'two runs after a lookbehind, beside an optional letter' => ['pattern' => '/(?:(?<=!)a+a+!|b?)/', 'subjects' => [['', 'a', ''], ['!', 'a', '']]];
+        yield 'two runs to the end after a lookbehind, under an optional group' => ['pattern' => '/(?:(?<=a)a*a*$)?/', 'subjects' => [['', 'a', '!']]];
+        yield 'two runs after a lookbehind, beside the character it asks for' => ['pattern' => '/(?:(?<=x)\w+\w+!|x)/', 'subjects' => [['', 'x', '"!']]];
+    }
+
+    /**
+     * Where the attempt does take the way to the loop, it pays for the run
+     * before it settles on the match another way gives: the verdict
+     * stands. "(?:\b(?:a|a)*$)?" matches empty at the start of 6 "aa"
+     * and "!" after 16,385 steps.
+     *
+     * @param array{int, int, int} $growth the pumps of two runs of the search, and how many times
+     *                                     the steps of the first the second takes
+     */
+    #[Test]
+    #[DataProvider('provideLoopsReadBeforeAnotherWayMatches')]
+    public function test_a_loop_read_before_another_way_matches_stays_proven(string $pattern, RedosComplexity $complexity, string $witness, string $lead, string $unit, string $tail, array $growth): void
+    {
+        $counted = self::counted($pattern);
+        [$few, $more, $factor] = $growth;
+        $this->assertSame(1, preg_match($counted, $lead.str_repeat($unit, $more).$tail), \sprintf('Oracle: %s matches %s.', $pattern, json_encode($lead.str_repeat($unit, $more).$tail)));
+        $steps = [
+            self::searchSteps($counted, $lead.str_repeat($unit, $few).$tail, true),
+            self::searchSteps($counted, $lead.str_repeat($unit, $more).$tail, true),
+        ];
+        $this->assertGreaterThanOrEqual($factor * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on %d then %d %s.', $pattern, $steps[0], $steps[1], $few, $more, json_encode($unit)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, $complexity], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame($witness, $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithMatches, $analysis->witness->call, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, complexity: RedosComplexity, witness: string, lead: string, unit: string, tail: string, growth: array{int, int, int}}>
+     */
+    public static function provideLoopsReadBeforeAnotherWayMatches(): iterable
+    {
+        $doubling = [3, 6, 16];
+        $squaring = [16, 32, 3];
+
+        yield 'a word boundary under an optional group' => ['pattern' => '/(?:\b(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"aa" x n . "!"', 'lead' => '', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'a lookbehind of the letter before it, under an optional group' => ['pattern' => '/x(?:(?<=x)(?:a|a)*$)?/', 'complexity' => RedosComplexity::Exponential, 'witness' => '"x" . "aa" x n . "!"', 'lead' => 'x', 'unit' => 'aa', 'tail' => '!', 'growth' => $doubling];
+        yield 'two runs after a word boundary, under an optional group' => ['pattern' => '/(?:\ba*a*!)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"a" x n', 'lead' => '', 'unit' => 'a', 'tail' => '', 'growth' => $squaring];
+        yield 'two runs after a lookbehind of the letter before them, under an optional group' => ['pattern' => '/x(?:(?<=x)a+a+$)?/', 'complexity' => RedosComplexity::Polynomial, 'witness' => '"x" . "a" x n . "!"', 'lead' => 'x', 'unit' => 'a', 'tail' => '!', 'growth' => $squaring];
     }
 
     /**

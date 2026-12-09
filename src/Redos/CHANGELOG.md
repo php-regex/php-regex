@@ -839,7 +839,14 @@ CHANGELOG
    linear (`search_cost` in JSON).
  * A witness through a lookaround is checked on the running PCRE2 before it
    proves a class: its attempt must fail, and reach the loop through the
-   lookarounds on its way; a lookbehind at the start leads the witness.
+   lookarounds on its way, matching up to the end of two pumps or past it
+   on a suffix the pattern accepts; a lookbehind at the start leads the
+   witness. `/(?:(?<=a)(?:a|a)*$)?/` and `/(?:(?<=x)a+a+!)?/`, whose
+   attempt at the start skips the group and matches empty (4 steps,
+   whatever the run), are no longer exponential and polynomial (proven);
+   `/x(?:(?<=x)(?:a|a)*$)?/`, which reads the run before it settles on
+   the `x` (258 then 16,386 steps on 3 then 6 `aa` and a `!`), stays
+   exponential.
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.

@@ -3213,7 +3213,8 @@ final class AmbiguityFinder
     /**
      * The witness as the engine sees it, its attempt pinned after the
      * characters before it: null when the way to the ambiguity crosses a
-     * lookaround and no accepting continuation makes the attempt match.
+     * lookaround and no accepting continuation makes the attempt match up
+     * to the end of two pumps, a shorter match having taken another way.
      * When the witness fails only for a success the model leaves undecided,
      * the suffixes on which the attempt fails, the published one first;
      * null when it fails on none. Otherwise the model decided the failure
@@ -3252,9 +3253,12 @@ final class AmbiguityFinder
         }
 
         if ($crosses) {
+            // A match that ends before the pumps do took another way than
+            // the one to the ambiguity: it says nothing of the lookarounds
+            // on that way.
             $reached = false;
             foreach ($this->continuations($after) as $continuation) {
-                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, $refusing)) {
+                if ($check->reaches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, \strlen($head.$pump.$pump), $refusing)) {
                     $reached = true;
 
                     break;
