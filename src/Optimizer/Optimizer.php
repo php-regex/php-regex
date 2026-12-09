@@ -101,7 +101,7 @@ final class Optimizer
         // "/\d+y\b/s" losing its "s".
         $shipped = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false) ?? $this->withoutUselessFlags($regex, $ast);
 
-        return $this->possessiveOver($shipped, $options) ?? $shipped;
+        return $this->possessiveOver($shipped, $options, $optimizer) ?? $shipped;
     }
 
     /**
@@ -117,14 +117,33 @@ final class Optimizer
      * shipped one writes, writes what the pattern does wherever the shipped
      * one did.
      *
+     * Nor does the check prove a group repeated from zero made possessive
+     * after a repeated character that could give back, PCRE2 making that
+     * character possessive before "(?:b)?+" as if the group could not be
+     * skipped. A rewrite refused with such a group is made once more with
+     * every group repeated from zero left greedy: "/[bc]*(?:aa)*c\d+x/",
+     * offered "(?:aa)*+", becomes "/[bc]*(?:aa)*c\d++x/".
+     *
+     * @param Rewriter $refused the rewriter of the rewrite the check refused, which made the possessive
+     *                          quantifiers the pattern as written was offered
+     *
      * @throws RegexException when the rewrite returns a tree that is not a pattern
      */
-    private function possessiveOver(OptimizationResult $shipped, OptimizerOptions $options): ?OptimizationResult
+    private function possessiveOver(OptimizationResult $shipped, OptimizerOptions $options, Rewriter $refused): ?OptimizationResult
     {
+        $ast = $this->parser->parse($shipped->optimized);
+        $result = null;
+
         // Over the pattern as written, the rewrite is the one just refused.
-        $result = $shipped->isChanged()
-            ? $this->rewrite($shipped->optimized, $this->parser->parse($shipped->optimized), self::rewriter($options, $options->possessive), $options, $options->possessive)
-            : null;
+        if ($shipped->isChanged()) {
+            $refused = self::rewriter($options, $options->possessive);
+            $result = $this->rewrite($shipped->optimized, $ast, $refused, $options, $options->possessive);
+        }
+
+        if (null === $result && $refused->madeSkippableGroup()) {
+            $result = $this->rewrite($shipped->optimized, $ast, self::rewriter($options, $options->possessive, false), $options, $options->possessive);
+        }
+
         if (null === $result || !$result->isChanged()) {
             return null;
         }
@@ -137,8 +156,9 @@ final class Optimizer
         }
 
         // Proven as far as its first step is: a flag dropped where the
-        // rest of the rewrite was refused went without the check.
-        return new OptimizationResult($shipped->original, $result->optimized, kinds: $kinds, proven: $shipped->proven && $result->proven);
+        // rest of the rewrite was refused went without the check, and a
+        // pattern that ships as written has no first step to prove.
+        return new OptimizationResult($shipped->original, $result->optimized, kinds: $kinds, proven: $result->proven && ($shipped->proven || !$shipped->isChanged()));
     }
 
     /**
@@ -160,7 +180,10 @@ final class Optimizer
         return new OptimizationResult($regex, $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition)), kinds: [RewriteKind::UnusedFlag]);
     }
 
-    private static function rewriter(OptimizerOptions $options, bool $possessive): Rewriter
+    /**
+     * @param bool $skippableGroups whether the rewriter may make a group repeated from zero possessive
+     */
+    private static function rewriter(OptimizerOptions $options, bool $possessive, bool $skippableGroups = true): Rewriter
     {
         return new Rewriter(
             optimizeDigits: $options->digits,
@@ -169,6 +192,7 @@ final class Optimizer
             possessive: $possessive,
             factorize: $options->factorize,
             minQuantifierCount: $options->minQuantifierCount,
+            skippableGroups: $skippableGroups,
         );
     }
 

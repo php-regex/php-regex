@@ -127,7 +127,14 @@ call of it and the end of the pattern: `/(a+)c/` becomes `/(a++)c/`, and
 run of its body matches one way, characters and literals in a row, and what
 follows never starts as a run does: `/(?:ab)+b/` becomes `/(?:ab)++b/`, while
 `/(?:b|ba)*c/` stays greedy, as a run of `ba` may follow one of `b`, and
-`/[a-z]+(?:-[a-z]+)*$/` becomes `/[a-z]++(?:-[a-z]++)*$/`. Under a limit the
+`/[a-z]+(?:-[a-z]+)*$/` becomes `/[a-z]++(?:-[a-z]++)*$/`. A group repeated
+from zero stays greedy after a repeated character that could give back: the
+proof reads no possessive group that may match nothing there, PCRE2 making
+the character before `(?:b)?+` possessive as if the group could not be
+skipped, and a rewrite refused for one is made again with every group
+repeated from zero left greedy. `/[bc]*(?:aa)*c\d+x/` becomes
+`/[bc]*(?:aa)*c\d++x/`, where
+`/b*(?:aa)*c\d+x/` becomes `/b*+(?:aa)*+c\d++x/`. Under a limit the
 pattern sets on what PCRE2 spends on a match, `(*LIMIT_MATCH=n)`,
 `(*LIMIT_DEPTH=n)` or `(*LIMIT_HEAP=n)`, every repeated group stays greedy, as a
 possessive one may spend more of it without the JIT:

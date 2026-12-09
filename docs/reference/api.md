@@ -612,7 +612,9 @@ rewrite refused for its possessive quantifiers is made again without them, and t
 `/\d+y\b/s` becomes `/\d+y\b/`, the word boundary keeping the solver from proving `\d++`. The possessive quantifiers
 are then offered again over what ships, and proven there: the solver reads no `m`, and compares two patterns that hold
 a lookaround as it builds them, so that `/a+b/m` becomes `/a++b/` and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`
-in two steps. Beside a lookaround, a
+in two steps. A rewrite refused for a group repeated from zero it made possessive, which the solver does not prove
+after a repeated character that could give back, is made once more with such groups left greedy:
+`/[bc]*(?:aa)*c\d+x/` becomes `/[bc]*(?:aa)*c\d++x/`. Beside a lookaround, a
 possessive quantifier that gives nothing back is proven: `/\d+x(?!y)/s` becomes `/\d++x(?!y)/`,
 `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`, and `/a+(?=b)/`, whose lookahead fails on an `a` given back, becomes
 `/a++(?=b)/`, while `/a+(?!b)/` stays greedy. A rewrite refused whole

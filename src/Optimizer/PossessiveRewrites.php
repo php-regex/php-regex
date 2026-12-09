@@ -157,8 +157,22 @@ final class PossessiveRewrites
      */
     private bool $reachedEnd = false;
 
-    public function __construct(private readonly RewriteState $state, private readonly RepeatRewrites $repeats)
-    {
+    /**
+     * Whether the rewrite of the pattern visited whole made a group
+     * repeated from zero possessive.
+     */
+    private bool $madeSkippableGroup = false;
+
+    /**
+     * @param bool $skippableGroups whether a group repeated from zero may be made possessive, which the engine
+     *                              may then skip without backtracking into it: PCRE2 makes a character repeated
+     *                              before such a group possessive, as if the group could not be skipped
+     */
+    public function __construct(
+        private readonly RewriteState $state,
+        private readonly RepeatRewrites $repeats,
+        private readonly bool $skippableGroups
+    ) {
         $this->ungroupedRepeats = new \WeakMap();
     }
 
@@ -183,7 +197,8 @@ final class PossessiveRewrites
 
     /**
      * Reads the pattern about to be rewritten, and forgets the calls, the
-     * character sets, the limits and the references of the one before.
+     * character sets, the limits, the references and the possessive groups
+     * of the one before.
      */
     public function start(RegexNode $node): void
     {
@@ -192,6 +207,19 @@ final class PossessiveRewrites
         $this->inForce = null;
         $this->limited = null;
         $this->readsCaptures = null;
+        $this->madeSkippableGroup = false;
+    }
+
+    /**
+     * Whether the rewrite of the pattern visited whole made a group
+     * repeated from zero possessive, "(?:aa)*c" written "(?:aa)*+c". PCRE2
+     * makes a character repeated before such a group possessive, as if the
+     * group could not be skipped: where that character gives back, the
+     * rewrite is not one the check of the result proves.
+     */
+    public function madeSkippableGroup(): bool
+    {
+        return $this->madeSkippableGroup;
     }
 
     /**
@@ -918,6 +946,14 @@ final class PossessiveRewrites
             return false;
         }
 
+        // Nor is a group repeated from zero made possessive where the
+        // rewriter is asked to leave them greedy: the engine may skip one
+        // without backtracking into it, and PCRE2 then makes a character
+        // repeated before it possessive, as if it could not be skipped.
+        if (!$this->skippableGroups && $repeat->node instanceof GroupNode && $this->quantifierAllowsZero($repeat)) {
+            return false;
+        }
+
         try {
             // A repeated character gives back the character it repeats, a
             // repeated group the runs it matched, read from where each
@@ -1019,8 +1055,12 @@ final class PossessiveRewrites
     private function possessive(QuantifierNode $node): QuantifierNode
     {
         $this->state->changed(Rewriter::POSSESSIVE);
+        $possessive = new QuantifierNode($node->node, $node->quantifier, QuantifierType::Possessive, $node->startPosition, $node->endPosition);
+        if ($this->skippableAtomicGroup($possessive)) {
+            $this->madeSkippableGroup = true;
+        }
 
-        return new QuantifierNode($node->node, $node->quantifier, QuantifierType::Possessive, $node->startPosition, $node->endPosition);
+        return $possessive;
     }
 
     private function isPossessifyCandidate(QuantifierNode $node): bool

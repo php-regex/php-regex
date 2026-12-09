@@ -170,6 +170,16 @@ CHANGELOG
    with it. `/a+b/m` now becomes `/a++b/`, `/(?=x)x(?:a|b)+c/` becomes
    `/(?=x)x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
    `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
+   Nor does the check prove a group repeated from zero made possessive
+   after a repeated character that could give back, PCRE2 making that
+   character possessive before `(?:b)?+` as if the group could not be
+   skipped, and such a group took the other possessive quantifiers of its
+   pattern with it. A rewrite refused with one is made once more with
+   every group repeated from zero left greedy: `/[bc]*(?:aa)*c\d+x/`,
+   offered `(?:aa)*+` and shipped as written, now becomes
+   `/[bc]*(?:aa)*c\d++x/`. `/b*(?:aa)*c\d+x/` still becomes
+   `/b*+(?:aa)*+c\d++x/`, the check proving the group after a repeat that
+   gives nothing back.
    `OptimizationResult::$kinds` names the kinds of the first rewrite, then
    those the second adds, and `$proven` is true where both were checked.
  * A rewrite the check refuses whole no longer keeps the `s` or the `m`
