@@ -209,6 +209,11 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield '\G' => ['pattern' => '/\Ga(?:a+\d)?/', 'run' => 'a', 'exact' => true];
         yield 'optional group under u' => ['pattern' => '/é(?:é+\d)?/u', 'run' => 'é', 'exact' => true];
         yield 'run word of two characters' => ['pattern' => '/ab(?:(?:ab)+\d)?/', 'run' => 'ab', 'exact' => true];
+        // Each match reads "a0" into the loop of its group, which reads the
+        // rest of the run: no word of that loop alone makes the run, as only
+        // "a" starts an attempt.
+        yield 'run word read into the loop of the group' => ['pattern' => '/a0(?:[^x]+y)?/', 'run' => 'a0', 'exact' => true];
+        yield 'run word of three characters read into the loop of the group' => ['pattern' => '/foo(?:\w+y)?/', 'run' => 'foo', 'exact' => true];
         // The step counter sees nothing inside a possessive repeat of one
         // set, though the attempt reads the run: 1.17, 4.37, 17.12 and
         // 64.65 ms through preg_match_all() on 2 000 to 16 000 "a" with
@@ -311,6 +316,45 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     }
 
     /**
+     * The sixty-five characters each match of "a{65}(?:a+\d)?" reads before
+     * the loop of its group make one run word, and each match reads one:
+     * 0.17 then 2.59 ms through preg_match_all() on 100 then 400 of them, in
+     * the interpreter (PHP 8.4.28, PCRE2 10.49). The replay counts the
+     * attempt pinned a quarter through 256 such words some 12,500 groups
+     * deep, past the default recursion limit of 10,000: replayed under a
+     * deeper one, it confirms the witness, and under the default one it
+     * neither confirms nor refutes it.
+     */
+    #[Test]
+    public function test_every_match_search_cost_run_is_the_word_each_match_reads_into_the_loop(): void
+    {
+        $pattern = '/a{65}(?:a+\d)?/';
+        $run = str_repeat('a', 65);
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat($run, 100).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame([$run, 0], $matches[0], 'Oracle: the first match of '.$pattern.'.');
+        $this->assertSame(100, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() skips some of the run with '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, $run);
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, null], [$analysis->proof, $analysis->complexity, $analysis->searchCost], $pattern);
+        $cost = $analysis->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::ShortMatch, '', $run, null], [$cost->cause, $cost->prefix, $cost->run, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertSame(100, preg_match_all($interpreted, $cost->build(100)), $pattern.' skips some of its witness.');
+
+        $deeper = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(recursionLimit: 100_000)))->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $deeper, $pattern.' replayed under a deeper recursion limit');
+        $this->assertSame([$run, true], [$deeper->run, $deeper->replayed], $pattern.' replayed under a deeper recursion limit');
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertSame([$run, null], [$replayed->run, $replayed->replayed], $pattern.' in confirmed mode');
+    }
+
+    /**
      * One run word past the most a short match reads, the cost is left
      * unreported: the attempts grow on the engine all the same, and the
      * replay, on 256 run words, would not see where such a match ends.
@@ -333,8 +377,33 @@ final class RedosEveryMatchSearchCostTest extends TestCase
      */
     public static function provideMatchesOfMoreThan64RunWords(): iterable
     {
-        yield 'sixty-five characters before the optional group' => ['pattern' => '/a{65}(?:a+\d)?/'];
         yield 'a bounded repeat past the cutoff that ends a match of sixty-five characters' => ['pattern' => '/a(?:a+\d|a{1,64})?/'];
+    }
+
+    /**
+     * The run words tried stop at forty-eight: past them, a witness may lie
+     * where no word tried reaches, and the search of every match goes
+     * unread, replayed or not. Read for every match, "b{1,64}" is written
+     * out, and the cycles through its sixty-four steps give their
+     * forty-eight words before the loop of "d[^y]*z" gives its own; each
+     * match "a" reads the rest of a run of "ad" in that loop: 40 then 650 ms
+     * through preg_match_all() on 2,000 then 8,000 "ad" in the interpreter
+     * (PHP 8.4.28, PCRE2 10.49).
+     */
+    #[Test]
+    public function test_every_match_search_goes_unread_when_the_run_words_tried_stop_short(): void
+    {
+        $pattern = '/a(?:b{1,64}c)*(?:d[^y]*z)?/';
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat('ad', 100).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame(['a', 0], $matches[0], 'Oracle: the first match of '.$pattern.'.');
+        $this->assertSame(100, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() skips some of the run with '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'ad');
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
     }
 
     /**

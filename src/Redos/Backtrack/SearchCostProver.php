@@ -167,6 +167,12 @@ final class SearchCostProver
     private const MAX_WORDS_PER_CYCLE = 8;
 
     /**
+     * What an attempt may know of the character before it, where the search
+     * looks at it: its attempts start after each kind of character.
+     */
+    private const CONTEXTS = [ItemAutomaton::CONTEXT_START, ItemAutomaton::CONTEXT_WORD, ItemAutomaton::CONTEXT_NEWLINE, ItemAutomaton::CONTEXT_OTHER];
+
+    /**
      * The most words of different classes tried, from the pairs and from
      * each two-step cycle: two or four characters.
      */
@@ -455,17 +461,19 @@ final class SearchCostProver
         [$first, $required] = LastCodeUnit::firstAndRequired($regex, $target);
         $first = \in_array('NO_START_OPT', $startOptions, true) ? null : $first;
         $starts = self::starts($automaton, $first, $unicode);
+        // Whether the run words tried stopped short of those found.
+        $capped = false;
 
         try {
             // Under "(*NOTEMPTY)" no match is empty, and PHP never retries;
             // nor does a loop that calls preg_match() itself.
-            $found = null === $refused || $matchLoop ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, $everyMatch, $tied);
+            $found = null === $refused || $matchLoop ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, $everyMatch, $tied, $capped);
 
             // Or preg_match() stops at a short match, which the attempt
             // finds after it read the run, and the loop starts a call where
             // that match ends.
             if ($everyMatch && null === $found) {
-                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $capped, $matchLoop);
                 $cause = SearchCostCause::ShortMatch;
                 $exact = $exact && null !== $found && $found['exact'];
             }
@@ -477,7 +485,7 @@ final class SearchCostProver
                 $pnfa = (new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, false, true))->build()[0];
                 $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'));
                 $starts = self::starts($automaton, $first, $unicode);
-                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $matchLoop);
+                $found = $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $capped, $matchLoop);
                 $exact = [] === $pnfa->marks && null !== $found && $found['exact'];
             }
 
@@ -490,9 +498,9 @@ final class SearchCostProver
             if ($everyMatch && null === $found && !$matchLoop && [] !== $pnfa->marks) {
                 $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'), array_values($pnfa->marks));
                 $starts = self::starts($automaton, $first, $unicode);
-                $found = null === $refused ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, true, $tied);
+                $found = null === $refused ? null : $this->retryWitness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, $starts, true, $tied, $capped);
                 $cause = null === $found ? SearchCostCause::ShortMatch : SearchCostCause::EmptyMatchRetry;
-                $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
+                $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied, $capped);
                 $exact = false;
             }
 
@@ -507,8 +515,11 @@ final class SearchCostProver
             // exactly.
             if (!$everyMatch && null === $found && null !== $refused && ([] !== $pnfa->marks || [] !== $pnfa->keptWhole || [] !== $pnfa->abstractedLoops)) {
                 $pnfa = self::uncounted((new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, true, true))->build()[0]);
-                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'));
-                $found = $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, self::starts($automaton, $first, $unicode));
+                // Read in place, a lookaround's "\b", "\B", "^" or "\G" looks
+                // at the character before the attempt: its attempts start
+                // after each kind of character, as the proof's do.
+                $automaton = new ItemAutomaton($pnfa, $budget, $pnfa->looksBehindStart ? self::CONTEXTS : [ItemAutomaton::CONTEXT_START]);
+                $found = $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, self::starts($automaton, $first, $unicode), $capped);
                 $exact = false;
             }
         } catch (ModelLimitException) {
@@ -517,8 +528,10 @@ final class SearchCostProver
             return $everyMatch ? null : false;
         }
 
+        // Where the run words tried stopped short of those found, a witness
+        // may lie past them: the search goes unread.
         if (null === $found) {
-            return null;
+            return $capped ? false : null;
         }
 
         // No witness holds a character a possessive bounded repeat reads,
@@ -1486,14 +1499,17 @@ final class SearchCostProver
      *                                          when an attempt starts anywhere
      * @param bool                  $everyMatch whether the witness is the one of the loop of every match
      * @param bool                  $tied       whether each call of that loop tries its offset alone
+     * @param bool                  $capped     whether the run words tried stopped short of those found
+     *
+     * @param-out bool $capped
      *
      * @throws ModelLimitException
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
      */
-    private function retryWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool $everyMatch, bool $tied): ?array
+    private function retryWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool $everyMatch, bool $tied, bool &$capped): ?array
     {
-        $found = $this->witness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts);
+        $found = $this->witness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts, $capped);
         // preg_match() stops at an empty match inside the run, where the
         // loop of every match retries: without one, every call pays the
         // run.
@@ -1527,19 +1543,22 @@ final class SearchCostProver
      * @param int                   $refused      the attempts that refuse an empty match
      * @param array<int, int>|null  $starts       the character of each class an attempt starts at; null
      *                                            when one starts anywhere
+     * @param bool                  $capped       whether the run words tried stopped short of those found
+     *
+     * @param-out bool $capped
      *
      * @throws ModelLimitException
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
      */
-    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts): ?array
+    private function witness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$capped): ?array
     {
         $prefixes = [[]];
         for ($class = 0; $class < $automaton->classCount() && \count($prefixes) <= self::MAX_PREFIXES; $class++) {
             $prefixes[] = [$class];
         }
 
-        foreach ($this->runWords($automaton, $budget, $jumps) as $word) {
+        foreach ($this->runWords($automaton, $budget, $jumps, $starts, $capped) as $word) {
             $length = \count($word);
             $last = $automaton->representatives[$word[$length - 1]];
             // The word, repeated, ends each round with a newline: under
@@ -1608,16 +1627,19 @@ final class SearchCostProver
      *                                           when one starts anywhere
      * @param bool                 $searches     whether a call goes on to the next character when its
      *                                           attempt fails: not where it is tied to its start
+     * @param bool                 $capped       whether the run words tried stopped short of those found
      * @param bool                 $emptyToo     whether a call may end on an empty match, the loop
      *                                           going one byte on with no retry
+     *
+     * @param-out bool $capped
      *
      * @throws ModelLimitException
      *
      * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>, exact: bool}|null
      */
-    private function shortMatches(ItemAutomaton $automaton, Budget $budget, array $jumps, bool $finalNewline, bool $emptyRefused, ?array $starts, bool $searches, bool $emptyToo = false): ?array
+    private function shortMatches(ItemAutomaton $automaton, Budget $budget, array $jumps, bool $finalNewline, bool $emptyRefused, ?array $starts, bool $searches, bool &$capped, bool $emptyToo = false): ?array
     {
-        foreach ($this->runWords($automaton, $budget, $jumps) as $word) {
+        foreach ($this->runWords($automaton, $budget, $jumps, $starts, $capped) as $word) {
             $exact = true;
             $after = $this->callsEnd($automaton, $budget, $word, $jumps, $emptyRefused, $starts, $searches, $emptyToo, $exact);
             if (null === $after) {
@@ -1902,13 +1924,23 @@ final class SearchCostProver
      * bounded repeat the model reads as unbounded. Whether the attempts
      * read a word again and again is entersItself()'s to say.
      *
-     * @param array<int, true> $jumps
+     * Once those are tried, the word an attempt reads from where it starts
+     * into each cycle and round it again (leadIn()): "a0[^x]++." reads "a0"
+     * into "[^x]++", a run no word of that cycle alone gives where only "a"
+     * starts an attempt. Where there are more cycles or words than are
+     * tried, $capped says so: a witness may lie past them.
+     *
+     * @param array<int, true>     $jumps
+     * @param array<int, int>|null $starts the character of each class an attempt starts at; null when one
+     *                                     starts anywhere
+     *
+     * @param-out bool $capped
      *
      * @throws ModelLimitException
      *
-     * @return list<non-empty-list<int>>
+     * @return \Generator<int, non-empty-list<int>>
      */
-    private function runWords(ItemAutomaton $automaton, Budget $budget, array $jumps): array
+    private function runWords(ItemAutomaton $automaton, Budget $budget, array $jumps, ?array $starts, bool &$capped): \Generator
     {
         // The ways a run may go, read once; a cycle stays in the strongly
         // connected component of its items.
@@ -1928,6 +1960,7 @@ final class SearchCostProver
         $words = [];
         $mixed = [];
         $looped = [];
+        $cycles = [];
         foreach ($graph as $item => $successors) {
             if (1 === $sizes[$components[$item]] && !\in_array($item, $successors, true)) {
                 continue;
@@ -1938,14 +1971,21 @@ final class SearchCostProver
             }
 
             if (\count($words) >= self::MAX_WORDS) {
+                $capped = true;
+
                 continue;
             }
 
-            $labels = $this->cycle($automaton, $budget, $item, $graph, $components);
-            if (null === $labels) {
+            $cycle = $this->cycle($budget, $item, $graph, $components);
+            if (null === $cycle) {
                 continue;
             }
 
+            // A cycle is found from each of its items: it is led into once,
+            // from its least item round.
+            $least = array_keys($cycle, min($cycle), true)[0];
+            $cycles[implode(',', [...\array_slice($cycle, $least), ...\array_slice($cycle, 0, $least)])] ??= $cycle;
+            $labels = array_map(static fn (int $at): string => $automaton->masks[$at], $cycle);
             foreach (self::wordsOf($automaton, $labels) as $word) {
                 $words[implode(',', $word)] ??= $word;
             }
@@ -1960,7 +2000,112 @@ final class SearchCostProver
             $pairs[implode(',', $word)] ??= $word;
         }
 
-        return \array_slice([...array_values($words), ...array_values(array_diff_key($pairs + $mixed, $words))], 0, self::MAX_WORDS);
+        $found = [...array_values($words), ...array_values(array_diff_key($pairs + $mixed, $words))];
+        $capped = $capped || \count($found) > self::MAX_WORDS;
+        $tried = [];
+        foreach (\array_slice($found, 0, self::MAX_WORDS) as $word) {
+            $tried[implode(',', $word)] = true;
+
+            yield $word;
+        }
+
+        $sources = [];
+        foreach ($automaton->initials as $initial) {
+            $sources += array_fill_keys(array_filter($initial['items'], static fn (int $start): bool => isset($graph[$start])), true);
+        }
+
+        $first = null;
+        if (null !== $starts) {
+            $bytes = array_fill(0, max(1, (int) ceil($automaton->classCount() / 8)), 0);
+            foreach ($starts as $class => $_) {
+                $bytes[$class >> 3] |= 1 << ($class & 7);
+            }
+
+            $first = implode('', array_map(\chr(...), $bytes));
+        }
+
+        foreach ($cycles as $cycle) {
+            $labels = self::leadIn($automaton, $budget, $graph, $sources, $cycle, $first);
+            foreach (null === $labels ? [] : self::wordsOf($automaton, $labels) as $word) {
+                $key = implode(',', $word);
+                if (!isset($tried[$key])) {
+                    $tried[$key] = true;
+
+                    yield $word;
+                }
+            }
+        }
+    }
+
+    /**
+     * The labels of the shortest way an attempt reads from where it starts
+     * into the cycle, beside the cycle: each step of the way reads a class
+     * the step of the cycle beside it reads too, the first one a class an
+     * attempt starts at, and the way ends on the item of the cycle the next
+     * step of the cycle stands at. Then on round the cycle to a whole number
+     * of rounds. On a run of that word, an attempt started at each word
+     * reads its way into the cycle, which reads the word again and again:
+     * "a0[^x]++." reads "a0" into "[^x]++", which reads "a0" again. An
+     * attempt that starts on the cycle, beside its own step, reads the
+     * cycle's words, tried already.
+     *
+     * @param array<int, list<int>> $graph   the ways a run may go, by reading item
+     * @param array<int, true>      $sources the items attempts start with
+     * @param non-empty-list<int>   $cycle   the items of the cycle, in order
+     * @param string|null           $first   the classes an attempt starts at, as a mask; null for any
+     *
+     * @throws ModelLimitException
+     *
+     * @return non-empty-list<string>|null
+     */
+    private static function leadIn(ItemAutomaton $automaton, Budget $budget, array $graph, array $sources, array $cycle, ?string $first): ?array
+    {
+        $length = \count($cycle);
+        // A state is an item of the way and the step of the cycle beside it.
+        $parents = [];
+        foreach ($sources as $source => $_) {
+            for ($step = 0; $step < $length; $step++) {
+                if ($source !== $cycle[$step]) {
+                    $parents[$source * $length + $step] = -1;
+                }
+            }
+        }
+
+        $queue = array_keys($parents);
+        for ($head = 0; $head < \count($queue); $head++) {
+            $budget->step();
+            $state = $queue[$head];
+            $item = intdiv($state, $length);
+            $label = $automaton->masks[$item] & $automaton->masks[$cycle[$state % $length]];
+            if (ItemAutomaton::isEmpty(-1 === $parents[$state] && null !== $first ? $label & $first : $label)) {
+                continue;
+            }
+
+            $next = ($state % $length + 1) % $length;
+            foreach ($graph[$item] as $successor) {
+                if ($successor === $cycle[$next]) {
+                    $labels = [];
+                    for ($at = $state; -1 !== $at; $at = $parents[$at]) {
+                        $labels[] = $automaton->masks[intdiv($at, $length)] & $automaton->masks[$cycle[$at % $length]];
+                    }
+
+                    $labels = array_reverse($labels);
+                    $labels[0] = null === $first ? $labels[0] : $labels[0] & $first;
+                    for ($step = $next; 0 !== \count($labels) % $length; $step = ($step + 1) % $length) {
+                        $labels[] = $automaton->masks[$cycle[$step]];
+                    }
+
+                    return $labels;
+                }
+
+                if (!isset($parents[$successor * $length + $next])) {
+                    $parents[$successor * $length + $next] = $state;
+                    $queue[] = $successor * $length + $next;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -2019,17 +2164,17 @@ final class SearchCostProver
     }
 
     /**
-     * The labels of the shortest cycle from the item back to itself, the
-     * item's own first, inside its component.
+     * The items of the shortest cycle from the item back to itself, the
+     * item first, inside its component.
      *
      * @param array<int, list<int>> $graph
      * @param array<int, int>       $components
      *
      * @throws ModelLimitException
      *
-     * @return non-empty-list<string>|null
+     * @return non-empty-list<int>|null
      */
-    private function cycle(ItemAutomaton $automaton, Budget $budget, int $item, array $graph, array $components): ?array
+    private function cycle(Budget $budget, int $item, array $graph, array $components): ?array
     {
         $parents = [$item => $item];
         $queue = [$item];
@@ -2044,10 +2189,10 @@ final class SearchCostProver
                 if ($next === $item) {
                     $path = [];
                     for ($at = $current; $at !== $item; $at = $parents[$at]) {
-                        $path[] = $automaton->masks[$at];
+                        $path[] = $at;
                     }
 
-                    return [$automaton->masks[$item], ...array_reverse($path)];
+                    return [$item, ...array_reverse($path)];
                 }
 
                 if (!isset($parents[$next])) {

@@ -234,7 +234,14 @@ CHANGELOG
    that search again with each lookaround's body in place, no success
    counted behind a lookaround nor through such an atomic body, and one
    round of such a repeat each time a run enters it; so does a search the
-   model meets its limits on, or whose proof fails inside the library.
+   model meets its limits on, or whose proof fails inside the library, or
+   with no witness among the 48 run words of loops tried where the loops
+   give more. The run words tried go on to the word an attempt reads from
+   where it starts into a loop: `/a0[^x]++./` and `/foo\w+\d/` (32 and
+   970 ms on 8,000 `a0` and `foo`, `pcre.jit=0`), and the search of every
+   match of `/a0(?:[^x]+y)?/`, were proven safe and are reported. Read
+   again in place, a lookaround's `\B` looks at the character before each
+   attempt: `/(?=\Ba*!)\w/` (16 ms on 8,000 `a`) was proven safe.
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
    `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
    `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no
