@@ -548,6 +548,52 @@ final class RouteReachabilityTest extends TestCase
         $this->assertNull($fine['example']);
     }
 
+    /**
+     * The compiled matcher tries the routes sharing a prefix with one regex,
+     * a mark for each, and writes a mark off once its route has refused the
+     * request, at an offset that holds while it reaches the marks in the
+     * order of the regex. "/a//" reaches the mark of "nested" first, "a"
+     * being tried before "a/", then the one of "secure": the matcher leaves
+     * PCRE2 a regex it refuses, PHP warns, and no route of that regex
+     * answers. The warning is the router's: the analysis, which asks the
+     * matcher such a request, lets none out.
+     */
+    #[Test]
+    public function test_a_warning_of_the_matcher_stays_out_of_the_analysis(): void
+    {
+        $routes = self::collection([
+            'secure' => new Route('/{x}', requirements: ['x' => 'a|a/'], methods: ['GET', 'POST'], schemes: ['https']),
+            'nested' => new Route('/{x}/{y}/', requirements: ['x' => 'a|a/', 'y' => '[ab/]*?'], methods: ['POST'], schemes: ['https']),
+            'plain' => new Route('/{x}/', requirements: ['x' => 'a|b'], schemes: ['http']),
+            'slashes' => new Route('/{w}', requirements: ['w' => 'a//'], schemes: ['http']),
+        ]);
+
+        /** @var \ArrayObject<int, string> $warnings */
+        $warnings = new \ArrayObject();
+        set_error_handler(static function (int $level, string $message) use ($warnings): bool {
+            $warnings->append($message);
+
+            return true;
+        }, \E_WARNING);
+
+        try {
+            // Oracle: the matcher warns on that request, and answers it
+            // with no route, where "slashes" takes it.
+            $reached = FrameworkMatcher::reached($routes, 'A', '/a//', 'http');
+            $ofTheMatcher = \count($warnings);
+
+            $slashes = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'slashes');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame(0 === $ofTheMatcher ? 'slashes' : null, $reached);
+        $this->assertCount($ofTheMatcher, $warnings, 'The analysis lets out '.implode(', ', $warnings->getArrayCopy()));
+        $this->assertTrue($slashes['reachable']);
+        $this->assertNotNull($slashes['example']);
+        $this->assertTrue(FrameworkMatcher::serves($routes, 'slashes', $slashes['example']), 'slashes takes '.json_encode($slashes['example']));
+    }
+
     #[Test]
     public function test_routes_looked_up_by_their_path_come_first(): void
     {

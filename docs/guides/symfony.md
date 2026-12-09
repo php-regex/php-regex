@@ -611,7 +611,11 @@ then draws again a few times, leaving out the paths with as many trailing
 slashes that the route the matcher answered with matches, or the paths
 ending on the one drawn when it answered with none. A reachable route
 whose drawn requests all go elsewhere, or whose routes the dumper refuses,
-as the router then refuses them, gets no example.
+as the router then refuses them, gets no example. A PHP warning the
+matcher raises on one of those requests,
+`preg_match(): Compilation failed` where it tried routes sharing a prefix
+out of their order, stays out of the report: the matcher then answers with
+none of those routes, and the analysis reads it so.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless

@@ -35,7 +35,9 @@ CHANGELOG
    the answering route matches with as many trailing slashes: `/{y}/` for
    `GET` and `POST` after `/{x<.+?>}` for `GET` gets a `POST` request. A
    reachable route whose drawn requests all go elsewhere, or whose routes
-   the dumper refuses, gets none.
+   the dumper refuses, gets none. A PHP warning the matcher raises on one
+   of those requests, `preg_match(): Compilation failed` where it tried
+   routes sharing a prefix out of their order, stays out of the report.
  * `regex:routes` reads the trailing slashes of a request as the
    application's `symfony/routing` does: since 6.4.51, 7.4.24 and 8.1.12,
    the router looks a route with no variable up for a request with one

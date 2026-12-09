@@ -1282,6 +1282,14 @@ final class RouteConflictAnalyzer
      * route rather than take it as is. The path is given to it encoded, as
      * it decodes the path it reads.
      *
+     * The matcher tries the routes sharing a prefix with one regex, a mark
+     * for each, and writes a mark off once its route has refused the
+     * request, at an offset that holds while it reaches the marks in the
+     * order of the regex: reaching a later one first, as PCRE's ordered
+     * choice may, it leaves PCRE2 a regex it refuses, of which PHP warns.
+     * It then answers with no route of that regex, as the router does: the
+     * warning is the router's, and none of the analysis.
+     *
      * @param array{method: string, scheme: string, host: string, path: string} $request
      *
      * @return array{string|null, bool}
@@ -1289,11 +1297,14 @@ final class RouteConflictAnalyzer
     private static function answer(CompiledUrlMatcher $matcher, array $request): array
     {
         $matcher->setContext(new RequestContext('', $request['method'], $request['host'], $request['scheme']));
+        set_error_handler(static fn (): bool => true, \E_WARNING);
 
         try {
             $answer = $matcher->match(str_replace('%', '%25', $request['path']));
         } catch (RoutingException) {
             return [null, false];
+        } finally {
+            restore_error_handler();
         }
 
         $name = $answer['_route'] ?? null;
