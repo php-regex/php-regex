@@ -21,7 +21,7 @@ preg_match('/[:alpha:]+/', $value);
 // preg_match(): Compilation failed: POSIX named classes are supported only within a class at offset 9
 ```
 
-`[[:alpha:]]` is a character class with one member, the POSIX class `alpha`. Alone, `[:alpha:]` has no class around it. PCRE2 recognizes the form and refuses it at the `]` that ends it: offset 9, counted from the opening delimiter. That is the offset PCRE2 10.49 prints, and so are the others of this page. PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print another for each example: 0 here, the `[` that opens the form, then 5 and 3. The 10.46 that Debian 13 packages prints 0 and 5 as they do, and 8 for the unknown name, as 10.49 does.
+`[[:alpha:]]` is a character class with one member, the POSIX class `alpha`. Alone, `[:alpha:]` has no class around it. PCRE2 recognizes the form and refuses it at the `]` that ends it: offset 9, counted from the opening delimiter. That is the offset PCRE2 10.49 prints, and so are the others of this page; the 10.47 that Alpine Linux 3.23 packages prints them all as well. PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print another for each example: 0 here, the `[` that opens the form, then 5 and 3. The 10.46 that Debian 13 packages prints 0 and 5 as they do, and 8 for the unknown name, as 10.49 does.
 
 ## Why PHP prints it
 
@@ -69,8 +69,8 @@ preg_match('/^[[:alnum:]_]+$/', 'ab_9'); // matches "ab_9"
 
 ## What PHPRegex reports
 
-- `regex.posix.outsideClass` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs), 9 on PCRE2 10.49 and 0 on 10.39 to 10.44 and on 10.46, and no hint.
-- `regex.posix.invalid` for `/[[:foo:]]/`: "Invalid POSIX class: "foo"." The library gives the offset of the PCRE2 it targets, 8 on PCRE2 10.46 and 10.49 and 3 on 10.39 to 10.44, and no hint.
+- `regex.posix.outsideClass` for `/[:alpha:]+/`: "POSIX named classes are supported only within a class." The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs), 9 on PCRE2 10.47 and 10.49 and 0 on 10.39 to 10.44 and on 10.46, and no hint.
+- `regex.posix.invalid` for `/[[:foo:]]/`: "Invalid POSIX class: "foo"." The library gives the offset of the PCRE2 it targets, 8 on PCRE2 10.46, 10.47 and 10.49 and 3 on 10.39 to 10.44, and no hint.
 
 [Open `/[:alpha:]+/` in the playground](/#pattern=%2F%5B%3Aalpha%3A%5D%2B%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
 

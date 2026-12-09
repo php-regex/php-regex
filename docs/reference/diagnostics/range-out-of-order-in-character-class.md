@@ -21,7 +21,7 @@ preg_match('/[z-a]/', $value);
 // preg_match(): Compilation failed: range out of order in character class at offset 4
 ```
 
-`[z-a]` asks for the characters from `z` down to `a`. PCRE2 reads a range upwards, from the lower character to the higher one, and finds nothing in it. The offset is the end of the range. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 3 here, and so does the 10.46 that Debian 13 packages. `preg_replace()` and the other functions print the same message under their own name.
+`[z-a]` asks for the characters from `z` down to `a`. PCRE2 reads a range upwards, from the lower character to the higher one, and finds nothing in it. The offset is the end of the range. PCRE2 10.49 prints the offsets this page shows, and so does the 10.47 that Alpine Linux 3.23 packages; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 3 here, and so does the 10.46 that Debian 13 packages. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 
@@ -88,7 +88,7 @@ For `[\d-a]`, decide what the hyphen means. A digit or a hyphen is `[\d-]`.
 
 ## What PHPRegex reports
 
-- `regex.range.reversed` for `/[z-a]/`: `Invalid range "z-a": start character comes after end character.` The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): 4 on PCRE2 10.49, 3 on 10.39 to 10.44 and on 10.46. It adds the hint: `Write the lower end of the range first, or escape the "-" as "\-" to match it literally.`
+- `regex.range.reversed` for `/[z-a]/`: `Invalid range "z-a": start character comes after end character.` The library gives the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): 4 on PCRE2 10.47 and 10.49, 3 on 10.39 to 10.44 and on 10.46. It adds the hint: `Write the lower end of the range first, or escape the "-" as "\-" to match it literally.`
 - `regex.range.invalidBounds` for `/[\d-a]/`, which PHP refuses with `invalid range in character class`: `Invalid range in character class: a character type, POSIX class, or Unicode property cannot be a range endpoint at position 4.`
 
 [Open `/[z-a]/` in the playground](/#pattern=%2F%5Bz-a%5D%2F&subject=abc): the Diagnostics tab shows the code, its message, and what PHP says.
