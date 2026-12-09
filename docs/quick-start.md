@@ -87,10 +87,10 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 
 $validation = $regex->validate('/^\d{4}-\d{2}-\d{2}$/');
-echo $validation->isValid ? "valid\n" : $validation->error."\n";
+echo $validation->isValid ? "valid\n" : $validation->error."\n"; // valid
 
 $redos = $regex->redos('/^(?:a+)+$/');
-echo $redos->headline(), "\n";
+echo $redos->headline(), "\n"; // Exponential backtracking (proven)
 ```
 {: data-run="library" }
 
@@ -99,6 +99,9 @@ If `redos()` proves the pattern vulnerable, the result also carries its witness:
 For lower-level work, call `Regex::parser()` and reuse one configured parser instead of building a new one for every analysis:
 
 ```php
+use PHPRegex\Toolkit\Regex;
+
+$regex = Regex::create();
 $parser = $regex->parser();
 $ast = $parser->parse('/(?<year>\d{4})/');
 $result = $parser->validate('/(?<year>\d{4})/');

@@ -97,6 +97,7 @@ final class GuideExamplesTest extends TestCase
         'docs/cookbook/url.md',
         'docs/cookbook/username.md',
         'docs/cookbook/uuid.md',
+        'docs/quick-start.md',
         'docs/reference/diagnostics.md',
         'docs/reference/diagnostics/allocation-of-jit-memory-failed.md',
         'docs/reference/diagnostics/backtrack-limit-exhausted.md',
