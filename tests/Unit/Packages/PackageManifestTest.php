@@ -327,6 +327,10 @@ final class PackageManifestTest extends TestCase
             // The options an inline setting turns on or off, "U" among them,
             // which decide whether a repeat tries its body first.
             'Parser\Syntax\InlineFlags',
+            // The other case of a character in the target's Unicode tables,
+            // which decides whether a class read caselessly holds every
+            // character, the item PCRE2 moves to the end in one step.
+            'Parser\Validation\OtherCases',
         ],
         'Symfony' => [
             'Linter\AnalysisService', 'Linter\Config\ProjectTarget', 'Linter\Console\ConsoleLintRequest',

@@ -41,13 +41,15 @@ final class TranspileContext
     private array $notes = [];
 
     /**
-     * @param bool                       $scriptsAlone whether a bare script name, "\p{Han}", is the
-     *                                                 script alone, as before PCRE2 10.40, rather
-     *                                                 than its script extensions
-     * @param string|null                $sourceBody   the body of the pattern, without its delimiters
-     *                                                 and flags, which the positions of a refusal count in
-     * @param (\Closure(): ?string)|null $underU       the message of the refusal the target gives the
-     *                                                 pattern with u added, null when it carries it
+     * @param bool                       $scriptsAlone   whether a bare script name, "\p{Han}", is the
+     *                                                   script alone, as before PCRE2 10.40, rather
+     *                                                   than its script extensions
+     * @param string|null                $sourceBody     the body of the pattern, without its delimiters
+     *                                                   and flags, which the positions of a refusal count in
+     * @param (\Closure(): ?string)|null $underU         the message of the refusal the target gives the
+     *                                                   pattern with u added, null when it carries it
+     * @param bool                       $wordTakesMarks whether "\w" under u takes the non-spacing marks
+     *                                                   and the connector punctuation, as from PCRE2 10.43
      */
     public function __construct(
         public string $sourcePattern,
@@ -56,6 +58,7 @@ final class TranspileContext
         public bool $scriptsAlone = false,
         public ?string $sourceBody = null,
         private readonly ?\Closure $underU = null,
+        public bool $wordTakesMarks = true,
     ) {}
 
     /**

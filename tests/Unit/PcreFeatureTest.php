@@ -58,6 +58,10 @@ final class PcreFeatureTest extends TestCase
         yield 'possessive repeat once' => [PcreFeature::PossessiveRepeatOnceIsAtomic, '10.33', '10.34'];
         yield 'non-atomic assertion names' => [PcreFeature::NonAtomicAssertionNames, '10.33', '10.34'];
         yield 'lookbehind in a lookahead measured' => [PcreFeature::LookbehindInLookaheadMeasured, '10.33', '10.34'];
+        // php:7.4.5 (10.33): the search of "/a.*+x/s" on 2,000 then 8,000
+        // "a" and an "x" takes 0.68 then 10.7 ms with the JIT; php:7.4.10
+        // (10.34), 0.02 then 0.08 ms.
+        yield 'a run of any character moved in one step by the JIT' => [PcreFeature::JitMovesAnyCharacterRunInOneStep, '10.33', '10.34'];
         yield 'DEFINE skipped in a lookbehind' => [PcreFeature::DefineSkippedInLookbehind, '10.34', '10.35'];
         yield 'non-atomic assertion short syntax' => [PcreFeature::NonAtomicAssertionShortSyntax, '10.34', '10.35'];
         yield 'overflowing backslash number as octal' => [PcreFeature::OverflowingBackslashNumberIsOctal, '10.36', '10.37'];

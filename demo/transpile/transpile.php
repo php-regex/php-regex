@@ -11,6 +11,7 @@ use PHPRegex\Toolkit\Regex;
  * - transpile() through the facade
  * - The ready-to-paste literal for JavaScript and Python
  * - Reading the warnings when a dialect needs a workaround
+ * - Go and Rust, whose linear-time engines refuse what they cannot match
  */
 
 require_once __DIR__ . '/../../vendor/autoload.php';
@@ -42,3 +43,32 @@ foreach (['javascript', 'python'] as $target) {
 
 echo "The transpiler rewrites what the target dialect lacks — here the named\n";
 echo "backreference — and tells you exactly what it had to change.\n";
+
+// Go's regexp and Rust's regex match in linear time: they keep no text to
+// match again, so the backreference above has no equivalent there. The
+// transpiler says so instead of writing a pattern that matches otherwise.
+$date = '/^(?<year>\d{4})-(?<month>\d{2})$/D';
+
+echo "\n=== Go and Rust ===\n";
+echo "Pattern: {$date}\n\n";
+
+foreach (['go', 'rust'] as $target) {
+    $result = $regex->transpile($date, $target);
+
+    echo "Target: {$target}\n";
+    echo "  Literal:      {$result->literal}\n";
+    echo "  Constructor:  {$result->constructor}\n";
+
+    foreach ($result->notes as $note) {
+        echo "  Note:         {$note}\n";
+    }
+
+    try {
+        $regex->transpile($pattern, $target);
+    } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
+        echo "  Refused:      {$pattern}\n";
+        echo "                {$e->getMessage()}\n";
+    }
+
+    echo "\n";
+}

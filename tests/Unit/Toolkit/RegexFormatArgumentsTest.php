@@ -134,7 +134,7 @@ final class RegexFormatArgumentsTest extends TestCase
     public function test_transpile_names_the_dialects_it_takes(): void
     {
         $this->expectException(InvalidRegexOptionException::class);
-        $this->expectExceptionMessageIsOrContains('Unknown transpile dialect: bogus. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py.');
+        $this->expectExceptionMessageIsOrContains('Unknown transpile dialect: bogus. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.');
 
         Regex::create()->transpile('/(/', 'bogus');
     }

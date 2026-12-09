@@ -5,7 +5,7 @@ head_title: "PHPRegex as an MCP server for a coding agent"
 
 # MCP Server Guide
 
-This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML or Python, and whether it backtracks catastrophically.
+This guide covers the PHPRegex MCP server, which serves the library's read-only questions about a pattern to any client of the Model Context Protocol: a coding agent that writes a `preg_match()` call can ask whether the pattern compiles on your PHP, what it means, how it lays out, how it reads in JavaScript, HTML, Python, Go or Rust, and whether it backtracks catastrophically.
 
 <div class="page-filter">
   <label class="visually-hidden" for="page-filter-input">Filter the MCP guide</label>
@@ -25,7 +25,7 @@ The server speaks the Model Context Protocol over stdin and stdout, one JSON doc
 | `regex_validate` | Does the target PHP compile this pattern? With the error, its byte offset and a hint when it does not |
 | `regex_explain` | What does this pattern match, in plain language? |
 | `regex_format` | How does this pattern lay out over lines, or compact to one? |
-| `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, and what is lost on the way? |
+| `regex_transpile` | How does this pattern read in JavaScript, in an HTML `pattern` attribute, in Python, in Go, in Rust, and what is lost on the way? |
 | `regex_redos` | Does this pattern backtrack catastrophically? With the witness input, the hotspots and the recommendations |
 
 Every tool is read-only and idempotent, and tells the client so. Every tool takes the pattern as written in PHP source, delimiters and flags included (`/^\d+$/i`), and judges it for a PHP version and the PCRE2 release it bundles.
@@ -180,7 +180,7 @@ The document of `regex format --json`: the pattern laid out or compacted, whethe
 | Argument | Meaning |
 |----------|---------|
 | `pattern` | The pattern |
-| `dialect` | `javascript` or `js`, `html_pattern` or `html`, `python` or `py` |
+| `dialect` | `javascript` or `js`, `html_pattern` or `html`, `python` or `py`, `go` or `golang`, `rust` or `rs` |
 | `python_version` | The Python release the pattern runs on, as `3.11`, which carries atomic groups |
 | `php_version`, `pcre_version` | The target |
 

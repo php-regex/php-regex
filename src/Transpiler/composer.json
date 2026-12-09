@@ -1,13 +1,15 @@
 {
     "name": "php-regex/regex-transpiler",
     "type": "library",
-    "description": "Transpiles PCRE patterns to JavaScript and Python regular expressions, with the losses reported.",
+    "description": "Transpiles PCRE patterns to JavaScript, Python, Go and Rust regular expressions, with the losses reported.",
     "keywords": [
         "regex",
         "pcre",
         "transpiler",
         "javascript",
-        "python"
+        "python",
+        "go",
+        "rust"
     ],
     "homepage": "https://php-regex.com",
     "license": "MIT",

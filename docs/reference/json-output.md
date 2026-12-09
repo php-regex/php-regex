@@ -652,7 +652,7 @@ no equivalent for stops it with the envelope too, stage `pattern`, without a
 
 | key | type | meaning |
 |---|---|---|
-| `dialect` | string | The dialect, by its full name: `javascript`, `html_pattern` or `python`; an open set |
+| `dialect` | string | The dialect, by its full name: `javascript`, `html_pattern`, `python`, `go` or `rust`; an open set |
 | `source` | string | The PCRE pattern given |
 | `pattern` | string | The pattern body in the target dialect |
 | `flags` | string | The target's flags |
@@ -1231,7 +1231,11 @@ settles the verdict: next to `"proof": "proven"` and `"complexity": "linear"`
 the analysis carries no finding and no hotspot, and `vulnerable_part`,
 `trigger`, `false_positive_risk` and `suggested_rewrite` are `null` and
 `recommendations` empty. `/a+/`, which the heuristics alone call `medium`, is
-`safe (proven)` with none of them.
+`safe (proven)` with none of them. Where `abstractions` also lists
+`search of every match not read exactly`, the search of every match went
+unread, its witness through a shape the model does not read exactly and
+confirmed by no replay: one attempt is proven linear all the same, and
+`RedosAnalysis::isProvenSafe()` is false.
 
 | key | type | meaning |
 |---|---|---|

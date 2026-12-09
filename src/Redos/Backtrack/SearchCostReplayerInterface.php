@@ -37,34 +37,51 @@ interface SearchCostReplayerInterface
      * an empty match inside the run, then retries there an attempt that
      * refuses it, reads what is left of the run and fails; null when the
      * limits of the options leave the replay unable to finish its count.
+     *
+     * @param array{int, int}|null $calls the offsets of the two calls of the loop pinned, as
+     *                                    callsFromTheStart() gives them; a quarter and half-way
+     *                                    through the run when null
      */
-    public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool;
+    public function replaysEveryMatch(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool;
 
     /**
      * Whether the attempts of the loop of the functions that look for every
      * match, started inside the run, each read what is left of it before
      * they end on a short match past their start; null when the limits of
      * the options leave the replay unable to finish its count.
+     *
+     * @param array{int, int}|null $calls the offsets of the two calls of the loop pinned, as
+     *                                    callsFromTheStart() gives them; a quarter and half-way
+     *                                    through the run when null
      */
-    public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool;
+    public function replaysShortMatches(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool;
 
     /**
      * Whether the attempts of a loop that calls preg_match() again where
      * each match ends, started inside the run, each read what is left of it
      * before they end on a short match, or on an empty one; null when the
      * limits of the options leave the replay unable to finish its count.
+     *
+     * @param array{int, int}|null $calls the offsets of the two calls of the loop pinned, as
+     *                                    callsFromTheStart() gives them; a quarter and half-way
+     *                                    through the run when null
      */
-    public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null): ?bool;
+    public function replaysMatchLoop(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, ?array $calls = null): ?bool;
 
     /**
-     * Whether the loop of every match, followed from the subject's start,
-     * makes a call of its own at each attempt the replays of that loop pin,
-     * every match before the second ending within a short match of where
-     * its call started; null when the limits of the options leave the replay
-     * unable to finish its count.
+     * The two calls of the loop of every match, followed from the subject's
+     * start, that the replays of that loop pin: the first it makes a quarter
+     * through the run or past it, and the first it makes a quarter of the
+     * run past that or more, starting at the same place in a run word, by
+     * three quarters of the run at most; every match before the second ends
+     * within a short match of where its call started. False when the loop
+     * makes no such calls, null when the limits of the options leave the
+     * replay unable to follow it.
      *
      * @param bool $retries whether the loop is PHP's own, which retries after an empty match, or
      *                      one of preg_match() calls, which goes one byte on
+     *
+     * @return array{int, int}|false|null
      */
-    public function reachesFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): ?bool;
+    public function callsFromTheStart(string $pattern, string $prefix, string $run, string $breaker, ?ConfirmationOptions $options = null, bool $retries = true): array|false|null;
 }
