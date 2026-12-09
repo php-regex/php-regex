@@ -29,7 +29,7 @@ Features
 - Lints a whole codebase: patterns extracted from `preg_*` calls, `RegexIterator` and `filter_var()`, eight library presets and your own helpers, followed through the constants, variables and properties that hold them and the concatenations, interpolations and `sprintf()` calls that build them, then judged by 53 lint rules; the pattern arguments built at run time are counted, and `--report-dynamic` lists them.
 - ReDoS verdicts proven on a model of PCRE's backtracking, with the input that triggers a vulnerable pattern; confirmed mode replays it on the running PCRE — plus a benchmark command.
 - Automata comparison of two patterns: intersection, subset, equivalence, with counter-examples.
-- Transpiles PCRE patterns to JavaScript, HTML `pattern` attributes and Python; renders the AST as text or SVG and the NFA as DOT or Mermaid.
+- Transpiles PCRE patterns to JavaScript, HTML `pattern` attributes, Python, Go and Rust; renders the AST as text or SVG and the NFA as DOT or Mermaid.
 - CI-ready reports in five formats with three stable exit codes, and a self-updating `regex.phar`.
 
 Installation
@@ -59,7 +59,7 @@ Commands
 |---------|-------------|---------|-------------|
 | `parse` | Parse and recompile a pattern | `highlight` | Highlight a regex for display |
 | `analyze` | Parse, validate, analyze ReDoS risk | `validate` | Validate a pattern |
-| `compare` | Compare two patterns (automata) | `transpile` | Transpile to js, html or python |
+| `compare` | Compare two patterns (automata) | `transpile` | Transpile to js, html, python, go or rust |
 | `explain` | Explain a pattern in plain language | `lint` | Lint patterns in PHP sources |
 | `debug` | Deep ReDoS analysis, heatmap | `version` | Display version information |
 | `redos` | Benchmark patterns for ReDoS | `self-update` | Update the phar in place |

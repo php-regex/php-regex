@@ -1,0 +1,1054 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Transpiler\Target\LinearTime;
+
+use PHPRegex\Parser\Analysis\InertCommitments;
+use PHPRegex\Parser\Analysis\LengthRangeCalculator;
+use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
+use PHPRegex\Parser\Node\AssertionNode;
+use PHPRegex\Parser\Node\BackrefNode;
+use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\CharClassNode;
+use PHPRegex\Parser\Node\CharLiteralNode;
+use PHPRegex\Parser\Node\CharLiteralType;
+use PHPRegex\Parser\Node\CharTypeNode;
+use PHPRegex\Parser\Node\CommentNode;
+use PHPRegex\Parser\Node\ConditionalNode;
+use PHPRegex\Parser\Node\ControlCharNode;
+use PHPRegex\Parser\Node\DefineNode;
+use PHPRegex\Parser\Node\DotNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\KeepNode;
+use PHPRegex\Parser\Node\LimitMatchNode;
+use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
+use PHPRegex\Parser\Node\PosixClassNode;
+use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
+use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\ScriptRunNode;
+use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Node\SubroutineNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
+use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
+use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
+use PHPRegex\Transpiler\Target\JavaScript\JavaScriptProperties;
+use PHPRegex\Transpiler\Target\JavaScript\ScriptNames;
+use PHPRegex\Transpiler\TranspileContext;
+
+/**
+ * Compiles PCRE AST nodes into the syntax Go's regexp package and Rust's
+ * regex crate read, RE2's.
+ *
+ * Both engines match in a time linear in the subject: they have no
+ * lookaround, no backreference, no recursion and nothing that commits. A
+ * pattern holding one is refused, but for a possessive quantifier, an
+ * atomic group or a "\R" that commits to nothing, printed plain. What is
+ * left they match as PCRE does, the leftmost match a backtracking engine
+ * finds first, with two places where neither can say what PCRE says and
+ * the pattern is written with a warning: "$" without D and "\Z", which
+ * also match before a newline that ends the subject, and "^" under m,
+ * which does not match after one.
+ *
+ * Without u PCRE folds the case of the ASCII letters alone, where both
+ * engines fold Unicode ("k" with the Kelvin sign): case is then spelled
+ * out, "[aA]". Under u it is theirs, "(?i)".
+ *
+ * @internal
+ */
+final class LinearTimePrinter extends AbstractTargetPrinter
+{
+    private const META_CHARACTERS = [
+        '\\' => true, '.' => true, '^' => true, '$' => true,
+        '[' => true, ']' => true, '(' => true, ')' => true,
+        '|' => true, '*' => true, '+' => true, '?' => true, '{' => true, '}' => true,
+    ];
+
+    /**
+     * What a class reads otherwise than as itself: in Rust "[" opens a
+     * class inside the class, and "&&", "--" and "~~" are its operations.
+     */
+    private const CHAR_CLASS_META = [
+        '\\' => true, ']' => true, '[' => true, '^' => true, '-' => true, '&' => true, '~' => true,
+    ];
+
+    /**
+     * The POSIX classes PCRE, Go and Rust name alike, and read alike in
+     * ASCII.
+     */
+    private const POSIX_CLASSES = ['alnum', 'alpha', 'ascii', 'blank', 'cntrl', 'digit', 'graph', 'lower', 'print', 'punct', 'space', 'upper', 'word', 'xdigit'];
+
+    /**
+     * What "\h" matches under u.
+     */
+    private const HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0], [0x1680, 0x1680], [0x180E, 0x180E], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]];
+
+    /**
+     * What "\v" matches under u.
+     */
+    private const VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85], [0x2028, 0x2029]];
+
+    /**
+     * The bytes "\h" takes without u, each read as the character of its
+     * value.
+     */
+    private const BYTE_HORIZONTAL_SPACE_RANGES = [[0x09, 0x09], [0x20, 0x20], [0xA0, 0xA0]];
+
+    /**
+     * The bytes "\v" takes without u.
+     */
+    private const BYTE_VERTICAL_SPACE_RANGES = [[0x0A, 0x0D], [0x85, 0x85]];
+
+    private const GENERAL_CATEGORIES = '/^(?:C[cfnos]?|L[Clmotu]?|M[cen]?|N[dlo]?|P[cdefios]?|S[ckmo]?|Z[lps]?)$/';
+
+    private bool $inCharClass = false;
+
+    private string $source = '';
+
+    /**
+     * The flags the engine is given before the pattern.
+     */
+    private string $engineFlags = '';
+
+    /**
+     * The possessive quantifiers and atomic groups of the pattern that
+     * commit to nothing, by where they start: printed plain.
+     */
+    private InertCommitments $inert;
+
+    /**
+     * Whether a match must take a character after the item the printer
+     * stands at: a line start after the newline that ends the subject,
+     * which the engines take and PCRE does not, then goes nowhere.
+     */
+    private bool $textFollows = false;
+
+    /**
+     * Whether the pattern may read lines anywhere, by its flag or by an
+     * inline option.
+     */
+    private bool $mayReadLines = false;
+
+    private bool $warnedOfAnEnd = false;
+
+    private bool $warnedOfALineStart = false;
+
+    /**
+     * @var array<int, bool> whether each repeat printed is lazy where it stands, U swapping greedy and lazy in its scope alone, keyed by its object id
+     */
+    private array $lazyRepeats = [];
+
+    public function __construct(TranspileContext $context, private readonly LinearTimeEngine $engine)
+    {
+        parent::__construct($context);
+        $this->inert = new InertCommitments();
+    }
+
+    /**
+     * The flags an engine is given for a pattern's own: "m" and "s" as
+     * they are, and "i" under u alone, where PCRE folds Unicode as the
+     * engines do. Without u case is spelled out by the printer.
+     */
+    public static function engineFlags(string $flags): string
+    {
+        return (str_contains($flags, 'i') && str_contains($flags, 'u') ? 'i' : '')
+            .(str_contains($flags, 'm') ? 'm' : '')
+            .(str_contains($flags, 's') ? 's' : '');
+    }
+
+    #[\Override]
+    public function visitRegex(RegexNode $node): string
+    {
+        $this->enterPattern($node);
+        $this->source = $node->source ?? '';
+        $this->engineFlags = self::engineFlags($node->flags);
+        $this->inert = InertCommitments::of($node);
+        $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
+        $this->lazyRepeats = [];
+
+        $printed = $node->pattern->accept($this);
+        $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
+        if (null !== $divergence) {
+            $this->unsupported($divergence[0], $divergence[1]);
+        }
+
+        $limit = $this->engine->repeatLimit();
+        $repeat = null === $limit ? null : self::repeatPast($node->pattern, $limit, $limit);
+        if (null !== $repeat) {
+            $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied.', $this->engine->label(), $limit), $repeat);
+        }
+
+        return $printed;
+    }
+
+    #[\Override]
+    public function visitAlternation(AlternationNode $node): string
+    {
+        $alternatives = [];
+        foreach ($node->alternatives as $alternative) {
+            $alternatives[] = $alternative->accept($this);
+        }
+
+        return implode($this->inCharClass ? '' : '|', $alternatives);
+    }
+
+    #[\Override]
+    public function visitSequence(SequenceNode $node): string
+    {
+        // Nothing follows the last item inside the sequence: once it is
+        // read, what follows is what followed the sequence.
+        $outer = $this->textFollows;
+        $after = $this->mayReadLines ? $this->textAfterEach($node->children) : [];
+        $result = '';
+        foreach ($node->children as $index => $child) {
+            $this->textFollows = $outer || ($after[$index] ?? false);
+            $result .= $child->accept($this);
+        }
+
+        return $result;
+    }
+
+    #[\Override]
+    public function visitGroup(GroupNode $node): string
+    {
+        // An option set inside a group ends with it.
+        $scope = $this->scope();
+        if (GroupType::InlineFlags === $node->type) {
+            if (!$this->applyInlineFlags((string) $node->flags, 'imsxU')) {
+                return $this->unsupported('The inline flags (?'.(string) $node->flags.') cannot be carried into '.$this->engine->label().'.', $node);
+            }
+
+            if (self::isBareOptionSetting($node)) {
+                return '';
+            }
+
+            $child = $node->child->accept($this);
+            $this->restoreScope($scope);
+
+            return '(?:'.$child.')';
+        }
+
+        $this->refuseNonAtomic($node, $this->engine->label());
+
+        $refusal = match ($node->type) {
+            GroupType::LookaheadPositive, GroupType::LookaheadNegative => 'Lookaheads are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
+            GroupType::LookbehindPositive, GroupType::LookbehindNegative => 'Lookbehinds are not supported in '.$this->engine->label().', which matches in linear time and never looks around.',
+            GroupType::BranchReset => 'Branch reset groups are not supported in '.$this->engine->label().'.',
+            GroupType::ScanSubstring => 'Substring scans are not supported in '.$this->engine->label().'.',
+            GroupType::Atomic => $this->inert->isInertAtomic($node->getStartPosition()) ? null : 'Atomic groups are not supported in '.$this->engine->label().', which never commits to what it matched.',
+            default => null,
+        };
+        if (null !== $refusal) {
+            return $this->unsupported($refusal, $node);
+        }
+
+        if (GroupType::Named === $node->type && !$this->engine->namesGroupsPastAscii() && 1 !== LibraryPcre::match('/^\w+$/D', (string) $node->name)) {
+            return $this->unsupported($this->engine->label().' names a group with ASCII letters, digits and underscores alone: "'.(string) $node->name.'" cannot be carried.', $node);
+        }
+
+        $child = $node->child->accept($this);
+        $this->restoreScope($scope);
+
+        return match ($node->type) {
+            GroupType::Capturing => '('.$child.')',
+            GroupType::Named => '(?P<'.(string) $node->name.'>'.$child.')',
+            GroupType::Atomic => $this->plainCommitment('(?:'.$child.')', 'the atomic group'),
+            default => '(?:'.$child.')',
+        };
+    }
+
+    #[\Override]
+    public function visitQuantifier(QuantifierNode $node): string
+    {
+        $possessive = QuantifierType::Possessive === $node->type;
+        $this->lazyRepeats[spl_object_id($node)] = !$possessive && '' !== $this->lazySuffix($node);
+        if ($possessive && !$this->inert->isInertPossessive($node->getStartPosition())) {
+            return $this->unsupported('Possessive quantifiers are not supported in '.$this->engine->label().', which never commits to what it matched.', $node);
+        }
+
+        $assertion = $this->repeatedAssertion($node);
+        if (null !== $assertion) {
+            return $assertion;
+        }
+
+        $repeated = $node->node->accept($this);
+        if ($node->node instanceof SequenceNode || $node->node instanceof AlternationNode) {
+            $repeated = '(?:'.$repeated.')';
+        }
+
+        $repeated .= $this->writtenQuantifier($node);
+        if ($possessive) {
+            // Nothing that follows takes back what it matched: greedy, and
+            // greedy still under U, reads the same matches.
+            return $this->plainCommitment($repeated, 'the possessive quantifier');
+        }
+
+        return $repeated.$this->lazySuffix($node);
+    }
+
+    #[\Override]
+    public function visitLiteral(LiteralNode $node): string
+    {
+        if ('' === $node->value) {
+            return '';
+        }
+
+        if ($node->isRaw) {
+            return $node->value;
+        }
+
+        $this->refuseALoneByte($node->value, $node, $this->inCharClass);
+        if ($this->inCharClass) {
+            return $this->escape($node->value);
+        }
+
+        if ($this->caseless && !$this->unicode) {
+            return $this->spelledLiteral($node->value);
+        }
+
+        return $this->caseScoped($this->escape($node->value), $this->caseless);
+    }
+
+    #[\Override]
+    public function visitCharLiteral(CharLiteralNode $node): string
+    {
+        $codePoint = $node->codePoint;
+
+        if (CharLiteralType::UnicodeNamed === $node->type) {
+            if ($codePoint < 0) {
+                return $this->unsupported('Unicode named character escape with unknown name cannot be converted.', $node);
+            }
+
+            if (1 !== LibraryPcre::match('/^\\\\N\\{[ \\t]*U\\+/', $node->originalRepresentation)) {
+                return $this->unsupported('PCRE2 does not support \N{name}: write the character as \N{U+hhhh}.', $node);
+            }
+
+            $this->context->addWarning('Converted Unicode named character to code point escape.');
+        }
+
+        $this->refuseAByteEscape($codePoint, $node);
+
+        return $this->character($codePoint);
+    }
+
+    #[\Override]
+    public function visitControlChar(ControlCharNode $node): string
+    {
+        return $this->character($node->codePoint);
+    }
+
+    #[\Override]
+    public function visitCharType(CharTypeNode $node): string
+    {
+        if (!$this->inCharClass) {
+            $this->warnOfASetPastAscii($node);
+        }
+
+        $type = $node->value;
+        if ('h' === $type || 'v' === $type) {
+            $this->context->addNote('Converted \\'.$type.' to character class.');
+            $set = self::rangesOf($this->spaces($type));
+
+            return $this->inCharClass ? $set : '['.$set.']';
+        }
+
+        if ('R' === $type && $this->inert->isInertAtomic($node->getStartPosition())) {
+            // "\R" tries "\r\n" first and keeps it: unless a "\n" may
+            // follow, the alternation in that order reads the same matches.
+            // PCRE refuses it in a class.
+            return $this->plainCommitment('(?:\r\n|['.self::rangesOf($this->spaces('v')).'])', '\R');
+        }
+
+        if (!\in_array($type, ['d', 'D', 's', 'S', 'w', 'W'], true)) {
+            return $this->unsupported('Unsupported character type in '.$this->engine->label().': \\'.$type.'.', $node);
+        }
+
+        return $this->unicode ? $this->unicodeType($type, $node) : $this->asciiType($type);
+    }
+
+    #[\Override]
+    public function visitDot(DotNode $node): string
+    {
+        $this->warnOfASetPastAscii($node);
+
+        return $this->scoped('.', 's', $this->dotAll);
+    }
+
+    #[\Override]
+    public function visitAnchor(AnchorNode $node): string
+    {
+        if ('^' === $node->value) {
+            if ($this->multiline && !$this->textFollows) {
+                $this->warnOfALineStart($node);
+            }
+
+            return $this->scoped('^', 'm', $this->multiline);
+        }
+
+        // Under m the engines' "$" is PCRE's, before each "\n" and at the
+        // end; without it theirs is the end alone, PCRE's under D.
+        if (!$this->multiline && !$this->dollarEndOnly) {
+            $this->warnOfAnEnd($node, 'Without the D flag "$"', 'Add D, which leaves "$" the end alone, and the two agree.');
+        }
+
+        return $this->scoped('$', 'm', $this->multiline);
+    }
+
+    #[\Override]
+    public function visitAssertion(AssertionNode $node): string
+    {
+        switch ($node->value) {
+            case 'A':
+                return '\A';
+            case 'z':
+                return '\z';
+            case 'Z':
+                $this->warnOfAnEnd($node, '"\Z"', 'Write "\z", the end alone, and the two agree.');
+
+                return '\z';
+            case 'b':
+            case 'B':
+                if ($this->unicode) {
+                    return $this->unsupported($this->engine->label().' reads \\'.$node->value.' otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.', $node);
+                }
+
+                if ($this->engine->readsTypesInAscii()) {
+                    return '\\'.$node->value;
+                }
+
+                $this->noteAsciiTypes();
+
+                return '(?-u:\\'.$node->value.')';
+            default:
+                return $this->unsupported('\\'.$node->value.' is not supported in '.$this->engine->label().'.', $node);
+        }
+    }
+
+    #[\Override]
+    public function visitKeep(KeepNode $node): string
+    {
+        return $this->unsupported('\\K is not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitCharClass(CharClassNode $node): string
+    {
+        $wasInCharClass = $this->inCharClass;
+        $this->inCharClass = true;
+        $this->warnOfASetPastAscii($node);
+
+        try {
+            if ($this->caseless && !$this->unicode) {
+                return $this->spelledClass($node);
+            }
+
+            $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+            $written = '';
+            $folded = '';
+            $unfolded = '';
+            foreach ($members as $member) {
+                // PCRE folds the case of a character and of a range, never
+                // of "\w" or of a property, which the engines fold too.
+                $printed = $member->accept($this);
+                $written .= $printed;
+                if ($this->unicode && (($member instanceof CharTypeNode && \in_array($member->value, ['w', 'W'], true)) || $member instanceof UnicodePropNode)) {
+                    $unfolded .= $printed;
+                } else {
+                    $folded .= $printed;
+                }
+            }
+
+            $negation = $node->isNegated ? '^' : '';
+            if ('' === $unfolded) {
+                return $this->caseScoped('['.$negation.$written.']', $this->caseless);
+            }
+
+            if (!$this->caseless || '' === $folded || !$this->foldsCase($node)) {
+                return $this->caseScoped('['.$negation.$written.']', false);
+            }
+
+            if ($node->isNegated) {
+                return $this->unsupported('A negated class that holds a letter under /i beside "\w" or a property cannot be carried into '.$this->engine->label().', which folds the case of the whole class where PCRE folds the letter alone.', $node);
+            }
+
+            return '(?:'.$this->caseScoped('['.$folded.']', true).'|'.$this->caseScoped('['.$unfolded.']', false).')';
+        } finally {
+            $this->inCharClass = $wasInCharClass;
+        }
+    }
+
+    #[\Override]
+    public function visitRange(RangeNode $node): string
+    {
+        return $node->start->accept($this).'-'.$node->end->accept($this);
+    }
+
+    #[\Override]
+    public function visitBackref(BackrefNode $node): string
+    {
+        return $this->unsupported('Backreferences are not supported in '.$this->engine->label().', which matches in linear time and keeps no text to match again.', $node);
+    }
+
+    #[\Override]
+    public function visitScriptRun(ScriptRunNode $node): string
+    {
+        return $this->unsupported('Script runs are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitVersionCondition(VersionConditionNode $node): string
+    {
+        return $this->unsupported('Version conditions are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitUnicodeProp(UnicodePropNode $node): string
+    {
+        // A class that holds a property has had the warning already.
+        $this->warnOfASetPastAscii($node);
+
+        $prop = $node->hasBraces ? trim($node->prop, '{}') : $node->prop;
+        $negated = str_starts_with($prop, '^');
+        $prop = ltrim($prop, '^');
+        if ('' === $prop) {
+            return $this->unsupported('Empty Unicode property is not supported in '.$this->engine->label().'.', $node);
+        }
+
+        $name = $this->property($prop, $node);
+        if ($this->caseless && \in_array($name, ['Lu', 'Ll', 'Lt'], true)) {
+            return $this->unsupported('A case property under /i cannot be carried into '.$this->engine->label().': PCRE2 reads \\p{Lu}, \\p{Ll} and \\p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
+        }
+
+        if ('LC' === $name && LinearTimeEngine::Go === $this->engine) {
+            // Go names no cased letter: it is one of three categories.
+            if ($this->inCharClass) {
+                return $negated ? $this->unsupported('Go regexp has no class inside a class to write "\P{L&}" with.', $node) : '\p{Lu}\p{Ll}\p{Lt}';
+            }
+
+            return $this->caseScoped('['.($negated ? '^' : '').'\p{Lu}\p{Ll}\p{Lt}]', false);
+        }
+
+        $printed = ($negated ? '\P{' : '\p{').$name.'}';
+
+        return $this->inCharClass ? $printed : $this->caseScoped($printed, false);
+    }
+
+    #[\Override]
+    public function visitPosixClass(PosixClassNode $node): string
+    {
+        $name = ltrim($node->class, '^');
+        if (!\in_array($name, self::POSIX_CLASSES, true)) {
+            return $this->unsupported('The POSIX class [:'.$node->class.':] is not supported in '.$this->engine->label().'.', $node);
+        }
+
+        if ($this->unicode) {
+            return $this->unsupported('Under u PCRE reads [:'.$node->class.':] with the Unicode properties, where '.$this->engine->label().' reads it in ASCII: write the property, as \p{L} for [:alpha:].', $node);
+        }
+
+        return '[:'.$node->class.':]';
+    }
+
+    #[\Override]
+    public function visitComment(CommentNode $node): string
+    {
+        $this->context->addNote('Dropped comments during transpilation.');
+
+        return '';
+    }
+
+    #[\Override]
+    public function visitConditional(ConditionalNode $node): string
+    {
+        return $this->unsupported('Conditional subpatterns are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitSubroutine(SubroutineNode $node): string
+    {
+        return $this->unsupported('Subroutine calls are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitPcreVerb(PcreVerbNode $node): string
+    {
+        return $this->unsupported('PCRE verbs are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitDefine(DefineNode $node): string
+    {
+        return $this->unsupported('DEFINE subpatterns are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitLimitMatch(LimitMatchNode $node): string
+    {
+        return $this->unsupported('LIMIT_MATCH is not supported in '.$this->engine->label().'.', $node);
+    }
+
+    #[\Override]
+    public function visitCallout(CalloutNode $node): string
+    {
+        return $this->unsupported('Callouts are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    /**
+     * For each item of a sequence, whether those after it take a character
+     * in every match.
+     *
+     * @param list<NodeInterface> $children
+     *
+     * @return array<int, bool>
+     */
+    private function textAfterEach(array $children): array
+    {
+        $after = [];
+        $follows = false;
+        for ($index = \count($children) - 1; $index >= 0; $index--) {
+            $after[$index] = $follows;
+            if (!$follows) {
+                $follows = $children[$index]->accept(new LengthRangeCalculator($this->unicode))[0] > 0;
+            }
+        }
+
+        return $after;
+    }
+
+    /**
+     * The first counted repeat that takes an item past the limit, as Go
+     * reads it: a count "{n}", "{n,m}" or "{n,}" leaves the repeats inside
+     * it the limit divided by its highest count, its lowest when it has no
+     * bound. "?", "*" and "+" count for nothing, and a repeat of no time
+     * leaves what it holds the whole limit again.
+     *
+     * @param int $whole the limit of a repeat that stands in no other
+     */
+    private static function repeatPast(NodeInterface $node, int $limit, int $whole): ?QuantifierNode
+    {
+        if ($node instanceof QuantifierNode && null !== $node->bounds && str_starts_with($node->quantifier, '{')) {
+            $count = $node->bounds->max ?? $node->bounds->min;
+            if ($count > $limit) {
+                return $node;
+            }
+
+            $limit = match (true) {
+                0 === $node->bounds->max => $whole,
+                $count > 0 => intdiv($limit, $count),
+                default => $limit,
+            };
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $found = self::repeatPast($child, $limit, $whole);
+            if (null !== $found) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    private function plainCommitment(string $printed, string $what): string
+    {
+        $this->context->addNote('Printed '.$what.' without its commitment: nothing that follows it can take back what it matched.');
+
+        return $printed;
+    }
+
+    /**
+     * An atom under the option the engine must read it with, where that is
+     * not the pattern's own: "(?i:b)" in a pattern without i, "(?-s:.)" in
+     * one with s.
+     */
+    private function scoped(string $atom, string $flag, bool $wanted): string
+    {
+        if ($wanted === str_contains($this->engineFlags, $flag)) {
+            return $atom;
+        }
+
+        return '(?'.($wanted ? '' : '-').$flag.':'.$atom.')';
+    }
+
+    private function caseScoped(string $atom, bool $caseless): string
+    {
+        return $this->scoped($atom, 'i', $caseless && $this->unicode);
+    }
+
+    /**
+     * A caseless literal without u, each ASCII letter written with both
+     * its cases: "ab" is "[aA][bB]". PCRE gives no other byte a second
+     * case, where the engines fold "k" with the Kelvin sign and "s" with
+     * the long s under "(?i)".
+     */
+    private function spelledLiteral(string $value): string
+    {
+        $written = '';
+        $run = '';
+        foreach (Bytes::split($value) as $byte) {
+            if (!Ascii::isAlpha($byte)) {
+                $run .= $byte;
+
+                continue;
+            }
+
+            $written .= ('' === $run ? '' : $this->escape($run)).'['.$byte.($byte ^ ' ').']';
+            $run = '';
+            $this->noteCaseSpelled();
+        }
+
+        return $written.('' === $run ? '' : $this->escape($run));
+    }
+
+    /**
+     * A caseless class without u, written with the characters PCRE takes
+     * for it, as the running PCRE says: "[a-f]" is "[A-Fa-f]". A class
+     * that takes every byte above ASCII, as a negated one does, is
+     * written by the ASCII characters it leaves out. The class is read
+     * without "xx": PHP reads the modifier x given twice as x once, and
+     * the inline "(?xx)" is refused before a class is.
+     */
+    private function spelledClass(CharClassNode $node): string
+    {
+        $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        if (self::holds($node, UnicodePropNode::class)) {
+            return $this->unsupported('A class that holds a property under /i without u cannot be carried into '.$this->engine->label().': add u.', $node);
+        }
+
+        $set = ClassSetProvider::query($text, false, 'i', '', false);
+        if (null === $set) {
+            return $this->unsupported('PCRE cannot tell which characters '.$text.' matches under /i.', $node);
+        }
+
+        $this->noteCaseSpelled();
+        $ascii = CharSet::range(0x00, 0x7F);
+        $high = CharSet::range(0x80, 0xFF);
+        if ($high->subtract($set)->isEmpty()) {
+            $left = $ascii->subtract($set);
+
+            return $left->isEmpty() ? '(?s:.)' : '[^'.self::rangesOf($left->ranges).']';
+        }
+
+        return $set->isEmpty() ? '[^\x00-\x{10FFFF}]' : '['.self::rangesOf($set->ranges).']';
+    }
+
+    /**
+     * Whether PCRE takes more characters for the class under /i than
+     * without it. A class it cannot be asked about is taken to.
+     */
+    private function foldsCase(CharClassNode $node): bool
+    {
+        $text = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        $sensitive = ClassSetProvider::query($text, true, '', '', true);
+        $caseless = ClassSetProvider::query($text, true, 'i', '', true);
+
+        return null === $sensitive || null === $caseless || $sensitive->key() !== $caseless->key();
+    }
+
+    /**
+     * A character written by its code point, outside a class with the
+     * case rule in force where it stands.
+     */
+    private function character(int $codePoint): string
+    {
+        $printed = self::codePoint($codePoint);
+        if ($this->inCharClass) {
+            return $printed;
+        }
+
+        if ($this->caseless && !$this->unicode) {
+            if ($codePoint > 0x7F || !Ascii::isAlpha(\chr($codePoint))) {
+                return $printed;
+            }
+
+            $this->noteCaseSpelled();
+
+            return '['.$printed.self::codePoint($codePoint ^ 0x20).']';
+        }
+
+        return $this->caseScoped($printed, $this->caseless);
+    }
+
+    /**
+     * "\d", "\s" or "\w", or its complement, as PCRE reads it without u:
+     * in ASCII, the vertical tab a space. Go's "\d" and "\w" are those;
+     * its "\s" leaves the vertical tab out, and Rust's three read Unicode.
+     * The POSIX classes of both read ASCII, and "[:space:]" takes the
+     * vertical tab.
+     */
+    private function asciiType(string $type): string
+    {
+        $lower = Ascii::lower($type);
+        $negated = $lower !== $type;
+        if ('s' !== $lower && $this->engine->readsTypesInAscii()) {
+            return '\\'.$type;
+        }
+
+        if ('s' === $lower && $this->engine->readsTypesInAscii()) {
+            $this->context->addNote('Wrote \\'.$type.' as a POSIX class: PCRE takes the vertical tab for a space, which Go\'s \s leaves out.');
+        } else {
+            $this->noteAsciiTypes();
+        }
+
+        if ('d' === $lower && !$negated) {
+            return $this->inCharClass ? '0-9' : '[0-9]';
+        }
+
+        $class = '[:'.($negated ? '^' : '').['d' => 'digit', 's' => 'space', 'w' => 'word'][$lower].':]';
+
+        return $this->inCharClass ? $class : '['.$class.']';
+    }
+
+    /**
+     * "\d", "\s" or "\w", or its complement, as PCRE reads it under u,
+     * which PHP compiles with UCP: the decimal digits, the spaces "\h" and
+     * "\v" take, and the letters, the numbers and the underscore, with the
+     * combining marks and the connector punctuation from PCRE2 10.43, as
+     * the running PCRE says.
+     */
+    private function unicodeType(string $type, CharTypeNode $node): string
+    {
+        $lower = Ascii::lower($type);
+        $negated = $lower !== $type;
+        if ('d' === $lower) {
+            return $negated ? '\P{Nd}' : '\p{Nd}';
+        }
+
+        if ('s' === $lower) {
+            $spaces = CharSet::fromRanges([...self::HORIZONTAL_SPACE_RANGES, ...self::VERTICAL_SPACE_RANGES]);
+            if (!$this->inCharClass) {
+                return '['.($negated ? '^' : '').self::rangesOf($spaces->ranges).']';
+            }
+
+            return self::rangesOf(($negated ? CharSet::universe(true)->subtract($spaces) : $spaces)->ranges);
+        }
+
+        $word = $this->context->wordTakesMarks ? '\p{L}\p{N}_\p{Mn}\p{Pc}' : '\p{L}\p{N}_';
+        if (!$this->inCharClass) {
+            return $this->caseScoped('['.($negated ? '^' : '').$word.']', false);
+        }
+
+        if (!$negated) {
+            return $word;
+        }
+
+        return $this->engine->nestsClasses() ? '[^'.$word.']' : $this->unsupported('Go regexp has no class inside a class to write "\W" under u with.', $node);
+    }
+
+    /**
+     * What "\h" or "\v" matches: the characters PCRE reads under u, the
+     * bytes it takes without u.
+     *
+     * @return list<array{int, int}>
+     */
+    private function spaces(string $type): array
+    {
+        if ('h' === $type) {
+            return $this->unicode ? self::HORIZONTAL_SPACE_RANGES : self::BYTE_HORIZONTAL_SPACE_RANGES;
+        }
+
+        return $this->unicode ? self::VERTICAL_SPACE_RANGES : self::BYTE_VERTICAL_SPACE_RANGES;
+    }
+
+    /**
+     * A property as the engine names it. PCRE2 reads a bare script name as
+     * its Script_Extensions (its Script before 10.40) and "sc:" as its
+     * Script, and a name loosely. Go knows the general categories by
+     * their short names and the scripts, never the extensions; Rust knows
+     * both, "\p{scx=Greek}". Common and Inherited are their Script either
+     * way in PCRE2.
+     */
+    private function property(string $prop, UnicodePropNode $node): string
+    {
+        $separator = strcspn($prop, ':=');
+        if ($separator === \strlen($prop)) {
+            $category = JavaScriptProperties::javaScriptName($prop);
+            if (null !== $category) {
+                // Go names no unassigned character and leaves it out of
+                // "C"; Rust's text holds no surrogate, and it names none.
+                if (1 !== LibraryPcre::match(self::GENERAL_CATEGORIES, $category) || \in_array($category, LinearTimeEngine::Go === $this->engine ? ['C', 'Cn'] : ['Cs'], true)) {
+                    return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
+                }
+
+                return $category;
+            }
+
+            $script = ScriptNames::javaScriptName($prop);
+            if (null === $script) {
+                return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
+            }
+
+            return $this->script($script, !$this->context->scriptsAlone, $node);
+        }
+
+        $name = ScriptNames::looseKey(substr($prop, 0, $separator));
+        $extensions = \in_array($name, ['scx', 'scriptextensions'], true);
+        if (!$extensions && !\in_array($name, ['sc', 'script'], true)) {
+            return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
+        }
+
+        $script = ScriptNames::javaScriptName(substr($prop, $separator + 1));
+        if (null === $script) {
+            return $this->unsupported('The script '.substr($prop, $separator + 1).' has no name in '.$this->engine->label().'.', $node);
+        }
+
+        return $this->script($script, $extensions, $node);
+    }
+
+    /**
+     * A script as the engine names it. Neither names Unknown, the script of
+     * the characters no script takes: both refuse to compile it.
+     */
+    private function script(string $script, bool $extensions, UnicodePropNode $node): string
+    {
+        if ('Unknown' === $script) {
+            return $this->unsupported('The script Unknown has no name in '.$this->engine->label().'.', $node);
+        }
+
+        if (!$extensions || \in_array($script, ['Common', 'Inherited'], true)) {
+            return LinearTimeEngine::Go === $this->engine ? $script : 'sc='.$script;
+        }
+
+        if (LinearTimeEngine::Go === $this->engine) {
+            return $this->unsupported('Go regexp knows the script of a character, never its script extensions, which PCRE2 reads for a bare script name from 10.40: write \p{sc:'.$script.'} for the script alone.', $node);
+        }
+
+        return 'scx='.$script;
+    }
+
+    private function warnOfAnEnd(NodeInterface $node, string $what, string $advice): void
+    {
+        if ($this->warnedOfAnEnd) {
+            return;
+        }
+
+        $this->warnedOfAnEnd = true;
+        $this->context->addLastWarning(\sprintf('%s at offset %d also matches before a newline that ends the subject, where %s reads the end alone and has no lookahead to say more: the two differ on a subject that ends with a newline. %s', $what, $node->getStartPosition(), $this->engine->label(), $advice));
+    }
+
+    private function warnOfALineStart(NodeInterface $node): void
+    {
+        if ($this->warnedOfALineStart) {
+            return;
+        }
+
+        $this->warnedOfALineStart = true;
+        $this->context->addLastWarning(\sprintf('Under m "^" at offset %d does not match after a newline that ends the subject, where %s reads a line start there: the two differ on a subject that ends with a newline.', $node->getStartPosition(), $this->engine->label()));
+    }
+
+    private function noteCaseSpelled(): void
+    {
+        $this->context->addNote('Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where '.$this->engine->label().' folds Unicode; under u both do, and "(?i)" is written.');
+    }
+
+    private function noteAsciiTypes(): void
+    {
+        $this->context->addNote('Wrote \d, \w, \s and \b for ASCII: without u PCRE reads them in ASCII, where '.$this->engine->label().' reads Unicode.');
+    }
+
+    private function escape(string $value): string
+    {
+        $meta = $this->inCharClass ? self::CHAR_CLASS_META : self::META_CHARACTERS;
+        $result = '';
+        foreach (Bytes::split($value) as $byte) {
+            $ord = \ord($byte);
+            if (isset($meta[$byte])) {
+                $result .= '\\'.$byte;
+            } elseif ($ord < 0x20 || 0x7F === $ord) {
+                $result .= self::codePoint($ord);
+            } else {
+                $result .= $byte;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * The quantifier without its lazy mark. A count is written from its
+     * bounds: Go reads one with a leading zero, "{01}", as text.
+     */
+    private function writtenQuantifier(QuantifierNode $node): string
+    {
+        $bounds = $node->bounds;
+        if (null === $bounds || !str_starts_with($node->quantifier, '{')) {
+            return $this->normalizeQuantifier($node->quantifier);
+        }
+
+        return '{'.$bounds->min.($bounds->min === $bounds->max ? '' : ','.($bounds->max ?? '')).'}';
+    }
+
+    /**
+     * The ranges of a set, written inside a class: joined by "-", a letter
+     * or a digit as itself, anything else as an escape.
+     *
+     * @param list<array{int, int}> $ranges
+     */
+    private static function rangesOf(array $ranges): string
+    {
+        $written = '';
+        foreach ($ranges as [$from, $to]) {
+            $written .= self::classCharacter($from).($to > $from + 1 ? '-' : '').($to > $from ? self::classCharacter($to) : '');
+        }
+
+        return $written;
+    }
+
+    private static function classCharacter(int $codePoint): string
+    {
+        if ($codePoint < 0x20 || $codePoint > 0x7E) {
+            return self::codePoint($codePoint);
+        }
+
+        return (isset(self::CHAR_CLASS_META[\chr($codePoint)]) ? '\\' : '').\chr($codePoint);
+    }
+
+    private static function codePoint(int $codePoint): string
+    {
+        return match (true) {
+            0x09 === $codePoint => '\t',
+            0x0A === $codePoint => '\n',
+            0x0C === $codePoint => '\f',
+            0x0D === $codePoint => '\r',
+            $codePoint <= 0xFF => '\x'.Ascii::upper(str_pad(dechex($codePoint), 2, '0', \STR_PAD_LEFT)),
+            default => '\x{'.Ascii::upper(dechex($codePoint)).'}',
+        };
+    }
+
+    /**
+     * @param class-string<NodeInterface> $class
+     */
+    private static function holds(NodeInterface $node, string $class): bool
+    {
+        if ($node instanceof $class) {
+            return true;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            if (self::holds($child, $class)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

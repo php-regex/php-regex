@@ -32,7 +32,7 @@ Features
 * Parse strictly (errors throw) or tolerantly (errors come back in the result), with byte-offset tokens; validation reports the error offset, a caret snippet and a hint.
 * Explain a pattern in plain English, as text or HTML; highlight it for console or HTML output.
 * Check for ReDoS: a verdict proven on a model of PCRE's backtracking, with the attack input when the pattern is vulnerable; theoretical by default, or replayed on the running PCRE.
-* Optimize with rewrites proven equivalent to the original, generate a sample the running engine has verified to match, transpile to JavaScript or Python.
+* Optimize with rewrites proven equivalent to the original, generate a sample the running engine has verified to match, transpile to JavaScript, Python, Go or Rust.
 
 Installation
 ------------

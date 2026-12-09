@@ -98,7 +98,7 @@ with one version number. Install the one you need; the
 | [`php-regex/regex-generator`](src/Generator) | sample strings and test cases |
 | [`php-regex/regex-automata`](src/Automata) | language equivalence, intersection and subset |
 | [`php-regex/regex-redos`](src/Redos) | catastrophic backtracking (ReDoS) analysis |
-| [`php-regex/regex-transpiler`](src/Transpiler) | JavaScript, HTML `pattern` and Python targets |
+| [`php-regex/regex-transpiler`](src/Transpiler) | JavaScript, HTML `pattern`, Python, Go and Rust targets |
 | [`php-regex/regex-linter`](src/Linter) | lint rules and pattern extraction from PHP sources |
 | [`php-regex/regex-cli`](src/Cli) | the `regex` command |
 | [`php-regex/regex-language-server`](src/LanguageServer) | diagnostics in any LSP editor |
@@ -322,13 +322,14 @@ Key references:
 Contributions are welcome! See [`CONTRIBUTING.md`](CONTRIBUTING.md) to get started.
 
 ```bash
-# Set up development environment
-composer install
+# Set up the development environment: the library, then each tool under tools/
+# (needs Task, https://taskfile.dev; CONTRIBUTING.md has the steps without it)
+task install
 
 # Run tests
 composer phpunit
 
-# Check code style
+# Fix code style
 composer phpcs
 
 # Run static analysis

@@ -16,6 +16,46 @@ CHANGELOG
    which gives up on `"aa" x n . "!"` only without them, was `replayed`
    true from the analyzer's own replay and false once the same
    `ConfirmationRunner` was passed to `RedosAnalyzer`.
+ * A witness of the retry `preg_match()` makes without `$matches` after an
+   empty match is asked of that retry when the pattern holds a lookaround:
+   the engine runs the attempt pinned and refusing an empty match at its
+   start, where the witness stood unasked. `/(?:[^b]|b(?!c)|a)*/` and
+   `/(?:\r(?!\n)|a|a)*/`, whose one attempt matches the whole of
+   `"b" . "a" x n` (43 then 75 steps on 16 then 32 `a` and a `!`, either
+   call), and `/(?:|(?=b)(?:a|a)*$)/`, whose retry stops at the lookahead,
+   are no longer exponential (proven). Where the engine matches on every
+   suffix the model found, each is tried again followed by what the body of
+   a negative lookahead reads: `/(?:[^b]|b(?!c)|a)*$/` stays exponential,
+   its witness `"aa" x n . "bc"` (447 then 28,671 steps on 6 then 12 `a`),
+   where it gave `"aa" x n . "b"`, on which the engine matches.
+ * A lookaround that fails inside a loop that nothing after it can make
+   fail only ends the loop earlier, where the success after it holds: a
+   character after which a success whatever comes next is reached, past no
+   lookaround, or past the one every way on from it crosses, which fails at
+   once or lets the success hold, now ends the attempt once read, as such
+   a character past no lookaround at all did. `/(?:[^b]|b(?!c)|a)*/`,
+   `/(?:\r(?!\n)|a|a)*/`, `/(?:a|a(?!c))*/` (36 then 68 steps on 16 then
+   32 `a` and a `!`) and `/(?:[^b]|b(?=a)|a)*/`, which the heuristics gave
+   a critical score, are safe (proven), as are `/(?<=\$)(\w+)+/i` and
+   `/(?<![a-z-])background-color\s*:\s*[^;]+;?/i`. The same loops before
+   an item that fails after the run keep their verdict:
+   `/(?:[^b]|b(?=a)|a)*x/` stays exponential (575 then 36,863 steps on 6
+   then 12 `a` and a `!`), and `/(?:a|a(?!c))*$/` (319 then 20,479) is left
+   to the heuristics. `/\w(?:\w+ |a(?![^b])|c+){2,}(?:b|)/` and
+   `/^(?:c.?|\n|[^\n]+(?= ))+/`, whose witness the engine ran through in
+   linear time (11, 17 then 29 steps on 6, 12 then 24 `c` for the first),
+   are no longer exponential (proven).
+ * The retry `preg_match()` makes without `$matches` after an empty match
+   follows the first match of the search, and the call returns after it: a
+   witness whose retry starts after a character the pattern looks behind,
+   through a lookbehind, `\b` or `\B`, holds where the attempt at each
+   character before it fails, which the engine is now asked.
+   `/(?:|(?<=!)(?:a|a)*$)/` and `/(?:|\B(?:a|a)*$)/`, which match empty at
+   the start of any subject (3 or 4 steps on `"!" . "a" x n . "!"`, whatever
+   n), are no longer exponential (proven); `/(?<=!)(?:|(?:a|a)*$)/` and
+   `/\B(?:|(?:a|a)*$)/`, whose first match is the empty one after the `!`
+   or the `0`, stay so (258 then 16,386 steps without `$matches` on 6 then
+   12 `a`).
  * `RedosAnalysis::$target` is the `PcreTarget` the verdict was computed
    for: the PHP version, the PCRE2 release and the locale of the analyzer's
    parser. `$pcreVersion` and `$phpVersion` stay the engine that ran the
@@ -62,15 +102,63 @@ CHANGELOG
    exponential ambiguity was left without witness for that reason may now
    be proven polynomial: `/^\w+[bj]+(?:c|k)+?\w{0,14}[dl]+\w{0,14}[e]+.{0,2}f+\w{0,6}(?:g|g)+./s`,
    quadratic on the engine, is.
- * An atomic group, or a bounded possessive repeat of a group, whose body
-   may match nothing is kept with every way through it where a repeat of
-   one character may stand right before it, unless the body is one repeat
-   of one character: PCRE2 makes that repeat possessive as if the group
-   could not be skipped, and it never gives back what the pattern after the
-   group needs. `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and
-   `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/` were safe (proven), while PHP
-   exhausts its backtrack limit on 26 newlines, which both match without
-   auto-possession.
+ * The proof of one attempt reads a possessive or atomic repeat of every
+   character with no upper bound as PCRE2 runs it, moved to the end of the subject in one step
+   and giving nothing back: the loops before it read it at no cost.
+   `/\A.+.*+x/s` (0.10 then 0.41 ms on 8,000 then 32,000 `!` and `!x` with
+   `pcre.jit=0`), `/(*CRLF)\A.+.*+x/s`, `/\A.+(?>.*)x/s`,
+   `/\A(?:a|.*+b)*c/s` and `/\A.+(?!.*+x)y/s` are safe (proven) where they
+   were polynomial, and so are `/\A.+[\s\S]*+x/` and `/\A.+[\x00-\xff]*+x/`
+   for PCRE2 10.45 and later, which compiles such a class to the dot under
+   s; `/\A[ab]+[ab]+(?:b+!|.*+)x/s` is cubic on `b`, its witness, no longer
+   on `a`. The dot without s, `\N`, `[\s\S]` under u and a group around
+   the dot are read one character at a time, and keep their degree:
+   `/\A.+.*+x/` is quadratic (2.7 then 43 ms on 2,000 then 8,000), and so
+   is a class of every character for PCRE2 10.44 and earlier
+   (`/\A.+[\s\S]*+x/`, 1.1 then 18 ms), and the dot under s and `\p{Any}`
+   for 10.33 and earlier, whose JIT reads them one character at a time. A
+   bounded repeat keeps the verdict it had. The search cost follows the
+   same releases: `/a[\s\S]*+x/`, proven safe for every target, is a
+   quadratic search for PCRE2 10.44 (1.2 then 18 ms on 2,000 then 8,000
+   `a` and an `x` with `pcre.jit=0`), and `/a.*+x/s` for 10.33 and earlier
+   (0.68 then 10.7 ms with the JIT of PHP 7.4.5).
+ * The search cost ties a leading repeat of every character to the search
+   start on the releases that compile it to PCRE2's any-character item,
+   which it anchors: the dot under s on every release, `\p{Any}` from
+   10.33, a class of every character from 10.45. Before, PCRE2 reads it one
+   character at a time and tries the search at every position:
+   `/[\s\S]*x!\d/`, safe (proven) for every target, takes 36 then 575 ms
+   on 1,000 then 4,000 `x!` on PCRE2 10.44 with `pcre.jit=0`, and is a
+   quadratic search for 10.44 and earlier, as `/\p{Any}*x!\d/` is for
+   10.32 (16 then 266 ms). Some runs of every character are that item on
+   no release, and were read anchored, or moved in one step, on every one:
+   a property alone other than `\p{Any}` (`\P{Cs}*`), a class holding one
+   without u (`[\p{L}\P{L}]*`, `[\x00-\xff\p{L}]*`), a class holding
+   `\d`, `\s`, `\w` or a POSIX class other than `[:ascii:]` and
+   `[:blank:]` under `(*UCP)` (`[\s\S]*`, 39 then 630 ms on PCRE2 10.49),
+   a negated class under u other than `[^\P{Any}]` (`[^\p{Cs}]*`), and,
+   under u and i, a class whose ranges leave out a character that no other
+   case of theirs fills, though a property beside them matches it
+   (`[\x{0}-\x{4DFF}\x{4E01}-\x{10FFFF}\p{L}]*`, 7 then 114 ms on 500 then
+   2,000 `x!` on PCRE2 10.49; ranges that leave out U+0100 and hold U+0101
+   are that item). Their searches are quadratic, and the loop before a
+   possessive repeat of them gives back one character at a time:
+   `/\A.+\P{Cs}*+x/` is quadratic (0.68 then 11 ms on 1,000 then 4,000 `!`
+   and `!x`).
+ * A repeat of one character PCRE2 makes possessive before an atomic
+   group, or a bounded possessive repeat of a group, whose body may match
+   nothing, as if the group could not be skipped, is read possessive: it
+   never gives back what the pattern after the group needs. `/a*(?:b)?+a/`
+   was safe (proven), while its search is quadratic (16, 64 then 257 ms on
+   8,000, 16,000 then 32,000 `a` and a `!` without the JIT); its search cost
+   is reported, and confirmed mode replays it as `/(?:a)*+(?:b)?+a/`.
+   `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/`,
+   which PHP gives up on with 26 newlines though both match them without
+   auto-possession, were safe (proven) and are exponential. Where PCRE2 may
+   make a repeat possessive so in a case the analysis does not read, a
+   class or a type beside another (`\d*` before `(?:\s)?+`), the group is
+   kept with every way through it, unless its body is one repeat of one
+   character, and the pattern is not safe (proven) for one attempt.
  * A possessive run whose bound is read as unbounded, alone or in an atomic
    group, is kept with every way through it: read as the longest run, it
    left nothing to what follows, where the engine stops at the bound.
@@ -105,7 +193,16 @@ CHANGELOG
    `$searchCost` or `$everyMatchSearchCost` holds one. `/\s*$/`, whose search
    takes 2 s on 20,000 spaces and `!` with `pcre.jit=0`, keeps the severity
    and the headline of its linear attempt, `safe (proven)`, and is no longer
-   proven safe.
+   proven safe. Nor is a pattern whose search of every match has a witness
+   the model does not read exactly, through a lookaround, an atomic body or
+   a bounded repeat it reads as unbounded, that no replay confirms: that
+   search goes unread, `$abstractions` lists
+   `search of every match not read exactly`, and the verdict of the attempt
+   stands. `/(?<=a)a(?:a+\d)?/`, `/(?<=a)aaa(?:a+\d)?/` and
+   `/a(?>a+\d|a{1,20})?/` (65, 22 and 3.1 ms through `preg_match_all()` on
+   16,000 `a`, `pcre.jit=0`) were proven safe in theoretical mode; so are no
+   longer linear patterns such as `/(?<=a{5})a(?:a+\d)?|a+/`, in either
+   mode.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its
@@ -142,14 +239,22 @@ CHANGELOG
    `/(?<=a)a(?:a+\d)?/` (65 ms on 16,000 `a`, `pcre.jit=0`).
    `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned inside the run each
    match short, is not reported, its first call reading the whole run with
-   `a+`.
+   `a+`. The retry after an empty match behind a lookaround is read the
+   same way, before the short matches: `/(?<=a)(?:a+\d)?/` (133 ms on
+   16,000 `a`, `pcre.jit=0`).
  * Confirmed mode follows the loop of every match from the subject's start
    before it confirms a witness the model does not read exactly, through a
    lookaround or an atomic body: the attempts it pins inside the run may be
    ones the loop never makes. `/(?<!a)a+|a*b|a/` and `/(?<!a)a+|(?:a+\d)?/`,
    whose first call matches the whole run behind the lookbehind, are no
    longer reported, at `preg_match_all()` nor at a lazy
-   `Strings::matchAll()`.
+   `Strings::matchAll()`. The replay then pins two of the calls the loop
+   makes, 64 run words apart or more at the same place in a run word, where
+   it pinned the attempts 64 and 128 run words in: the calls of
+   `/(?<=a)aaa(?:a+\d)?/`, every three characters from the second, and of
+   `/a(?>a+\d|a{1,20})?/`, every 21, passed over them, and both are now
+   reported (22 and 3.1 ms through `preg_match_all()` on 16,000 `a`,
+   `pcre.jit=0`).
  * The cost of short matches is also read for a loop that looks for every
    match with `preg_match()` itself, called again where each match ended
    and one byte on after an empty one, with no retry there, as the

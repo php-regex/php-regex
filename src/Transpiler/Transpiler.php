@@ -48,7 +48,8 @@ final class Transpiler
      *
      * @param string                $regex   The regex as written, delimiters and flags included ("/[a-z]+/i")
      * @param Dialect|string        $dialect The dialect, or a name Dialect::fromName() takes: "javascript"
-     *                                       or "js", "html_pattern" or "html", "python" or "py"
+     *                                       or "js", "html_pattern" or "html", "python" or "py", "go"
+     *                                       or "golang", "rust" or "rs"
      * @param TranspileOptions|null $options What the dialects may do; null reads the defaults
      *
      * @throws InvalidRegexOptionException when $dialect is a name no dialect answers to
@@ -68,7 +69,8 @@ final class Transpiler
         $ast = $this->parser->parse($regex);
 
         // The pattern means what the PCRE2 it is read for makes of it: a
-        // bare script name is the script alone before 10.40.
+        // bare script name is the script alone before 10.40, and "\w"
+        // under u takes the marks and the connectors from 10.43.
         $context = new TranspileContext($regex, $ast->flags, $options, !$this->parser->target()->supports(PcreFeature::LoosePropertyNames), $ast->source, function () use ($regex, $dialect, $options): ?string {
             // Asked only once the engine compiles the pattern with u: the run
             // with u refuses as the target does, and that refusal is the
@@ -85,7 +87,7 @@ final class Transpiler
             } catch (RegexException) {
                 return null;
             }
-        });
+        }, $this->parser->target()->supports(PcreFeature::UcpWordTakesMarksAndConnectors));
         $compiled = $target->compile($ast, $context);
         $flags = $target->mapFlags($ast->flags, $context);
 

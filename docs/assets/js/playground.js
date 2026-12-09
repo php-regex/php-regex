@@ -3211,7 +3211,7 @@
   }
   var SEVERITY_WORDS = { safe: 'safe', low: 'low risk', medium: 'medium risk', high: 'high risk', critical: 'critical', unknown: 'no verdict' };
   // The names the transpile commands print after "Dialect:".
-  var TARGET_LABELS = { js: 'JavaScript', html: 'HTML pattern attribute', python: 'Python' };
+  var TARGET_LABELS = { js: 'JavaScript', html: 'HTML pattern attribute', python: 'Python', go: 'Go', rust: 'Rust' };
   var PYTHON_VERSIONS = ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13'];
 
   // A first visit opens on the tree; a tab the visitor chose is opened

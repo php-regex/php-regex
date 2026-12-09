@@ -4,6 +4,31 @@ CHANGELOG
 2.0
 ---
 
+ * `Dialect::Go` (`go`, alias `golang`) and `Dialect::Rust` (`rust`, alias
+   `rs`) write a pattern for Go's `regexp` package and for Rust's `regex`
+   crate, which read one syntax and match in a time linear in the subject.
+   The literal is a raw string, `` `^\d+$` `` and `r"^[0-9]+$"`, with the
+   flags the engine reads before the pattern, `(?ims)`, and the constructor
+   a `regexp.MustCompile()` or a `Regex::new()` call.
+   A backreference, a lookaround, a recursion, a conditional, `\K`, `\G`
+   and a verb are refused, and so are a possessive quantifier and an atomic
+   group whose commitment decides the match; one that commits to nothing is
+   written plain, with a note. Without `u`, case is spelled out, `[aA]`,
+   since `(?i)` folds Unicode in both engines, and Rust's Unicode `\d`,
+   `\w`, `\s` and `\b` are written for ASCII; under `u`, `(?i)` is
+   written, `\d`, `\w` and `\s` by the properties PCRE reads, and `\b`
+   and a POSIX class are refused. Under a repeat without bound PCRE takes
+   one repetition that matches empty, with the groups it sets, where these
+   engines take none: such a repeat whose empty repetition sets a group,
+   `/(a?)+/`, or is tried before a longer one, `/(?:a??b?)*/`, is refused.
+   Go alone refuses a count past 1000, the counts of the repeats it stands
+   in multiplied, a group named past ASCII, the script extensions PCRE2
+   reads for a bare script name from 10.40, and `\p{Cn}`.
+   Two differences neither engine has the lookahead to write are warned
+   of, once per pattern: `$` without `m` or `D` and `\Z` also match before a
+   newline that ends the subject, where the engines read the end alone,
+   and under `m` a `^` a match may end on does not match after a newline
+   that ends the subject, where theirs does.
  * `Dialect::HtmlPattern` is `html_pattern`, in snake_case as every value
    of the JSON documents, where the 2.0 development snapshots said
    `html-pattern`; `Dialect::fromName()` still reads `html-pattern`.
@@ -38,16 +63,16 @@ CHANGELOG
  * `TranspileResult::$dialect` is the `Dialect` the pattern was written
    for, where `$target` held its name; its name is `$dialect->value`.
  * The `Dialect` enum names the dialects a pattern transpiles to:
-   `JavaScript`, `HtmlPattern` and `Python`. `Transpiler::transpile()` takes
+   `JavaScript`, `HtmlPattern`, `Python`, `Go` and `Rust`. `Transpiler::transpile()` takes
    a case or a name, as `transpile($regex, Dialect::Python)` or
    `transpile($regex, 'py')`, in its `$dialect` argument (1.x `$target`).
    `Dialect::fromName()` reads `javascript` or `js`, `html_pattern`,
-   `html-pattern` or `html`, `python` or `py`, and `Dialect::names()` lists
-   them. A name no
+   `html-pattern` or `html`, `python` or `py`, `go` or `golang`, `rust` or
+   `rs`, and `Dialect::names()` lists them. A name no
    dialect answers to throws `InvalidRegexOptionException` before the
    pattern is read, where 1.x threw `TranspileException`.
    `Dialect::label()` is the name a console shows the dialect under:
-   `JavaScript`, `HTML pattern attribute` or `Python`.
+   `JavaScript`, `HTML pattern attribute`, `Python`, `Go` or `Rust`.
  * `VModeCompatibility::check()` lists what a browser does wrong with a
    pattern written for PCRE and read as is under the `v` flag, as the HTML
    `pattern` attribute reads it, one `VModeFinding` per construct, with its
