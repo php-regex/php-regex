@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Documentation;
 use PHPRegex\Parser\Printer\FormatRefusal;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
+use PHPRegex\Transpiler\Dialect;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -49,6 +50,8 @@ final class PlaygroundToolsTest extends TestCase
      * captured on 2026-11-03: `bin/regex format <pattern> --width=24`.
      */
     private const DATE_LAID_OUT = "/\n    ^\n    (?<year>\\d{4})\n    -\n    (?<month>\\d{2})\n    $\n/x";
+
+    private const SCRIPT = PlaygroundDriver::ROOT.'/docs/assets/js/playground.js';
 
     /**
      * @return iterable<string, array{driver: string, root: string}>
@@ -352,6 +355,62 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertNotNull($python['transpile']);
         $this->assertSame("r'(?a)(?>a+)b'", $python['transpile']['literal']);
         $this->assertStringContainsString('re.ASCII', (string) $python['transpile']['notes'][0]);
+
+        $go = self::transpile($driver, $root, '/^a$/m', 'go');
+        $this->assertNull($go['refusal']);
+        $this->assertNotNull($go['transpile']);
+        $this->assertSame('go', $go['transpile']['dialect']);
+        $this->assertSame('`(?m)^a$`', $go['transpile']['literal']);
+        $this->assertSame('regexp.MustCompile(`(?m)^a$`)', $go['transpile']['constructor']);
+        $this->assertSame([], $go['transpile']['warnings']);
+
+        // PCRE: preg_match('/^\d+$/', "12\n") is 1, under D it is 0, and
+        // \d without u leaves U+0663 out.
+        $rust = self::transpile($driver, $root, '/^\d+$/', 'rust');
+        $this->assertNull($rust['refusal']);
+        $this->assertNotNull($rust['transpile']);
+        $this->assertSame('rust', $rust['transpile']['dialect']);
+        $this->assertSame('r"^[0-9]+$"', $rust['transpile']['literal']);
+        $this->assertSame('Regex::new(r"^[0-9]+$").unwrap()', $rust['transpile']['constructor']);
+        $this->assertCount(1, $rust['transpile']['warnings']);
+        $this->assertStringContainsString('Add D', $rust['transpile']['warnings'][0]);
+        $this->assertCount(1, $rust['transpile']['notes']);
+        $this->assertStringStartsWith('Wrote \d, \w, \s and \b for ASCII', $rust['transpile']['notes'][0]);
+    }
+
+    /**
+     * The Translate tab offers every dialect the transpiler writes, each
+     * once and in the order of the cases, under the name the transpile
+     * commands print after "Dialect:".
+     */
+    #[Test]
+    public function test_the_translate_tab_offers_every_dialect_under_its_console_name(): void
+    {
+        $offered = [];
+        foreach (self::offeredDialects() as $value => $label) {
+            $dialect = Dialect::fromName($value);
+            $this->assertSame($dialect->label(), $label, 'The tab names '.$value.' as the transpile commands do.');
+            $offered[] = $dialect;
+        }
+
+        $this->assertSame(Dialect::cases(), $offered);
+    }
+
+    /**
+     * Every dialect the tab offers is one the driver translates to, over
+     * the library in the tree and over the bundle the page ships.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_the_driver_translates_to_every_dialect_the_tab_offers(string $driver, string $root): void
+    {
+        foreach (array_keys(self::offeredDialects()) as $value) {
+            $answer = self::transpile($driver, $root, '/a+/', $value);
+
+            $this->assertNull($answer['refusal'], $value.' is refused: '.($answer['refusal']['message'] ?? ''));
+            $this->assertNotNull($answer['transpile']);
+            $this->assertSame(Dialect::fromName($value)->value, $answer['transpile']['dialect']);
+        }
     }
 
     /**
@@ -379,7 +438,9 @@ final class PlaygroundToolsTest extends TestCase
         yield 'a verb to JavaScript' => ['pattern' => '/a(*SKIP)b/', 'dialect' => 'js', 'fields' => [], 'message' => 'PCRE verbs are not supported in JavaScript.'];
         yield '\K to JavaScript' => ['pattern' => '/(?<=a)b\K/', 'dialect' => 'js', 'fields' => [], 'message' => '\K is not supported in JavaScript.'];
         yield 'atomic group to Python 3.10' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'fields' => ['pythonVersion' => '3.10'], 'message' => 'Atomic groups are not supported in Python re.'];
-        yield 'an unknown dialect' => ['pattern' => '/a/', 'dialect' => 'ruby', 'fields' => [], 'message' => 'Unknown transpile dialect: ruby. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py.'];
+        yield 'a backreference to Go' => ['pattern' => '/(a)\1/', 'dialect' => 'go', 'fields' => [], 'message' => 'Backreferences are not supported in Go regexp, which matches in linear time and keeps no text to match again.'];
+        yield 'a lookahead to Rust' => ['pattern' => '/a(?=b)/', 'dialect' => 'rust', 'fields' => [], 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.'];
+        yield 'an unknown dialect' => ['pattern' => '/a/', 'dialect' => 'ruby', 'fields' => [], 'message' => 'Unknown transpile dialect: ruby. Expected one of: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs.'];
     }
 
     /**
@@ -1005,6 +1066,26 @@ final class PlaygroundToolsTest extends TestCase
         $answer = PlaygroundDriver::tool($driver, $root, 'transpile', $regex, ['dialect' => $dialect] + $fields);
 
         return $answer;
+    }
+
+    /**
+     * The dialects of the Translate tab's list, as the script ships them:
+     * the value the page sends the driver → the name the list shows.
+     *
+     * @return array<string, string>
+     */
+    private static function offeredDialects(): array
+    {
+        $script = (string) file_get_contents(self::SCRIPT);
+        self::assertSame(1, preg_match('/var TARGET_LABELS = \{([^}]*)\};/', $script, $object), 'The script names its dialects in one object.');
+        self::assertNotFalse(preg_match_all("/(\\w+): '([^']*)'/", $object[1], $entries, \PREG_SET_ORDER));
+        $labels = [];
+        foreach ($entries as $entry) {
+            $labels[$entry[1]] = $entry[2];
+        }
+        self::assertNotSame([], $labels);
+
+        return $labels;
     }
 
     /**
