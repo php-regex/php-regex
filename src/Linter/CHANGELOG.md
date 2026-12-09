@@ -665,6 +665,23 @@ CHANGELOG
    possessive quantifiers or word boundaries took from 15 seconds to
    almost a minute to lint, it takes a fraction of one; the findings are
    the same.
+ * Nine rules lint a long pattern in a time that grows with its length,
+   where it grew with its square, and their findings are the same.
+   `regex.lint.charclass.single`, `regex.lint.group.redundant`,
+   `regex.lint.group.empty`, `regex.lint.quantifier.useless` and
+   `regex.lint.quantifier.emptyRepeat` read only the end of the text
+   before a rewrite to tell whether it joins an escape with the text after
+   it: 19,900 `\{[a]` took 4 seconds, they take 0.3.
+   `regex.lint.literal.invisible` finds the `\Q...\E` quote that holds a
+   character by halving the list of quotes: 12,000 quotes of a zero-width
+   space took 6 seconds, they take 0.25. `regex.lint.anchor.impossible.end`
+   reads the items after each end anchor where they stand: 12,000 `a$\n`
+   under `(*ANYCRLF)` took over two minutes, twice as many take under a
+   second. `regex.lint.quantifier.possessiveImpossible` looks for the item
+   after a repeat only after a repeat: `a*+`, 39,592 comments and `a` took
+   32 seconds, they take 0.12. `regex.lint.flag.useless.i` reads the
+   options in force at each node once for the pattern: `(?i)` and 12,000
+   letters took 37 seconds, they take 0.06.
  * A script run reads what its body reads, where the rules took it for an
    item that reads nothing: `regex.lint.quantifier.emptyRepeat` no longer
    reports `/(?:(*sr:ö)|è)+/u`, and `regex.lint.anchor.impossible.start`
