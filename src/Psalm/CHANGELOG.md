@@ -58,9 +58,9 @@ CHANGELOG
    sets on a `preg_match()` or `preg_match_all()` call reach the node data
    Psalm 7 reads, behind the view it hands a plugin, and the callback of
    `preg_replace_callback()` is typed with the constructor Psalm 7 keeps.
- * Narrows `$matches` and the subject of `preg_match()` on Psalm 7.11 and
-   later, which answer the call with their own reading of its pattern and
-   no longer read the plugin's condition: the plugin writes its condition,
+ * Narrows `$matches` and the subject of `preg_match()` on Psalm 7.11 to
+   7.29, which answer the call with their own reading of its pattern and
+   do not read the plugin's condition: the plugin writes its condition,
    beside Psalm's, into the cache Psalm reads a condition from. Psalm reads
    a few forms without that cache, and leaves `$matches` with its own type
    there: a condition inside a `case` of a `switch`, and a whole `||` or
@@ -68,6 +68,13 @@ CHANGELOG
    characters the subject holds, `$matches` keeps Psalm's type, not `[]`,
    where the call returned 0. A baseline made on Psalm 7.11 or later should
    be regenerated.
+ * Psalm 7.30 and later read the condition of a `preg_match()` call that
+   types `$matches` from the plugin's assertions alone: the plugin sets
+   Psalm's own reading of the pattern beside them, so that a subject held
+   to letters and digits by a pattern anchored at both ends no longer
+   reaches a sink as tainted, as `TaintedHtml` reported it. Where that
+   reading speaks of a value no argument holds, as a subject cast to a
+   string, the plugin sets no condition where the call returned 0.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right

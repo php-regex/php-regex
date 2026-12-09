@@ -274,11 +274,11 @@ Nor is a condition read where it would speak of another value than the one
 * a loop body read again with a pattern it changed: Psalm reads the body
   more than once, and the pattern then holds either value.
 
-Psalm 7.11 and later no longer read the condition a plugin sets on a
+Psalm 7.11 to 7.29 do not read the condition a plugin sets on a
 `preg_match()` call: the plugin hands it to Psalm through the cache Psalm
 reads a condition from. Psalm reads a few forms without that cache, and
-there `$matches` keeps Psalm's type on 7.11 and later, where Psalm 7.10 and
-earlier narrow it:
+there `$matches` keeps Psalm's type on 7.11 to 7.29, where Psalm 7.10 and
+earlier, and 7.30 and later, narrow it:
 
 * a condition inside a `case` of a `switch`, or in a function written
   there: Psalm keeps no such cache while it reads a `switch`;
@@ -286,17 +286,26 @@ earlier narrow it:
 
 Where the call returned 0, a pattern anchored at both ends from which Psalm
 itself learns which characters the subject holds, as `/^(\d+)$/D`, also
-leaves `$matches` with Psalm's type rather than `[]` on 7.11 and later: the
+leaves `$matches` with Psalm's type rather than `[]` on 7.11 to 7.29: the
 condition then speaks of the subject too.
 
-Psalm 7.23 and later drop the false branch of such a condition once the if
+Psalm 7.30 and later read the condition of a call that types `$matches`
+from the plugin's assertions alone, and no longer from their own reading of
+the pattern: the plugin sets that reading beside its own, so that the
+subject of a pattern anchored at both ends is still cleared of the taints
+the pattern rules out. Where Psalm's reading speaks of a value no argument
+holds, as the subject of `preg_match('/^(\d+)$/D', (string) $id, $m)`, the
+plugin sets no condition where the call returned 0, and `$matches` keeps
+Psalm's type there.
+
+Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
 shape alone, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and
 earlier give `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`: in each branch the
 type is right, and the merge keeps the true one. The same holds for any
 function that asserts a shape where it returns true and the empty array
-where it returns false, so it is Psalm's to change, and the plugin's tests
-run on Psalm 7.22 until then.
+where it returns false. Psalm 7.30 and later keep both branches apart,
+`array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`.
 
 The plugin reads a call only when it can tell what the pattern is:
 

@@ -77,6 +77,17 @@ final class PsalmInternalsTest extends TestCase
     }
 
     /**
+     * Psalm 7.30 and later read the condition of a call that asserts
+     * something where it is false from the call's assertions alone, ahead
+     * of their cache of assertions and of their own reading of the call.
+     */
+    #[Test]
+    public function test_psalm_internals_read_a_call_from_its_assertions_alone_from_psalm_7_30_on(): void
+    {
+        $this->assertSame(PsalmRun::readsTheConditionOfACallFromItsAssertions(), PsalmInternals::readsCallAssertionsAlone());
+    }
+
+    /**
      * Psalm 7 hands a plugin a view of the analyser's node data, not the
      * node data itself: an assertion set on the view would be lost. The
      * assertion is set on the node data the analyser reads.

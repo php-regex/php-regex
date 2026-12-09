@@ -17,6 +17,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\Cast\String_ as StringCast;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -34,6 +35,7 @@ use Psalm\Internal\Analyzer\IssueData;
 use Psalm\Internal\Analyzer\ProjectAnalyzer;
 use Psalm\Internal\Analyzer\StatementsAnalyzer;
 use Psalm\Internal\Provider\NodeDataProvider;
+use Psalm\StatementsSource;
 use Psalm\Storage\Assertion;
 use Psalm\Storage\Assertion\InArray;
 use Psalm\Storage\Assertion\IsNotType;
@@ -46,10 +48,13 @@ use Psalm\Type\Atomic\TNonEmptyString;
 use Psalm\Type\Atomic\TNonFalsyString;
 
 /**
- * From 7.11 on, Psalm reads the condition a preg_match() call stands in from
- * its cache of assertions alone: the plugin writes there what it sets on the
- * call, as Psalm would read it from the call, once Psalm is found not to read
- * it itself. Up to 7.10, Psalm reads it, and nothing more is written.
+ * From 7.11 to 7.29, Psalm reads the condition a preg_match() call stands in
+ * from its cache of assertions alone: the plugin writes there what it sets on
+ * the call, as Psalm would read it from the call, once Psalm is found not to
+ * read it itself. Up to 7.10, Psalm reads it, and nothing more is written.
+ * From 7.30 on, Psalm reads the condition of a call that asserts something
+ * where it is false from the call's assertions alone, ahead of that cache:
+ * the plugin sets there, beside its own, what Psalm itself reads of the call.
  */
 final class ConditionAssertionsTest extends TestCase
 {
@@ -184,6 +189,103 @@ final class ConditionAssertionsTest extends TestCase
         $this->assertSame($expected, ConditionAssertions::holds($scraped, $ours));
     }
 
+    /**
+     * A Psalm that reads the condition of a call asserting something where
+     * it is false from the call's assertions alone, as 7.30 and later do, is
+     * handed what it reads of the call itself, named by the argument it
+     * speaks of: from 7.11 on, that a pattern anchored at both ends holds
+     * the subject to its characters. preg_match('/^(\d+)$/D', '42', $m) -> 1,
+     * on '<b>' -> 0 (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_hand_psalms_reading_by_the_argument_it_speaks_of(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42'));
+        $this->assertSame(0, preg_match('/^(\d+)$/D', '<b>'));
+        self::forceReadingAlone(true);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+        $scraped = PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? [];
+
+        $reading = ConditionAssertions::psalmReading($analyzer, null, $call);
+
+        // Up to 7.10, Psalm reads nothing of the pattern itself.
+        if (PsalmRun::readsPregMatchAssertionsAsItsOwn()) {
+            $this->assertSame([], $scraped);
+            $this->assertSame([], $reading);
+
+            return;
+        }
+        $this->assertSame([['$s']], array_map(array_keys(...), $scraped));
+        $this->assertCount(1, $scraped[0]['$s']);
+        $this->assertEquals([new Possibilities(1, $scraped[0]['$s'][0])], $reading);
+    }
+
+    /**
+     * A subject cast to a string is no argument Psalm names: where Psalm's
+     * reading speaks of the value cast, no assertion can carry it, and the
+     * call is to assert nothing where it is false.
+     */
+    #[Test]
+    public function test_condition_assertions_hand_no_reading_where_psalm_speaks_of_what_no_argument_names(): void
+    {
+        self::forceReadingAlone(true);
+        $analyzer = self::analyzer();
+        $subject = new Variable('s');
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new StringCast($subject), $subject);
+
+        // From 7.11 on, Psalm reads the pattern itself.
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : [['$s']], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : null, ConditionAssertions::psalmReading($analyzer, null, $call));
+    }
+
+    /**
+     * A pattern Psalm reads nothing of hands nothing, and the call keeps
+     * what it asserts where it is false: one not anchored holds the subject
+     * to nothing. preg_match('/(a)/', '<a>', $m) -> 1 (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_hand_nothing_of_a_pattern_psalm_reads_nothing_of(): void
+    {
+        $this->assertSame(1, preg_match('/(a)/', '<a>'));
+        self::forceReadingAlone(true);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
+
+        $this->assertSame([], PsalmInternals::scrapedAssertions($analyzer, $call, null));
+        $this->assertSame([], ConditionAssertions::psalmReading($analyzer, null, $call));
+    }
+
+    /**
+     * A Psalm that reads its own reading of the call beside the call's
+     * assertions, as every release before 7.30 does, is handed nothing.
+     */
+    #[Test]
+    public function test_condition_assertions_hand_nothing_to_a_psalm_that_reads_its_own_beside_them(): void
+    {
+        self::forceReadingAlone(false);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+
+        $this->assertSame([], ConditionAssertions::psalmReading($analyzer, null, $call));
+    }
+
+    /**
+     * Where Psalm's reading names no argument, the call asserts nothing
+     * where it is false, and $m keeps Psalm's type there from 7.11 on, the
+     * condition speaking of the subject. Up to 7.10, Psalm reads nothing of
+     * the pattern, and the call's [] holds.
+     */
+    #[Test]
+    public function test_condition_assertions_leave_the_false_branch_to_psalm_where_its_reading_names_no_argument(): void
+    {
+        self::forceReadingAlone(true);
+
+        $trace = self::trace(PsalmRun::issues(['ConditionAssertions/cast_subject.php']));
+
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? '$m: array<never, never>' : '$m: array<array-key, string>', $trace);
+    }
+
     #[Test]
     public function test_condition_assertions_cache_on_the_installed_psalm(): void
     {
@@ -211,13 +313,15 @@ final class ConditionAssertionsTest extends TestCase
 
         $trace = self::trace(PsalmRun::issues(['ConditionAssertions/cache_off.php']));
 
-        // Up to 7.10 Psalm reads the call's assertions itself, whatever the cache.
+        // Up to 7.10, and from 7.30 on, Psalm reads the call's assertions itself, whatever the cache.
         $this->assertSame(PsalmRun::readsPregMatchConditionFromCacheOnly() ? '$m: array<array-key, string>' : "\$m: array{0: 'a', 1: 'a'}", $trace);
     }
 
     /**
-     * Whether Psalm reads the call's assertions itself is asked of the first
-     * call the plugin types, and kept for the process.
+     * Whether Psalm's own reading of the call holds the call's assertions is
+     * asked of the first call the plugin types, and kept for the process:
+     * from 7.30 on, Psalm reads them in the call's condition, not in its own
+     * reading of the call, and the cache is still written.
      */
     #[Test]
     public function test_condition_assertions_ask_once_whether_psalm_reads_them(): void
@@ -227,7 +331,7 @@ final class ConditionAssertionsTest extends TestCase
         $trace = self::trace(PsalmRun::issues(['ConditionAssertions/memo.php']));
 
         $this->assertSame("\$m: array{0: 'a', 1: 'a'}", $trace);
-        $this->assertSame(!PsalmRun::readsPregMatchConditionFromCacheOnly(), self::psalmReadsThem());
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn(), self::psalmReadsThem());
     }
 
     /**
@@ -376,6 +480,22 @@ final class ConditionAssertionsTest extends TestCase
     }
 
     /**
+     * preg_match($pattern, $subject, $m), its pattern typed as Psalm types
+     * the literal, and each of $strings as a string.
+     */
+    private static function typedCall(StatementsSource $source, string $pattern, Expr $subject, Expr ...$strings): FuncCall
+    {
+        $literal = new String_($pattern);
+        $types = $source->getNodeTypeProvider();
+        $types->setType($literal, Type::getString($pattern));
+        foreach ($strings as $string) {
+            $types->setType($string, Type::getString());
+        }
+
+        return new FuncCall(new Name('preg_match'), self::arguments($literal, $subject, new Variable('m')));
+    }
+
+    /**
      * @return list<Arg>
      */
     private static function arguments(Expr ...$values): array
@@ -428,10 +548,16 @@ final class ConditionAssertionsTest extends TestCase
         (new \ReflectionProperty(PsalmInternals::class, 'negatesNestedAssertions'))->setValue(null, $negates);
     }
 
+    private static function forceReadingAlone(?bool $alone): void
+    {
+        (new \ReflectionProperty(PsalmInternals::class, 'readsCallAssertionsAlone'))->setValue(null, $alone);
+    }
+
     private static function forget(): void
     {
         self::forceCaching(null);
         self::forceNegation(null);
+        self::forceReadingAlone(null);
         (new \ReflectionProperty(ConditionAssertions::class, 'psalmReadsThem'))->setValue(null, null);
     }
 }

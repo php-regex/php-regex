@@ -30,7 +30,10 @@ use Psalm\Storage\Possibilities;
  * their cache of assertions, and otherwise from the call's pattern alone,
  * never from the assertions set on the call. The plugin writes in that
  * cache what it sets on the call, as Psalm read it from the call up to
- * 7.10, beside what Psalm reads of the pattern itself.
+ * 7.10, beside what Psalm reads of the pattern itself. Psalm 7.30 and later
+ * read the condition of a call that asserts something where it is false
+ * from the call's assertions alone, ahead of that cache: there the plugin
+ * sets what Psalm reads of the pattern beside its own (psalmReading()).
  *
  * Whether the running Psalm reads the call's assertions itself is asked of
  * it once, on the first call that has some: where it does, nothing more is
@@ -75,6 +78,49 @@ final class ConditionAssertions
         }
 
         return $translated;
+    }
+
+    /**
+     * What Psalm itself reads of the call where it is true, for a Psalm that
+     * reads the condition of a call asserting something where it is false
+     * from the call's assertions alone, as 7.30 and later do: set on the
+     * call beside the plugin's assertions, each rule on the argument it
+     * speaks of, it keeps the taints a pattern anchored at both ends removes
+     * from the subject. Empty for any other Psalm, which reads it beside the
+     * call's, and where Psalm cannot be asked. Null where it speaks of what
+     * no argument names, a subject cast to a string: the call then asserts
+     * nothing where it is false, and Psalm reads its own condition.
+     *
+     * @return list<Possibilities>|null
+     */
+    public static function psalmReading(StatementsSource $source, ?string $self, FuncCall $call): ?array
+    {
+        if (!PsalmInternals::readsCallAssertionsAlone()) {
+            return [];
+        }
+
+        $arguments = [];
+        foreach ($call->getArgs() as $index => $argument) {
+            $variable = PsalmInternals::variableId($argument->value, $self, $source);
+            if (null !== $variable) {
+                $arguments[$variable] = $index;
+            }
+        }
+
+        $reading = [];
+        foreach (PsalmInternals::scrapedAssertions($source, $call, $self) ?? [] as $element) {
+            foreach ($element as $variable => $rules) {
+                if (!isset($arguments[$variable])) {
+                    return null;
+                }
+
+                foreach ($rules as $alternatives) {
+                    $reading[] = new Possibilities($arguments[$variable], $alternatives);
+                }
+            }
+        }
+
+        return $reading;
     }
 
     /**

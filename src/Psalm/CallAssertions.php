@@ -116,8 +116,12 @@ final class CallAssertions
 
     /**
      * As assertOnResult(), for a preg_match() call made inside the class
-     * $self names: Psalm 7.11 and later read its condition from their cache
-     * of assertions alone, where ConditionAssertions writes them too.
+     * $self names: Psalm 7.11 to 7.29 read its condition from their cache of
+     * assertions alone, where ConditionAssertions writes them too. Psalm
+     * 7.30 and later read the condition of a call asserting something where
+     * it is false from the call's assertions alone: Psalm's own reading of
+     * the call goes beside the plugin's there, and where no argument can
+     * carry it, the call asserts nothing where it is false.
      *
      * @param list<Possibilities|null> $ifTrue
      * @param list<Possibilities|null> $ifFalse
@@ -126,7 +130,12 @@ final class CallAssertions
     {
         $ifTrue = array_values(array_filter($ifTrue));
         $ifFalse = [] === $ifFalse ? null : array_values(array_filter($ifFalse));
-        if (PsalmInternals::assert($source, $call, $ifTrue, $ifFalse)) {
+        $reading = null === $ifFalse ? [] : ConditionAssertions::psalmReading($source, $self, $call);
+        if (null === $reading) {
+            $ifFalse = null;
+        }
+
+        if (PsalmInternals::assert($source, $call, [...$ifTrue, ...$reading ?? []], $ifFalse)) {
             self::remember($call, [...$ifTrue, ...$ifFalse ?? []]);
             ConditionAssertions::cache($source, $self, $call, $ifTrue, $ifFalse);
         }

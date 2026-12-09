@@ -21,7 +21,7 @@ parameters:
 		-
 			rawMessage: Access to constant on internal class Psalm\Internal\Analyzer\Statements\Expression\AssertionFinder.
 			identifier: classConstant.internalClass
-			count: 1
+			count: 2
 			path: src/Psalm/PsalmInternals.php
 
 		-

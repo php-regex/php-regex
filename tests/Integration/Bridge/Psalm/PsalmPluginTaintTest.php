@@ -23,7 +23,9 @@ use Psalm\Internal\Analyzer\IssueData;
  * Fixtures/Taint. From 7.11 on, Psalm itself reads a preg_match() call whose
  * pattern is anchored at both ends as removing taints from its subject. With
  * the plugin, the call's types hold beside that reading, and every taint
- * Psalm reports, or does not, is the same as without the plugin.
+ * Psalm reports, or does not, is the same as without the plugin: from 7.30
+ * on too, which read the condition of a call typing $matches from the call's
+ * assertions alone, the call negated or its subject cast to a string.
  */
 final class PsalmPluginTaintTest extends TestCase
 {
@@ -43,6 +45,7 @@ final class PsalmPluginTaintTest extends TestCase
             ['pattern' => '/^[a-z0-9]+$/D', 'subject' => "ab\n", 'returns' => 0, 'matches' => []],
             ['pattern' => '/^([a-z0-9]+)$/D', 'subject' => 'ab12', 'returns' => 1, 'matches' => ['ab12', 'ab12']],
             ['pattern' => '/^([a-z0-9]+)$/D', 'subject' => '<b>', 'returns' => 0, 'matches' => []],
+            ['pattern' => '/^([a-z0-9]+)$/D', 'subject' => '12', 'returns' => 1, 'matches' => ['12', '12']],
             ['pattern' => '/[a-z0-9]+/', 'subject' => '<b>', 'returns' => 1, 'matches' => ['b']],
         ],
     ];
