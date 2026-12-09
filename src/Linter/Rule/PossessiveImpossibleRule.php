@@ -78,7 +78,9 @@ final class PossessiveImpossibleRule extends AbstractLintRule
         $spelled = null;
         foreach ($children as $index => $child) {
             $repeat = self::committedRepeat($child, $flagsAtChild[$index], $context);
-            $nextIndex = self::nextItem($children, $index);
+            // Looked for after a repeat only: a run of comments is read once,
+            // for the repeat before it, not for each comment of the run.
+            $nextIndex = null === $repeat ? null : self::nextItem($children, $index);
             if (null === $repeat || null === $nextIndex) {
                 continue;
             }

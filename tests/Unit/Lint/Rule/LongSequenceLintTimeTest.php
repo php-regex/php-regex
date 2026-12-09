@@ -281,6 +281,28 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on possessive repeats looks for the item after a repeat past
+     * the comments, and after a repeat only: 39,592 comments took some
+     * 32 s, four times the 8 s of half as many, when the item after each
+     * comment was looked for past all the comments left. The pattern is
+     * twice as long as the default limit lets one be.
+     */
+    #[Test]
+    public function test_the_rule_on_possessive_repeats_reads_a_long_sequence_of_comments_in_linear_time(): void
+    {
+        $count = 9898;
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/a*+'.str_repeat('(?#c)', 4 * $count).'a/');
+        $linter = new PatternLinter(rules: ['quantifier.possessiveImpossible' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, 'comments after a possessive repeat read by quantifier.possessiveImpossible');
+        $this->assertCount(1, $found, 'The repeat is read against the letter past the comments.');
+    }
+
+    /**
      * @return iterable<string, array{prefix: string, item: string, flags: string, count: int, issues: int}>
      */
     public static function provideEndAnchorsBeforeItems(): iterable
