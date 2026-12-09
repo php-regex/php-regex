@@ -564,7 +564,7 @@ the new node belongs there.
 |---|---|---|
 | `Optimizer/Rewriter.php`, `Optimizer/Modernizer.php` | the node, returned as it is unless a rewrite holds | `VisitorExhaustivenessTest` |
 | `Generator/SampleGenerator.php`, `Generator/TestCaseGenerator.php` | what the item adds to a sample | `VisitorExhaustivenessTest` |
-| `Transpiler/Target/JavaScript/JavaScriptPrinter.php`, `Transpiler/Target/Python/PythonPrinter.php` | the target's spelling, or a refusal when it has none, as `(?C)` gets in JavaScript | your transpiler tests: the printers take a context, so `VisitorExhaustivenessTest` does not build them |
+| `Transpiler/Target/JavaScript/JavaScriptPrinter.php`, `Transpiler/Target/Python/PythonPrinter.php`, `Transpiler/Target/LinearTime/LinearTimePrinter.php` | the target's spelling, or a refusal when it has none, as `(?C)` gets in JavaScript | your transpiler tests: the printers take a context, so `VisitorExhaustivenessTest` does not build them |
 
 ### ReDoS, Automata and Linter
 
