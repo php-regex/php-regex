@@ -463,6 +463,142 @@ final class RouteReachabilityTest extends TestCase
         ];
     }
 
+    /**
+     * Each earlier route named for a route they shadow together comes with
+     * a request it is the first to take from that route, as is or by
+     * redirecting it for its slash: the matcher serves the request to the
+     * route with the routes declared before the one named, and no longer
+     * once that one is declared. The analysis draws a request for each
+     * earlier route alone, blind to the routes the matcher tries before
+     * it, and reads some routes as taking less than they do: a request
+     * another route takes first names that route, and a route that takes
+     * none first is left out.
+     *
+     * @param list<array{0: string, 1: list<string>, 2: list<string>}> $routes path, methods and schemes, in the order the routes are declared: the last one is read
+     * @param list<string>                                             $takers the routes named, in the order the matcher tries them
+     */
+    #[Test]
+    #[DataProvider('provideRoutesShadowedTogether')]
+    public function test_a_route_shadowed_together_names_the_routes_that_take_a_request_from_it_first(array $routes, array $takers): void
+    {
+        $declared = [];
+        foreach ($routes as $i => [$path, $methods, $schemes]) {
+            $declared['r'.$i] = new Route($path, methods: $methods, schemes: $schemes);
+        }
+        $name = 'r'.(\count($routes) - 1);
+        $last = [$name => $declared[$name]];
+
+        $route = self::route(self::analyzer()->analyzeReachability(self::collection($declared))->routes, $name);
+
+        $this->assertFalse($route['reachable']);
+        $this->assertTrue($route['cumulative']);
+        $this->assertSame($takers, array_column($route['takenBy'], 'name'));
+        foreach ($route['takenBy'] as $earlier) {
+            // Oracle: the matcher serves the request to the route with the
+            // routes declared before the one named, and no longer with it.
+            $before = \array_slice($declared, 0, (int) substr($earlier['name'], 1), true);
+            $this->assertTrue(FrameworkMatcher::serves(self::collection($before + $last), $name, $earlier['example']), $name.' gets '.json_encode($earlier['example']).' before '.$earlier['name']);
+            $this->assertFalse(FrameworkMatcher::serves(self::collection($before + [$earlier['name'] => $declared[$earlier['name']]] + $last), $name, $earlier['example']), $earlier['name'].' takes '.json_encode($earlier['example']));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{routes: list<array{0: string, 1: list<string>, 2: list<string>}>, takers: list<string>}>
+     */
+    public static function provideRoutesShadowedTogether(): iterable
+    {
+        yield 'two routes, each drawn a request it takes' => [
+            'routes' => [['/n/{x<\d+>}', [], []], ['/n/{x<[a-z]+>}', [], []], ['/n/{x<\d+|[a-z]+>}', [], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        yield 'a route that redirects and one that takes the rest' => [
+            'routes' => [['/b', [], []], ['/b/', ['POST'], []], ['/b/', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The route that stops GET "/a/" for its slash is the one named,
+        // not the one on https the matcher then redirects to: it does so
+        // since symfony/routing 6.4.51, 7.4.24 and 8.1.12, and answers
+        // with no route before.
+        yield 'a route that redirects to a route on another scheme' => [
+            'routes' => [['/a/', [], ['https']], ['/a', [], []], ['/a/', ['POST'], []], ['/a/', ['GET', 'POST'], ['http']]],
+            'takers' => ['r1', 'r2'],
+        ];
+        // The route for GET takes HEAD too: the one for HEAD takes nothing.
+        yield 'a route for HEAD after one for GET is left out' => [
+            'routes' => [['/c', ['GET'], []], ['/c', ['POST'], []], ['/c', ['HEAD'], []], ['/c', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        yield 'a route after one that takes the same requests is left out' => [
+            'routes' => [['/c/{id}', ['GET'], []], ['/c/{id}', ['GET'], []], ['/c/{id}', ['POST'], []], ['/c/{id}', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r2'],
+        ];
+        // The first route reads "/a/" for its slash and redirects it: the
+        // second one takes "/a//" from the route first, not "/a/".
+        yield 'a route drawn a path an earlier one redirects gets another' => [
+            'routes' => [['/{x<a|b/>}', [], []], ['/{y<a/?>}', [], []], ['/{z<a/|b/>}', ['HEAD'], ['http']]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The first route takes "/a/" as is, "a/" captured, which the
+        // analysis reads as "/a//" alone: the second one takes nothing.
+        yield 'a route drawn a path an earlier one takes as is is left out' => [
+            'routes' => [['/{x<a/>}/', [], ['http']], ['/{y<[ab]+>}/', ['GET', 'POST'], []], ['/{z<a/?>}/', ['GET', 'POST'], ['http']]],
+            'takers' => ['r0'],
+        ];
+        // The route reads "/a/" for its slash, "a" captured, and would not
+        // get it alone: the first route takes "/a//" from it, and the
+        // second one HEAD "/a", which it redirects.
+        yield 'a route drawn a path the route does not get alone gets another' => [
+            'routes' => [['/{x<a/|b/>}', ['GET', 'POST'], []], ['/{y<a>}/', ['GET', 'POST'], []], ['/{z<a|a/>}', ['HEAD'], ['http']]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The route gets neither "/a/", which it reads for its slash, nor
+        // a request of the third route, which the first one takes.
+        yield 'the routes drawn a path the route does not get alone, or one taken before, are left out' => [
+            'routes' => [['/{x<a|b/>}', ['HEAD'], []], ['/{y<a/|b/>}', ['GET'], ['https']], ['/{w<a|a/>}', [], ['https']], ['/{z<a|b/>}', ['HEAD'], ['https']]],
+            'takers' => ['r0'],
+        ];
+        // The first route takes GET "/a/" as is, which the analysis does
+        // not read: it is named, and the second one with PUT "/a/".
+        yield 'a route read as taking nothing is named, and the one drawn its request gets another method' => [
+            'routes' => [['/{x<a/>}/', ['GET'], []], ['/{y<a>}/', ['GET', 'PUT'], []], ['/{w<a>}/', ['POST'], []], ['/{z<a>}/', ['GET', 'POST', 'PUT'], []]],
+            'takers' => ['r0', 'r1', 'r2'],
+        ];
+    }
+
+    /**
+     * No matcher answers where the dumper refuses the routes, as the router
+     * then does: the requests are those the analysis drew.
+     */
+    #[Test]
+    public function test_a_route_shadowed_together_keeps_the_requests_drawn_where_the_dumper_refuses_the_routes(): void
+    {
+        $routes = self::collection([
+            'broken' => new Route('/x/{a}/{a}'),
+            'digits' => new Route('/n/{x}', requirements: ['x' => '\d+']),
+            'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+            'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
+        ]);
+
+        $refused = null;
+
+        try {
+            (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
+        } catch (\LogicException $exception) {
+            $refused = $exception;
+        }
+        $this->assertInstanceOf(\LogicException::class, $refused, 'The dumper refuses the routes.');
+
+        $either = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'either');
+
+        $paths = [];
+        foreach ($either['takenBy'] as $earlier) {
+            $paths[$earlier['name']] = $earlier['example']['path'];
+        }
+
+        $this->assertTrue($either['cumulative']);
+        $this->assertSame(['digits' => '/n/0', 'letters' => '/n/a'], $paths);
+    }
+
     #[Test]
     public function test_a_route_with_a_condition_shadows_nothing(): void
     {

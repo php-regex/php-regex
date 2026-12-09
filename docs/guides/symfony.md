@@ -579,12 +579,18 @@ route takes. `/n/{x}` (`\d+`) and `/n/{x}` (`[a-z]+`) declared before
 `/n/{x}` (`\d+|[a-z]+`) leave it nothing, as do a route for `GET` and one for
 `POST` before a route for both on the same path, though no single earlier
 route takes all of its requests: the route is reported **shadowed by
-several earlier routes together**, each with a request it takes. A route
-for `GET` also takes the `GET` and `HEAD` requests whose path differs from
-one of its own by the trailing slash alone, which the matcher redirects;
-a route with a condition takes none, nor does a route on a host the
-analysis cannot read or the solver gives up on, which has no verdict of
-its own either.
+several earlier routes together**, each with a request it is the first to
+take from that route. The framework's compiled matcher tells which: it
+serves the request to the route once the earlier one and the routes tried
+after it are left out, and no longer once the earlier one is back. An
+earlier route that takes no request first is not named, as a route for
+`HEAD` declared after the one for `GET`, which takes the `HEAD` requests
+too. A route for `GET` also takes the `GET` and `HEAD` requests whose path
+differs from one of its own by the trailing slash alone, which the matcher
+redirects, and is the one named for them, whichever route the redirect
+lands on; a route with a condition takes none, nor does a route on a host
+the analysis cannot read or the solver gives up on, which has no verdict
+of its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is

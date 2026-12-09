@@ -144,6 +144,12 @@ CHANGELOG
    before `/n/{x<\d+|[a-z]+>}`, or a route for `GET` and one for `POST`
    before one for both. Each request is read as its method, scheme, host
    and path at once, with the trailing-slash redirect of a route for `GET`.
+   Each route named comes with a request it is the first to take from the
+   route, as is or by that redirect: the framework's compiled matcher
+   serves the request to the route once the earlier one and the routes
+   tried after it are left out, and no longer once it is back. A route
+   that takes none first is not named, as a route for `HEAD` after the one
+   for `GET`.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    several earlier rules shadow together, critical when one of them is
    public and the rule is not.

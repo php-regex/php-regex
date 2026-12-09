@@ -84,7 +84,8 @@ final class RouteConflictAnalyzer
     /**
      * How many example requests of a reachable route are drawn at most
      * before none is given: each one the matcher takes elsewhere leaves
-     * requests out of the next draw (see requestsLeftOut()).
+     * requests out of the next draw (see requestsLeftOut()). As many draws
+     * may name no new route among those that shadow a route together.
      */
     private const EXAMPLE_DRAWS = 3;
 
@@ -446,8 +447,8 @@ final class RouteConflictAnalyzer
             }
 
             $takenBy = [];
-            foreach ($cell->takenBy as $j => $example) {
-                $takenBy[] = ['name' => $routes[$j]['name'], 'index' => $routes[$j]['index'], 'path' => $routes[$j]['path'], 'example' => self::request($example)];
+            foreach ($cell->isShadowedCumulatively() ? $this->requestsTakenTogether($collection, $matcher, $i, $cell, $kept[$i] ?? [], $requests, $partition, $routes) : array_map(self::request(...), $cell->takenBy) as $j => $request) {
+                $takenBy[] = ['name' => $routes[$j]['name'], 'index' => $routes[$j]['index'], 'path' => $routes[$j]['path'], 'example' => $request];
             }
 
             $reach[] = [
@@ -1205,6 +1206,136 @@ final class RouteConflictAnalyzer
             $leftOut[] = self::requestsLeftOut($matcher, $route['name'], $kept, $drawn, $routes);
             $rivals = array_map(static fn (int $j): FirstMatchCandidate => new FirstMatchCandidate($requests[$j] ?? [], []), array_keys($cell->takenBy));
             $example = $partition->partition([...$rivals, new FirstMatchCandidate($leftOut, []), new FirstMatchCandidate([$kept])])[\count($rivals) + 1]->example ?? null;
+        }
+
+        return null;
+    }
+
+    /**
+     * The earlier routes that take a request of a route they shadow
+     * together, by their place, each with a request it is the first to take
+     * from the route (see takesFirst()). The partition draws a request for
+     * each of them alone, blind to the routes the matcher tries before it,
+     * and reads some routes as taking less than they do, and the route as
+     * keeping more than it does: the request drawn for a route may be one
+     * another route takes first, which is then the one named, whether or
+     * not the partition read it as taking a request of the route, or one
+     * the route would not get were it alone. While a route the partition
+     * drew a request for has none it takes first, another is drawn among
+     * those the route may keep and the routes already named are not read
+     * as taking, and asked under each method and scheme the route lists; a
+     * draw that names no new route leaves requests out of the next one (see
+     * requestsLeftOut()), a few times at most. A route that takes none of
+     * those requests first is not named. The requests the partition drew
+     * stay when the dumper refuses the routes, which stops the router, or
+     * when no earlier route takes any of them first.
+     *
+     * @param CompiledUrlMatcher|null             $matcher  the matcher of the routes, no condition holding
+     * @param int                                 $place    the place of the route among those the analysis read
+     * @param list<string>                        $kept     the patterns of the requests the route may keep: a method, a scheme, a host and a path
+     * @param array<int, list<list<string>>|null> $requests the requests each route takes, by its place
+     *
+     * @phpstan-param list<RouteDescriptor> $routes the routes the analysis read, in the order the matcher tries them
+     *
+     * @return array<int, array{method: string, scheme: string, host: string, path: string}> a request by the place of the route that takes it
+     */
+    private function requestsTakenTogether(RouteCollection $collection, ?CompiledUrlMatcher $matcher, int $place, FirstMatchCell $cell, array $kept, array $requests, FirstMatchPartition $partition, array $routes): array
+    {
+        $drawn = array_map(self::request(...), $cell->takenBy);
+        $route = $routes[$place] ?? null;
+        if (null === $matcher || null === $route) {
+            return $drawn;
+        }
+
+        $taken = $matchers = [];
+        foreach ($drawn as $request) {
+            $taker = self::takesFirst($collection, $matcher, $routes, $place, $request, array_keys(array_diff_key($drawn, $taken)), $matchers);
+            if (null !== $taker) {
+                $taken[$taker] ??= $request;
+            }
+        }
+
+        $leftOut = [];
+        $wasted = 0;
+        while ($wasted < self::EXAMPLE_DRAWS && [] !== array_diff_key($drawn, $taken)) {
+            $rivals = array_map(static fn (int $j): FirstMatchCandidate => new FirstMatchCandidate($requests[$j] ?? [], []), array_keys($taken));
+            $example = $partition->partition([...$rivals, new FirstMatchCandidate($leftOut, []), new FirstMatchCandidate([$kept])])[\count($rivals) + 1]->example ?? null;
+            if (null === $example) {
+                break;
+            }
+
+            $named = \count($taken);
+            foreach (self::underEachMethodAndScheme($route, self::request($example)) as $request) {
+                $taker = self::takesFirst($collection, $matcher, $routes, $place, $request, array_keys(array_diff_key($drawn, $taken)), $matchers);
+                if (null !== $taker) {
+                    $taken[$taker] ??= $request;
+                }
+            }
+
+            if ($named === \count($taken)) {
+                $leftOut[] = self::requestsLeftOut($matcher, $route['name'], $kept, self::request($example), $routes);
+                $wasted++;
+            }
+        }
+
+        ksort($taken);
+
+        return [] === $taken ? $drawn : $taken;
+    }
+
+    /**
+     * The place of the earlier route that takes a request from a route
+     * first, as is or by redirecting it for its trailing slash: the matcher
+     * serves the request to the route as is once that earlier route and
+     * those tried after it are left out, and no longer once it is back.
+     * Null when no earlier route does, or none the analysis read: the
+     * route would not get the request were it alone, as its last variable
+     * captured without the slash leaves it a path it reads for the slash.
+     *
+     * The route the matcher serves the request to as is takes it, and
+     * before any other. When it redirects the request, or answers with no
+     * route, an earlier route stopped the request for its slash, which the
+     * answer does not name: it is the first of the given ones the route
+     * gets the request without, and not with.
+     *
+     * @param int                                                               $place    the place of the route among those the analysis read
+     * @param array{method: string, scheme: string, host: string, path: string} $request
+     * @param list<int>                                                         $stoppers the places of the routes that may stop the request, in their order
+     * @param array<int, CompiledUrlMatcher|null>                               $matchers the matchers compiled so far, by the place they leave the routes out from
+     *
+     * @phpstan-param list<RouteDescriptor> $routes the routes the analysis read, in the order the matcher tries them
+     */
+    private static function takesFirst(RouteCollection $collection, CompiledUrlMatcher $matcher, array $routes, int $place, array $request, array $stoppers, array &$matchers): ?int
+    {
+        $name = $routes[$place]['name'] ?? '';
+        $served = static function (int $from) use ($collection, $routes, $name, $request, &$matchers): bool {
+            if (!\array_key_exists($from, $matchers)) {
+                $without = array_flip(array_column(\array_slice($routes, $from), 'name'));
+                unset($without[$name]);
+                $left = new RouteCollection();
+                foreach ($collection->all() as $declared => $route) {
+                    if (!isset($without[$declared])) {
+                        $left->add((string) $declared, $route);
+                    }
+                }
+
+                [$matchers[$from]] = self::compiledMatcher($left, $name);
+            }
+
+            return null !== $matchers[$from] && [$name, false] === self::answer($matchers[$from], $request);
+        };
+
+        [$taker, $redirected] = self::answer($matcher, $request);
+        if (null !== $taker && !$redirected) {
+            $taker = array_search($taker, array_column(\array_slice($routes, 0, $place), 'name'), true);
+
+            return false !== $taker && $served($taker) ? $taker : null;
+        }
+
+        foreach ($stoppers as $earlier) {
+            if ($served($earlier) && !$served($earlier + 1)) {
+                return $earlier;
+            }
         }
 
         return null;
