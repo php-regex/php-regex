@@ -884,7 +884,16 @@ CHANGELOG
    whatever the run), are no longer exponential and polynomial (proven);
    `/x(?:(?<=x)(?:a|a)*$)?/`, which reads the run before it settles on
    the `x` (258 then 16,386 steps on 3 then 6 `aa` and a `!`), stays
-   exponential.
+   exponential. A verdict found inside a lookaround's body, or raised by
+   its work in a loop, is asked of the engine on its witness, as
+   `preg_match()` runs the pattern: an exponential one must exhaust a
+   match limit of 10,000 within 32 pumps, and one of 80,000 four pumps
+   later, a polynomial one take three times as many steps on twice the
+   pumps. `/^(?<=b(?=(?:aa|a)+c))./` and `/(?!(?:a|a)*$)x/`, which PHP
+   fails on at once (3 and 1 steps, whatever the run), are no longer
+   exponential (proven), nor are `/!(?<!aa(?=a+a+a+\z))./` and
+   `/(?:(?!.*b)a)*b/`, whose lookahead finds the `b` PCRE2 requires
+   first, polynomial; `/(?=(?:a|a)+$)/` stays exponential.
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.

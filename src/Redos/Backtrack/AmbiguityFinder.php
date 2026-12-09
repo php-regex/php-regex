@@ -29,7 +29,7 @@ use PHPRegex\Redos\RedosComplexity;
  * @internal
  *
  * @phpstan-type Witness array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
- * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null}
+ * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int}
  */
 final class AmbiguityFinder
 {
@@ -405,7 +405,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $verdict = $this->verdict(RedosComplexity::Exponential, null, $witness, $inexact, !$crosses && !$real);
+                $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, !$crosses && !$real);
                 if (!$inexact) {
                     return $verdict;
                 }
@@ -2248,15 +2248,18 @@ final class AmbiguityFinder
     }
 
     /**
+     * The verdict of a witnessed ambiguity, at the offset of the item its
+     * pump goes round.
+     *
      * @param Witness $witness
      * @param bool    $abstracted whether the pump rests only on loops the model
      *                            made of bounded repeats, through exact sets
      *
      * @return Verdict
      */
-    private function verdict(RedosComplexity $complexity, ?int $degree, array $witness, bool $crosses, bool $abstracted = false): array
+    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, bool $abstracted = false): array
     {
-        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null];
+        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state)];
     }
 
     /**
@@ -2278,6 +2281,7 @@ final class AmbiguityFinder
             'approximated' => false,
             'abstracted' => false,
             'unwitnessed' => $this->automaton->offsetOf($state),
+            'offset' => $this->automaton->offsetOf($state),
         ];
     }
 
@@ -2636,7 +2640,7 @@ final class AmbiguityFinder
                 }
 
                 if (null !== $witness) {
-                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $witness, $inexact);
+                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact);
                     $bestDegree = $witnessed;
                 } elseif ($this->abandonsShortRuns($end)) {
                     // The runs tried and abandoned in the second loop are

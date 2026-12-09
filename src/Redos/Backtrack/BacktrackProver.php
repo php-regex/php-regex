@@ -245,6 +245,10 @@ final class BacktrackProver
         // then no attempt is proven linear.
         $beyond = false;
         $best = null;
+        // The verdicts of the lookarounds' bodies, and whether the best
+        // verdict is one of them.
+        $inside = [];
+        $bestInside = false;
         /** @var list<list<int>> $lookaroundPumps */
         $lookaroundPumps = [];
         // A lookaround runs within the attempt that meets it: the bounds of
@@ -306,8 +310,13 @@ final class BacktrackProver
             }
 
             $verdict['prefix'] = [...$reach[$index], ...$verdict['prefix']];
+            if (null !== $pnfa->parent) {
+                $inside[] = $verdict;
+            }
+
             if (null === $best || self::better($verdict, $best)) {
                 $best = $verdict;
+                $bestInside = null !== $pnfa->parent;
             }
         }
 
@@ -351,6 +360,9 @@ final class BacktrackProver
 
                 return new ProofResult(RedosComplexity::Linear, null, null, null, null, [], $unicode);
             }
+
+            $bestInside = true;
+            $inside = [$best];
         }
 
         // A pump through bounded repeats read as unbounded, and nothing else
@@ -360,8 +372,31 @@ final class BacktrackProver
             throw ModelLimitException::approximated();
         }
 
+        // A verdict of a lookaround's body, or one the work of the bodies
+        // raises, holds where the engine pays its cost on its witness: the
+        // model reads neither how the attempt gets to the body, nor whether
+        // the body fails there. The first one the engine pays is published,
+        // the claim of the bodies kept where it pays none, and the verdict
+        // of the pattern's own search otherwise; with none, the heuristics
+        // decide.
+        $claims = [];
         if (RedosComplexity::Polynomial === $best['complexity']) {
-            $best = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $jumps);
+            $raised = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $jumps);
+            if ($raised !== $best) {
+                $claims[] = $raised;
+            }
+        }
+
+        if ($bestInside) {
+            foreach ($inside as $verdict) {
+                if ($verdict['complexity'] === $best['complexity'] && $verdict['degree'] === $best['degree']) {
+                    $claims[] = $verdict;
+                }
+            }
+        }
+
+        if ([] !== $claims) {
+            $best = self::paid($pattern, $claims, $unicode, $target?->locale) ?? ($bestInside ? throw ModelLimitException::unwitnessed($best['offset']) : $best);
         }
 
         $others = [];
@@ -796,6 +831,39 @@ final class BacktrackProver
         });
 
         return $gaveUp;
+    }
+
+    /**
+     * The first of the verdicts the engine pays the cost of on its witness
+     * (WitnessCheck::pays()), with the first of its suffixes it pays it on
+     * to publish; null when it pays none, or when no pattern is given to
+     * ask it about.
+     *
+     * @param non-empty-list<Verdict> $verdicts
+     * @param string|null             $locale   the locale of the target, whose tables the engine is asked under
+     *
+     * @return Verdict|null
+     */
+    private static function paid(?string $pattern, array $verdicts, bool $unicode, ?string $locale): ?array
+    {
+        if (null === $pattern) {
+            return null;
+        }
+
+        $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
+        foreach ($verdicts as $verdict) {
+            $prefix = Utf8::encode($verdict['prefix'], $unicode);
+            $pump = Utf8::encode($verdict['pump'], $unicode);
+            foreach (array_unique([$verdict['published'], $verdict['suffix'], ...$verdict['alternatives']], \SORT_REGULAR) as $suffix) {
+                if ($check->pays($verdict['complexity'], $prefix, $pump, Utf8::encode($suffix, $unicode), $verdict['withoutMatches'])) {
+                    $verdict['published'] = $suffix;
+
+                    return $verdict;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
