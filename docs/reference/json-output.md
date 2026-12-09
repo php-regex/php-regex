@@ -1235,7 +1235,9 @@ the analysis carries no finding and no hotspot, and `vulnerable_part`,
 `search of every match not read exactly`, the search of every match went
 unread, its witness through a shape the model does not read exactly and
 confirmed by no replay: one attempt is proven linear all the same, and
-`RedosAnalysis::isProvenSafe()` is false.
+`RedosAnalysis::isProvenSafe()` is false. `unanchored search not read
+exactly` says the same of the search of `preg_match()`, whose `search_cost`
+is then `null`.
 
 | key | type | meaning |
 |---|---|---|

@@ -195,13 +195,14 @@ final class RedosAnalysis implements \JsonSerializable
      * beyond a linear number of steps, and found no input on which the
      * search that retries it is quadratic: hasQuadraticSearch() is false.
      * The search was looked for, not proven linear. False where the search
-     * of every match went unread, its witness through a shape the model
-     * does not read exactly and confirmed by no replay: $abstractions then
-     * says so.
+     * of preg_match(), or that of every match, went unread, its witness
+     * through a shape the model does not read exactly and confirmed by no
+     * replay: $abstractions then says so.
      */
     public function isProvenSafe(): bool
     {
         return RedosProof::Proven === $this->proof && RedosComplexity::Linear === $this->complexity && !$this->hasQuadraticSearch()
+            && !\in_array(SearchCostProver::UNREAD_SEARCH, $this->abstractions, true)
             && !\in_array(SearchCostProver::UNREAD, $this->abstractions, true);
     }
 

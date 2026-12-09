@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Redos\Backtrack\SearchCostProver;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosConfidence;
@@ -134,7 +135,10 @@ final class RedosVerdictClassTest extends TestCase
         $this->assertNull($analysis->witness, $pattern);
         $this->assertSame(RedosSeverity::Safe, $analysis->severity, $pattern);
         $this->assertSame(RedosConfidence::High, $analysis->confidence, $pattern);
-        $this->assertSame(!$analysis->hasQuadraticSearch(), $analysis->isProvenSafe(), $pattern);
+        // A search read through a lookaround's body in place, or through an
+        // atomic body kept with every way through it, is proven linear by
+        // no attempt: it goes unread.
+        $this->assertSame(!$analysis->hasQuadraticSearch() && !\in_array(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, true), $analysis->isProvenSafe(), $pattern);
         $this->assertTrue($analysis->isSafe(), $pattern);
     }
 

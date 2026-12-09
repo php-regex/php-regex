@@ -152,6 +152,14 @@ final class SearchCostProver
     public const UNREAD = 'search of every match not read exactly';
 
     /**
+     * The abstraction the search of preg_match() left unread lists: its
+     * witness went through a shape the model does not read exactly and no
+     * replay confirmed it, or the model met its limits while it looked for
+     * one.
+     */
+    public const UNREAD_SEARCH = 'unanchored search not read exactly';
+
+    /**
      * The most run words tried, and the most a cycle gives.
      */
     private const MAX_WORDS = 48;
@@ -240,20 +248,31 @@ final class SearchCostProver
      * engine when asked; null when none is found or the proof built no
      * search.
      *
+     * False when the search goes unread: the witness found goes through a
+     * shape the model does not read exactly and no replay confirms it, or
+     * the model meets its limits while it looks for one. Where the search
+     * finds none, it reads again a pattern holding a lookaround, an atomic
+     * body it keeps with every way through it or a bounded repeat it reads
+     * as unbounded: each lookaround's body in place, as a branch tried
+     * first that ends nowhere, no success counted behind a lookaround nor
+     * through such a body, and one round of such a repeat each time it is
+     * entered. A witness found so is not read exactly.
+     *
      * A library failure inside the search proof says nothing of one
      * attempt: it gives no witness, and the per-attempt verdict the caller
-     * holds stands. Any other error is a bug, and surfaces.
+     * holds stands, but the search goes unread. Any other error is a bug,
+     * and surfaces.
      *
      * @param PcreTarget|null $target the PCRE2 and the locale the pattern is read for, the
      *                                code unit it requires and the replay under the tables
      *                                of that locale; the running engine's when null
      */
-    public function find(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): ?RedosSearchCost
+    public function find(string $pattern, RegexNode $regex, ProofOutcome $proof, bool $replay, ?PcreTarget $target = null, ?ConfirmationOptions $options = null): RedosSearchCost|false|null
     {
         try {
-            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false) ?: null;
+            return $this->seek($pattern, $regex, $proof, $replay, $target ?? PcreTarget::runtime(), $options, false);
         } catch (ExceptionInterface) {
-            return null;
+            return false;
         }
     }
 
@@ -476,8 +495,26 @@ final class SearchCostProver
                 $found ??= $this->shortMatches($automaton, $budget, $jumps, $pnfa->readsFinalNewline, $emptyRefused, $starts, !$tied);
                 $exact = false;
             }
+
+            // The search of preg_match() through a lookaround, whose body
+            // may read the run, through an atomic body kept with every way
+            // through it, which may succeed where the engine, committed to
+            // its first way, fails, or through a bounded repeat read as
+            // unbounded, which a run may enter afresh at each word: read
+            // again with each body in place, no success counted behind a
+            // lookaround nor through such a body, and one round of such a
+            // repeat each time it is entered, the witness is not read
+            // exactly.
+            if (!$everyMatch && null === $found && null !== $refused && ([] !== $pnfa->marks || [] !== $pnfa->keptWhole || [] !== $pnfa->abstractedLoops)) {
+                $pnfa = self::uncounted((new PnfaBuilder($regex, $budget, self::MAX_MATCH_WORDS, $target, true, true))->build()[0]);
+                $automaton = new ItemAutomaton($pnfa, $budget, array_column($automaton->initials, 'context'));
+                $found = $this->witness($automaton, $budget, $required, $lineStart ? $lineEnds : null, $afterReturn, $jumps, $pnfa->readsFinalNewline, $refused, self::starts($automaton, $first, $unicode));
+                $exact = false;
+            }
         } catch (ModelLimitException) {
-            return null;
+            // The model met its limits before it read the search of
+            // preg_match().
+            return $everyMatch ? null : false;
         }
 
         if (null === $found) {
@@ -578,6 +615,69 @@ final class SearchCostProver
         // One the model does not read exactly stands on the replay alone:
         // unconfirmed, it leaves the search unread.
         return $exact ? new RedosSearchCost(2, $cause, $prefix, $run, $breakers[0], $unicode, $measured ? false : null) : false;
+    }
+
+    /**
+     * The search built with its lookarounds in place, with no success
+     * counted where the model does not read it exactly: behind each
+     * lookaround, whose body is a branch tried first that ends nowhere, and
+     * past every way into an atomic body kept with every way through it. A
+     * mark no search holds stands there: the paths read on, and a success
+     * past it is not one the search counts. A bounded repeat read as
+     * unbounded goes round once each time it is entered, as the engine may,
+     * where the search of the model reads no run through it: a run that
+     * enters it afresh at each word, "(?:a{1,300}b)*", reads through it.
+     */
+    private static function uncounted(Pnfa $pnfa): Pnfa
+    {
+        $built = \count($pnfa->kinds);
+        for ($state = 0; $state < $built; $state++) {
+            if (Pnfa::LEAVE === $pnfa->kinds[$state] && isset($pnfa->abstractedLoops[$pnfa->loops[$state]])) {
+                $loop = $pnfa->loops[$state];
+                $pnfa->kinds[$state] = Pnfa::EPSILON;
+                $pnfa->setTargets($state, array_values(array_filter(
+                    $pnfa->targets[$pnfa->next[$state]],
+                    static fn (int $target): bool => Pnfa::ENTER !== $pnfa->kinds[$target] || $loop !== $pnfa->loops[$target],
+                )));
+            }
+        }
+
+        $marks = [];
+        $into = static function (int $state) use ($pnfa, &$marks): int {
+            return isset($pnfa->keptWhole[$state]) ? ($marks[$state] ??= $pnfa->mark(-1, $state)) : $state;
+        };
+        for ($state = 0; $state < $built; $state++) {
+            if (isset($pnfa->keptWhole[$state])) {
+                continue;
+            }
+
+            if (isset($pnfa->next[$state])) {
+                $pnfa->next[$state] = $into($pnfa->next[$state]);
+            }
+
+            if (isset($pnfa->exits[$state])) {
+                $pnfa->exits[$state] = $into($pnfa->exits[$state]);
+            }
+
+            if (isset($pnfa->targets[$state])) {
+                $pnfa->setTargets($state, array_map($into, $pnfa->targets[$state]));
+            }
+        }
+
+        $pnfa->start = $into($pnfa->start);
+        // A lookaround is entered right after its body is built: the state
+        // that tries its body, then goes on.
+        $entries = [];
+        foreach ($pnfa->insideLookaround as $state => $lookaround) {
+            $entries[$lookaround] = max($entries[$lookaround] ?? 0, $state + 1);
+        }
+
+        foreach ($entries as $entry) {
+            [$body, $next] = $pnfa->targets[$entry];
+            $pnfa->setTargets($entry, [$body, $pnfa->mark(-1, $next)]);
+        }
+
+        return $pnfa;
     }
 
     /**

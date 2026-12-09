@@ -576,8 +576,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $analyzer = new RedosAnalyzer();
         foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
             $this->assertNull($analysis->everyMatchSearchCost, $pattern.' in '.$analysis->mode->value.' mode');
-            // A linear attempt keeps its proof.
-            $this->assertSame(RedosComplexity::Linear === $analysis->complexity, $analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
+            // A linear attempt keeps its proof, where the search of
+            // preg_match() is read exactly.
+            $this->assertSame(RedosComplexity::Linear === $analysis->complexity && !\in_array(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, true), $analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
             $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
         }
     }
@@ -602,7 +603,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         // The paths tried before the match fail on the next character.
         yield 'run word of two characters the paths tried before fail inside' => ['pattern' => '/ab(?:ac)?|(?:ab)+\d/', 'run' => 'ab'];
         // Read with the lookbehind taken to hold, no short match reads the
-        // run either: the pattern stays proven safe.
+        // run either: the loop of every match is read. The search of
+        // preg_match() through the lookahead is not, and the second pattern
+        // loses its proof of safety.
         yield 'lookbehind before an optional group of a fixed length' => ['pattern' => '/(?<=a)a(?:a\d)?/', 'run' => 'a'];
         yield 'lookahead after a match that reads the run' => ['pattern' => '/a+(?=a|$)/', 'run' => 'a'];
     }

@@ -202,7 +202,17 @@ CHANGELOG
    `/a(?>a+\d|a{1,20})?/` (65, 22 and 3.1 ms through `preg_match_all()` on
    16,000 `a`, `pcre.jit=0`) were proven safe in theoretical mode; so are no
    longer linear patterns such as `/(?<=a{5})a(?:a+\d)?|a+/`, in either
-   mode.
+   mode. The search of `preg_match()` goes unread the same way, and
+   `$abstractions` then lists `unanchored search not read exactly`: where
+   the model finds no witness for a pattern holding such a shape, it reads
+   that search again with each lookaround's body in place, no success
+   counted behind a lookaround nor through such an atomic body, and one
+   round of such a repeat each time a run enters it; so does a search the
+   model meets its limits on, or whose proof fails inside the library.
+   `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
+   `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
+   `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no
+   longer linear patterns such as `/(?=a+)/` and `/a+(?=a|$)/`.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its

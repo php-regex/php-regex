@@ -96,13 +96,20 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     and subject pairs crash PHP there, PCRE2 10.40 to 10.49).
   - **`pcre.backtrack_limit`** is counted per attempt and does not stop the cost: at the default limit `/\s+$/` takes
     123, 497 and 1,992 ms on 5,000, 10,000 and 20,000 spaces and an `x`, and returns `0` without an error.
-  - **A lookaround on the run** is reported only once confirmed mode replays it.
+  - **A lookaround on the run** is reported only once confirmed mode replays it. A witness the model does not read
+    exactly, through a lookaround, an atomic body it keeps with every way through it or a bounded repeat it reads as
+    unbounded, that no replay confirms leaves the search unread: `abstractions` lists
+    `unanchored search not read exactly`, and `isProvenSafe()` is false. Where it finds no witness for a pattern
+    holding such a shape, the model reads the search again with each lookaround's body in place, no success counted
+    behind a lookaround nor through such an atomic body, and one round of such a repeat each time a run enters it.
+    `/(?! +)[^x]/` (1.1 then 16 ms on 2,000 then 8,000 spaces) goes unread, and so do linear patterns such as
+    `/(?=a+)/`.
   - **`\G`** never is: a pattern holding `\G` is not confirmed by that pinned replay, because `\G` holds wherever an
     attempt is pinned.
   - **No witness** is found for a pattern some attempt may match inside the run; a run read through a bounded repeat
     above the unrolling cutoff (`\s{1,100}`, read as unbounded by the model, at most its bound per attempt on the
-    engine); a start verb such as `(*NO_DOTSTAR_ANCHOR)` (the per-attempt verdict is then heuristic); and a search
-    proof over the shared budget.
+    engine); and a start verb such as `(*NO_DOTSTAR_ANCHOR)` (the per-attempt verdict is then heuristic). A search
+    proof over the shared budget leaves the search unread.
   - **Atomic repeats**: the engine's step counter sees nothing inside an atomic or possessive repeat of a single
     character set (`/a++b/`), so the replay runs the pattern with each such character in a group of its own
     (`/(?:a)++b/`), which changes no match and which the counter sees, as it sees a repeat of a longer word
@@ -111,8 +118,8 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     `replayed: false`. A character `\Q` quotes takes its group outside the quote (`/\Qa\E++b/` replayed as
     `/\Q\E(?:\Qa\E)\E++b/`), and a pattern whose delimiter is the group's `?`, `:` or `)` moves to a delimiter its
     body does not hold (`?a++b?` replayed between `\x01`), as the engine does for `(*NO_JIT)`.
-  - **Errors**: a library failure inside the search proof leaves `search_cost` null and the per-attempt verdict as
-    proven; any other error is a bug, and the analysis reports it as an error.
+  - **Errors**: a library failure inside the search proof leaves `search_cost` null, the per-attempt verdict as
+    proven and the search unread; any other error is a bug, and the analysis reports it as an error.
 
 **Search cost of the functions that look for every match**
 - **Semantics:** For a pattern whose one attempt is proven linear and whose `search_cost` is null, a witness of the
