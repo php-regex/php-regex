@@ -115,8 +115,10 @@ if (!$result->isValid) {
     echo $result->error, PHP_EOL;                      // Unclosed character class "]" at end of input.
     echo $result->errorCode->value, PHP_EOL;           // regex.charclass.unclosed
     echo $result->offset, PHP_EOL;                     // 9
-    echo $result->caretSnippet, PHP_EOL;               // See below
-    echo $result->hint, PHP_EOL;                       // Close the class with "]", or write "\[" ...
+    echo $result->caretSnippet, PHP_EOL;
+    // Line 1: [unclosed
+    //                  ^
+    echo $result->hint, PHP_EOL;                       // Close the class with "]", or write "\[" to match a literal "[".
     echo $result->complexityScore, PHP_EOL;            // 0
     echo $result->category->value, PHP_EOL;            // syntax
 }
@@ -141,8 +143,8 @@ if (!$result->isValid) {
 The `caretSnippet` shows exactly where the error occurred:
 
 ```
-Pattern: [unclosed
-          ^
+Line 1: [unclosed
+                 ^
 ```
 
 This visual representation helps you quickly locate and fix issues.

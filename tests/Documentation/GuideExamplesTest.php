@@ -50,8 +50,12 @@ final class GuideExamplesTest extends TestCase
      * A page is listed here once its fences follow the contract.
      */
     private const PAGES = [
+        'README.md',
+        'docs/concepts/ast.md',
+        'docs/guides/formatting.md',
         'docs/guides/preg-replace.md',
         'docs/guides/php-regex-modifiers.md',
+        'docs/guides/redos.md',
         'docs/cheat-sheet.md',
         'docs/tutorial/README.md',
         'docs/tutorial/01-basics.md',
@@ -79,6 +83,7 @@ final class GuideExamplesTest extends TestCase
         'docs/cookbook/url.md',
         'docs/cookbook/username.md',
         'docs/cookbook/uuid.md',
+        'docs/reference/diagnostics.md',
         'docs/reference/diagnostics/allocation-of-jit-memory-failed.md',
         'docs/reference/diagnostics/malformed-utf-8-characters.md',
         'docs/reference/rules/complexity-threshold.md',

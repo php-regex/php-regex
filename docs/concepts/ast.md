@@ -109,8 +109,10 @@ use PHPRegex\Toolkit\Regex;
 try {
     $ast = Regex::create()->parse('/[unclosed/');
 } catch (RegexException $e) {
-    echo "Error at offset: " . $e->offset . "\n";
+    echo "Error at offset: " . $e->offset . "\n"; // Error at offset: 9
     echo "Snippet: " . $e->caretSnippet . "\n";
+    // Snippet: Line 1: [unclosed
+    //                  ^
 }
 ```
 {: data-run="library" }
