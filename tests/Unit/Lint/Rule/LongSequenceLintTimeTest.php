@@ -210,6 +210,42 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rules that offer to take brackets or a count out ask of each one
+     * whether it keeps an escape, or an open brace, apart from the text
+     * beside it, and read for it the end of the text before it and the
+     * start of the text after it: 39,600 classes of one letter, each after
+     * an escaped brace, took some 16 s, four times the 4 s of half as many,
+     * when each one copied the pattern on both sides of it and looked for
+     * an escape from each backslash and each brace before it. The rules on
+     * redundant groups, on empty groups and on repeats of an item that may
+     * match nothing ask as the one on classes does. The patterns are twice
+     * as long as the default limit lets one be.
+     */
+    #[Test]
+    #[DataProvider('provideRewritesAfterEscapes')]
+    public function test_the_rules_asking_whether_a_rewrite_joins_an_escape_read_a_long_pattern_in_linear_time(string $item, string $rule, int $count): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/'.str_repeat($item, 4 * $count).'/');
+        $linter = new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $issues = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$issues): void {
+            $issues = $linter->analyze($tree);
+        }, $count, $item.' read by '.$rule);
+        $this->assertCount(4 * $count, $issues, $item.' is reported each time.');
+    }
+
+    /**
+     * @return iterable<string, array{item: string, rule: string, count: int}>
+     */
+    public static function provideRewritesAfterEscapes(): iterable
+    {
+        yield 'classes of one letter' => ['item' => '\{[a]', 'rule' => 'charclass.single', 'count' => 9900];
+        yield 'counts of one' => ['item' => '\{a{1}', 'rule' => 'quantifier.useless', 'count' => 8000];
+    }
+
+    /**
      * @return iterable<string, array{item: string, rule: string, issues: int}>
      */
     public static function provideRulesOnNestedRepeats(): iterable
