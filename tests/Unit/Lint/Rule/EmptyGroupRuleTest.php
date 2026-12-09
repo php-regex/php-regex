@@ -277,15 +277,17 @@ final class EmptyGroupRuleTest extends TestCase
     #[DataProvider('provideEmptyGroupsWhereACallRunsARepeat')]
     public function test_an_empty_group_in_a_pattern_whose_calls_run_a_repeat_is_not_reported(string $pattern, string $without, string $subject): void
     {
-        $this->requiresJit($without);
         $this->requiresPcre2('10.44', $pattern);
 
         // Oracle, PCRE2 10.44 and 10.49; the interpreter finds the same in both.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($without, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $without, $subject));
         $this->assertSame(self::matched(PcreInterpreter::pattern($pattern), $subject), self::matched(PcreInterpreter::pattern($without), $subject));
 
         $this->assertNull($this->violation($pattern));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($without);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
+        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($without, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $without, $subject));
     }
 
     /**

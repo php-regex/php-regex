@@ -46,13 +46,13 @@ final class ModernizerWhereACallRunsTest extends TestCase
     #[DataProvider('providePatternsWhoseCallsRunARepeat')]
     public function test_a_pattern_whose_calls_run_a_repeat_is_left_as_written(string $pattern, string $written, string $subject): void
     {
-        $this->requiresJit($written);
+        $this->assertSame($pattern, self::modernized($pattern));
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
+        // own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($written);
         $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
         $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($written, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $written, $subject));
-
-        $this->assertSame($pattern, self::modernized($pattern));
     }
 
     /**
@@ -81,12 +81,6 @@ final class ModernizerWhereACallRunsTest extends TestCase
     public function test_a_class_of_white_space_a_call_runs_is_left_as_written(): void
     {
         $pattern = '/([\t\n\x0B\f\r ]+b)c(?1)d/';
-        $this->requiresJit($pattern);
-
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: "\s+" made
-        // possessive inside the group finds nothing with the JIT.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, ' bc bc bd'));
-        $this->assertSame(0, JitInAFreshProcess::matched('/(\s+b)c(?1)d/', ' bc bc bd'));
 
         // Outside the group the call runs, the class is written "\s".
         foreach ([' bcd', '  bcd', 'bcd', ' bc', ''] as $subject) {
@@ -97,6 +91,13 @@ final class ModernizerWhereACallRunsTest extends TestCase
         $target = PcreTarget::runtime()->withLocale('C');
         $this->assertSame('/\s+bc(?1)(d)/', self::modernized('/[\t\n\x0B\f\r ]+bc(?1)(d)/', $target));
         $this->assertSame($pattern, self::modernized($pattern, $target));
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: "\s+" made
+        // possessive inside the group finds nothing with the JIT. A PHP of
+        // its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($pattern);
+        $this->assertSame(1, JitInAFreshProcess::matched($pattern, ' bc bc bd'));
+        $this->assertSame(0, JitInAFreshProcess::matched('/(\s+b)c(?1)d/', ' bc bc bd'));
     }
 
     /**

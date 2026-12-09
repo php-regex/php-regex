@@ -45,19 +45,19 @@ final class RepeatInCalledGroupTest extends TestCase
     #[DataProvider('provideRewritesOfARepeatWhereACallRuns')]
     public function test_a_rewrite_of_a_repeat_where_a_call_runs_is_never_proven(string $pattern, string $rewrite, string $subject): void
     {
-        $this->requiresJit($rewrite);
-
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: one finds a
-        // match the other misses, or another one, with the JIT.
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
-
         $solver = new LanguageSolver();
         $this->assertNull($solver->runsOfEveryCall($pattern, $rewrite), 'No run proves the pair.');
 
         // A pattern that calls itself whole is refused for the call first.
-        $this->expectException(ComplexityException::class);
-        $this->expectExceptionMessageMatches('/^(?:A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling|A call that may run its own group again)/');
-        $solver->matchEquivalent($pattern, $rewrite);
+        $refusal = self::refusal(static fn () => $solver->matchEquivalent($pattern, $rewrite));
+        $this->assertInstanceOf(ComplexityException::class, $refusal, \sprintf('%s and %s are compared.', $pattern, $rewrite));
+        $this->assertMatchesRegularExpression('/^(?:A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling|A call that may run its own group again)/', $refusal->getMessage());
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: one finds a
+        // match the other misses, or another one, with the JIT. A PHP of
+        // its own runs the JIT whatever the suite compiled before.
+        $this->requiresJit($rewrite);
+        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
     }
 
     /**
@@ -142,5 +142,21 @@ final class RepeatInCalledGroupTest extends TestCase
         $matches = [];
 
         return false === preg_match($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL) ? false : $matches;
+    }
+
+    /**
+     * The refusal the call ends on, or null where it ends on none.
+     *
+     * @param \Closure(): mixed $call
+     */
+    private static function refusal(\Closure $call): ?ComplexityException
+    {
+        try {
+            $call();
+        } catch (ComplexityException $refusal) {
+            return $refusal;
+        }
+
+        return null;
     }
 }
