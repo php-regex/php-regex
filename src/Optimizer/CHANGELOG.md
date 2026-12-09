@@ -100,9 +100,10 @@ CHANGELOG
    `/^(aac)(*scs:(1)(a+b?))(?=\2ac)\d/`. Such a
    rewrite, which the check of the result refused, no longer takes the
    other rewrites of the pattern with it: under the possessive option
-   `/x\s+(?!y)/s` and `/(a+b?)(?!c)/s` lose their useless `s`, and
-   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/` becomes
-   `/^[a-z](?:[0-9_a-z](?!__))*[0-9a-z]+$/`. The last `\s*` of
+   `/x\s+(?!y)/s` and `/(a+b?)(?!c)/s` lose their useless `s`. No
+   lookaround follows the repetition that ends
+   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/`, which becomes
+   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]++$/`. The last `\s*` of
    `#^(?:([=<>!]=?|<>)\s*)?((?:\d*\.)?\d+)\s*(K|M|G|)B?$#Di` stays greedy:
    the empty branch lets `B` or the end follow it, which the first
    characters of the other branches left out.
