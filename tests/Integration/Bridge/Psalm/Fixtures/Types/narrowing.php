@@ -28,9 +28,9 @@ function bare_call(string $s): void
          */
     }
     // After an if without an else, either branch may have run: on 'a' the
-    // match is kept (['a', 'a']), on 'x' it is [] (PHP 8.4.26).
+    // match is kept (['a', 'a']), on 'x' it is [] (PHP 8.4.26). How Psalm
+    // merges them depends on its release (PsalmPluginTypesTest).
     /**
-     * @psalm-check-type-exact $m = array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}
      * @psalm-trace $m
      */
 

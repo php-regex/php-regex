@@ -50,3 +50,21 @@ function anchored_pattern_assigned_in_the_condition(string $s): void
          */
     }
 }
+
+// What Psalm reads of a subject cast to a string names no argument of the
+// call: (string) 12 is '12', preg_match('/^(\d+)$/D', '12', $m) -> 1; on
+// 'x' -> 0, $m = [] (PHP 8.4.28). Where the call returned 0, $m is what the
+// release reads (PsalmPluginTypesTest).
+function anchored_pattern_on_a_subject_cast_to_a_string(int|string $s): void
+{
+    if (preg_match('/^(\d+)$/D', (string) $s, $m)) {
+        /**
+         * @psalm-check-type-exact $m = array{0: non-empty-string, 1: non-empty-string}
+         * @psalm-trace $m
+         */
+    } else {
+        /**
+         * @psalm-trace $m
+         */
+    }
+}

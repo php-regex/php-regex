@@ -107,6 +107,42 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
+     * The types the Psalm release decides, each traced on the last line of
+     * its docblock: after an if without an else, the shape where the call
+     * returned 1 and [] where it did not, which 7.22 and earlier merge into
+     * one shape of optional keys, 7.23 to 7.29 drop the second of, and 7.30
+     * and later keep apart; under PREG_OFFSET_CAPTURE, the offset pairs of
+     * Psalm's stub where the plugin reads no constant flags, the offset -1
+     * kept apart from 7.29 on; and where a call on a subject cast to a
+     * string returned 0, [] up to 7.10, which read the plugin's condition,
+     * and Psalm's type from 7.11 on, whose own reading of the pattern
+     * speaks of the value cast, which no argument holds.
+     *
+     * @param list<array{pattern: string, subject: string, flags: int-mask<256, 512>, offset: int, returns: int, matches: list<string|list<string|int|null>|null>}> $runs what the engine returns and writes for the call
+     */
+    #[Test]
+    #[DataProvider('provideTypesTheReleaseDecides')]
+    public function test_plugin_types_matches_as_the_installed_release_reads_them(string $file, int $line, string $expected, array $runs): void
+    {
+        foreach ($runs as ['pattern' => $pattern, 'subject' => $subject, 'flags' => $flags, 'offset' => $offset, 'returns' => $returns, 'matches' => $matches]) {
+            $this->assertSame($returns, preg_match($pattern, $subject, $actual, $flags, $offset), \sprintf('%s on %s', $pattern, json_encode($subject)));
+            $this->assertSame($matches, $actual, \sprintf('%s on %s', $pattern, json_encode($subject)));
+        }
+
+        $lines = file(PsalmRun::FIXTURES.'/'.$file) ?: [];
+        $this->assertSame('*/', trim($lines[$line - 1] ?? ''), \sprintf('%s:%d ends no docblock.', $file, $line));
+        $this->assertStringContainsString('@psalm-trace $m', $lines[$line - 2] ?? '');
+
+        // "Type line:column message", the issues Psalm raised on that line.
+        $issues = array_values(array_filter(
+            array_map(PsalmRun::describe(...), PsalmRun::inFile(self::issues(), $file)),
+            static fn (string $issue): bool => str_starts_with(explode(' ', $issue, 3)[1] ?? '', $line.':'),
+        ));
+
+        $this->assertSame([PsalmRun::canonicalTrace(\sprintf('Trace %d:0 $m: %s', $line, $expected))], array_map(PsalmRun::canonicalTrace(...), $issues));
+    }
+
+    /**
      * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, returns: int, matches: list<string|list<string>>}>}>
      */
     public static function provideTypeChecks(): iterable
@@ -114,6 +150,96 @@ final class PsalmPluginTypesTest extends TestCase
         foreach (PsalmRun::typeChecks(PsalmRun::filesIn(self::DIRECTORY)) as $name => $check) {
             yield $name => $check + ['runs' => self::ENGINE_RUNS[basename($check['file'])] ?? []];
         }
+    }
+
+    /**
+     * @return iterable<string, array{file: string, line: int, expected: string, runs: list<array{pattern: string, subject: string, flags: int-mask<256, 512>, offset: int, returns: int, matches: list<string|list<string|int|null>|null>}>}>
+     */
+    public static function provideTypesTheReleaseDecides(): iterable
+    {
+        yield 'narrowing.php bare_call(), after the if' => [
+            'file' => 'Types/narrowing.php',
+            'line' => 35,
+            'expected' => self::afterTheIf("array{0: 'a'|'ab', 1: 'a', 2?: 'b'}", "array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}"),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'flags.php flags_and_offset(), after the if' => [
+            'file' => 'Types/flags.php',
+            'line' => 72,
+            'expected' => self::afterTheIf("array{0: 'a'|'ab', 1: 'a', 2: 'b'|null}", "array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'|null}"),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'xa', 'flags' => \PREG_UNMATCHED_AS_NULL, 'offset' => 1, 'returns' => 1, 'matches' => ['a', 'a', null]],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'xx', 'flags' => \PREG_UNMATCHED_AS_NULL, 'offset' => 1, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'subject.php subject_kept_where_matches_is_typed(), after the if' => [
+            'file' => 'Types/subject.php',
+            'line' => 190,
+            'expected' => self::afterTheIf('array{0: non-falsy-string, 1: non-falsy-string}', 'array{0?: non-falsy-string, 1?: non-falsy-string}'),
+            'runs' => [
+                ['pattern' => '/(a+)/', 'subject' => 'baab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['aa', 'aa']],
+                ['pattern' => '/(a+)/', 'subject' => 'zzz', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'not_narrowed.php flags_not_constant()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 176,
+            'expected' => self::offsetPairs("array<array-key, list{''|null, -1}|list{string, int<0, max>}|null|string>", 'array<array-key, list{null|string, int<-1, max>}|null|string>'),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => \PREG_OFFSET_CAPTURE, 'offset' => 0, 'returns' => 1, 'matches' => [['ab', 0], ['a', 0], ['b', 1]]],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, 'offset' => 0, 'returns' => 1, 'matches' => [['a', 0], ['a', 0], [null, -1]]],
+            ],
+        ];
+        yield 'not_narrowed.php unpacked_arguments()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 189,
+            'expected' => self::offsetPairs("array<array-key, list{'', -1}|list{string, int<0, max>}|string>", 'array<array-key, list{string, int<-1, max>}|string>'),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => \PREG_OFFSET_CAPTURE, 'offset' => 0, 'returns' => 1, 'matches' => [['a', 0], ['a', 0]]],
+            ],
+        ];
+        yield 'subject.php subject_read_from_the_matches_variable()' => [
+            'file' => 'Types/subject.php',
+            'line' => 205,
+            'expected' => self::offsetPairs("array<array-key, list{''|null, -1}|list{string, int<0, max>}|null|string>", 'array<array-key, list{null|string, int<-1, max>}|null|string>'),
+            'runs' => [
+                ['pattern' => '/(\d)/', 'subject' => '7', 'flags' => \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, 'offset' => 0, 'returns' => 1, 'matches' => [['7', 0], ['7', 0]]],
+            ],
+        ];
+        yield 'anchored_pattern.php anchored_pattern_on_a_subject_cast_to_a_string(), where the call returned 0' => [
+            'file' => 'Types/anchored_pattern.php',
+            'line' => 68,
+            'expected' => PsalmRun::readsPregMatchAssertionsAsItsOwn() ? 'array<never, never>' : 'array<array-key, string>',
+            'runs' => [
+                ['pattern' => '/^(\d+)$/D', 'subject' => (string) 12, 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['12', '12']],
+                ['pattern' => '/^(\d+)$/D', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+    }
+
+    /**
+     * After an if without an else, the shape where the call returned 1 and
+     * [] where it did not, as the release merges them.
+     */
+    private static function afterTheIf(string $shape, string $merged): string
+    {
+        if (PsalmRun::dropsTheFalseBranchAfterTheIf()) {
+            return $shape;
+        }
+
+        return PsalmRun::readsTheConditionOfACallFromItsAssertions() ? 'array<never, never>|'.$shape : $merged;
+    }
+
+    /**
+     * The matches of Psalm's stub under PREG_OFFSET_CAPTURE, as the release
+     * types the offset of a group that did not match.
+     */
+    private static function offsetPairs(string $apart, string $joined): string
+    {
+        return PsalmRun::splitsTheOffsetOfAGroupThatDidNotMatch() ? $apart : $joined;
     }
 
     /**

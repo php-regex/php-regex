@@ -184,8 +184,8 @@ function subject_kept_where_matches_is_typed(string $s): void
          */
     }
     // preg_match('/(a+)/', 'baab', $m) -> $m is ['aa', 'aa']; on 'zzz', [] (PHP 8.4.27).
+    // How Psalm merges them depends on its release (PsalmPluginTypesTest).
     /**
-     * @psalm-check-type-exact $m = array{0?: non-falsy-string, 1?: non-falsy-string}
      * @psalm-trace $m
      */
 
@@ -198,9 +198,9 @@ function subject_kept_where_matches_is_typed(string $s): void
 function subject_read_from_the_matches_variable(array $m, int $flags): void
 {
     // $m holds the matches once the call returns: the subject read from it is gone.
+    // Psalm's stub types the offset pairs as its release does (PsalmPluginTypesTest).
     if (preg_match('/(\d)/', $m[2], $m, $flags)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, list{null|string, int<-1, max>}|null|string>
          * @psalm-trace $m
          */
     }
