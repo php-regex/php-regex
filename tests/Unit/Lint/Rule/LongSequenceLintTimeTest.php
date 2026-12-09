@@ -237,6 +237,28 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on invisible characters tells of each one whether a quote
+     * holds it, which decides the escape it offers: 12,000 quotes of a
+     * letter and a zero-width space took some 6 s, four times the 1.6 s of
+     * half as many, when each character was looked for in every quote of
+     * the pattern.
+     */
+    #[Test]
+    public function test_the_rule_on_invisible_characters_reads_a_long_pattern_of_quotes_in_linear_time(): void
+    {
+        $count = 3000;
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat("\\Qa\u{200B}\\E", 4 * $count).'/');
+        $linter = new PatternLinter(rules: ['literal.invisible' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $issues = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$issues): void {
+            $issues = $linter->analyze($tree);
+        }, $count, 'quotes of a zero-width space read by literal.invisible');
+        $this->assertCount(4 * $count, $issues);
+    }
+
+    /**
      * @return iterable<string, array{item: string, rule: string, count: int}>
      */
     public static function provideRewritesAfterEscapes(): iterable
