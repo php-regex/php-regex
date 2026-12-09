@@ -214,11 +214,13 @@ final class EndOfLineTail
      * to a group that captured nothing, a call of an empty group, or an
      * "(*ACCEPT)" that ends the match before the items that read.
      *
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
+     * @param int                 $from  the place of the first item read: a sequence is given whole, with the
+     *                                   place of the item after the anchor, not copied from there for each anchor
      */
-    public function canMatchNothingHere(array $nodes, bool $atTheEnd): bool
+    public function canMatchNothingHere(array $nodes, bool $atTheEnd, int $from = 0): bool
     {
-        return $this->allMayBeEmpty($nodes, $atTheEnd ? self::AT_THE_END : self::HERE, false);
+        return $this->allMayBeEmpty($nodes, $atTheEnd ? self::AT_THE_END : self::HERE, false, $from);
     }
 
     /**
@@ -235,7 +237,7 @@ final class EndOfLineTail
      * Whether the items may match nothing at the end of the subject, after
      * the last newline a "$" or "\Z" before them let through.
      *
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
      */
     public function canMatchNothingAtTheEnd(array $nodes): bool
     {
@@ -248,11 +250,12 @@ final class EndOfLineTail
      * or at the end. Every item before the one that reads the newline may
      * match nothing.
      *
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
+     * @param int                 $from  the place of the first item read
      */
-    public function canStartWithNewline(array $nodes, bool $dotAll): bool
+    public function canStartWithNewline(array $nodes, bool $dotAll, int $from = 0): bool
     {
-        return $this->sequenceMayStartWithNewline($nodes, $dotAll, true);
+        return $this->sequenceMayStartWithNewline($nodes, $dotAll, true, $from);
     }
 
     /**
@@ -262,8 +265,9 @@ final class EndOfLineTail
      * match nothing there, and the items after it at the end.
      *
      * @param array<int, NodeInterface> $nodes
+     * @param int                       $from  the place of the first item read
      */
-    public function canMatchTheLastNewline(array $nodes, bool $dotAll): bool
+    public function canMatchTheLastNewline(array $nodes, bool $dotAll, int $from = 0): bool
     {
         $nodes = array_values($nodes);
         $count = \count($nodes);
@@ -276,7 +280,8 @@ final class EndOfLineTail
         $stopEndsIt = false;
 
         // Every item before the current one matches nothing.
-        foreach ($nodes as $index => $node) {
+        for ($index = $from; $index < $count; $index++) {
+            $node = $nodes[$index];
             if (NodePredicates::holdsAccept($node)) {
                 return true;
             }
@@ -319,16 +324,17 @@ final class EndOfLineTail
      * anchor, the newline, the end of the subject. An item nothing here
      * reads may stop anywhere after where it starts.
      *
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
+     * @param int                 $from    the place of the first item read
+     * @param bool|null           $accepts whether an item read holds an "(*ACCEPT)", where the caller knows
+     *                                     it of the sequence; null to look for one
      *
      * @return array{bool, bool} whether they may stop before the end of the subject, and at it
      */
-    public function finalNewlineStops(array $nodes, string $convention, bool $dotAll): array
+    public function finalNewlineStops(array $nodes, string $convention, bool $dotAll, int $from = 0, ?bool $accepts = null): array
     {
-        foreach ($nodes as $node) {
-            if (NodePredicates::holdsAccept($node)) {
-                return [true, true];
-            }
+        if ($accepts ?? self::anyHoldsAccept(\array_slice($nodes, $from))) {
+            return [true, true];
         }
 
         $this->convention = $convention;
@@ -336,7 +342,7 @@ final class EndOfLineTail
         $atTheEnd = false;
         foreach ('CRLF' === $convention ? ["\r\n"] : ["\r\n", "\r", "\n"] as $newline) {
             $this->text = $newline;
-            $stops = $this->stopsOfSequence($nodes, [0 => true], $dotAll);
+            $stops = $this->stopsOfSequence($nodes, [0 => true], $dotAll, $from);
             $atTheEnd = $atTheEnd || isset($stops[\strlen($newline)]);
             unset($stops[\strlen($newline)]);
             $inside = $inside || [] !== $stops;
@@ -346,17 +352,33 @@ final class EndOfLineTail
     }
 
     /**
+     * @param list<NodeInterface> $nodes
+     */
+    private static function anyHoldsAccept(array $nodes): bool
+    {
+        foreach ($nodes as $node) {
+            if (NodePredicates::holdsAccept($node)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The places in the newline the items may stop at, started at each of
-     * $starts in turn.
+     * $starts in turn; the items from $from on, read no further than where
+     * no start is left.
      *
-     * @param array<int, NodeInterface> $nodes
-     * @param array<int, true>          $starts
+     * @param list<NodeInterface> $nodes
+     * @param array<int, true>    $starts
      *
      * @return array<int, true>
      */
-    private function stopsOfSequence(array $nodes, array $starts, bool $dotAll): array
+    private function stopsOfSequence(array $nodes, array $starts, bool $dotAll, int $from = 0): array
     {
-        foreach ($nodes as $node) {
+        for ($index = $from, $count = \count($nodes); $index < $count && [] !== $starts; $index++) {
+            $node = $nodes[$index];
             if (NodePredicates::isStandaloneInlineFlagsGroup($node)) {
                 $dotAll = self::dotAllAfter($node, $dotAll);
 
@@ -511,11 +533,13 @@ final class EndOfLineTail
     }
 
     /**
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
+     * @param int                 $from  the place of the first item read
      */
-    private function allMayBeEmpty(array $nodes, int $where, bool $dotAll): bool
+    private function allMayBeEmpty(array $nodes, int $where, bool $dotAll, int $from = 0): bool
     {
-        foreach ($nodes as $node) {
+        for ($index = $from, $count = \count($nodes); $index < $count; $index++) {
+            $node = $nodes[$index];
             if (NodePredicates::holdsAccept($node)) {
                 return true;
             }
@@ -794,11 +818,13 @@ final class EndOfLineTail
      * nothing when $orNothing says so; an "(*ACCEPT)" ends the match where
      * it stands.
      *
-     * @param array<int, NodeInterface> $nodes
+     * @param list<NodeInterface> $nodes
+     * @param int                 $from  the place of the first item read
      */
-    private function sequenceMayStartWithNewline(array $nodes, bool $dotAll, bool $orNothing): bool
+    private function sequenceMayStartWithNewline(array $nodes, bool $dotAll, bool $orNothing, int $from = 0): bool
     {
-        foreach ($nodes as $node) {
+        for ($index = $from, $count = \count($nodes); $index < $count; $index++) {
+            $node = $nodes[$index];
             if (NodePredicates::isStandaloneInlineFlagsGroup($node)) {
                 $dotAll = self::dotAllAfter($node, $dotAll);
 

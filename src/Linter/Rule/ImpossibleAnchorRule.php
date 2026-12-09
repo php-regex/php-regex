@@ -160,6 +160,7 @@ final class ImpossibleAnchorRule extends AbstractLintRule
         $before = ByteCharSet::empty();
         $read = 0;
         $tailCanBeEmpty = null;
+        $acceptEnd = null;
 
         for ($i = 0; $i < $count; $i++) {
             $child = $children[$i];
@@ -202,7 +203,7 @@ final class ImpossibleAnchorRule extends AbstractLintRule
                 }
 
                 if (!$tailCanBeEmpty[$i + 1]
-                    && !$this->tailCanContinueEndOfLine($child, null === $before || $before->isEmpty() ? null : $before, \array_slice($children, $i + 1), $flags, $node, $context)
+                    && !$this->tailCanContinueEndOfLine($child, null === $before || $before->isEmpty() ? null : $before, $i + 1, $acceptEnd, $flags, $node, $context)
                 ) {
                     $issues[] = new RuleViolation(
                         self::ID_END,
@@ -558,12 +559,19 @@ final class ImpossibleAnchorRule extends AbstractLintRule
      * some newlines lie above ASCII, which the sets do not hold: the rule
      * says nothing.
      *
-     * @param ByteCharSet|null          $before the characters the item read just before the anchor can be, null
-     *                                          when unknown or when the anchor may come first
-     * @param array<int, NodeInterface> $nodes
+     * The items after the anchor are read where they stand in the sequence,
+     * from $from on: copied from there for each anchor, a sequence of
+     * thousands of anchors was read in time that grew with its square.
+     *
+     * @param ByteCharSet|null $before    the characters the item read just before the anchor can be, null
+     *                                    when unknown or when the anchor may come first
+     * @param int              $from      the place in the sequence of the item after the anchor
+     * @param int|null         $acceptEnd the place after the last item of the sequence that holds an "(*ACCEPT)",
+     *                                    looked for where an anchor first asks, and kept for the next ones
      */
-    private function tailCanContinueEndOfLine(NodeInterface $anchor, ?ByteCharSet $before, array $nodes, string $flags, SequenceNode $sequence, LintContext $context): bool
+    private function tailCanContinueEndOfLine(NodeInterface $anchor, ?ByteCharSet $before, int $from, ?int &$acceptEnd, string $flags, SequenceNode $sequence, LintContext $context): bool
     {
+        $nodes = $sequence->children;
         $convention = StartOptions::newline($context->pattern->source);
         $newline = match ($convention) {
             'LF' => "\n",
@@ -582,7 +590,7 @@ final class ImpossibleAnchorRule extends AbstractLintRule
             : $context->pattern->hasFlag('D') && !$multiline;
 
         $tail = $this->tail($newline, $flags, $sequence, $context, $before);
-        if ($tail->canMatchNothingHere($nodes, $atTheEnd)) {
+        if ($tail->canMatchNothingHere($nodes, $atTheEnd, $from)) {
             return true;
         }
 
@@ -592,7 +600,7 @@ final class ImpossibleAnchorRule extends AbstractLintRule
 
         $dotAll = str_contains($flags, 's');
         if ($multiline && !$anchor instanceof AssertionNode) {
-            return $tail->canStartWithNewline($nodes, $dotAll);
+            return $tail->canStartWithNewline($nodes, $dotAll, $from);
         }
 
         // "$" without the m modifier and "\Z" before the newline that ends
@@ -601,15 +609,32 @@ final class ImpossibleAnchorRule extends AbstractLintRule
         // A tail that stops inside the newline leaves the rest of it to what
         // follows, one that reads it whole leaves the end of the subject.
         if ('CRLF' === $convention || 'ANYCRLF' === $convention) {
-            [$inside, $whole] = $tail->finalNewlineStops($nodes, $convention, $dotAll);
+            $acceptEnd ??= self::acceptEnd($nodes);
+            [$inside, $whole] = $tail->finalNewlineStops($nodes, $convention, $dotAll, $from, $from < $acceptEnd);
 
             return $inside || ($whole && $context->followersPass($sequence, $tail->canMatchNothingAtTheEnd(...)));
         }
 
         // The newline the tail matches is the subject's last character: what
         // follows the sequence, up to the end of the pattern, matches nothing.
-        return $tail->canMatchTheLastNewline($nodes, $dotAll)
+        return $tail->canMatchTheLastNewline($nodes, $dotAll, $from)
             && $context->followersPass($sequence, $tail->canMatchNothingAtTheEnd(...));
+    }
+
+    /**
+     * The place after the last item that holds an "(*ACCEPT)", which may
+     * end the match wherever it stands after an anchor; 0 where none does.
+     *
+     * @param list<NodeInterface> $children
+     */
+    private static function acceptEnd(array $children): int
+    {
+        $end = \count($children);
+        while ($end > 0 && !NodePredicates::holdsAccept($children[$end - 1])) {
+            $end--;
+        }
+
+        return $end;
     }
 
     /**

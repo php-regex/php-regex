@@ -108,4 +108,47 @@ final class EndAnchorNewlineConventionTest extends TestCase
         yield 'letter after small z under (*CRLF)' => ['pattern' => '/(*CRLF)a\zx/'];
         yield 'carriage return and line feed under D and (*CRLF)' => ['pattern' => "/(*CRLF)a\$\r\n/D"];
     }
+
+    /**
+     * Where a newline may be two characters long, an "(*ACCEPT)" anywhere
+     * after the anchor keeps the rule silent, read generously as it is:
+     * one that stands before the anchor only is not read for it. It is
+     * looked for once in the sequence, for all its anchors.
+     *
+     * @param list<int> $reported the offsets of the anchors reported
+     */
+    #[Test]
+    #[DataProvider('provideAcceptsAroundAnEndAnchor')]
+    public function test_an_accept_keeps_the_rule_silent_only_after_the_anchor(string $pattern, array $reported): void
+    {
+        // Oracle, PHP 8.4.28 / PCRE2 10.49: no subject that reaches an anchor
+        // matches, reported or not.
+        foreach (["a\r\nx", 'ax', "a\nx", "a\r\n", "ba\r\nx", "a\r\nxb\r\ny", "a\r\nxyb\r\ny"] as $subject) {
+            $this->assertSame(0, preg_match($pattern, $subject), $pattern.' '.json_encode($subject));
+        }
+
+        $issues = (new PatternLinter())->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $offsets = [];
+        foreach ($issues as $issue) {
+            if ('regex.lint.anchor.impossible.end' === $issue->id) {
+                $offsets[] = $issue->offset;
+            }
+        }
+
+        $this->assertSame($reported, $offsets, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, reported: list<int>}>
+     */
+    public static function provideAcceptsAroundAnEndAnchor(): iterable
+    {
+        yield 'an accept that ends the pattern' => ['pattern' => '/(*CRLF)a$x(*ACCEPT)/', 'reported' => []];
+        yield 'an accept in a group that ends the pattern' => ['pattern' => '/(*ANYCRLF)a\Zx(?:y|(*ACCEPT))/', 'reported' => []];
+        yield 'an accept before the anchor' => ['pattern' => '/(*CRLF)(?:c(*ACCEPT)|b)a$x/', 'reported' => [24]];
+        yield 'an accept between two anchors' => ['pattern' => '/(*CRLF)a$x(*ACCEPT)b$y/', 'reported' => [20]];
+        yield 'an accept between two anchors under (*ANYCRLF)' => ['pattern' => '/(*ANYCRLF)a$x(*ACCEPT)b$y/', 'reported' => [23]];
+        yield 'an accept after each of two anchors' => ['pattern' => '/(*CRLF)a$x(?:y|(*ACCEPT))b$y(*ACCEPT)/', 'reported' => []];
+        yield 'no accept' => ['pattern' => '/(*CRLF)a$xb$y/', 'reported' => [8, 11]];
+    }
 }

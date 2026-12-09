@@ -259,6 +259,48 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rule on end anchors reads the items after each one where they
+     * stand in their sequence: 24,749 anchors between a letter and a
+     * newline, as many as the default limit lets a pattern hold, took some
+     * 4 s, four times as long as half as many, when each one copied the
+     * rest of its sequence. The patterns here are half as long again.
+     */
+    #[Test]
+    #[DataProvider('provideEndAnchorsBeforeItems')]
+    public function test_the_rule_on_end_anchors_reads_a_long_sequence_in_linear_time(string $prefix, string $item, string $flags, int $count, int $issues): void
+    {
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/'.$prefix.str_repeat($item, 4 * $count).'/'.$flags);
+        $linter = new PatternLinter(rules: ['anchor.impossible.end' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, $prefix.$item.' under "'.$flags.'" read by anchor.impossible.end');
+        $this->assertCount($issues, $found);
+    }
+
+    /**
+     * @return iterable<string, array{prefix: string, item: string, flags: string, count: int, issues: int}>
+     */
+    public static function provideEndAnchorsBeforeItems(): iterable
+    {
+        $count = 9000;
+
+        // The last anchor stands before the newline that may end the subject.
+        yield 'before a newline' => ['prefix' => '', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count - 1];
+        // Under m each one stands before a line end.
+        yield 'before a newline, under m' => ['prefix' => '', 'item' => 'a$\n', 'flags' => 'm', 'count' => $count, 'issues' => 0];
+        yield 'before a letter, under m' => ['prefix' => '', 'item' => 'a$b\n', 'flags' => 'm', 'count' => $count, 'issues' => 4 * $count];
+        // Where a newline may be two characters long, each anchor looked for
+        // an "(*ACCEPT)" in all the items after it, and read them all over
+        // the newline: 6,000 anchors took some 16 s, four times the 4 s of
+        // half as many.
+        yield 'before a line feed, under (*CRLF)' => ['prefix' => '(*CRLF)', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count];
+        yield 'before a line feed, under (*ANYCRLF)' => ['prefix' => '(*ANYCRLF)', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count - 1];
+    }
+
+    /**
      * @return iterable<string, array{item: string, rule: string, count: int}>
      */
     public static function provideRewritesAfterEscapes(): iterable
