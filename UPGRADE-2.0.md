@@ -1536,7 +1536,8 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `runtime`, the `{php, pcre}` that ran it. In PHP the target is
   `RedosAnalysis::$target`, a `PcreTarget`, which the four results of
   `LanguageSolver` carry too, and the runtime `$phpVersion` and
-  `$pcreVersion`.
+  `$pcreVersion`. Laravel's `regex:compare --format=json` gains a `target`
+  of the same three keys, the one of the result it reports.
 - The `witness` of a ReDoS analysis gains `call`, `with_matches` or
   `without_matches`: the call of `preg_match()` the attack gives up in.
   `RedosWitness::toArray()` gains it too, and `RedosWitness::$call` is a

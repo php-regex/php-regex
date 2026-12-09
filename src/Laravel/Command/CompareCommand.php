@@ -23,6 +23,7 @@ use PHPRegex\Laravel\Output\ConsoleWriter;
 use PHPRegex\Linter\Console\ConsoleWriter as DocumentWriter;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Validation\ValidationResult;
 use PHPRegex\Toolkit\Regex;
@@ -33,6 +34,8 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
  * first one's strings are all the second one's, or whether they are equal.
  *
  * @internal
+ *
+ * @phpstan-import-type TargetArray from PcreTarget
  */
 final class CompareCommand extends Command
 {
@@ -130,6 +133,9 @@ final class CompareCommand extends Command
                     'counterexample' => null,
                     'left_only_example' => null,
                     'right_only_example' => null,
+                    // What the verdict is a verdict of: the PHP, the PCRE2
+                    // and the locale the solver read both patterns for.
+                    'target' => $outcome['target'],
                     'algorithms' => [
                         'minimizer' => $minimizer,
                         'determinizer' => $determinizer,
@@ -220,7 +226,7 @@ final class CompareCommand extends Command
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{disjoint: bool, example: string|null}}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{disjoint: bool, example: string|null}, target: TargetArray}
      */
     private function intersection(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -233,11 +239,12 @@ final class CompareCommand extends Command
                 : '<bg=red;fg=white;options=bold> CONFLICT </> Conflict detected!',
             'example' => null === $result->example ? null : ['Example', $result->example],
             'json' => ['disjoint' => $result->isEmpty, 'example' => $result->example],
+            'target' => $result->target->toArray(),
         ];
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{subset: bool, counterexample: string|null}}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{subset: bool, counterexample: string|null}, target: TargetArray}
      */
     private function subset(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -253,11 +260,12 @@ final class CompareCommand extends Command
             },
             'example' => null === $result->counterExample ? null : ['Counterexample', $result->counterExample],
             'json' => ['subset' => $result->isSubset, 'counterexample' => $result->counterExample],
+            'target' => $result->target->toArray(),
         ];
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{equivalent: bool, counterexample: string|null, left_only_example: string|null, right_only_example: string|null}}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{equivalent: bool, counterexample: string|null, left_only_example: string|null, right_only_example: string|null}, target: TargetArray}
      */
     private function equivalence(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -276,6 +284,7 @@ final class CompareCommand extends Command
                 'left_only_example' => $result->leftOnlyExample,
                 'right_only_example' => $result->rightOnlyExample,
             ],
+            'target' => $result->target->toArray(),
         ];
     }
 
