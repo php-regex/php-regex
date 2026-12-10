@@ -21,11 +21,12 @@ use Psalm\Internal\Analyzer\IssueData;
 /**
  * Where a Psalm release reads the condition of a preg_match() call differs:
  * up to 7.10 it reads the assertions the plugin sets on the call, from 7.11
- * on only its cache of assertions, which it keeps nowhere in the body of a
- * switch. The fixtures of ConditionReadByPsalm hold on the former, those of
- * ConditionReadFromCache on the latter: the same code, checked for what each
- * reads of it. Psalm with the plugin, on PHP 8.4, reads those of the
- * installed release.
+ * to 7.29 only its cache of assertions, which it keeps nowhere in the body
+ * of a switch, and from 7.30 on, for a call that types $matches, the call's
+ * assertions again. The fixtures of ConditionReadByPsalm hold on the first
+ * and the last, those of ConditionReadFromCache on 7.11 to 7.29: the same
+ * code, checked for what each reads of it. Psalm with the plugin, on PHP
+ * 8.4, reads those of the installed release.
  */
 final class PsalmPluginConditionCacheTest extends TestCase
 {

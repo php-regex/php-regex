@@ -238,9 +238,11 @@ jobs:
     # The Psalm plugin reaches a few of Psalm's internal classes, which a
     # release may move: its tests run on the lowest Psalm its manifest admits
     # and on the newest release of each major it admits, whatever the other
-    # cells happen to resolve, and on 7.10 and 7.12, either side of the
-    # release from which Psalm reads a preg_match() condition from its cache
-    # alone.
+    # cells happen to resolve, and either side of each release that changed
+    # how Psalm reads a preg_match() condition: 7.10 and 7.12 around 7.11,
+    # which reads it from its cache alone; 7.22 and 7.29 around 7.23 to 7.29,
+    # which drop its false branch after the if; 7.29 and the newest around
+    # 7.30, which reads the call's own assertions again.
     name: Psalm plugin (Psalm ${{ matrix.psalm }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -254,9 +256,9 @@ jobs:
           - { psalm: 'newest 6', constraint: '^6.19' }
           - { psalm: '7.10', constraint: '7.10.*' }
           - { psalm: '7.12', constraint: '7.12.*' }
-          # Psalm 7.23 drops the false branch of a preg_match() condition
-          # after the if (PsalmWorkflowTest): the newest 7 below it.
-          - { psalm: 'newest 7', constraint: '>=7.0 <7.23' }
+          - { psalm: '7.22', constraint: '7.22.*' }
+          - { psalm: '7.29', constraint: '7.29.*' }
+          - { psalm: 'newest 7', constraint: '^7.0' }
 
     steps:
       - name: Checkout Code

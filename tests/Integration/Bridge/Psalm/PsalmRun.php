@@ -256,16 +256,66 @@ final class PsalmRun
 
     /**
      * Whether the installed Psalm reads the condition a preg_match() call
-     * stands in from its cache of assertions alone, as 7.11 and later do
+     * stands in from its cache of assertions alone, as 7.11 to 7.29 do
      * (vimeo/psalm#14161): the assertions set on the call itself are not
      * read there, and nothing is read where Psalm keeps no such cache, in
-     * the body of a switch. The plugin asks the running Psalm instead of
-     * reading its version: a release that reads the call's assertions again
-     * turns the expectations chosen here red, the signal to revisit them.
+     * the body of a switch. From 7.30 on, Psalm reads the call's assertions
+     * again (readsTheConditionOfACallFromItsAssertions()). The plugin asks
+     * the running Psalm instead of reading its version: a release that
+     * reads them otherwise turns the expectations chosen here red, the
+     * signal to revisit them.
      */
     public static function readsPregMatchConditionFromCacheOnly(): bool
     {
-        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.11');
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.11 <7.30');
+    }
+
+    /**
+     * Whether the installed Psalm's own reading of a preg_match() call
+     * holds the assertions the plugin set on it, as 7.10 and earlier do:
+     * the plugin asks this of the first call it types, and writes nothing
+     * in the cache of assertions where it holds. Psalm 7.11 and later read
+     * the pattern themselves there, and 7.30 and later read the call's
+     * assertions in its condition instead.
+     */
+    public static function readsPregMatchAssertionsAsItsOwn(): bool
+    {
+        return !InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.11');
+    }
+
+    /**
+     * Whether the installed Psalm reads the condition a call stands in from
+     * the call's assertions alone once the call asserts something where it
+     * is false, as 7.30 and later do (vimeo/psalm#16061): ahead of its
+     * cache of assertions and of its own reading of the call, in the body
+     * of a switch too.
+     */
+    public static function readsTheConditionOfACallFromItsAssertions(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.30');
+    }
+
+    /**
+     * Whether the installed Psalm drops the false branch of a preg_match()
+     * condition once the if is behind, as 7.23 to 7.29 do: in the OR group
+     * of the else, the negation of the shape the call asserts where it is
+     * true reads « not an array », which fails on an array, and the merge
+     * keeps the true branch alone.
+     */
+    public static function dropsTheFalseBranchAfterTheIf(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.23 <7.30');
+    }
+
+    /**
+     * Whether the installed Psalm's stub types a group under
+     * PREG_OFFSET_CAPTURE as list{''|null, -1}|list{string, int<0, max>},
+     * the offset -1 kept for a group that did not match, as 7.29 and later
+     * do: earlier releases give list{null|string, int<-1, max>}.
+     */
+    public static function splitsTheOffsetOfAGroupThatDidNotMatch(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.29');
     }
 
     /**

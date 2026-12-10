@@ -46,7 +46,10 @@ use Psalm\Type\Reconciler;
  * The cache of assertions Psalm reads a condition from, which the plugin
  * writes for the releases that read nothing else of a preg_match() call,
  * stands behind a check of its own: should a release move what it needs,
- * that cache alone is no longer written.
+ * that cache alone is no longer written. Psalm's own reading of a call,
+ * which the plugin sets beside its assertions on the releases that read
+ * nothing else of a call asserting something where it is false, stands
+ * behind the same check.
  *
  * @phpstan-type Assertions list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>
  *
@@ -87,6 +90,8 @@ final class PsalmInternals
     private static ?bool $cachesAssertions = null;
 
     private static ?bool $negatesNestedAssertions = null;
+
+    private static ?bool $readsCallAssertionsAlone = null;
 
     /**
      * Whether the running Psalm has every internal method the plugin calls
@@ -142,6 +147,20 @@ final class PsalmInternals
     public static function negatesNestedAssertions(): bool
     {
         return self::$negatesNestedAssertions ??= (new \ReflectionClass(Reconciler::class))->hasMethod('negateNestedAssertions');
+    }
+
+    /**
+     * Whether the running Psalm reads the condition of a call that asserts
+     * something where it is false from the call's assertions alone, as 7.30
+     * and later do in a method of their own: ahead of the cache of
+     * assertions and of its own reading of the call, whose assertions the
+     * plugin then sets beside its own. A release that moves the method is
+     * read as 7.29, which may report a taint the pattern rules out on the
+     * subject, never miss one.
+     */
+    public static function readsCallAssertionsAlone(): bool
+    {
+        return self::$readsCallAssertionsAlone ??= (new \ReflectionClass(AssertionFinder::class))->hasMethod('getConditionalCallAssertions');
     }
 
     /**

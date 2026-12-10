@@ -169,9 +169,9 @@ function pattern_one_of_two_literals(bool $first, string $s): void
  */
 function flags_not_constant(int $flags, string $s): void
 {
+    // Psalm's stub types the offset pairs as its release does (PsalmPluginTypesTest).
     if (preg_match('/(a)(b)?/', $s, $m, $flags)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, list{null|string, int<-1, max>}|null|string>
          * @psalm-trace $m
          */
     }
@@ -182,9 +182,9 @@ function flags_not_constant(int $flags, string $s): void
  */
 function unpacked_arguments(array $more, string $s): void
 {
+    // Psalm's stub types the offset pairs as its release does (PsalmPluginTypesTest).
     if (preg_match('/(a)(b)?/', $s, $m, ...$more)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, list{string, int<-1, max>}|string>
          * @psalm-trace $m
          */
     }

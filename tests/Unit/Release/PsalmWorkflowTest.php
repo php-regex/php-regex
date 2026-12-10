@@ -25,19 +25,10 @@ use PHPUnit\Framework\TestCase;
  */
 final class PsalmWorkflowTest extends TestCase
 {
-    /**
-     * The Psalm 7 releases the tests run on (test_the_tests_stay_below_psalm_7_23()).
-     */
-    private const BELOW_7_23 = '>=7.0 <7.23';
-
     #[Test]
     public function test_psalm_job_runs_the_plugin_tests_on_the_floor_and_the_newest_of_each_major(): void
     {
-        $manifest = json_decode((string) file_get_contents(self::root().'/src/Psalm/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
-        $this->assertIsArray($manifest);
-        $this->assertIsArray($manifest['require'] ?? null);
-        $constraint = $manifest['require']['vimeo/psalm'] ?? null;
-        $this->assertIsString($constraint);
+        $constraint = self::pluginConstraint();
         $this->assertSame(1, preg_match('~^\^(\d+)\.(\d+)(?:\|\^\d+\.0)*$~', $constraint, $version), 'The plugin admits Psalm majors from a floor: '.$constraint);
 
         $job = self::job('psalm');
@@ -45,35 +36,28 @@ final class PsalmWorkflowTest extends TestCase
         $majors = explode('|', $constraint);
         $this->assertCount(2, $majors, 'The plugin admits Psalm 6 and 7: '.$constraint);
         foreach ($majors as $major) {
-            // The newest Psalm 7 the tests run on is the one below 7.23 (test_the_tests_stay_below_psalm_7_23()).
-            $newest = '^7.0' === $major ? self::BELOW_7_23 : $major;
-            $this->assertStringContainsString("- { psalm: 'newest ".substr($major, 1, strcspn($major, '.', 1))."', constraint: '".$newest."' }", $job);
+            $this->assertStringContainsString("- { psalm: 'newest ".substr($major, 1, strcspn($major, '.', 1))."', constraint: '".$major."' }", $job);
         }
         $this->assertStringContainsString('composer update -d tools/phpunit vimeo/psalm --with "vimeo/psalm:$PSALM" --with-all-dependencies', $job);
         $this->assertStringContainsString('tools/phpunit/vendor/bin/phpunit tests/Integration/Bridge/Psalm', $job);
     }
 
     /**
-     * Psalm 7.23 drops the false branch of a condition whose call asserts
-     * a shape where it is true and the empty array where it is false: in
-     * the OR group of the else, the negation of the shape became « not an
-     * array », which fails on an array and marks the reconciliation failed,
-     * and the merge after the if keeps the true branch alone. The plugin
-     * cannot write that group itself; its tests run below 7.23, where the
-     * merge holds, and the plugin still admits every Psalm 7.
+     * The tools the tests run with admit every Psalm the plugin admits, so
+     * that the newest release of each major is the one the job installs.
      */
     #[Test]
-    public function test_the_tests_stay_below_psalm_7_23(): void
+    public function test_the_tools_admit_every_psalm_the_plugin_admits(): void
     {
-        $tools = json_decode((string) file_get_contents(self::root().'/tools/phpunit/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
-        $this->assertIsArray($tools);
-        $this->assertIsArray($tools['require-dev'] ?? null);
-        $this->assertSame('^6.19|'.self::BELOW_7_23, $tools['require-dev']['vimeo/psalm'] ?? null);
+        $constraint = self::pluginConstraint();
+        $this->assertSame('^6.19|^7.0', $constraint, 'The plugin admits every Psalm 7.');
 
-        $manifest = json_decode((string) file_get_contents(self::root().'/src/Psalm/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
-        $this->assertIsArray($manifest);
-        $this->assertIsArray($manifest['require'] ?? null);
-        $this->assertSame('^6.19|^7.0', $manifest['require']['vimeo/psalm'] ?? null, 'The plugin admits every Psalm 7.');
+        foreach (['tools/phpunit', 'tools/paratest'] as $tool) {
+            $manifest = json_decode((string) file_get_contents(self::root().'/'.$tool.'/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+            $this->assertIsArray($manifest);
+            $this->assertIsArray($manifest['require-dev'] ?? null);
+            $this->assertSame($constraint, $manifest['require-dev']['vimeo/psalm'] ?? null, $tool);
+        }
     }
 
     /**
@@ -89,6 +73,22 @@ final class PsalmWorkflowTest extends TestCase
 
         $this->assertStringContainsString("- { psalm: '7.10', constraint: '7.10.*' }", $job);
         $this->assertStringContainsString("- { psalm: '7.12', constraint: '7.12.*' }", $job);
+    }
+
+    /**
+     * Psalm 7.23 to 7.29 drop the false branch of a preg_match() condition
+     * after the if, and 7.30 reads a call asserting something where it is
+     * false from the call's assertions alone: 7.22 keeps the merge, 7.29
+     * the release that drops it, the one that reads the cache alone and the
+     * newest of the stubs typing the offset -1 apart, which 7.29 brought.
+     */
+    #[Test]
+    public function test_psalm_job_runs_the_plugin_tests_on_either_side_of_psalm_7_23_and_7_30(): void
+    {
+        $job = self::job('psalm');
+
+        $this->assertStringContainsString("- { psalm: '7.22', constraint: '7.22.*' }", $job);
+        $this->assertStringContainsString("- { psalm: '7.29', constraint: '7.29.*' }", $job);
     }
 
     #[Test]
@@ -108,6 +108,17 @@ final class PsalmWorkflowTest extends TestCase
         self::assertSame(1, $found, 'tests.yml has no '.$name.' job.');
 
         return $match[1];
+    }
+
+    private static function pluginConstraint(): string
+    {
+        $manifest = json_decode((string) file_get_contents(self::root().'/src/Psalm/composer.json'), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($manifest);
+        self::assertIsArray($manifest['require'] ?? null);
+        $constraint = $manifest['require']['vimeo/psalm'] ?? null;
+        self::assertIsString($constraint);
+
+        return $constraint;
     }
 
     private static function root(): string

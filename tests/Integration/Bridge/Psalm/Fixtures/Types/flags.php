@@ -66,8 +66,8 @@ function flags_and_offset(string $s): void
     }
     // After an if without an else, either branch may have run: on 'xa' from
     // offset 1 the match is kept (['a', 'a', null]), else [] (PHP 8.4.26).
+    // How Psalm merges them depends on its release (PsalmPluginTypesTest).
     /**
-     * @psalm-check-type-exact $m = array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'|null}
      * @psalm-trace $m
      */
 
