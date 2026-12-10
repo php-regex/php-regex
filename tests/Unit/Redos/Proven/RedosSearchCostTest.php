@@ -69,6 +69,7 @@ final class RedosSearchCostTest extends TestCase
         '/[[:blank:][:^blank:]]*\d$/u', '/[[:^blank:]\x00-\x{FF}\x{1680}\x{180E}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]*\d$/u',
         '/[\x00-\x40\x42-\x{10FFFF}]*\d$/iu',
         '/a[\x00-\x{10FFFF}]*+b/u', '/a[\p{A_ny}]*+b/u', '/a[\s\S\p{ any}]*+b/u', '/a[\P{^A_ny}]*+b/u',
+        '/a+(?=[\s\S]*+x)/',
     ];
 
     #[Test]
@@ -1153,6 +1154,12 @@ final class RedosSearchCostTest extends TestCase
     {
         [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        // Before PCRE2 10.45 a possessive class of every character is read
+        // one character at a time: one attempt of "/a+(?=[\s\S]*+x)/" alone
+        // then takes some four times as long on twice the run (10.40, 10.42
+        // and 10.44, without the JIT), and is not proven.
+        $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
 
         $analyzer = new RedosAnalyzer();
         $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
