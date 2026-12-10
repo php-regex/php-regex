@@ -275,6 +275,7 @@ Most fixes of 2.0 bring a verdict in line with what PCRE2 and PHP do. The packag
 - A delimiter is read as PHP reads it: a delimiter inside a class or a comment still ends the pattern, a form feed before it is skipped, a tab after it is refused.
 - Verdicts no longer depend on the process locale, `intl`, mbstring's internal encoding or the caller's `pcre.backtrack_limit`, and every pattern the library runs (runtime validation, the ReDoS replay, the generators, the PHPStan extension) runs without the JIT, which crashes PHP on some patterns in PCRE2 10.40 to 10.49.
 - The first error reported is the one PCRE2 meets first, at the offset and with the code the targeted release reports (10.45 and 10.47 moved most offsets): ranges in open classes, unclosed names, references, callouts, verbs, counts and conditions.
+- An error on a Unicode property quotes the property as the pattern writes it, whatever the targeted release reads in it: `/\P{ ^Lu}/` for PCRE2 10.44 quoted `\p{Lu}`, a property every release knows, and `/\P{Foo}/` quoted `\p{^Foo}`.
 - `parseTolerant()` reports the same error as `validate()`; an unescaped delimiter that ends the pattern early is named as such.
 - `{,5}` and padded counts mean the same to every visitor, and `\b{g}`, `[[:<:]]`, `\x0` and `\N{U+ }` parse as PCRE reads them.
 - Printing keeps what PCRE reads: no item fused into a longer escape (`(a)\1\E0`), no double-wrapped POSIX class, version and recursion conditions, string callouts, `(*:label)`, `\g{name}`, bracket delimiters and `\c\` before a delimiter.

@@ -80,7 +80,7 @@ The `u` modifier stays on the pattern. Without it, `/\p{L}/` compiles, and the p
 
 ## What PHPRegex reports
 
-- `regex.unicode.propertyInvalid` for `/\p{Foo}/u`: "Invalid or unsupported Unicode property: \p{Foo}." The hint follows: "Use a property PCRE2 knows, such as \p{L}, \p{Lu}, \p{N} or a script such as \p{Greek}." For `/\p{Letter}/u`, the message ends with "Did you mean \p{L}?"
+- `regex.unicode.propertyInvalid` for `/\p{Foo}/u`: "Invalid or unsupported Unicode property: \p{Foo}." The hint follows: "Use a property PCRE2 knows, such as \p{L}, \p{Lu}, \p{N} or a script such as \p{Greek}." For `/\p{Letter}/u`, the message ends with "Did you mean \p{L}?" The message quotes the property as the pattern writes it: for `/\P{Foo}/u`, "Invalid or unsupported Unicode property: \P{Foo}."
 - `regex.unicode.propertyMalformed` for `/\p{L/u`: "Malformed \p sequence: a property letter or a braced name must follow it." The hint follows: "Name a property, as in "\pL" or "\p{Lu}", or drop the backslash for a literal "p"."
 
 The library gives the offset in both.

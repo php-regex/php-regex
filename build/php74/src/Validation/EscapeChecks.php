@@ -533,6 +533,7 @@ final class EscapeChecks
         }
 
         $key = $this->propertyKey($node);
+        $written = $this->writtenProperty($node);
         [$name, $braced] = $this->propertyName($node);
 
         // Another engine than the one that runs: the names of the release
@@ -545,7 +546,7 @@ final class EscapeChecks
 
             if (null !== $since) {
                 $this->raise(
-                    \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $key, $since, $this->target->pcreVersion),
+                    \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $written, $since, $this->target->pcreVersion),
                     $node->getEndPosition(),
                     ErrorCode::UnicodePropertyInvalid(),
                     \sprintf('Target a PHP whose PCRE2 is %s or later, or use another property.', $since),
@@ -561,10 +562,9 @@ final class EscapeChecks
         // The engine is asked about the escape as written: the node's name
         // drops the spaces before a "^", which the engine may read apart.
         $needs = PropertyNames::firstReleaseKnowing($name, $braced);
-        $written = null === $this->source ? $key : (string) substr($this->source, $node->startPosition + 1, $node->getEndPosition() - $node->startPosition - 1);
         if (null !== $needs && !$this->target->pcreAtLeast($needs) && !$this->compilesProperty($written)) {
             $this->raise(
-                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $key, $needs, $this->target->pcreVersion),
+                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $written, $needs, $this->target->pcreVersion),
                 $node->getEndPosition(),
                 ErrorCode::UnicodePropertyInvalid(),
                 \sprintf('Target a PHP whose PCRE2 is %s or later, or use another property.', $needs),
@@ -583,6 +583,19 @@ final class EscapeChecks
         if (!$this->compilesProperty($key)) {
             $this->raiseUnknownProperty($node, $key);
         }
+    }
+
+    /**
+     * The property as the pattern writes it, after the backslash: what the
+     * messages quote. The node's name reads "\P" as a "^", cancels two of
+     * them and drops the spaces before a "^". From the node when nothing
+     * says what was written.
+     */
+    private function writtenProperty(UnicodePropNode $node): string
+    {
+        return null === $this->source
+            ? $this->propertyKey($node)
+            : (string) substr($this->source, $node->startPosition + 1, $node->getEndPosition() - $node->startPosition - 1);
     }
 
     /**
@@ -639,7 +652,7 @@ final class EscapeChecks
         $read = $node->hasBraces ? $this->negationRead($node) : null;
         if (null !== $read && false !== strpos($read[1], '^')) {
             $this->raise(
-                \sprintf('Invalid or unsupported Unicode property: \\%s: no property name holds a "^".', substr($this->source ?? '', $node->startPosition + 1, $node->getEndPosition() - $node->startPosition - 1)),
+                \sprintf('Invalid or unsupported Unicode property: \\%s: no property name holds a "^".', $this->writtenProperty($node)),
                 $node->getEndPosition(),
                 ErrorCode::UnicodePropertyInvalid(),
             );
@@ -647,9 +660,10 @@ final class EscapeChecks
     }
 
     /**
-     * Refuses a property no release knows, with a spelling that names it
-     * when there is one. PCRE reads the whole escape before it looks the
-     * name up.
+     * Refuses a property no release knows, quoted as written, with a
+     * spelling that names it when there is one: looked up by $key, the
+     * property as the release reads it. PCRE reads the whole escape before
+     * it looks the name up.
      *
      * @return never
      */
@@ -658,7 +672,7 @@ final class EscapeChecks
         $suggestion = $this->suggestUnicodeProperty($this->extractUnicodePropertyKey($key));
         $hint = null === $suggestion ? null : "Did you mean \\{$suggestion}?";
         $this->raise(
-            \sprintf('Invalid or unsupported Unicode property: \\%s.', $key).(null === $hint ? '' : ' '.$hint),
+            \sprintf('Invalid or unsupported Unicode property: \\%s.', $this->writtenProperty($node)).(null === $hint ? '' : ' '.$hint),
             $node->getEndPosition(),
             ErrorCode::UnicodePropertyInvalid(),
             $hint,
@@ -735,7 +749,7 @@ final class EscapeChecks
         $needs = PropertyNames::releaseAddingBefore1040($name);
         if (null !== $needs) {
             $this->raise(
-                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', substr($source, $node->startPosition + 1, $end - $node->startPosition - 1), $needs, $this->target->pcreVersion),
+                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $this->writtenProperty($node), $needs, $this->target->pcreVersion),
                 $end,
                 ErrorCode::UnicodePropertyInvalid(),
                 \sprintf('Target a PHP whose PCRE2 is %s or later, or use another property.', $needs),
@@ -754,7 +768,7 @@ final class EscapeChecks
 
         if ('10.40' !== $since) {
             $this->raise(
-                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', substr($source, $node->startPosition + 1, $end - $node->startPosition - 1), $since, $this->target->pcreVersion),
+                \sprintf('Invalid or unsupported Unicode property: \\%s. It needs PCRE2 %s, and the target is PCRE2 %s.', $this->writtenProperty($node), $since, $this->target->pcreVersion),
                 $end,
                 ErrorCode::UnicodePropertyInvalid(),
                 \sprintf('Target a PHP whose PCRE2 is %s or later, or use another property.', $since),
@@ -762,7 +776,7 @@ final class EscapeChecks
         }
 
         $this->raise(
-            \sprintf('Invalid or unsupported Unicode property: \\%s. PCRE2 %s knows a property by one exact name only.', substr($source, $node->startPosition + 1, $end - $node->startPosition - 1), $this->target->pcreVersion),
+            \sprintf('Invalid or unsupported Unicode property: \\%s. PCRE2 %s knows a property by one exact name only.', $this->writtenProperty($node), $this->target->pcreVersion),
             $end,
             ErrorCode::UnicodePropertyInvalid(),
             null === $spelling
