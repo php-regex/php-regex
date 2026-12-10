@@ -98,7 +98,7 @@ A number moves when a group is added before it: in `/(a)(x)(b)\2/`, `\2` refers 
 - `regex.subroutine.missingNamedGroup` for `/(a)(?&b)/`: `Subroutine call to non-existent named group: "b".` The hint is: `Name a group "b" with (?<b>...), or call a group the pattern names.`
 - `regex.backref.zero` for `/(a)\g{0}/`: `Backreference \g{0} is not valid.` The hint is: `Use \g<0> for recursion to the whole pattern.`
 
-The library gives each of them the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): those above on PCRE2 10.47 and 10.49, and for the numbered references one lower on 10.39 to 10.44 and on 10.46.
+The library gives each of them the offset of the PCRE2 it targets (the `pcre_version` option, else the release the `php_version` option bundles, else the PCRE2 PHP runs): those above on PCRE2 10.47 and 10.49. On 10.39 to 10.44 and on 10.46, a reference by a positive group number written after `\` or `\g`, as `\2`, `\g{2}`, `\g{+1}` or `\g<2>`, is given one lower; `\g{0}`, `\g{-2}`, `(?2)` and the names keep their offset.
 
 [Open `/(a)\2/` in the playground](/#pattern=%2F%28a%29%5C2%2F&subject=aa): the Diagnostics tab shows the code, its message, and what PHP says.
 
