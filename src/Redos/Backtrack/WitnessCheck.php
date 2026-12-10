@@ -18,6 +18,7 @@ use PHPRegex\Parser\Engine\NoJit;
 use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
+use PHPRegex\Parser\Hir\Utf8;
 use PHPRegex\Redos\RedosComplexity;
 
 /**
@@ -168,6 +169,48 @@ final class WitnessCheck
     }
 
     /**
+     * Whether the attempt at the offset gets to the item of the pattern at
+     * the offset given where the head of the subject ends, the rest ahead
+     * of it: the pattern is asked with a group just before the item that
+     * ends the match there when what follows is that rest. A match through
+     * the run another way, or one that ends before it, is no arrival. Null
+     * when the engine cannot be asked: the pattern quotes with "\Q", where
+     * the group could be read as characters, or no longer compiles.
+     *
+     * The retry after an empty match is asked as that retry where the head
+     * reads past its start: the attempt it follows matched empty there
+     * first. Where the item stands at the start, the retry would refuse
+     * the empty match the group ends, so the first attempt is asked.
+     *
+     * @param list<int> $rest    the characters after the head
+     * @param bool      $retried whether the attempt is the retry after an empty match
+     */
+    public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried): ?bool
+    {
+        $retrying = $retried && \strlen($head) > $offset;
+        $pinned = $retrying ? $this->retried : $this->pinned;
+        if (null === $pinned || str_contains($pinned, '\Q')) {
+            return null;
+        }
+
+        $ahead = '';
+        foreach ($rest as $character) {
+            $ahead .= \sprintf('\x{%x}', $character);
+        }
+
+        $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
+        $probed = substr_replace($pinned, '(?(?='.$ahead.'\z)(*ACCEPT))', \strlen('/'.$verbs) + $item, 0);
+        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
+        if (null === $match?->matched) {
+            return null;
+        }
+
+        $whole = $match->groups[0] ?? null;
+
+        return \is_array($whole) && $whole[1] + \strlen((string) $whole[0]) === \strlen($head);
+    }
+
+    /**
      * Whether the search exhausts the match limit on a few pumps, and one
      * eight times as high four pumps later.
      */
@@ -243,13 +286,21 @@ final class WitnessCheck
     private function attempt(string $subject, int $offset, bool $retried, int $flags = 0): ?PcreMatch
     {
         $pinned = $retried ? $this->retried : $this->pinned;
-        if (null === $pinned) {
-            return null;
-        }
 
+        return null === $pinned ? null : $this->run($pinned, $subject, $offset, $flags);
+    }
+
+    /**
+     * What the engine answers for the pattern on the subject from the
+     * offset, under the tables of the locale.
+     *
+     * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
+     */
+    private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
+    {
         $match = null;
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pinned, $subject, $offset, $flags, &$match): void {
-            $match = $this->engine->match($pinned, $subject, $flags, $offset);
+        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, &$match): void {
+            $match = $this->engine->match($pattern, $subject, $flags, $offset);
         });
 
         return $match;

@@ -396,7 +396,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $witness = $this->witness($state, $this->pumps($labels));
+                $witness = $this->witness($state, $this->pumps($labels), true);
                 if (null === $witness) {
                     if (!$this->abandonsShortRuns($state)) {
                         $unwitnessed ??= $state;
@@ -3065,10 +3065,12 @@ final class AmbiguityFinder
      * pump and the suffixes in classes.
      *
      * @param list<list<int>> $pumps
+     * @param bool            $arriving whether the engine is asked that the attempt gets to the
+     *                                  state where the run starts (checked())
      *
      * @return Witness|null
      */
-    private function witness(int $state, array $pumps): ?array
+    private function witness(int $state, array $pumps, bool $arriving = false): ?array
     {
         // A lookbehind at the attempt start may fail where the subject
         // starts: the witness may then be led by what it asks for.
@@ -3080,7 +3082,7 @@ final class AmbiguityFinder
                 }
 
                 foreach ($pumps as $pump) {
-                    $found = $this->witnessFrom($state, $initial, $start, $prefix, $pump, $lead, $refusing);
+                    $found = $this->witnessFrom($state, $initial, $start, $prefix, $pump, $lead, $refusing, $arriving);
                     if (null !== $found) {
                         return [...$found, 'withoutMatches' => $refusing];
                     }
@@ -3099,7 +3101,7 @@ final class AmbiguityFinder
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false): ?array
+    private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false, bool $arriving = false): ?array
     {
         $automaton = $this->automaton;
         $threads = array_values(array_unique($initial));
@@ -3214,7 +3216,7 @@ final class AmbiguityFinder
             return $refusing && [] !== $before ? null : $found;
         }
 
-        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
+        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing, $crosses && $arriving ? $automaton->offsetOf($state) : null);
     }
 
     /**
@@ -3238,13 +3240,23 @@ final class AmbiguityFinder
      * follows that match: a witness whose attempt, or retry, starts after
      * a character stands where the attempt at each character before fails.
      *
+     * A match up to the end of two pumps may read the run another way than
+     * the loop's. So the engine is also asked, on the witness itself and
+     * two pumps, whether the attempt gets to the item the run starts at,
+     * where the prefix ends; a suffix on which it does not is no witness.
+     * Asked of an exponential witness only: a polynomial one starts its run
+     * inside a loop the attempt entered before, often on one character,
+     * whose quantifier repeats it without the group the engine is asked
+     * with (WitnessCheck::arrives()).
+     *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
      * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
+     * @param int|null                                                                                                          $item     the pattern offset of the item the run starts at, when the engine is asked that the attempt gets there
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing): ?array
+    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing, ?int $item): ?array
     {
         $unicode = $this->automaton->pnfa->unicode;
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
@@ -3285,6 +3297,10 @@ final class AmbiguityFinder
                 }
             }
 
+            if (null !== $item && false === $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$found['published']], $offset, $item, $unicode, $refusing)) {
+                return null;
+            }
+
             return $found;
         }
 
@@ -3311,6 +3327,10 @@ final class AmbiguityFinder
             // A negative lookahead the model leaves undecided may hold where
             // the suffix ends: what its body reads, read next, makes it fail.
             $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
+        }
+
+        if (null !== $item) {
+            $failing = array_values(array_filter($failing, static fn (array $suffix): bool => false !== $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$suffix], $offset, $item, $unicode, $refusing)));
         }
 
         if ([] === $failing) {

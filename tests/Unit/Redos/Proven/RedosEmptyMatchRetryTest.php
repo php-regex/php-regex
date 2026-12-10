@@ -163,6 +163,28 @@ final class RedosEmptyMatchRetryTest extends TestCase
     }
 
     /**
+     * The engine is asked whether the retry gets to where the run starts in
+     * the loop, past the lookahead before it. Where the run starts with the
+     * retry, the retry would refuse the empty match that question ends at
+     * once: the first attempt is asked instead, and the witness the model
+     * built, the run from the start, stays.
+     */
+    #[Test]
+    public function test_a_retry_whose_run_starts_with_it_keeps_its_witness(): void
+    {
+        $pattern = '/(?:|(?=a)(?:a|a)*$)/';
+        $counted = self::counted($pattern);
+        $short = self::stepsWithoutMatches($counted, str_repeat('aa', 3).'!');
+        $long = self::stepsWithoutMatches($counted, str_repeat('aa', 6).'!');
+        $this->assertGreaterThanOrEqual(16 * $short, $long, \sprintf('Oracle: %s takes %d then %d steps without $matches on 3 then 6 "aa" and "!".', $pattern, $short, $long));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame('"aa" x n . "!"', $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithoutMatches, $analysis->witness->call, $pattern);
+    }
+
+    /**
      * The retry stops at a lookahead before the loop, which fails on the
      * run: the loop is never tried, however many ways it reads the run.
      */
@@ -261,6 +283,9 @@ final class RedosEmptyMatchRetryTest extends TestCase
         yield 'a word boundary refused before the empty branch' => ['pattern' => '/\B(?:|(?:a|a)*$)/', 'lead' => '0'];
         yield 'a lookbehind of two characters before the empty branch' => ['pattern' => '/(?<=!!)(?:|(?:a|a)*$)/', 'lead' => '!!'];
         yield 'a lookbehind of two characters of two bytes before the empty branch' => ['pattern' => '/(?<=éé)(?:|(?:a|a)*$)/u', 'lead' => 'éé'];
+        // The loop reads a character before its run starts: the engine is
+        // asked whether the retry, refusing the empty match, gets there.
+        yield 'a lookbehind before the empty branch and a loop read twice at least' => ['pattern' => '/(?<=!!)(?:|(?:a|[ab]){2,}\Z)/', 'lead' => '!!'];
     }
 
     /**

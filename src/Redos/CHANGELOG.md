@@ -884,7 +884,12 @@ CHANGELOG
    whatever the run), are no longer exponential and polynomial (proven);
    `/x(?:(?<=x)(?:a|a)*$)?/`, which reads the run before it settles on
    the `x` (258 then 16,386 steps on 3 then 6 `aa` and a `!`), stays
-   exponential. A verdict found inside a lookaround's body, or raised by
+   exponential. Another way may read the run all the same: an exponential
+   witness is also asked whether its attempt gets to the loop where the
+   run starts, the pattern run with a group there that ends the match.
+   `/(?:(?<=!!)(?:\w|a)+$|a*)/m`, whose attempt reads the run with `a*`
+   (5 steps on 16 or 32 `aa` and a `!`), is no longer exponential
+   (proven). A verdict found inside a lookaround's body, or raised by
    its work in a loop, is asked of the engine on its witness, as
    `preg_match()` runs the pattern: an exponential one must exhaust a
    match limit of 10,000 within 32 pumps, and one of 80,000 four pumps

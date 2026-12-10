@@ -136,6 +136,15 @@ final class RedosRefutedWitnessTest extends TestCase
         yield 'a lookbehind' => ['pattern' => '/(?<=!)(?:a|a)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
         yield 'a word boundary refused, beside a letter the subject does not start with' => ['pattern' => '/(?:\B(?:a|a)*$|b)/', 'witness' => '"0" . "aa" x n . "!b"', 'lead' => '0', 'unit' => 'aa', 'tail' => '!b'];
         yield 'a lookbehind, beside a letter the subject does not start with' => ['pattern' => '/(?:(?<=!)(?:a|a)*$|b)/', 'witness' => '"!" . "aa" x n . "!b"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!b'];
+        // The engine is asked whether the attempt gets to the loop on the
+        // witness, written as code points under "u".
+        yield 'a lookbehind of a letter past ASCII' => ['pattern' => '/(?<=é)(?:é|é)*$/u', 'witness' => '"\u{E9}" . "\u{E9}\u{E9}" x n . "!"', 'lead' => 'é', 'unit' => 'éé', 'tail' => '!'];
+        // Nothing can be written inside a quote without being read as
+        // characters: the engine is not asked.
+        yield 'a lookbehind before a loop of quoted letters' => ['pattern' => '/(?<=!)(?:\Qa\E|\Qa\E)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
+        // The brace of "\x{61}" would close the pattern: the engine gives
+        // no answer, and the witness stands as found.
+        yield 'a lookbehind, the pattern between braces' => ['pattern' => '}(?<=!)(?:a|a)*$}', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
     }
 
     /**
@@ -215,6 +224,75 @@ final class RedosRefutedWitnessTest extends TestCase
         yield 'two runs after a lookbehind, beside an optional letter' => ['pattern' => '/(?:(?<=!)a+a+!|b?)/', 'subjects' => [['', 'a', ''], ['!', 'a', '']]];
         yield 'two runs to the end after a lookbehind, under an optional group' => ['pattern' => '/(?:(?<=a)a*a*$)?/', 'subjects' => [['', 'a', '!']]];
         yield 'two runs after a lookbehind, beside the character it asks for' => ['pattern' => '/(?:(?<=x)\w+\w+!|x)/', 'subjects' => [['', 'x', '"!']]];
+    }
+
+    /**
+     * The way to the loop crosses a lookaround, and another way reads the
+     * run: the attempt matches up to the end of two pumps, past it, without
+     * the lookarounds on the way to the loop ever holding. Here no subject
+     * makes the search blow up, with or without $matches: the lookbehind
+     * holds only after a character the attempt at the start of the subject
+     * matches on, the run of the other way included.
+     *
+     * @param list<array{string, string, string}> $subjects what leads the run, its unit and what follows it
+     */
+    #[Test]
+    #[DataProvider('provideRunsAnotherWayReads')]
+    public function test_a_run_another_way_reads_is_not_proven_superlinear(string $pattern, array $subjects): void
+    {
+        $counted = self::counted($pattern);
+        foreach ($subjects as [$lead, $unit, $tail]) {
+            $short = $lead.str_repeat($unit, 16).$tail;
+            $long = $lead.str_repeat($unit, 32).$tail;
+            $with = [self::searchSteps($counted, $short, true), self::searchSteps($counted, $long, true)];
+            $without = [self::searchSteps($counted, $short, false), self::searchSteps($counted, $long, false)];
+            $this->assertLessThan(5 * $with[0], 2 * $with[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 %s after %s.', $pattern, $with[0], $with[1], json_encode($unit), json_encode($lead)));
+            $this->assertLessThan(5 * $without[0], 2 * $without[1], \sprintf('Oracle: %s takes %d then %d steps without $matches on 16 then 32 %s after %s.', $pattern, $without[0], $without[1], json_encode($unit), json_encode($lead)));
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(
+            RedosProof::Proven,
+            $analysis->proof,
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subjects: list<array{string, string, string}>}>
+     */
+    public static function provideRunsAnotherWayReads(): iterable
+    {
+        yield 'a lookbehind in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+$|a*)/m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        yield 'a lookbehind in an optional group before a run of the same letters' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+c)?a*/', 'subjects' => [['', 'aa', ''], ['!!', 'aa', '']]];
+        yield 'a lookbehind of a newline in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=\n)(?:a|aa){0,}\!|a*)/x', 'subjects' => [['', 'aaa', ''], ["\n", 'aaa', '']]];
+    }
+
+    /**
+     * The third branch eats the line with a possessive run before its loop
+     * reads a character, so the attempt never gets to that loop; the second
+     * branch reads the digits of the run, and the attempt matches up to the
+     * end of two pumps through it. The witness the model built takes linear
+     * steps (271 then 463 on 16 then 32 pumps), and the search after "xx"
+     * quadratic ones (11,354 then 34,618): no subject makes the loop
+     * exponential.
+     */
+    #[Test]
+    public function test_a_loop_the_attempt_never_gets_to_is_not_proven_exponential(): void
+    {
+        $pattern = '/(?|(?:\s*?(?!x{0,2}b{1,})(?:[[:alpha:]]\d*|\S*\w??\W++)?|(?>\sa{2,})+?x*(?:x)*?){1,}\b|(\W*){0,}[[:xdigit:]]{1,}+|(?:.+(?!\w{1,}+\w)){1,}+((?:[^b]{2,}?|[ab]?+\d{2,}?){2,}(?<=\w)))?x{2,2}+/ux';
+        $counted = self::counted($pattern);
+        foreach (['000', 'xx000'] as $lead) {
+            $steps = [self::searchSteps($counted, $lead.str_repeat('0000', 16).'!x', true), self::searchSteps($counted, $lead.str_repeat('0000', 32).'!x', true)];
+            $this->assertLessThan(4 * $steps[0], $steps[1], \sprintf('Oracle: %s takes %d then %d steps on %s, 16 then 32 "0000" and "!x".', $pattern, $steps[0], $steps[1], json_encode($lead)));
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(
+            [RedosProof::Proven, RedosComplexity::Exponential],
+            [$analysis->proof, $analysis->complexity],
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
     }
 
     /**
