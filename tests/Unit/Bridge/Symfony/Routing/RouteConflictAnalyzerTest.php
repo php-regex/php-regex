@@ -2065,6 +2065,100 @@ final class RouteConflictAnalyzerTest extends TestCase
     }
 
     /**
+     * A route ending on an optional variable after a value that may be
+     * empty, "/{a<.*>}/{b?}", reads every path made only of slashes for its
+     * slash, "/" being a path of its own. The matcher redirects nothing to
+     * "/": from symfony/routing 6.4.51, 7.4.24 and 8.1.12, it passes the
+     * request on for any method, GET included, until 7.4.26, 8.1.14 and
+     * 8.2.1, which take it as is, and earlier releases answer GET and HEAD
+     * with a 404. A later route keeps the GET requests of those paths it
+     * takes: an overlap where the earlier route wins another path of it,
+     * and no conflict where it wins none. The same route declared after it
+     * passes them on as well: it is shadowed.
+     *
+     * @param array{0: string, 1: list<string>}                 $earlier path, methods
+     * @param array{0: string, 1: list<string>}                 $later   path, methods
+     * @param list<array{0: string, 1: string, 2: string|null}> $probes  method, path, and the route the request reaches, redirected or not
+     */
+    #[Test]
+    #[DataProvider('provideLaterRoutesTakingPathsMadeOnlyOfSlashes')]
+    public function test_a_later_route_keeps_the_paths_made_only_of_slashes_an_earlier_one_passes_on(array $earlier, array $later, array $probes, ?string $type): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('earlier', (new Route($earlier[0]))->setMethods($earlier[1]));
+        $collection->add('later', (new Route($later[0]))->setMethods($later[1]));
+        $laterAlone = new RouteCollection();
+        $laterAlone->add('later', (new Route($later[0]))->setMethods($later[1]));
+
+        $compiled = (new CompiledUrlMatcherDumper($collection))->getCompiledRoutes();
+        $reached = [];
+        foreach ($probes as [$method, $path, $winner]) {
+            $reached[] = FrameworkMatcher::reached($compiled, $method, $path);
+            $this->assertSame($winner, end($reached), $method.' '.$path);
+        }
+        $this->assertSame('shadowed' !== $type, \in_array('later', $reached, true), 'A request reaches the later route, or none does.');
+
+        $report = (new RouteConflictAnalyzer(Regex::create()))->analyze($collection, true);
+
+        $this->assertSame(null === $type ? [] : [[$type, 'earlier', 'later']], array_map(
+            static fn (array $conflict): array => [$conflict['type'], $conflict['route']['name'], $conflict['conflict']['name']],
+            $report->conflicts,
+        ));
+        $this->assertSame(0, $report->stats['skipped_pairs']);
+        if (null !== $type) {
+            $this->assertIsString($report->conflicts[0]['example']);
+            $this->assertNotSame('later', FrameworkMatcher::reached($compiled, 'GET', $report->conflicts[0]['example']));
+            $this->assertSame('match', FrameworkMatcher::answer($laterAlone, 'GET', $report->conflicts[0]['example']), 'The later route alone takes the example as is.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{earlier: array{0: string, 1: list<string>}, later: array{0: string, 1: list<string>}, probes: list<array{0: string, 1: string, 2: string|null}>, type: string|null}>
+     */
+    public static function provideLaterRoutesTakingPathsMadeOnlyOfSlashes(): iterable
+    {
+        $trims = FrameworkMatcher::trimsEveryTrailingSlash();
+        $passesThemOn = !$trims && FrameworkMatcher::readsTwoSlashesForTheSlash();
+        $slashesTakenBy = $trims ? null : ($passesThemOn ? 'later' : 'earlier');
+
+        yield 'a route ending on a slash, after a catch-all ending on an optional variable' => [
+            'earlier' => ['/{a<.*>}/{b?}', ['GET']],
+            'later' => ['/{x<.*>}/', ['GET']],
+            'probes' => [['GET', '/a/', 'earlier'], ['GET', '//', $slashesTakenBy], ['HEAD', '///', $slashesTakenBy]],
+            'type' => $passesThemOn ? 'overlap' : 'shadowed',
+        ];
+        yield 'a route whose paths are made only of slashes, after a catch-all ending on an optional variable' => [
+            'earlier' => ['/{a<.*>}{b<1>?}', ['GET']],
+            'later' => ['/{p</>}', ['GET']],
+            'probes' => [['GET', '//', $slashesTakenBy], ['GET', '///', $slashesTakenBy]],
+            'type' => $passesThemOn ? null : 'shadowed',
+        ];
+        // No value of the variable is made of slashes: the later route,
+        // the same, passes those paths on as the earlier one does.
+        $slashesKeptBy = $trims || $passesThemOn ? null : 'earlier';
+        yield 'the same route, after a catch-all ending on an optional variable' => [
+            'earlier' => ['/{a<.*>}/{b?}', ['GET']],
+            'later' => ['/{a<.*>}/{b?}', ['GET']],
+            'probes' => [['GET', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $slashesKeptBy], ['HEAD', '///', $slashesKeptBy]],
+            'type' => 'shadowed',
+        ];
+        yield 'the same route, after a route ending on an optional variable that reads the root with one more slash for its slash' => [
+            'earlier' => ['/{x<[^/]+>?}', ['GET']],
+            'later' => ['/{x<[^/]+>?}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $slashesKeptBy]],
+            'type' => 'shadowed',
+        ];
+        // "/" is no path of the earlier route: it takes as is every path
+        // made only of slashes that it matches, its variable left out.
+        yield 'a route whose paths are made only of slashes, after a value of slashes ending on an optional variable' => [
+            'earlier' => ['/{a<//?>}{b<1>?}', ['GET']],
+            'later' => ['/{p</>}', ['GET']],
+            'probes' => [['GET', '//', 'earlier'], ['GET', '///', 'earlier']],
+            'type' => 'shadowed',
+        ];
+    }
+
+    /**
      * A conflict the trailing slash makes notes what the matcher does with
      * a GET request of its example: it redirects it to the earlier route,
      * matches it as is under a variable whose captured value ends on the

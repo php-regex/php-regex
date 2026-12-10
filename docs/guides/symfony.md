@@ -841,9 +841,13 @@ after `/admin` keeps `GET /admin//`, as `/{p<admin/>}` and `/blog{slash}`
 (`/?`) keep it for the optional slash the router reads after their value,
 an overlap, and `/` takes no request but its own,
 `GET //` going on to the routes after it, as it does, before 7.4.26,
-8.1.14 and 8.2.1, from a root route the router tries with a regex and
-that reads it for its slash, its variable left out: `/{y<a?>}` after
-`/{x<[^/]+>?}` keeps `GET //`. A
+8.1.14 and 8.2.1, with every other path made only of slashes, from a
+route the router tries with a regex that takes `/` and reads `//` for its
+slash, its last variable left out: `/{y<a?>}` after `/{x<[^/]+>?}` keeps
+`GET //`, and `/{x<.*>}/` after `/{a<.*>}/{b?}` keeps `GET //` and
+`GET ///`, an overlap, where a second `/{a<.*>}/{b?}`, which passes them
+on too, is shadowed. A route `/` is no path of takes such a path as is:
+`/{p</>}` after `/{a<//?>}{b<1>?}` is shadowed. A
 later route ending on a variable that may end on the
 slash, with no slash after it, `/{y<a|a/|b>}`, reads a path of its own
 ending on the slash for the slash, as PCRE captures the value: it
