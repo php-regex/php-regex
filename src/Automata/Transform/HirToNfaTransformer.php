@@ -79,6 +79,8 @@ final class HirToNfaTransformer
 
     public const LAST_BYTE_MESSAGE = 'Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the automata solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".';
 
+    public const NON_SPACE_MESSAGE = 'PCRE2 makes a repeat of "\h" or "\v" possessive before "\S", and one of "\S" before "\h", "\v" or "\R", as if they shared no character, yet "\S" takes 0x85 and 0xA0 where the character tables leave them out of "\s", as those of C do, and under UTF, without UCP or under "(?aS)", the characters of "\h" and "\v" past 0xFF, which the automata solver does not read.';
+
     public const NEWLINE_SEQUENCE_MESSAGE = 'PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.';
 
     public const ASSERTED_FIRST_CHARACTER_MESSAGE = 'PCRE2 looks for the character a lookahead opening the pattern asserts, then for the one the pattern requires past it, and misses a match where the two are one character: the same before PCRE2 10.45, "/(?=a)b?a/" finding nothing in "a", or one in the other case, "/(?=a)b?A/i" nothing in "a"; and it takes the case of the first alternative of the lookahead that starts with the character, "/(?=A|[Aa])/" finding nothing in "a", which the automata solver does not read.';

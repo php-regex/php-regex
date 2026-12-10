@@ -443,7 +443,11 @@ final class LanguageSolver
      * 0xFF, reads like no other where the tables may hold that byte in
      * "\w": PCRE2 may read one against the other in the text around it as
      * if 0xFF were no word character (see
-     * AutoPossession::meetsLastByteWhereSpliced()).
+     * AutoPossession::meetsLastByteWhereSpliced()). So does one that may
+     * start with "\S", "\h", "\v" or "\R" outside a class, or end with a
+     * repeat of one of them, where "\S" may take a character of the others:
+     * PCRE2 may read it against the text around it as if they shared none
+     * (see AutoPossession::meetsNonSpaceWhereSpliced()).
      *
      * @internal the lint asks it of a rewrite it would splice, as a group, into a larger pattern
      *
@@ -496,7 +500,7 @@ final class LanguageSolver
         $leftAst = $this->parser->parse($left);
         $rightAst = $this->parser->parse($right);
         if (!self::sameSettings($leftAst, $rightAst) || AutoPossession::shape($leftAst->pattern, false) !== AutoPossession::shape($rightAst->pattern, false)
-            || self::holdsRepeatMadePossessiveBesideLastByte($this->parser->target(), $leftAst, $rightAst)
+            || self::holdsRepeatMadePossessiveAmiss($this->parser->target(), $leftAst, $rightAst)
             || null !== NewlineSequencePossession::repeat($leftAst) || null !== NewlineSequencePossession::repeat($rightAst)
             || self::holdsLookaheadLookedForAmiss($this->parser->target(), $leftAst, $rightAst)) {
             return false;
@@ -844,10 +848,14 @@ final class LanguageSolver
      * possessive beside the other as if 0xFF were no word character, which
      * the brackets of each decide and the normal form does not say: such a
      * pattern reads like no other. Spliced, a pattern may meet the other
-     * one in the text around it: "[\w]+" and "\w+" read apart there. So
-     * does PCRE2 a repeat of the dot before "\R", and one of "\R" before a
-     * dot, as if "\R" took no character the dot takes, which a dot written
-     * in a group or as a class escapes (see NewlineSequencePossession).
+     * one in the text around it: "[\w]+" and "\w+" read apart there. The
+     * same holds where PCRE2 makes a repeat of "\h" or "\v" possessive
+     * before "\S", or one of "\S" before "\h", "\v" or "\R", as if they
+     * shared no character, and "\S" may take one of theirs: "[\S]+" and
+     * "\S+" read apart spliced. So does PCRE2 a repeat of the dot before
+     * "\R", and one of "\R" before a dot, as if "\R" took no character the
+     * dot takes, which a dot written in a group or as a class escapes (see
+     * NewlineSequencePossession).
      * And under (*CRLF), (*ANYCRLF) or (*ANY) the starts a search tries
      * hang on what each pattern spells (see triesTheSameStarts()).
      */
@@ -857,22 +865,24 @@ final class LanguageSolver
             && RewriteSites::shape($leftHir) === RewriteSites::shape($rightHir)
             && self::triesTheSameStarts($leftAst, $leftHir, $rightAst, $rightHir)
             && AutoPossession::shape($leftAst->pattern, $spliced) === AutoPossession::shape($rightAst->pattern, $spliced)
-            && !self::holdsRepeatMadePossessiveBesideLastByte($target, $leftAst, $rightAst)
+            && !self::holdsRepeatMadePossessiveAmiss($target, $leftAst, $rightAst)
             && null === NewlineSequencePossession::repeat($leftAst) && null === NewlineSequencePossession::repeat($rightAst)
             && !self::holdsLookaheadLookedForAmiss($target, $leftAst, $rightAst)
             && (!$spliced || (!AutoPossession::meetsLastByteWhereSpliced($leftAst, $target) && !AutoPossession::meetsLastByteWhereSpliced($rightAst, $target)
+                && !AutoPossession::meetsNonSpaceWhereSpliced($leftAst, $target) && !AutoPossession::meetsNonSpaceWhereSpliced($rightAst, $target)
                 && !NewlineSequencePossession::meetApartWhereSpliced($leftAst, $rightAst)));
     }
 
     /**
      * Whether PCRE2 may make a repeat possessive in one of the patterns as
      * if the byte 0xFF were no word character, where the target's tables
-     * may hold it in "\w".
+     * may hold it in "\w", or as if "\S" shared no character with "\h" or
+     * "\v", where it may take one of theirs.
      */
-    private static function holdsRepeatMadePossessiveBesideLastByte(PcreTarget $target, RegexNode ...$asts): bool
+    private static function holdsRepeatMadePossessiveAmiss(PcreTarget $target, RegexNode ...$asts): bool
     {
         foreach ($asts as $ast) {
-            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target)) {
+            if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target)) {
                 return true;
             }
         }
@@ -1252,6 +1262,13 @@ final class LanguageSolver
         $lastByte = AutoPossession::repeatMadePossessiveBesideLastByte($ast, $target);
         if (null !== $lastByte) {
             throw new ComplexityException(PriorityNfaBuilder::LAST_BYTE_MESSAGE, $lastByte->getStartPosition(), $pattern);
+        }
+
+        // So does it a repeat of "\h" or "\v" before "\S", and one of "\S"
+        // before "\h", "\v" or "\R", as if they shared no character.
+        $nonSpace = AutoPossession::repeatMadePossessiveBesideNonSpace($ast, $target);
+        if (null !== $nonSpace) {
+            throw new ComplexityException(PriorityNfaBuilder::NON_SPACE_MESSAGE, $nonSpace->getStartPosition(), $pattern);
         }
 
         $translator = new HirTranslator($target);

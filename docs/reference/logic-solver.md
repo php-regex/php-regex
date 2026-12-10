@@ -176,6 +176,27 @@ names a locale whose tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does. A t
 names no locale but C may run under any, and is refused too. `u` reads `\w` from the
 Unicode properties, and is read.
 
+PCRE2 likewise makes a repeat of `\h` or `\v` possessive before `\S`, and a repeat of `\S`
+possessive before `\h`, `\v` or `\R`, lazy ones too, as if they shared no character. Yet
+where `\s` reads the character tables, `\S` takes each byte they leave out of `\s`: C's
+leave out 0x85, which `\v` and `\R` take, and 0xA0, which `\h` takes. `/^\v+\S\z/` finds
+nothing in `\x85\x85` and `/^\S+\h\z/` nothing in `a\xA0`, with and without the JIT, from
+PCRE2 10.39 to 10.49, where `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. Under `(*UTF)`
+without UCP, `\S` takes the characters of `\h` and `\v` past 0xFF too, whatever the tables:
+`/(*UTF)^\S+\h\z/` finds nothing in `"a\u{1680}"`. Both solvers refuse a pattern with such a
+repeat, the other one outside a class where PCRE2 may read it from the repeat, a counted
+group's next round included, and such a pattern never reads alike with another, unless the
+target names a locale whose tables hold the byte in `\s`, as macOS's fr_FR.UTF-8 holds
+0xA0. `u` and `(*UCP)` read `\s` from the Unicode properties, which take every character of
+`\h` and `\v`, and are read, unless `(?aS)` or `(?a)` gives `\s` back to the tables; so are
+`\R` repeated before `\S`, a class, `[\S]+\h`, and a repeat written as a group,
+`(?:\S)+\h`. Spliced into a larger pattern, as a router splices a requirement, a pattern
+that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end with a repeat of `\S`,
+`\h` or `\v`, reads like no other: `[\S]+` and `\S+` run alike, yet
+`/(?P<a>[\S]+)(?P<b>\h)/` finds `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing. A
+letter, a digit or a punctuation mark in front, which `\S` always takes, stops the engine:
+`[0-9]?\v` and `\d?\v` still read alike.
+
 Where a pattern sets no first character of its own, PCRE2 may take the one a lookahead
 it opens on asserts: the compiler takes `a` from `(?=a)`, and the start-up study the one
 every match starts with, from `(?=a?a)` too. It then tries a match only where that character
@@ -665,6 +686,7 @@ verbatim:
 | a character repeated before an atomic group or a possessive repeat of a group that may match nothing, `a+(?:b)?+a` | `PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the automata solver does not read.` |
 | without `u`, under a target that names no locale but C, a commitment proven on a byte past ASCII against `\w`, `\s`, a POSIX class or a class under `i` that folds apart | `Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier or an atomic group proven on a byte past ASCII beside a class holds under the tables of C alone, and the target names no other locale.` |
 | without `u`, unless the target names a locale whose tables leave 0xFF out of `\w`, a repeat of the byte 0xFF with `\w` after it, or of `\w` with that byte after it, `\xFF+\w` | `Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the automata solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".` |
+| a repeat of `\h` or `\v` with `\S` after it, or of `\S` with `\h`, `\v` or `\R` after it, where `\S` may take one of their characters: without `u` or `(*UCP)`, or under `(?aS)`, unless the target names a locale whose tables hold the byte in `\s`; `\v+\S`, `\S+\h` | `PCRE2 makes a repeat of "\h" or "\v" possessive before "\S", and one of "\S" before "\h", "\v" or "\R", as if they shared no character, yet "\S" takes 0x85 and 0xA0 where the character tables leave them out of "\s", as those of C do, and under UTF, without UCP or under "(?aS)", the characters of "\h" and "\v" past 0xFF, which the automata solver does not read.` |
 | a dot or `\N` repeated some number of times with `\R` right after it, or `\R` repeated with a dot or `\N` right after it, under any newline convention but `(*ANY)`, or with `\s` right after it, under any: `.*\R`, `(.+)\R`, `\R?.`, `\R+\s` | `PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.` |
 | an anchor, an assertion or a lookaround in a group repeated no time, <code>(?:x&#124;(?=a)){0}</code> | `An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the automata solver does not read.` |
 | a dot, or a class that leaves out no character but the newlines, repeated from zero without bound in an alternative after the first of a group repeated no time, <code>(?:x&#124;.*){0}</code>, which PCRE2 reads as the item the pattern opens with | <code>A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x&#124;.*){0}a/" finding nothing in "ba", which the automata solver does not read.</code> |

@@ -334,7 +334,23 @@ CHANGELOG
    targets: the text around it may hold the other. `/[\w]+/` and `/\w+/`
    read alike, yet under fr_FR.ISO8859-1 `/(?P<a>[\w]+)(?P<b>\xFF)/`, as a
    router splices two requirements, finds `a\xFF\xFF` where
-   `/(?P<a>\w+)(?P<b>\xFF)/` finds nothing.
+   `/(?P<a>\w+)(?P<b>\xFF)/` finds nothing. PCRE2 likewise makes a repeat
+   of `\h` or `\v` possessive before `\S`, and a repeat of `\S` before
+   `\h`, `\v` or `\R`, lazy ones too, as if they shared no character, yet
+   `\S` takes 0x85 and 0xA0, which C's tables leave out of `\s`, and under
+   `(*UTF)` without UCP the characters of `\h` and `\v` past 0xFF:
+   `/^\v+\S\z/` finds nothing in `\x85\x85` and `/^\S+\h\z/` nothing in
+   `a\xA0`, with and without the JIT, from PCRE2 10.39 to 10.49, where
+   `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. `/^\v+\S\z/` and
+   `/^(?:\v)+\S\z/` were proven to write the same `$matches`, and the
+   optimizer rewrote the second to the first. Such a pattern is refused,
+   and reads like no other, as one with 0xFF is, unless the target names a
+   locale whose tables hold the byte in `\s`; `u` and `(*UCP)` are read,
+   but under `(?aS)` or `(?a)`, and so is `\R` repeated before `\S`.
+   `readAlike()` no longer reads alike, under the same targets, a pattern
+   that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end
+   with a repeat of `\S`, `\h` or `\v`: `/(?P<a>[\S]+)(?P<b>\h)/` finds
+   `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing.
  * `matchEquivalent()` refuses an end anchor inside a loop that may run no
    time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
    of the loop or what follows it reads more: `/(?:a$)*\n/` was proven
