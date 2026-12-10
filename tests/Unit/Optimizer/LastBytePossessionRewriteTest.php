@@ -223,6 +223,8 @@ final class LastBytePossessionRewriteTest extends TestCase
         yield 'the byte repeated before a word character' => ['pattern' => '/(?:\xFF)+\w/', 'without' => '/\xFF+\w/', 'witness' => "\xFF\xFF"];
         yield 'a word character repeated before the byte' => ['pattern' => '/(?:\w)+\xFF/', 'without' => '/\w+\xFF/', 'witness' => "a\xFF\xFF"];
         yield 'an empty group between a lazy repeat and a word character' => ['pattern' => '/\xFF+?(?:)\w/', 'without' => '/\xFF+?\w/', 'witness' => "\xFF\xFF"];
+        // Both groups go at once: one of them alone decides nothing.
+        yield 'a group in a group around the byte repeated before a word character' => ['pattern' => '/(?:(?:\xFF))+\w/', 'without' => '/\xFF+\w/', 'witness' => "\xFF\xFF"];
     }
 
     /**

@@ -860,7 +860,12 @@ final class AutoPossession
             }
 
             if ($node instanceof QuantifierNode && QuantifierType::Possessive !== $node->type && self::repeatsSomeNumberOfTimes($node)) {
-                $operand = $groupsRead && $node->node instanceof GroupNode ? $node->node->child : $node->node;
+                // A group in a group goes with it: "/(?:(?:\xFF))+\w/".
+                $operand = $node->node;
+                while ($groupsRead && $operand instanceof GroupNode) {
+                    $operand = $operand->child;
+                }
+
                 if (self::lastByte($operand)) {
                     $beforeWord = $node;
                     $repeats[] = [$node, self::word(...)];

@@ -103,7 +103,8 @@ CHANGELOG
    in `/^\v+?(?:)\S\z/` too, and both groups of `/^(?:(?:\v))+\S\z/`, which
    it took out together: it wrote `/^(?:\v)+\S\z/` and `/^(?:(?:\v))+\S\z/`
    as `/^\v+\S\z/`, and `/^\v+?(?:)\S\z/` as `/^\v+?\S\z/`, which finds
-   nothing in `\x85\x85`.
+   nothing in `\x85\x85`. It keeps both groups of `/(?:(?:\xFF))+\w/` too,
+   which it wrote as `/\xFF+\w/`.
  * The possessive rewrite leaves a repetition greedy before a lookaround
    that may hold once the repetition gave back, which reads nothing yet
    looks at the characters given back: `/a+(?!b)/` matches `a` in `aab`,
