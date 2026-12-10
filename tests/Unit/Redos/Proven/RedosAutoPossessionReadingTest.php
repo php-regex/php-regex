@@ -285,15 +285,16 @@ final class RedosAutoPossessionReadingTest extends TestCase
     }
 
     /**
-     * Under i PCRE2 reads "\p{Lu}" as the cased letters, which the model
-     * does not compare: beside an item it shares a character with, the
-     * repeat may be left as written or made possessive, and no proof is
-     * given.
+     * Under i PCRE2 reads "\p{Lu}" as the cased letters from 10.45, as
+     * written before, and the model does not compare it: beside an item it
+     * shares a character with, the repeat may be left as written or made
+     * possessive, and no proof is given.
      */
     #[Test]
     public function test_a_case_property_under_i_beside_what_it_reads_loses_the_proof(): void
     {
-        $this->assertSame(1, preg_match('/^\p{Lu}+a$/iu', 'Aa'), 'Oracle: "\p{Lu}" reads "a" under i.');
+        $cased = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $this->assertSame([$cased ? 1 : 0, 1], [preg_match('/^\p{Lu}+$/iu', 'a'), preg_match('/^\p{Lu}+$/iu', 'A')], 'Oracle: under i "\p{Lu}" reads "a" from PCRE2 10.45, "A" on every release.');
 
         try {
             self::readPossessive('/\p{Lu}+a/iu');
@@ -349,8 +350,9 @@ final class RedosAutoPossessionReadingTest extends TestCase
     public function test_a_case_property_named_in_capitals_under_i_loses_the_proof(): void
     {
         $this->requiresPcre2('10.40', '/\p{LU}+a/iu');
-        foreach (['a', 'A', 'aA', '1'] as $subject) {
-            $this->assertSame(preg_match('/^\p{Lu}+$/iu', $subject), preg_match('/^\p{LU}+$/iu', $subject), 'Oracle: "\p{LU}" reads "'.$subject.'" as "\p{Lu}" does under i.');
+        $cased = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        foreach (['/^\p{Lu}+$/iu', '/^\p{LU}+$/iu'] as $property) {
+            $this->assertSame([$cased ? 1 : 0, 1], [preg_match($property, 'a'), preg_match($property, 'A')], 'Oracle: under i '.$property.' reads "a" from PCRE2 10.45, "A" on every release.');
         }
 
         try {
