@@ -110,12 +110,16 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         // JIT before PCRE2 10.44 may enter again: there the group is kept.
         $this->requiresPcre2For($pattern, ['10.44' => ['/a+(?>c(?:b)?|)a/']]);
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
+        }
+
         $this->assertContains($group, self::reportedGroups($pattern));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT: the first subject is one the pattern finds.');
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($without, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on %s.', $pattern, $without, var_export($subjects[0], true)));
     }
 
     /**
@@ -165,11 +169,15 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         $this->assertNotSame(preg_match($pattern, $subject), preg_match($without, $subject));
         $this->assertNotSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($without, $subject), 'Oracle, JIT.');
+        }
+
         $this->assertNotContains($group, self::reportedGroups($pattern));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $subject), JitInAFreshProcess::matched($without, $subject), 'Oracle, JIT.');
     }
 
     /**
@@ -248,6 +256,12 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         // interpreter finds "abcabd" in both.
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), 'abcabcabd'), preg_match(PcreInterpreter::pattern($without), 'abcabcabd')]);
 
+        // Oracle, PCRE2 10.39 to 10.49: with the JIT, "a+" made possessive
+        // inside the group the call runs finds nothing.
+        if (self::runsTheJit()) {
+            $this->assertSame([1, 0], [JitInAFreshProcess::matched($pattern, 'abcabcabd'), JitInAFreshProcess::matched($without, 'abcabcabd')]);
+        }
+
         // The same pattern without the call has no brackets the engine
         // reads beside a repeat: the group goes.
         $this->assertSame([1, 1], [preg_match('/((?:a)+b)cdx*(?>y?)/', 'abcd'), preg_match('/(a+b)cdx*(?>y?)/', 'abcd')]);
@@ -260,11 +274,8 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         $this->assertSame([1, 1], [preg_match('/(?:a)b+(?>c?)(x)(?1)/', 'abbcxx'), preg_match('/ab+(?>c?)(x)(?1)/', 'abbcxx')]);
         $this->assertContains('(?:a)', self::reportedGroups('/(?:a)b+(?>c?)(x)(?1)/'));
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($without);
-
-        // Oracle, PCRE2 10.39 to 10.49: with the JIT, "a+" made possessive
-        // inside the group the call runs finds nothing.
-        $this->assertSame([1, 0], [JitInAFreshProcess::matched($pattern, 'abcabcabd'), JitInAFreshProcess::matched($without, 'abcabcabd')]);
     }
 
     /**
@@ -281,15 +292,18 @@ final class RedundantGroupBesideARepeatTest extends TestCase
         [, $read] = self::matched(PcreInterpreter::pattern($pattern), $subject);
         $this->assertSame([1, $read], self::matched(PcreInterpreter::pattern($without), $subject));
 
-        $this->assertNotContains($group, self::reportedGroups($pattern));
-
-        $this->requiresJit($without);
-
         // Oracle, PCRE2 10.39 to 10.49: with the JIT, the pattern as written
         // finds what the interpreter finds, and the one without the group
         // does not.
-        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
-        $this->assertNotSame($read, JitInAFreshProcess::matches($without, $subject));
+        if (self::runsTheJit()) {
+            $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+            $this->assertNotSame($read, JitInAFreshProcess::matches($without, $subject));
+        }
+
+        $this->assertNotContains($group, self::reportedGroups($pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($without);
     }
 
     /**
