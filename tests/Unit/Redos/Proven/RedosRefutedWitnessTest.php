@@ -349,19 +349,24 @@ final class RedosRefutedWitnessTest extends TestCase
     /**
      * The smallest backtrack limit under which preg_match() finishes its
      * search, called with $matches or without: without, the retry after an
-     * empty match included. The ini value is restored whatever happens.
+     * empty match included. A search that does not finish under the highest
+     * limit fails the test: its steps were never counted. The ini value is
+     * restored whatever happens.
      */
     private static function searchSteps(string $pattern, string $subject, bool $withMatches): int
     {
         $previous = ini_get('pcre.backtrack_limit');
 
         try {
+            ini_set('pcre.backtrack_limit', (string) self::MAX_STEPS);
+            self::assertTrue(self::finishes($pattern, $subject, $withMatches), \sprintf('%s does not finish within %d steps on %s, %s $matches.', $pattern, self::MAX_STEPS, json_encode($subject), $withMatches ? 'with' : 'without'));
+
             $low = 1;
             $high = self::MAX_STEPS;
             while ($low < $high) {
                 $middle = intdiv($low + $high, 2);
                 ini_set('pcre.backtrack_limit', (string) $middle);
-                if (false === ($withMatches ? @preg_match($pattern, $subject, $matches) : @preg_match($pattern, $subject))) {
+                if (!self::finishes($pattern, $subject, $withMatches)) {
                     $low = $middle + 1;
                 } else {
                     $high = $middle;
@@ -372,5 +377,17 @@ final class RedosRefutedWitnessTest extends TestCase
         } finally {
             ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
         }
+    }
+
+    /**
+     * Whether preg_match() finishes its search under the current
+     * pcre.backtrack_limit, called with $matches or without: PHP retries an
+     * empty match only without.
+     *
+     * @phpstan-impure the answer moves with the ini value
+     */
+    private static function finishes(string $pattern, string $subject, bool $withMatches): bool
+    {
+        return false !== ($withMatches ? @preg_match($pattern, $subject, $matches) : @preg_match($pattern, $subject));
     }
 }
