@@ -149,7 +149,9 @@ CHANGELOG
    serves the request to the route once the earlier one and the routes
    tried after it are left out, and no longer once it is back. A route
    that takes none first is not named, as a route for `HEAD` after the one
-   for `GET`.
+   for `GET`. Where the matcher shows one earlier route alone taking a
+   request first, the route is printed with that route alone and a note
+   that it may take more of its requests than the analysis reads.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    several earlier rules shadow together, critical when one of them is
    public and the rule is not.

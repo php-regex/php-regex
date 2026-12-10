@@ -585,12 +585,16 @@ serves the request to the route once the earlier one and the routes tried
 after it are left out, and no longer once the earlier one is back. An
 earlier route that takes no request first is not named, as a route for
 `HEAD` declared after the one for `GET`, which takes the `HEAD` requests
-too. A route for `GET` also takes the `GET` and `HEAD` requests whose path
-differs from one of its own by the trailing slash alone, which the matcher
-redirects, and is the one named for them, whichever route the redirect
-lands on; a route with a condition takes none, nor does a route on a host
-the analysis cannot read or the solver gives up on, which has no verdict
-of its own either.
+too. Where the matcher shows one earlier route alone taking a request
+first, the route is still reported shadowed by several routes together, as
+the analysis reads them, and printed with that route alone, which may take
+more of its requests than the analysis reads: `/{x<a/>}/` takes `/a/` as
+is, where the analysis reads it as taking `/a//` alone. A route for `GET`
+also takes the `GET` and `HEAD` requests whose path differs from one of its
+own by the trailing slash alone, which the matcher redirects, and is the
+one named for them, whichever route the redirect lands on; a route with a
+condition takes none, nor does a route on a host the analysis cannot read
+or the solver gives up on, which has no verdict of its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
