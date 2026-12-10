@@ -90,6 +90,18 @@ final class AutoPossession
     private static ?\WeakMap $besideLastByte = null;
 
     /**
+     * For each pattern asked about, whatever the tables: the escapes of
+     * sharedWithNonSpace() that would make PCRE2 read one of its repeats as
+     * if "\S" shared no character with "\h" or "\v", each group a repeat
+     * reads taken out, and whether an option names "\s" ASCII, read only
+     * where there is such a repeat. Kept as long as its tree is: a rule asks
+     * at each group it would report, and reading it walks the whole pattern.
+     *
+     * @var \WeakMap<NodeInterface, array{array<string, string>, bool}>|null
+     */
+    private static ?\WeakMap $besideNonSpace = null;
+
+    /**
      * The nodes of each pattern asked about that stand in a part a call
      * runs that repeats (see repeatingPartsACallRuns()), kept as long as its
      * tree is: a rule asks at each group it would report.
@@ -294,38 +306,42 @@ final class AutoPossession
      */
     public static function repeatMadePossessiveBesideNonSpace(RegexNode $regex, PcreTarget $target): ?QuantifierNode
     {
-        $repeats = [];
-        $types = [];
-        $pending = [$regex->pattern];
-        while (null !== $node = array_pop($pending)) {
-            if ($node instanceof CharTypeNode) {
-                $types[] = $node;
-            }
-
-            if ($node instanceof QuantifierNode && QuantifierType::Possessive !== $node->type && self::repeatsSomeNumberOfTimes($node)
-                && $node->node instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$node->node->value])) {
-                $repeats[] = [$node, self::BESIDE_NON_SPACE[$node->node->value]];
-            }
-
-            // PCRE2 reads a class whole: "[\S]" is no "\S" to it.
-            if (!self::isClass($node)) {
-                array_push($pending, ...array_reverse($node->getChildren()));
-            }
-        }
-
         $shared = null;
-        $ancestors = null;
-        $places = null;
-        foreach ($repeats as [$repeat, $besides]) {
-            $shared ??= self::sharedWithNonSpace($regex, $target->locale);
-            foreach ($types as $type) {
-                if (isset($shared[$besides[$type->value] ?? '']) && self::beside($repeat, $type, $ancestors ??= self::ancestors($regex->pattern), $places ??= self::places($regex->pattern))) {
-                    return $repeat;
-                }
+        foreach (self::repeatsBesideNonSpace($regex->pattern) as [$repeat, $shares]) {
+            $shared ??= self::sharedWithNonSpace($regex->flags, $regex->source ?? '', self::namesAsciiSpace($regex->pattern), $target->locale);
+            if ([] !== array_intersect_key($shares, $shared)) {
+                return $repeat;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether taking a group out of the pattern, its body standing where it
+     * stood, may change which repeats PCRE2 makes possessive as if "\S"
+     * shared no character with "\h" or "\v": the pattern holds such a
+     * repeat (see repeatMadePossessiveBesideNonSpace()), each group a repeat
+     * reads taken out, and the brackets of any group may decide it. The
+     * engine never makes a repeat written as a group possessive, and stops a
+     * lazy repeat at the end of a group: under C's tables "/^(?:\v)+\S\z/"
+     * finds "\x85\x85" where "/^\v+\S\z/" finds nothing, and so does
+     * "/^\v+?(?:)\S\z/" where "/^\v+?\S\z/" does not, with and without the
+     * JIT, from PCRE2 10.39 to 10.49. Read wider than for one group: "(?:a)"
+     * in "/^(?:\v)+\S(?:a)/" is kept as well.
+     *
+     * @param string      $flags  the flags of the pattern
+     * @param string      $source the pattern as written, whose opening options
+     *                            may turn UTF or UCP on
+     * @param string|null $locale the LC_CTYPE locale it runs under, "C" or
+     *                            null where any may be
+     */
+    public static function bracketsDecideBesideNonSpace(NodeInterface $pattern, string $flags, string $source, ?string $locale): bool
+    {
+        self::$besideNonSpace ??= new \WeakMap();
+        [$shares, $asciiSpace] = self::$besideNonSpace[$pattern] ??= self::besideNonSpace($pattern);
+
+        return [] !== $shares && [] !== array_intersect_key($shares, self::sharedWithNonSpace($flags, $source, $asciiSpace, $locale ?? CharacterTables::BUILT_IN));
     }
 
     /**
@@ -349,7 +365,7 @@ final class AutoPossession
      */
     public static function meetsNonSpaceWhereSpliced(RegexNode $regex, PcreTarget $target): bool
     {
-        $shared = self::sharedWithNonSpace($regex, $target->locale);
+        $shared = self::sharedWithNonSpace($regex->flags, $regex->source ?? '', self::namesAsciiSpace($regex->pattern), $target->locale);
         $ancestors = null;
         $places = null;
         $inForce = null;
@@ -899,8 +915,114 @@ final class AutoPossession
     }
 
     /**
+     * What bracketsDecideBesideNonSpace() keeps of the pattern, whatever the
+     * tables: the escapes of sharedWithNonSpace() that would make PCRE2 read
+     * a repeat amiss, each group a repeat reads taken out, and, where there
+     * is one, whether an option names "\s" ASCII.
+     *
+     * @return array{array<string, string>, bool}
+     */
+    private static function besideNonSpace(NodeInterface $pattern): array
+    {
+        $shares = array_merge([], ...array_column(self::repeatsBesideNonSpace($pattern, true), 1));
+
+        return [$shares, [] !== $shares && self::namesAsciiSpace($pattern)];
+    }
+
+    /**
+     * The repeats repeatMadePossessiveBesideNonSpace() reads, whatever the
+     * tables, in the order the pattern writes them, each with the escapes
+     * of sharedWithNonSpace() that would make PCRE2 read it amiss: those it
+     * shares with an escape PCRE2 may read from it (see beside()).
+     *
+     * @param bool $groupsRead whether a repeat of a group reads its body, as
+     *                         if each such group were taken out
+     *
+     * @return list<array{QuantifierNode, array<string, string>}>
+     */
+    private static function repeatsBesideNonSpace(NodeInterface $pattern, bool $groupsRead = false): array
+    {
+        $repeats = [];
+        $pending = [$pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode && QuantifierType::Possessive !== $node->type && self::repeatsSomeNumberOfTimes($node)) {
+                // A group in a group goes with it: "/^(?:(?:\v))+\S\z/".
+                $operand = $node->node;
+                while ($groupsRead && $operand instanceof GroupNode) {
+                    $operand = $operand->child;
+                }
+
+                if ($operand instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$operand->value])) {
+                    $repeats[] = [$node, self::BESIDE_NON_SPACE[$operand->value]];
+                }
+            }
+
+            // PCRE2 reads a class whole: "[\S]" is no "\S" to it.
+            if (!self::isClass($node)) {
+                array_push($pending, ...array_reverse($node->getChildren()));
+            }
+        }
+
+        // Read once a repeat is there, as few patterns hold one.
+        if ([] === $repeats) {
+            return [];
+        }
+
+        $ancestors = self::ancestors($pattern);
+        $places = self::places($pattern);
+        $read = [];
+        foreach ($repeats as [$repeat, $besides]) {
+            $shares = [];
+            foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
+                foreach (array_intersect_key($besides, self::typesReadFromItsStart($part)) as $shared) {
+                    $shares[$shared] = $shared;
+                }
+            }
+
+            if ([] !== $shares) {
+                $read[] = [$repeat, $shares];
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * The escapes of a character type PCRE2 may read from the start of the
+     * part (see readFromItsStart()), outside a class, each its own key:
+     * those that nothing before them, in the part, must take a character to
+     * reach.
+     *
+     * @return array<string, string>
+     */
+    private static function typesReadFromItsStart(NodeInterface $part): array
+    {
+        $types = [];
+        $pending = [$part];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof CharTypeNode) {
+                $types[$node->value] = $node->value;
+            }
+
+            if ($node instanceof SequenceNode) {
+                // The first item that must take a character is read last.
+                foreach ($node->children as $child) {
+                    $pending[] = $child;
+                    if (!self::mayMatchNothing($child)) {
+                        break;
+                    }
+                }
+            } elseif (!self::isClass($node)) {
+                array_push($pending, ...$node->getChildren());
+            }
+        }
+
+        return $types;
+    }
+
+    /**
      * The escapes "\h", "\v" and "\R" that may share a character with "\S",
-     * each a key: under UCP none, "\s" reading the Unicode properties and
+     * each its own key: under UCP none, "\s" reading the Unicode properties and
      * taking every character of "\h" and "\v", unless an option names "\s"
      * ASCII, which reads the tables again; under UTF all three, "\S" taking
      * the characters of "\h" and "\v" past 0xFF; and otherwise each whose
@@ -908,23 +1030,29 @@ final class AutoPossession
      * others. C's tables leave out both, and so does a target that names no
      * locale but C, which may run under any.
      *
-     * @return array<string, true>
+     * @param string $source     the pattern as written, whose opening options
+     *                           may turn UTF or UCP on
+     * @param bool   $asciiSpace whether an option of the pattern names "\s"
+     *                           ASCII (see namesAsciiSpace())
+     *
+     * @return array<string, string>
      */
-    private static function sharedWithNonSpace(RegexNode $regex, string $locale): array
+    private static function sharedWithNonSpace(string $flags, string $source, bool $asciiSpace, string $locale): array
     {
-        if ((str_contains($regex->flags, 'u') || \in_array('UCP', StartOptions::items($regex->source ?? ''), true)) && !self::namesAsciiSpace($regex->pattern)) {
+        $utf = str_contains($flags, 'u');
+        if (($utf || \in_array('UCP', StartOptions::items($source), true)) && !$asciiSpace) {
             return [];
         }
 
-        if ($regex->isUnicode()) {
-            return ['h' => true, 'v' => true, 'R' => true];
+        if ($utf || StartOptions::turnUtfOn($source)) {
+            return ['h' => 'h', 'v' => 'v', 'R' => 'R'];
         }
 
         $spaces = CharSet::fromRanges(CharacterTables::forLocale($locale)->bytesOf('s'));
         $shared = [];
         foreach (['h' => 0xA0, 'v' => 0x85, 'R' => 0x85] as $type => $byte) {
             if (!$spaces->contains($byte)) {
-                $shared[$type] = true;
+                $shared[$type] = $type;
             }
         }
 

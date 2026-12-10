@@ -37,7 +37,12 @@ in a pattern where a group repeated no time holds, in an alternative after its f
 repeat from zero without bound, an anchor, an assertion or a lookahead: PCRE2 reads that
 alternative as the item the pattern opens with once it has passed over what stands before,
 and `/(?:)(?:x|.*){0}a/` finds `a` in `ba`, with the JIT and without, where
-`/(?:x|.*){0}a/` finds nothing.
+`/(?:x|.*){0}a/` finds nothing. Every empty group stays as well, without `u` or `(*UCP)`, or
+under `(?aS)` or `(?a)`, in a pattern that holds a repeat of `\h` or `\v` before `\S`, or of
+`\S` before `\h`, `\v` or `\R`: PCRE2 makes it possessive as if they shared no character, though `\S`
+takes 0x85 and 0xA0 under `C`'s tables, and stops a lazy one at the end of a group, so
+`/^\v+?(?:)\S\z/` finds `\x85\x85` where `/^\v+?\S\z/` finds nothing. A target that names a
+locale whose tables hold the byte in `\s` reports them.
 
 **Example:**
 ```php

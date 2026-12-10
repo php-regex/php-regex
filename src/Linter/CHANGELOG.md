@@ -252,7 +252,17 @@ CHANGELOG
    and `(?:)` were reported. A target that names no locale but C may run
    under any tables, and keeps them too; one that names a locale whose
    tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does, still reports
-   them.
+   them. Nor in a pattern that holds, or would hold, a repeat of `\h` or
+   `\v` before `\S`, or of `\S` before `\h`, `\v` or `\R`, where `\S` may
+   take one of their characters: without `u` or `(*UCP)`, or under `(?aS)`
+   or `(?a)`. PCRE2 makes such a repeat possessive as if the two shared no
+   character, and under `C`'s tables, which leave 0x85 and 0xA0 out of
+   `\s`, `/^(?:\v)+\S\z/` finds `\x85\x85` where `/^\v+\S\z/` finds
+   nothing, and `/^\v+?(?:)\S\z/` finds it where `/^\v+?\S\z/` does not;
+   `(?:\v)`, `(?:\h)` in `/^(?:\h)+\S\z/`, `(?:\S)` in `/^(?:\S)+\h\z/`,
+   `/^(?:\S)+\v\z/` and `/^(?:\S)+\R\z/`, and `(?:)` were reported. A
+   target that names a locale whose tables hold the byte in `\s`, as
+   macOS's fr_FR.UTF-8 holds 0xA0, still reports them.
  * `regex.lint.anchor.impossible.start` reports `^` under `m` after a
    character that ends no line under the newline convention (`/a$^/m`,
    `/(*CRLF)a$\r^\n/m`), beside `\z` once a character was read (`/a\z^/m`,
