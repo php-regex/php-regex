@@ -69,8 +69,12 @@ final class RedosLeadingRunSearchStartTest extends TestCase
      * one; it reads a longer subject where the run is anchored, whose
      * search takes too little to time on a short one. A possessive run the
      * engine moves in one step leaves that search a microsecond or two on
-     * any subject, which the clock reads as 0 or 1: a search shorter than
-     * a tenth of a millisecond is no quadratic one, whatever its ratio.
+     * any subject, which the clock reads as 0 or 1, and any other anchored
+     * run a fifth of a millisecond on 8,000 "x!", which a busy runner reads
+     * twice that, at four to eight times the short one; the quickest search
+     * tried at every start, the possessive [\s\S] on PCRE2 10.44, takes 4.6
+     * ms on 2,000: a search shorter than a millisecond is no quadratic one,
+     * whatever its ratio.
      */
     #[Test]
     #[DataProvider('provideRunsAnchoredFromARelease')]
@@ -78,7 +82,7 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     {
         $anchored = null === $from || PcreTarget::runtime()->supports($from);
         [$short, $long] = self::searchSeconds($pattern, $anchored ? 2000 : 500);
-        $this->assertSame(!$anchored, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        $this->assertSame(!$anchored, $long >= 8 * $short && $long >= 1e-3, \sprintf('Oracle: the search of %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
@@ -195,8 +199,7 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     public function test_a_possessive_run_read_one_character_at_a_time_keeps_the_loop_before_it_quadratic(string $pattern, int $words): void
     {
         $interpreted = PcreInterpreter::pattern($pattern);
-        $short = self::seconds($interpreted, str_repeat('!', $words).'!x');
-        $long = self::seconds($interpreted, str_repeat('!', 4 * $words).'!x');
+        [$short, $long] = self::secondsInTurn($interpreted, str_repeat('!', $words).'!x', str_repeat('!', 4 * $words).'!x');
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
@@ -234,8 +237,7 @@ final class RedosLeadingRunSearchStartTest extends TestCase
     public function test_the_replay_counts_a_possessive_run_read_one_character_at_a_time(string $pattern, int $words): void
     {
         $interpreted = PcreInterpreter::pattern($pattern);
-        $short = self::seconds($interpreted, str_repeat('a', $words).'x');
-        $long = self::seconds($interpreted, str_repeat('a', 4 * $words).'x');
+        [$short, $long] = self::secondsInTurn($interpreted, str_repeat('a', $words).'x', str_repeat('a', 4 * $words).'x');
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is linear on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $cost = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
@@ -257,30 +259,33 @@ final class RedosLeadingRunSearchStartTest extends TestCase
 
     /**
      * The CPU time of the search in the interpreter on "x!" repeated $words
-     * times, then four times as often, each the least of three runs.
+     * times, then four times as often.
      *
      * @return array{float, float}
      */
     private static function searchSeconds(string $pattern, int $words): array
     {
-        $interpreted = PcreInterpreter::pattern($pattern);
-
-        return [
-            self::seconds($interpreted, str_repeat('x!', $words)),
-            self::seconds($interpreted, str_repeat('x!', 4 * $words)),
-        ];
+        return self::secondsInTurn(PcreInterpreter::pattern($pattern), str_repeat('x!', $words), str_repeat('x!', 4 * $words));
     }
 
-    private static function seconds(string $pattern, string $subject): float
+    /**
+     * The CPU time of the search of $pattern on the short subject, then on
+     * the long one, each the least of three runs, timed in turn.
+     *
+     * @return array{float, float}
+     */
+    private static function secondsInTurn(string $pattern, string $short, string $long): array
     {
-        $seconds = \INF;
-        for ($run = 0; $run < 3; $run++) {
-            $seconds = min($seconds, CpuClock::time(static function () use ($pattern, $subject): void {
-                @preg_match($pattern, $subject);
-            }));
-        }
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($pattern, $short): void {
+                @preg_match($pattern, $short);
+            },
+            'long' => static function () use ($pattern, $long): void {
+                @preg_match($pattern, $long);
+            },
+        ]);
 
-        return $seconds;
+        return [$seconds['short'], $seconds['long']];
     }
 
     private static function describe(string $pattern, string $pcre, RedosAnalysis $analysis): string
