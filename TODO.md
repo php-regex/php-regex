@@ -2,44 +2,45 @@
 
 ## Before the tag
 
-- **Refresh the findings pages**: since #502 `quantifier.lazyEnd` no
-  longer reports eight published findings, where the rewrite it offered
-  changes what `preg_replace()` returns (WordPress `canonical.php` lines
-  585 and 688, two DataDog copies, four in mpdf).
-- **Name the dialect in the playground**: `docs/assets/js/playground.js`
-  still labels it "Target", where the commands now show
-  `Dialect: <name>`.
-- **ReDoS verdicts the engine contradicts**: `/(?:[^b]|b(?!c)|a)*/` and
-  `/(?:\r(?!\n)|a|a)*/` are reported exponential though neither can fail,
-  and `/\A.+[\s\S]*+x/` quadratic though PCRE2 passes the possessive run
-  in one step. The other way round, `/(?=a*(?:b)?+a)(?:a+\d)?/` is proven
-  linear where PHP's search is quadratic (99 then 299 ms on 20,000 then
-  40,000 `a` and `!`): PCRE2 makes `a*` possessive before `(?:b)?+a`, so
-  the lookahead fails at every offset after reading the rest of the run
-  (`/a+(?:b)?+a/` finds nothing in `aa`, 10.39 to 10.49). The prover reads
-  the pattern without that auto-possession; written `b?+`, it is linear.
-- **Gate the JIT in the older tests**: eight test files ask the
-  fresh-process JIT helper with no `requiresJit()` and fail on a PHP
-  built without the JIT (#502 fixed its own): `Automata/`
-  `LookaheadBeforeRequiredCharacterTest`, `RepeatBesideNewlineSequenceTest`,
-  `MatchEquivalenceTest`, `PossessiveProofLimitsTest`,
-  `NewlineConventionAnchorsTest`, `DotUnderCrLfTest`, and `Redos/Proven/`
-  `FirstCodeUnitTest`, `LastCodeUnitLastByteTest`.
-- **Documentation examples that print otherwise than their comments**:
-  five wrong predictions (`troubleshooting.md:158` has no closing
-  delimiter, `faq-glossary.md:139` `/a+b/` is not proven safe,
-  `src/Transpiler/README.md:123` throws nothing, `nodes/README.md:204`
-  `/(?=foo)bar/` never matches, `jit-compilation-failed.md:29` dies under
-  the default `memory_limit`), one fence a `?>` in a comment cuts
-  (`src/Transpiler/README.md:64`), 222 comments that quote what echo
-  prints bare or leave out its line end (tutorial 07 among them), 31
-  compile offsets of PCRE2 10.49 alone in the diagnostics pages. Then
-  widen the pages `GuideExamplesTest` runs.
+- **Merge #518 and #519**, in either order. Both rebuild the playground
+  bundle: merge 2.x into the second, run `bin/playground-bundle`, commit,
+  push.
+- **Refresh the findings pages** once both are in: the corpus lint then
+  reports quadratic searches the analysis used to prove safe (57 from
+  one of the fixes alone), and #502 already dropped eight published
+  `quantifier.lazyEnd` findings (WordPress `canonical.php` lines 585 and
+  688, two DataDog copies, four in mpdf). The branch `findings-pages`
+  (`5315ad69c6`) holds a refresh made before the two pull requests.
+- **PHPStan 2.4.0**: the tools bump on `rule-pages-short-triggers` takes
+  PHPStan 2.4.0, which crashes on a self-referencing loop and loads the
+  bootstrap files later, so the PHPUnit data providers are no longer
+  exempted: 68 findings in the providers and 12 others. The branch
+  `phpstan-24-fallout` (`852d30dbd7`) works around the crash. Pin `<2.4`
+  or adapt before pushing the bump.
 
-- **`quantifier.emptyRepeat` in quadratic time**: a pattern of 1,000
-  copies of `x(?:a*)+` takes some 22 s to lint with that rule alone, four
-  times as long for twice the copies; the other rules read such a pattern
-  in linear time.
+## Open questions
+
+- **`json_encode()` of a solver result** dumps its public properties
+  (camelCase, the target as `{pcreVersion, locale, phpVersionId}`), where
+  `regex:compare --format=json` writes snake_case keys and
+  `target{php,pcre,locale}`. Give the results (and `PcreTarget`) a
+  `jsonSerialize()` before the tag, or leave the dump.
+- **`PatternLab::isLinear()` and `assertPatternIsLinear()`** pass a
+  pattern whose search of every match is quadratic
+  (`IsLinearTest::test_is_linear_passes_a_search_quadratic_only_for_every_match`
+  pins it, and the bridge's docs promise only "the unanchored search"),
+  and one whose first-match search went unread (`/(?! +)[^x]/`). Failing
+  there needs a public way to tell that the search was read, such as
+  `RedosAnalysis::isSearchRead()`.
+- **The lexer's own regexes through `preg_match_all()`**: a floor on
+  atomic bodies reports `/a++(?>[^b]++\w)?/`, still proven safe though
+  quadratic through `preg_match_all()` (31.9 ms on 8,000 `ac`), but it
+  reports two of the lexer's own regexes too, which
+  `RedosCallerPcreLimitsTest::test_the_internal_regexes_are_linear` wants
+  proven linear: they are quadratic through `preg_match_all()` (72.7 ms
+  on 8,000 `(?C`), and the lexer only runs them with `preg_match()` at an
+  offset. Narrow the test to that call or rewrite the two regexes, then
+  land the floor.
 
 ## Release 2.0.0
 
