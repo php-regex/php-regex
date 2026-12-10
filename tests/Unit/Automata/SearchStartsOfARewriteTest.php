@@ -48,16 +48,20 @@ final class SearchStartsOfARewriteTest extends TestCase
         $this->assertSame((int) strpos($witness, "\r\n") + 1, $matches[0][1]);
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($right, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($left, $witness));
+            $this->assertSame($withJit, JitInAFreshProcess::matched($right, $witness));
+        }
+
         $solver = new LanguageSolver();
         $this->assertFalse($solver->readAlike($left, $right));
         $this->assertFalse($solver->rewritesAlikeInPlace($left, $right));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
         $this->assertSame($left, (new Optimizer(RegexParser::create()))->optimize($left)->optimized);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame(1, JitInAFreshProcess::matched($left, $witness));
-        $this->assertSame($withJit, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
@@ -78,15 +82,19 @@ final class SearchStartsOfARewriteTest extends TestCase
         $this->assertSame(1, preg_match($left, $witness, $matches, 0, 1));
         $this->assertSame(1, preg_match($right, $witness, $matches, 0, 1));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
+        }
+
         $solver = new LanguageSolver();
         $this->assertFalse($solver->readAlike($left, $right));
         $this->assertFalse($solver->rewritesAlikeInPlace($left, $right));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
         $this->assertSame($left, (new Optimizer(RegexParser::create()))->optimize($left)->optimized);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($right);
-        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**

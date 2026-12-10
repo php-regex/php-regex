@@ -265,6 +265,13 @@ final class MatchEquivalenceOfCallsTest extends TestCase
     #[DataProvider('provideGroupsRepeatedDeepInCalls')]
     public function test_a_possessive_group_inside_a_call_that_runs_its_group_again_is_refused(string $left, string $right, string $deep): void
     {
+        if (self::runsTheJit()) {
+            [$answer, $error] = self::matchedInAFreshProcess($left, $deep);
+            $this->assertFalse($answer, \sprintf('Oracle: %s keeps to the JIT stack on %d bytes of calls.', $left, \strlen($deep)));
+            $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, $error);
+            $this->assertSame([1, \PREG_NO_ERROR], self::matchedInAFreshProcess($right, $deep), \sprintf('Oracle: %s finds no match in %d bytes of calls.', $right, \strlen($deep)));
+        }
+
         try {
             (new LanguageSolver())->matchEquivalent($left, $right);
 
@@ -273,12 +280,8 @@ final class MatchEquivalenceOfCallsTest extends TestCase
             $this->assertStringContainsString('PCRE2\'s JIT', $refusal->getMessage());
         }
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-
-        [$answer, $error] = self::matchedInAFreshProcess($left, $deep);
-        $this->assertFalse($answer, \sprintf('Oracle: %s keeps to the JIT stack on %d bytes of calls.', $left, \strlen($deep)));
-        $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, $error);
-        $this->assertSame([1, \PREG_NO_ERROR], self::matchedInAFreshProcess($right, $deep), \sprintf('Oracle: %s finds no match in %d bytes of calls.', $right, \strlen($deep)));
     }
 
     /**

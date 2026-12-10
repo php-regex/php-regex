@@ -127,6 +127,11 @@ final class NonSpacePossessionTest extends TestCase
         });
         $this->assertSame([true, true, true], $read->getArrayCopy(), \sprintf('%s and %s write the same matches on %s.', $left, $right, json_encode(bin2hex($witness))));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($left, $witness), JitInAFreshProcess::matched($right, $witness));
+        }
+
         foreach ([[], ['locale' => CharacterTables::BUILT_IN]] as $target) {
             $solver = new LanguageSolver(RegexParser::create(['cache' => null] + $target));
             $this->assertRefused($solver, $left, $right);
@@ -138,9 +143,8 @@ final class NonSpacePossessionTest extends TestCase
             }
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertNotSame(JitInAFreshProcess::matched($left, $witness), JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
@@ -252,6 +256,11 @@ final class NonSpacePossessionTest extends TestCase
         });
         $this->assertSame([!$held, !$held], $apart->getArrayCopy(), \sprintf('%s and %s on %s under %s.', $left, $right, json_encode(bin2hex($witness)), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($held, JitInAFreshProcess::matched($left, $witness, 0, $locale) === JitInAFreshProcess::matched($right, $witness, 0, $locale));
+        }
+
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => $locale]));
         if ($held) {
             $this->assertTrue($solver->equivalent($left, $right)->isEquivalent, 'The strings.');
@@ -263,9 +272,8 @@ final class NonSpacePossessionTest extends TestCase
             $this->assertFalse($solver->rewritesAlikeInPlace($left, $right), 'In place.');
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame($held, JitInAFreshProcess::matched($left, $witness, 0, $locale) === JitInAFreshProcess::matched($right, $witness, 0, $locale));
     }
 
     /**
