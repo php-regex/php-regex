@@ -288,6 +288,12 @@ final class PnfaBuilder
      */
     private array $unions = [];
 
+    /**
+     * @var array<int, CharSet|null> the set of each class directClass() read,
+     *                               by object id
+     */
+    private array $directClasses = [];
+
     private ?CharSet $wordSet = null;
 
     /**
@@ -363,6 +369,19 @@ final class PnfaBuilder
      *                             read (sharesCharacter())
      */
     private array $comparedSets = [];
+
+    /**
+     * How many repeats of one character the scan reads, counted before it
+     * (collectAbstractions()): none, and the pattern is not scanned.
+     */
+    private int $scannedRepeats = 0;
+
+    /**
+     * @var array<int, true> the repeated groups that hold such a repeat, by
+     *                       object id: the copies of any other are not
+     *                       scanned (scanRepeat())
+     */
+    private array $scannedGroups = [];
 
     /**
      * Whether PCRE2 makes a repeat possessive by what follows it: not under
@@ -503,9 +522,10 @@ final class PnfaBuilder
 
         // Read before any state, under the options in force where each
         // repeat stands: which repeats PCRE2 makes possessive decides which
-        // groups are kept whole.
+        // groups are kept whole. A pattern without a repeat to read, as one
+        // of exact counts alone, has nothing to scan.
         $possessive = self::holdsPossessive($this->regex->pattern);
-        if ($this->autoPossesses) {
+        if ($this->autoPossesses && 0 !== $this->scannedRepeats) {
             $this->scanRepeats($this->regex->pattern, $flags, []);
             $this->readComparisons();
         }
@@ -785,6 +805,12 @@ final class PnfaBuilder
             $this->compared[$id] = [$node, $greedy];
             $this->outcomes[$id] = ($this->outcomes[$id] ?? 0) | $this->follows([$name, $body, $flags, $greedy], $rest);
 
+            return;
+        }
+
+        // A group without a repeat to read: none of its copies would read
+        // anything.
+        if (!isset($this->scannedGroups[spl_object_id($node)])) {
             return;
         }
 
@@ -1933,6 +1959,11 @@ final class PnfaBuilder
      * Every bounded repeat past the cutoff, once each, in the order written,
      * known before any state is built: the list holds even when the budget
      * stops the build.
+     *
+     * On the way, the repeats of one character the scan reads are counted
+     * (scanRepeat()): one compared with what follows it, or one of a class,
+     * whose name may ask the engine for its set. Each repeated group that
+     * holds one is marked: the copies of any other are not scanned.
      */
     private function collectAbstractions(NodeInterface $node): void
     {
@@ -1946,6 +1977,20 @@ final class PnfaBuilder
                     $node->getStartPosition(),
                     $bounds->min,
                 );
+            }
+
+            if ($node->node instanceof GroupNode) {
+                $scanned = $this->scannedRepeats;
+                $this->collectAbstractions($node->node);
+                if ($this->scannedRepeats > $scanned) {
+                    $this->scannedGroups[spl_object_id($node)] = true;
+                }
+
+                return;
+            }
+
+            if ($node->node instanceof CharClassNode || (null !== $bounds && $bounds->min !== $bounds->max && QuantifierType::Possessive !== $node->type)) {
+                $this->scannedRepeats++;
             }
         }
 
@@ -2180,9 +2225,15 @@ final class PnfaBuilder
 
     /**
      * The set of a class made of characters and ranges only, without asking
-     * the engine; null when it holds anything else.
+     * the engine; null when it holds anything else. The scan and the states
+     * read a class more than once: its set is made once.
      */
     private function directClass(CharClassNode $node): ?CharSet
+    {
+        return $this->directClasses[spl_object_id($node)] ??= $this->membersOf($node);
+    }
+
+    private function membersOf(CharClassNode $node): ?CharSet
     {
         $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
         $set = CharSet::empty();

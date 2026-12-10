@@ -104,6 +104,10 @@ final class RedosAutoPossessionReadingTest extends TestCase
         yield 'two categories refused' => ['pattern' => '/\P{L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\P{L}+']];
         yield 'all but the cased letters before a letter or digit' => ['pattern' => '/\P{L&}+\p{Xan}/u', 'subject' => '11', 'possessive' => ['\P{L&}+']];
         yield 'a property refused by its name' => ['pattern' => '/\p{^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{^L}+']];
+        yield 'after copies of a group of exact repeats' => ['pattern' => '/(?:a{2}){2}\h+\S/', 'subject' => "aaaa\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'before an atomic group, after copies of a group of exact repeats' => ['pattern' => '/(?:a{2}){2}\d*(?:\s)?+\d/', 'subject' => 'aaaa11', 'possessive' => ['\d*']];
+        yield 'into optional copies of a group of exact repeats' => ['pattern' => '/\h+(?:a{2}){0,2}\S/', 'subject' => "\xA0\xA0", 'possessive' => ['\h+']];
+        yield 'in each copy of a group beside an exact repeat' => ['pattern' => '/(?:b{2}\d*(?:\s)?+\d){2}/', 'subject' => 'bb11bb11', 'possessive' => ['\d*']];
     }
 
     /**
