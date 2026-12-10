@@ -87,7 +87,24 @@ CHANGELOG
    given, the empty group in `/\xFF+?(?:)\w/` too, at whose end PCRE2
    stops the lazy repeat: it wrote `/(?:\xFF)+\w/` as `/\xFF+\w/`, and
    `/\xFF+?(?:)\w/` as `/\xFF+?\w/`, which finds nothing in `\xFF\xFF`
-   under fr_FR.ISO8859-1.
+   under fr_FR.ISO8859-1. So does the group around a repeat of `\h` or `\v`
+   before `\S`, or of `\S` before `\h`, `\v` or `\R`, where `\S` may take
+   one of their characters: without `u` or `(*UCP)`, or under `(?aS)` or
+   `(?a)`. PCRE2 makes such a repeat possessive as if the two shared no
+   character, and under `C`'s tables, which leave 0x85 and 0xA0 out of
+   `\s`, `/^\v+\S\z/`, which the check proved alike and the optimizer
+   wrote for `/^(?:\v)+\S\z/`, finds nothing in `\x85\x85`, where
+   `/^(?:\v)+\S\z/` finds it. `/^(?:\h)+\S\z/`, `/^(?:\S)+\h\z/`,
+   `/^(?:\S)+\v\z/` and `/^(?:\S)+\R\z/` stay as well. Such a rewrite is
+   checked by the automata whatever `verifyWithAutomata` says, and ships
+   only under a target that names a locale whose tables hold the byte in
+   `\s`, as macOS's fr_FR.UTF-8 holds 0xA0. The `Modernizer` keeps the
+   groups of such a pattern, whatever locale it is given, the empty group
+   in `/^\v+?(?:)\S\z/` too, and both groups of `/^(?:(?:\v))+\S\z/`, which
+   it took out together: it wrote `/^(?:\v)+\S\z/` and `/^(?:(?:\v))+\S\z/`
+   as `/^\v+\S\z/`, and `/^\v+?(?:)\S\z/` as `/^\v+?\S\z/`, which finds
+   nothing in `\x85\x85`. It keeps both groups of `/(?:(?:\xFF))+\w/` too,
+   which it wrote as `/\xFF+\w/`.
  * The possessive rewrite leaves a repetition greedy before a lookaround
    that may hold once the repetition gave back, which reads nothing yet
    looks at the characters given back: `/a+(?!b)/` matches `a` in `aab`,
@@ -100,9 +117,10 @@ CHANGELOG
    `/^(aac)(*scs:(1)(a+b?))(?=\2ac)\d/`. Such a
    rewrite, which the check of the result refused, no longer takes the
    other rewrites of the pattern with it: under the possessive option
-   `/x\s+(?!y)/s` and `/(a+b?)(?!c)/s` lose their useless `s`, and
-   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/` becomes
-   `/^[a-z](?:[0-9_a-z](?!__))*[0-9a-z]+$/`. The last `\s*` of
+   `/x\s+(?!y)/s` and `/(a+b?)(?!c)/s` lose their useless `s`. No
+   lookaround follows the repetition that ends
+   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/`, which becomes
+   `/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]++$/`. The last `\s*` of
    `#^(?:([=<>!]=?|<>)\s*)?((?:\d*\.)?\d+)\s*(K|M|G|)B?$#Di` stays greedy:
    the empty branch lets `B` or the end follow it, which the first
    characters of the other branches left out.
@@ -163,6 +181,25 @@ CHANGELOG
    rewrites ship: the solver proves no possessive in a pattern that holds
    `\b` or a reference, and `/\d+y\b/s` now loses its useless `s`, as it
    does without the option. The second rewrite runs only on such a refusal.
+   The possessive quantifiers are then offered again over what ships, and
+   checked there: the check reads no `m`, and compares two patterns that
+   hold a lookaround as the match solver builds them, so that a possessive
+   quantifier written beside a dropped flag or another rewrite was refused
+   with it. `/a+b/m` now becomes `/a++b/`, `/(?=x)x(?:a|b)+c/` becomes
+   `/(?=x)x[ab]++c/` and `/[0-9]+(?:,\d\d)*;/m` becomes
+   `/\d++(?:,\d\d)*+;/`; the three shipped without a possessive.
+   Nor does the check prove a group repeated from zero made possessive
+   after a repeated character that could give back, PCRE2 making that
+   character possessive before `(?:b)?+` as if the group could not be
+   skipped, and such a group took the other possessive quantifiers of its
+   pattern with it. A rewrite refused with one is made once more with
+   every group repeated from zero left greedy: `/[bc]*(?:aa)*c\d+x/`,
+   offered `(?:aa)*+` and shipped as written, now becomes
+   `/[bc]*(?:aa)*c\d++x/`. `/b*(?:aa)*c\d+x/` still becomes
+   `/b*+(?:aa)*+c\d++x/`, the check proving the group after a repeat that
+   gives nothing back.
+   `OptimizationResult::$kinds` names the kinds of the first rewrite, then
+   those the second adds, and `$proven` is true where both were checked.
  * A rewrite the check refuses whole no longer keeps the `s` or the `m`
    nothing in the pattern reads: the flag goes on its own, the rest of the
    pattern as written. `/(\[(?:[^\]\[]+|(?R))*+\])/m`, where the check

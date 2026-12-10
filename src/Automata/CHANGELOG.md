@@ -297,15 +297,19 @@ CHANGELOG
    without the JIT, from PCRE2 10.39 to 10.49, where `/^[^\n]*\R\z/`,
    `/^(?:.)*\R\z/` and `/^(?:\R)?.\z/` find them. `/^.*\R\z/` and
    `/^[^\n]*\R\z/` were proven to match the same strings, and `/x.*\R/`
-   and `/x[^\n]*\R/` to read alike. `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
+   and `/x[^\n]*\R/` to read alike. It makes `\R` repeated before `\s`
+   possessive too, under every convention: `/^\R+\s\z/` finds nothing in
+   `"\r\r"`, where `/^(?:\R)+\s\z/` finds it, and the optimizer rewrote
+   `/(?:\R)+\s/` to `/\R+\s/`; under `u` it does so only for an ASCII
+   option, `(?aS)`, and such a pattern is refused there too. `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` now refuse a pattern that holds such a repeat, with the
    other one right after it, past the end of the groups it stands in, into
    the groups that follow, or past what may match nothing; `readAlike()`,
    `rewritesAlikeInPlace()` and `runsOfEveryCall()` read it like no other
    pattern. `readAlike()` reads two patterns apart where one may end with
-   such a repeat, start with a dot or match nothing, and they write that
-   end apart: spliced between `\R?` and a dot, `[0-9]*` finds `"\r"` and
-   `\d*` nothing, as PCRE2 reads past the second alone. `/.[0-9]/` and
+   such a repeat, start with a dot or `\s` or match nothing, and they write
+   that end apart: spliced between `\R?` and a dot, `[0-9]*` finds `"\r"`
+   and `\d*` nothing, as PCRE2 reads past the second alone. `/.[0-9]/` and
    `/.\d/` still read alike, and so do `(?:a?)` and `a?`: a group that
    does not repeat reads as its body there. A repeat counted once, `.{2}\R`, and one a
    character follows first, `.*a\R`, are read as before.
@@ -321,7 +325,10 @@ CHANGELOG
    `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` now refuse a pattern with such a repeat, of the byte, of a
    class that names it, or of U+0178, which folds to it under UTF, with
-   `\w` outside a class, or that byte, anywhere after it, and such a
+   `\w` outside a class, or that byte, anywhere after it or anywhere in a
+   group counted twice or more around it, whose next round PCRE2 compiles
+   after it: under fr_FR.ISO8859-1 `/(?:\w\xFF+){2}/` finds nothing in
+   `a\xFF\xFF\xFF`, where `/(?:\w(?:\xFF)+){2}/` finds it. Such a
    pattern no longer reads like another, unless the target names a locale
    whose tables leave 0xFF out of `\w`. A target that names no locale but
    C may run under any, and is refused too. `readAlike()`, which reads two
@@ -330,7 +337,23 @@ CHANGELOG
    targets: the text around it may hold the other. `/[\w]+/` and `/\w+/`
    read alike, yet under fr_FR.ISO8859-1 `/(?P<a>[\w]+)(?P<b>\xFF)/`, as a
    router splices two requirements, finds `a\xFF\xFF` where
-   `/(?P<a>\w+)(?P<b>\xFF)/` finds nothing.
+   `/(?P<a>\w+)(?P<b>\xFF)/` finds nothing. PCRE2 likewise makes a repeat
+   of `\h` or `\v` possessive before `\S`, and a repeat of `\S` before
+   `\h`, `\v` or `\R`, lazy ones too, as if they shared no character, yet
+   `\S` takes 0x85 and 0xA0, which C's tables leave out of `\s`, and under
+   `(*UTF)` without UCP the characters of `\h` and `\v` past 0xFF:
+   `/^\v+\S\z/` finds nothing in `\x85\x85` and `/^\S+\h\z/` nothing in
+   `a\xA0`, with and without the JIT, from PCRE2 10.39 to 10.49, where
+   `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. `/^\v+\S\z/` and
+   `/^(?:\v)+\S\z/` were proven to write the same `$matches`, and the
+   optimizer rewrote the second to the first. Such a pattern is refused,
+   and reads like no other, as one with 0xFF is, unless the target names a
+   locale whose tables hold the byte in `\s`; `u` and `(*UCP)` are read,
+   but under `(?aS)` or `(?a)`, and so is `\R` repeated before `\S`.
+   `readAlike()` no longer reads alike, under the same targets, a pattern
+   that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end
+   with a repeat of `\S`, `\h` or `\v`: `/(?P<a>[\S]+)(?P<b>\h)/` finds
+   `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing.
  * `matchEquivalent()` refuses an end anchor inside a loop that may run no
    time, `*`, `*?` or `{0,}`, as it refuses one inside `+`, when another turn
    of the loop or what follows it reads more: `/(?:a$)*\n/` was proven
@@ -352,18 +375,37 @@ CHANGELOG
    that start where the pattern writes neither, and after its first try
    where a `^` under `m` or a `.*` leads it, which the JIT does not always
    do. `/(*CRLF)(?<=\s)\s/` was read as finding `"\n"` in `"\r\n"`, where
-   `preg_match()` finds nothing; the whole string is still read.
+   `preg_match()` finds nothing; the whole string is still read. A pattern
+   that spells no `\r` nor `\n`, read as bytes, that matches one character
+   or none, and whose classes each hold both or neither, goes past that
+   start with the JIT and without, from PCRE2 10.39 to 10.49, and is read
+   so: `/(*CRLF)(?<=\s)\s/` and `/(*ANYCRLF)\s\z/` as finding nothing in
+   `"\r\n"`, `/(*ANYCRLF)^$/m` as finding no empty line in `"x\r\n"`. With
+   two characters the JIT looks for the second, and `/(*ANYCRLF)\sa/`,
+   which finds `"\na"` in `"\r\na"` with it and nothing without, stays
+   refused.
    `matchEquivalent()` refuses a pattern under `(*ANYCRLF)` or `(*ANY)` that
    may match empty or start with a `\n`: `/(*ANYCRLF)\sa/` was proven to
    write the `$matches` of `/(*ANYCRLF)\sa|[^\s\S]\n/`, where without the
    JIT the one finds nothing in `"\r\na"` and the other `"\na"`. A pattern
-   that writes a `\r` or a `\n` as a character of its own, outside a class,
-   and that no `^` nor `.*` leads, is searched from every start, with the
-   JIT and without, and is read as written: `compile()` reads
-   `/(*ANYCRLF)\na/` as finding `"\na"` in `"\r\na"`, and
+   that writes a `\r` or a `\n` as a character of its own, in a class too
+   (one of its characters or either end of a range, `[\r\n]`, `[^a\n]`,
+   and not `[^\n]`, which PCRE2 reads as one character negated), and that
+   no `^` nor `.*` leads, is searched from every start, with the JIT and
+   without, and is read as written: `compile()` reads `/(*ANYCRLF)\na/`
+   and `/(*ANYCRLF)[\r\n]a/` as finding a match in `"\r\na"`, and
    `matchEquivalent()` proves `/(*ANYCRLF)\sa|[^\s\S]\n/` writes the
    `$matches` of `/\sa/`. `matchEquivalent()` reads a pattern under
    `(*CRLF)` that holds no dot nor `\N`, where it refused every one.
+   `readAlike()` and the check of a rewrite hold two spellings alike only
+   where both are surely searched from the same starts:
+   `/(*ANYCRLF)\n{0}\s\z/` was rewritten to `/(*ANYCRLF)\s\z/`, where the
+   first finds the `\n` of `"\r\n"` and the second nothing, and
+   `/(*ANYCRLF)(?:.)*\n/` to `/(*ANYCRLF).*\n/`, which finds nothing there.
+   The optimizer keeps such a pattern as written, and one of two characters
+   or more that spells neither and may start with a `\n`, whose starts the
+   JIT chooses: the JIT of PCRE2 10.49 finds `"\n1a"` in `"\r\n1a"` with
+   `/(*ANYCRLF)\s\da/` and nothing with `/(*ANYCRLF)\s[0-9]a/`.
  * `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` read a dot and `\N` under `(*CRLF)` as PCRE2 does: each
    takes a `\r` and a `\n` alone, and not the `\r` a `\n` follows.

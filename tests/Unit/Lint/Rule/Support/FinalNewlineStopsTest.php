@@ -59,6 +59,40 @@ final class FinalNewlineStopsTest extends TestCase
         $reader = new EndOfLineTail(new CharSetAnalyzer(), 'CRLF' === $convention ? "\r" : "\r\n", PcreGroups::empty(), before: '' === $before ? null : ByteCharSet::fromChar($before));
 
         $this->assertSame([$inside, $atTheEnd], $reader->finalNewlineStops($nodes, $convention, str_contains($flags, 's')));
+        // The sequence given whole is read from the place after the anchor.
+        $this->assertSame([$inside, $atTheEnd], $reader->finalNewlineStops($sequence->children, $convention, str_contains($flags, 's'), $anchor + 1), 'Read where it stands in its sequence');
+    }
+
+    /**
+     * An "(*ACCEPT)" among the items read lets them stop anywhere. One
+     * that stands before the place the reading starts at is not theirs,
+     * and none is looked for where the caller tells whether one is there.
+     */
+    #[Test]
+    #[DataProvider('provideAcceptsAroundTheItemsRead')]
+    public function test_an_accept_is_looked_for_among_the_items_read_unless_the_caller_tells(string $pattern, ?bool $accepts, bool $stopsAnywhere): void
+    {
+        $sequence = Regex::create(['cache' => null])->parse($pattern)->pattern;
+        $this->assertInstanceOf(SequenceNode::class, $sequence);
+        $anchor = 0;
+        while (!$sequence->children[$anchor] instanceof AssertionNode) {
+            $anchor++;
+        }
+
+        $reader = new EndOfLineTail(new CharSetAnalyzer(), "\r", PcreGroups::empty(), before: ByteCharSet::fromChar('a'));
+
+        $this->assertSame([$stopsAnywhere, $stopsAnywhere], $reader->finalNewlineStops($sequence->children, 'CRLF', false, $anchor + 1, $accepts));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, accepts: bool|null, stopsAnywhere: bool}>
+     */
+    public static function provideAcceptsAroundTheItemsRead(): iterable
+    {
+        yield 'an accept after the anchor, looked for' => ['pattern' => '/(*CRLF)a\Zx(*ACCEPT)/', 'accepts' => null, 'stopsAnywhere' => true];
+        yield 'an accept before the anchor, looked for' => ['pattern' => '/(*CRLF)(?:b|(*ACCEPT))a\Zx/', 'accepts' => null, 'stopsAnywhere' => false];
+        yield 'an accept the caller tells of' => ['pattern' => '/(*CRLF)a\Zx/', 'accepts' => true, 'stopsAnywhere' => true];
+        yield 'no accept, as the caller tells' => ['pattern' => '/(*CRLF)a\Zx/', 'accepts' => false, 'stopsAnywhere' => false];
     }
 
     /**

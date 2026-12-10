@@ -43,12 +43,20 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
     #[DataProvider('provideRewritesTheJitReadsOtherwise')]
     public function test_a_rewrite_the_jit_reads_otherwise_where_a_call_runs_a_repeat_is_not_reported(string $pattern, string $id, array $rules, string $rewrite, string $subject): void
     {
-        $this->requiresJit($rewrite);
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $rewrite, $subject));
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
+        // own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
+        }
 
         $this->assertSame([], self::findings($pattern, $id, $rules));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
     }
 
     /**
@@ -79,12 +87,20 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
     #[DataProvider('provideFindingsWithoutTheirRewrite')]
     public function test_a_finding_where_a_call_runs_a_repeat_comes_without_its_rewrite(string $pattern, string $id, array $rules, string $rewrite, string $subject, string $message): void
     {
-        $this->requiresJit($rewrite);
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $rewrite, $subject));
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
+        // own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
+        }
 
         $this->assertSame([[$message, null]], self::findings($pattern, $id, $rules));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
     }
 
     /**
@@ -113,10 +129,14 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
             $this->assertSame(self::matchesOf($pattern, $subject), self::matchesOf($rewrite, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $rewrite, $subject));
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($rewrite), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $rewrite, $subject));
         }
-        $this->requiresJit($rewrite);
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
+        }
 
         $this->assertSame([$hint], array_column(self::findings($pattern, $id, $rules), 1));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
     }
 
     /**

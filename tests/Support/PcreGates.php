@@ -162,6 +162,18 @@ trait PcreGates
     }
 
     /**
+     * Whether PCRE2's JIT runs the patterns, as requiresJit() reads it. A
+     * test runs its JIT oracle where this holds, before what the library
+     * says, and keeps the library's assertions on a PHP without the JIT.
+     */
+    private static function runsTheJit(): bool
+    {
+        $jit = \ini_get('pcre.jit');
+
+        return false !== $jit && filter_var($jit, \FILTER_VALIDATE_BOOL);
+    }
+
+    /**
      * Skip when the interpreter of the running engine keeps, after a
      * subroutine call, what the groups inside the called one captured — the
      * probe, never a release. PCRE2 gives them their earlier values back;

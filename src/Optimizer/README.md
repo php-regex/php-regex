@@ -87,6 +87,11 @@ the pattern finds `abcabd`. A rewrite whose possessive
 quantifiers are not proven is made again without them, and the other rewrites
 ship: the proof reads no possessive quantifier in a pattern that holds `\b`
 or a reference, and under `possessive` `/\d+y\b/s` still becomes `/\d+y\b/`.
+The possessive quantifiers are then offered again over what ships, and proven
+there: the proof reads no `m`, and compares two patterns that hold a
+lookaround as it builds them, so that a possessive quantifier written beside
+a dropped flag or another rewrite is refused with it. `/a+b/m` becomes
+`/a++b/`, and `/(?=x)x(?:a|b)+c/` becomes `/(?=x)x[ab]++c/`.
 A lookaround is read: `/(?=x)xa+b/` becomes `/(?=x)xa++b/`, `/\d+x(?!y)/s`
 becomes `/\d++x(?!y)/` and `/(?<=a)[0-9]+x/` becomes `/(?<=a)\d++x/`. A
 repetition right before a lookaround is made possessive where the lookaround
@@ -122,7 +127,14 @@ call of it and the end of the pattern: `/(a+)c/` becomes `/(a++)c/`, and
 run of its body matches one way, characters and literals in a row, and what
 follows never starts as a run does: `/(?:ab)+b/` becomes `/(?:ab)++b/`, while
 `/(?:b|ba)*c/` stays greedy, as a run of `ba` may follow one of `b`, and
-`/[a-z]+(?:-[a-z]+)*$/` becomes `/[a-z]++(?:-[a-z]++)*$/`. Under a limit the
+`/[a-z]+(?:-[a-z]+)*$/` becomes `/[a-z]++(?:-[a-z]++)*$/`. A group repeated
+from zero stays greedy after a repeated character that could give back: the
+proof reads no possessive group that may match nothing there, PCRE2 making
+the character before `(?:b)?+` possessive as if the group could not be
+skipped, and a rewrite refused for one is made again with every group
+repeated from zero left greedy. `/[bc]*(?:aa)*c\d+x/` becomes
+`/[bc]*(?:aa)*c\d++x/`, where
+`/b*(?:aa)*c\d+x/` becomes `/b*+(?:aa)*+c\d++x/`. Under a limit the
 pattern sets on what PCRE2 spends on a match, `(*LIMIT_MATCH=n)`,
 `(*LIMIT_DEPTH=n)` or `(*LIMIT_HEAP=n)`, every repeated group stays greedy, as a
 possessive one may spend more of it without the JIT:

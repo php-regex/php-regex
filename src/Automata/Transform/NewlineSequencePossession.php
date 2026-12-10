@@ -34,14 +34,17 @@ use PHPRegex\Parser\Syntax\StartOptions;
 /**
  * Where PCRE2 makes a repeat possessive beside a newline sequence: a dot
  * or "\N" repeated some number of times before "\R", and "\R" repeated
- * before a dot or "\N". PCRE2 holds that the two share no character, as a
- * dot takes no newline. Yet "\R" takes every newline, and the dot leaves
- * out the one of the convention only, "\n" by default: the repeat keeps the
- * "\r" that "\R" needed. "/^.*\R\z/" finds no match in "a\r", where
- * "/^[^\n]*\R\z/" finds it, and "/^\R?.\z/" none in "\r", with the JIT and
- * without, from PCRE2 10.39 to 10.49; "(*NO_AUTO_POSSESS)" brings them
- * back. Under "(*ANY)" the dot takes no newline of "\R", and nothing is
- * lost.
+ * before a dot, "\N" or "\s". PCRE2 holds that the two share no character,
+ * as a dot takes no newline. Yet "\R" takes every newline, and the dot
+ * leaves out the one of the convention only, "\n" by default: the repeat
+ * keeps the "\r" that "\R" needed. "/^.*\R\z/" finds no match in "a\r",
+ * where "/^[^\n]*\R\z/" finds it, and "/^\R?.\z/" none in "\r", with the
+ * JIT and without, from PCRE2 10.39 to 10.49; "(*NO_AUTO_POSSESS)" brings
+ * them back. Under "(*ANY)" the dot takes no newline of "\R", and nothing
+ * is lost. "\s" takes "\r", "\n", "\v" and "\f" under every convention:
+ * "/^\R+\s\z/" finds nothing in "\r\r", where "/^(?:\R)+\s\z/" finds it.
+ * Under "u" PCRE2 reads "\s" as a property and leaves the repeat as
+ * written, but for an ASCII option, "(?aS)": it is found there too.
  *
  * PCRE2 reads what may come right after the repeat: past the end of the
  * groups it stands in, into the groups that follow, and past what may
@@ -69,27 +72,34 @@ final class NewlineSequencePossession
     private const EMPTY = 4;
 
     /**
+     * "\s" may come first.
+     */
+    private const SPACE = 8;
+
+    /**
+     * What each escape of a character type may read first.
+     */
+    private const TYPES = ['N' => self::LINE, 'R' => self::SEQUENCE, 's' => self::SPACE];
+
+    /**
      * The first repeat of the pattern PCRE2 may make possessive beside a
      * newline sequence, or null.
      */
     public static function repeat(RegexNode $regex): ?QuantifierNode
     {
-        if ('ANY' === StartOptions::newline($regex->source ?? '')) {
-            return null;
-        }
-
-        return self::find($regex->pattern, 0);
+        return self::find($regex->pattern, 0, 'ANY' === StartOptions::newline($regex->source ?? '') ? self::SPACE : self::LINE | self::SEQUENCE | self::SPACE);
     }
 
     /**
      * Whether the pattern, spliced into a larger one, may hold a repeat
      * PCRE2 makes possessive beside what the text around it holds, or stand
-     * after one: a dot, "\N" or "\R" repeated that may end it, or a dot or
-     * "\N" that may start it. "/^(?P<a>(?:.)*)(?P<b>\R)$/" finds "a\r"
-     * where "/^(?P<a>.*)(?P<b>\R)$/" finds nothing, and
+     * after one: a dot, "\N" or "\R" repeated that may end it, or a dot,
+     * "\N" or "\s" that may start it. "/^(?P<a>(?:.)*)(?P<b>\R)$/" finds
+     * "a\r" where "/^(?P<a>.*)(?P<b>\R)$/" finds nothing, and
      * "/^(?P<a>\R?)(?P<b>[^\n])$/" finds "\r" where
-     * "/^(?P<a>\R?)(?P<b>.)$/" finds nothing. The convention is the larger
-     * pattern's, which the pattern does not say.
+     * "/^(?P<a>\R?)(?P<b>.)$/" finds nothing, as "/^(?P<a>\R?)(?P<b>\s)$/"
+     * does. The convention is the larger pattern's, which the pattern does
+     * not say.
      *
      * A pattern that may match nothing lets PCRE2 read past it, from a
      * repeat of "\R" before it to a dot after it, past "\d*" and not past
@@ -104,11 +114,16 @@ final class NewlineSequencePossession
      */
     public static function meetApartWhereSpliced(RegexNode $left, RegexNode $right): bool
     {
-        if (0 !== ((self::leads($left->pattern) | self::leads($right->pattern)) & (self::LINE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
+        if (0 !== ((self::leads($left->pattern) | self::leads($right->pattern)) & (self::LINE | self::SPACE | self::EMPTY)) && self::end($left, true) !== self::end($right, true)) {
             return true;
         }
 
-        return (null !== self::find($left->pattern, self::LINE | self::SEQUENCE) || null !== self::find($right->pattern, self::LINE | self::SEQUENCE))
+        // A repeat of "\R" that may end the pattern meets the dot that may
+        // follow it already; one before a "\s" of the pattern's own is found
+        // by repeat().
+        $around = self::LINE | self::SEQUENCE;
+
+        return (null !== self::find($left->pattern, $around, $around) || null !== self::find($right->pattern, $around, $around))
             && self::end($left, false) !== self::end($right, false);
     }
 
@@ -161,27 +176,28 @@ final class NewlineSequencePossession
     }
 
     /**
-     * @param int $after what may come right after the node: a dot or "\N", "\R", or neither
+     * @param int $after what may come right after the node: a dot or "\N", "\R", "\s", or none of them
+     * @param int $met   what, right after a repeat of the other, PCRE2 makes it possessive before
      */
-    private static function find(NodeInterface $node, int $after): ?QuantifierNode
+    private static function find(NodeInterface $node, int $after, int $met): ?QuantifierNode
     {
         if ($node instanceof QuantifierNode) {
             $repeated = self::kind($node->node);
-            if (0 !== $repeated) {
-                $other = self::LINE === $repeated ? self::SEQUENCE : self::LINE;
+            if (self::LINE === $repeated || self::SEQUENCE === $repeated) {
+                $other = self::LINE === $repeated ? self::SEQUENCE : self::LINE | self::SPACE;
 
-                return (null === $node->bounds || $node->bounds->min !== $node->bounds->max) && 0 !== ($after & $other) ? $node : null;
+                return (null === $node->bounds || $node->bounds->min !== $node->bounds->max) && 0 !== ($after & $other & $met) ? $node : null;
             }
 
             // A group counted several times is written as many times: a
             // copy ends before the next one, or before what follows them.
-            return self::find($node->node, $after | self::leads($node->node));
+            return self::find($node->node, $after | self::leads($node->node), $met);
         }
 
         if ($node instanceof SequenceNode) {
             $found = null;
             foreach (array_reverse($node->children) as $child) {
-                $found = self::find($child, $after) ?? $found;
+                $found = self::find($child, $after, $met) ?? $found;
                 $leads = self::leads($child);
                 $after = 0 !== ($leads & self::EMPTY) ? $after | $leads : $leads;
             }
@@ -195,7 +211,7 @@ final class NewlineSequencePossession
         }
 
         foreach ($node->getChildren() as $child) {
-            $found = self::find($child, $after);
+            $found = self::find($child, $after, $met);
             if (null !== $found) {
                 return $found;
             }
@@ -252,15 +268,15 @@ final class NewlineSequencePossession
     }
 
     /**
-     * A dot or "\N", "\R", or neither.
+     * A dot or "\N", "\R", "\s", or none of them.
      */
     private static function kind(NodeInterface $node): int
     {
-        if ($node instanceof DotNode || ($node instanceof CharTypeNode && 'N' === $node->value)) {
+        if ($node instanceof DotNode) {
             return self::LINE;
         }
 
-        return $node instanceof CharTypeNode && 'R' === $node->value ? self::SEQUENCE : 0;
+        return $node instanceof CharTypeNode ? self::TYPES[$node->value] ?? 0 : 0;
     }
 
     private static function isLookaround(NodeInterface $node): bool

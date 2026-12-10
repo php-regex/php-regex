@@ -140,7 +140,7 @@ final class JsonContract
         // Laravel's regex:compare --format=json
         'laravel_compare' => [
             'pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample',
-            'left_only_example', 'right_only_example', 'algorithms', 'elapsed_ms',
+            'left_only_example', 'right_only_example', 'target', 'algorithms', 'elapsed_ms',
         ],
         'laravel_compare.algorithms' => ['minimizer', 'determinizer'],
     ];
@@ -196,6 +196,9 @@ final class JsonContract
         // its debug rows as its meta rows.
         'symfony_analyze.sections[].warnings[]' => 'symfony_analyze.sections[].summary[]',
         'symfony_analyze.sections[].debug[]' => 'symfony_analyze.sections[].meta[]',
+        // Laravel's regex:compare names the target of its verdict as a
+        // ReDoS analysis names its own.
+        'laravel_compare.target' => 'redos_analysis.target',
     ];
 
     /**

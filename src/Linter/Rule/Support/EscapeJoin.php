@@ -39,9 +39,9 @@ final class EscapeJoin
 
     /**
      * What may go on in an open brace: a digit, a comma or the closing
-     * brace, after spaces.
+     * brace, after spaces, where the next text is read from.
      */
-    private const BRACE_CONTINUATION = '/^[ \t]*+[0-9,}]/';
+    private const BRACE_CONTINUATION = '/\G[ \t]*+[0-9,}]/';
 
     /**
      * A "\N", not escaped, at the end of the text.
@@ -49,9 +49,18 @@ final class EscapeJoin
     private const MATCH_ANYTHING_ESCAPE = '/(?<!\\\\)(?:\\\\\\\\)*+\\\\N\z/';
 
     /**
-     * A count in braces: "{2}", "{2,}", "{2,3}" or "{,3}", spaces allowed.
+     * A count in braces: "{2}", "{2,}", "{2,3}" or "{,3}", spaces allowed,
+     * where the next text is read from.
      */
-    private const COUNT = '/^\{[ \t]*+(?:[0-9]++[ \t]*+(?:,[ \t]*+(?:[0-9]++[ \t]*+)?)?|,[ \t]*+[0-9]++[ \t]*+)\}/';
+    private const COUNT = '/\G\{[ \t]*+(?:[0-9]++[ \t]*+(?:,[ \t]*+(?:[0-9]++[ \t]*+)?)?|,[ \t]*+[0-9]++[ \t]*+)\}/';
+
+    /**
+     * The bytes the tokens looked for at the end of a text are written
+     * with: the backslashes, the letters and the digits of an escape, a
+     * sign, an open brace, and the digits, the comma and the spaces of the
+     * count it opens.
+     */
+    private const TOKEN_BYTES = "\\0123456789ABCDEFabcdefgxN{,+- \t";
 
     private function __construct() {}
 
@@ -71,15 +80,23 @@ final class EscapeJoin
      */
     public static function separates(NodeInterface $node, string $inside, LintContext $context): bool
     {
-        $source = $context->pattern->source;
-        $before = substr($source, 0, max(0, $node->getStartPosition()));
-        $after = substr($source, max(0, $node->getEndPosition()));
+        return self::separatesBetween($context->pattern->source, $node->getStartPosition(), $node->getEndPosition(), $inside);
+    }
+
+    /**
+     * Whether writing $inside in place of what the source holds from
+     * $start to $end joins $inside with the text before or after it, or,
+     * with nothing written, the text before with the text after.
+     */
+    public static function separatesBetween(string $source, int $start, int $end, string $inside): bool
+    {
+        $end = max(0, $end);
 
         if ('' === $inside) {
-            return self::extends($before, $after);
+            return self::joins($source, $start, $source, $end);
         }
 
-        return self::extends($before, $inside) || self::extends($inside, $after);
+        return self::joins($source, $start, $inside, 0) || self::joins($inside, \strlen($inside), $source, $end);
     }
 
     /**
@@ -92,23 +109,52 @@ final class EscapeJoin
      */
     public static function extends(string $text, string $next): bool
     {
-        if ('' === $next) {
+        return self::joins($text, \strlen($text), $next, 0);
+    }
+
+    /**
+     * extends() for a text read up to $end and a next text read from
+     * $from, neither copied: a rule asks at each rewrite it would offer,
+     * with the pattern on both sides of it.
+     *
+     * A token is written with TOKEN_BYTES alone and reaches the end of the
+     * text, so it lies in the run of those bytes that ends there, which is
+     * all that is read. The byte before the run is no backslash: it
+     * escapes nothing in the run, no more than the start of the text does.
+     */
+    private static function joins(string $text, int $end, string $next, int $from): bool
+    {
+        $first = $next[$from] ?? '';
+        if ('' === $first) {
             return false;
         }
 
-        if (str_starts_with($next, '{') && 1 === LibraryPcre::match(self::MATCH_ANYTHING_ESCAPE, $text)) {
-            return 1 !== LibraryPcre::match(self::COUNT, $next);
+        // A tree may come without its source: no offset is past the end.
+        $end = min($end, \strlen($text));
+        $start = $end;
+        while ($start > 0 && str_contains(self::TOKEN_BYTES, $text[$start - 1])) {
+            $start--;
         }
 
-        if (1 === LibraryPcre::match(self::OPEN_BRACES, $text) && 1 === LibraryPcre::match(self::BRACE_CONTINUATION, $next)) {
+        if ($start === $end) {
+            return false;
+        }
+
+        $token = substr($text, $start, $end - $start);
+
+        if ('{' === $first && 1 === LibraryPcre::match(self::MATCH_ANYTHING_ESCAPE, $token)) {
+            return 1 !== LibraryPcre::match(self::COUNT, $next, offset: $from);
+        }
+
+        if (1 === LibraryPcre::match(self::OPEN_BRACES, $token) && 1 === LibraryPcre::match(self::BRACE_CONTINUATION, $next, offset: $from)) {
             return true;
         }
 
-        if (1 !== LibraryPcre::match('/(?<!\\\\)(?:\\\\\\\\)*+\\\\(?<escape>[0-9]+|g[+-]?[0-9]+|x[0-9A-Fa-f]?)\z/', $text, $matches)) {
+        if (1 !== LibraryPcre::match('/(?<!\\\\)(?:\\\\\\\\)*+\\\\(?<escape>[0-9]+|g[+-]?[0-9]+|x[0-9A-Fa-f]?)\z/', $token, $matches)) {
             return false;
         }
 
-        return str_starts_with($matches['escape'], 'x') ? Ascii::isHexDigit($next[0]) : Ascii::isDigit($next[0]);
+        return str_starts_with($matches['escape'], 'x') ? Ascii::isHexDigit($first) : Ascii::isDigit($first);
     }
 
     private static function text(NodeInterface $node, string $source): string

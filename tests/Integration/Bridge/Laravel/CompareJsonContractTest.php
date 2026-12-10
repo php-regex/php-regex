@@ -16,13 +16,15 @@ namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Tests\Support\JsonContract;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
  * regex:compare --format=json prints the document the JSON output reference
  * describes: every key whatever the method, null when the method does not
- * fill it, and the error envelope when the comparison cannot be made.
+ * fill it, the target the patterns were read for, and the error envelope
+ * when the comparison cannot be made.
  */
 final class CompareJsonContractTest extends LaravelTestCase
 {
@@ -42,6 +44,55 @@ final class CompareJsonContractTest extends LaravelTestCase
         JsonContract::assertSnakeCaseKeys($document);
         $this->assertSame($method, $document['method']);
         $this->assertSame($verdict, array_intersect_key($document, $verdict));
+
+        // The target is the one of the application's Regex service, which
+        // judges for the running PHP and its PCRE2, under the locale of the
+        // command.
+        $service = $this->application()->make(Regex::class);
+        $this->assertInstanceOf(Regex::class, $service);
+        $this->assertTrue($service->target()->isRunningEngine());
+        $this->assertSame($service->target()->toArray(), $document['target']);
+    }
+
+    /**
+     * A verdict holds for one target: "a{,2}" repeats from PCRE2 10.43 and is
+     * text before, so for PHP 8.3 and its PCRE2 10.42 the two patterns match
+     * the one string "a{,2}", whatever engine runs the command. The
+     * document names the target the application's Regex service read them
+     * for, under every method.
+     *
+     * @param array<string, mixed> $verdict
+     */
+    #[Test]
+    #[DataProvider('provideComparisonsForAnEarlierTarget')]
+    public function test_the_document_names_the_target_the_patterns_were_read_for(string $method, int $exitCode, array $verdict): void
+    {
+        // The engine first: with its braces escaped, the text is matched as
+        // written on every release.
+        $this->assertSame(1, preg_match('/^a\{,2\}$/', 'a{,2}'));
+        $this->assertSame(0, preg_match('/^a\{,2\}$/', 'aa'));
+
+        $service = Regex::create(['php_version' => '8.3', 'pcre_version' => '10.42']);
+        $this->application()->instance(Regex::class, $service);
+
+        $status = Artisan::call('regex:compare', ['pattern1' => '/a{,2}/', 'pattern2' => '/a\{,2\}/', '--method' => $method, '--format' => 'json']);
+        $output = Artisan::output();
+
+        $this->assertSame($exitCode, $status, $output);
+        $document = JsonContract::decodeDocument($output);
+        JsonContract::assertShape('laravel_compare', $document);
+        $this->assertSame(['php' => '8.3', 'pcre' => '10.42', 'locale' => $service->target()->locale], $document['target']);
+        $this->assertSame($verdict, array_intersect_key($document, $verdict));
+    }
+
+    /**
+     * @return iterable<string, array{method: string, exitCode: int, verdict: array<string, mixed>}>
+     */
+    public static function provideComparisonsForAnEarlierTarget(): iterable
+    {
+        yield 'intersection' => ['method' => 'intersection', 'exitCode' => 1, 'verdict' => ['disjoint' => false, 'example' => 'a{,2}']];
+        yield 'subset' => ['method' => 'subset', 'exitCode' => 0, 'verdict' => ['subset' => true, 'counterexample' => null]];
+        yield 'equivalence' => ['method' => 'equivalence', 'exitCode' => 0, 'verdict' => ['equivalent' => true, 'counterexample' => null, 'left_only_example' => null, 'right_only_example' => null]];
     }
 
     /**

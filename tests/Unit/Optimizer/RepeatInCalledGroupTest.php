@@ -45,11 +45,16 @@ final class RepeatInCalledGroupTest extends TestCase
     #[DataProvider('provideRepeatsWhereACallRuns')]
     public function test_a_group_a_call_runs_that_repeats_is_not_rewritten(string $pattern, string $former, string $subject): void
     {
-        $this->requiresJit($former);
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($former), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $former, $subject));
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($former, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $former, $subject));
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
+        // own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($former, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $former, $subject));
+        }
 
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
@@ -58,6 +63,9 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame($pattern, $result->optimized);
             $this->assertSame([], $result->changes);
         }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($former);
     }
 
     /**
@@ -81,16 +89,21 @@ final class RepeatInCalledGroupTest extends TestCase
     #[DataProvider('provideRewritesOutsideAGroupACallRunsThatRepeats')]
     public function test_what_stands_outside_a_group_a_call_runs_that_repeats_is_not_rewritten(string $pattern, OptimizerOptions $options, string $former, string $subject): void
     {
-        $this->requiresJit($former);
-
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49.
         $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($former), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $former, $subject));
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($former, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $former, $subject));
+
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($former, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $former, $subject));
+        }
 
         $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, $options);
 
         $this->assertSame($pattern, $result->optimized);
         $this->assertSame([], $result->changes);
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($former);
     }
 
     /**
@@ -122,13 +135,17 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame(self::matchesOf($pattern, $subject), self::matchesOf($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $optimized, $subject));
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($optimized), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $optimized, $subject));
         }
-        $this->requiresJit($optimized);
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($optimized, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $optimized, $subjects[0]));
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($optimized, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $optimized, $subjects[0]));
+        }
 
         $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern);
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame($changes, $result->changes);
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($optimized);
     }
 
     /**

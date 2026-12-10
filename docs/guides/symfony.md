@@ -579,12 +579,27 @@ route takes. `/n/{x}` (`\d+`) and `/n/{x}` (`[a-z]+`) declared before
 `/n/{x}` (`\d+|[a-z]+`) leave it nothing, as do a route for `GET` and one for
 `POST` before a route for both on the same path, though no single earlier
 route takes all of its requests: the route is reported **shadowed by
-several earlier routes together**, each with a request it takes. A route
-for `GET` also takes the `GET` and `HEAD` requests whose path differs from
-one of its own by the trailing slash alone, which the matcher redirects;
-a route with a condition takes none, nor does a route on a host the
-analysis cannot read or the solver gives up on, which has no verdict of
-its own either.
+several earlier routes together**, each with a request it is the first to
+take from that route. The framework's compiled matcher tells which: it
+serves the request to the route once the earlier one and the routes tried
+after it are left out, and no longer once the earlier one is back. An
+earlier route that takes no request first is not named, as a route for
+`HEAD` declared after the one for `GET`, which takes the `HEAD` requests
+too. Where the matcher shows one earlier route alone taking a request
+first, the route is still reported shadowed by several routes together, as
+the analysis reads them, and printed with that route alone, which may take
+more of its requests than the analysis reads: `/{x<a/>}/` takes `/a/` as
+is, where the analysis reads it as taking `/a//` alone. Two cases print
+the requests the analysis draws unchecked: where the dumper refuses the
+routes, as the router then refuses them, and where the matcher shows no
+earlier route taking any of them first. The route is then printed with
+each earlier route the analysis reads as taking one of its requests, and
+the request drawn for it. A route for `GET` also takes the `GET` and `HEAD`
+requests whose path differs from one of its own by the trailing slash
+alone, which the matcher redirects, and is the one named for them,
+whichever route the redirect lands on; a route with a condition takes
+none, nor does a route on a host the analysis cannot read or the solver
+gives up on, which has no verdict of its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -604,10 +619,18 @@ the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
 A reachable route comes with an example request, one the framework's
 compiled matcher takes for that route as is, neither redirected nor passed
 on: the analysis checks the request it draws on that matcher, a localized
-route under its own name, and draws again a few times when another route
-takes it. A reachable route whose drawn requests all go elsewhere, or
-whose routes the dumper refuses, as the router then refuses them, gets no
-example.
+route under its own name. When the matcher takes the request elsewhere, it
+tries the same path under each method and scheme the route lists,
+`POST /a/` where an earlier `/{x<.+?>}` for `GET` redirects `GET /a/`,
+then draws again a few times, leaving out the paths with as many trailing
+slashes that the route the matcher answered with matches, or the paths
+ending on the one drawn when it answered with none. A reachable route
+whose drawn requests all go elsewhere, or whose routes the dumper refuses,
+as the router then refuses them, gets no example. A PHP warning the
+matcher raises on one of those requests,
+`preg_match(): Compilation failed` where it tried routes sharing a prefix
+out of their order, stays out of the report: the matcher then answers with
+none of those routes, and the analysis reads it so.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless

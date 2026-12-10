@@ -1071,6 +1071,10 @@ compares two patterns as languages: `--method=intersection` (the default)
 asks whether they share a string, `subset` whether every string of the first
 is one of the second, `equivalence` whether they match the same strings.
 Every key is printed whatever the method, `null` where the method fills none.
+`target` names what the verdict is a verdict of, the PHP, the PCRE2 and the
+locale the patterns were read for, as the result of `LanguageSolver` carries
+it: `/a{,2}/` and `/a\{,2\}/` are equivalent for PCRE2 10.42, where `{,2}` is
+text, and not from 10.43 on, where it repeats.
 The exit code is 0 when the check passes (disjoint, a subset, equivalent)
 and 1 when it fails:
 
@@ -1086,6 +1090,7 @@ and 1 when it fails:
     "counterexample": "ab",
     "left_only_example": "ab",
     "right_only_example": null,
+    "target": {"php": "8.4.27", "pcre": "10.49", "locale": "C"},
     "algorithms": {"minimizer": "hopcroft", "determinizer": "subset_indexed"},
     "elapsed_ms": 1.52
 }
@@ -1111,6 +1116,7 @@ backreference, without `validation`.
 | `counterexample` | string \| null | Under `subset` and `equivalence`: a string that proves the check fails; `null` when it passes or under `intersection` |
 | `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
 | `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
+| `target` | object | The PHP, the PCRE2 and the locale the verdict was computed for, those of the application's `Regex` service: an [analysis target](#analysis-target-redos_analysistarget) |
 | `algorithms` | object | The automata algorithms used, below |
 | `elapsed_ms` | float | How long the comparison took; differs between two runs |
 
@@ -1267,7 +1273,9 @@ the analysis, which `runtime` names: under one running
 engine, `/^(?:a{,3}b?)+$/` is exponential for PHP 8.4, where `{,3}` repeats,
 and linear for PHP 8.2, where it is text. In the documents of the `regex`
 command it is the floor of the document's own
-[`target`](#target-linttarget).
+[`target`](#target-linttarget). Laravel's
+[`regex:compare`](#laravel-compare) names the target of its comparison with
+the same keys.
 
 | key | type | meaning |
 |---|---|---|

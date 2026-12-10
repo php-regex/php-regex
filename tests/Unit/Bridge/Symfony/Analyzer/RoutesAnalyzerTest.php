@@ -20,6 +20,7 @@ use PHPRegex\Symfony\Analyzer\IssueDetail;
 use PHPRegex\Symfony\Analyzer\ReportSection;
 use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
+use PHPRegex\Tests\Unit\Bridge\Symfony\Routing\FrameworkMatcher;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -249,6 +250,97 @@ final class RoutesAnalyzerTest extends TestCase
     }
 
     /**
+     * A route several earlier routes shadow together is an issue naming
+     * each earlier route the matcher shows taking a request of it first,
+     * with that request. Where it shows one route alone, the note keeps
+     * the proof apart from that example: no earlier route takes every
+     * request of the route as the analysis reads the routes, and the route
+     * named may take more of them than it reads.
+     *
+     * @param array<string, array{0: string, 1: list<string>, 2: list<string>}>                            $routes  path, methods and schemes by name, in the order the routes are declared: the last one is read
+     * @param list<array{0: string, 1: array{method: string, scheme: string, host: string, path: string}}> $taken   an earlier route, and a request of the last one it takes first
+     * @param list<array{0: string, 1: string}>                                                            $details the label and the value of each detail
+     * @param list<string>                                                                                 $notes
+     */
+    #[Test]
+    #[DataProvider('provideRoutesShadowedTogether')]
+    public function test_a_route_shadowed_together_tells_the_proof_from_the_routes_named(array $routes, array $taken, string $title, array $details, array $notes): void
+    {
+        $last = (string) array_key_last($routes);
+        $places = array_flip(array_keys($routes));
+
+        // Oracle: the matcher serves each request to the last route with
+        // the routes declared before the one given, no longer with that
+        // one too, and not with every route declared.
+        foreach ($taken as [$earlier, $request]) {
+            $before = \array_slice($routes, 0, $places[$earlier], true);
+            $this->assertTrue(FrameworkMatcher::serves(self::routes($before + [$last => $routes[$last]]), $last, $request), $last.' gets '.json_encode($request).' before '.$earlier);
+            $this->assertFalse(FrameworkMatcher::serves(self::routes($before + [$earlier => $routes[$earlier], $last => $routes[$last]]), $last, $request), $earlier.' takes '.json_encode($request));
+            $this->assertFalse(FrameworkMatcher::serves(self::routes($routes), $last, $request), $last.' does not get '.json_encode($request));
+        }
+
+        $section = $this->analyze(self::routes($routes), new AnalysisContext(null, null, reachability: true));
+
+        $this->assertSame([[
+            'kind' => 'shadowed',
+            'severity' => 'fail',
+            'title' => $title,
+            'details' => $details,
+            'notes' => $notes,
+        ]], array_map(static fn (AnalysisIssue $issue): array => [
+            'kind' => $issue->kind,
+            'severity' => $issue->severity->value,
+            'title' => $issue->title,
+            'details' => array_map(static fn (IssueDetail $detail): array => [$detail->label, $detail->value], $issue->details),
+            'notes' => $issue->notes,
+        ], $section->issues));
+    }
+
+    /**
+     * @return iterable<string, array{routes: array<string, array{0: string, 1: list<string>, 2: list<string>}>, taken: list<array{0: string, 1: array{method: string, scheme: string, host: string, path: string}}>, title: string, details: list<array{0: string, 1: string}>, notes: list<string>}>
+     */
+    public static function provideRoutesShadowedTogether(): iterable
+    {
+        yield 'several routes named' => [
+            'routes' => ['show' => ['/c', ['GET'], []], 'update' => ['/c', ['POST'], []], 'both' => ['/c', ['GET', 'POST'], []]],
+            'taken' => [
+                ['show', ['method' => 'GET', 'scheme' => 'a', 'host' => '', 'path' => '/c']],
+                ['update', ['method' => 'POST', 'scheme' => 'a', 'host' => '', 'path' => '/c']],
+            ],
+            'title' => "both (#3) \u{21B3} show (#1) + update (#2)",
+            'details' => [
+                ['Route', '/c'],
+                ['Taken by', 'show (#1) /c: GET a://any-host/c'],
+                ['Taken by', 'update (#2) /c: POST a://any-host/c'],
+            ],
+            'notes' => ['No earlier route takes every request of this one, but together they do: it is unreachable.'],
+        ];
+        // The first route takes "/a/" as is, "a/" captured, which the
+        // analysis reads as "/a//" alone: it takes every request of the
+        // last route first, and is the one route named.
+        yield 'one route named' => [
+            'routes' => ['slash_captured' => ['/{x<a/>}/', [], ['http']], 'letters' => ['/{y<[ab]+>}/', ['GET', 'POST'], []], 'optional_slash' => ['/{z<a/?>}/', ['GET', 'POST'], ['http']]],
+            'taken' => [
+                ['slash_captured', ['method' => 'GET', 'scheme' => 'http', 'host' => '', 'path' => '/a//']],
+                ['slash_captured', ['method' => 'GET', 'scheme' => 'http', 'host' => '', 'path' => '/a/']],
+                ['slash_captured', ['method' => 'HEAD', 'scheme' => 'http', 'host' => '', 'path' => '/a/']],
+                ['slash_captured', ['method' => 'HEAD', 'scheme' => 'http', 'host' => '', 'path' => '/a//']],
+                ['slash_captured', ['method' => 'POST', 'scheme' => 'http', 'host' => '', 'path' => '/a/']],
+                ['slash_captured', ['method' => 'POST', 'scheme' => 'http', 'host' => '', 'path' => '/a//']],
+            ],
+            'title' => "optional_slash (#3) \u{21B3} slash_captured (#1)",
+            'details' => [
+                ['Route', '/{z}/'],
+                ['Taken by', 'slash_captured (#1) /{x}/: GET http://any-host/a//'],
+            ],
+            'notes' => [
+                'No earlier route takes every request of this one as the analysis reads the routes, but several together do: it is unreachable.',
+                'The matcher shows the route named taking a request of this one first, and it may take more of them than the analysis reads.',
+            ],
+        ];
+    }
+
+    /**
      * An overlap on the blog paths, the slug route first, and a placeholder
      * route shadowing a static one on the user paths, both on GET and POST
      * over https.
@@ -260,6 +352,19 @@ final class RoutesAnalyzerTest extends TestCase
         $collection->add('blog_id', new Route('/blog/{id}', [], ['id' => '\d+|new']));
         $collection->add('user_show', (new Route('/users/{id}'))->setMethods(['GET', 'POST'])->setSchemes(['https']));
         $collection->add('user_list', (new Route('/users/list'))->setMethods(['GET', 'POST'])->setSchemes(['https']));
+
+        return $collection;
+    }
+
+    /**
+     * @param array<string, array{0: string, 1: list<string>, 2: list<string>}> $routes path, methods and schemes by name, in the order the routes are declared
+     */
+    private static function routes(array $routes): RouteCollection
+    {
+        $collection = new RouteCollection();
+        foreach ($routes as $name => [$path, $methods, $schemes]) {
+            $collection->add($name, new Route($path, methods: $methods, schemes: $schemes));
+        }
 
         return $collection;
     }

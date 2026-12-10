@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Automata;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Transform\AutoPossession;
+use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Parser\Engine\CharacterTables;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\PcreTarget;
@@ -199,6 +200,10 @@ final class LastBytePossessionTest extends TestCase
         yield 'U+00FF written out under (*UTF)' => ['left' => "/(*UTF)\u{FF}+\\w/", 'right' => "/(*UTF)(?:\u{FF})+\\w/", 'letters' => "\u{FF}a", 'witness' => "\u{FF}\u{FF}"];
         yield 'U+0178 caseless under (*UTF)' => ['left' => '/(*UTF)\x{178}+\w/i', 'right' => '/(*UTF)\x{178}+[\w]/i', 'letters' => "\u{FF}a", 'witness' => "\u{FF}\u{FF}"];
         yield 'U+0178 written out, caseless under (*UTF)' => ['left' => "/(*UTF)\\w+\u{178}/i", 'right' => "/(*UTF)[\\w]+\u{178}/i", 'letters' => "a\u{FF}", 'witness' => "a\u{FF}\u{FF}"];
+        // A group counted twice or more is written once per round: the
+        // repeat that ends a round stands before what opens the next one.
+        yield 'the byte repeated before the next round of a group counted twice' => ['left' => '/(?:\w\xFF+){2}/', 'right' => '/(?:\w(?:\xFF)+){2}/', 'letters' => "a\xFF", 'witness' => "a\xFF\xFF\xFF"];
+        yield 'a word character repeated before the next round of a group counted from two' => ['left' => '/(?:\xFF\w+){2,}/', 'right' => '/(?:\xFF[\w]+){2,}/', 'letters' => "a\xFF", 'witness' => "\xFFa\xFFa"];
     }
 
     /**
@@ -265,6 +270,11 @@ final class LastBytePossessionTest extends TestCase
         yield 'a digit repeated before the byte' => ['left' => '/\d+\xFF/', 'right' => '/[0-9]+\xFF/', 'letters' => "1\xFF"];
         yield 'the byte repeated before a word character under u' => ['left' => '/\xFF+\w/u', 'right' => '/\xFF+[\w]/u', 'letters' => "\u{FF}a"];
         yield 'a word character repeated before the byte under u' => ['left' => '/\w+\x{FF}/u', 'right' => '/[\w]+\x{FF}/u', 'letters' => "a\u{FF}"];
+        // "+" loops over one copy of its group, which PCRE2 reads no further
+        // than; a class is read whole, and a count of one writes one round.
+        yield 'the byte repeated in a group repeated without a count' => ['left' => '/(?:\w\xFF+)+/', 'right' => '/(?:\w(?:\xFF)+)+/', 'letters' => "a\xFF"];
+        yield 'the byte repeated before a class of word characters in the next round' => ['left' => '/(?:[\w]\xFF+){2}/', 'right' => '/(?:[\w](?:\xFF)+){2}/', 'letters' => "a\xFF"];
+        yield 'the byte repeated in a group counted once' => ['left' => '/(?:\w\xFF+){1}/', 'right' => '/(?:\w(?:\xFF)+){1}/', 'letters' => "a\xFF"];
     }
 
     /**
@@ -469,6 +479,37 @@ final class LastBytePossessionTest extends TestCase
     {
         yield 'the byte repeated possessively before a word character' => ['left' => '/\xFF++\w/', 'right' => '/\xFF++[\w]/', 'witness' => "\xFF\xFF"];
         yield 'a word character repeated possessively before the byte' => ['left' => '/\w++\xFF/', 'right' => '/[\w]++\xFF/', 'witness' => "a\xFF\xFF"];
+    }
+
+    /**
+     * Under Latin-1 the witness tells the group apart from the repeat it
+     * would leave without it, which the next round of a group counted
+     * twice or more stands after: the optimizer keeps the group for a
+     * target that names no locale, which may run under those tables.
+     */
+    #[Test]
+    #[DataProvider('provideGroupsBeforeTheNextRound')]
+    public function test_the_optimizer_keeps_a_group_around_a_repeat_before_the_next_round(string $pattern, string $unchecked, string $witness): void
+    {
+        $this->requiresLocale(self::LATIN1, $pattern);
+
+        $apart = new \ArrayObject();
+        CharacterTables::under(self::LATIN1, static function () use ($pattern, $unchecked, $witness, $apart): void {
+            $apart[] = self::matchesOf($pattern, $witness) !== self::matchesOf($unchecked, $witness);
+            $apart[] = self::matchesOf(PcreInterpreter::pattern($pattern), $witness) !== self::matchesOf(PcreInterpreter::pattern($unchecked), $witness);
+        });
+        $this->assertSame([true, true], $apart->getArrayCopy(), \sprintf('%s and %s write the same matches on %s under Latin-1.', $pattern, $unchecked, json_encode(bin2hex($witness))));
+
+        $this->assertSame($pattern, (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern)->optimized);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unchecked: string, witness: string}>
+     */
+    public static function provideGroupsBeforeTheNextRound(): iterable
+    {
+        yield 'the byte repeated before the next round' => ['pattern' => '/(?:\w(?:\xFF)+){2}/', 'unchecked' => '/(?:\w\xFF+){2}/', 'witness' => "a\xFF\xFF\xFF"];
+        yield 'a word character repeated before the next round' => ['pattern' => '/(?:\xFF(?:\w)+){2,}/', 'unchecked' => '/(?:\xFF\w+){2,}/', 'witness' => "\xFFa\xFFa"];
     }
 
     private function assertRefusedNotForTheByte(LanguageSolver $solver, string $left, string $right, string $reason): void

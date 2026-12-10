@@ -55,9 +55,11 @@ final class InvisibleCharacterRule extends AbstractLintRule
     private static ?array $hidden = null;
 
     /**
-     * The \Q...\E quotes of the pattern, read once a character is found.
+     * The \Q...\E quotes of the pattern, read once a character is found:
+     * the offset each one starts at, then that of the "\E" that closes it,
+     * in the order of the pattern. A quote left open has no second one.
      *
-     * @var list<array{int, int}>|null
+     * @var list<int>|null
      */
     private ?array $quotes = null;
 
@@ -208,23 +210,32 @@ final class InvisibleCharacterRule extends AbstractLintRule
                 if (TokenType::QuoteModeStart === $token->type) {
                     $opener = $token->position + 2;
                 } elseif (null !== $opener && TokenType::QuoteModeEnd === $token->type) {
-                    $this->quotes[] = [$opener, $token->position];
+                    $this->quotes[] = $opener;
+                    $this->quotes[] = $token->position;
                     $opener = null;
                 }
             }
 
             if (null !== $opener) {
-                $this->quotes[] = [$opener, \strlen($source)];
+                $this->quotes[] = $opener;
             }
         }
 
-        foreach ($this->quotes as [$from, $to]) {
-            if ($offset >= $from && $offset < $to) {
-                return true;
+        // The offsets at the character or before it, counted by halving the
+        // list: a quote holds the character where it has started and not
+        // ended, an odd count.
+        $before = 0;
+        $after = \count($this->quotes);
+        while ($before < $after) {
+            $middle = intdiv($before + $after, 2);
+            if ($this->quotes[$middle] <= $offset) {
+                $before = $middle + 1;
+            } else {
+                $after = $middle;
             }
         }
 
-        return false;
+        return 1 === $before % 2;
     }
 
     /**

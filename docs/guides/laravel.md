@@ -384,6 +384,8 @@ subset of the second. `--format=json` writes the verdict
 under a key named for the method: `disjoint` and `example`, `subset` and
 `counterexample`, or `equivalent`, `counterexample`, `left_only_example` and
 `right_only_example`; the keys of the other methods are there too, `null`.
+Its `target` names what the verdict is a verdict of: the PHP, the PCRE2 and
+the locale the `Regex` service read the patterns for.
 
 `regex:lint --jobs=N` (or `-j N`) runs the analysis in `N` worker processes; left out,
 the count follows the CPUs (and the container's memory limit). A `--jobs`

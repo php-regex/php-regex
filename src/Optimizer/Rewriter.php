@@ -106,9 +106,14 @@ final class Rewriter extends AbstractNodeVisitor
     private readonly FlagRewrites $flagRewrites;
 
     /**
-     * @param int $minQuantifierCount how many repetitions of an item become a
-     *                                count, at least 2, as OptimizerOptions
-     *                                checks
+     * @param int  $minQuantifierCount how many repetitions of an item become a
+     *                                 count, at least 2, as OptimizerOptions
+     *                                 checks
+     * @param bool $skippableGroups    whether a group repeated from zero may be
+     *                                 made possessive, as any other repeat: the
+     *                                 check of the result refuses one after a
+     *                                 repeated character that gives back, and
+     *                                 the rewrite is then made again without
      */
     public function __construct(
         bool $optimizeDigits = true,
@@ -127,12 +132,13 @@ final class Rewriter extends AbstractNodeVisitor
          */
         private readonly bool $factorize = false,
         int $minQuantifierCount = 4,
+        bool $skippableGroups = true,
     ) {
         $this->state = new RewriteState();
         $this->classRewrites = new ClassRewrites($this->state, $optimizeDigits, $ranges, $canonicalizeCharClasses);
         $this->alternationRewrites = new AlternationRewrites($this->state);
         $this->repeatRewrites = new RepeatRewrites($this->state, $minQuantifierCount);
-        $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites);
+        $this->possessiveRewrites = new PossessiveRewrites($this->state, $this->repeatRewrites, $skippableGroups);
         $this->flagRewrites = new FlagRewrites();
         // Read again from the flags of each pattern visited whole.
         $this->possessify = $possessive;
@@ -168,6 +174,16 @@ final class Rewriter extends AbstractNodeVisitor
     public function changes(): array
     {
         return $this->state->changes();
+    }
+
+    /**
+     * Whether the rewrite of the last pattern visited made a group
+     * repeated from zero possessive, which the engine may then skip
+     * without backtracking into it.
+     */
+    public function madeSkippableGroup(): bool
+    {
+        return $this->possessiveRewrites->madeSkippableGroup();
     }
 
     #[\Override]

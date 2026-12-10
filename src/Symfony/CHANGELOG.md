@@ -30,8 +30,14 @@ CHANGELOG
  * `regex:routes --reachability` gives a reachable route an example request
    only when the framework's compiled matcher takes it for that route as
    is, neither redirected nor passed on, a localized route checked under
-   its own name: a reachable route whose drawn requests all go elsewhere,
-   or whose routes the dumper refuses, gets none.
+   its own name. A request the matcher takes elsewhere is tried under each
+   method and scheme the route lists, then drawn again without the paths
+   the answering route matches with as many trailing slashes: `/{y}/` for
+   `GET` and `POST` after `/{x<.+?>}` for `GET` gets a `POST` request. A
+   reachable route whose drawn requests all go elsewhere, or whose routes
+   the dumper refuses, gets none. A PHP warning the matcher raises on one
+   of those requests, `preg_match(): Compilation failed` where it tried
+   routes sharing a prefix out of their order, stays out of the report.
  * `regex:routes` reads the trailing slashes of a request as the
    application's `symfony/routing` does: since 6.4.51, 7.4.24 and 8.1.12,
    the router looks a route with no variable up for a request with one
@@ -148,6 +154,18 @@ CHANGELOG
    before `/n/{x<\d+|[a-z]+>}`, or a route for `GET` and one for `POST`
    before one for both. Each request is read as its method, scheme, host
    and path at once, with the trailing-slash redirect of a route for `GET`.
+   Each route named comes with a request it is the first to take from the
+   route, as is or by that redirect: the framework's compiled matcher
+   serves the request to the route once the earlier one and the routes
+   tried after it are left out, and no longer once it is back. A route
+   that takes none first is not named, as a route for `HEAD` after the one
+   for `GET`. Where the matcher shows one earlier route alone taking a
+   request first, the route is printed with that route alone and a note
+   that it may take more of its requests than the analysis reads. Where
+   the dumper refuses the routes, or the matcher shows no earlier route
+   taking any of the requests drawn first, each earlier route the analysis
+   reads as taking a request of the route is named with the request drawn
+   for it, unchecked.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    several earlier rules shadow together, critical when one of them is
    public and the rule is not.

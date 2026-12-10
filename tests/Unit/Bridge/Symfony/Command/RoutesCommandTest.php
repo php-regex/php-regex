@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 use PHPRegex\Symfony\Command\RoutesCommand;
 use PHPRegex\Symfony\Routing\RouteConflictAnalyzer;
 use PHPRegex\Symfony\Routing\RouteConflictSuggestionBuilder;
+use PHPRegex\Tests\Unit\Bridge\Symfony\Routing\FrameworkMatcher;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -86,6 +87,41 @@ final class RoutesCommandTest extends TestCase
         $this->assertStringContainsString('both (#3)', $display);
         $this->assertStringContainsString('show (#1) + update (#2)', $display);
         $this->assertStringNotContainsString('No route conflicts detected.', $display);
+    }
+
+    /**
+     * A route for GET takes the HEAD requests too: the route for HEAD
+     * declared after it takes none from the last one, and is not named
+     * among those that shadow it together.
+     */
+    #[Test]
+    public function test_reachability_names_the_routes_that_take_a_request_first(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('show', new Route('/c/{id}', methods: ['GET']));
+        $collection->add('update', new Route('/c/{id}', methods: ['POST']));
+        $collection->add('head', new Route('/c/{id}', methods: ['HEAD']));
+        $collection->add('both', new Route('/c/{id}', methods: ['GET', 'POST']));
+
+        // Oracle: the matcher answers each method with one of the first two.
+        $this->assertSame('show', FrameworkMatcher::reached($collection, 'GET', '/c/1'));
+        $this->assertSame('show', FrameworkMatcher::reached($collection, 'HEAD', '/c/1'));
+        $this->assertSame('update', FrameworkMatcher::reached($collection, 'POST', '/c/1'));
+
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('getRouteCollection')->willReturn($collection);
+        $tester = new CommandTester(new RoutesCommand(new RouteConflictAnalyzer(Regex::create()), new RouteConflictSuggestionBuilder(), $router));
+
+        $status = $tester->execute(['--reachability' => true]);
+        $display = (string) $tester->getDisplay();
+
+        $this->assertSame(1, $status);
+        $this->assertStringContainsString('both (#4)', $display);
+        $this->assertStringContainsString('show (#1) + update (#2)', $display);
+        $this->assertStringNotContainsString('+ head (#3)', $display);
+        $this->assertStringContainsString('Taken by: show (#1)', $display);
+        $this->assertStringContainsString('Taken by: update (#2)', $display);
+        $this->assertStringNotContainsString('Taken by: head (#3)', $display);
     }
 
     #[Test]
