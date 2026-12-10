@@ -33,7 +33,9 @@ use PHPRegex\Redos\RedosComplexity;
  * target's. The attempt is asked as the first one of a search, or as the
  * retry preg_match() makes without $matches after an empty match, which
  * refuses an empty match at its start, "(*NOTEMPTY_ATSTART)", and runs in
- * the interpreter whatever the JIT setting.
+ * the interpreter whatever the JIT setting. It runs under the backtrack and
+ * recursion limits PHP sets by default, whatever the ini says, so that no
+ * php.ini moves a verdict.
  *
  * It also asks whether the search preg_match() runs on a witness pays the
  * cost of its class (pays()). Each question is asked of the pattern without
@@ -192,7 +194,8 @@ final class WitnessCheck
 
     /**
      * Whether the attempt at the offset matches: true or false as the
-     * engine answers, null when it gives none.
+     * engine answers, null when it gives none, as where the attempt
+     * exhausts the limits PHP sets by default.
      *
      * @param bool $retried whether the attempt is the retry after an empty match
      */
@@ -204,7 +207,8 @@ final class WitnessCheck
     /**
      * Whether the attempt at the offset matches up to the byte given, or
      * past it: a match that ends before it never read what lies up to
-     * there, whatever way it took.
+     * there, whatever way it took. An attempt that exhausts the limits PHP
+     * sets by default reads nothing up to there.
      *
      * @param bool $retried whether the attempt is the retry after an empty match
      */
@@ -227,8 +231,7 @@ final class WitnessCheck
      * where the group could be read as characters, sets that mark itself,
      * stands between a delimiter the group holds with every other one in
      * its body, or no longer compiles; null too where the attempt exhausts
-     * the limits PHP sets by default, which the engine is asked under
-     * whatever the ini says.
+     * the limits PHP sets by default.
      *
      * The retry after an empty match is asked as that retry where the head
      * reads past its start: the attempt it follows matched empty there
@@ -271,7 +274,7 @@ final class WitnessCheck
 
         $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
         $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
-        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE, new PcreLimits(self::BACKTRACK_LIMIT, self::RECURSION_LIMIT));
+        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
         if (null === $match?->matched) {
             return null;
         }
@@ -367,14 +370,15 @@ final class WitnessCheck
 
     /**
      * What the engine answers for the pattern on the subject from the
-     * offset, under the tables of the locale and the limits given (the ini
-     * ones when null).
+     * offset, under the tables of the locale and the limits PHP sets by
+     * default.
      *
      * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
      */
-    private function run(string $pattern, string $subject, int $offset, int $flags, ?PcreLimits $limits = null): ?PcreMatch
+    private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
     {
         $match = null;
+        $limits = new PcreLimits(self::BACKTRACK_LIMIT, self::RECURSION_LIMIT);
         CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
             $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
         });
