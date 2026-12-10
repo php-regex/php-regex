@@ -19,6 +19,7 @@ use PHPRegex\Parser\Engine\PcreEngine;
 use PHPRegex\Parser\Engine\PcreLimits;
 use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Parser\Syntax\StartOptions;
 use PHPRegex\Redos\RedosComplexity;
 
 /**
@@ -35,7 +36,8 @@ use PHPRegex\Redos\RedosComplexity;
  * the interpreter whatever the JIT setting.
  *
  * It also asks whether the search preg_match() runs on a witness pays the
- * cost of its class (pays()).
+ * cost of its class (pays()). Each question is asked of the pattern without
+ * the limits it opens with (withoutLimits()).
  *
  * @internal
  */
@@ -98,18 +100,52 @@ final class WitnessCheck
     private readonly ?string $interpreted;
 
     /**
-     * @param string|null $locale the LC_CTYPE locale the pattern runs under; the one PHP
-     *                            compiles under now when null
+     * The bytes the limits the pattern opens with took: an item of the
+     * pattern stands that much earlier in the one the engine is asked.
+     */
+    private readonly int $moved;
+
+    /**
+     * @param string      $pattern the pattern as written, its limits included
+     * @param string|null $locale  the LC_CTYPE locale the pattern runs under; the one PHP
+     *                             compiles under now when null
      */
     public function __construct(
         string $pattern,
         private readonly PcreEngine $engine = new PcreEngine(),
         private readonly ?string $locale = null,
     ) {
-        $prepared = $this->engine->prepare($pattern);
+        $asked = self::withoutLimits($pattern);
+        $this->moved = \strlen($pattern) - \strlen($asked);
+        $prepared = $this->engine->prepare($asked);
         $this->interpreted = NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB)) ? $prepared : null;
         $this->pinned = null === $this->interpreted ? null : substr_replace($this->interpreted, NoJit::VERB.self::NO_START_OPT, 1, \strlen(NoJit::VERB)).'A';
         $this->retried = null === $this->pinned ? null : substr_replace($this->pinned, self::NOTEMPTY_AT_START, 1, 0);
+    }
+
+    /**
+     * The pattern without the limits it opens with, "(*LIMIT_MATCH=n)" and
+     * the like: they lower the limits PHP runs it under, while the checks
+     * the proof asks of the engine run under PHP's defaults, so that a
+     * limit, which changes no match, changes no verdict either. The rest of
+     * the pattern is kept byte for byte, the white space before it too.
+     */
+    public static function withoutLimits(string $pattern): string
+    {
+        // Most patterns set no limit: nothing is read for them.
+        if (!str_contains($pattern, '(*LIMIT_')) {
+            return $pattern;
+        }
+
+        // A pattern PHP refuses before its body is left as it is.
+        [, $body, $close, $flags] = NoJit::split($pattern) ?? ['', '', '', ''];
+        $options = StartOptions::of($body);
+        $kept = '';
+        foreach (StartOptions::items($body) as $option) {
+            $kept .= str_starts_with($option, 'LIMIT_') ? '' : '(*'.$option.')';
+        }
+
+        return $kept === $options ? $pattern : substr_replace($pattern, $kept, \strlen($pattern) - \strlen($body.$close.$flags), \strlen($options));
     }
 
     /**
@@ -170,10 +206,11 @@ final class WitnessCheck
 
     /**
      * Whether the attempt at the offset gets to the item of the pattern at
-     * the offset given where the head of the subject ends, the rest ahead
-     * of it: the pattern is asked with a group just before the item that
-     * ends the match there when what follows is that rest. A match through
-     * the run another way, or one that ends before it, is no arrival. Null
+     * the offset given, in the pattern as written, where the head of the
+     * subject ends, the rest ahead of it: the pattern is asked with a group
+     * just before the item that ends the match there when what follows is
+     * that rest. A match through the run another way, or one that ends
+     * before it, is no arrival. Null
      * when the engine cannot be asked: the pattern quotes with "\Q", where
      * the group could be read as characters, or no longer compiles.
      *
@@ -199,7 +236,7 @@ final class WitnessCheck
         }
 
         $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
-        $probed = substr_replace($pinned, '(?(?='.$ahead.'\z)(*ACCEPT))', \strlen('/'.$verbs) + $item, 0);
+        $probed = substr_replace($pinned, '(?(?='.$ahead.'\z)(*ACCEPT))', \strlen('/'.$verbs) + $item - $this->moved, 0);
         $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
         if (null === $match?->matched) {
             return null;
