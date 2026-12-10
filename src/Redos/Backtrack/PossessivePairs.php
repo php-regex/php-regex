@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Redos\Backtrack;
 
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * How PCRE2 compares two items that read one character each, where it
@@ -191,7 +192,7 @@ final class PossessivePairs
      */
     public static function looseName(string $name): string
     {
-        return Ascii::lower(str_replace(str_split(self::SKIPPED.'^'), '', $name));
+        return Ascii::lower(str_replace(Bytes::split(self::SKIPPED.'^'), '', $name));
     }
 
     /**
