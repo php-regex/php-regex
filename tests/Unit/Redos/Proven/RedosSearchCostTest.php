@@ -542,8 +542,9 @@ final class RedosSearchCostTest extends TestCase
      * it does not read. On the engine it also leaves at its bound, and the
      * pattern may match from there: on a run longer than the bound the
      * first attempt matches the whole run, and each function finds one
-     * match. No witness holds a character such a repeat reads, in either
-     * mode, for the search of preg_match() nor for the loop of every match.
+     * match. Such a repeat is kept whole, as an atomic group: a witness
+     * through it is not read exactly, and none is reported in either mode,
+     * for the search of preg_match() nor for the loop of every match.
      */
     #[Test]
     #[DataProvider('provideBoundedPossessiveRunsTheEngineLeaves')]
@@ -613,8 +614,9 @@ final class RedosSearchCostTest extends TestCase
 
     /**
      * The code unit the pattern requires last is one the possessive repeat
-     * reads: every breaker holds it, and none is kept. The attempts of the
-     * run grow all the same on the engine, which the analysis leaves
+     * reads: every breaker holds it, and a witness one of whose characters
+     * a body kept whole reads is not read exactly. The attempts of the run
+     * grow all the same on the engine, which the analysis leaves
      * unreported rather than vouch for a breaker the repeat may cross: the
      * search goes unread.
      */

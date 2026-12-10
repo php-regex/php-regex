@@ -180,9 +180,14 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     Their run words are those of the search of `preg_match()`: `/a0(?:[^x]+y)?/` reads `a0` into the loop of its
     group, and the run word of `/a{65}(?:a+\d)?/` is its sixty-five characters. Where the loops give more than 48
     and none of those tried is a witness, the search of every match goes unread, as for `/a(?:b{1,64}c)*(?:d[^y]*z)?/`
-    (40 then 650 ms through `preg_match_all()` on 2,000 then 8,000 `ad`). A match past 64 run words is not read. One a bounded repeat above 16 ends is read with that repeat written out as
+    (40 then 650 ms through `preg_match_all()` on 2,000 then 8,000 `ad`). One a bounded repeat above 16 ends is read with that repeat written out as
     its copies, up to 64: `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms through
-    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One behind a lookaround, whose condition the model does not
+    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). A match past 64 run words is not read, nor one a repeat above
+    64 ends, which stays unbounded where the engine leaves it at its bound: where an attempt went round such a
+    repeat, or a match read past 64 run words, and no witness is found, the search of every match goes unread, as
+    for `/a(?:a+\d|a{1,64})?/` and `/a(?:a+\d|a{1,100})?/`, which settle on 65 and 101 characters (1.1 then 4.0
+    and 0.6 then 2.5 ms through `preg_match_all()` on 16,000 then 32,000 `a`). So does a search of every match the
+    model meets its limits on. One behind a lookaround, whose condition the model does not
     keep, is read with each lookaround taken to hold, and reported only once confirmed mode replays it, through the
     loop from the subject's start: `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned
     inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms);

@@ -355,29 +355,58 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     }
 
     /**
-     * One run word past the most a short match reads, the cost is left
-     * unreported: the attempts grow on the engine all the same, and the
-     * replay, on 256 run words, would not see where such a match ends.
+     * One run word past the most a short match reads, the replay, on 256
+     * run words, would not see where such a match ends; past 64, a bounded
+     * repeat stays read as unbounded, and the model does not see the
+     * engine end the match at its bound. Each attempt reads the rest of the
+     * run with "a+\d" all the same before it settles on its match: the
+     * search of every match goes unread, replayed or not. PHP 8.4.28, PCRE2
+     * 10.49, pcre.jit=0, preg_match_all() on 8,000, 16,000 then 32,000 "a"
+     * and "!": 0.29, 1.09 then 3.97 ms for "a(?:a+\d|a{1,64})?", 0.17, 0.64
+     * then 2.50 ms for "a(?:a+\d|a{1,100})?".
      */
     #[Test]
     #[DataProvider('provideMatchesOfMoreThan64RunWords')]
-    public function test_every_match_search_cost_is_not_reported_when_each_match_reads_more_than_64_run_words(string $pattern): void
+    public function test_search_of_every_match_goes_unread_when_each_match_reads_more_than_64_run_words(string $pattern, int $length): void
     {
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 4 * self::QUARTER).'!', $matches));
-        $this->assertSame(65, \strlen($matches[0]), 'Oracle: the first match of '.$pattern.'.');
+        $this->assertSame($length, \strlen($matches[0]), 'Oracle: the first match of '.$pattern.'.');
         $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, length: int}>
      */
     public static function provideMatchesOfMoreThan64RunWords(): iterable
     {
-        yield 'a bounded repeat past the cutoff that ends a match of sixty-five characters' => ['pattern' => '/a(?:a+\d|a{1,64})?/'];
+        yield 'a bounded repeat written out that ends a match of sixty-five characters' => ['pattern' => '/a(?:a+\d|a{1,64})?/', 'length' => 65];
+        yield 'a bounded repeat past 64 that ends a match of 101 characters' => ['pattern' => '/a(?:a+\d|a{1,100})?/', 'length' => 101];
+    }
+
+    /**
+     * The search of every match is charged to the budget the proof of one
+     * attempt shares with the search of preg_match(): one step short of
+     * what finding the witness of "a(?:a+\d)?" takes, the model meets its
+     * limits, and the search of every match goes unread rather than
+     * proven.
+     */
+    #[Test]
+    public function test_search_of_every_match_goes_unread_when_its_proof_runs_out_of_budget(): void
+    {
+        $pattern = '/a(?:a+\d)?/';
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+
+        $below = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 147)))->analyze($pattern);
+        $this->assertNull($below->searchCost, $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $below->abstractions, $pattern.': the search of preg_match() is read.');
+        $this->assertSearchOfEveryMatchUnread($below, $pattern.' one step short of the budget');
+
+        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 148)))->analyze($pattern);
+        $this->assertInstanceOf(RedosSearchCost::class, $at->everyMatchSearchCost, $pattern);
     }
 
     /**

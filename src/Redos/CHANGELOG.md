@@ -245,7 +245,12 @@ CHANGELOG
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
    `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
    `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no
-   longer linear patterns such as `/(?=a+)/` and `/a+(?=a|$)/`.
+   longer linear patterns such as `/(?=a+)/` and `/a+(?=a|$)/`. The search
+   of every match goes unread where a match reads past 64 run words or an
+   attempt went round a repeat above 64, and no witness is found, and where
+   the model meets its limits: `/a(?:a+\d|a{1,64})?/` and
+   `/a(?:a+\d|a{1,100})?/` (4.0 and 2.5 ms through `preg_match_all()` on
+   32,000 `a`, `pcre.jit=0`) were proven safe.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its
