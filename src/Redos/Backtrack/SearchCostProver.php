@@ -706,9 +706,11 @@ final class SearchCostProver
      * "\Q\E(?:\Qa\E)\E++", the last "\E" then ending no quote. Where the
      * group's "?", ":" or ")" is the delimiter, the pattern moves to one its
      * body does not hold, and stays as written where it holds every one.
-     * A repeat PCRE2 makes possessive before a group it may skip is written
-     * possessive, "/a*(?:b)?+a/" read as "/(?:a)*+(?:b)?+a/": PCRE2 makes
-     * no repeat of a group possessive.
+     * A repeat PCRE2 makes possessive beside an item that reads one of its
+     * characters, before a group it may skip or beside an item its tables
+     * name apart, is written possessive, "/a*(?:b)?+a/" read as
+     * "/(?:a)*+(?:b)?+a/" and "/\p{Pc}+\w/u" as "/(?:\p{Pc})++\w/u": PCRE2
+     * makes no repeat of a group possessive.
      *
      * @param array<int, CharSet> $sets      the set the automaton reads for the atom at each offset
      * @param bool                $ucp       whether the pattern opens with "(*UCP)" (isAnyCharacter())

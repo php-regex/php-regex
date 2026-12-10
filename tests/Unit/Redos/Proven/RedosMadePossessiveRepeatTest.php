@@ -77,6 +77,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
 
     #[Test]
     #[DataProvider('provideRepeatsMadePossessiveBeforeAGroup')]
+    #[DataProvider('provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart')]
     public function test_a_repeat_made_possessive_before_a_group_costs_each_attempt_the_rest_of_the_run(string $pattern, string $counted, string $run): void
     {
         $subject = str_repeat($run, 4 * self::QUARTER).'!';
@@ -104,6 +105,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
 
     #[Test]
     #[DataProvider('provideRepeatsMadePossessiveBeforeAGroup')]
+    #[DataProvider('provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart')]
     public function test_a_repeat_made_possessive_before_a_group_is_replayed_as_the_engine_reads_it(string $pattern, string $counted, string $run): void
     {
         $subject = str_repeat($run, 64).'!';
@@ -155,6 +157,17 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'an atomic group around a possessive optional group' => ['pattern' => '/a*(?>(?:b)?+)a/', 'counted' => '/(?:a)*+(?>(?:b)?+)a/', 'run' => 'a'];
         yield 'an atomic group around copies of a group' => ['pattern' => '/a*(?>(?:b){0,2})a/', 'counted' => '/(?:a)*+(?>(?:b){0,2})a/', 'run' => 'a'];
         yield 'a group that starts with a repeat taken once at least' => ['pattern' => '/a*(?:b+c)?+a/', 'counted' => '/(?:a)*+(?:b+c)?+a/', 'run' => 'a'];
+    }
+
+    /**
+     * PCRE2's tables name "\p{Pc}" and "\w" apart under "u", though both
+     * take the underscore: a repeat of "\p{Pc}" is made possessive before
+     * "\w", as before a group the engine may skip, and the search that
+     * retries it is replayed on the same counted form.
+     */
+    public static function provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart(): iterable
+    {
+        yield 'a connector before a word character under u' => ['pattern' => '/\p{Pc}+\w/u', 'counted' => '/(?:\p{Pc})++\w/u', 'run' => '_'];
     }
 
     /**
