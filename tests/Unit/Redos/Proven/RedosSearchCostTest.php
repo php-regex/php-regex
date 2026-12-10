@@ -1203,14 +1203,16 @@ final class RedosSearchCostTest extends TestCase
     #[DataProvider('provideSearchesNotReadExactly')]
     public function test_search_through_a_shape_the_model_does_not_read_exactly_goes_unread(string $pattern, string $run, string $breaker, int $words): void
     {
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
-
         // Before PCRE2 10.45 a possessive class of every character is read
         // one character at a time: one attempt of "/a+(?=[\s\S]*+x)/" alone
         // then takes some four times as long on twice the run (10.40, 10.42
-        // and 10.44, without the JIT), and is not proven.
+        // and 10.44, without the JIT), and is not proven. The row skips
+        // there before the oracle, whose search of 2,000 "a" takes 1.4 s on
+        // 10.44, 84 ms on 10.49.
         $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
+
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
         $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
