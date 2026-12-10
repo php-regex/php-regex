@@ -338,6 +338,44 @@ final class RedosRefutedWitnessTest extends TestCase
     }
 
     /**
+     * The attempt fails on every suffix the model found without getting to
+     * the loop: the lookahead before it asks for a "c", which none of them
+     * holds. Followed by the "c" the negative lookahead after the loop
+     * refuses, the suffix gets the attempt to the loop and fails it there:
+     * the witness stands on it, and replays. "(?=.*c)(?:a|a)*(?!c)[^a]"
+     * takes 36 then 68 steps on 16 then 32 "aa" and a "!", and 386 then
+     * 24,578 on 3 then 6 "aa" and a "c".
+     */
+    #[Test]
+    #[DataProvider('provideLoopsOnlyARefutedSuffixGetsTo')]
+    public function test_a_suffix_a_negative_lookahead_refuses_is_tried_where_no_other_gets_to_the_loop(string $pattern, string $witness, string $tail): void
+    {
+        $counted = self::counted($pattern);
+        $other = [self::searchSteps($counted, str_repeat('aa', 16).'!', true), self::searchSteps($counted, str_repeat('aa', 32).'!', true)];
+        $this->assertLessThan(5 * $other[0], 2 * $other[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 16 then 32 "aa" and a "!".', $pattern, $other[0], $other[1]));
+        $refuted = [self::searchSteps($counted, str_repeat('aa', 3).$tail, true), self::searchSteps($counted, str_repeat('aa', 6).$tail, true)];
+        $this->assertGreaterThanOrEqual(16 * $refuted[0], $refuted[1], \sprintf('Oracle: %s takes %d then %d steps with $matches on 3 then 6 "aa" and %s.', $pattern, $refuted[0], $refuted[1], json_encode($tail)));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Exponential], [$analysis->proof, $analysis->complexity], $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame($witness, $analysis->witness?->render(), $pattern);
+        $this->assertSame(WitnessCall::WithMatches, $analysis->witness->call, $pattern);
+
+        $confirmed = (new RedosAnalyzer())->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
+        $this->assertTrue($confirmed->replayed, \sprintf('%s: the witness %s does not reproduce.', $pattern, $confirmed->witness?->render() ?? 'none'));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, witness: string, tail: string}>
+     */
+    public static function provideLoopsOnlyARefutedSuffixGetsTo(): iterable
+    {
+        yield 'a class after the negative lookahead' => ['pattern' => '/(?=.*c)(?:a|a)*(?!c)[^a]/', 'witness' => '"aa" x n . "c"', 'tail' => 'c'];
+        // The "!" PCRE2 requires in every match follows the "c".
+        yield 'a character after the negative lookahead' => ['pattern' => '/(?=.*c)(?:a|a)*(?!c)!/', 'witness' => '"aa" x n . "c!"', 'tail' => 'c!'];
+    }
+
+    /**
      * The pattern run by the interpreter with its steps counted, no start
      * optimization answering for the attempt.
      */

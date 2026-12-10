@@ -3322,15 +3322,14 @@ final class AmbiguityFinder
             }
         }
 
-        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
+        // A suffix on which the attempt never gets to the item the run starts
+        // at is no witness, and leaves the others to be tried.
+        $arrives = static fn (array $suffix): bool => null === $item || false !== $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$suffix], $offset, $item, $unicode, $refusing);
+        $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode), $arrives));
         if ([] === $failing) {
             // A negative lookahead the model leaves undecided may hold where
             // the suffix ends: what its body reads, read next, makes it fail.
-            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
-        }
-
-        if (null !== $item) {
-            $failing = array_values(array_filter($failing, static fn (array $suffix): bool => false !== $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$suffix], $offset, $item, $unicode, $refusing)));
+            $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode), $arrives));
         }
 
         if ([] === $failing) {
