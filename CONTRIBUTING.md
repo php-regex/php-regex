@@ -181,8 +181,11 @@ not disabled: the AST file cache and the class-set store keep nothing where
 they cannot check who owns their directory, and the tests of what they keep
 fail on a host without it. It also needs `jq` on the `PATH`: the tests of
 the CI workflows and of `bin/ci-answer` stand in for `gh` and filter its
-answers through `jq`, as `gh --jq` does. The suite says what is missing
-when it starts.
+answers through `jq`, as `gh --jq` does. And it runs as a user other than
+root, who reads and writes a file whatever its mode: the tests of a file
+the library cannot read, or of a directory it cannot write to, fail there.
+A container runs as root unless told otherwise (`docker run --user
+"$(id -u):$(id -g)"`). The suite says what is missing when it starts.
 
 ## Coding Standards
 

@@ -22,6 +22,11 @@ namespace PHPRegex\Tests\Support;
  * returns. A watchdog started beside the run ends the other children of
  * the process when the deadline passes, which closes the channels a read
  * may wait on; the read returns, and the handler throws.
+ *
+ * The watchdog keeps its own clock, and on a busy machine it may release
+ * the read before the alarm rings: the run then returns as if it had not
+ * waited. A run that returns once the deadline has passed fails as well,
+ * whichever of the two ended it.
  */
 final class Deadline
 {
@@ -38,15 +43,22 @@ final class Deadline
     {
         // One process, holding none of the run's output: ended, it is gone.
         $null = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+        $start = hrtime(true);
         $watchdog = proc_open([\PHP_BINARY, '-n', '-r', \sprintf('sleep(%d); exec("pkill -KILL -P %d");', $seconds, getmypid())], $null, $pipes);
         $async = pcntl_async_signals(true);
-        pcntl_signal(\SIGALRM, static function () use ($seconds): never {
-            throw new \RuntimeException(\sprintf('The run did not return within %d s.', $seconds));
+        $late = new \RuntimeException(\sprintf('The run did not return within %d s.', $seconds));
+        pcntl_signal(\SIGALRM, static function () use ($late): never {
+            throw $late;
         });
         pcntl_alarm($seconds);
 
         try {
-            return $run();
+            $result = $run();
+            if (hrtime(true) - $start >= $seconds * 1e9) {
+                throw $late;
+            }
+
+            return $result;
         } finally {
             pcntl_alarm(0);
             pcntl_signal(\SIGALRM, \SIG_DFL);

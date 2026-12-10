@@ -8,6 +8,9 @@ CHANGELOG
    [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `regex_transpile` names the HTML pattern attribute `html_pattern` in its
    `dialect`, and still reads `html-pattern` and `html`.
+ * `regex_transpile` takes `go` (or `golang`) and `rust` (or `rs`) for its
+   `dialect`, and writes the pattern for Go's `regexp` package and for
+   Rust's `regex` crate.
  * The `target` of every structured answer names where the PHP came from
    `php_source`, beside `pcre_source` and `locale_source`, and the output
    schemas declare it so.
@@ -32,7 +35,8 @@ CHANGELOG
  * Every structured answer ends with `target`, the PHP versions judged, and
    `range`, the verdict of each version on the pattern. The output schemas
    declare both. `regex_transpile` takes its dialect in `dialect`
-   (`javascript` or `js`, `html_pattern` or `html`, `python` or `py`) and
+   (`javascript` or `js`, `html_pattern` or `html`, `python` or `py`, `go`
+   or `golang`, `rust` or `rs`) and
    names it `dialect` in its answer.
  * Each tool's output schema is an object at its root (`"type": "object"`
    beside the `oneOf` of the success document and the error envelope), as

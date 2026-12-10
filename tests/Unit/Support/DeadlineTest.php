@@ -32,12 +32,44 @@ final class DeadlineTest extends TestCase
     #[RequiresFunction('pcntl_alarm')]
     public function test_a_run_blocked_on_a_read_is_interrupted_at_the_deadline(): void
     {
+        [$hung, $stdout] = $this->runBlockedOnARead('fread($pipes[1], 1)');
+
+        $this->assertFalse($hung, 'The deadline did not interrupt the blocking read.');
+        $this->assertSame('The run did not return within 1 s.', $stdout);
+    }
+
+    /**
+     * The watchdog and the alarm are two clocks: on a busy machine the
+     * watchdog may end the children, and so release the read, before the
+     * alarm rings, and the run then returns as if nothing had happened.
+     * The run here stops the alarm itself, so that the watchdog alone
+     * releases it: it still fails, at the deadline.
+     */
+    #[Test]
+    #[RequiresFunction('pcntl_alarm')]
+    public function test_a_run_the_watchdog_releases_before_the_alarm_rings_still_fails_at_the_deadline(): void
+    {
+        [$hung, $stdout] = $this->runBlockedOnARead('[pcntl_alarm(0), fread($pipes[1], 1)][1]');
+
+        $this->assertFalse($hung, 'The watchdog did not release the blocking read.');
+        $this->assertSame('The run did not return within 1 s.', $stdout);
+    }
+
+    /**
+     * Runs, in a child, $read under a one-second deadline, where $read
+     * blocks on the output of a process that writes nothing for thirty
+     * seconds; the child prints "returned" or the message of the failure.
+     *
+     * @return array{bool, string} whether the child hung, and what it printed
+     */
+    private function runBlockedOnARead(string $read): array
+    {
         $autoload = \dirname(__DIR__, 3).'/vendor/autoload.php';
         $code = <<<PHP
             require '{$autoload}';
             \$silent = proc_open([PHP_BINARY, '-r', 'sleep(30);'], [1 => ['pipe', 'w']], \$pipes);
             try {
-                PHPRegex\\Tests\\Support\\Deadline::within(1, static fn () => fread(\$pipes[1], 1));
+                PHPRegex\\Tests\\Support\\Deadline::within(1, static fn () => {$read});
                 echo 'returned';
             } catch (RuntimeException \$e) {
                 echo \$e->getMessage();
@@ -60,7 +92,6 @@ final class DeadlineTest extends TestCase
         fclose($pipes[2]);
         proc_close($process);
 
-        $this->assertFalse($hung, 'The deadline did not interrupt the blocking read.');
-        $this->assertSame('The run did not return within 1 s.', $stdout);
+        return [$hung, $stdout];
     }
 }

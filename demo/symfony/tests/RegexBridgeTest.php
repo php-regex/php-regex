@@ -30,10 +30,12 @@ final class RegexBridgeTest extends KernelTestCase
         $expected = [
             'regex:analyze',
             'regex:compare',
+            'regex:explain',
             'regex:lint',
             'regex:routes',
             'regex:security',
             'regex:transpile',
+            'regex:validator',
         ];
 
         foreach ($expected as $name) {

@@ -39,9 +39,19 @@ enum Dialect: string
     case Python = 'python';
 
     /**
+     * A pattern for Go's regexp package.
+     */
+    case Go = 'go';
+
+    /**
+     * A pattern for Rust's regex crate.
+     */
+    case Rust = 'rust';
+
+    /**
      * The dialect a name or an alias stands for: "javascript" or "js",
-     * "html_pattern", "html-pattern" or "html", "python" or "py"; case and
-     * surrounding space are forgiven.
+     * "html_pattern", "html-pattern" or "html", "python" or "py", "go" or
+     * "golang", "rust" or "rs"; case and surrounding space are forgiven.
      *
      * @throws InvalidRegexOptionException when no dialect answers to the name
      */
@@ -85,13 +95,15 @@ enum Dialect: string
             self::JavaScript => ['js'],
             self::HtmlPattern => ['html-pattern', 'html'],
             self::Python => ['py'],
+            self::Go => ['golang'],
+            self::Rust => ['rs'],
         };
     }
 
     /**
      * The name a console shows the dialect under: "JavaScript", "HTML
-     * pattern attribute" or "Python", where the value is the one the options
-     * and the JSON documents read.
+     * pattern attribute", "Python", "Go" or "Rust", where the value is the
+     * one the options and the JSON documents read.
      */
     public function label(): string
     {
@@ -99,6 +111,8 @@ enum Dialect: string
             self::JavaScript => 'JavaScript',
             self::HtmlPattern => 'HTML pattern attribute',
             self::Python => 'Python',
+            self::Go => 'Go',
+            self::Rust => 'Rust',
         };
     }
 }

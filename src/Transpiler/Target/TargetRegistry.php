@@ -16,6 +16,8 @@ namespace PHPRegex\Transpiler\Target;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Target\JavaScript\HtmlPatternTarget;
 use PHPRegex\Transpiler\Target\JavaScript\JavaScriptTarget;
+use PHPRegex\Transpiler\Target\LinearTime\GoTarget;
+use PHPRegex\Transpiler\Target\LinearTime\RustTarget;
 use PHPRegex\Transpiler\Target\Python\PythonTarget;
 
 /**
@@ -31,6 +33,8 @@ final class TargetRegistry
             Dialect::JavaScript => new JavaScriptTarget(),
             Dialect::HtmlPattern => new HtmlPatternTarget(),
             Dialect::Python => new PythonTarget(),
+            Dialect::Go => new GoTarget(),
+            Dialect::Rust => new RustTarget(),
         };
     }
 }

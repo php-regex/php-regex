@@ -545,7 +545,7 @@ exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
 | `regex:analyze` | | `--only=routes\|security\|validator...`, `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high`, `--format=console\|json`, `--debug`, `--fail-on=shadowed,redos,critical` (also `overlap`, `validator`, `any`, `none`) |
 | `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`) |
 | `regex:explain` | `<pattern>` | `--format=console\|html`, `--highlight` |
-| `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
+| `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`, `go`, `golang`, `rust`, `rs`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
 
 `regex:compare --method=subset` calls the first pattern a strict subset of
 the second only when the second matches more strings; when the subset holds

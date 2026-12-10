@@ -24,7 +24,10 @@ use PHPRegex\Parser\Engine\PcreEngine;
  * interpreter, "(*NO_JIT)", with "(*NO_START_OPT)", so that no start-up
  * optimization answers for it. Subjects stay a few pumps long. The engine
  * compiles the pattern under the tables of the locale it runs under, the
- * target's.
+ * target's. The attempt is asked as the first one of a search, or as the
+ * retry preg_match() makes without $matches after an empty match, which
+ * refuses an empty match at its start, "(*NOTEMPTY_ATSTART)", and runs in
+ * the interpreter whatever the JIT setting.
  *
  * @internal
  */
@@ -32,11 +35,19 @@ final class WitnessCheck
 {
     private const NO_START_OPT = '(*NO_START_OPT)';
 
+    private const NOTEMPTY_AT_START = '(*NOTEMPTY_ATSTART)';
+
     /**
      * The pattern pinned to the offset; null when no delimiter is left for
      * the verbs, and the engine is then not asked.
      */
     private readonly ?string $pinned;
+
+    /**
+     * The same, refusing an empty match at the offset: the retry after an
+     * empty match.
+     */
+    private readonly ?string $retried;
 
     /**
      * @param string|null $locale the LC_CTYPE locale the pattern runs under; the one PHP
@@ -51,15 +62,18 @@ final class WitnessCheck
         $this->pinned = NoJit::VERB === substr($prepared, 1, \strlen(NoJit::VERB))
             ? substr_replace($prepared, NoJit::VERB.self::NO_START_OPT, 1, \strlen(NoJit::VERB)).'A'
             : null;
+        $this->retried = null === $this->pinned ? null : substr_replace($this->pinned, self::NOTEMPTY_AT_START, 1, 0);
     }
 
     /**
      * Whether the attempt at the offset matches: true or false as the
      * engine answers, null when it gives none.
+     *
+     * @param bool $retried whether the attempt is the retry after an empty match
      */
-    public function matches(string $subject, int $offset): ?bool
+    public function matches(string $subject, int $offset, bool $retried): ?bool
     {
-        $pinned = $this->pinned;
+        $pinned = $retried ? $this->retried : $this->pinned;
         if (null === $pinned) {
             return null;
         }

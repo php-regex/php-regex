@@ -346,6 +346,7 @@ php artisan regex:compare '/[a-z]+/' '/edit/'
 php artisan regex:compare '/[0-9]+/' '/\d+/' --method=equivalence
 php artisan regex:transpile '/^[a-z]+$/' -d python
 php artisan regex:transpile '/(?>a)b/' -d python --python-version=3.11
+php artisan regex:transpile '/^[a-z]+$/D' -d go
 ```
 
 `regex:lint` writes its banner and its report on stdout. Its steps, their
