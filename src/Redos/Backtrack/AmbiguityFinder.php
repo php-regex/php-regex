@@ -3243,7 +3243,9 @@ final class AmbiguityFinder
      * A match up to the end of two pumps may read the run another way than
      * the loop's. So the engine is also asked, on the witness itself and
      * two pumps, whether the attempt gets to the item the run starts at,
-     * where the prefix ends; a suffix on which it does not is no witness.
+     * where the prefix ends: a suffix on which it does not is no witness,
+     * nor is one on which PHP gives up before, under its default limits.
+     * A witness the engine says nothing about stands as found.
      * Asked of an exponential witness only: a polynomial one starts its run
      * inside a loop the attempt entered before, often on one character,
      * whose quantifier repeats it without the group the engine is asked

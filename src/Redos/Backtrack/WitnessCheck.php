@@ -226,12 +226,13 @@ final class WitnessCheck
      * just before the item that ends the match there when what follows is
      * that rest, and sets the mark "arrived" (ARRIVED), which the engine
      * names on that match. A match without the mark took another way,
-     * whatever byte it ends at: no arrival, but for the retry below.
-     * Null when the engine cannot be asked: the pattern quotes with "\Q",
-     * where the group could be read as characters, sets that mark itself,
-     * stands between a delimiter the group holds with every other one in
-     * its body, or no longer compiles; null too where the attempt exhausts
-     * the limits PHP sets by default.
+     * whatever byte it ends at: no arrival, but for the retry below. An
+     * attempt that exhausts the limits PHP sets by default is no arrival
+     * either: PHP gives up on it, and whatever way it would take past
+     * them, it never gets there. Null when the engine cannot be asked: the
+     * pattern quotes with "\Q", where the group could be read as
+     * characters, sets that mark itself, stands between a delimiter the
+     * group holds with every other one in its body, or no longer compiles.
      *
      * The retry after an empty match is asked as that retry where the head
      * reads past its start: the attempt it follows matched empty there
@@ -275,6 +276,11 @@ final class WitnessCheck
         $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
         $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
         $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
+        $error = $match?->pcreError;
+        if (\PREG_BACKTRACK_LIMIT_ERROR === $error || \PREG_RECURSION_LIMIT_ERROR === $error) {
+            return false;
+        }
+
         if (null === $match?->matched) {
             return null;
         }

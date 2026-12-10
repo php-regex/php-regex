@@ -303,6 +303,40 @@ final class RedosRefutedWitnessTest extends TestCase
     }
 
     /**
+     * PHP gives up on an attempt that exhausts the limits it sets by
+     * default, and an attempt it gives up on before the loop never gets
+     * there. On two pumps of 20 "a" and a "!", the lookahead fails after
+     * each way through the six runs, 2,443,520 steps, past the 1,000,000
+     * PHP allows: the loop after it is never read.
+     */
+    #[Test]
+    public function test_a_loop_php_gives_up_before_is_not_proven_exponential(): void
+    {
+        $pattern = '/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/';
+        $subject = str_repeat('a', 40).'!';
+        $previous = ['pcre.backtrack_limit' => ini_get('pcre.backtrack_limit'), 'pcre.recursion_limit' => ini_get('pcre.recursion_limit')];
+
+        try {
+            ini_set('pcre.backtrack_limit', '1000000');
+            ini_set('pcre.recursion_limit', '100000');
+            $engine = [@preg_match($pattern, $subject), preg_last_error()];
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $previous['pcre.backtrack_limit'] ? '1000000' : $previous['pcre.backtrack_limit']);
+            ini_set('pcre.recursion_limit', false === $previous['pcre.recursion_limit'] ? '100000' : $previous['pcre.recursion_limit']);
+        }
+
+        $this->assertSame([false, \PREG_BACKTRACK_LIMIT_ERROR], $engine, \sprintf('Oracle: PHP gives up on %s under its default limits.', json_encode($subject)));
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit('/(*NO_JIT)(*NO_START_OPT)(?=a*a*a*a*a*a*(?:$|b))(*ACCEPT)(?:a{10}|a{10})*$/A', $subject, 10_000_000), 'Oracle: past those limits, the attempt at the start never gets to the loop.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNotSame(
+            [RedosProof::Proven, RedosComplexity::Exponential],
+            [$analysis->proof, $analysis->complexity],
+            \sprintf('%s is "%s" with the witness %s.', $pattern, $analysis->headline(), $analysis->witness?->render() ?? 'none'),
+        );
+    }
+
+    /**
      * Where the attempt does take the way to the loop, it pays for the run
      * before it settles on the match another way gives: the verdict
      * stands. "(?:\b(?:a|a)*$)?" matches empty at the start of 6 "aa"

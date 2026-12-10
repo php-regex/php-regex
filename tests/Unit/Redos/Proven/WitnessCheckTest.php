@@ -200,16 +200,17 @@ final class WitnessCheckTest extends TestCase
      * The engine is asked under the limits PHP sets by default, whatever
      * the ini says. Past the "x" of "(?<=x)(?:a|a)*$", the group ends the
      * match at once, which a backtrack or recursion limit of 2 leaves no
-     * room for. The attempt of "(?:a|a)*(?=b)b" tries the lookahead after
-     * each way through 18 "a", 1,572,863 steps: a backtrack limit of
-     * 100,000,000 lets it fail, the default one gives up, and nothing is
-     * said.
+     * room for. The attempt of "(?:a|a)*(?=b)b|(?=a)(?:a|a)*$" tries the
+     * lookahead after each way through 18 "a", 1,572,863 steps, before its
+     * second branch gets to the loop: a backtrack limit of 100,000,000 lets
+     * it get there, the default one gives up first, and there is no
+     * arrival.
      */
     #[Test]
     public function test_arrives_is_asked_under_the_limits_php_sets_by_default(): void
     {
         $reached = '/(*NO_JIT)(*NO_START_OPT)(?<=x)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A';
-        $exhausted = '/(*NO_JIT)(*NO_START_OPT)(?:a|a)*(?=b)(?(?=\x{21}\z)(*MARK:arrived)(*ACCEPT))b/A';
+        $exhausted = '/(*NO_JIT)(*NO_START_OPT)(?:a|a)*(?=b)b|(?=a)(?(?='.str_repeat('\x{61}', 18).'\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A';
         $run = str_repeat('a', 18);
         $previous = ['pcre.backtrack_limit' => ini_get('pcre.backtrack_limit'), 'pcre.recursion_limit' => ini_get('pcre.recursion_limit')];
         $engine = [];
@@ -226,8 +227,8 @@ final class WitnessCheckTest extends TestCase
 
             ini_set('pcre.recursion_limit', '100000');
             ini_set('pcre.backtrack_limit', '100000000');
-            $engine['a higher backtrack limit'] = [@preg_match($exhausted, $run.'!'), preg_last_error()];
-            $answers['a higher backtrack limit'] = (new WitnessCheck('/(?:a|a)*(?=b)b/'))->arrives($run, [0x21], 0, 13, false, false);
+            $engine['a higher backtrack limit'] = [@preg_match($exhausted, $run.'!', $matches), $matches['MARK'] ?? null, preg_last_error()];
+            $answers['a higher backtrack limit'] = (new WitnessCheck('/(?:a|a)*(?=b)b|(?=a)(?:a|a)*$/'))->arrives('', [...array_fill(0, 18, 0x61), 0x21], 0, 20, false, false);
             ini_set('pcre.backtrack_limit', '1000000');
             $engine['the default limits'] = [@preg_match($reached, 'xaaaa!', $matches, 0, 1), @preg_match($exhausted, $run.'!'), preg_last_error()];
         } finally {
@@ -238,11 +239,54 @@ final class WitnessCheckTest extends TestCase
         $this->assertSame([
             'pcre.backtrack_limit' => [false, \PREG_BACKTRACK_LIMIT_ERROR],
             'pcre.recursion_limit' => [false, \PREG_RECURSION_LIMIT_ERROR],
-            'a higher backtrack limit' => [0, \PREG_NO_ERROR],
+            'a higher backtrack limit' => [1, 'arrived', \PREG_NO_ERROR],
             'the default limits' => [1, false, \PREG_BACKTRACK_LIMIT_ERROR],
         ], $engine, 'Oracle: what PHP answers on each group under each limit.');
 
-        $this->assertSame(['pcre.backtrack_limit' => true, 'pcre.recursion_limit' => true, 'a higher backtrack limit' => null], $answers);
+        $this->assertSame(['pcre.backtrack_limit' => true, 'pcre.recursion_limit' => true, 'a higher backtrack limit' => false], $answers);
+    }
+
+    /**
+     * PHP gives up on an attempt that exhausts the limits it sets by
+     * default: one that would get to the item past them never gets there,
+     * and there is no arrival. The first branch of
+     * "(?:a|a)*(?=b)b|(?=a)(?:a|a)*$" tries the lookahead after each way
+     * through 18 "a", 1,572,863 steps, before the second gets to the loop;
+     * the first branch of "(?:a|b)*c|a*+(?:!|!)*$" goes 100,001 deep into
+     * as many "a" before the second reads them.
+     *
+     * @param list<int> $rest
+     */
+    #[Test]
+    #[DataProvider('provideAttemptsPastTheLimits')]
+    public function test_arrives_nowhere_where_php_gives_up_before_the_item(string $pattern, string $head, array $rest, int $item, string $asked, string $setting, string $raised, int $error): void
+    {
+        $subject = $head.implode('', array_map(\chr(...), $rest));
+        $previous = ['pcre.backtrack_limit' => ini_get('pcre.backtrack_limit'), 'pcre.recursion_limit' => ini_get('pcre.recursion_limit')];
+
+        try {
+            ini_set('pcre.backtrack_limit', '1000000');
+            ini_set('pcre.recursion_limit', '100000');
+            $engine = [@preg_match($asked, $subject, $matches), preg_last_error()];
+            ini_set($setting, $raised);
+            $engine = [...$engine, @preg_match($asked, $subject, $matches), $matches['MARK'] ?? null];
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $previous['pcre.backtrack_limit'] ? '1000000' : $previous['pcre.backtrack_limit']);
+            ini_set('pcre.recursion_limit', false === $previous['pcre.recursion_limit'] ? '100000' : $previous['pcre.recursion_limit']);
+        }
+
+        $this->assertSame([false, $error, 1, 'arrived'], $engine, \sprintf('Oracle: PHP gives up on %s under its default limits, and gets to the item past them.', $asked));
+
+        $this->assertFalse((new WitnessCheck($pattern))->arrives($head, $rest, 0, $item, false, false), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, head: string, rest: list<int>, item: int, asked: string, setting: string, raised: string, error: int}>
+     */
+    public static function provideAttemptsPastTheLimits(): iterable
+    {
+        yield 'the backtrack limit' => ['pattern' => '/(?:a|a)*(?=b)b|(?=a)(?:a|a)*$/', 'head' => '', 'rest' => [...array_fill(0, 18, 0x61), 0x21], 'item' => 20, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:a|a)*(?=b)b|(?=a)(?(?='.str_repeat('\x{61}', 18).'\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'setting' => 'pcre.backtrack_limit', 'raised' => '100000000', 'error' => \PREG_BACKTRACK_LIMIT_ERROR];
+        yield 'the recursion limit' => ['pattern' => '/(?:a|b)*c|a*+(?:!|!)*$/', 'head' => str_repeat('a', 100_001), 'rest' => [0x21], 'item' => 13, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:a|b)*c|a*+(?(?=\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:!|!)*$/A', 'setting' => 'pcre.recursion_limit', 'raised' => '1000000', 'error' => \PREG_RECURSION_LIMIT_ERROR];
     }
 
     /**

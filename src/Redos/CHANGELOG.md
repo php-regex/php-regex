@@ -897,8 +897,13 @@ CHANGELOG
    there that ends the match.
    `/(?:(?<=!!)(?:\w|a)+$|a*)/m`, whose attempt reads the run with `a*`
    (5 steps on 16 or 32 `aa` and a `!`), is no longer exponential
-   (proven). A verdict found inside a lookaround's body, or raised by
-   its work in a loop, is asked of the engine on its witness, as
+   (proven). An attempt PHP gives up on under its default limits never
+   gets there: `/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/`, whose
+   attempt on two pumps of 20 `a` and a `!` fails in its lookahead
+   without getting to the loop (2,443,520 steps), is no longer
+   exponential (proven) but left to the heuristics. A verdict found
+   inside a lookaround's body, or raised by its work in a loop, is
+   asked of the engine on its witness, as
    `preg_match()` runs the pattern: an exponential one must exhaust a
    match limit of 10,000 within 32 pumps, and one of 80,000 four pumps
    later, a polynomial one take three times as many steps on twice the
