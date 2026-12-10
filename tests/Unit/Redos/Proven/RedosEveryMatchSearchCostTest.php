@@ -388,6 +388,51 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     }
 
     /**
+     * A repeat above 64 leaves the search of every match unread only where
+     * an attempt on a run word goes round it, as one that reads the rest
+     * of the run before it settles on a match at the bound. Where the
+     * repeat bounds each attempt, no path reads a run past a match another
+     * ends, the model tries no run word, and the search stays proven. On
+     * 1,000 run words and a tail that holds the characters each pattern
+     * requires, so that the engine runs every attempt, one pinned 750 then
+     * 500 run words before the end takes as many steps, at least its bound
+     * where it backtracks through it; "\d{1,100}" ends each of its 10
+     * matches at the bound, which costs no step. PHP 8.4.28, PCRE2 10.49,
+     * pcre.jit=0, preg_match_all() on 8,000, 16,000 then 32,000 run words
+     * and the tail: 7.98, 16.40 then 32.73 ms for "\w{1,100}x", 0.58, 1.16
+     * then 2.33 ms for the address.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsAbove64ThatBoundEachAttempt')]
+    public function test_search_of_every_match_stays_proven_where_a_repeat_above_64_bounds_each_attempt(string $pattern, string $run, string $tail, int $matches, int $least): void
+    {
+        $subject = str_repeat($run, 4 * self::QUARTER).$tail;
+        $this->assertSame($matches, preg_match_all(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the matches of '.$pattern.'.');
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $far = PcreAttemptSteps::steps($pinned, $subject, self::QUARTER * \strlen($run));
+        $near = PcreAttemptSteps::steps($pinned, $subject, 2 * self::QUARTER * \strlen($run));
+        $this->assertSame($far, $near, 'Oracle: the attempts of '.$pattern.' take as many steps wherever they start.');
+        $this->assertGreaterThanOrEqual($least, $far, 'Oracle: the steps of an attempt of '.$pattern.'.');
+
+        $analyzer = new RedosAnalyzer();
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+            $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
+            $this->assertTrue($analysis->isProvenSafe(), $pattern.' keeps its proof.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, tail: string, matches: int, least: int}>
+     */
+    public static function provideRepeatsAbove64ThatBoundEachAttempt(): iterable
+    {
+        yield 'matches that end at the bound' => ['pattern' => '/\d{1,100}/', 'run' => '0', 'tail' => '!', 'matches' => 10, 'least' => 1];
+        yield 'attempts that fail past the bound' => ['pattern' => '/\w{1,100}x/', 'run' => 'a', 'tail' => 'x', 'matches' => 1, 'least' => 100];
+        yield 'an address of bounded parts' => ['pattern' => '/[a-z0-9._%+-]{1,100}@[a-z0-9.-]{1,100}\.[a-z]{2,10}/', 'run' => 'a', 'tail' => '@a.aa', 'matches' => 1, 'least' => 100];
+    }
+
+    /**
      * The search of every match is charged to the budget the proof of one
      * attempt shares with the search of preg_match(): one step short of
      * what finding the witness of "a(?:a+\d)?" takes, the model meets its

@@ -1577,7 +1577,8 @@ final class SearchCostProver
      *                                           when one starts anywhere
      * @param bool                 $searches     whether a call goes on to the next character when its
      *                                           attempt fails: not where it is tied to its start
-     * @param bool                 $capped       whether the run words tried stopped short of those found
+     * @param bool                 $capped       whether the run words tried stopped short of those found,
+     *                                           or a call was not read, as callsEnd() says
      * @param bool                 $emptyToo     whether a call may end on an empty match, the loop
      *                                           going one byte on with no retry
      *
@@ -1636,8 +1637,8 @@ final class SearchCostProver
      *                                       several
      * @param bool                 $exact    whether every path the calls went through is one the model
      *                                       reads as the engine does
-     * @param bool                 $capped   whether a match read past the most run words, as shortMatch()
-     *                                       says
+     * @param bool                 $capped   whether a match read past the most run words, or an attempt went
+     *                                       round a bounded repeat read as unbounded, as shortMatch() says
      *
      * @param-out bool $exact
      * @param-out bool $capped
@@ -1729,12 +1730,14 @@ final class SearchCostProver
      * character after it. False when the attempt fails inside the run;
      * null when it reads on with no match, matches empty where the loop
      * retries after such a match, or reads more than MAX_MATCH_WORDS run
-     * words, which $capped then says. The items are kept in the order PCRE2
-     * tries them, each where it comes first: a success ends the items
-     * after it, which are never tried, and those before it go on. The
-     * match is the last success met once they all fail, or come back to
-     * where they were; when they come back to a success, the match reads
-     * the run, and the paths before it succeed inside the run.
+     * words. $capped says the last, and an attempt that went round a
+     * bounded repeat read as unbounded, then matched or read on: the
+     * engine leaves such a repeat at its bound. The items are kept in the
+     * order PCRE2 tries them, each where it comes first: a success ends the
+     * items after it, which are never tried, and those before it go on.
+     * The match is the last success met once they all fail, or come back
+     * to where they were; when they come back to a success, the match
+     * reads the run, and the paths before it succeed inside the run.
      *
      * @param list<int>           $items the attempt's items at its start, in that order
      * @param non-empty-list<int> $word
