@@ -50,13 +50,17 @@ final class ModernizerWhereACallRunsTest extends TestCase
         // interpreter finds a match of each in the subject.
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($written), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $written, $subject));
 
-        $this->assertSame($pattern, self::modernized($pattern));
-
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
         // own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($written, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $written, $subject));
+        }
+
+        $this->assertSame($pattern, self::modernized($pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($written);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject), \sprintf('Oracle, JIT: %s finds nothing in "%s".', $pattern, $subject));
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($written, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $written, $subject));
     }
 
     /**
@@ -98,16 +102,20 @@ final class ModernizerWhereACallRunsTest extends TestCase
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), ' bc bc bd', $asWritten), preg_match(PcreInterpreter::pattern('/(\s+b)c(?1)d/'), ' bc bc bd', $asShorthand)]);
         $this->assertSame([' bc bd', ' bc bd'], [$asWritten[0], $asShorthand[0]]);
 
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: "\s+" made
+        // possessive inside the group finds nothing with the JIT. A PHP of
+        // its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, ' bc bc bd'));
+            $this->assertSame(0, JitInAFreshProcess::matched('/(\s+b)c(?1)d/', ' bc bc bd'));
+        }
+
         $target = PcreTarget::runtime()->withLocale('C');
         $this->assertSame('/\s+bc(?1)(d)/', self::modernized('/[\t\n\x0B\f\r ]+bc(?1)(d)/', $target));
         $this->assertSame($pattern, self::modernized($pattern, $target));
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: "\s+" made
-        // possessive inside the group finds nothing with the JIT. A PHP of
-        // its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, ' bc bc bd'));
-        $this->assertSame(0, JitInAFreshProcess::matched('/(\s+b)c(?1)d/', ' bc bc bd'));
     }
 
     /**
@@ -125,10 +133,14 @@ final class ModernizerWhereACallRunsTest extends TestCase
             $this->assertSame(self::matchesOf($pattern, $subject), self::matchesOf($expected, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $expected, $subject));
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($expected), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $expected, $subject));
         }
-        $this->requiresJit($expected);
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $expected, $subjects[0]));
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $expected, $subjects[0]));
+        }
 
         $this->assertSame($expected, self::modernized($pattern));
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($expected);
     }
 
     /**

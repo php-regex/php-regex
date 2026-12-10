@@ -49,6 +49,13 @@ final class RepeatInCalledGroupTest extends TestCase
         // interpreter finds a match of each in the subject.
         $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $rewrite, $subject));
 
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: one finds a
+        // match the other misses, or another one, with the JIT. A PHP of
+        // its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
+        }
+
         $solver = new LanguageSolver();
         $this->assertNull($solver->runsOfEveryCall($pattern, $rewrite), 'No run proves the pair.');
 
@@ -57,11 +64,8 @@ final class RepeatInCalledGroupTest extends TestCase
         $this->assertInstanceOf(ComplexityException::class, $refusal, \sprintf('%s and %s are compared.', $pattern, $rewrite));
         $this->assertMatchesRegularExpression('/^(?:A pattern whose calls run a part that repeats something some number of times is proven alike to no other spelling|A call that may run its own group again)/', $refusal->getMessage());
 
-        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: one finds a
-        // match the other misses, or another one, with the JIT. A PHP of
-        // its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($rewrite);
-        $this->assertNotSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($rewrite, $subject), \sprintf('Oracle, JIT: %s and %s write the same on "%s".', $pattern, $rewrite, $subject));
     }
 
     /**
@@ -119,12 +123,16 @@ final class RepeatInCalledGroupTest extends TestCase
             $this->assertSame(self::matchesOf($pattern, $subject), self::matchesOf($rewrite, $subject), \sprintf('Oracle: %s and %s differ on "%s".', $pattern, $rewrite, $subject));
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($rewrite), $subject), \sprintf('Oracle, interpreter: %s and %s differ on "%s".', $pattern, $rewrite, $subject));
         }
-        $this->requiresJit($rewrite);
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($rewrite, $subjects[0]), \sprintf('Oracle, JIT: %s and %s differ on "%s".', $pattern, $rewrite, $subjects[0]));
+        }
 
         $solver = new LanguageSolver();
         $this->assertNotNull($solver->runsOfEveryCall($pattern, $rewrite));
         $this->assertTrue($solver->matchEquivalent($pattern, $rewrite)->isEquivalent);
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit($rewrite);
     }
 
     /**
