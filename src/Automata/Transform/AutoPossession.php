@@ -95,10 +95,12 @@ final class AutoPossession
      * sharedWithNonSpace() that would make PCRE2 read one of its repeats as
      * if "\S" shared no character with "\h" or "\v", each group a repeat
      * reads taken out, and whether an option names "\s" ASCII, read only
-     * where there is such a repeat. Kept as long as its tree is: a rule asks
-     * at each group it would report, and reading it walks the whole pattern.
+     * where there is such a repeat; then the source last asked about, and
+     * the answer for each of its flags and locales. Kept as long as its tree
+     * is: a rule asks at each group it would report, and reading it walks
+     * the whole pattern.
      *
-     * @var \WeakMap<NodeInterface, array{array<string, string>, bool}>|null
+     * @var \WeakMap<NodeInterface, array{array<string, string>, bool, string|null, array<string, bool>}>|null
      */
     private static ?\WeakMap $besideNonSpace = null;
 
@@ -340,9 +342,23 @@ final class AutoPossession
     public static function bracketsDecideBesideNonSpace(NodeInterface $pattern, string $flags, string $source, ?string $locale): bool
     {
         self::$besideNonSpace ??= new \WeakMap();
-        [$shares, $asciiSpace] = self::$besideNonSpace[$pattern] ??= self::besideNonSpace($pattern);
+        [$shares, $asciiSpace, $readFor, $decided] = self::$besideNonSpace[$pattern] ??= [...self::besideNonSpace($pattern), null, []];
+        if ([] === $shares) {
+            return false;
+        }
 
-        return [] !== $shares && [] !== array_intersect_key($shares, self::sharedWithNonSpace($flags, $source, $asciiSpace, $locale ?? CharacterTables::BUILT_IN));
+        // Each answer holds for the source it was read for: reading the
+        // options it opens with again for each group would take the square
+        // of their number.
+        $locale ??= CharacterTables::BUILT_IN;
+        $asked = $flags."\0".$locale;
+        if ($readFor !== $source || !isset($decided[$asked])) {
+            $decided = $readFor === $source ? $decided : [];
+            $decided[$asked] = [] !== array_intersect_key($shares, self::sharedWithNonSpace($flags, $source, $asciiSpace, $locale));
+            self::$besideNonSpace[$pattern] = [$shares, $asciiSpace, $source, $decided];
+        }
+
+        return $decided[$asked];
     }
 
     /**
@@ -367,29 +383,25 @@ final class AutoPossession
     public static function meetsNonSpaceWhereSpliced(RegexNode $regex, PcreTarget $target): bool
     {
         $shared = self::sharedWithNonSpace($regex->flags, $regex->source ?? '', self::namesAsciiSpace($regex->pattern), $target->locale);
-        $ancestors = null;
-        $places = null;
-        $inForce = null;
-        $pending = [$regex->pattern];
-        while (null !== $node = array_pop($pending)) {
-            if ($node instanceof CharTypeNode && ('S' === $node->value ? [] !== $shared : isset($shared[$node->value]))) {
-                $ancestors ??= self::ancestors($regex->pattern);
-                $above = $ancestors[$node];
-                $repeat = end($above);
-                if (self::readFromItsStart($regex->pattern, $node, $ancestors, 'S' === $node->value ? null : $inForce ??= CharSetAnalyzer::forRegex($regex, true)->inForce($regex->pattern))
-                    || ($repeat instanceof QuantifierNode && QuantifierType::Possessive !== $repeat->type && self::repeatsSomeNumberOfTimes($repeat)
-                        && isset(self::BESIDE_NON_SPACE[$node->value]) && self::mayEndThePattern($repeat, $ancestors, $places ??= self::places($regex->pattern)))) {
-                    return true;
-                }
-            }
+        if ([] === $shared) {
+            return false;
+        }
 
-            // PCRE2 reads a class whole: "[\S]" is no "\S" to it.
-            if (!self::isClass($node)) {
-                array_push($pending, ...$node->getChildren());
+        foreach (self::repeatsThatMayEndIt($regex->pattern) as $repeat) {
+            $repeated = $repeat->node;
+            if ($repeated instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$repeated->value]) && ('S' === $repeated->value || isset($shared[$repeated->value]))
+                && QuantifierType::Possessive !== $repeat->type && self::repeatsSomeNumberOfTimes($repeat)) {
+                return true;
             }
         }
 
-        return false;
+        // An item "\S" takes a character of whatever the tables stops the
+        // reading of "\h", "\v" and "\R" from the start, not of "\S".
+        $fromTheStart = self::typesReadFromItsStart($regex->pattern);
+
+        return isset($fromTheStart['S'])
+            || ([] !== array_intersect_key($shared, $fromTheStart)
+                && [] !== array_intersect_key($shared, self::typesReadFromItsStart($regex->pattern, CharSetAnalyzer::forRegex($regex, true)->inForce($regex->pattern))));
     }
 
     /**
@@ -975,14 +987,15 @@ final class AutoPossession
         }
 
         $ancestors = self::ancestors($pattern);
-        $places = self::places($pattern);
+        /** @var \WeakMap<NodeInterface, array{array<string, string>, bool}> $after */
+        $after = new \WeakMap();
+        /** @var \WeakMap<NodeInterface, array<string, string>> $fromTheStart */
+        $fromTheStart = new \WeakMap();
         $read = [];
         foreach ($repeats as [$repeat, $besides]) {
             $shares = [];
-            foreach (self::partsReadAfter($repeat, $ancestors, $places) as $part) {
-                foreach (array_intersect_key($besides, self::typesReadFromItsStart($part)) as $shared) {
-                    $shares[$shared] = $shared;
-                }
+            foreach (array_intersect_key($besides, self::typesReadAfter($repeat, $ancestors, $after, $fromTheStart)) as $shared) {
+                $shares[$shared] = $shared;
             }
 
             if ([] !== $shares) {
@@ -994,14 +1007,87 @@ final class AutoPossession
     }
 
     /**
-     * The escapes of a character type PCRE2 may read from the start of the
-     * part (see readFromItsStart()), outside a class, each its own key:
-     * those that nothing before them, in the part, must take a character to
-     * reach.
+     * The escapes typesReadFromItsStart() finds in the parts PCRE2 reads
+     * after the repeat (see partsReadAfter()), each its own key. Read once
+     * for each sequence and each part, so that a long run of repeats is
+     * read in linear time.
+     *
+     * @param \WeakMap<NodeInterface, list<NodeInterface>>                $ancestors
+     * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after        what stands after each item
+     *                                                                                  of a sequence read (see
+     *                                                                                  readAfterEach())
+     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart the escapes read from the
+     *                                                                                  start of each part read
      *
      * @return array<string, string>
      */
-    private static function typesReadFromItsStart(NodeInterface $part): array
+    private static function typesReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $after, \WeakMap $fromTheStart): array
+    {
+        $types = [];
+        $from = $repeat;
+        foreach (array_reverse($ancestors[$repeat]) as $parent) {
+            if ($parent instanceof SequenceNode) {
+                if (!isset($after[$from])) {
+                    self::readAfterEach($parent, $after, $fromTheStart);
+                }
+
+                [$read, $mayMatchNothing] = $after[$from];
+                $types += $read;
+                if (!$mayMatchNothing) {
+                    return $types;
+                }
+            }
+
+            if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent)) {
+                $types += $fromTheStart[$parent->node] ??= self::typesReadFromItsStart($parent->node);
+            }
+
+            $from = $parent;
+        }
+
+        return $types;
+    }
+
+    /**
+     * For each item of the sequence, the escapes typesReadFromItsStart()
+     * finds in the items after it, up to the first that must take a
+     * character, and whether every item after it may match nothing: read
+     * from the last item back.
+     *
+     * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after
+     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart
+     */
+    private static function readAfterEach(SequenceNode $sequence, \WeakMap $after, \WeakMap $fromTheStart): void
+    {
+        $read = [];
+        $mayMatchNothing = true;
+        foreach (array_reverse($sequence->children) as $item) {
+            $after[$item] = [$read, $mayMatchNothing];
+            $types = $fromTheStart[$item] ??= self::typesReadFromItsStart($item);
+            if (self::mayMatchNothing($item)) {
+                $read = $types + $read;
+            } else {
+                $read = $types;
+                $mayMatchNothing = false;
+            }
+        }
+    }
+
+    /**
+     * The escapes of a character type PCRE2 may read from the start of the
+     * part (see readFromItsStart()), outside a class, each its own key:
+     * those that nothing before them, in the part, must take a character to
+     * reach, nor, where the analyzers in force are given, for "\S" repeated
+     * before the part, may take one "\S" takes whatever the tables (see
+     * takesNoSpace()).
+     *
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer>|null $nonSpace the analyzer in force at each
+     *                                                                         node, where "\S" repeated
+     *                                                                         before the part reads it
+     *
+     * @return array<string, string>
+     */
+    private static function typesReadFromItsStart(NodeInterface $part, ?\SplObjectStorage $nonSpace = null): array
     {
         $types = [];
         $pending = [$part];
@@ -1014,7 +1100,7 @@ final class AutoPossession
                 // The first item that must take a character is read last.
                 foreach ($node->children as $child) {
                     $pending[] = $child;
-                    if (!self::mayMatchNothing($child)) {
+                    if (!self::mayMatchNothing($child) || (null !== $nonSpace && self::takesNoSpace($child, $nonSpace))) {
                         break;
                     }
                 }
@@ -1024,6 +1110,38 @@ final class AutoPossession
         }
 
         return $types;
+    }
+
+    /**
+     * The repeats PCRE2, reading on from them, may read past the end of the
+     * pattern from, outside a class: nothing after them must take a
+     * character.
+     *
+     * @return list<QuantifierNode>
+     */
+    private static function repeatsThatMayEndIt(NodeInterface $pattern): array
+    {
+        $repeats = [];
+        $pending = [$pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode) {
+                $repeats[] = $node;
+            }
+
+            if ($node instanceof SequenceNode) {
+                // The last item that must take a character is read last.
+                foreach (array_reverse($node->children) as $child) {
+                    $pending[] = $child;
+                    if (!self::mayMatchNothing($child)) {
+                        break;
+                    }
+                }
+            } elseif (!self::isClass($node)) {
+                array_push($pending, ...$node->getChildren());
+            }
+        }
+
+        return $repeats;
     }
 
     /**
@@ -1293,15 +1411,11 @@ final class AutoPossession
     /**
      * Whether PCRE2, reading the part from its start, may read as far as
      * where the node in it starts: nothing before the node, in the part,
-     * must take a character, nor, for "\S" repeated before the part, may
-     * take one "\S" takes whatever the tables (see takesNoSpace()).
+     * must take a character.
      *
-     * @param \WeakMap<NodeInterface, list<NodeInterface>>           $ancestors
-     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer>|null $nonSpace  the analyzer in force at each
-     *                                                                          node, where "\S" repeated
-     *                                                                          before the part reads it
+     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
      */
-    private static function readFromItsStart(NodeInterface $part, NodeInterface $node, \WeakMap $ancestors, ?\SplObjectStorage $nonSpace = null): bool
+    private static function readFromItsStart(NodeInterface $part, NodeInterface $node, \WeakMap $ancestors): bool
     {
         $inner = $node;
         foreach (array_reverse($ancestors[$node]) as $parent) {
@@ -1315,7 +1429,7 @@ final class AutoPossession
                         break;
                     }
 
-                    if (!self::mayMatchNothing($before) || (null !== $nonSpace && self::takesNoSpace($before, $nonSpace))) {
+                    if (!self::mayMatchNothing($before)) {
                         return false;
                     }
                 }
@@ -1340,32 +1454,6 @@ final class AutoPossession
         $chars = ByteCharSet::empty();
 
         return null !== self::firstChars($item, $inForce, $chars) && $chars->intersects(ByteCharSet::fromBytes(0x21, 0x7E));
-    }
-
-    /**
-     * Whether PCRE2, judging the repeat against what stands after it, may
-     * read past the end of the pattern: nothing after it must take a
-     * character.
-     *
-     * @param \WeakMap<NodeInterface, list<NodeInterface>> $ancestors
-     * @param \WeakMap<NodeInterface, int>                 $places
-     */
-    private static function mayEndThePattern(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $places): bool
-    {
-        $from = $repeat;
-        foreach (array_reverse($ancestors[$repeat]) as $parent) {
-            if ($parent instanceof SequenceNode) {
-                foreach (\array_slice($parent->children, $places[$from] + 1) as $after) {
-                    if (!self::mayMatchNothing($after)) {
-                        return false;
-                    }
-                }
-            }
-
-            $from = $parent;
-        }
-
-        return true;
     }
 
     /**
