@@ -43,7 +43,6 @@ use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
-use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Redos\Exception\ModelLimitException;
 
 /**
@@ -1166,7 +1165,7 @@ final class PnfaBuilder
                 'N' => '.',
                 default => null,
             },
-            $node instanceof UnicodePropNode => 0 !== ($flags & self::CASELESS) && \in_array(Ascii::lower(str_replace([' ', '_', '-', '^', '{', '}'], '', $node->prop)), ['lu', 'll', 'lt'], true)
+            $node instanceof UnicodePropNode => 0 !== ($flags & self::CASELESS) && \in_array(PossessivePairs::looseName(trim($node->prop, '{}')), ['lu', 'll', 'lt'], true)
                 ? 'u'
                 : PossessivePairs::property(trim($node->prop, '{}'), false),
             $node instanceof ExtendedCharClassNode => '?',

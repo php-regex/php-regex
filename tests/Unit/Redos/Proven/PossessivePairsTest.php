@@ -227,6 +227,10 @@ final class PossessivePairsTest extends TestCase
         yield 'a category refused twice' => ['name' => '^N', 'negated' => true, 'expected' => 'pG:N'];
         yield 'a particular category' => ['name' => 'Lu', 'negated' => false, 'expected' => 'pC:Lu'];
         yield 'a particular category written loosely' => ['name' => ' p_C-', 'negated' => false, 'expected' => 'pC:Pc'];
+        yield 'a particular category written with a tab' => ['name' => "L\tu", 'negated' => false, 'expected' => 'pC:Lu'];
+        yield 'a general category written with the other ASCII spaces' => ['name' => "\nL\v\f\r", 'negated' => true, 'expected' => 'PG:L'];
+        yield 'a script written with a tab' => ['name' => "Gr\teek", 'negated' => false, 'expected' => 'pO:greek'];
+        yield 'every character written with a tab' => ['name' => "A\tny", 'negated' => false, 'expected' => 'A'];
         yield 'the last particular category' => ['name' => 'Zs', 'negated' => false, 'expected' => 'pC:Zs'];
         yield 'the first particular category' => ['name' => 'Cc', 'negated' => true, 'expected' => 'PC:Cc'];
         yield 'the cased letters' => ['name' => 'L&', 'negated' => false, 'expected' => 'pL:'];

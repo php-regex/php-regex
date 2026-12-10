@@ -343,6 +343,75 @@ final class RedosAutoPossessionReadingTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.40 the ASCII spaces in a property name are skipped as
+     * the space is: "\P{L\t}" is "\P{L}", and a repeat beside one is made
+     * possessive, or left as written, as beside the name the tables spell.
+     *
+     * @param list<string> $possessive the repeats the model reads possessive, as written
+     */
+    #[Test]
+    #[DataProvider('providePropertiesNamedWithWhiteSpace')]
+    public function test_a_property_named_with_white_space_is_read_as_the_name_the_tables_spell(string $pattern, string $subject, array $possessive): void
+    {
+        $this->requiresPcre2('10.40', $pattern);
+        $this->assertSame([] === $possessive ? 1 : 0, preg_match($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        $this->assertSame($possessive, self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, possessive: list<string>}>
+     */
+    public static function providePropertiesNamedWithWhiteSpace(): iterable
+    {
+        yield 'two general categories refused, one with a tab' => ['pattern' => "/\\P{L\t}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\t}+"]];
+        yield 'with a line feed' => ['pattern' => "/\\P{L\n}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\n}+"]];
+        yield 'with a vertical tab' => ['pattern' => "/\\P{L\v}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\v}+"]];
+        yield 'with a form feed' => ['pattern' => "/\\P{L\f}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\f}+"]];
+        yield 'with a carriage return' => ['pattern' => "/\\P{L\r}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\P{L\r}+"]];
+        yield 'one general category refused, with a tab and without' => ['pattern' => "/\\P{L\t}+\\P{L}/u", 'subject' => '!!', 'possessive' => []];
+        yield 'a particular category with a tab among the word characters' => ['pattern' => "/\\p{P\tc}+\\w/u", 'subject' => '__', 'possessive' => ["\\p{P\tc}+"]];
+    }
+
+    /**
+     * Under i a case property named with white space is the one the tables
+     * spell, which PCRE2 reads as the cased letters from 10.45: the model
+     * does not compare it either, and beside a letter it reads on every
+     * release no proof is given.
+     */
+    #[Test]
+    #[DataProvider('provideCasePropertiesNamedWithWhiteSpace')]
+    public function test_a_case_property_named_with_white_space_under_i_loses_the_proof(string $property, string $letter, string $otherCase): void
+    {
+        $this->requiresPcre2('10.40', $property);
+        $cased = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $alone = '/^'.$property.'+$/iu';
+        $this->assertSame([$cased ? 1 : 0, 1], [preg_match($alone, $otherCase), preg_match($alone, $letter)], 'Oracle: under i '.$property.' reads "'.$otherCase.'" from PCRE2 10.45, "'.$letter.'" on every release.');
+
+        $pattern = '/'.$property.'+'.$letter.'/iu';
+
+        try {
+            self::readPossessive($pattern);
+            $this->fail($pattern.' is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeat at offset 0 possessive is outside the backtracking model', $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{property: string, letter: string, otherCase: string}>
+     */
+    public static function provideCasePropertiesNamedWithWhiteSpace(): iterable
+    {
+        yield 'capitals, with a tab' => ['property' => "\\p{L\tu}", 'letter' => 'A', 'otherCase' => 'a'];
+        yield 'small letters, with a line feed' => ['property' => "\\p{L\nl}", 'letter' => 'a', 'otherCase' => 'A'];
+        yield 'title case, with a carriage return' => ['property' => "\\p{\rLt}", 'letter' => "\u{1C5}", 'otherCase' => 'a'];
+    }
+
+    /**
      * Under i "\p{LU}" is the "\p{Lu}" PCRE2 reads as the cased letters from
      * 10.45, whatever the case of its letters: the model does not compare it
      * either, and no proof is given.

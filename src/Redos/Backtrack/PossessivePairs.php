@@ -87,6 +87,12 @@ final class PossessivePairs
     private const PARTICULAR = ' cc cf cn co cs ll lm lo lt lu mc me mn nd nl no pc pd pe pf pi po ps sc sk sm so zl zp zs ';
 
     /**
+     * What PCRE2 skips in a property name from 10.40: the ASCII spaces, "_"
+     * and "-".
+     */
+    private const SKIPPED = " \t\n\v\f\r_-";
+
+    /**
      * The categories PCRE2 reads the letters and digits ("A"), the spaces
      * ("S") and the word characters ("W") as made of: two general ones,
      * then a general and a particular one that hold a character of the
@@ -155,7 +161,7 @@ final class PossessivePairs
             $negated = !$negated;
         }
 
-        $loose = Ascii::lower(str_replace([' ', '_', '-', '^'], '', $name));
+        $loose = self::looseName($name);
         if ('any' === $loose) {
             return $negated ? 'u' : 'A';
         }
@@ -170,6 +176,15 @@ final class PossessivePairs
             str_contains(self::PARTICULAR, ' '.$loose.' ') => 'C:'.Ascii::upperFirst($loose),
             default => 'O:'.$loose,
         };
+    }
+
+    /**
+     * A property name as PCRE2 looks it up from 10.40: in lower case,
+     * without what it skips, nor a "^".
+     */
+    public static function looseName(string $name): string
+    {
+        return Ascii::lower(str_replace(str_split(self::SKIPPED.'^'), '', $name));
     }
 
     /**
