@@ -105,7 +105,17 @@ CHANGELOG
    the request on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, keeps
    `GET //`: an overlap, where it was reported shadowed, and reachable
    under `--reachability`. Earlier releases answer `GET //` with a 404, and
-   the route stays shadowed there.
+   7.4.26, 8.1.14 and 8.2.1 take it as is for the earlier route: the route
+   stays shadowed there.
+ * `regex:routes` reads a path ending on two slashes as `symfony/routing`
+   7.4.26, 8.1.14 and 8.2.1 do: a route ending on a variable with no slash
+   after it takes such a path as is, for any method, where earlier
+   releases read it for the slash when its last variable was left out,
+   `/{a<.+>}/{b?}` redirecting `GET /x//` to `/x` and passing `POST /x//`
+   on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, is shadowed there,
+   `/{x<[^/]+>?}` taking `GET //`, and `--reachability` reports it
+   unreachable, as it does `/{p<[^/]+//>}` for `POST` after
+   `/{a<.+>}/{b?}`.
  * `regex:routes` reads an optional variable the path ends on as one the
    router may leave out after a value ending on the slash, and the path
    then as one it takes as is: `/{a<x/>}{b<\d+>?1}` takes `/x//`, `/x`

@@ -1984,13 +1984,28 @@ final class RouteConflictAnalyzerTest extends TestCase
         ];
         // The earlier route reads "//" for its slash, its variable left
         // out: before symfony/routing 6.4.51, 7.4.24 and 8.1.12, and on
-        // 8.0, the matcher answers it with a 404, and since, it redirects
-        // nothing to "/" and passes the request on.
+        // 8.0, the matcher answers it with a 404, and from those releases,
+        // it redirects nothing to "/" and passes the request on. Since
+        // 7.4.26, 8.1.14 and 8.2.1, it reads no path ending on two slashes
+        // for the slash, and takes "//" as is.
+        $passesTheRootOn = !$trims && FrameworkMatcher::readsTwoSlashesForTheSlash();
+        $rootTakenBy = $trims ? null : ($passesTheRootOn ? 'later' : 'earlier');
         yield 'an empty value, after a route that reads the root with one more slash for its slash' => [
             'earlier' => ['/{x<[^/]+>?}', ['GET']],
             'later' => ['/{y<a?>}', ['GET']],
-            'probes' => [['GET', '/', 'earlier'], ['GET', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
-            'type' => $trims ? 'shadowed' : 'overlap',
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $rootTakenBy], ['HEAD', '//', $rootTakenBy]],
+            'type' => $passesTheRootOn ? 'overlap' : 'shadowed',
+        ];
+        // The earlier route passes on a request of any other method it
+        // reads for its slash: "//" goes to the later route, which takes it
+        // with its empty value, but since symfony/routing 7.4.26, 8.1.14
+        // and 8.2.1, which take it as is for the earlier one.
+        $readsTwoSlashes = FrameworkMatcher::readsTwoSlashesForTheSlash();
+        yield 'an empty value, for any method, after a route for any method that reads the root with one more slash for its slash' => [
+            'earlier' => ['/{x<[^/]+>?}', []],
+            'later' => ['/{y<(?:)>}', []],
+            'probes' => [['GET', '/', 'earlier'], ['POST', '/', 'earlier'], ['GET', '//', $rootTakenBy], ['POST', '//', $readsTwoSlashes ? 'later' : 'earlier']],
+            'type' => $readsTwoSlashes ? 'overlap' : 'shadowed',
         ];
         // An optional variable left out leaves the value before it ending
         // on the slash: the matcher reads "/x//" for its slash only where
@@ -2053,6 +2068,7 @@ final class RouteConflictAnalyzerTest extends TestCase
      * A conflict the trailing slash makes notes what the matcher does with
      * a GET request of its example: it redirects it to the earlier route,
      * matches it as is under a variable whose captured value ends on the
+     * slash, or on a path ending on two slashes where it reads none for the
      * slash, or answers "/" with more slashes with a 404.
      *
      * @param array{0: string, 1: list<string>, 2: list<string>} $earlier path, methods, schemes
@@ -2093,6 +2109,17 @@ final class RouteConflictAnalyzerTest extends TestCase
                 'later' => ['/{p</+>}', ['GET'], []],
                 'answer' => '404',
                 'note' => 'The earlier route answers GET and HEAD requests for "/" followed by more slashes with a 404.',
+            ];
+        }
+        // Since symfony/routing 7.4.26, 8.1.14 and 8.2.1, a route ending on
+        // a variable takes a path ending on two slashes as is, its variable
+        // left out: before, the earlier route passes "//" on.
+        if (!FrameworkMatcher::readsTwoSlashesForTheSlash()) {
+            yield 'two slashes the earlier route matches as is, its variable left out' => [
+                'earlier' => ['/{x<[^/]+>?}', ['GET'], []],
+                'later' => ['/{p</>}', ['GET'], []],
+                'answer' => 'match',
+                'note' => 'GET and HEAD requests ending on two slashes are matched as is by the earlier route.',
             ];
         }
         yield 'a path the earlier route matches as is' => [

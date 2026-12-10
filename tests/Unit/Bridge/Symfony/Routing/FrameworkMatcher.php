@@ -62,6 +62,23 @@ final class FrameworkMatcher
     }
 
     /**
+     * Whether the matcher reads a path ending on two slashes for the slash
+     * of a route ending on a variable, as symfony/routing does before
+     * 7.4.26, 8.1.14 and 8.2.1, on 6.4 through 6.4.51, and on 8.0: where
+     * PCRE left the variable out, it tries the route on the path with
+     * every trailing slash trimmed off, so "/{x<[^/]+>?}" passes "//" on.
+     * Since those releases, the route takes such a path as is.
+     */
+    public static function readsTwoSlashesForTheSlash(): bool
+    {
+        $routes = new RouteCollection();
+        $routes->add('x', new Route('/{x<[^/]+>?}'));
+        $routes->add('any', new Route('/{p<.*>}'));
+
+        return 'any' === self::reached($routes, 'POST', '//');
+    }
+
+    /**
      * The route a request reaches: the route of the redirect when the
      * matcher redirects, null when no route takes the request.
      *

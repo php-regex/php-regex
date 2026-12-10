@@ -93,6 +93,8 @@ final class RouteConflictAnalyzer
 
     private static ?bool $groupsHostsOnAnyVariable = null;
 
+    private static ?bool $readsTwoSlashesForTheSlash = null;
+
     private readonly LanguageSolver $solver;
 
     public function __construct(
@@ -828,7 +830,9 @@ final class RouteConflictAnalyzer
      * method, or any when the earlier route takes no GET, on
      * a path of its own that ends on the slash, "/" aside, which the
      * matcher never reads for its slash: a path of its regex, or one the
-     * "/?" of the dumper ends.
+     * "/?" of the dumper ends. Where the matcher reads no path ending on
+     * two slashes for the slash (see readsTwoSlashesForTheSlash()), the
+     * path ends on one slash alone.
      *
      * @phpstan-param RouteDescriptor $earlier
      * @phpstan-param RouteDescriptor $later
@@ -840,7 +844,7 @@ final class RouteConflictAnalyzer
         return !str_ends_with($earlier['path'], '/')
             && self::endsOnAVariable($earlier['path'])
             && (!$this->listHolds(['GET', 'HEAD'], $later['methods']) || !$this->listHolds($earlier['methods'], ['GET']))
-            && $this->sharesAString($this->pathsTakenAsIs($later, $options), '^.+/$', $options)
+            && $this->sharesAString($this->pathsTakenAsIs($later, $options), self::readsTwoSlashesForTheSlash() ? '^.+/$' : '^.*[^/]/$', $options)
             && $this->readsOwnPathsForTheSlash($earlier, $options);
     }
 
@@ -913,9 +917,11 @@ final class RouteConflictAnalyzer
      * paths its own "/?" ends, when it takes GET. For another method it
      * takes the paths of its regex, with those its "/?" ends on a slash
      * when it has one after its variable, which it takes as is whatever
-     * PCRE captured. "/{x<a>}/" before "/{y<a/>}" leaves it "/a//", and
-     * "/{x<a|ab>}" before "/a{y<b?>}" the POST requests of "/a/", which it
-     * reads for its slash and passes on.
+     * PCRE captured, and with those its "/?" ends on two slashes when it
+     * ends on a variable and the matcher reads no such path for the slash
+     * (see pathsWithTwoSlashes()). "/{x<a>}/" before "/{y<a/>}" leaves it
+     * "/a//", and "/{x<a|ab>}" before "/a{y<b?>}" the POST requests of
+     * "/a/", which it reads for its slash and passes on.
      *
      * @phpstan-param RouteDescriptor $earlier
      * @phpstan-param RouteDescriptor $later
@@ -932,10 +938,30 @@ final class RouteConflictAnalyzer
         if ($this->redirects($earlier, $later) && $this->listHolds(['GET', 'HEAD'], $later['methods'])) {
             $stopped = $earlier['slashPattern'];
         } else {
-            $stopped = str_ends_with($earlier['path'], '/') ? $this->pathsTakenAsIs($earlier, $options) : $earlier['pathPattern'];
+            $stopped = str_ends_with($earlier['path'], '/') ? $this->pathsTakenAsIs($earlier, $options) : $this->pathsWithTwoSlashes($earlier, $options);
         }
 
         return !$this->solver->subsetOf($taken, $stopped, $options)->isSubset;
+    }
+
+    /**
+     * The paths of the route's regex, with, where the matcher reads no path
+     * ending on two slashes for the slash (see readsTwoSlashesForTheSlash())
+     * and the route reads a path of its own for the slash, those the "/?"
+     * of the dumper ends on two slashes, which it takes as is for any
+     * method: "/{x<[^/]+>?}" takes "//", and "/{a<.+>}/{b?}" "/x//". A
+     * route whose last variable captures the slash matches them already.
+     *
+     * @phpstan-param RouteDescriptor $route
+     *
+     * @throws ComplexityException    When the solver gives up on the requirement
+     * @throws SemanticErrorException When PCRE2 refuses the requirement
+     */
+    private function pathsWithTwoSlashes(array $route, SolverOptions $options): string
+    {
+        $end = !self::readsTwoSlashesForTheSlash() && $this->readsOwnPathsForTheSlash($route, $options) ? strrpos($route['pathPattern'], '$') : false;
+
+        return false === $end ? $route['pathPattern'] : substr_replace($route['pathPattern'], '(?:/(?<=//))?', $end, 0);
     }
 
     /**
@@ -1015,8 +1041,11 @@ final class RouteConflictAnalyzer
      * dumper, "/{p}//" taking "/x/", and redirects none of them. The slash of
      * "/" is no trailing one: there, the matcher redirects no request to
      * "/", and passes "//" on where a route reads it for its slash, its
-     * last variable left out, as "/{x<[^/]+>?}" does. A regex of the
-     * application's own with no "$" is taken as it is.
+     * last variable left out, as "/{x<[^/]+>?}" does, on the releases that
+     * read a path ending on two slashes for the slash: since 7.4.26, 8.1.14
+     * and 8.2.1, the route takes it as is (see
+     * readsTwoSlashesForTheSlash()). A regex of the application's own with
+     * no "$" is taken as it is.
      *
      * @param bool $lastVariableOptional whether the route ends on a variable it may leave out
      *
@@ -1046,7 +1075,7 @@ final class RouteConflictAnalyzer
 
         if (!$static && !$trims) {
             // "(?<=..)" leaves out the "/" of "//": the head matched it.
-            $readsTheRoot = $lastVariableOptional && self::readsTheRootForItsSlash($head.$any.$tail);
+            $readsTheRoot = $lastVariableOptional && self::readsTwoSlashesForTheSlash() && self::readsTheRootForItsSlash($head.$any.$tail);
 
             return [$regex, $head.($readsTheRoot ? '(?:(?<=..)/)?$' : $any).$tail, $head.'(?<=..)/$'.$tail];
         }
@@ -1091,6 +1120,31 @@ final class RouteConflictAnalyzer
         }
 
         return self::$trimsEveryTrailingSlash;
+    }
+
+    /**
+     * Whether the compiled matcher reads a path ending on two slashes for
+     * the slash of a route ending on a variable with no slash after it, as
+     * symfony/routing does before 7.4.26, 8.1.14 and 8.2.1, on 6.4 through
+     * 6.4.51, and on 8.0: where PCRE left the variable out, it tries the
+     * route on the path with every trailing slash trimmed off, and when
+     * that is a path of the route, redirects a GET or HEAD request to it
+     * when the route takes GET, unless it is "/", and passes any other on,
+     * as it does with a path ending on one slash. Since those releases,
+     * the route takes such a path as is. Read on the matcher installed:
+     * whether "/{x<[^/]+>?}" passes "//" on to a catch-all declared after
+     * it.
+     */
+    private static function readsTwoSlashesForTheSlash(): bool
+    {
+        if (null === self::$readsTwoSlashesForTheSlash) {
+            $routes = new RouteCollection();
+            $routes->add('x', new Route('/{x<[^/]+>?}'));
+            $routes->add('any', new Route('/{p<.*>}'));
+            self::$readsTwoSlashesForTheSlash = 'any' === (new CompiledUrlMatcher((new CompiledUrlMatcherDumper($routes))->getCompiledRoutes(), new RequestContext()))->match('//')['_route'];
+        }
+
+        return self::$readsTwoSlashesForTheSlash;
     }
 
     /**
@@ -1692,9 +1746,11 @@ final class RouteConflictAnalyzer
      * What the matcher does with a GET or HEAD request of the path, which
      * differs from a path of the earlier route by its trailing slashes: it
      * takes as is a path ending on the slash under a variable whose value
-     * PCRE captures with the slash, or with a slash after it, and reads
-     * any other for its slash, answering "/" with more slashes with a 404
-     * and redirecting the rest to the earlier route.
+     * PCRE captures with the slash, or with a slash after it, and one
+     * ending on two slashes under a variable with no slash after it where
+     * it reads none for the slash (see readsTwoSlashesForTheSlash()), and
+     * reads any other for its slash, answering "/" with more slashes with
+     * a 404 and redirecting the rest to the earlier route.
      *
      * @phpstan-param RouteDescriptor $earlier
      */
@@ -1702,6 +1758,10 @@ final class RouteConflictAnalyzer
     {
         if (null !== $path && str_ends_with($path, '/') && self::endsOnAVariable($earlier['path']) && !self::capturesWithoutTheSlash($earlier, $path)) {
             return 'GET and HEAD requests differing by a trailing slash are matched as is by the earlier route, as PCRE captures its last variable.';
+        }
+
+        if (null !== $path && str_ends_with($path, '//') && !str_ends_with($earlier['path'], '/') && self::endsOnAVariable($earlier['path']) && !self::readsTwoSlashesForTheSlash()) {
+            return 'GET and HEAD requests ending on two slashes are matched as is by the earlier route.';
         }
 
         if (null !== $path && null === self::landing($path)) {
@@ -1748,8 +1808,12 @@ final class RouteConflictAnalyzer
      * methods it does not redirect, such a route is read as taking its
      * paths that end on no slash alone, as it is when the solver gives up
      * on its requirement, and as redirecting on its own schemes alone: a
-     * path it may redirect, it may take as is instead, there alone. A route whose last variable captures the slash takes
-     * every path it matches as is, and redirects none.
+     * path it may redirect, it may take as is instead, there alone. Where
+     * the matcher reads no path ending on two slashes for the slash (see
+     * readsTwoSlashesForTheSlash()), it also takes as is, for any method,
+     * each such path its regex matches with the "/?" of the dumper:
+     * "/{x<[^/]+>?}" takes "//". A route whose last variable captures the
+     * slash takes every path it matches as is, and redirects none.
      *
      * @phpstan-param RouteDescriptor $route
      *
@@ -1774,6 +1838,11 @@ final class RouteConflictAnalyzer
         }
 
         $requests = [[$methods, $schemes, $host, false === $end ? $route['pathPattern'] : substr_replace($route['pathPattern'], '(?<!./)', $end, 0)]];
+        $twoSlashes = false === $end || self::readsTwoSlashesForTheSlash() ? false : strrpos($route['slashPattern'], '$');
+        if (false !== $twoSlashes) {
+            $requests[] = [$methods, $schemes, $host, substr_replace($route['slashPattern'], '(?<=//)', $twoSlashes, 0)];
+        }
+
         if ($redirects && false !== $end) {
             $requests[] = [self::listOf(['GET', 'HEAD'], ''), $schemes, $host, $route['pathPattern']];
         }
