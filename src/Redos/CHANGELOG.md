@@ -250,7 +250,10 @@ CHANGELOG
    attempt went round a repeat above 64, and no witness is found, and where
    the model meets its limits: `/a(?:a+\d|a{1,64})?/` and
    `/a(?:a+\d|a{1,100})?/` (4.0 and 2.5 ms through `preg_match_all()` on
-   32,000 `a`, `pcre.jit=0`) were proven safe.
+   32,000 `a`, `pcre.jit=0`) were proven safe. So does the search of a lazy
+   `Strings::matchAll()` with no witness behind a lookaround, whose short
+   matches it does not read: `/(?=a)a(?:a+\d)?/A` (67 ms on 16,000 `a`)
+   was proven safe for that loop.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its

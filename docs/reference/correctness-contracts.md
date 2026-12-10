@@ -193,8 +193,8 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms);
     `/(?<=a)aaa(?:a+\d)?/`, whose calls start three characters apart from the second, is (22 ms). The retry after
     an empty match behind a lookaround is read so too, before the short matches: `/(?<=a)(?:a+\d)?/` is reported
-    (133 ms). A lazy `Strings::matchAll()` leaves such a cost unreported: its short matches behind a lookaround
-    are not read, and its search is not taken for unread.
+    (133 ms). A lazy `Strings::matchAll()` does not read its short matches behind a lookaround: where it finds no
+    witness, its search goes unread, as for `/(?=a)a(?:a+\d)?/A` (18 then 67 ms on 8,000 then 16,000 `a`).
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

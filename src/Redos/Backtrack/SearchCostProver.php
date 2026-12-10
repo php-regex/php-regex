@@ -507,6 +507,10 @@ final class SearchCostProver
                 $exact = false;
             }
 
+            // The loop of a lazy Strings::matchAll() is not read so: behind a
+            // lookaround, where it finds no witness, its search goes unread.
+            $capped = $capped || ($matchLoop && null === $found && [] !== $pnfa->marks);
+
             // The search of preg_match() through a lookaround, whose body
             // may read the run, through an atomic body kept with every way
             // through it, which may succeed where the engine, committed to

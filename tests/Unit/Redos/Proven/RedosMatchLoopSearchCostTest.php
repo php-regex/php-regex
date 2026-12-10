@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Redos\Backtrack\SearchCostProver;
 use PHPRegex\Redos\Backtrack\SearchCostReplayer;
 use PHPRegex\Redos\ConfirmationOptions;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
+use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\SearchCostCause;
@@ -148,6 +150,44 @@ final class RedosMatchLoopSearchCostTest extends TestCase
         // The first call matches the whole run behind the lookbehind, which
         // the model does not keep.
         yield 'first call that matches the run' => ['pattern' => '/(?<!a)a+|a(?:a+\d)?/'];
+    }
+
+    /**
+     * Behind a lookaround the model counts no success, and the short
+     * matches of this loop are not read with each lookaround taken to
+     * hold, as those of preg_match_all() are: where it finds no witness,
+     * its search goes unread in either mode. Each call of
+     * "(?=a)a(?:a+\d)?" under A matches the "a" it starts on once "a+\d"
+     * has read the rest of the run: 4.94, 17.74 then 67.38 ms on 4,000,
+     * 8,000 then 16,000 "a" and "!", PHP 8.4.28, PCRE2 10.49, pcre.jit=0.
+     */
+    #[Test]
+    #[DataProvider('provideLoopsWhoseCallsMatchBehindALookaround')]
+    public function test_match_loop_search_goes_unread_behind_a_lookaround(string $pattern): void
+    {
+        $subject = str_repeat('a', 4 * self::QUARTER).'!';
+        $this->assertGreaterThanOrEqual(4 * self::QUARTER - 1, self::matchLoop(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the loop of '.$pattern.' does not match each "a".');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+
+        $analyzer = new RedosAnalyzer();
+        foreach ([$analyzer->analyzeMatchLoop($pattern), $analyzer->analyzeMatchLoop($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $context = $pattern.' in '.$analysis->mode->value.' mode';
+            $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, 'safe (proven)'], [$analysis->proof, $analysis->complexity, $analysis->headline()], $context.': one attempt stays proven linear.');
+            $this->assertNull($analysis->searchCost, $context);
+            $this->assertNull($analysis->everyMatchSearchCost, $context);
+            $this->assertFalse($analysis->isProvenSafe(), $context.': the proof of safety goes.');
+            $this->assertContains(SearchCostProver::UNREAD, $analysis->abstractions, $context);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLoopsWhoseCallsMatchBehindALookaround(): iterable
+    {
+        yield 'lookahead before the match, under A' => ['pattern' => '/(?=a)a(?:a+\d)?/A'];
+        yield 'lookahead after the first character, under A' => ['pattern' => '/a(?=a)(?:a+\d)?/A'];
+        yield 'lookahead behind \G' => ['pattern' => '/\G(?=a)a(?:a+\d)?/'];
     }
 
     /**
