@@ -795,8 +795,14 @@ final class PnfaBuilder
         $bounds = $node->bounds;
         $body = $node->node;
         if (!$body instanceof GroupNode) {
+            // A repeat compared with nothing is not named: naming a class
+            // may ask the engine for its set.
+            if (null === $bounds || $bounds->min === $bounds->max || QuantifierType::Possessive === $node->type) {
+                return;
+            }
+
             $name = $body instanceof LiteralNode && 1 !== \count(Utf8::decode($body->value, $this->unicode) ?? []) ? 'u' : $this->compiledName($body, $flags);
-            if (null === $bounds || null === $name || $bounds->min === $bounds->max || QuantifierType::Possessive === $node->type) {
+            if (null === $name) {
                 return;
             }
 

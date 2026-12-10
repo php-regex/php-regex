@@ -20,6 +20,7 @@ use PHPRegex\Redos\Backtrack\Budget;
 use PHPRegex\Redos\Backtrack\PnfaBuilder;
 use PHPRegex\Redos\Exception\ModelLimitException;
 use PHPRegex\Redos\RedosAnalyzer;
+use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Tests\Support\PcreGates;
@@ -431,6 +432,34 @@ final class RedosAutoPossessionReadingTest extends TestCase
         }
 
         $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze('/\P{L_u}+\P{L_l}/iu')->proof);
+    }
+
+    /**
+     * A group allowed no round is compiled once, and skipped: PCRE2 compares
+     * a repeat of a varying count in it, and the model names its class, but
+     * it compares a repeat of an exact count, or a possessive one, with
+     * nothing, and the model does not ask the engine for its class. Under
+     * iu asking for a class scans the Unicode range, which a budget of a
+     * thousand steps does not cover.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsInAGroupAllowedNoRound')]
+    public function test_only_a_compared_repeat_in_a_group_allowed_no_round_has_its_class_read(string $pattern, RedosProof $proof): void
+    {
+        $this->assertSame([1, 0], [preg_match($pattern, ''), preg_match($pattern, 'ab')], 'Oracle: '.$pattern.' reads nothing.');
+
+        $this->assertSame($proof, (new RedosAnalyzer(options: new RedosOptions(maxSteps: 1_000)))->analyze($pattern)->proof, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, proof: RedosProof}>
+     */
+    public static function provideRepeatsInAGroupAllowedNoRound(): iterable
+    {
+        yield 'an exact count' => ['pattern' => '/^(?:[a-z]{2}){0}$/iu', 'proof' => RedosProof::Proven];
+        yield 'an exact count, possessive' => ['pattern' => '/^(?:[a-z]{2}+){0}$/iu', 'proof' => RedosProof::Proven];
+        yield 'a possessive repeat' => ['pattern' => '/^(?:[a-z]++){0}$/iu', 'proof' => RedosProof::Proven];
+        yield 'a varying count, which PCRE2 compares' => ['pattern' => '/^(?:[a-z]+){0}$/iu', 'proof' => RedosProof::BudgetExceeded];
     }
 
     /**
