@@ -472,7 +472,9 @@ final class RouteReachabilityTest extends TestCase
      * earlier route alone, blind to the routes the matcher tries before
      * it, and reads some routes as taking less than they do: a request
      * another route takes first names that route, and a route that takes
-     * none first is left out.
+     * none first is left out. The matcher alone tells first, over a set of
+     * requests, that none reaches the route and which routes take one of
+     * them first.
      *
      * @param list<array{0: string, 1: list<string>, 2: list<string>}> $routes path, methods and schemes, in the order the routes are declared: the last one is read
      * @param list<string>                                             $takers the routes named, in the order the matcher tries them
@@ -487,6 +489,13 @@ final class RouteReachabilityTest extends TestCase
         }
         $name = 'r'.(\count($routes) - 1);
         $last = [$name => $declared[$name]];
+
+        // Oracle: the matcher serves the route none of the requests tried,
+        // and the earlier routes that take one of them first are those
+        // named (see firstTakersOnTheMatcher()).
+        [$firstTakers, $served] = self::firstTakersOnTheMatcher($declared, $name);
+        $this->assertSame([], $served, $name.' gets '.json_encode($served[0] ?? null));
+        $this->assertSame($takers, $firstTakers);
 
         $route = self::route(self::analyzer()->analyzeReachability(self::collection($declared))->routes, $name);
 
@@ -980,6 +989,67 @@ final class RouteReachabilityTest extends TestCase
 
         $this->assertTrue(self::route($report->routes, 'closing')['reachable']);
         $this->assertFalse(self::route($report->routes, 'later')['reachable']);
+    }
+
+    /**
+     * The earlier routes that take a request first from a route, as the
+     * framework's matcher alone answers, in the order they are declared,
+     * and the requests the route still gets with every route declared:
+     * over every GET, HEAD, POST and PUT request on http and https whose
+     * path is the slash and up to three characters among "a", "b", "c",
+     * "n", "0" and the slash. An earlier route takes a request first when
+     * the matcher serves it to the route with the routes declared before
+     * that one, and no longer with that one too.
+     *
+     * @param array<string, Route> $declared the routes in the order they are declared
+     * @param string               $name     the route read, declared after the others
+     *
+     * @return array{list<string>, list<array{method: string, scheme: string, host: string, path: string}>}
+     */
+    private static function firstTakersOnTheMatcher(array $declared, string $name): array
+    {
+        $last = [$name => $declared[$name]];
+        $earlier = array_keys(array_diff_key($declared, $last));
+        $compiled = [];
+        for ($count = 0; $count <= \count($earlier); $count++) {
+            $compiled[] = (new CompiledUrlMatcherDumper(self::collection(\array_slice($declared, 0, $count, true) + $last)))->getCompiledRoutes();
+        }
+
+        $paths = ['/'];
+        $tails = [''];
+        for ($length = 1; $length <= 3; $length++) {
+            $longer = [];
+            foreach ($tails as $tail) {
+                foreach (str_split('abcn0/') as $character) {
+                    $longer[] = $tail.$character;
+                    $paths[] = '/'.$tail.$character;
+                }
+            }
+            $tails = $longer;
+        }
+
+        $takers = $served = [];
+        foreach (['GET', 'HEAD', 'POST', 'PUT'] as $method) {
+            foreach (['http', 'https'] as $scheme) {
+                foreach ($paths as $path) {
+                    $request = ['method' => $method, 'scheme' => $scheme, 'host' => '', 'path' => $path];
+                    $before = 0;
+                    while ($before < \count($compiled) && FrameworkMatcher::serves($compiled[$before], $name, $request)) {
+                        $before++;
+                    }
+
+                    if (\count($compiled) === $before) {
+                        $served[] = $request;
+                    } elseif (0 < $before) {
+                        $takers[$before - 1] = $earlier[$before - 1];
+                    }
+                }
+            }
+        }
+
+        ksort($takers);
+
+        return [array_values($takers), $served];
     }
 
     private static function analyzer(): RouteConflictAnalyzer
