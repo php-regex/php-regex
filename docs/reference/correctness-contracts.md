@@ -221,8 +221,11 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   `matchEquivalent()` reads the same flags except `m`, which
   it refuses, refuses the same start options, the newline conventions where `$` or `\Z` reads them, and a dot or
   `\N` under `(*CRLF)`, which reads a `\r` alone but not one before a `\n`. A search that writes a `\r` or a `\n`
-  as a character of its own, and that no `^` nor `.*` leads, tries every start, the one between a `\r` and a `\n`
-  too, with the JIT and without: the solvers read it as written.
+  as a character of its own, in a class too, and that no `^` nor `.*` leads, tries every start, the one between a `\r` and a `\n`
+  too, with the JIT and without: the solvers read it as written. One that writes neither, read as bytes, that matches
+  one character or none and whose classes each hold both or neither, goes past that start with the JIT and without:
+  `equivalent()` and the other questions about languages read it so. A rewrite under these three conventions is
+  proven only where both spellings are surely searched from the same starts.
 - **Lookarounds and anchors:** Lookaheads and lookbehinds, positive and negative, are read, and so are `\b` and `\B`,
   as the lookarounds they stand for. `^`, `$`, `\A`, `\z` and `\Z` are read wherever they stand, under `/m` too:
   `/(?:^|,)a/` and `/^\d+$/m` are answered. A lookaround inside a lookaround, an anchor or word boundary inside a
@@ -256,7 +259,7 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
 ## Symfony Bridge Analyzers
 
 **Routes (`regex:routes`)**
-- **Semantics:** Analyzes compiled Symfony route regexes with automata comparisons, pairing the routes in declaration order as the router's first match does: shadowed when an earlier route covers a later one, an overlap when they share some paths only. The trailing slashes of a request are read as the application's `symfony/routing` reads them: a route with no variable takes its path with any number of them before 6.4.51, 7.4.24 and 8.1.12, and on 8.0, and with one at most since, and a route tried with a regex takes the path the router's optional slash ends when the value of the variable it ends on ends on the slash or is empty.
+- **Semantics:** Analyzes compiled Symfony route regexes with automata comparisons, pairing the routes in declaration order as the router's first match does: shadowed when an earlier route covers a later one, an overlap when they share some paths only. The trailing slashes of a request are read as the application's `symfony/routing` reads them: a route with no variable takes its path with any number of them before 6.4.51, 7.4.24 and 8.1.12, and on 8.0, and with one at most since, and a route tried with a regex takes the path the router's optional slash ends when the value of the variable it ends on ends on the slash or is empty, and, since 7.4.26, 8.1.14 and 8.2.1, every path ending on two slashes its regex matches with that slash, the variable left out or not.
 - **Guarantee:** Sound for supported regex subset and route conditions considered in analysis.
 - **Fallbacks:** A route whose path regex carries unsupported flags is reported and skipped. A host requirement the analysis cannot read, under unsupported flags among others, is reported. Two hosts the analysis cannot compare, one it cannot read or two the solver gives up on, leave the pair to its paths, the finding noting the hosts were not evaluated: where the paths would make the later route shadowed, the pair is an overlap, as no verdict calls a route unreachable on a host the analysis did not read, unless the earlier route names no host and so takes every one. `--reachability` gives a route on such a host no verdict, and reads it as taking no request. Route conditions are treated as unknown. Two routes the router may try in either order are skipped: hosts that part on letter case alone, and, before `symfony/routing` 6.4.51, 7.4.24 and 8.1.12 and on 8.0, distinct hosts whose shared end holds a variable next to other characters in its label or one that may match a dot.
 

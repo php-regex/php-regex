@@ -252,7 +252,17 @@ CHANGELOG
    and `(?:)` were reported. A target that names no locale but C may run
    under any tables, and keeps them too; one that names a locale whose
    tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does, still reports
-   them.
+   them. Nor in a pattern that holds, or would hold, a repeat of `\h` or
+   `\v` before `\S`, or of `\S` before `\h`, `\v` or `\R`, where `\S` may
+   take one of their characters: without `u` or `(*UCP)`, or under `(?aS)`
+   or `(?a)`. PCRE2 makes such a repeat possessive as if the two shared no
+   character, and under `C`'s tables, which leave 0x85 and 0xA0 out of
+   `\s`, `/^(?:\v)+\S\z/` finds `\x85\x85` where `/^\v+\S\z/` finds
+   nothing, and `/^\v+?(?:)\S\z/` finds it where `/^\v+?\S\z/` does not;
+   `(?:\v)`, `(?:\h)` in `/^(?:\h)+\S\z/`, `(?:\S)` in `/^(?:\S)+\h\z/`,
+   `/^(?:\S)+\v\z/` and `/^(?:\S)+\R\z/`, and `(?:)` were reported. A
+   target that names a locale whose tables hold the byte in `\s`, as
+   macOS's fr_FR.UTF-8 holds 0xA0, still reports them.
  * `regex.lint.anchor.impossible.start` reports `^` under `m` after a
    character that ends no line under the newline convention (`/a$^/m`,
    `/(*CRLF)a$\r^\n/m`), beside `\z` once a character was read (`/a\z^/m`,
@@ -665,6 +675,23 @@ CHANGELOG
    possessive quantifiers or word boundaries took from 15 seconds to
    almost a minute to lint, it takes a fraction of one; the findings are
    the same.
+ * Nine rules lint a long pattern in a time that grows with its length,
+   where it grew with its square, and their findings are the same.
+   `regex.lint.charclass.single`, `regex.lint.group.redundant`,
+   `regex.lint.group.empty`, `regex.lint.quantifier.useless` and
+   `regex.lint.quantifier.emptyRepeat` read only the end of the text
+   before a rewrite to tell whether it joins an escape with the text after
+   it: 19,900 `\{[a]` took 4 seconds, they take 0.3.
+   `regex.lint.literal.invisible` finds the `\Q...\E` quote that holds a
+   character by halving the list of quotes: 12,000 quotes of a zero-width
+   space took 6 seconds, they take 0.25. `regex.lint.anchor.impossible.end`
+   reads the items after each end anchor where they stand: 12,000 `a$\n`
+   under `(*ANYCRLF)` took over two minutes, twice as many take under a
+   second. `regex.lint.quantifier.possessiveImpossible` looks for the item
+   after a repeat only after a repeat: `a*+`, 39,592 comments and `a` took
+   32 seconds, they take 0.12. `regex.lint.flag.useless.i` reads the
+   options in force at each node once for the pattern: `(?i)` and 12,000
+   letters took 37 seconds, they take 0.06.
  * A script run reads what its body reads, where the rules took it for an
    item that reads nothing: `regex.lint.quantifier.emptyRepeat` no longer
    reports `/(?:(*sr:ö)|è)+/u`, and `regex.lint.anchor.impossible.start`

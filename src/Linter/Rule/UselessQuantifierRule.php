@@ -56,8 +56,7 @@ final class UselessQuantifierRule extends AbstractLintRule
             return [];
         }
 
-        $source = $context->pattern->source;
-        if (EscapeJoin::extends(substr($source, 0, max(0, $node->node->getEndPosition())), substr($source, max(0, $node->getEndPosition())))) {
+        if (EscapeJoin::separatesBetween($context->pattern->source, $node->node->getEndPosition(), $node->getEndPosition(), '')) {
             return [];
         }
 

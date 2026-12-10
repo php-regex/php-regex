@@ -160,7 +160,10 @@ CHANGELOG
    prints every key whatever the method (`left_only_example` and
    `right_only_example` in snake_case), and a failure as the error envelope:
    stage `usage` for an option, `pattern` for an invalid pattern (with its
-   `validation`) or one the automata cannot read.
+   `validation`) or one the automata cannot read. Its `target` names what
+   the verdict is a verdict of, as the solver's result carries it: the PHP,
+   the PCRE2 and the locale the application's `Regex` service read the two
+   patterns for, `{"php": "8.4.27", "pcre": "10.49", "locale": "C"}`.
  * The `ValidRegex` rule validates a pattern a user submits, with the
    application's `Regex` service and the library's message; with
    `redos: true` a ReDoS severity from `redosThreshold` (`high`) up is

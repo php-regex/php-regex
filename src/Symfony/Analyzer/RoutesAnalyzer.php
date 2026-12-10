@@ -231,6 +231,12 @@ final class RoutesAnalyzer implements AnalyzerInterface
     }
 
     /**
+     * The analysis proves that the earlier routes take every request of
+     * the route together, none of them alone as it reads them. A route the
+     * matcher shows alone taking one of them first is named alone, and may
+     * take more of them than the analysis reads: one that takes as is a
+     * path whose slash PCRE captured.
+     *
      * @phpstan-param RouteReach $route
      */
     private function buildReachabilityIssue(array $route): AnalysisIssue
@@ -248,7 +254,10 @@ final class RoutesAnalyzer implements AnalyzerInterface
             CheckOutcome::Fail,
             \sprintf('%s (#%d) %s %s', $route['name'], $route['index'], self::ARROW_LABEL, implode(' + ', $names)),
             $details,
-            ['No earlier route takes every request of this one, but together they do: it is unreachable.'],
+            1 === \count($names) ? [
+                'No earlier route takes every request of this one as the analysis reads the routes, but several together do: it is unreachable.',
+                'The matcher shows the route named taking a request of this one first, and it may take more of them than the analysis reads.',
+            ] : ['No earlier route takes every request of this one, but together they do: it is unreachable.'],
         );
     }
 

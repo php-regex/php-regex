@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\PatternLinter;
 use PHPRegex\Linter\Rule\RuleCatalog;
+use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\LinearTimeAssertions;
 use PHPRegex\Toolkit\Regex;
@@ -210,6 +211,236 @@ final class LongSequenceLintTimeTest extends TestCase
     }
 
     /**
+     * The rules that offer to take brackets or a count out ask of each one
+     * whether it keeps an escape, or an open brace, apart from the text
+     * beside it, and read for it the end of the text before it and the
+     * start of the text after it: 39,600 classes of one letter, each after
+     * an escaped brace, took some 16 s, four times the 4 s of half as many,
+     * when each one copied the pattern on both sides of it and looked for
+     * an escape from each backslash and each brace before it. The rules on
+     * redundant groups, on empty groups and on repeats of an item that may
+     * match nothing ask as the one on classes does. The patterns are twice
+     * as long as the default limit lets one be.
+     *
+     * @param string $rewritten the item as the hint writes it
+     */
+    #[Test]
+    #[DataProvider('provideRewritesAfterEscapes')]
+    public function test_the_rules_asking_whether_a_rewrite_joins_an_escape_read_a_long_pattern_in_linear_time(string $item, string $rule, int $count, string $rewritten, string $hint): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: four items
+        // and the four the hint writes find the same matches, the escaped
+        // brace kept apart from the letter.
+        $small = '/'.str_repeat($item, 4).'/';
+        $subjects = ['{a{a{a{a', 'x{a{a{a{a{a', '{{a{a{a{a', '{a{a{a', '{a{a{A{a', '{a{a{a{b', 'a{a{a{a{', ''];
+        $found = self::matchesIn($small, $subjects);
+        $this->assertSame([1, 1, 1, 0, 0, 0, 0, 0], array_column($found, 0), $small);
+        $this->assertSame($found, self::matchesIn('/'.str_repeat($rewritten, 4).'/', $subjects), $small);
+
+        // Each of the four is reported with that rewrite.
+        $this->assertSame(array_fill(0, 4, $hint), array_map(static fn (RuleViolation $issue): ?string => $issue->hint, self::findings($small, $rule)));
+
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/'.str_repeat($item, 4 * $count).'/');
+        $linter = new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $issues = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$issues): void {
+            $issues = $linter->analyze($tree);
+        }, $count, $item.' read by '.$rule);
+        $this->assertCount(4 * $count, $issues, $item.' is reported each time.');
+    }
+
+    /**
+     * The rule on invisible characters tells of each one whether a quote
+     * holds it, which decides the escape it offers: 12,000 quotes of a
+     * letter and a zero-width space took some 6 s, four times the 1.6 s of
+     * half as many, when each character was looked for in every quote of
+     * the pattern.
+     */
+    #[Test]
+    public function test_the_rule_on_invisible_characters_reads_a_long_pattern_of_quotes_in_linear_time(): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: three quotes
+        // of a letter and a zero-width space, and the three with each space
+        // written as the hint writes it, find the same matches; the escape
+        // written inside a quote reads its own text.
+        $small = '/'.str_repeat("\\Qa\u{200B}\\E", 3).'/';
+        $subjects = [str_repeat("a\u{200B}", 3), 'x'.str_repeat("a\u{200B}", 4), str_repeat("a\u{200B}", 2), 'aaa', str_repeat('a\xE2\x80\x8B', 3), ''];
+        $found = self::matchesIn($small, $subjects);
+        $this->assertSame([1, 1, 0, 0, 0, 0], array_column($found, 0));
+        $this->assertSame($found, self::matchesIn(str_replace("\u{200B}", '\E\xE2\x80\x8B\Q', $small), $subjects));
+        $this->assertSame([0, 0, 0, 0, 1, 0], array_column(self::matchesIn('/'.str_repeat('\Qa\xE2\x80\x8B\E', 3).'/', $subjects), 0));
+
+        // Each of the three is reported with that escape.
+        $this->assertSame(array_fill(0, 3, 'Write "\E\xE2\x80\x8B\Q" in its place.'), array_map(static fn (RuleViolation $issue): ?string => $issue->hint, self::findings($small, 'literal.invisible')));
+
+        $count = 3000;
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.str_repeat("\\Qa\u{200B}\\E", 4 * $count).'/');
+        $linter = new PatternLinter(rules: ['literal.invisible' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $issues = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$issues): void {
+            $issues = $linter->analyze($tree);
+        }, $count, 'quotes of a zero-width space read by literal.invisible');
+        $this->assertCount(4 * $count, $issues);
+    }
+
+    /**
+     * The rule on end anchors reads the items after each one where they
+     * stand in their sequence: 24,749 anchors between a letter and a
+     * newline, as many as the default limit lets a pattern hold, took some
+     * 4 s, four times as long as half as many, when each one copied the
+     * rest of its sequence. The patterns here are half as long again.
+     *
+     * @param list<bool> $matchedAlone whether each anchor of three items, the
+     *                                 others taken out, finds a match
+     */
+    #[Test]
+    #[DataProvider('provideEndAnchorsBeforeItems')]
+    public function test_the_rule_on_end_anchors_reads_a_long_sequence_in_linear_time(string $prefix, string $item, string $flags, int $count, int $issues, array $matchedAlone): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: in three
+        // items, each anchor kept alone finds a match in the text they spell,
+        // with a newline, a carriage return or a letter around it, or none.
+        $small = $prefix.str_repeat($item, 3);
+        $text = stripcslashes(str_replace('$', '', str_repeat($item, 3)));
+        $subjects = [];
+        foreach (['', 'x', "\n", "\r\n"] as $before) {
+            foreach (['', "\n", "\r", "\r\n", 'x', "\n\n"] as $after) {
+                $subjects[] = $before.$text.$after;
+            }
+        }
+        $matched = [];
+        for ($offset = strpos($small, '$'); false !== $offset; $offset = strpos($small, '$', $offset + 1)) {
+            $alone = '/'.str_replace('$', '', substr($small, 0, $offset)).'$'.str_replace('$', '', substr($small, $offset + 1)).'/'.$flags;
+            $matched[$offset] = \in_array(1, array_map(static fn (string $subject): int|false => preg_match($alone, $subject), $subjects), true);
+        }
+        $this->assertSame($matchedAlone, array_values($matched), $small);
+
+        // The anchors reported in the three items are those that find none.
+        $this->assertSame(array_keys($matched, false, true), array_map(static fn (RuleViolation $issue): ?int => $issue->offset, self::findings('/'.$small.'/'.$flags, 'anchor.impossible.end')));
+
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/'.$prefix.str_repeat($item, 4 * $count).'/'.$flags);
+        $linter = new PatternLinter(rules: ['anchor.impossible.end' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, $prefix.$item.' under "'.$flags.'" read by anchor.impossible.end');
+        $this->assertCount($issues, $found);
+    }
+
+    /**
+     * The rule on possessive repeats looks for the item after a repeat past
+     * the comments, and after a repeat only: 39,592 comments took some
+     * 32 s, four times the 8 s of half as many, when the item after each
+     * comment was looked for past all the comments left. The pattern is
+     * twice as long as the default limit lets one be.
+     */
+    #[Test]
+    public function test_the_rule_on_possessive_repeats_reads_a_long_sequence_of_comments_in_linear_time(): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: past three
+        // comments, "a*+" leaves the letter after them nothing to match,
+        // where the greedy repeat the hint offers gives one back.
+        $small = '/a*+'.str_repeat('(?#c)', 3).'a/';
+        $subjects = ['a', 'aa', 'aaaa', 'ba', 'xaay', ''];
+        $this->assertSame([0, 0, 0, 0, 0, 0], array_map(static fn (string $subject): int|false => preg_match($small, $subject), $subjects));
+        $this->assertSame([1, 1, 1, 1, 1, 0], array_map(static fn (string $subject): int|false => preg_match(str_replace('*+', '*', $small), $subject), $subjects));
+
+        // The repeat is reported in the three, once.
+        $this->assertSame([0], array_map(static fn (RuleViolation $issue): ?int => $issue->offset, self::findings($small, 'quantifier.possessiveImpossible')));
+
+        $count = 9898;
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null, 'max_pattern_length' => 200_000])->parse('/a*+'.str_repeat('(?#c)', 4 * $count).'a/');
+        $linter = new PatternLinter(rules: ['quantifier.possessiveImpossible' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, 'comments after a possessive repeat read by quantifier.possessiveImpossible');
+        $this->assertCount(1, $found, 'The repeat is read against the letter past the comments.');
+    }
+
+    /**
+     * The rule on a useless i reads the options in force at every node of
+     * the pattern in one walk: 12,000 letters after "(?i)" took some 37 s
+     * under i, four times the 9 s of half as many, when the options before
+     * each letter were read again from the start of the pattern.
+     */
+    #[Test]
+    #[DataProvider('provideLettersAfterAnOptionSettingI')]
+    public function test_the_rule_on_a_useless_i_reads_a_long_pattern_of_letters_in_linear_time(string $prefix, string $item, int $count): void
+    {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: three letters
+        // find the same matches with i and without it, each reading its case
+        // from the option before it; written without the options, i tells
+        // them apart.
+        $small = '/'.$prefix.str_repeat($item, 3).'/';
+        $subjects = ['aaa', 'AAA', 'aAa', 'Aaa', 'aaA', 'aab', 'xAAAx', 'aa', ''];
+        $found = self::matchesIn($small, $subjects);
+        $this->assertSame([1, 1, 1, 1, 1, 0, 1, 0, 0], array_column($found, 0), $small);
+        $this->assertSame($found, self::matchesIn($small.'i', $subjects), $small);
+        $this->assertNotSame(self::matchesIn('/aaa/', $subjects), self::matchesIn('/aaa/i', $subjects));
+
+        // The i of the three is reported.
+        $this->assertSame(['regex.lint.flag.useless.i'], array_map(static fn (RuleViolation $issue): string => $issue->id, self::findings($small.'i', 'flag.useless.i')));
+
+        // Parsed before: only the reading of the rule is timed.
+        $tree = Regex::create(['cache' => null])->parse('/'.$prefix.str_repeat($item, 4 * $count).'/i');
+        $linter = new PatternLinter(rules: ['flag.useless.i' => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false));
+
+        $found = [];
+        $this->assertLinearTime(static function () use ($tree, $linter, &$found): void {
+            $found = $linter->analyze($tree);
+        }, $count, $prefix.$item.' under i read by flag.useless.i');
+        $this->assertCount(1, $found, 'Each letter reads its i from the option before it: the i of the pattern is useless.');
+    }
+
+    /**
+     * @return iterable<string, array{prefix: string, item: string, count: int}>
+     */
+    public static function provideLettersAfterAnOptionSettingI(): iterable
+    {
+        yield 'letters after one option' => ['prefix' => '(?i)', 'item' => 'a', 'count' => 3000];
+        yield 'each letter after its own option' => ['prefix' => '', 'item' => '(?i)a', 'count' => 1200];
+        yield 'each letter in a group setting the option' => ['prefix' => '', 'item' => '(?i:a)', 'count' => 1200];
+    }
+
+    /**
+     * @return iterable<string, array{prefix: string, item: string, flags: string, count: int, issues: int, matchedAlone: list<bool>}>
+     */
+    public static function provideEndAnchorsBeforeItems(): iterable
+    {
+        $count = 9000;
+
+        // The last anchor stands before the newline that may end the subject.
+        yield 'before a newline' => ['prefix' => '', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count - 1, 'matchedAlone' => [false, false, true]];
+        // Under m each one stands before a line end.
+        yield 'before a newline, under m' => ['prefix' => '', 'item' => 'a$\n', 'flags' => 'm', 'count' => $count, 'issues' => 0, 'matchedAlone' => [true, true, true]];
+        yield 'before a letter, under m' => ['prefix' => '', 'item' => 'a$b\n', 'flags' => 'm', 'count' => $count, 'issues' => 4 * $count, 'matchedAlone' => [false, false, false]];
+        // Where a newline may be two characters long, each anchor looked for
+        // an "(*ACCEPT)" in all the items after it, and read them all over
+        // the newline: 6,000 anchors took some 16 s, four times the 4 s of
+        // half as many.
+        yield 'before a line feed, under (*CRLF)' => ['prefix' => '(*CRLF)', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count, 'matchedAlone' => [false, false, false]];
+        yield 'before a line feed, under (*ANYCRLF)' => ['prefix' => '(*ANYCRLF)', 'item' => 'a$\n', 'flags' => '', 'count' => $count, 'issues' => 4 * $count - 1, 'matchedAlone' => [false, false, true]];
+    }
+
+    /**
+     * @return iterable<string, array{item: string, rule: string, count: int, rewritten: string, hint: string}>
+     */
+    public static function provideRewritesAfterEscapes(): iterable
+    {
+        yield 'classes of one letter' => ['item' => '\{[a]', 'rule' => 'charclass.single', 'count' => 9900, 'rewritten' => '\{a', 'hint' => 'Write "a" instead.'];
+        yield 'counts of one' => ['item' => '\{a{1}', 'rule' => 'quantifier.useless', 'count' => 8000, 'rewritten' => '\{a', 'hint' => 'Remove the {1} quantifier; it does not change the match.'];
+    }
+
+    /**
      * @return iterable<string, array{item: string, rule: string, issues: int}>
      */
     public static function provideRulesOnNestedRepeats(): iterable
@@ -233,5 +464,34 @@ final class LongSequenceLintTimeTest extends TestCase
         yield 'dots or newlines' => ['item' => 'x(?:.|\n)', 'rule' => 'alternation.dotNewline'];
         yield 'empty alternatives' => ['item' => 'x(?:a|)', 'rule' => 'alternation.empty'];
         yield 'two repeats of one character' => ['item' => 'xa*a+', 'rule' => 'quantifier.concatenation'];
+    }
+
+    /**
+     * The findings of the rule alone on the pattern.
+     *
+     * @return list<RuleViolation>
+     */
+    private static function findings(string $pattern, string $rule): array
+    {
+        return (new PatternLinter(rules: [$rule => true] + array_fill_keys(RuleCatalog::lintRuleIds(), false)))->analyze(Regex::create(['cache' => null])->parse($pattern));
+    }
+
+    /**
+     * What preg_match_all() finds with the pattern in each subject: how many
+     * matches, and each with its offset.
+     *
+     * @param list<string> $subjects
+     *
+     * @return list<array{int|false, array<array-key, mixed>}>
+     */
+    private static function matchesIn(string $pattern, array $subjects): array
+    {
+        $found = [];
+        foreach ($subjects as $subject) {
+            $matches = [];
+            $found[] = [preg_match_all($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), $matches];
+        }
+
+        return $found;
     }
 }

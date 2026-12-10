@@ -58,7 +58,7 @@ final class WholePatternRefusalTest extends TestCase
             'message' => 'PCRE2\'s JIT',
         ];
         yield 'a match that may start between cr and lf, compared' => [
-            'ask' => static fn (LanguageSolver $solver): mixed => $solver->matchEquivalent('/(*ANYCRLF)\na/', '/(*ANYCRLF)[\n]a/'),
+            'ask' => static fn (LanguageSolver $solver): mixed => $solver->matchEquivalent('/(*ANYCRLF)\na/', '/(*ANYCRLF)[^b]a/'),
             'message' => $between,
         ];
         yield 'a search that may start between cr and lf, compiled' => [

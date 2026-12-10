@@ -168,13 +168,37 @@ repeat of `\w` possessive before that byte, lazy ones too, as if 0xFF were no wo
 character, whatever the tables say. Under fr_FR.ISO8859-1, where `\w` takes 0xFF,
 `/\xFF+\w/` finds nothing in `\xFF\xFF` and `/\w+\xFF/` nothing in `a\xFF\xFF`, with and
 without the JIT, in PCRE2 10.49, where `/(?:\xFF)+\w/`, `/\xFF+[\w]/` and `/[\w]+\xFF/`
-find them: a repeat written as a group and a class are read as written. Both solvers refuse
-a pattern with such a repeat, of the byte written out or as an escape, of a class that names
-it, or of U+0178, which folds to it under UTF, with `\w` outside a class, or that byte,
-anywhere after it, and such a pattern never reads alike with another, unless the target
-names a locale whose tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does. A target that
-names no locale but C may run under any, and is refused too. `u` reads `\w` from the
-Unicode properties, and is read.
+find them: a repeat written as a group and a class are read as written. A group counted
+twice or more is compiled once per round, so that a repeat at the end of one round stands
+before the start of the next: `/(?:\w\xFF+){2}/` finds nothing in `a\xFF\xFF\xFF`, where
+`/(?:\w(?:\xFF)+){2}/` finds it. Both solvers refuse a pattern with such a repeat, of the
+byte written out or as an escape, of a class that names it, or of U+0178, which folds to it
+under UTF, with `\w` outside a class, or that byte, anywhere after it or anywhere in a group
+counted twice or more around it, and such a pattern never reads alike with another, unless
+the target names a locale whose tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does. A
+target that names no locale but C may run under any, and is refused too. `u` reads `\w`
+from the Unicode properties, and is read.
+
+PCRE2 likewise makes a repeat of `\h` or `\v` possessive before `\S`, and a repeat of `\S`
+possessive before `\h`, `\v` or `\R`, lazy ones too, as if they shared no character. Yet
+where `\s` reads the character tables, `\S` takes each byte they leave out of `\s`: C's
+leave out 0x85, which `\v` and `\R` take, and 0xA0, which `\h` takes. `/^\v+\S\z/` finds
+nothing in `\x85\x85` and `/^\S+\h\z/` nothing in `a\xA0`, with and without the JIT, from
+PCRE2 10.39 to 10.49, where `/^(?:\v)+\S\z/` and `/^[\S]+\h\z/` find them. Under `(*UTF)`
+without UCP, `\S` takes the characters of `\h` and `\v` past 0xFF too, whatever the tables:
+`/(*UTF)^\S+\h\z/` finds nothing in `"a\u{1680}"`. Both solvers refuse a pattern with such a
+repeat, the other one outside a class where PCRE2 may read it from the repeat, a counted
+group's next round included, and such a pattern never reads alike with another, unless the
+target names a locale whose tables hold the byte in `\s`, as macOS's fr_FR.UTF-8 holds
+0xA0. `u` and `(*UCP)` read `\s` from the Unicode properties, which take every character of
+`\h` and `\v`, and are read, unless `(?aS)` or `(?a)` gives `\s` back to the tables; so are
+`\R` repeated before `\S`, a class, `[\S]+\h`, and a repeat written as a group,
+`(?:\S)+\h`. Spliced into a larger pattern, as a router splices a requirement, a pattern
+that may start with `\S`, `\h`, `\v` or `\R` outside a class, or end with a repeat of `\S`,
+`\h` or `\v`, reads like no other: `[\S]+` and `\S+` run alike, yet
+`/(?P<a>[\S]+)(?P<b>\h)/` finds `a\xA0` where `/(?P<a>\S+)(?P<b>\h)/` finds nothing. A
+letter, a digit or a punctuation mark in front, which `\S` always takes, stops the engine:
+`[0-9]?\v` and `\d?\v` still read alike.
 
 Where a pattern sets no first character of its own, PCRE2 may take the one a lookahead
 it opens on asserts: the compiler takes `a` from `(?=a)`, and the start-up study the one
@@ -304,7 +328,16 @@ and `\d`), or one whose changed parts are each proven alone: the strings two pat
 match prove no `$matches`. `/a(?!b)/` and `/a/` match the same strings whole, yet on `"ab"`
 only the second matches; `/(?:a|ab)(?!c)/` and `/(?:ab|a)(?!c)/` match `"a"` and `"ab"`
 there. Two patterns read alike only when their `(?(DEFINE)...)` groups are written alike:
-the normal form leaves out what a DEFINE holds, which only a subroutine call runs.
+the normal form leaves out what a DEFINE holds, which only a subroutine call runs. Under
+`(*CRLF)`, `(*ANYCRLF)` or `(*ANY)` the starts a search tries hang on what a pattern
+spells, a `\r` or a `\n` above all (see [Lookarounds](#lookarounds)): a rewrite is
+offered only where both spellings are surely searched from the same starts.
+`/(*ANYCRLF)\n{0}\s\z/` writes a `\n` and finds the `\n` of `"\r\n"`, where
+`/(*ANYCRLF)\s\z/` finds nothing, and `/(*ANYCRLF)(?:.)*\n/` finds it where
+`/(*ANYCRLF).*\n/`, searched line by line, does not: both are kept as written. So is a
+pattern of two characters or more that spells neither and may start with a `\n`, whose
+starts the JIT chooses by the characters it looks for: the JIT of PCRE2 10.49 finds
+`"\n1a"` in `"\r\n1a"` with `/(*ANYCRLF)\s\da/` and nothing with `/(*ANYCRLF)\s[0-9]a/`.
 
 A changed part is proven alone when the rest of both patterns is the same and the part,
 made of characters, classes, alternatives and repetitions only, matches the strings the
@@ -603,14 +636,26 @@ that starts between a `\r` and the `\n` after it, where the pattern writes neith
 its first try where a `^` under `/m` or a `.*` leads it, which the JIT does not always do.
 It skips no other start, so the solver reads the search both ways, every start and every
 start but those, and answers where both read alike: `/(*ANYCRLF)\r^\n/m` and
-`/(*ANYCRLF)b?$/m` are read, while `/(*ANYCRLF)^$/m` is refused: the only empty line of
-`"x\r\n"` stands between its `\r` and its `\n`, where the engine finds no match. A pattern
-that writes a `\r` or a `\n` as a character of its own (`\n`, `\x0a`, `\cJ`, outside a
-class), in a branch no subject takes too, is searched from every start, with the JIT and
+`/(*ANYCRLF)b?$/m` are read. Where they differ, it answers when what the pattern writes
+says which starts the engine tries, with the JIT and without. A pattern
+that writes a `\r` or a `\n` as a character of its own (`\n`, `\x0a`, `\cJ`, or in a
+class as one of its characters or either end of a range: `[\r\n]`, `[^a\n]`, `[\n-\x0c]`),
+in a branch no subject takes too, is searched from every start, with the JIT and
 without, unless each of its alternatives starts with `^` or `.*`: it is read as written.
-`/(*ANYCRLF)\na/` finds `"\na"` in `"\r\na"`, and so does `/(*ANYCRLF)\sa|[^\s\S]\n/`,
-where `/(*ANYCRLF)\sa/` finds nothing without the JIT. A match of the whole string starts
-at its start, and is read whatever the pattern.
+`/(*ANYCRLF)\na/` finds `"\na"` in `"\r\na"`, and so do `/(*ANYCRLF)[\r\n]a/` and
+`/(*ANYCRLF)\sa|[^\s\S]\n/`, where `/(*ANYCRLF)\sa/` finds nothing without the JIT. A class
+that leaves one character out, `[^\n]`, is that character negated to PCRE2, and writes
+none: neither does a range that only holds them, `[\x00-\x20]`. A pattern that spells
+neither anywhere, read as bytes, that matches one character or none, and whose classes
+each hold both or neither, is searched from every start but that one, and read so: the
+engine looks for a start by the characters a match may start with, tries the `\r` and
+goes past the `\n`. `/(*ANYCRLF)\s\z/` finds nothing in `"\r\n"`, and `/(*ANYCRLF)^$/m`
+no empty line in `"x\r\n"`, whose only one stands between the `\r` and the `\n`. Any other
+search is refused: with two characters the JIT looks for the second, and `/(*ANYCRLF)\sa/`
+finds `"\na"` in `"\r\na"` with it and nothing without; a class that holds one of the two
+alone leaves the `\r` untried, and `/(*ANYCRLF)[\x00-\x0c]\z/` finds the `\n`; and under
+`/u` a character is more than one code unit. A match of the whole
+string starts at its start, and is read whatever the pattern.
 
 Under `(*CRLF)` the newline is two characters, which no set of one character says: the dot
 and `\N` take a `\r` and a `\n`, each alone, and not the `\r` a `\n` follows. The solver
@@ -644,7 +689,8 @@ verbatim:
 | a character repeated before an atomic group or a possessive repeat of a group that may match nothing, `a+(?:b)?+a` | `PCRE2 makes a character repeated before a possessive or atomic group that may match nothing possessive, as if the group could not be skipped, which the automata solver does not read.` |
 | without `u`, under a target that names no locale but C, a commitment proven on a byte past ASCII against `\w`, `\s`, a POSIX class or a class under `i` that folds apart | `Without "u", PHP hands PCRE2 the character tables of the locale a program sets: a possessive quantifier or an atomic group proven on a byte past ASCII beside a class holds under the tables of C alone, and the target names no other locale.` |
 | without `u`, unless the target names a locale whose tables leave 0xFF out of `\w`, a repeat of the byte 0xFF with `\w` after it, or of `\w` with that byte after it, `\xFF+\w` | `Without "u", PCRE2 makes a repeat of the byte 0xFF possessive before "\w", and one of "\w" before that byte, as if 0xFF were no word character, which the tables of a locale may make it: the automata solver does not read that, and the target names no locale whose tables leave 0xFF out of "\w".` |
-| a dot or `\N` repeated some number of times with `\R` right after it, or `\R` repeated with a dot or `\N` right after it, under any newline convention but `(*ANY)`: `.*\R`, `(.+)\R`, `\R?.` | `PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot or "\N", as if "\R" took no character the dot takes, which the automata solver does not read.` |
+| a repeat of `\h` or `\v` with `\S` after it, or of `\S` with `\h`, `\v` or `\R` after it, where `\S` may take one of their characters: without `u` or `(*UCP)`, or under `(?aS)`, unless the target names a locale whose tables hold the byte in `\s`; `\v+\S`, `\S+\h` | `PCRE2 makes a repeat of "\h" or "\v" possessive before "\S", and one of "\S" before "\h", "\v" or "\R", as if they shared no character, yet "\S" takes 0x85 and 0xA0 where the character tables leave them out of "\s", as those of C do, and under UTF, without UCP or under "(?aS)", the characters of "\h" and "\v" past 0xFF, which the automata solver does not read.` |
+| a dot or `\N` repeated some number of times with `\R` right after it, or `\R` repeated with a dot or `\N` right after it, under any newline convention but `(*ANY)`, or with `\s` right after it, under any: `.*\R`, `(.+)\R`, `\R?.`, `\R+\s` | `PCRE2 makes a repeat of the dot or "\N" possessive before "\R", and one of "\R" before a dot, "\N" or "\s", as if "\R" took no character they take, which the automata solver does not read.` |
 | an anchor, an assertion or a lookaround in a group repeated no time, <code>(?:x&#124;(?=a)){0}</code> | `An anchor, an assertion or a lookaround in a group repeated no time still moves where PCRE2 tries a match, which the automata solver does not read.` |
 | a dot, or a class that leaves out no character but the newlines, repeated from zero without bound in an alternative after the first of a group repeated no time, <code>(?:x&#124;.*){0}</code>, which PCRE2 reads as the item the pattern opens with | <code>A dot repeated from zero without bound in an alternative after the first of a group repeated no time still moves where PCRE2 tries a match, "/(?:x&#124;.*){0}a/" finding nothing in "ba", which the automata solver does not read.</code> |
 | a surrogate code point the pattern names under `/u` | `PCRE refuses any pattern that names a surrogate code point, which the automata solver cannot read as a pure language.` |
@@ -689,22 +735,27 @@ Two refinements inside those rules:
   `\n` may follow it.
 
   PCRE2 also makes a dot or `\N` repeated some number of times possessive
-  before `\R`, and `\R` repeated before a dot or `\N`, as if the two shared
-  no character. Yet the dot leaves out the newline of the convention only,
-  and `\R` takes every newline: `/^.*\R\z/` finds no match in `"a\r"`, where
-  `/^[^\n]*\R\z/` and `/^(?:.)*\R\z/` find it, and `/^\R?.\z/` none in `"\r"`,
-  with the JIT and without. PCRE2 reads what comes right after the repeat,
+  before `\R`, and `\R` repeated before a dot, `\N` or `\s`, as if the two
+  shared no character. Yet the dot leaves out the newline of the convention
+  only, and `\R` takes every newline: `/^.*\R\z/` finds no match in `"a\r"`,
+  where `/^[^\n]*\R\z/` and `/^(?:.)*\R\z/` find it, and `/^\R?.\z/` none in
+  `"\r"`, with the JIT and without. `\s` takes `\r`, `\n`, `\v` and `\f`
+  under every convention: `/^\R+\s\z/` finds nothing in `"\r\r"`, where
+  `/^(?:\R)+\s\z/` finds it. PCRE2 reads what comes right after the repeat,
   past the end of the groups it stands in and into the groups that follow,
   so `/^(.*)\R\z/` and `/^.*(\R)\z/` lose the match too. Such a pattern is
-  refused, and reads like no other: taking the group off `(?:.)*` there is
-  no rewrite. A repeat counted once (`.{2}\R`), one a character follows
-  first (`.*a\R`), and any under `(*ANY)`, whose dot takes no newline of
-  `\R`, are read as written. A part spliced into a larger pattern meets
-  what stands around it: one that may end with such a repeat, start with a
-  dot or match nothing reads alike another only where both write that end
-  the same, as `.[0-9]` and `.\d` do, or `(?:a?)` and `a?`, a group that
-  does not repeat reading as its body; between `\R?` and a dot, `[0-9]*`
-  finds `"\r"` and `\d*` nothing.
+  refused, and reads like no other: taking the group off `(?:.)*` or
+  `(?:\R)+` there is no rewrite. A repeat counted once (`.{2}\R`), one a
+  character follows first (`.*a\R`), and a dot or `\N` under `(*ANY)`,
+  whose dot takes no newline of `\R`, are read as written. `\R` repeated
+  before `\s` is refused under `u` too, where PCRE2 reads `\s` as a property
+  and leaves the repeat as written but for an ASCII option, `(?aS)`. A part
+  spliced into a larger pattern meets what stands around it: one that may
+  end with such a repeat, start with a dot or `\s`, or match nothing reads
+  alike another only where both write that end the same, as `.[0-9]` and
+  `.\d` do, or `(?:a?)` and `a?`, a group that does not repeat reading as
+  its body; between `\R?` and a dot, `[0-9]*` finds `"\r"` and `\d*`
+  nothing, and after `\R?`, `[\s]x` finds `"\rx"` and `\sx` nothing.
 
   A lookbehind branch that matches more than one length, as `\R` does,
   compiles from PCRE2 10.43 on when its length is bounded, up to a limit PCRE2

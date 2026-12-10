@@ -47,7 +47,14 @@ that branch again once an earlier one matched with a repeated character in it, s
 with the JIT and without, in a pattern where a group repeated no time holds, in an
 alternative after its first, a repeat from zero without bound, an anchor, an assertion or a
 lookahead: PCRE2 reads that alternative as the item the pattern opens with, and
-`/(?:(?:x|^)){0}a/` finds `a` in `ba` where `/(?:x|^){0}a/` finds nothing.
+`/(?:(?:x|^)){0}a/` finds `a` in `ba` where `/(?:x|^){0}a/` finds nothing. Without `u` or
+`(*UCP)`, or under `(?aS)` or `(?a)`, PCRE2 also makes a repeat of `\h` or `\v` possessive before `\S`,
+and one of `\S` before `\h`, `\v` or `\R`, as if they shared no character, though `\S` takes
+0x85 and 0xA0 under `C`'s tables, and never one written as a group: `/^(?:\v)+\S\z/` finds
+`\x85\x85` where `/^\v+\S\z/` finds nothing. A pattern that holds such a repeat, or would
+hold one with its repeated groups taken out, reports none of its groups, `(?:\S)` in
+`/^(?:\S)+\h\z/` and `(?:a)` in `/^\S+\h(?:a)/` alike, unless the target names a locale
+whose tables hold the byte in `\s`.
 
 **Example:**
 ```php

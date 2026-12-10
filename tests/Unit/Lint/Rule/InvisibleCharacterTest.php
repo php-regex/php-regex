@@ -35,7 +35,13 @@ final class InvisibleCharacterTest extends TestCase
 
     private const RULE = 'regex.lint.literal.invisible';
 
-    private const SUBJECTS = ['', 'a', 'ab', "a\tb", "a\nb", "a\rb", "a\0b", "a\eb", "a\x7Fb", "a\u{200B}b", "\u{FEFF}abc", "a\u{AD}b", "a\u{85}b", "\u{202E}", "a\u{2028}", "\t", ' ', 'a\\b', "a\\\tb"];
+    private const SUBJECTS = ['', 'a', 'ab', "a\tb", "a\nb", "a\rb", "a\0b", "a\eb", "a\x7Fb", "a\u{200B}b", "\u{FEFF}abc", "a\u{AD}b", "a\u{85}b", "\u{202E}", "a\u{2028}", "\t", ' ', 'a\\b', "a\\\tb", "\ta", "\tb", "a\t", "ab\t", "ab\tc", self::TEXT_OF_FIVE_QUOTES];
+
+    /**
+     * The text five quotes and the tabs around them match: a tab before
+     * each quote, one or two in each, one after the last.
+     */
+    private const TEXT_OF_FIVE_QUOTES = "\t\ta\tb\t\t\tc\t\td\t\t\t\t";
 
     /**
      * @param list<array{offset: int, message: string, hint: string}> $issues
@@ -96,6 +102,23 @@ final class InvisibleCharacterTest extends TestCase
         yield 'a tab in a quote left open' => ['pattern' => "/\\Qa\tb/", 'rewrite' => '/\Qa\E\t\Qb/', 'issues' => [
             ['offset' => 3, 'message' => 'The pattern holds a raw control character U+0009, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'],
         ]];
+        // A quote runs from the byte after its "\Q" to its "\E": a character
+        // is in one or in none, wherever it stands among several.
+        $quoted = static fn (int $offset): array => ['offset' => $offset, 'message' => 'The pattern holds a raw control character U+0009, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'];
+        yield 'a tab before a quote' => ['pattern' => "/\t\\Qa\\E/", 'rewrite' => '/\t\Qa\E/', 'issues' => [$control(0, '0009', '\t')]];
+        yield 'a tab that opens a quote' => ['pattern' => "/\\Q\tb\\E/", 'rewrite' => '/\Q\E\t\Qb\E/', 'issues' => [$quoted(2)]];
+        yield 'a tab between two quotes' => ['pattern' => "/\\Qa\\E\t\\Qb\\E/", 'rewrite' => '/\Qa\E\t\Qb\E/', 'issues' => [$control(5, '0009', '\t')]];
+        yield 'a tab in the second quote' => ['pattern' => "/\\Qa\\E\\Qb\tc\\E/", 'rewrite' => '/\Qa\E\Qb\E\t\Qc\E/', 'issues' => [$quoted(8)]];
+        yield 'a tab after two quotes' => ['pattern' => "/\\Qa\\E\\Qb\\E\t/", 'rewrite' => '/\Qa\E\Qb\E\t/', 'issues' => [$control(10, '0009', '\t')]];
+        yield 'a raw tab after a backslash, after a quote' => ['pattern' => "/\\Qa\\E\\\t/", 'rewrite' => '/\Qa\E\t/', 'issues' => [$control(5, '0009', '\t')]];
+        yield 'tabs in five quotes and around them' => [
+            'pattern' => "/\t\\Q\ta\\E\t\\Qb\t\\E\t\\Q\tc\t\\E\t\\Qd\t\\E\t\\Q\t\\E\t/",
+            'rewrite' => '/\t\Q\E\t\Qa\E\t\Qb\E\t\Q\E\t\Q\E\t\Qc\E\t\Q\E\t\Qd\E\t\Q\E\t\Q\E\t\Q\E\t/',
+            'issues' => [
+                $control(0, '0009', '\t'), $quoted(3), $control(7, '0009', '\t'), $quoted(11), $control(14, '0009', '\t'), $quoted(17),
+                $quoted(19), $control(22, '0009', '\t'), $quoted(26), $control(29, '0009', '\t'), $quoted(32), $control(35, '0009', '\t'),
+            ],
+        ];
         yield 'a paragraph separator' => ['pattern' => "/a\u{2029}/u", 'rewrite' => '/a\x{2029}/u', 'issues' => [
             ['offset' => 1, 'message' => 'The pattern holds a raw paragraph separator U+2029, which does not show where the pattern is read.', 'hint' => 'Write "\x{2029}".'],
         ]];
@@ -138,6 +161,43 @@ final class InvisibleCharacterTest extends TestCase
         $violations = $linter->analyze(Regex::create(['cache' => null])->parse("/a\tb/"));
 
         $this->assertSame([], array_values(array_filter($violations, static fn (RuleViolation $issue): bool => self::RULE === $issue->id)));
+    }
+
+    /**
+     * A linter reads the quotes of each pattern it is given: those of the
+     * one before say nothing of the next. The tab of the pattern without a
+     * quote stands at an offset a quote of the pattern before it holds.
+     */
+    #[Test]
+    public function test_the_quotes_of_a_pattern_are_not_read_for_the_next_one(): void
+    {
+        // Oracle: the tip of the second pattern keeps what it matches, the
+        // one a quote would call for does not.
+        $this->assertSame(1, preg_match("/abc\t+/", "abc\t\t", $matches));
+        $this->assertSame([1, $matches], [preg_match('/abc\t+/', "abc\t\t", $rewritten), $rewritten]);
+        $this->assertSame(0, preg_match('/^abc\E\t\Q+$/', "abc\t\t"));
+
+        set_error_handler(static function (int $level, string $message): never {
+            throw new \ErrorException($message, 0, $level);
+        });
+
+        $linter = new PatternLinter();
+        $regex = Regex::create(['cache' => null]);
+        $tips = [];
+
+        try {
+            foreach (["/\\Qab\t\\E/", "/abc\t+/", "/\\Qab\\E\\Qc\\E\t/", "/abc\t+/"] as $pattern) {
+                foreach ($linter->analyze($regex->parse($pattern)) as $issue) {
+                    if (self::RULE === $issue->id) {
+                        $tips[] = [$issue->offset, $issue->hint];
+                    }
+                }
+            }
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([[4, 'Write "\E\t\Q" in its place.'], [3, 'Write "\t".'], [11, 'Write "\t".'], [3, 'Write "\t".']], $tips);
     }
 
     /**

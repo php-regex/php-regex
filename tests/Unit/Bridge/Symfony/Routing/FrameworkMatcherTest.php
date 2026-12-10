@@ -90,6 +90,31 @@ final class FrameworkMatcherTest extends TestCase
     }
 
     /**
+     * symfony/routing takes as is a path ending on two slashes for a route
+     * ending on a variable since 7.4.26, 8.1.14 and 8.2.1, the fix sitting
+     * on the 6.4 branch past 6.4.51, never on 8.0: before, it reads such a
+     * path for the slash where PCRE left the variable out and the path its
+     * slashes trimmed off is one of the route, redirecting a GET request and
+     * passing any other on, as it still does with one slash.
+     */
+    #[Test]
+    public function test_the_matcher_reads_two_slashes_for_the_slash_before_symfony_routing_7_4_26_8_1_14_and_8_2_1(): void
+    {
+        $collection = new RouteCollection();
+        $collection->add('optional', new Route('/{a<.+>}/{b?}'));
+        $collection->add('any', new Route('/{p<.*>}'));
+        $reads = !InstalledVersions::satisfies(new VersionParser(), 'symfony/routing', '~6.4.52 || ~7.4.26 || ~8.1.14 || >=8.2.1');
+
+        $this->assertSame($reads, FrameworkMatcher::readsTwoSlashesForTheSlash());
+        $this->assertSame($reads ? 'redirect' : 'match', FrameworkMatcher::answer($collection, 'GET', '/x//'));
+        $this->assertSame($reads ? 'any' : 'optional', FrameworkMatcher::reached($collection, 'POST', '/x//'));
+        $this->assertSame('redirect', FrameworkMatcher::answer($collection, 'GET', '/x/'));
+        $this->assertSame('any', FrameworkMatcher::reached($collection, 'POST', '/x/'));
+        // "/" is no path of the route: it takes "//" as is on every release.
+        $this->assertSame('optional', FrameworkMatcher::reached($collection, 'POST', '//'));
+    }
+
+    /**
      * symfony/routing groups the routes on a variable of their host only
      * when it takes a whole label and cannot match a dot since 6.4.51,
      * 7.4.24 and 8.1.12, never on 8.0: before, it grouped them on any

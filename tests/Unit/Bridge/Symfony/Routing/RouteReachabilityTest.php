@@ -232,6 +232,7 @@ final class RouteReachabilityTest extends TestCase
     public static function provideRoutesReadingAPathForTheSlash(): iterable
     {
         $trims = FrameworkMatcher::trimsEveryTrailingSlash();
+        $readsTwoSlashes = FrameworkMatcher::readsTwoSlashesForTheSlash();
 
         yield 'a lazy catch-all for any method before a route for any method ending on a slash' => [
             'earlier' => ['/{x<.+?>}', []],
@@ -255,13 +256,35 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x//', 'later']],
             'reachable' => true,
         ];
-        // Since symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier
-        // route passes "//" on rather than answer it with a 404.
+        // From symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier route
+        // passes "//" on rather than answer it with a 404, and since 7.4.26,
+        // 8.1.14 and 8.2.1, it takes it as is.
         yield 'a route for GET reading the root with one more slash for its slash, before a route for GET taking it as is' => [
             'earlier' => ['/{x<[^/]+>?}', ['GET']],
             'later' => ['/{y<a?>}', ['GET']],
-            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
-            'reachable' => !$trims,
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : ($readsTwoSlashes ? 'later' : 'earlier')], ['HEAD', '//', $trims ? null : ($readsTwoSlashes ? 'later' : 'earlier')]],
+            'reachable' => !$trims && $readsTwoSlashes,
+        ];
+        // The earlier route passes on a request of any other method it
+        // reads for its slash: "//" goes to the later route, which takes it
+        // with its empty value, but since symfony/routing 7.4.26, 8.1.14
+        // and 8.2.1, which take it as is for the earlier one.
+        yield 'a route for any method reading the root with one more slash for its slash, before a route for POST taking it as is' => [
+            'earlier' => ['/{x<[^/]+>?}', []],
+            'later' => ['/{y<(?:)>}', ['POST']],
+            'probes' => [['POST', '/', 'earlier'], ['POST', '//', $readsTwoSlashes ? 'later' : 'earlier']],
+            'reachable' => $readsTwoSlashes,
+        ];
+        // Its optional variable left out, the earlier route reads a path
+        // ending on two slashes for its slash where the path its slashes
+        // trimmed off is one of its own, and passes it on for any method
+        // but GET and HEAD, which it redirects: since symfony/routing
+        // 7.4.26, 8.1.14 and 8.2.1, it takes it as is.
+        yield 'a route for any method ending on an optional variable, before a route for POST whose values end on two slashes' => [
+            'earlier' => ['/{a<.+>}/{b?}', []],
+            'later' => ['/{p<[^/]+//>}', ['POST']],
+            'probes' => [['GET', '/x//', 'earlier'], ['POST', '/x/', null], ['POST', '/x//', $readsTwoSlashes ? 'later' : 'earlier'], ['POST', '/x///', $readsTwoSlashes ? 'later' : 'earlier']],
+            'reachable' => $readsTwoSlashes,
         ];
         // The later route takes "/x/" as is: the dumper trims one of its
         // two slashes off before the "/?" it writes.
@@ -373,6 +396,241 @@ final class RouteReachabilityTest extends TestCase
         ];
     }
 
+    /**
+     * The request first drawn for a reachable route may be one the matcher
+     * does not take for it, where the analysis reads an earlier route as
+     * taking less than it does: a route that reads a path of its own for
+     * the slash redirects GET and HEAD on any scheme, and a route takes as
+     * is, on its own methods and schemes, a path whose slash PCRE captured.
+     * The example is then the same path under another method or scheme of
+     * the route, or another path: one the route the matcher answered with
+     * does not match with as many trailing slashes, or, when it answered
+     * with none, one that does not end on the path drawn.
+     *
+     * @param list<array{0: string, 1: list<string>, 2: list<string>}>          $routes  path, methods and schemes, in the order the routes are declared: the last one is read
+     * @param array{method: string, scheme: string, host: string, path: string} $refused the request first drawn for the last route, which the matcher does not take for it
+     * @param array{method: string, scheme: string, host: string, path: string} $example the request the matcher takes as is for the last route
+     */
+    #[Test]
+    #[DataProvider('provideReachableRoutesWhoseFirstRequestGoesElsewhere')]
+    public function test_a_reachable_route_gets_an_example_the_matcher_serves_where_the_first_drawn_goes_elsewhere(array $routes, array $refused, array $example): void
+    {
+        $collection = new RouteCollection();
+        foreach ($routes as $i => [$path, $methods, $schemes]) {
+            $collection->add('r'.$i, new Route($path, methods: $methods, schemes: $schemes));
+        }
+        $name = 'r'.(\count($routes) - 1);
+
+        // Oracle: the matcher does not take the first request for the
+        // route, and takes the other one as is for it.
+        $this->assertFalse(FrameworkMatcher::serves($collection, $name, $refused), $name.' does not take '.json_encode($refused));
+        $this->assertTrue(FrameworkMatcher::serves($collection, $name, $example), $name.' takes '.json_encode($example));
+
+        $route = self::route(self::analyzer()->analyzeReachability($collection)->routes, $name);
+
+        $this->assertTrue($route['reachable']);
+        $this->assertSame($example, $route['example']);
+    }
+
+    /**
+     * @return iterable<string, array{routes: list<array{0: string, 1: list<string>, 2: list<string>}>, refused: array{method: string, scheme: string, host: string, path: string}, example: array{method: string, scheme: string, host: string, path: string}}>
+     */
+    public static function provideReachableRoutesWhoseFirstRequestGoesElsewhere(): iterable
+    {
+        // The lazy route reads "/x/" for its slash: it redirects GET and
+        // HEAD on any scheme, and passes POST on.
+        yield 'another method: after a lazy catch-all for GET on https, which redirects GET on any scheme' => [
+            'routes' => [['/{x<.+?>}', ['GET'], ['https']], ['/{y}/', ['GET', 'POST'], []]],
+            'refused' => ['method' => 'GET', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+            'example' => ['method' => 'POST', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+        ];
+        // The earlier route takes "/a/" as is, "a/" captured and the slash
+        // after its variable left to the one the dumper writes.
+        yield 'another method: after a route for GET that takes the path as is' => [
+            'routes' => [['/{x<a/|b/>}/', ['GET'], []], ['/a/', ['GET', 'POST'], []]],
+            'refused' => ['method' => 'GET', 'scheme' => 'a', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'POST', 'scheme' => 'a', 'host' => '', 'path' => '/a/'],
+        ];
+        yield 'another scheme: after a route on http that takes the path as is' => [
+            'routes' => [['/{x<a/|b/>}/', ['GET'], ['http']], ['/a/', ['GET'], ['http', 'https']]],
+            'refused' => ['method' => 'GET', 'scheme' => 'http', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => '/a/'],
+        ];
+        // The lazy route captures "a/" in "/a//", and takes the path as is,
+        // as it does every path ending on two slashes: it reads "/a/a/"
+        // for its slash, and passes on a request it does not redirect.
+        yield 'another path: after a lazy catch-all, which takes as is every path ending on two slashes' => [
+            'routes' => [['/{x<.+?>}', [], []], ['/{y<[ab]+>}/{z<[ab/]+>}', [], ['https']]],
+            'refused' => ['method' => 'A', 'scheme' => 'https', 'host' => '', 'path' => '/a//'],
+            'example' => ['method' => 'A', 'scheme' => 'https', 'host' => '', 'path' => '/a/a/'],
+        ];
+        // The earlier route takes "/" with an empty value: the path drawn
+        // next is none of those it matches with one trailing slash.
+        yield 'another path: after a route that takes the root with an empty value' => [
+            'routes' => [['/{x<b?>}/', [], []], ['/{y<.*>}/', [], []]],
+            'refused' => ['method' => 'A', 'scheme' => 'a', 'host' => '', 'path' => '/'],
+            'example' => ['method' => 'A', 'scheme' => 'a', 'host' => '', 'path' => "/\0/"],
+        ];
+        yield 'another path: after a route with a slash after its variable that takes the path with one slash as is' => [
+            'routes' => [['/{x<[^/]+/>}/', [], ['https']], ['/{y<.+>}/{z<b?>}/', ['GET', 'POST'], ['https']]],
+            'refused' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => "/\0/"],
+            'example' => ['method' => 'GET', 'scheme' => 'https', 'host' => '', 'path' => '///'],
+        ];
+        // No route answers POST "/a/": both read it for its slash, and
+        // pass it on. The route takes "/b/", the slash captured, which is
+        // one of its paths with as many slashes.
+        yield 'another path: after no route answers a path the route reads for its slash' => [
+            'routes' => [['/{x<.+?>}', ['POST'], ['https']], ['/{y<a|b/>}', ['POST'], ['https']]],
+            'refused' => ['method' => 'POST', 'scheme' => 'https', 'host' => '', 'path' => '/a/'],
+            'example' => ['method' => 'POST', 'scheme' => 'https', 'host' => '', 'path' => '/b/'],
+        ];
+    }
+
+    /**
+     * Each earlier route named for a route they shadow together comes with
+     * a request it is the first to take from that route, as is or by
+     * redirecting it for its slash: the matcher serves the request to the
+     * route with the routes declared before the one named, and no longer
+     * once that one is declared. The analysis draws a request for each
+     * earlier route alone, blind to the routes the matcher tries before
+     * it, and reads some routes as taking less than they do: a request
+     * another route takes first names that route, and a route that takes
+     * none first is left out. The matcher alone tells first, over a set of
+     * requests, that none reaches the route and which routes take one of
+     * them first.
+     *
+     * @param list<array{0: string, 1: list<string>, 2: list<string>}> $routes path, methods and schemes, in the order the routes are declared: the last one is read
+     * @param list<string>                                             $takers the routes named, in the order the matcher tries them
+     */
+    #[Test]
+    #[DataProvider('provideRoutesShadowedTogether')]
+    public function test_a_route_shadowed_together_names_the_routes_that_take_a_request_from_it_first(array $routes, array $takers): void
+    {
+        $declared = [];
+        foreach ($routes as $i => [$path, $methods, $schemes]) {
+            $declared['r'.$i] = new Route($path, methods: $methods, schemes: $schemes);
+        }
+        $name = 'r'.(\count($routes) - 1);
+        $last = [$name => $declared[$name]];
+
+        // Oracle: the matcher serves the route none of the requests tried,
+        // and the earlier routes that take one of them first are those
+        // named (see firstTakersOnTheMatcher()).
+        [$firstTakers, $served] = self::firstTakersOnTheMatcher($declared, $name);
+        $this->assertSame([], $served, $name.' gets '.json_encode($served[0] ?? null));
+        $this->assertSame($takers, $firstTakers);
+
+        $route = self::route(self::analyzer()->analyzeReachability(self::collection($declared))->routes, $name);
+
+        $this->assertFalse($route['reachable']);
+        $this->assertTrue($route['cumulative']);
+        $this->assertSame($takers, array_column($route['takenBy'], 'name'));
+        foreach ($route['takenBy'] as $earlier) {
+            // Oracle: the matcher serves the request to the route with the
+            // routes declared before the one named, and no longer with it.
+            $before = \array_slice($declared, 0, (int) substr($earlier['name'], 1), true);
+            $this->assertTrue(FrameworkMatcher::serves(self::collection($before + $last), $name, $earlier['example']), $name.' gets '.json_encode($earlier['example']).' before '.$earlier['name']);
+            $this->assertFalse(FrameworkMatcher::serves(self::collection($before + [$earlier['name'] => $declared[$earlier['name']]] + $last), $name, $earlier['example']), $earlier['name'].' takes '.json_encode($earlier['example']));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{routes: list<array{0: string, 1: list<string>, 2: list<string>}>, takers: list<string>}>
+     */
+    public static function provideRoutesShadowedTogether(): iterable
+    {
+        yield 'two routes, each drawn a request it takes' => [
+            'routes' => [['/n/{x<\d+>}', [], []], ['/n/{x<[a-z]+>}', [], []], ['/n/{x<\d+|[a-z]+>}', [], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        yield 'a route that redirects and one that takes the rest' => [
+            'routes' => [['/b', [], []], ['/b/', ['POST'], []], ['/b/', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The route that stops GET "/a/" for its slash is the one named,
+        // not the one on https the matcher then redirects to: it does so
+        // since symfony/routing 6.4.51, 7.4.24 and 8.1.12, and answers
+        // with no route before.
+        yield 'a route that redirects to a route on another scheme' => [
+            'routes' => [['/a/', [], ['https']], ['/a', [], []], ['/a/', ['POST'], []], ['/a/', ['GET', 'POST'], ['http']]],
+            'takers' => ['r1', 'r2'],
+        ];
+        // The route for GET takes HEAD too: the one for HEAD takes nothing.
+        yield 'a route for HEAD after one for GET is left out' => [
+            'routes' => [['/c', ['GET'], []], ['/c', ['POST'], []], ['/c', ['HEAD'], []], ['/c', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r1'],
+        ];
+        yield 'a route after one that takes the same requests is left out' => [
+            'routes' => [['/c/{id}', ['GET'], []], ['/c/{id}', ['GET'], []], ['/c/{id}', ['POST'], []], ['/c/{id}', ['GET', 'POST'], []]],
+            'takers' => ['r0', 'r2'],
+        ];
+        // The first route reads "/a/" for its slash and redirects it: the
+        // second one takes "/a//" from the route first, not "/a/".
+        yield 'a route drawn a path an earlier one redirects gets another' => [
+            'routes' => [['/{x<a|b/>}', [], []], ['/{y<a/?>}', [], []], ['/{z<a/|b/>}', ['HEAD'], ['http']]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The first route takes "/a/" as is, "a/" captured, which the
+        // analysis reads as "/a//" alone: the second one takes nothing.
+        yield 'a route drawn a path an earlier one takes as is is left out' => [
+            'routes' => [['/{x<a/>}/', [], ['http']], ['/{y<[ab]+>}/', ['GET', 'POST'], []], ['/{z<a/?>}/', ['GET', 'POST'], ['http']]],
+            'takers' => ['r0'],
+        ];
+        // The route reads "/a/" for its slash, "a" captured, and would not
+        // get it alone: the first route takes "/a//" from it, and the
+        // second one HEAD "/a", which it redirects.
+        yield 'a route drawn a path the route does not get alone gets another' => [
+            'routes' => [['/{x<a/|b/>}', ['GET', 'POST'], []], ['/{y<a>}/', ['GET', 'POST'], []], ['/{z<a|a/>}', ['HEAD'], ['http']]],
+            'takers' => ['r0', 'r1'],
+        ];
+        // The route gets neither "/a/", which it reads for its slash, nor
+        // a request of the third route, which the first one takes.
+        yield 'the routes drawn a path the route does not get alone, or one taken before, are left out' => [
+            'routes' => [['/{x<a|b/>}', ['HEAD'], []], ['/{y<a/|b/>}', ['GET'], ['https']], ['/{w<a|a/>}', [], ['https']], ['/{z<a|b/>}', ['HEAD'], ['https']]],
+            'takers' => ['r0'],
+        ];
+        // The first route takes GET "/a/" as is, which the analysis does
+        // not read: it is named, and the second one with PUT "/a/".
+        yield 'a route read as taking nothing is named, and the one drawn its request gets another method' => [
+            'routes' => [['/{x<a/>}/', ['GET'], []], ['/{y<a>}/', ['GET', 'PUT'], []], ['/{w<a>}/', ['POST'], []], ['/{z<a>}/', ['GET', 'POST', 'PUT'], []]],
+            'takers' => ['r0', 'r1', 'r2'],
+        ];
+    }
+
+    /**
+     * No matcher answers where the dumper refuses the routes, as the router
+     * then does: the requests are those the analysis drew.
+     */
+    #[Test]
+    public function test_a_route_shadowed_together_keeps_the_requests_drawn_where_the_dumper_refuses_the_routes(): void
+    {
+        $routes = self::collection([
+            'broken' => new Route('/x/{a}/{a}'),
+            'digits' => new Route('/n/{x}', requirements: ['x' => '\d+']),
+            'letters' => new Route('/n/{x}', requirements: ['x' => '[a-z]+']),
+            'either' => new Route('/n/{x}', requirements: ['x' => '\d+|[a-z]+']),
+        ]);
+
+        $refused = null;
+
+        try {
+            (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
+        } catch (\LogicException $exception) {
+            $refused = $exception;
+        }
+        $this->assertInstanceOf(\LogicException::class, $refused, 'The dumper refuses the routes.');
+
+        $either = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'either');
+
+        $paths = [];
+        foreach ($either['takenBy'] as $earlier) {
+            $paths[$earlier['name']] = $earlier['example']['path'];
+        }
+
+        $this->assertTrue($either['cumulative']);
+        $this->assertSame(['digits' => '/n/0', 'letters' => '/n/a'], $paths);
+    }
+
     #[Test]
     public function test_a_route_with_a_condition_shadows_nothing(): void
     {
@@ -456,6 +714,52 @@ final class RouteReachabilityTest extends TestCase
 
         $this->assertTrue($fine['reachable']);
         $this->assertNull($fine['example']);
+    }
+
+    /**
+     * The compiled matcher tries the routes sharing a prefix with one regex,
+     * a mark for each, and writes a mark off once its route has refused the
+     * request, at an offset that holds while it reaches the marks in the
+     * order of the regex. "/a//" reaches the mark of "nested" first, "a"
+     * being tried before "a/", then the one of "secure": the matcher leaves
+     * PCRE2 a regex it refuses, PHP warns, and no route of that regex
+     * answers. The warning is the router's: the analysis, which asks the
+     * matcher such a request, lets none out.
+     */
+    #[Test]
+    public function test_a_warning_of_the_matcher_stays_out_of_the_analysis(): void
+    {
+        $routes = self::collection([
+            'secure' => new Route('/{x}', requirements: ['x' => 'a|a/'], methods: ['GET', 'POST'], schemes: ['https']),
+            'nested' => new Route('/{x}/{y}/', requirements: ['x' => 'a|a/', 'y' => '[ab/]*?'], methods: ['POST'], schemes: ['https']),
+            'plain' => new Route('/{x}/', requirements: ['x' => 'a|b'], schemes: ['http']),
+            'slashes' => new Route('/{w}', requirements: ['w' => 'a//'], schemes: ['http']),
+        ]);
+
+        /** @var \ArrayObject<int, string> $warnings */
+        $warnings = new \ArrayObject();
+        set_error_handler(static function (int $level, string $message) use ($warnings): bool {
+            $warnings->append($message);
+
+            return true;
+        }, \E_WARNING);
+
+        try {
+            // Oracle: the matcher warns on that request, and answers it
+            // with no route, where "slashes" takes it.
+            $reached = FrameworkMatcher::reached($routes, 'A', '/a//', 'http');
+            $ofTheMatcher = \count($warnings);
+
+            $slashes = self::route(self::analyzer()->analyzeReachability($routes)->routes, 'slashes');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame(0 === $ofTheMatcher ? 'slashes' : null, $reached);
+        $this->assertCount($ofTheMatcher, $warnings, 'The analysis lets out '.implode(', ', $warnings->getArrayCopy()));
+        $this->assertTrue($slashes['reachable']);
+        $this->assertNotNull($slashes['example']);
+        $this->assertTrue(FrameworkMatcher::serves($routes, 'slashes', $slashes['example']), 'slashes takes '.json_encode($slashes['example']));
     }
 
     #[Test]
@@ -708,6 +1012,67 @@ final class RouteReachabilityTest extends TestCase
 
         $this->assertTrue(self::route($report->routes, 'closing')['reachable']);
         $this->assertFalse(self::route($report->routes, 'later')['reachable']);
+    }
+
+    /**
+     * The earlier routes that take a request first from a route, as the
+     * framework's matcher alone answers, in the order they are declared,
+     * and the requests the route still gets with every route declared:
+     * over every GET, HEAD, POST and PUT request on http and https whose
+     * path is the slash and up to three characters among "a", "b", "c",
+     * "n", "0" and the slash. An earlier route takes a request first when
+     * the matcher serves it to the route with the routes declared before
+     * that one, and no longer with that one too.
+     *
+     * @param array<string, Route> $declared the routes in the order they are declared
+     * @param string               $name     the route read, declared after the others
+     *
+     * @return array{list<string>, list<array{method: string, scheme: string, host: string, path: string}>}
+     */
+    private static function firstTakersOnTheMatcher(array $declared, string $name): array
+    {
+        $last = [$name => $declared[$name]];
+        $earlier = array_keys(array_diff_key($declared, $last));
+        $compiled = [];
+        for ($count = 0; $count <= \count($earlier); $count++) {
+            $compiled[] = (new CompiledUrlMatcherDumper(self::collection(\array_slice($declared, 0, $count, true) + $last)))->getCompiledRoutes();
+        }
+
+        $paths = ['/'];
+        $tails = [''];
+        for ($length = 1; $length <= 3; $length++) {
+            $longer = [];
+            foreach ($tails as $tail) {
+                foreach (str_split('abcn0/') as $character) {
+                    $longer[] = $tail.$character;
+                    $paths[] = '/'.$tail.$character;
+                }
+            }
+            $tails = $longer;
+        }
+
+        $takers = $served = [];
+        foreach (['GET', 'HEAD', 'POST', 'PUT'] as $method) {
+            foreach (['http', 'https'] as $scheme) {
+                foreach ($paths as $path) {
+                    $request = ['method' => $method, 'scheme' => $scheme, 'host' => '', 'path' => $path];
+                    $before = 0;
+                    while ($before < \count($compiled) && FrameworkMatcher::serves($compiled[$before], $name, $request)) {
+                        $before++;
+                    }
+
+                    if (\count($compiled) === $before) {
+                        $served[] = $request;
+                    } elseif (0 < $before) {
+                        $takers[$before - 1] = $earlier[$before - 1];
+                    }
+                }
+            }
+        }
+
+        ksort($takers);
+
+        return [array_values($takers), $served];
     }
 
     private static function analyzer(): RouteConflictAnalyzer

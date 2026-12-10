@@ -579,12 +579,27 @@ route takes. `/n/{x}` (`\d+`) and `/n/{x}` (`[a-z]+`) declared before
 `/n/{x}` (`\d+|[a-z]+`) leave it nothing, as do a route for `GET` and one for
 `POST` before a route for both on the same path, though no single earlier
 route takes all of its requests: the route is reported **shadowed by
-several earlier routes together**, each with a request it takes. A route
-for `GET` also takes the `GET` and `HEAD` requests whose path differs from
-one of its own by the trailing slash alone, which the matcher redirects;
-a route with a condition takes none, nor does a route on a host the
-analysis cannot read or the solver gives up on, which has no verdict of
-its own either.
+several earlier routes together**, each with a request it is the first to
+take from that route. The framework's compiled matcher tells which: it
+serves the request to the route once the earlier one and the routes tried
+after it are left out, and no longer once the earlier one is back. An
+earlier route that takes no request first is not named, as a route for
+`HEAD` declared after the one for `GET`, which takes the `HEAD` requests
+too. Where the matcher shows one earlier route alone taking a request
+first, the route is still reported shadowed by several routes together, as
+the analysis reads them, and printed with that route alone, which may take
+more of its requests than the analysis reads: `/{x<a/>}/` takes `/a/` as
+is, where the analysis reads it as taking `/a//` alone. Two cases print
+the requests the analysis draws unchecked: where the dumper refuses the
+routes, as the router then refuses them, and where the matcher shows no
+earlier route taking any of them first. The route is then printed with
+each earlier route the analysis reads as taking one of its requests, and
+the request drawn for it. A route for `GET` also takes the `GET` and `HEAD`
+requests whose path differs from one of its own by the trailing slash
+alone, which the matcher redirects, and is the one named for them,
+whichever route the redirect lands on; a route with a condition takes
+none, nor does a route on a host the analysis cannot read or the solver
+gives up on, which has no verdict of its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
@@ -604,10 +619,18 @@ the others on any: after `/{x<.+>}/` on `https`, `/{y<a/>}` keeps
 A reachable route comes with an example request, one the framework's
 compiled matcher takes for that route as is, neither redirected nor passed
 on: the analysis checks the request it draws on that matcher, a localized
-route under its own name, and draws again a few times when another route
-takes it. A reachable route whose drawn requests all go elsewhere, or
-whose routes the dumper refuses, as the router then refuses them, gets no
-example.
+route under its own name. When the matcher takes the request elsewhere, it
+tries the same path under each method and scheme the route lists,
+`POST /a/` where an earlier `/{x<.+?>}` for `GET` redirects `GET /a/`,
+then draws again a few times, leaving out the paths with as many trailing
+slashes that the route the matcher answered with matches, or the paths
+ending on the one drawn when it answered with none. A reachable route
+whose drawn requests all go elsewhere, or whose routes the dumper refuses,
+as the router then refuses them, gets no example. A PHP warning the
+matcher raises on one of those requests,
+`preg_match(): Compilation failed` where it tried routes sharing a prefix
+out of their order, stays out of the report: the matcher then answers with
+none of those routes, and the analysis reads it so.
 
 `regex:validator` needs Symfony Validator and its `validator` service:
 `composer require symfony/validator`, which FrameworkBundle enables unless
@@ -817,15 +840,22 @@ and tries the routes with a regex on a request with more: `/{p<admin//>}`
 after `/admin` keeps `GET /admin//`, as `/{p<admin/>}` and `/blog{slash}`
 (`/?`) keep it for the optional slash the router reads after their value,
 an overlap, and `/` takes no request but its own,
-`GET //` going on to the routes after it, as it does from a root route
-the router tries with a regex and that reads it for its slash, its
-variable left out: `/{y<a?>}` after `/{x<[^/]+>?}` keeps `GET //`. A
+`GET //` going on to the routes after it, as it does, before 7.4.26,
+8.1.14 and 8.2.1, from a root route the router tries with a regex and
+that reads it for its slash, its variable left out: `/{y<a?>}` after
+`/{x<[^/]+>?}` keeps `GET //`. A
 later route ending on a variable that may end on the
 slash, with no slash after it, `/{y<a|a/|b>}`, reads a path of its own
 ending on the slash for the slash, as PCRE captures the value: it
 redirects `GET /a/` to `/a`, and passes `POST /a/` on to the routes after
-it. A route that takes no `GET` redirects nothing, and passes the `HEAD`
-request on as well: `/files/{q<a>}/` for `HEAD` after
+it. Since 7.4.26, 8.1.14 and 8.2.1, the router reads no path ending on
+two slashes for the slash: a route ending on a variable with no slash
+after it takes such a path as is, for any method, where, its last
+variable left out, it redirected `GET /x//` to `/x` and passed
+`POST /x//` on, as `/{a<.+>}/{b?}` did, and `/{x<[^/]+>?}` takes `//`,
+so `/{y<a?>}` after it is shadowed there. A route that takes no `GET`
+redirects nothing, and passes the `HEAD` request on as well:
+`/files/{q<a>}/` for `HEAD` after
 `/files/{p<a|a/>}` for `HEAD` keeps `HEAD /files/a/`. A request it passes
 on is none it loses, nor is one the earlier route
 passes on, so a pair whose shortest shared path either route passes on
@@ -835,8 +865,9 @@ a path it reads for its slash still loses it the request. Each such
 finding notes what the router does with the
 request: it redirects it to the earlier route, matches it as is where the
 earlier route ends on a variable whose value PCRE captures with the slash,
-or, for `//` after `/` on a release that trims every slash, answers it
-with a 404.
+or on a path ending on two slashes since 7.4.26, 8.1.14 and 8.2.1, or,
+for `//` after `/` on a release that trims every slash, answers it with a
+404.
 
 `regex:security` reads `access_control` the same way: the first rule whose
 path, host, methods, addresses, port, route and attributes take a request
@@ -865,8 +896,9 @@ the request matchers split each method and each address on its commas
 (`['GET,POST']` takes `GET` and `POST`), a method written ` get` takes no
 request, and a rule is public only for `PUBLIC_ACCESS` written so and alone
 (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0). An
-`allow_if` of `"0"`, written so or held by a parameter, is none, as the
-bundle reads it.
+`allow_if` is read as the installed security bundle reads it: `true` is an
+expression everywhere, and `"0"`, `0` or `false`, written so or held by a
+parameter, is one since Symfony 7.4.26, 8.1.14 and 8.2.1, and none before.
 Addresses, a route and attributes are compared as written: an earlier rule
 holding a route or an attribute the later one does not require the same way
 leaves it the other requests, so `{ route: app_login }` before

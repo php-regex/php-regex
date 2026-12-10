@@ -333,7 +333,7 @@ final class PossessiveNonAtomicLookaroundTest extends TestCase
         $ast = Regex::create(['cache' => null])->parse($pattern);
         $state = new RewriteState();
         $state->start($ast, false);
-        $items = self::possessified($ast->pattern, new PossessiveRewrites($state, new RepeatRewrites($state, 4)));
+        $items = self::possessified($ast->pattern, new PossessiveRewrites($state, new RepeatRewrites($state, 4), true));
         $repetition = $items[0] ?? null;
         self::assertInstanceOf(QuantifierNode::class, $repetition);
 

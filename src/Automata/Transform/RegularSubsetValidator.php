@@ -63,8 +63,15 @@ final class RegularSubsetValidator
             throw new ComplexityException(HirToNfaTransformer::LAST_BYTE_MESSAGE, $lastByte->getStartPosition(), $pattern);
         }
 
+        // So does it a repeat of "\h" or "\v" before "\S", and one of "\S"
+        // before "\h", "\v" or "\R", as if they shared no character.
+        $nonSpace = AutoPossession::repeatMadePossessiveBesideNonSpace($regex, $tables);
+        if (null !== $nonSpace) {
+            throw new ComplexityException(HirToNfaTransformer::NON_SPACE_MESSAGE, $nonSpace->getStartPosition(), $pattern);
+        }
+
         // So does it a repeat of the dot before "\R", and one of "\R" before
-        // a dot, as if "\R" took no character the dot takes.
+        // a dot or "\s", as if "\R" took no character they take.
         $besideNewlineSequence = NewlineSequencePossession::repeat($regex);
         if (null !== $besideNewlineSequence) {
             throw new ComplexityException(HirToNfaTransformer::NEWLINE_SEQUENCE_MESSAGE, $besideNewlineSequence->getStartPosition(), $pattern);

@@ -41,6 +41,8 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Where PCRE2 makes a repeat possessive that the pattern does not: a
@@ -65,6 +67,19 @@ final class AutoPossession
     private const READ_THROUGH = [GroupType::NonCapturing, GroupType::Capturing, GroupType::Named, GroupType::InlineFlags, GroupType::BranchReset, GroupType::Atomic];
 
     /**
+     * The escapes of a character type PCRE2 reads as sharing no character
+     * with "\S": by the escape a repeat is of, each escape after it that
+     * the repeat is made possessive before, and the one of the two that is
+     * not "\S", whose characters "\S" may take (see sharedWithNonSpace()).
+     * "\R" repeated before "\S" is read as written.
+     */
+    private const BESIDE_NON_SPACE = [
+        'S' => ['h' => 'h', 'v' => 'v', 'R' => 'R'],
+        'h' => ['S' => 'h'],
+        'v' => ['S' => 'v'],
+    ];
+
+    /**
      * Whether each pattern asked about holds a repeat PCRE2 may make
      * possessive as if the byte 0xFF were no word character, each group a
      * repeat reads taken out, whatever the tables, kept as long as its tree
@@ -74,6 +89,20 @@ final class AutoPossession
      * @var \WeakMap<NodeInterface, bool>|null
      */
     private static ?\WeakMap $besideLastByte = null;
+
+    /**
+     * For each pattern asked about, whatever the tables: the escapes of
+     * sharedWithNonSpace() that would make PCRE2 read one of its repeats as
+     * if "\S" shared no character with "\h" or "\v", each group a repeat
+     * reads taken out, and whether an option names "\s" ASCII, read only
+     * where there is such a repeat; then the source last asked about, and
+     * the answer for each of its flags and locales. Kept as long as its tree
+     * is: a rule asks at each group it would report, and reading it walks
+     * the whole pattern.
+     *
+     * @var \WeakMap<NodeInterface, array{array<string, string>, bool, string|null, array<string, bool>}>|null
+     */
+    private static ?\WeakMap $besideNonSpace = null;
 
     /**
      * The nodes of each pattern asked about that stand in a part a call
@@ -187,8 +216,12 @@ final class AutoPossession
      * and not possessive, of a character or a class that names the byte, or
      * U+0178, which folds to it under UTF, with "\w" outside a class
      * anywhere after it, or of "\w" with such a character or class anywhere
-     * after it. The repeat named is the nearest before what PCRE2 reads it
-     * against.
+     * after it. A group counted twice or more is written once per round, so
+     * that the repeat stands before the next round too: under
+     * fr_FR.ISO8859-1 "/(?:\w\xFF+){2}/" finds nothing in "a\xFF\xFF\xFF",
+     * where "/(?:\w(?:\xFF)+){2}/" finds it, and such a group around the
+     * repeat is read whole. The repeat named is the nearest before what
+     * PCRE2 reads it against.
      */
     public static function repeatMadePossessiveBesideLastByte(RegexNode $regex, PcreTarget $target): ?QuantifierNode
     {
@@ -251,6 +284,124 @@ final class AutoPossession
         }
 
         return false;
+    }
+
+    /**
+     * The repeat PCRE2 may make possessive as if "\S" shared no character
+     * with "\h" or "\v", or null. PCRE2 makes a repeat of "\h" or "\v"
+     * possessive before "\S", and a repeat of "\S" before "\h", "\v" or
+     * "\R", lazy ones too, yet "\S" takes each byte the tables leave out of
+     * "\s": C's leave out 0x85, which "\v" and "\R" take, and 0xA0, which
+     * "\h" takes. "/^\v+\S\z/" finds nothing in "\x85\x85" and
+     * "/^\S+\h\z/" nothing in "a\xA0", where "/^(?:\v)+\S\z/" and
+     * "/^[\S]+\h\z/" find them, with and without the JIT, from PCRE2 10.39
+     * to 10.49. Under UTF without UCP "\S" takes the characters of "\h" and
+     * "\v" past 0xFF too, U+1680 and U+2028 among them. None is found under
+     * UCP, where "\s" takes every character of "\h" and "\v", unless an
+     * option names "\s" ASCII; nor where the target names a locale whose
+     * tables hold the byte in "\s".
+     *
+     * Read wider than the engine reads it (see beside()): the repeat, some
+     * number of times and not possessive, of the escape, with the other one
+     * outside a class where PCRE2 may read it from the repeat, every repeat
+     * of a group that may run twice read again. The repeat named is the
+     * first the pattern writes.
+     */
+    public static function repeatMadePossessiveBesideNonSpace(RegexNode $regex, PcreTarget $target): ?QuantifierNode
+    {
+        $shared = null;
+        foreach (self::repeatsBesideNonSpace($regex->pattern) as [$repeat, $shares]) {
+            $shared ??= self::sharedWithNonSpace($regex->flags, $regex->source ?? '', self::namesAsciiSpace($regex->pattern), $target->locale);
+            if ([] !== array_intersect_key($shares, $shared)) {
+                return $repeat;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether taking a group out of the pattern, its body standing where it
+     * stood, may change which repeats PCRE2 makes possessive as if "\S"
+     * shared no character with "\h" or "\v": the pattern holds such a
+     * repeat (see repeatMadePossessiveBesideNonSpace()), each group a repeat
+     * reads taken out, and the brackets of any group may decide it. The
+     * engine never makes a repeat written as a group possessive, and stops a
+     * lazy repeat at the end of a group: under C's tables "/^(?:\v)+\S\z/"
+     * finds "\x85\x85" where "/^\v+\S\z/" finds nothing, and so does
+     * "/^\v+?(?:)\S\z/" where "/^\v+?\S\z/" does not, with and without the
+     * JIT, from PCRE2 10.39 to 10.49. Read wider than for one group: "(?:a)"
+     * in "/^(?:\v)+\S(?:a)/" is kept as well.
+     *
+     * @param string      $flags  the flags of the pattern
+     * @param string      $source the pattern as written, whose opening options
+     *                            may turn UTF or UCP on
+     * @param string|null $locale the LC_CTYPE locale it runs under, "C" or
+     *                            null where any may be
+     */
+    public static function bracketsDecideBesideNonSpace(NodeInterface $pattern, string $flags, string $source, ?string $locale): bool
+    {
+        self::$besideNonSpace ??= new \WeakMap();
+        [$shares, $asciiSpace, $readFor, $decided] = self::$besideNonSpace[$pattern] ??= [...self::besideNonSpace($pattern), null, []];
+        if ([] === $shares) {
+            return false;
+        }
+
+        // Each answer holds for the source it was read for: reading the
+        // options it opens with again for each group would take the square
+        // of their number.
+        $locale ??= CharacterTables::BUILT_IN;
+        $asked = $flags."\0".$locale;
+        if ($readFor !== $source || !isset($decided[$asked])) {
+            $decided = $readFor === $source ? $decided : [];
+            $decided[$asked] = [] !== array_intersect_key($shares, self::sharedWithNonSpace($flags, $source, $asciiSpace, $locale));
+            self::$besideNonSpace[$pattern] = [$shares, $asciiSpace, $source, $decided];
+        }
+
+        return $decided[$asked];
+    }
+
+    /**
+     * Whether PCRE2 may read the pattern, spliced into a larger one, against
+     * what stands around it as if "\S" shared no character with "\h" or
+     * "\v" (see repeatMadePossessiveBesideNonSpace()): outside a class, it
+     * starts with "\S" where the tables leave either byte out of "\s", or
+     * with "\h", "\v" or "\R" where they leave out the byte it shares with
+     * "\S", or it may end with a repeat of one of them. Read alone,
+     * "[\S]+" and "\S+" run alike, yet "/(?P<a>[\S]+)(?P<b>\h)/" finds
+     * "a\xA0" where "/(?P<a>\S+)(?P<b>\h)/" finds nothing, with and without
+     * the JIT, from PCRE2 10.39 to 10.49.
+     *
+     * Each starts the pattern where nothing before it must take a
+     * character, and a repeat ends it where nothing after it must. PCRE2
+     * reads "\S" no further than an item that may start with an ASCII
+     * letter, digit or punctuation mark, which no table holds in "\s":
+     * "[0-9]?\v" and "\d?\v" meet nothing. A pattern that may match nothing, which PCRE2
+     * reads past, meets the text around it by how it is written (see
+     * NewlineSequencePossession::meetApartWhereSpliced()).
+     */
+    public static function meetsNonSpaceWhereSpliced(RegexNode $regex, PcreTarget $target): bool
+    {
+        $shared = self::sharedWithNonSpace($regex->flags, $regex->source ?? '', self::namesAsciiSpace($regex->pattern), $target->locale);
+        if ([] === $shared) {
+            return false;
+        }
+
+        foreach (self::repeatsThatMayEndIt($regex->pattern) as $repeat) {
+            $repeated = $repeat->node;
+            if ($repeated instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$repeated->value]) && ('S' === $repeated->value || isset($shared[$repeated->value]))
+                && QuantifierType::Possessive !== $repeat->type && self::repeatsSomeNumberOfTimes($repeat)) {
+                return true;
+            }
+        }
+
+        // An item "\S" takes a character of whatever the tables stops the
+        // reading of "\h", "\v" and "\R" from the start, not of "\S".
+        $fromTheStart = self::typesReadFromItsStart($regex->pattern);
+
+        return isset($fromTheStart['S'])
+            || ([] !== array_intersect_key($shared, $fromTheStart)
+                && [] !== array_intersect_key($shared, self::typesReadFromItsStart($regex->pattern, CharSetAnalyzer::forRegex($regex, true)->inForce($regex->pattern))));
     }
 
     /**
@@ -710,6 +861,7 @@ final class AutoPossession
     {
         $beforeWord = null;
         $beforeLastByte = null;
+        $repeats = [];
         $pending = [$pattern];
         while (null !== $node = array_pop($pending)) {
             if (null !== $beforeWord && self::word($node)) {
@@ -721,13 +873,20 @@ final class AutoPossession
             }
 
             if ($node instanceof QuantifierNode && QuantifierType::Possessive !== $node->type && self::repeatsSomeNumberOfTimes($node)) {
-                $operand = $groupsRead && $node->node instanceof GroupNode ? $node->node->child : $node->node;
+                // A group in a group goes with it: "/(?:(?:\xFF))+\w/".
+                $operand = $node->node;
+                while ($groupsRead && $operand instanceof GroupNode) {
+                    $operand = $operand->child;
+                }
+
                 if (self::lastByte($operand)) {
                     $beforeWord = $node;
+                    $repeats[] = [$node, self::word(...)];
                 }
 
                 if (self::word($operand)) {
                     $beforeLastByte = $node;
+                    $repeats[] = [$node, self::lastByte(...)];
                 }
             }
 
@@ -737,7 +896,314 @@ final class AutoPossession
             }
         }
 
+        // A group counted twice or more opens its next round after the
+        // repeat: what it holds anywhere may stand there.
+        $ancestors = null;
+        foreach ($repeats as [$repeat, $other]) {
+            foreach (($ancestors ??= self::ancestors($pattern))[$repeat] as $round) {
+                if ($round instanceof QuantifierNode && self::compiledMoreThanOnce($round) && self::holdsOutsideAClass($round->node, $other)) {
+                    return $repeat;
+                }
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * Whether a node under the one given, or that node, outside a class,
+     * is what the test asks for; a class is read whole.
+     *
+     * @param \Closure(NodeInterface): bool $is
+     */
+    private static function holdsOutsideAClass(NodeInterface $node, \Closure $is): bool
+    {
+        $pending = [$node];
+        while (null !== $inner = array_pop($pending)) {
+            if ($is($inner)) {
+                return true;
+            }
+
+            if (!self::isClass($inner)) {
+                array_push($pending, ...$inner->getChildren());
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What bracketsDecideBesideNonSpace() keeps of the pattern, whatever the
+     * tables: the escapes of sharedWithNonSpace() that would make PCRE2 read
+     * a repeat amiss, each group a repeat reads taken out, and, where there
+     * is one, whether an option names "\s" ASCII.
+     *
+     * @return array{array<string, string>, bool}
+     */
+    private static function besideNonSpace(NodeInterface $pattern): array
+    {
+        $shares = array_merge([], ...array_column(self::repeatsBesideNonSpace($pattern, true), 1));
+
+        return [$shares, [] !== $shares && self::namesAsciiSpace($pattern)];
+    }
+
+    /**
+     * The repeats repeatMadePossessiveBesideNonSpace() reads, whatever the
+     * tables, in the order the pattern writes them, each with the escapes
+     * of sharedWithNonSpace() that would make PCRE2 read it amiss: those it
+     * shares with an escape PCRE2 may read from it (see beside()).
+     *
+     * @param bool $groupsRead whether a repeat of a group reads its body, as
+     *                         if each such group were taken out
+     *
+     * @return list<array{QuantifierNode, array<string, string>}>
+     */
+    private static function repeatsBesideNonSpace(NodeInterface $pattern, bool $groupsRead = false): array
+    {
+        $repeats = [];
+        $pending = [$pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode && QuantifierType::Possessive !== $node->type && self::repeatsSomeNumberOfTimes($node)) {
+                // A group in a group goes with it: "/^(?:(?:\v))+\S\z/".
+                $operand = $node->node;
+                while ($groupsRead && $operand instanceof GroupNode) {
+                    $operand = $operand->child;
+                }
+
+                if ($operand instanceof CharTypeNode && isset(self::BESIDE_NON_SPACE[$operand->value])) {
+                    $repeats[] = [$node, self::BESIDE_NON_SPACE[$operand->value]];
+                }
+            }
+
+            // PCRE2 reads a class whole: "[\S]" is no "\S" to it.
+            if (!self::isClass($node)) {
+                array_push($pending, ...array_reverse($node->getChildren()));
+            }
+        }
+
+        // Read once a repeat is there, as few patterns hold one.
+        if ([] === $repeats) {
+            return [];
+        }
+
+        $ancestors = self::ancestors($pattern);
+        /** @var \WeakMap<NodeInterface, array{array<string, string>, bool}> $after */
+        $after = new \WeakMap();
+        /** @var \WeakMap<NodeInterface, array<string, string>> $fromTheStart */
+        $fromTheStart = new \WeakMap();
+        $read = [];
+        foreach ($repeats as [$repeat, $besides]) {
+            $shares = [];
+            foreach (array_intersect_key($besides, self::typesReadAfter($repeat, $ancestors, $after, $fromTheStart)) as $shared) {
+                $shares[$shared] = $shared;
+            }
+
+            if ([] !== $shares) {
+                $read[] = [$repeat, $shares];
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * The escapes typesReadFromItsStart() finds in the parts PCRE2 reads
+     * after the repeat (see partsReadAfter()), each its own key. Read once
+     * for each sequence and each part, so that a long run of repeats is
+     * read in linear time.
+     *
+     * @param \WeakMap<NodeInterface, list<NodeInterface>>                $ancestors
+     * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after        what stands after each item
+     *                                                                                  of a sequence read (see
+     *                                                                                  readAfterEach())
+     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart the escapes read from the
+     *                                                                                  start of each part read
+     *
+     * @return array<string, string>
+     */
+    private static function typesReadAfter(QuantifierNode $repeat, \WeakMap $ancestors, \WeakMap $after, \WeakMap $fromTheStart): array
+    {
+        $types = [];
+        $from = $repeat;
+        foreach (array_reverse($ancestors[$repeat]) as $parent) {
+            if ($parent instanceof SequenceNode) {
+                if (!isset($after[$from])) {
+                    self::readAfterEach($parent, $after, $fromTheStart);
+                }
+
+                [$read, $mayMatchNothing] = $after[$from];
+                $types += $read;
+                if (!$mayMatchNothing) {
+                    return $types;
+                }
+            }
+
+            if ($parent instanceof QuantifierNode && self::runsMoreThanOnce($parent)) {
+                $types += $fromTheStart[$parent->node] ??= self::typesReadFromItsStart($parent->node);
+            }
+
+            $from = $parent;
+        }
+
+        return $types;
+    }
+
+    /**
+     * For each item of the sequence, the escapes typesReadFromItsStart()
+     * finds in the items after it, up to the first that must take a
+     * character, and whether every item after it may match nothing: read
+     * from the last item back.
+     *
+     * @param \WeakMap<NodeInterface, array{array<string, string>, bool}> $after
+     * @param \WeakMap<NodeInterface, array<string, string>>              $fromTheStart
+     */
+    private static function readAfterEach(SequenceNode $sequence, \WeakMap $after, \WeakMap $fromTheStart): void
+    {
+        $read = [];
+        $mayMatchNothing = true;
+        foreach (array_reverse($sequence->children) as $item) {
+            $after[$item] = [$read, $mayMatchNothing];
+            $types = $fromTheStart[$item] ??= self::typesReadFromItsStart($item);
+            if (self::mayMatchNothing($item)) {
+                $read = $types + $read;
+            } else {
+                $read = $types;
+                $mayMatchNothing = false;
+            }
+        }
+    }
+
+    /**
+     * The escapes of a character type PCRE2 may read from the start of the
+     * part (see readFromItsStart()), outside a class, each its own key:
+     * those that nothing before them, in the part, must take a character to
+     * reach, nor, where the analyzers in force are given, for "\S" repeated
+     * before the part, may take one "\S" takes whatever the tables (see
+     * takesNoSpace()).
+     *
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer>|null $nonSpace the analyzer in force at each
+     *                                                                         node, where "\S" repeated
+     *                                                                         before the part reads it
+     *
+     * @return array<string, string>
+     */
+    private static function typesReadFromItsStart(NodeInterface $part, ?\SplObjectStorage $nonSpace = null): array
+    {
+        $types = [];
+        $pending = [$part];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof CharTypeNode) {
+                $types[$node->value] = $node->value;
+            }
+
+            if ($node instanceof SequenceNode) {
+                // The first item that must take a character is read last.
+                foreach ($node->children as $child) {
+                    $pending[] = $child;
+                    if (!self::mayMatchNothing($child) || (null !== $nonSpace && self::takesNoSpace($child, $nonSpace))) {
+                        break;
+                    }
+                }
+            } elseif (!self::isClass($node)) {
+                array_push($pending, ...$node->getChildren());
+            }
+        }
+
+        return $types;
+    }
+
+    /**
+     * The repeats PCRE2, reading on from them, may read past the end of the
+     * pattern from, outside a class: nothing after them must take a
+     * character.
+     *
+     * @return list<QuantifierNode>
+     */
+    private static function repeatsThatMayEndIt(NodeInterface $pattern): array
+    {
+        $repeats = [];
+        $pending = [$pattern];
+        while (null !== $node = array_pop($pending)) {
+            if ($node instanceof QuantifierNode) {
+                $repeats[] = $node;
+            }
+
+            if ($node instanceof SequenceNode) {
+                // The last item that must take a character is read last.
+                foreach (array_reverse($node->children) as $child) {
+                    $pending[] = $child;
+                    if (!self::mayMatchNothing($child)) {
+                        break;
+                    }
+                }
+            } elseif (!self::isClass($node)) {
+                array_push($pending, ...$node->getChildren());
+            }
+        }
+
+        return $repeats;
+    }
+
+    /**
+     * The escapes "\h", "\v" and "\R" that may share a character with "\S",
+     * each its own key: under UCP none, "\s" reading the Unicode properties and
+     * taking every character of "\h" and "\v", unless an option names "\s"
+     * ASCII, which reads the tables again; under UTF all three, "\S" taking
+     * the characters of "\h" and "\v" past 0xFF; and otherwise each whose
+     * byte the tables leave out of "\s", 0xA0 for "\h" and 0x85 for the
+     * others. C's tables leave out both, and so does a target that names no
+     * locale but C, which may run under any.
+     *
+     * @param string $source     the pattern as written, whose opening options
+     *                           may turn UTF or UCP on
+     * @param bool   $asciiSpace whether an option of the pattern names "\s"
+     *                           ASCII (see namesAsciiSpace())
+     *
+     * @return array<string, string>
+     */
+    private static function sharedWithNonSpace(string $flags, string $source, bool $asciiSpace, string $locale): array
+    {
+        $utf = str_contains($flags, 'u');
+        if (($utf || \in_array('UCP', StartOptions::items($source), true)) && !$asciiSpace) {
+            return [];
+        }
+
+        if ($utf || StartOptions::turnUtfOn($source)) {
+            return ['h' => 'h', 'v' => 'v', 'R' => 'R'];
+        }
+
+        $spaces = CharSet::fromRanges(CharacterTables::forLocale($locale)->bytesOf('s'));
+        $shared = [];
+        foreach (['h' => 0xA0, 'v' => 0x85, 'R' => 0x85] as $type => $byte) {
+            if (!$spaces->contains($byte)) {
+                $shared[$type] = $type;
+            }
+        }
+
+        return $shared;
+    }
+
+    /**
+     * Whether an option the pattern sets names "\s" ASCII, "(?aS)" or "(?a)",
+     * wherever it stands: "(?aD)" and the others name another escape, and
+     * "(?-a)" unsets it.
+     */
+    private static function namesAsciiSpace(NodeInterface $pattern): bool
+    {
+        foreach (self::nodes($pattern) as $node) {
+            if (!$node instanceof GroupNode) {
+                continue;
+            }
+
+            $set = explode('-', (string) $node->flags)[0];
+            foreach (Bytes::split($set) as $at => $letter) {
+                if ('a' === $letter && !\in_array($set[$at + 1] ?? '', ['D', 'W', 'P', 'T'], true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -973,6 +1439,21 @@ final class AutoPossession
         }
 
         return true;
+    }
+
+    /**
+     * Whether the item may start with an ASCII letter, digit or punctuation
+     * mark, which no table holds in "\s": PCRE2 reads "\S" repeated before
+     * it as sharing that character with it, and reads no further. An item
+     * whose first characters are not read here is read past.
+     *
+     * @param \SplObjectStorage<NodeInterface, CharSetAnalyzer> $inForce
+     */
+    private static function takesNoSpace(NodeInterface $item, \SplObjectStorage $inForce): bool
+    {
+        $chars = ByteCharSet::empty();
+
+        return null !== self::firstChars($item, $inForce, $chars) && $chars->intersects(ByteCharSet::fromBytes(0x21, 0x7E));
     }
 
     /**

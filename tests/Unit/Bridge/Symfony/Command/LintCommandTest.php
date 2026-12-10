@@ -651,8 +651,10 @@ final class LintCommandTest extends TestCase
      * Undecorated output (a CI log) gets no new line while the run waits:
      * the clock is redrawn only on a terminal. Each worker here waits 1.2 s
      * before its first pattern, so a bar redrawn while it waits would print
-     * its "0/2" line again once the elapsed time reads one second
-     * ("1 s" on recent Symfony releases, "1 sec" on older ones).
+     * its "0/2" line again once the elapsed time reads one second. The
+     * lines are counted, not their clock read: the bar counts whole seconds
+     * from time(), so that its first line reads "1 s" when a second ends
+     * between its start and its first drawing.
      */
     #[Test]
     #[RequiresFunction('pcntl_fork')]
@@ -677,12 +679,10 @@ final class LintCommandTest extends TestCase
         $this->assertSame(0, $status, $display);
         $this->assertGreaterThanOrEqual(1.2, $duration, 'The workers did not wait: nothing was tested.');
         $this->assertStringContainsString('[2/3] Analyzing patterns', $display);
-        // Symfony 6.4 writes "< 1 sec" for no time at all, 7.x "< 1 ms".
-        // The reading stops at the suggesting step, which inherits the
-        // elapsed time from the analysis above it on the runner's slower
-        // clock — the claim is about the waiting step alone
+        // The reading stops at the suggesting step, whose bar starts at
+        // "0/2" again: the claim is about the waiting step alone.
         $analyzing = \substr($display, (int) \strpos($display, '[2/3]'), (int) (\strpos($display, '[3/3]') ?: \strlen($display)) - (int) \strpos($display, '[2/3]'));
-        $this->assertDoesNotMatchRegularExpression('/\b0\/2\b.*(?:(?<!< )\b[1-9]\d* (?:s|secs?|min)\b|\b\d\d:0[1-9]\b)/', $analyzing, $display);
+        $this->assertSame(1, preg_match_all('/^\h*0\/2 /m', $analyzing), $display);
     }
 
     /**

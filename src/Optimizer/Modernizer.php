@@ -97,6 +97,14 @@ final class Modernizer extends AbstractNodeVisitor
     private bool $bracketsDecideBesideLastByte = false;
 
     /**
+     * Whether the brackets of a group of the pattern being modernized may
+     * decide which repeats PCRE2 makes possessive as if "\S" shared no
+     * character with "\h" or "\v", read under the tables of any locale,
+     * whichever one is known.
+     */
+    private bool $bracketsDecideBesideNonSpace = false;
+
+    /**
      * The LC_CTYPE locale the pattern runs under, when it is known: "\s"
      * stands for "[\t\n\x0B\f\r ]" under "C" and "POSIX" only.
      */
@@ -159,6 +167,7 @@ final class Modernizer extends AbstractNodeVisitor
         $this->pattern = [] !== AutoPossession::shape($node->pattern, false) ? $node->pattern : null;
         $this->flags = $node->flags;
         $this->bracketsDecideBesideLastByte = AutoPossession::bracketsDecideBesideLastByte($node->pattern, $node->flags, null);
+        $this->bracketsDecideBesideNonSpace = AutoPossession::bracketsDecideBesideNonSpace($node->pattern, $node->flags, $node->source ?? '', null);
 
         return new RegexNode(
             $node->pattern->accept($this),
@@ -231,10 +240,13 @@ final class Modernizer extends AbstractNodeVisitor
         // does "(?:)" in "/a+(?:)(?:b|c)?+a/", outside that group. So do the
         // brackets beside a repeat it makes possessive as if the byte 0xFF
         // were no word character: under fr_FR.ISO8859-1 "/(?:\xFF)+\w/"
-        // finds "\xFF\xFF", "/\xFF+\w/" nothing.
+        // finds "\xFF\xFF", "/\xFF+\w/" nothing. And those beside a repeat
+        // it makes possessive as if "\S" shared no character with "\h" or
+        // "\v": under C's tables "/^(?:\v)+\S\z/" finds "\x85\x85",
+        // "/^\v+\S\z/" nothing.
         if (self::isPlain($node) && !$child instanceof AlternationNode && !self::setsOption($child)
             && (null === $this->pattern || !AutoPossession::groupDecides($this->pattern, $node, $this->flags) || !AutoPossession::groupDecidesBesideARepeat($this->pattern, $node, $this->flags))
-            && !$this->bracketsDecideBesideLastByte) {
+            && !$this->bracketsDecideBesideLastByte && !$this->bracketsDecideBesideNonSpace) {
             return $child;
         }
 

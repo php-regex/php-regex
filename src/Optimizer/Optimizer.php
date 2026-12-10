@@ -88,18 +88,77 @@ final class Optimizer
         $optimizer = self::rewriter($options, $options->possessive);
         $result = $this->rewrite($regex, $ast, $optimizer, $options, $options->possessive);
 
+        // A refused rewrite takes with it the "s" or the "m" nothing in
+        // the pattern reads: the flag goes on its own, the rest as written.
+        if (null !== $result || !\in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true)) {
+            return $result ?? $this->withoutUselessFlags($regex, $ast);
+        }
+
         // The check proves a possessive quantifier less often than the
         // other rewrites, none in a pattern that holds "\b" or a
         // reference: a rewrite it refuses with one is made again without
         // the possessive step, and the others ship on their own,
         // "/\d+y\b/s" losing its "s".
-        if (null === $result && \in_array(Rewriter::POSSESSIVE, $optimizer->changes(), true)) {
-            $result = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false);
+        $shipped = $this->rewrite($regex, $ast, self::rewriter($options, false), $options, false) ?? $this->withoutUselessFlags($regex, $ast);
+
+        return $this->possessiveOver($shipped, $options, $optimizer) ?? $shipped;
+    }
+
+    /**
+     * The possessive quantifiers offered again over a rewrite that ships
+     * without them, or null where the check refuses them there too, or
+     * nothing is left to make possessive. The check compares two patterns
+     * that hold a lookaround as the match solver builds them, and reads no
+     * "m": a possessive quantifier written beside a class made of an
+     * alternation, or beside a dropped flag, is refused with it,
+     * "/(?=x)x(?:a|b)+c/" into "/(?=x)x[ab]++c/" and "/a+b/m" into
+     * "/a++b/". Over what ships, nothing else stands between the two
+     * patterns the check compares, and a rewrite that writes what the
+     * shipped one writes, writes what the pattern does wherever the shipped
+     * one did.
+     *
+     * Nor does the check prove a group repeated from zero made possessive
+     * after a repeated character that could give back, PCRE2 making that
+     * character possessive before "(?:b)?+" as if the group could not be
+     * skipped. A rewrite refused with such a group is made once more with
+     * every group repeated from zero left greedy: "/[bc]*(?:aa)*c\d+x/",
+     * offered "(?:aa)*+", becomes "/[bc]*(?:aa)*c\d++x/".
+     *
+     * @param Rewriter $refused the rewriter of the rewrite the check refused, which made the possessive
+     *                          quantifiers the pattern as written was offered
+     *
+     * @throws RegexException when the rewrite returns a tree that is not a pattern
+     */
+    private function possessiveOver(OptimizationResult $shipped, OptimizerOptions $options, Rewriter $refused): ?OptimizationResult
+    {
+        $ast = $this->parser->parse($shipped->optimized);
+        $result = null;
+
+        // Over the pattern as written, the rewrite is the one just refused.
+        if ($shipped->isChanged()) {
+            $refused = self::rewriter($options, $options->possessive);
+            $result = $this->rewrite($shipped->optimized, $ast, $refused, $options, $options->possessive);
         }
 
-        // A refused rewrite takes with it the "s" or the "m" nothing in
-        // the pattern reads: the flag goes on its own, the rest as written.
-        return $result ?? $this->withoutUselessFlags($regex, $ast);
+        if (null === $result && $refused->madeSkippableGroup()) {
+            $result = $this->rewrite($shipped->optimized, $ast, self::rewriter($options, $options->possessive, false), $options, $options->possessive);
+        }
+
+        if (null === $result || !$result->isChanged()) {
+            return null;
+        }
+
+        $kinds = $shipped->kinds;
+        foreach ($result->kinds as $kind) {
+            if (!\in_array($kind, $kinds, true)) {
+                $kinds[] = $kind;
+            }
+        }
+
+        // Proven as far as its first step is: a flag dropped where the
+        // rest of the rewrite was refused went without the check, and a
+        // pattern that ships as written has no first step to prove.
+        return new OptimizationResult($shipped->original, $result->optimized, kinds: $kinds, proven: $result->proven && ($shipped->proven || !$shipped->isChanged()));
     }
 
     /**
@@ -121,7 +180,10 @@ final class Optimizer
         return new OptimizationResult($regex, $this->written($regex, $ast, new RegexNode($ast->pattern, $flags, $ast->delimiter, $ast->startPosition, $ast->endPosition)), kinds: [RewriteKind::UnusedFlag]);
     }
 
-    private static function rewriter(OptimizerOptions $options, bool $possessive): Rewriter
+    /**
+     * @param bool $skippableGroups whether the rewriter may make a group repeated from zero possessive
+     */
+    private static function rewriter(OptimizerOptions $options, bool $possessive, bool $skippableGroups = true): Rewriter
     {
         return new Rewriter(
             optimizeDigits: $options->digits,
@@ -130,6 +192,7 @@ final class Optimizer
             possessive: $possessive,
             factorize: $options->factorize,
             minQuantifierCount: $options->minQuantifierCount,
+            skippableGroups: $skippableGroups,
         );
     }
 
@@ -295,7 +358,12 @@ final class Optimizer
      * the byte 0xFF possessive before "\w", and one of "\w" before that
      * byte, as if 0xFF were no word character: where the tables may hold it
      * in "\w", a rewrite of a pattern that holds such a repeat, or that
-     * makes one, is checked.
+     * makes one, is checked. So is one of a pattern that holds, or comes to
+     * hold, a repeat of "\h" or "\v" before "\S", or of "\S" before "\h",
+     * "\v" or "\R", which PCRE2 makes possessive as if they shared no
+     * character, where "\S" may take one of theirs: under C's tables
+     * "/^\v+\S\z/", which the optimizer wrote for "/^(?:\v)+\S\z/", finds
+     * nothing in "\x85\x85", where the pattern finds it.
      */
     private function movesAutoPossession(RegexNode $original, string $optimized): bool
     {
@@ -306,7 +374,8 @@ final class Optimizer
         }
 
         $target = $this->parser->target();
-        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)) {
+        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
+            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)) {
             return true;
         }
 

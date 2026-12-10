@@ -30,8 +30,14 @@ CHANGELOG
  * `regex:routes --reachability` gives a reachable route an example request
    only when the framework's compiled matcher takes it for that route as
    is, neither redirected nor passed on, a localized route checked under
-   its own name: a reachable route whose drawn requests all go elsewhere,
-   or whose routes the dumper refuses, gets none.
+   its own name. A request the matcher takes elsewhere is tried under each
+   method and scheme the route lists, then drawn again without the paths
+   the answering route matches with as many trailing slashes: `/{y}/` for
+   `GET` and `POST` after `/{x<.+?>}` for `GET` gets a `POST` request. A
+   reachable route whose drawn requests all go elsewhere, or whose routes
+   the dumper refuses, gets none. A PHP warning the matcher raises on one
+   of those requests, `preg_match(): Compilation failed` where it tried
+   routes sharing a prefix out of their order, stays out of the report.
  * `regex:routes` reads the trailing slashes of a request as the
    application's `symfony/routing` does: since 6.4.51, 7.4.24 and 8.1.12,
    the router looks a route with no variable up for a request with one
@@ -99,7 +105,17 @@ CHANGELOG
    the request on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, keeps
    `GET //`: an overlap, where it was reported shadowed, and reachable
    under `--reachability`. Earlier releases answer `GET //` with a 404, and
-   the route stays shadowed there.
+   7.4.26, 8.1.14 and 8.2.1 take it as is for the earlier route: the route
+   stays shadowed there.
+ * `regex:routes` reads a path ending on two slashes as `symfony/routing`
+   7.4.26, 8.1.14 and 8.2.1 do: a route ending on a variable with no slash
+   after it takes such a path as is, for any method, where earlier
+   releases read it for the slash when its last variable was left out,
+   `/{a<.+>}/{b?}` redirecting `GET /x//` to `/x` and passing `POST /x//`
+   on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, is shadowed there,
+   `/{x<[^/]+>?}` taking `GET //`, and `--reachability` reports it
+   unreachable, as it does `/{p<[^/]+//>}` for `POST` after
+   `/{a<.+>}/{b?}`.
  * `regex:routes` reads an optional variable the path ends on as one the
    router may leave out after a value ending on the slash, and the path
    then as one it takes as is: `/{a<x/>}{b<\d+>?1}` takes `/x//`, `/x`
@@ -138,6 +154,18 @@ CHANGELOG
    before `/n/{x<\d+|[a-z]+>}`, or a route for `GET` and one for `POST`
    before one for both. Each request is read as its method, scheme, host
    and path at once, with the trailing-slash redirect of a route for `GET`.
+   Each route named comes with a request it is the first to take from the
+   route, as is or by that redirect: the framework's compiled matcher
+   serves the request to the route once the earlier one and the routes
+   tried after it are left out, and no longer once it is back. A route
+   that takes none first is not named, as a route for `HEAD` after the one
+   for `GET`. Where the matcher shows one earlier route alone taking a
+   request first, the route is printed with that route alone and a note
+   that it may take more of its requests than the analysis reads. Where
+   the dumper refuses the routes, or the matcher shows no earlier route
+   taking any of the requests drawn first, each earlier route the analysis
+   reads as taking a request of the route is named with the request drawn
+   for it, unchecked.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    several earlier rules shadow together, critical when one of them is
    public and the rule is not.
@@ -184,9 +212,11 @@ CHANGELOG
    is public only for `PUBLIC_ACCESS` as written and alone, no longer for
    `public_access` or `IS_AUTHENTICATED_ANONYMOUSLY`, which grant nothing,
    nor for `PUBLIC_ACCESS` beside another role. Roles differing in case
-   are other roles. An `allow_if` of `"0"`, or a parameter holding it, is
-   none, one of a space is one, and a `request_matcher` or a
-   `requires_channel` is read as written.
+   are other roles. An `allow_if` is read as the installed security bundle
+   reads it: `true` is one, `"0"`, `0` or `false`, or a parameter holding
+   it, is one since Symfony 7.4.26, 8.1.14 and 8.2.1 and none before, one
+   of a space is one, and a `request_matcher` or a `requires_channel` is
+   read as written.
  * `regex:security` and `regex:analyze` read the security configuration of
    the kernel as `MergeExtensionConfigurationPass` has the bundle process
    it, its parameters checked as what they hold and its environment values
