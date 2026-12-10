@@ -1139,8 +1139,8 @@ final class PnfaBuilder
      * Under u, or "(*UCP)", "\d", "\s" and "\w" are properties; a class of
      * one character is that character; a class of characters below 256 is
      * a bitmap, but a refused one under u; any other class is not read, nor
-     * a case property under i, which PCRE2 reads as the cased letters, nor
-     * a type under an ASCII option and u.
+     * a case property under i, its name written loosely or not, which PCRE2
+     * reads as the cased letters, nor a type under an ASCII option and u.
      */
     private function compiledName(NodeInterface $node, int $flags): ?string
     {
@@ -1160,7 +1160,7 @@ final class PnfaBuilder
                 'N' => '.',
                 default => null,
             },
-            $node instanceof UnicodePropNode => 0 !== ($flags & self::CASELESS) && \in_array(Ascii::lower(trim($node->prop, '{}^')), ['lu', 'll', 'lt'], true)
+            $node instanceof UnicodePropNode => 0 !== ($flags & self::CASELESS) && \in_array(Ascii::lower(str_replace([' ', '_', '-', '^', '{', '}'], '', $node->prop)), ['lu', 'll', 'lt'], true)
                 ? 'u'
                 : PossessivePairs::property(trim($node->prop, '{}'), false),
             $node instanceof ExtendedCharClassNode => '?',

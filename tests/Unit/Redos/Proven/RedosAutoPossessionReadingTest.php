@@ -366,6 +366,74 @@ final class RedosAutoPossessionReadingTest extends TestCase
     }
 
     /**
+     * A case property written loosely, as "\p{L_u}", "\p{ Ll }" or
+     * "\p{l-t}", is the one the tables spell, and the model reads it so.
+     * From PCRE2 10.45 two of them read the cased letters under i: PCRE2
+     * leaves the repeat as written, which matches the subject a repeat made
+     * possessive would read whole, and the model, which does not compare
+     * them, gives no proof. Before 10.45 they read no letter in common, and
+     * the repeat matches as written whatever PCRE2 makes of it.
+     */
+    #[Test]
+    #[DataProvider('provideCasePropertiesWrittenLoosely')]
+    public function test_a_case_property_written_loosely_under_i_is_read_as_the_name_the_tables_spell(string $pattern, string $subject): void
+    {
+        $this->requiresPcre2('10.40', $pattern);
+        $cased = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $this->assertSame($cased ? [1, 1] : [0, 0], [preg_match($pattern, $subject), preg_match(self::withoutAutoPossession($pattern), $subject)], 'Oracle: '.$pattern.' matches "'.$subject.'" from PCRE2 10.45, as without auto-possession.');
+
+        if (!$cased) {
+            $this->assertSame([], self::readPossessive($pattern), $pattern);
+
+            return;
+        }
+
+        try {
+            self::readPossessive($pattern);
+            $this->fail($pattern.' is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeat at offset 0 possessive is outside the backtracking model', $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze($pattern)->proof, $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string}>
+     */
+    public static function provideCasePropertiesWrittenLoosely(): iterable
+    {
+        yield 'capitals before small letters, with underscores' => ['pattern' => '/\p{L_u}+\p{L_l}/iu', 'subject' => 'AA'];
+        yield 'capitals before small letters, with spaces' => ['pattern' => '/\p{ Lu }+\p{ Ll }/iu', 'subject' => 'AA'];
+        yield 'capitals before small letters, in lower case with hyphens' => ['pattern' => '/\p{l-u}+\p{l-l}/iu', 'subject' => 'AA'];
+        yield 'title case before capitals' => ['pattern' => '/\p{L_t}+\p{L_u}/iu', 'subject' => 'aa'];
+    }
+
+    /**
+     * Two case properties refused and written loosely both read the digits:
+     * PCRE2 makes the repeat possessive before 10.45, where the tables name
+     * the two apart, and leaves it as written from 10.45, where under i both
+     * refuse the cased letters. The model does not compare them, and gives
+     * no proof on any release.
+     */
+    #[Test]
+    public function test_two_case_properties_refused_and_written_loosely_under_i_lose_the_proof(): void
+    {
+        $this->requiresPcre2('10.40', '/\P{L_u}+\P{L_l}/iu');
+        $cased = PcreTarget::runtime()->supports(PcreFeature::CaselessCasePropertiesMatchCasedLetters);
+        $this->assertSame([$cased ? 1 : 0, 1], [preg_match('/\P{L_u}+\P{L_l}/iu', '11'), preg_match('/(*NO_AUTO_POSSESS)\P{L_u}+\P{L_l}/iu', '11')], 'Oracle: PCRE2 makes "\P{L_u}+" possessive before 10.45 only.');
+
+        try {
+            self::readPossessive('/\P{L_u}+\P{L_l}/iu');
+            $this->fail('The pattern is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeat at offset 0 possessive is outside the backtracking model', $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze('/\P{L_u}+\P{L_l}/iu')->proof);
+    }
+
+    /**
      * The end a comparison reads beside a repeat stands before a line feed:
      * under another newline convention, where "\S" may hold the newline
      * and PCRE2 still makes "\S+" possessive before "$", an end that reads
