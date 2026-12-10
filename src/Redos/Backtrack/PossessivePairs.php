@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Redos\Backtrack;
 
+use PHPRegex\Parser\Text\Ascii;
+
 /**
  * How PCRE2 compares two items that read one character each, where it
  * decides whether a repeat of the first gives nothing back before the
@@ -153,7 +155,7 @@ final class PossessivePairs
             $negated = !$negated;
         }
 
-        $loose = strtolower(str_replace([' ', '_', '-', '^'], '', $name));
+        $loose = Ascii::lower(str_replace([' ', '_', '-', '^'], '', $name));
         if ('any' === $loose) {
             return $negated ? 'u' : 'A';
         }
@@ -164,8 +166,8 @@ final class PossessivePairs
             'xsp' === $loose, 'xps' === $loose => 'S:',
             'xwd' === $loose => 'W:',
             'xuc' === $loose => 'U:',
-            1 === \strlen($loose) && str_contains('clmnpsz', $loose) => 'G:'.strtoupper($loose),
-            str_contains(self::PARTICULAR, ' '.$loose.' ') => 'C:'.ucfirst($loose),
+            1 === \strlen($loose) && str_contains('clmnpsz', $loose) => 'G:'.Ascii::upper($loose),
+            str_contains(self::PARTICULAR, ' '.$loose.' ') => 'C:'.Ascii::upperFirst($loose),
             default => 'O:'.$loose,
         };
     }

@@ -302,6 +302,64 @@ final class RedosAutoPossessionReadingTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.40 the letters of a property name are read in either
+     * case: "\P{l}" is "\P{L}", "\p{PC}" is "\p{Pc}", and a repeat beside
+     * one is made possessive, or left as written, as beside the name the
+     * tables spell. A repeat made possessive matches nowhere in the subject,
+     * one left as written matches it. The model maps the letters as PCRE2
+     * does, A to Z only, whatever the locale of the process.
+     *
+     * @param list<string> $possessive the repeats the model reads possessive, as written
+     */
+    #[Test]
+    #[DataProvider('providePropertiesNamedInAnotherCase')]
+    public function test_a_property_named_in_another_case_is_read_as_the_name_the_tables_spell(string $pattern, string $subject, array $possessive): void
+    {
+        $this->requiresPcre2('10.40', $pattern);
+        $this->assertSame([] === $possessive ? 1 : 0, preg_match($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        $this->assertSame($possessive, self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, possessive: list<string>}>
+     */
+    public static function providePropertiesNamedInAnotherCase(): iterable
+    {
+        yield 'two general categories refused, in lower case' => ['pattern' => '/\P{l}+\P{n}/u', 'subject' => '!!', 'possessive' => ['\P{l}+']];
+        yield 'one general category refused, in either case' => ['pattern' => '/\P{l}+\P{L}/u', 'subject' => '!!', 'possessive' => []];
+        yield 'a general category in lower case among the letters and digits' => ['pattern' => '/\p{l}+\p{Xan}/u', 'subject' => 'aa', 'possessive' => []];
+        yield 'a particular category in capitals' => ['pattern' => '/\p{PC}+\w/u', 'subject' => '__', 'possessive' => ['\p{PC}+']];
+        yield 'a particular category in lower case, written loosely' => ['pattern' => '/\p{p_c}+\w/u', 'subject' => '__', 'possessive' => ['\p{p_c}+']];
+        yield 'a particular category in capitals among the letters and digits' => ['pattern' => '/\p{LU}+\p{Xan}/u', 'subject' => 'AA', 'possessive' => []];
+        yield 'the letters and digits in capitals' => ['pattern' => '/\P{L&}+\p{XAN}/u', 'subject' => '11', 'possessive' => ['\P{L&}+']];
+    }
+
+    /**
+     * Under i "\p{LU}" is the "\p{Lu}" PCRE2 reads as the cased letters from
+     * 10.45, whatever the case of its letters: the model does not compare it
+     * either, and no proof is given.
+     */
+    #[Test]
+    public function test_a_case_property_named_in_capitals_under_i_loses_the_proof(): void
+    {
+        $this->requiresPcre2('10.40', '/\p{LU}+a/iu');
+        foreach (['a', 'A', 'aA', '1'] as $subject) {
+            $this->assertSame(preg_match('/^\p{Lu}+$/iu', $subject), preg_match('/^\p{LU}+$/iu', $subject), 'Oracle: "\p{LU}" reads "'.$subject.'" as "\p{Lu}" does under i.');
+        }
+
+        try {
+            self::readPossessive('/\p{LU}+a/iu');
+            $this->fail('The pattern is read.');
+        } catch (ModelLimitException $limit) {
+            $this->assertSame('Whether PCRE2 makes the repeat at offset 0 possessive is outside the backtracking model', $limit->getMessage());
+        }
+
+        $this->assertSame(RedosProof::Heuristic, (new RedosAnalyzer())->analyze('/\p{LU}+a/iu')->proof);
+    }
+
+    /**
      * The end a comparison reads beside a repeat stands before a line feed:
      * under another newline convention, where "\S" may hold the newline
      * and PCRE2 still makes "\S+" possessive before "$", an end that reads
