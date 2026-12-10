@@ -232,6 +232,7 @@ final class RouteReachabilityTest extends TestCase
     public static function provideRoutesReadingAPathForTheSlash(): iterable
     {
         $trims = FrameworkMatcher::trimsEveryTrailingSlash();
+        $readsTwoSlashes = FrameworkMatcher::readsTwoSlashesForTheSlash();
 
         yield 'a lazy catch-all for any method before a route for any method ending on a slash' => [
             'earlier' => ['/{x<.+?>}', []],
@@ -255,13 +256,35 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/x/', 'earlier'], ['GET', '/x/1', 'earlier'], ['GET', '/x//', 'later']],
             'reachable' => true,
         ];
-        // Since symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier
-        // route passes "//" on rather than answer it with a 404.
+        // From symfony/routing 6.4.51, 7.4.24 and 8.1.12, the earlier route
+        // passes "//" on rather than answer it with a 404, and since 7.4.26,
+        // 8.1.14 and 8.2.1, it takes it as is.
         yield 'a route for GET reading the root with one more slash for its slash, before a route for GET taking it as is' => [
             'earlier' => ['/{x<[^/]+>?}', ['GET']],
             'later' => ['/{y<a?>}', ['GET']],
-            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : 'later'], ['HEAD', '//', $trims ? null : 'later']],
-            'reachable' => !$trims,
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $trims ? null : ($readsTwoSlashes ? 'later' : 'earlier')], ['HEAD', '//', $trims ? null : ($readsTwoSlashes ? 'later' : 'earlier')]],
+            'reachable' => !$trims && $readsTwoSlashes,
+        ];
+        // The earlier route passes on a request of any other method it
+        // reads for its slash: "//" goes to the later route, which takes it
+        // with its empty value, but since symfony/routing 7.4.26, 8.1.14
+        // and 8.2.1, which take it as is for the earlier one.
+        yield 'a route for any method reading the root with one more slash for its slash, before a route for POST taking it as is' => [
+            'earlier' => ['/{x<[^/]+>?}', []],
+            'later' => ['/{y<(?:)>}', ['POST']],
+            'probes' => [['POST', '/', 'earlier'], ['POST', '//', $readsTwoSlashes ? 'later' : 'earlier']],
+            'reachable' => $readsTwoSlashes,
+        ];
+        // Its optional variable left out, the earlier route reads a path
+        // ending on two slashes for its slash where the path its slashes
+        // trimmed off is one of its own, and passes it on for any method
+        // but GET and HEAD, which it redirects: since symfony/routing
+        // 7.4.26, 8.1.14 and 8.2.1, it takes it as is.
+        yield 'a route for any method ending on an optional variable, before a route for POST whose values end on two slashes' => [
+            'earlier' => ['/{a<.+>}/{b?}', []],
+            'later' => ['/{p<[^/]+//>}', ['POST']],
+            'probes' => [['GET', '/x//', 'earlier'], ['POST', '/x/', null], ['POST', '/x//', $readsTwoSlashes ? 'later' : 'earlier'], ['POST', '/x///', $readsTwoSlashes ? 'later' : 'earlier']],
+            'reachable' => $readsTwoSlashes,
         ];
         // The later route takes "/x/" as is: the dumper trims one of its
         // two slashes off before the "/?" it writes.

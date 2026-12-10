@@ -817,15 +817,22 @@ and tries the routes with a regex on a request with more: `/{p<admin//>}`
 after `/admin` keeps `GET /admin//`, as `/{p<admin/>}` and `/blog{slash}`
 (`/?`) keep it for the optional slash the router reads after their value,
 an overlap, and `/` takes no request but its own,
-`GET //` going on to the routes after it, as it does from a root route
-the router tries with a regex and that reads it for its slash, its
-variable left out: `/{y<a?>}` after `/{x<[^/]+>?}` keeps `GET //`. A
+`GET //` going on to the routes after it, as it does, before 7.4.26,
+8.1.14 and 8.2.1, from a root route the router tries with a regex and
+that reads it for its slash, its variable left out: `/{y<a?>}` after
+`/{x<[^/]+>?}` keeps `GET //`. A
 later route ending on a variable that may end on the
 slash, with no slash after it, `/{y<a|a/|b>}`, reads a path of its own
 ending on the slash for the slash, as PCRE captures the value: it
 redirects `GET /a/` to `/a`, and passes `POST /a/` on to the routes after
-it. A route that takes no `GET` redirects nothing, and passes the `HEAD`
-request on as well: `/files/{q<a>}/` for `HEAD` after
+it. Since 7.4.26, 8.1.14 and 8.2.1, the router reads no path ending on
+two slashes for the slash: a route ending on a variable with no slash
+after it takes such a path as is, for any method, where, its last
+variable left out, it redirected `GET /x//` to `/x` and passed
+`POST /x//` on, as `/{a<.+>}/{b?}` did, and `/{x<[^/]+>?}` takes `//`,
+so `/{y<a?>}` after it is shadowed there. A route that takes no `GET`
+redirects nothing, and passes the `HEAD` request on as well:
+`/files/{q<a>}/` for `HEAD` after
 `/files/{p<a|a/>}` for `HEAD` keeps `HEAD /files/a/`. A request it passes
 on is none it loses, nor is one the earlier route
 passes on, so a pair whose shortest shared path either route passes on
@@ -835,8 +842,9 @@ a path it reads for its slash still loses it the request. Each such
 finding notes what the router does with the
 request: it redirects it to the earlier route, matches it as is where the
 earlier route ends on a variable whose value PCRE captures with the slash,
-or, for `//` after `/` on a release that trims every slash, answers it
-with a 404.
+or on a path ending on two slashes since 7.4.26, 8.1.14 and 8.2.1, or,
+for `//` after `/` on a release that trims every slash, answers it with a
+404.
 
 `regex:security` reads `access_control` the same way: the first rule whose
 path, host, methods, addresses, port, route and attributes take a request
