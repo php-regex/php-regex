@@ -153,11 +153,18 @@ final class PossessivePairs
 
     /**
      * How a property is named: the name as written between the braces,
-     * loosely or not, and whether "\P" refuses it.
+     * loosely or not, and whether "\P" refuses it. A "^" first refuses it
+     * too, and so does one after the characters PCRE2 skips, a spelling it
+     * accepts from 10.45 only.
      */
     public static function property(string $name, bool $negated): string
     {
         if (str_starts_with($name, '^')) {
+            $negated = !$negated;
+            $name = substr($name, 1);
+        }
+
+        if (str_starts_with(ltrim($name, self::SKIPPED), '^')) {
             $negated = !$negated;
         }
 

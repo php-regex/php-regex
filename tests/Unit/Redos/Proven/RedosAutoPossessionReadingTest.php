@@ -412,6 +412,37 @@ final class RedosAutoPossessionReadingTest extends TestCase
     }
 
     /**
+     * From PCRE2 10.45 a "^" after the characters a property name skips
+     * refuses the property, as a "^" first does: "\p{_^L}" is "\P{L}", and
+     * "\P{_^L}" is "\p{L}". Before 10.45 PCRE2 refuses the spelling.
+     *
+     * @param list<string> $possessive the repeats the model reads possessive, as written
+     */
+    #[Test]
+    #[DataProvider('providePropertiesRefusedAfterSkippedCharacters')]
+    public function test_a_property_refused_after_skipped_characters_is_read_as_the_name_the_tables_spell(string $pattern, string $subject, array $possessive): void
+    {
+        $this->requiresPcre2('10.45', $pattern);
+        $this->assertSame([] === $possessive ? 1 : 0, preg_match($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertSame(1, preg_match(self::withoutAutoPossession($pattern), $subject), 'Oracle: '.$pattern.' matches without auto-possession.');
+
+        $this->assertSame($possessive, self::readPossessive($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, subject: string, possessive: list<string>}>
+     */
+    public static function providePropertiesRefusedAfterSkippedCharacters(): iterable
+    {
+        yield 'a particular category refused after an underscore, beside another' => ['pattern' => '/\p{_^Lu}+\p{Ll}/u', 'subject' => 'aa', 'possessive' => []];
+        yield 'after a hyphen' => ['pattern' => '/\p{-^Lu}+\p{Ll}/u', 'subject' => 'aa', 'possessive' => []];
+        yield 'a general category refused after an underscore, beside another refused' => ['pattern' => '/\p{_^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{_^L}+']];
+        yield 'after a space and an underscore' => ['pattern' => '/\p{ _^L}+\P{N}/u', 'subject' => '!!', 'possessive' => ['\p{ _^L}+']];
+        yield 'after an underscore and a tab' => ['pattern' => "/\\p{_\t^L}+\\P{N}/u", 'subject' => '!!', 'possessive' => ["\\p{_\t^L}+"]];
+        yield 'refused by "\P" and after an underscore' => ['pattern' => '/\P{_^L}+\P{N}/u', 'subject' => 'aa', 'possessive' => []];
+    }
+
+    /**
      * Under i "\p{LU}" is the "\p{Lu}" PCRE2 reads as the cased letters from
      * 10.45, whatever the case of its letters: the model does not compare it
      * either, and no proof is given.

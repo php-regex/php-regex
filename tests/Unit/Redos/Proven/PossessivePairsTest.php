@@ -225,6 +225,10 @@ final class PossessivePairsTest extends TestCase
         yield 'a general category refused' => ['name' => 'Z', 'negated' => true, 'expected' => 'PG:Z'];
         yield 'a general category refused by its name' => ['name' => '^N', 'negated' => false, 'expected' => 'PG:N'];
         yield 'a category refused twice' => ['name' => '^N', 'negated' => true, 'expected' => 'pG:N'];
+        yield 'a category refused after the characters skipped' => ['name' => "_ \t-^Lu", 'negated' => false, 'expected' => 'PC:Lu'];
+        yield 'a category refused by "\P" and after the characters skipped' => ['name' => '_^N', 'negated' => true, 'expected' => 'pG:N'];
+        yield 'a category refused first and after the characters skipped' => ['name' => '^-^N', 'negated' => false, 'expected' => 'pG:N'];
+        yield 'no character, refused after the characters skipped' => ['name' => '_^Any', 'negated' => false, 'expected' => 'u'];
         yield 'a particular category' => ['name' => 'Lu', 'negated' => false, 'expected' => 'pC:Lu'];
         yield 'a particular category written loosely' => ['name' => ' p_C-', 'negated' => false, 'expected' => 'pC:Pc'];
         yield 'a particular category written with a tab' => ['name' => "L\tu", 'negated' => false, 'expected' => 'pC:Lu'];
