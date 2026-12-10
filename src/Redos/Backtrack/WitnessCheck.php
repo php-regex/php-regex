@@ -88,6 +88,11 @@ final class WitnessCheck
     private const RECURSION_LIMIT = 100_000;
 
     /**
+     * pcre.backtrack_limit as PHP sets it by default.
+     */
+    private const BACKTRACK_LIMIT = 1_000_000;
+
+    /**
      * The pattern pinned to the offset; null when no delimiter is left for
      * the verbs, and the engine is then not asked.
      */
@@ -221,7 +226,9 @@ final class WitnessCheck
      * Null when the engine cannot be asked: the pattern quotes with "\Q",
      * where the group could be read as characters, sets that mark itself,
      * stands between a delimiter the group holds with every other one in
-     * its body, or no longer compiles.
+     * its body, or no longer compiles; null too where the attempt exhausts
+     * the limits PHP sets by default, which the engine is asked under
+     * whatever the ini says.
      *
      * The retry after an empty match is asked as that retry where the head
      * reads past its start: the attempt it follows matched empty there
@@ -264,7 +271,7 @@ final class WitnessCheck
 
         $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
         $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
-        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
+        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE, new PcreLimits(self::BACKTRACK_LIMIT, self::RECURSION_LIMIT));
         if (null === $match?->matched) {
             return null;
         }
@@ -360,15 +367,16 @@ final class WitnessCheck
 
     /**
      * What the engine answers for the pattern on the subject from the
-     * offset, under the tables of the locale.
+     * offset, under the tables of the locale and the limits given (the ini
+     * ones when null).
      *
      * @param int-mask<0, \PREG_OFFSET_CAPTURE> $flags
      */
-    private function run(string $pattern, string $subject, int $offset, int $flags): ?PcreMatch
+    private function run(string $pattern, string $subject, int $offset, int $flags, ?PcreLimits $limits = null): ?PcreMatch
     {
         $match = null;
-        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, &$match): void {
-            $match = $this->engine->match($pattern, $subject, $flags, $offset);
+        CharacterTables::under($this->locale ?? CharacterTables::current(), function () use ($pattern, $subject, $offset, $flags, $limits, &$match): void {
+            $match = $this->engine->match($pattern, $subject, $flags, $offset, $limits);
         });
 
         return $match;

@@ -197,6 +197,55 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * The engine is asked under the limits PHP sets by default, whatever
+     * the ini says. Past the "x" of "(?<=x)(?:a|a)*$", the group ends the
+     * match at once, which a backtrack or recursion limit of 2 leaves no
+     * room for. The attempt of "(?:a|a)*(?=b)b" tries the lookahead after
+     * each way through 18 "a", 1,572,863 steps: a backtrack limit of
+     * 100,000,000 lets it fail, the default one gives up, and nothing is
+     * said.
+     */
+    #[Test]
+    public function test_arrives_is_asked_under_the_limits_php_sets_by_default(): void
+    {
+        $reached = '/(*NO_JIT)(*NO_START_OPT)(?<=x)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A';
+        $exhausted = '/(*NO_JIT)(*NO_START_OPT)(?:a|a)*(?=b)(?(?=\x{21}\z)(*MARK:arrived)(*ACCEPT))b/A';
+        $run = str_repeat('a', 18);
+        $previous = ['pcre.backtrack_limit' => ini_get('pcre.backtrack_limit'), 'pcre.recursion_limit' => ini_get('pcre.recursion_limit')];
+        $engine = [];
+        $answers = [];
+
+        try {
+            foreach (['pcre.backtrack_limit', 'pcre.recursion_limit'] as $setting) {
+                ini_set('pcre.backtrack_limit', '1000000');
+                ini_set('pcre.recursion_limit', '100000');
+                ini_set($setting, '2');
+                $engine[$setting] = [@preg_match($reached, 'xaaaa!', $matches, 0, 1), preg_last_error()];
+                $answers[$setting] = (new WitnessCheck('/(?<=x)(?:a|a)*$/'))->arrives('x', [0x61, 0x61, 0x61, 0x61, 0x21], 1, 6, false, false);
+            }
+
+            ini_set('pcre.recursion_limit', '100000');
+            ini_set('pcre.backtrack_limit', '100000000');
+            $engine['a higher backtrack limit'] = [@preg_match($exhausted, $run.'!'), preg_last_error()];
+            $answers['a higher backtrack limit'] = (new WitnessCheck('/(?:a|a)*(?=b)b/'))->arrives($run, [0x21], 0, 13, false, false);
+            ini_set('pcre.backtrack_limit', '1000000');
+            $engine['the default limits'] = [@preg_match($reached, 'xaaaa!', $matches, 0, 1), @preg_match($exhausted, $run.'!'), preg_last_error()];
+        } finally {
+            ini_set('pcre.backtrack_limit', false === $previous['pcre.backtrack_limit'] ? '1000000' : $previous['pcre.backtrack_limit']);
+            ini_set('pcre.recursion_limit', false === $previous['pcre.recursion_limit'] ? '100000' : $previous['pcre.recursion_limit']);
+        }
+
+        $this->assertSame([
+            'pcre.backtrack_limit' => [false, \PREG_BACKTRACK_LIMIT_ERROR],
+            'pcre.recursion_limit' => [false, \PREG_RECURSION_LIMIT_ERROR],
+            'a higher backtrack limit' => [0, \PREG_NO_ERROR],
+            'the default limits' => [1, false, \PREG_BACKTRACK_LIMIT_ERROR],
+        ], $engine, 'Oracle: what PHP answers on each group under each limit.');
+
+        $this->assertSame(['pcre.backtrack_limit' => true, 'pcre.recursion_limit' => true, 'a higher backtrack limit' => null], $answers);
+    }
+
+    /**
      * An exponential cost is paid where the search preg_match() runs
      * exhausts a match limit of 10,000 within 32 pumps, and one of 80,000
      * four pumps later, as a cost that doubles with each pump does. The
