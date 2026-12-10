@@ -268,6 +268,14 @@ a repeat that runs lazy, which PCRE2 leaves as written: `/a+?(?:b)?+a/` becomes
 `/a+?b?+a/`, but not under `U`. Of the groups around such a repeated character, one
 stays: `/(?:(?:a))+(?:b|c)?+a/` becomes `/(?:a)+(?:b|c)?+a/`.
 
+PCRE2 also makes a repeat of `\h` or `\v` possessive before `\S`, and one of `\S`
+before `\h`, `\v` or `\R`, as if they shared no character, though `\S` takes 0x85
+and 0xA0 where the tables leave them out of `\s`, as `C`'s do, and never one written
+as a group: `/^(?:\v)+\S\z/` finds `\x85\x85`, where `/^\v+\S\z/` finds nothing.
+Without `u` or `(*UCP)`, or under `(?aS)` or `(?a)`, a pattern that holds such a repeat, or
+would hold one with its repeated groups taken out, keeps every group, whatever locale
+the Modernizer is given. Under `u`, `/^(?:\v)+\S\z/u` becomes `/^\v+\S\z/u`.
+
 A pattern in which a call, through `(?1)`, `(?&name)` or `(?R)`, runs a group
 that repeats something stays as written, whole: PCRE2 makes such a repeat
 possessive by how the pattern is written, and its JIT then misses matches.

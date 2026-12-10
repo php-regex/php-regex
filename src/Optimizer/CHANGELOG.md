@@ -87,7 +87,23 @@ CHANGELOG
    given, the empty group in `/\xFF+?(?:)\w/` too, at whose end PCRE2
    stops the lazy repeat: it wrote `/(?:\xFF)+\w/` as `/\xFF+\w/`, and
    `/\xFF+?(?:)\w/` as `/\xFF+?\w/`, which finds nothing in `\xFF\xFF`
-   under fr_FR.ISO8859-1.
+   under fr_FR.ISO8859-1. So does the group around a repeat of `\h` or `\v`
+   before `\S`, or of `\S` before `\h`, `\v` or `\R`, where `\S` may take
+   one of their characters: without `u` or `(*UCP)`, or under `(?aS)` or
+   `(?a)`. PCRE2 makes such a repeat possessive as if the two shared no
+   character, and under `C`'s tables, which leave 0x85 and 0xA0 out of
+   `\s`, `/^\v+\S\z/`, which the check proved alike and the optimizer
+   wrote for `/^(?:\v)+\S\z/`, finds nothing in `\x85\x85`, where
+   `/^(?:\v)+\S\z/` finds it. `/^(?:\h)+\S\z/`, `/^(?:\S)+\h\z/`,
+   `/^(?:\S)+\v\z/` and `/^(?:\S)+\R\z/` stay as well. Such a rewrite is
+   checked by the automata whatever `verifyWithAutomata` says, and ships
+   only under a target that names a locale whose tables hold the byte in
+   `\s`, as macOS's fr_FR.UTF-8 holds 0xA0. The `Modernizer` keeps the
+   groups of such a pattern, whatever locale it is given, the empty group
+   in `/^\v+?(?:)\S\z/` too, and both groups of `/^(?:(?:\v))+\S\z/`, which
+   it took out together: it wrote `/^(?:\v)+\S\z/` and `/^(?:(?:\v))+\S\z/`
+   as `/^\v+\S\z/`, and `/^\v+?(?:)\S\z/` as `/^\v+?\S\z/`, which finds
+   nothing in `\x85\x85`.
  * The possessive rewrite leaves a repetition greedy before a lookaround
    that may hold once the repetition gave back, which reads nothing yet
    looks at the characters given back: `/a+(?!b)/` matches `a` in `aab`,

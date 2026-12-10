@@ -358,7 +358,12 @@ final class Optimizer
      * the byte 0xFF possessive before "\w", and one of "\w" before that
      * byte, as if 0xFF were no word character: where the tables may hold it
      * in "\w", a rewrite of a pattern that holds such a repeat, or that
-     * makes one, is checked.
+     * makes one, is checked. So is one of a pattern that holds, or comes to
+     * hold, a repeat of "\h" or "\v" before "\S", or of "\S" before "\h",
+     * "\v" or "\R", which PCRE2 makes possessive as if they shared no
+     * character, where "\S" may take one of theirs: under C's tables
+     * "/^\v+\S\z/", which the optimizer wrote for "/^(?:\v)+\S\z/", finds
+     * nothing in "\x85\x85", where the pattern finds it.
      */
     private function movesAutoPossession(RegexNode $original, string $optimized): bool
     {
@@ -369,7 +374,8 @@ final class Optimizer
         }
 
         $target = $this->parser->target();
-        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)) {
+        if (null !== AutoPossession::repeatMadePossessiveBesideLastByte($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideLastByte($rewritten, $target)
+            || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($original, $target) || null !== AutoPossession::repeatMadePossessiveBesideNonSpace($rewritten, $target)) {
             return true;
         }
 
