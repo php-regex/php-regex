@@ -45,6 +45,10 @@ final class RepeatInCalledGroupTest extends TestCase
     #[DataProvider('provideRepeatsWhereACallRuns')]
     public function test_a_group_a_call_runs_that_repeats_is_not_rewritten(string $pattern, string $former, string $subject): void
     {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($former), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $former, $subject));
+
         $optimizer = new Optimizer(RegexParser::create(['cache' => null]));
         foreach ([new OptimizerOptions(), new OptimizerOptions(verifyWithAutomata: false)] as $options) {
             $result = $optimizer->optimize($pattern, $options);

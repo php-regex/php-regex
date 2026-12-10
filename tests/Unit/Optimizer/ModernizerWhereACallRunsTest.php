@@ -46,6 +46,10 @@ final class ModernizerWhereACallRunsTest extends TestCase
     #[DataProvider('providePatternsWhoseCallsRunARepeat')]
     public function test_a_pattern_whose_calls_run_a_repeat_is_left_as_written(string $pattern, string $written, string $subject): void
     {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($written), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $written, $subject));
+
         $this->assertSame($pattern, self::modernized($pattern));
 
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
@@ -87,6 +91,12 @@ final class ModernizerWhereACallRunsTest extends TestCase
             $this->assertSame(preg_match('/[\t\n\x0B\f\r ]+bc(?1)(d)/', $subject, $class), preg_match('/\s+bc(?1)(d)/', $subject, $shorthand), $subject);
             $this->assertSame($class, $shorthand, $subject);
         }
+
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: inside the
+        // group the call runs, the interpreter finds " bc bd" with the class
+        // and with "\s".
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), ' bc bc bd', $asWritten), preg_match(PcreInterpreter::pattern('/(\s+b)c(?1)d/'), ' bc bc bd', $asShorthand)]);
+        $this->assertSame([' bc bd', ' bc bd'], [$asWritten[0], $asShorthand[0]]);
 
         $target = PcreTarget::runtime()->withLocale('C');
         $this->assertSame('/\s+bc(?1)(d)/', self::modernized('/[\t\n\x0B\f\r ]+bc(?1)(d)/', $target));

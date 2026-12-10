@@ -45,6 +45,10 @@ final class RepeatInCalledGroupTest extends TestCase
     #[DataProvider('provideRewritesOfARepeatWhereACallRuns')]
     public function test_a_rewrite_of_a_repeat_where_a_call_runs_is_never_proven(string $pattern, string $rewrite, string $subject): void
     {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($rewrite), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $rewrite, $subject));
+
         $solver = new LanguageSolver();
         $this->assertNull($solver->runsOfEveryCall($pattern, $rewrite), 'No run proves the pair.');
 

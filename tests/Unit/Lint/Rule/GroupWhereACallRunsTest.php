@@ -44,6 +44,10 @@ final class GroupWhereACallRunsTest extends TestCase
     #[DataProvider('provideGroupsWhereACallRunsARepeat')]
     public function test_a_group_where_a_call_runs_a_repeat_is_not_reported(string $pattern, string $group, string $without, string $id, string $subject): void
     {
+        // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49: the
+        // interpreter finds a match of each in the subject.
+        $this->assertSame([1, 1], [preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($without), $subject)], \sprintf('Oracle, interpreter: %s or %s finds nothing in "%s".', $pattern, $without, $subject));
+
         $this->assertNotContains($group, self::reported($pattern, $id));
 
         // Oracle, PCRE2 10.39, 10.40, 10.42, 10.44 and 10.49. A PHP of its
