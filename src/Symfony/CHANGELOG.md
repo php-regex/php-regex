@@ -151,7 +151,11 @@ CHANGELOG
    that takes none first is not named, as a route for `HEAD` after the one
    for `GET`. Where the matcher shows one earlier route alone taking a
    request first, the route is printed with that route alone and a note
-   that it may take more of its requests than the analysis reads.
+   that it may take more of its requests than the analysis reads. Where
+   the dumper refuses the routes, or the matcher shows no earlier route
+   taking any of the requests drawn first, each earlier route the analysis
+   reads as taking a request of the route is named with the request drawn
+   for it, unchecked.
  * `regex:security` and `regex:analyze` report an `access_control` rule
    several earlier rules shadow together, critical when one of them is
    public and the rule is not.

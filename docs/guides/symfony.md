@@ -589,12 +589,17 @@ too. Where the matcher shows one earlier route alone taking a request
 first, the route is still reported shadowed by several routes together, as
 the analysis reads them, and printed with that route alone, which may take
 more of its requests than the analysis reads: `/{x<a/>}/` takes `/a/` as
-is, where the analysis reads it as taking `/a//` alone. A route for `GET`
-also takes the `GET` and `HEAD` requests whose path differs from one of its
-own by the trailing slash alone, which the matcher redirects, and is the
-one named for them, whichever route the redirect lands on; a route with a
-condition takes none, nor does a route on a host the analysis cannot read
-or the solver gives up on, which has no verdict of its own either.
+is, where the analysis reads it as taking `/a//` alone. Two cases print
+the requests the analysis draws unchecked: where the dumper refuses the
+routes, as the router then refuses them, and where the matcher shows no
+earlier route taking any of them first. The route is then printed with
+each earlier route the analysis reads as taking one of its requests, and
+the request drawn for it. A route for `GET` also takes the `GET` and `HEAD`
+requests whose path differs from one of its own by the trailing slash
+alone, which the matcher redirects, and is the one named for them,
+whichever route the redirect lands on; a route with a condition takes
+none, nor does a route on a host the analysis cannot read or the solver
+gives up on, which has no verdict of its own either.
 A route ending on a variable whose value may end on the slash, or be
 empty, may keep the path the router's optional slash ends after it:
 `/{p<a/|b/>}` after `/{x<a>}` and `/{x<b>}` keeps `GET /a//`, and is
