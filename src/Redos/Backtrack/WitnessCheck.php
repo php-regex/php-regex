@@ -50,6 +50,12 @@ final class WitnessCheck
     private const NO_AUTO_POSSESS = '(*NO_AUTO_POSSESS)';
 
     /**
+     * The mark the group of arrives() sets where it ends the match: PHP
+     * names the last mark of a match in $matches['MARK'].
+     */
+    private const ARRIVED = 'arrived';
+
+    /**
      * The match limit the search on an exponential witness must exhaust
      * within the pumps given, and how many times as many steps it must take
      * a few pumps later: a cost that at least doubles with each pump takes
@@ -209,15 +215,22 @@ final class WitnessCheck
      * the offset given, in the pattern as written, where the head of the
      * subject ends, the rest ahead of it: the pattern is asked with a group
      * just before the item that ends the match there when what follows is
-     * that rest. A match through the run another way, or one that ends
-     * before it, is no arrival. Null
-     * when the engine cannot be asked: the pattern quotes with "\Q", where
-     * the group could be read as characters, or no longer compiles.
+     * that rest, and sets the mark "arrived" (ARRIVED), which the engine
+     * names on that match. A match without the mark took another way,
+     * whatever byte it ends at: no arrival, but for the retry below.
+     * Null when the engine cannot be asked: the pattern quotes with "\Q",
+     * where the group could be read as characters, sets that mark itself,
+     * stands between a delimiter the group holds with every other one in
+     * its body, or no longer compiles.
      *
      * The retry after an empty match is asked as that retry where the head
      * reads past its start: the attempt it follows matched empty there
-     * first. Where the item stands at the start, the retry would refuse
-     * the empty match the group ends, so the first attempt is asked.
+     * first. Where the head ends at that start, the retry would refuse the
+     * empty match the group ends, so the attempt before is asked: with the
+     * mark, it got to the item before any success, and so does the retry,
+     * which tries the same ways; matching empty there another way, it lets
+     * the retry run, which may get to the item past that match, and nothing
+     * is said; matching otherwise, or failing, it leaves no retry to run.
      *
      * @param list<int> $rest    the characters after the head
      * @param bool      $retried whether the attempt is the retry after an empty match
@@ -226,7 +239,8 @@ final class WitnessCheck
     {
         $retrying = $retried && \strlen($head) > $offset;
         $pinned = $retrying ? $this->retried : $this->pinned;
-        if (null === $pinned || str_contains($pinned, '\Q')) {
+        $parts = null === $pinned || str_contains($pinned, '\Q') || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
+        if (null === $parts) {
             return null;
         }
 
@@ -235,16 +249,33 @@ final class WitnessCheck
             $ahead .= \sprintf('\x{%x}', $character);
         }
 
+        $group = '(?(?='.$ahead.'\z)(*MARK:'.self::ARRIVED.')(*ACCEPT))';
+        [$open, $body, $close, $flags] = $parts;
+        // A delimiter the group holds would end the pattern inside it; a
+        // pair of brackets counts the group's, which it balances.
+        if ($open === $close && str_contains($group, $open)) {
+            $open = NoJit::delimiterOutside($body);
+            if (null === $open) {
+                return null;
+            }
+
+            $close = $open;
+        }
+
         $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
-        $probed = substr_replace($pinned, '(?(?='.$ahead.'\z)(*ACCEPT))', \strlen('/'.$verbs) + $item - $this->moved, 0);
+        $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
         $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
         if (null === $match?->matched) {
             return null;
         }
 
         $whole = $match->groups[0] ?? null;
+        $ends = \is_array($whole) && $whole[1] + \strlen((string) $whole[0]) === \strlen($head);
+        if (self::ARRIVED === ($match->groups['MARK'] ?? null)) {
+            return $ends;
+        }
 
-        return \is_array($whole) && $whole[1] + \strlen((string) $whole[0]) === \strlen($head);
+        return $retried && !$retrying && $ends ? null : false;
     }
 
     /**

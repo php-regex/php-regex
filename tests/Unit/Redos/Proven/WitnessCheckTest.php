@@ -86,6 +86,117 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
+     * The engine is asked with a group just before the item, which ends the
+     * match where what follows is the rest of the subject, and sets the
+     * mark "arrived": the attempt gets to the item only where the match
+     * carries that mark. A match that ends where the head does another way
+     * carries none.
+     *
+     * @param list<int> $rest
+     */
+    #[Test]
+    #[DataProvider('provideArrivals')]
+    public function test_arrives_where_the_match_carries_the_mark_of_the_group_before_the_item(string $pattern, string $head, array $rest, int $offset, int $item, string $asked, bool $arrives): void
+    {
+        $subject = $head.implode('', array_map(\chr(...), $rest));
+        $this->assertSame(1, preg_match($asked, $subject, $matches, \PREG_OFFSET_CAPTURE, $offset), \sprintf('Oracle: %s matches %s.', $asked, json_encode($subject)));
+        $this->assertSame(\strlen($head), $matches[0][1] + \strlen($matches[0][0]), \sprintf('Oracle: the match of %s ends where %s does.', $asked, json_encode($head)));
+        $this->assertSame($arrives ? 'arrived' : null, $matches['MARK'] ?? null, \sprintf('Oracle: the mark %s leaves.', $asked));
+
+        $this->assertSame($arrives, (new WitnessCheck($pattern))->arrives($head, $rest, $offset, $item, false, false), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, head: string, rest: list<int>, offset: int, item: int, asked: string, arrives: bool}>
+     */
+    public static function provideArrivals(): iterable
+    {
+        yield 'the loop after a lookbehind' => ['pattern' => '/(?<=x)(?:a|a)*$/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61, 0x21], 'offset' => 1, 'item' => 6, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?<=x)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$/A', 'arrives' => true];
+        // The first branch matches the "a" before the second is tried.
+        yield 'a branch before the item' => ['pattern' => '/a|(?=b)a/', 'head' => 'a', 'rest' => [], 'offset' => 0, 'item' => 7, 'asked' => '/(*NO_JIT)(*NO_START_OPT)a|(?=b)(?(?=\z)(*MARK:arrived)(*ACCEPT))a/A', 'arrives' => false];
+        // The lookahead fails on the "!", and the empty branch matches.
+        yield 'an empty branch beside a lookahead that fails' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61, 0x21], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => false];
+        yield 'an empty branch beside a lookahead that holds' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'head' => 'x', 'rest' => [0x61, 0x61, 0x61, 0x61], 'offset' => 0, 'item' => 11, 'asked' => '/(*NO_JIT)(*NO_START_OPT)x(?:(?=a*$)(?(?=\x{61}\x{61}\x{61}\x{61}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'arrives' => true];
+    }
+
+    /**
+     * A retry whose head ends where it starts would refuse the empty match
+     * the group ends there: the attempt before it is asked. With the mark,
+     * it got to the item before any success, as the retry does. Matching
+     * empty there another way, it lets the retry run, past that match:
+     * nothing is said. Matching more, it leaves no retry to run.
+     *
+     * @param array{string, int} $match
+     */
+    #[Test]
+    #[DataProvider('provideRetriesWhoseHeadEndsAtTheirStart')]
+    public function test_arrives_asks_the_attempt_before_a_retry_whose_head_ends_at_its_start(string $pattern, int $item, string $asked, array $match, ?string $mark, ?bool $arrives): void
+    {
+        $this->assertSame(1, preg_match($asked, 'aaaa!', $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches "aaaa!".', $asked));
+        $this->assertSame([$match, $mark], [$matches[0], $matches['MARK'] ?? null], \sprintf('Oracle: what %s matches, and the mark it leaves.', $asked));
+
+        $this->assertSame($arrives, (new WitnessCheck($pattern))->arrives('', [0x61, 0x61, 0x61, 0x61, 0x21], 0, $item, false, true), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, item: int, asked: string, match: array{string, int}, mark: string|null, arrives: bool|null}>
+     */
+    public static function provideRetriesWhoseHeadEndsAtTheirStart(): iterable
+    {
+        yield 'the loop before an empty branch' => ['pattern' => '/(?:(?=a)(?:a|a)*$|)/', 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:(?=a)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'match' => ['', 0], 'mark' => 'arrived', 'arrives' => true];
+        yield 'the loop after an empty branch' => ['pattern' => '/(?:|(?=a)(?:a|a)*$)/', 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:|(?=a)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$)/A', 'match' => ['', 0], 'mark' => null, 'arrives' => null];
+        yield 'a run another branch reads' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+$|a*)/m', 'item' => 10, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:(?<=!!)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:\w|a)+$|a*)/mA', 'match' => ['aaaa', 0], 'mark' => null, 'arrives' => false];
+    }
+
+    /**
+     * A pattern that sets the mark "arrived" itself leaves no way to tell
+     * the group's match from its own: the engine is not asked. Here the
+     * first branch matches the "a" with that mark.
+     */
+    #[Test]
+    public function test_arrives_says_nothing_where_the_pattern_sets_the_mark_of_the_group(): void
+    {
+        $this->assertSame(1, preg_match('/(*NO_JIT)(*NO_START_OPT)(*:arrived)a|(?=b)(?(?=\z)(*MARK:arrived)(*ACCEPT))a/A', 'a', $matches, \PREG_OFFSET_CAPTURE), 'Oracle: the attempt matches.');
+        $this->assertSame(['a', 0], $matches[0], 'Oracle: it matches the "a" through the first branch.');
+        $this->assertSame('arrived', $matches['MARK'], 'Oracle: with the mark of the first branch.');
+
+        $this->assertNull((new WitnessCheck('/(*:arrived)a|(?=b)a/'))->arrives('a', [], 0, 18, false, false));
+    }
+
+    /**
+     * The group holds a colon, braces and "=": a pattern between one of
+     * them would end inside it. The engine is asked with the pattern
+     * between a delimiter its body does not hold, and not asked where the
+     * body holds every one.
+     *
+     * @param list<int> $rest
+     */
+    #[Test]
+    #[DataProvider('provideDelimitersTheGroupHolds')]
+    public function test_arrives_moves_the_pattern_to_a_delimiter_the_group_does_not_hold(string $pattern, string $head, array $rest, int $offset, int $item, ?bool $arrives): void
+    {
+        $subject = $head.implode('', array_map(\chr(...), $rest));
+        $this->assertSame(1, preg_match($pattern, $subject, $matches, 0, $offset), \sprintf('Oracle: %s compiles and matches %s.', $pattern, json_encode($subject)));
+
+        $this->assertSame($arrives, (new WitnessCheck($pattern))->arrives($head, $rest, $offset, $item, false, false), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, head: string, rest: list<int>, offset: int, item: int, arrives: bool|null}>
+     */
+    public static function provideDelimitersTheGroupHolds(): iterable
+    {
+        $rest = [0x61, 0x61, 0x61, 0x61, 0x21];
+
+        yield 'colons' => ['pattern' => ':(?<=x)(a|a)*:', 'head' => 'x', 'rest' => $rest, 'offset' => 1, 'item' => 6, 'arrives' => true];
+        yield 'closing braces' => ['pattern' => '}(?<=x)(?:a|a)*}', 'head' => 'x', 'rest' => $rest, 'offset' => 1, 'item' => 6, 'arrives' => true];
+        yield 'equals signs' => ['pattern' => '=(?<!y)(?:a|a)*=', 'head' => 'x', 'rest' => $rest, 'offset' => 1, 'item' => 6, 'arrives' => true];
+        // The braces pair: the group's are balanced.
+        yield 'a pair of braces' => ['pattern' => '{(?<=x)(?:a|a)*}', 'head' => 'x', 'rest' => $rest, 'offset' => 1, 'item' => 6, 'arrives' => true];
+        yield 'colons, the body holding every other delimiter' => ['pattern' => ":(?<=x)(a|a)*|[\x01#~%!@;,]:", 'head' => 'x', 'rest' => $rest, 'offset' => 1, 'item' => 6, 'arrives' => null];
+    }
+
+    /**
      * An exponential cost is paid where the search preg_match() runs
      * exhausts a match limit of 10,000 within 32 pumps, and one of 80,000
      * four pumps later, as a cost that doubles with each pump does. The

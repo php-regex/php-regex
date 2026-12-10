@@ -142,8 +142,8 @@ final class RedosRefutedWitnessTest extends TestCase
         // Nothing can be written inside a quote without being read as
         // characters: the engine is not asked.
         yield 'a lookbehind before a loop of quoted letters' => ['pattern' => '/(?<=!)(?:\Qa\E|\Qa\E)*$/', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
-        // The brace of "\x{61}" would close the pattern: the engine gives
-        // no answer, and the witness stands as found.
+        // The brace of "\x{61}" would close the pattern: the engine is asked
+        // with the pattern between a delimiter its body does not hold.
         yield 'a lookbehind, the pattern between braces' => ['pattern' => '}(?<=!)(?:a|a)*$}', 'witness' => '"!" . "aa" x n . "!"', 'lead' => '!', 'unit' => 'aa', 'tail' => '!'];
     }
 
@@ -224,6 +224,9 @@ final class RedosRefutedWitnessTest extends TestCase
         yield 'two runs after a lookbehind, beside an optional letter' => ['pattern' => '/(?:(?<=!)a+a+!|b?)/', 'subjects' => [['', 'a', ''], ['!', 'a', '']]];
         yield 'two runs to the end after a lookbehind, under an optional group' => ['pattern' => '/(?:(?<=a)a*a*$)?/', 'subjects' => [['', 'a', '!']]];
         yield 'two runs after a lookbehind, beside the character it asks for' => ['pattern' => '/(?:(?<=x)\w+\w+!|x)/', 'subjects' => [['', 'x', '"!']]];
+        // The lookahead fails on the "!", and the empty branch ends the match
+        // where the run starts: no arrival at the loop.
+        yield 'a lookahead beside an empty branch, after a letter' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'subjects' => [['x', 'aa', '!']]];
     }
 
     /**
@@ -266,6 +269,10 @@ final class RedosRefutedWitnessTest extends TestCase
         yield 'a lookbehind in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+$|a*)/m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
         yield 'a lookbehind in an optional group before a run of the same letters' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+c)?a*/', 'subjects' => [['', 'aa', ''], ['!!', 'aa', '']]];
         yield 'a lookbehind of a newline in a branch beside a run of the same letters' => ['pattern' => '/(?:(?<=\n)(?:a|aa){0,}\!|a*)/x', 'subjects' => [['', 'aaa', ''], ["\n", 'aaa', '']]];
+        // The engine is asked with the pattern between a delimiter the group
+        // it writes before the loop does not hold.
+        yield 'a lookbehind in a branch beside a run of the same letters, between colons' => ['pattern' => ':((?<=!!)(\w|a)+$|a*):m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
+        yield 'a lookbehind in a branch beside a run of the same letters, between closing braces' => ['pattern' => '}(?:(?<=!!)(?:\w|a)+$|a*)}m', 'subjects' => [['', 'aa', '!'], ['!!', 'aa', '!']]];
     }
 
     /**
