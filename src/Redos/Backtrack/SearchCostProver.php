@@ -1911,9 +1911,15 @@ final class SearchCostProver
      * Once those are tried, the words an attempt reads from where it starts
      * into each cycle and round it again (leadIn()): "a0[^x]++." reads "a0"
      * into "[^x]++", a run no word of that cycle alone gives where only "a"
-     * starts an attempt. Of each kind, MAX_WORDS words at most are tried:
-     * where there are more cycles or words than are tried, $capped says so,
-     * as a witness may lie past them.
+     * starts an attempt. Last, the words that alternate the classes a step
+     * of a cycle reads where an item tells them apart (alternatingWordsOf()):
+     * beside "aa" and "bb", "[ab]+c" reads "ab" again and again, where each
+     * attempt on a run of "a" or of "b" alone matches at once. Of each kind,
+     * MAX_WORDS words at most are tried: where there are more cycles or
+     * words than are tried, $capped says so, as a witness may lie past them.
+     * Of the words that alternate classes it says nothing: a run may
+     * alternate them over any number of rounds, which no count of words
+     * holds, and one that needs more than two rounds is not tried.
      *
      * @param array<int, true>     $jumps
      * @param array<int, int>|null $starts the character of each class an attempt starts at; null when one
@@ -2031,6 +2037,168 @@ final class SearchCostProver
                 }
             }
         }
+
+        // Last, the words that alternate the classes a step reads where an
+        // item tells them apart: beside "aa" and "bb", "[ab]+c" reads "ab"
+        // again and again, where each attempt on "a" or on "b" alone
+        // matches at once.
+        $alternating = [];
+        foreach ($cycles as $cycle) {
+            $labels = array_map(static fn (int $at): string => $automaton->masks[$at], $cycle);
+            foreach (self::alternatingWordsOf($automaton, $budget, $labels, $starts) as $word) {
+                if (self::MAX_WORDS === \count($alternating)) {
+                    break 2;
+                }
+
+                $key = implode(',', $word);
+                if (!isset($tried[$key])) {
+                    $alternating[$key] ??= $word;
+                }
+            }
+        }
+
+        foreach ($alternating as $word) {
+            yield $word;
+        }
+    }
+
+    /**
+     * The words of a cycle that alternate the classes a step reads, where an
+     * item an attempt may reach on a run of the cycle's classes tells them
+     * apart (kindsOf()): each step's first kind, its second, and so on, in
+     * one round; then two rounds of two of those ranks, the first two either
+     * way round, then each rank after them with each one before it. None
+     * where every step reads one kind, and none of one class repeated, which
+     * alternates nothing: wordsOf() gives those, within its own budget.
+     *
+     * @param non-empty-list<string> $labels
+     * @param array<int, int>|null   $starts the character of each class an attempt starts at; null when one
+     *                                       starts anywhere
+     *
+     * @throws ModelLimitException
+     *
+     * @return \Generator<int, non-empty-list<int>>
+     */
+    private static function alternatingWordsOf(ItemAutomaton $automaton, Budget $budget, array $labels, ?array $starts): \Generator
+    {
+        $kinds = self::kindsOf($automaton, $budget, $labels, $starts);
+        if (null === $kinds) {
+            return;
+        }
+
+        $ranked = [];
+        $ranks = max(array_map(\count(...), $kinds));
+        for ($rank = 0; $rank < $ranks; $rank++) {
+            $ranked[] = array_map(static fn (array $step): int => $step[min($rank, \count($step) - 1)], $kinds);
+        }
+
+        foreach ($ranked as $word) {
+            if (\count(array_unique($word)) > 1) {
+                yield $word;
+            }
+        }
+
+        for ($last = 1; $last < $ranks; $last++) {
+            for ($rank = 0; $rank < $last; $rank++) {
+                yield [...$ranked[$rank], ...$ranked[$last]];
+                yield [...$ranked[$last], ...$ranked[$rank]];
+            }
+        }
+    }
+
+    /**
+     * The classes each step of a cycle reads, one of each kind. Two classes
+     * are of a kind when each item an attempt may reach on a run of the
+     * cycle's classes, from wherever an attempt starts, reads both or
+     * neither, each success among those items holds before both or neither,
+     * and both leave an attempt after them in the same context, start an
+     * attempt alike and are the same vertical space or none: a run reads
+     * alike whichever class of a kind it holds. Null when every step reads
+     * one kind: each word of the cycle then reads as its first, which
+     * wordsOf() gives.
+     *
+     * @param non-empty-list<string> $labels
+     * @param array<int, int>|null   $starts the character of each class an attempt starts at; null when one
+     *                                       starts anywhere
+     *
+     * @throws ModelLimitException
+     *
+     * @return non-empty-list<non-empty-list<int>>|null
+     */
+    private static function kindsOf(ItemAutomaton $automaton, Budget $budget, array $labels, ?array $starts): ?array
+    {
+        $choices = self::choices($automaton, $labels);
+        if ([] === $choices || 1 === max(array_map(\count(...), $choices))) {
+            return null;
+        }
+
+        $classes = [];
+        foreach ($choices as $step) {
+            $classes += array_fill_keys($step, true);
+        }
+
+        // The items reached from where any attempt starts, on the cycle's
+        // classes alone.
+        $queue = [];
+        foreach ($automaton->initials as $initial) {
+            array_push($queue, ...$initial['items']);
+        }
+
+        foreach (self::CONTEXTS as $context) {
+            array_push($queue, ...$automaton->laterStart($context));
+        }
+
+        $reached = [];
+        while ([] !== $queue) {
+            $item = array_pop($queue);
+            if (isset($reached[$item])) {
+                continue;
+            }
+
+            $budget->step();
+            $reached[$item] = true;
+            if ($automaton->isFinal($item)) {
+                continue;
+            }
+
+            foreach ($classes as $class => $_) {
+                if ($automaton->reads($item, $class)) {
+                    array_push($queue, ...$automaton->successors[$item]);
+
+                    break;
+                }
+            }
+        }
+
+        $kindOf = [];
+        foreach ($classes as $class => $_) {
+            $budget->step(1 + \count($reached));
+            $character = $automaton->representatives[$class];
+            $kind = self::contextOf($automaton, $character).(isset($starts[$class]) ? 's' : '-');
+            foreach (self::VERTICAL_SPACES as [$from, $to]) {
+                $kind .= $character >= $from && $character <= $to ? 'v'.$character : '';
+            }
+
+            foreach ($reached as $item => $_) {
+                $kind .= ($automaton->isFinal($item) ? $automaton->accepts($item, $class) : $automaton->reads($item, $class)) ? '1' : '0';
+            }
+
+            $kindOf[$class] = $kind;
+        }
+
+        $kinds = [];
+        $several = false;
+        foreach ($choices as $step) {
+            $first = [];
+            foreach ($step as $class) {
+                $first[$kindOf[$class]] ??= $class;
+            }
+
+            $several = $several || \count($first) > 1;
+            $kinds[] = array_values($first);
+        }
+
+        return $several ? $kinds : null;
     }
 
     /**

@@ -242,7 +242,11 @@ CHANGELOG
    proven safe and is reported. They go on to the word an attempt reads
    from where it starts into a loop: `/a0[^x]++./` and `/foo\w+\d/` (32
    and 970 ms on 8,000 `a0` and `foo`, `pcre.jit=0`), and the search of
-   every match of `/a0(?:[^x]+y)?/`, were proven safe and are reported. Read
+   every match of `/a0(?:[^x]+y)?/`, were proven safe and are reported.
+   They go on to the words that alternate the classes a step of a loop
+   reads, in one round and in two: `/aa|bb|[ab]+c/` and `/aa|(?:[ab]a)+c/`
+   (18 and 152 ms on 4,000 `ab` and `ba`, `pcre.jit=0`) were proven safe
+   and are reported. Read
    again in place, a lookaround's `\B` looks at the character before each
    attempt: `/(?=\Ba*!)\w/` (16 ms on 8,000 `a`) was proven safe.
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and

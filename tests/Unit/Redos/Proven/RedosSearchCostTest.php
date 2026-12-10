@@ -850,6 +850,50 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
+     * A run may alternate the classes one step of a loop reads. "[ab]+c"
+     * reads "a" and "b", which "aa" and "bb" tell apart: each attempt on a
+     * run of "a" matches "aa" at once, and on a run of "b" "bb". On a run of
+     * "ab" neither matches, and "[ab]+c" reads the rest of the run at each
+     * attempt. So does "[ab][ab]*c", whose loop starts no attempt, on "ab";
+     * "(?:[ab]a)+c", whose second step reads "a" alone, on "ba", where its
+     * first words give "aa" alone; and "(?:[ab]xy)+z" on "axybxy", two
+     * rounds of its three steps. In the interpreter (PHP 8.4.28, PCRE2
+     * 10.49): 1.2 then 18, 1.2 then 19 and 9.4 then 152 ms on 1,000 then
+     * 4,000 "ab", "ab" and "ba", 4.2 then 69 ms on 333 then 1,333 "axybxy".
+     * The oracle asks for eight times as long, and confirmed mode replays
+     * the witness.
+     */
+    #[Test]
+    #[DataProvider('provideRunsThatAlternateClasses')]
+    public function test_search_cost_run_alternates_the_classes_a_loop_reads(string $pattern, string $run, int $words): void
+    {
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words), str_repeat($run, 4 * $words));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', $run, '', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int}>
+     */
+    public static function provideRunsThatAlternateClasses(): iterable
+    {
+        yield 'a loop of two classes' => ['pattern' => '/aa|bb|[ab]+c/', 'run' => 'ab', 'words' => 1000];
+        yield 'a loop after its first round' => ['pattern' => '/aa|bb|[ab][ab]*c/', 'run' => 'ab', 'words' => 1000];
+        yield 'a step of two classes beside a step of one' => ['pattern' => '/aa|(?:[ab]a)+c/', 'run' => 'ba', 'words' => 1000];
+        yield 'two rounds of three steps' => ['pattern' => '/(?:[ab]xy)+z|axyaxy|bxybxy/', 'run' => 'axybxy', 'words' => 333];
+    }
+
+    /**
      * The attack as the per-attempt witness writes it: each part a PHP
      * double-quoted literal, the run "x n", an empty prefix or breaker left
      * out.
