@@ -160,7 +160,8 @@ final class SearchCostProver
     public const UNREAD_SEARCH = 'unanchored search not read exactly';
 
     /**
-     * The most run words tried, and the most a cycle gives.
+     * The most run words tried of each kind, and how many of a cycle's
+     * words are tried first: the rest of them are a kind of their own.
      */
     private const MAX_WORDS = 48;
 
@@ -1898,19 +1899,21 @@ final class SearchCostProver
     /**
      * The words of the shortest cycle through each reading item, as
      * classes: one class repeated when it fits every step, else each step's
-     * first class, then each step's second, and so on; then words of up to
-     * four characters that mix classes, so that a word boundary holds
-     * inside the run: two classes the loops read, characters of different
-     * kinds first, and a two-step cycle read twice with two choices. A
-     * cycle goes through no repeat that jumps to the end and back into no
-     * bounded repeat the model reads as unbounded. Whether the attempts
-     * read a word again and again is entersItself()'s to say.
+     * first class, then each step's second, and so on, the first
+     * MAX_WORDS_PER_CYCLE of each cycle; then words of up to four characters
+     * that mix classes, so that a word boundary holds inside the run: two
+     * classes the loops read, characters of different kinds first, and a
+     * two-step cycle read twice with two choices; then the rest of each
+     * cycle's words. A cycle goes through no repeat that jumps to the end
+     * and back into no bounded repeat the model reads as unbounded. Whether
+     * the attempts read a word again and again is entersItself()'s to say.
      *
-     * Once those are tried, the word an attempt reads from where it starts
+     * Once those are tried, the words an attempt reads from where it starts
      * into each cycle and round it again (leadIn()): "a0[^x]++." reads "a0"
      * into "[^x]++", a run no word of that cycle alone gives where only "a"
-     * starts an attempt. Where there are more cycles or words than are
-     * tried, $capped says so: a witness may lie past them.
+     * starts an attempt. Of each kind, MAX_WORDS words at most are tried:
+     * where there are more cycles or words than are tried, $capped says so,
+     * as a witness may lie past them.
      *
      * @param array<int, true>     $jumps
      * @param array<int, int>|null $starts the character of each class an attempt starts at; null when one
@@ -1940,6 +1943,7 @@ final class SearchCostProver
         // the character before it: the classes any item on a cycle reads.
         $kinds = null !== $automaton->pnfa->wordSet || $automaton->pnfa->hasLineStart;
         $words = [];
+        $later = [];
         $mixed = [];
         $looped = [];
         $cycles = [];
@@ -1968,8 +1972,15 @@ final class SearchCostProver
             $least = array_keys($cycle, min($cycle), true)[0];
             $cycles[implode(',', [...\array_slice($cycle, $least), ...\array_slice($cycle, 0, $least)])] ??= $cycle;
             $labels = array_map(static fn (int $at): string => $automaton->masks[$at], $cycle);
-            foreach (self::wordsOf($automaton, $labels) as $word) {
-                $words[implode(',', $word)] ??= $word;
+            // A cycle's first words are tried before the words of the cycles
+            // after it, the rest after the words that mix classes, with a
+            // budget of their own.
+            foreach (self::wordsOf($automaton, $labels, $capped) as $rank => $word) {
+                if ($rank < self::MAX_WORDS_PER_CYCLE) {
+                    $words[implode(',', $word)] ??= $word;
+                } else {
+                    $later[implode(',', $word)] ??= $word;
+                }
             }
 
             foreach (self::mixedWordsOf($automaton, $labels) as $word) {
@@ -1983,9 +1994,10 @@ final class SearchCostProver
         }
 
         $found = [...array_values($words), ...array_values(array_diff_key($pairs + $mixed, $words))];
-        $capped = $capped || \count($found) > self::MAX_WORDS;
+        $rest = array_values(array_diff_key($later, $words, $pairs, $mixed));
+        $capped = $capped || \count($found) > self::MAX_WORDS || \count($rest) > self::MAX_WORDS;
         $tried = [];
-        foreach (\array_slice($found, 0, self::MAX_WORDS) as $word) {
+        foreach ([...\array_slice($found, 0, self::MAX_WORDS), ...\array_slice($rest, 0, self::MAX_WORDS)] as $word) {
             $tried[implode(',', $word)] = true;
 
             yield $word;
@@ -2008,7 +2020,9 @@ final class SearchCostProver
 
         foreach ($cycles as $cycle) {
             $labels = self::leadIn($automaton, $budget, $graph, $sources, $cycle, $first);
-            foreach (null === $labels ? [] : self::wordsOf($automaton, $labels) as $word) {
+            $leading = null === $labels ? [] : self::wordsOf($automaton, $labels, $capped);
+            $capped = $capped || \count($leading) > self::MAX_WORDS;
+            foreach (\array_slice($leading, 0, self::MAX_WORDS) as $word) {
                 $key = implode(',', $word);
                 if (!isset($tried[$key])) {
                     $tried[$key] = true;
@@ -2212,12 +2226,18 @@ final class SearchCostProver
     }
 
     /**
+     * The words of a cycle, in the order they are tried, as many as may be
+     * tried of one cycle at most: where it gives more, $capped says so.
+     *
      * @param non-empty-list<string> $labels
+     *
+     * @param-out bool $capped
      *
      * @return list<non-empty-list<int>>
      */
-    private static function wordsOf(ItemAutomaton $automaton, array $labels): array
+    private static function wordsOf(ItemAutomaton $automaton, array $labels, bool &$capped): array
     {
+        $most = self::MAX_WORDS_PER_CYCLE + self::MAX_WORDS;
         $common = $labels[0];
         foreach ($labels as $label) {
             $common &= $label;
@@ -2225,17 +2245,25 @@ final class SearchCostProver
 
         $words = [];
         if (!ItemAutomaton::isEmpty($common)) {
-            for ($class = 0; $class < $automaton->classCount() && \count($words) < self::MAX_WORDS_PER_CYCLE; $class++) {
-                if (ItemAutomaton::has($common, $class)) {
-                    $words[] = array_fill(0, \count($labels), $class);
+            for ($class = 0; $class < $automaton->classCount(); $class++) {
+                if (!ItemAutomaton::has($common, $class)) {
+                    continue;
                 }
+
+                if (\count($words) === $most) {
+                    $capped = true;
+
+                    break;
+                }
+
+                $words[] = array_fill(0, \count($labels), $class);
             }
 
             return $words;
         }
 
         $choices = self::choices($automaton, $labels);
-        for ($rank = 0; \count($words) < self::MAX_WORDS_PER_CYCLE; $rank++) {
+        for ($rank = 0; \count($words) < $most; $rank++) {
             $word = [];
             $fresh = false;
             foreach ($choices as $classes) {
@@ -2248,6 +2276,12 @@ final class SearchCostProver
             }
 
             $words[] = $word;
+        }
+
+        // A step that reads more classes than the words given leaves some
+        // of them untried.
+        foreach ($choices as $classes) {
+            $capped = $capped || \count($classes) > $most;
         }
 
         return $words;

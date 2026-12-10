@@ -104,13 +104,16 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     behind a lookaround nor through such an atomic body, and one round of such a repeat each time a run enters it.
     `/(?! +)[^x]/` (1.1 then 16 ms on 2,000 then 8,000 spaces) goes unread, and so do linear patterns such as
     `/(?=a+)/`.
-  - **Run words** are tried in order: those of the shortest cycle through each loop, those that mix classes where
-    `\b` or a line start looks at the character before an attempt, then the word an attempt reads from where it
-    starts into each cycle and round it: `/a0[^x]++./` reads `a0` into `[^x]++` (2.0 then 32 ms on 2,000 then 8,000
-    `a0`). A cycle's words take some of its classes, not all of them. At most 48 words of the cycles are tried: where
-    the loops give more and none of those tried is a witness, the search goes unread, as for forty-eight loops of one
-    letter before `y[^!]+z`, `/a+|b+|…|X+|y[^!]+z/` (20 then 330 ms for `/a+|b+|c+|y[^!]+z/` on 2,000 then 8,000
-    `y`).
+  - **Run words** are tried in order: the first eight of the shortest cycle through each loop, those that mix classes
+    where `\b` or a line start looks at the character before an attempt, the rest of each cycle's, then the words an
+    attempt reads from where it starts into each cycle and round it: `/a0[^x]++./` reads `a0` into `[^x]++` (2.0 then
+    32 ms on 2,000 then 8,000 `a0`), and `/a|b|c|d|e|f|g|h|[a-p]+q/` is quadratic on a run of `i`, the ninth class
+    its loop reads (1.3 then 18 ms on 2,000 then 8,000 `i`). A cycle's words take some of its classes, not all of
+    them. At most 48 words are tried of the first eight of each cycle and of those that mix classes, 48 of the rest,
+    and 48 of those read into each cycle: where the loops give more and none of those tried is a witness, the search
+    goes unread, as for forty-eight loops of one letter before `y[^!]+z`, `/a+|b+|…|X+|y[^!]+z/` (20 then 330 ms for
+    `/a+|b+|c+|y[^!]+z/` on 2,000 then 8,000 `y`), or for a loop of fifty-seven classes, fifty-six of which the
+    branches before it name, `/0|1|…|t|[0-9A-Za-z]+!/` (4.2 then 48 ms on 3,000 then 12,000 `u`).
   - **`\G`** never is: a pattern holding `\G` is not confirmed by that pinned replay, because `\G` holds wherever an
     attempt is pinned.
   - **No witness** is found for a pattern some attempt may match inside the run; a run read through a bounded repeat
