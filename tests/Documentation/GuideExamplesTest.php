@@ -226,9 +226,7 @@ final class GuideExamplesTest extends TestCase
         });
 
         register_shutdown_function(static function (): void {
-            if (null !== __Raised::$heard) {
-                echo 'MISMATCH: the statement stopped before its warnings were compared, raised ', json_encode(__Raised::$heard), "\n";
-            }
+            __stopped();
             foreach (__Raised::$unheard as $message) {
                 echo 'RAISED: ', json_encode($message), "\n";
             }
@@ -252,7 +250,19 @@ final class GuideExamplesTest extends TestCase
 
         function __listen(): void
         {
+            __stopped();
             __Raised::$heard = [];
+        }
+
+        /**
+         * A statement listened for whose warnings were never compared: it
+         * stopped on an exception the fence caught.
+         */
+        function __stopped(): void
+        {
+            if (null !== __Raised::$heard) {
+                echo 'MISMATCH: the statement stopped before its warnings were compared, raised ', json_encode(__Raised::$heard), "\n";
+            }
         }
 
         function __heard(string ...$expected): void
@@ -447,6 +457,26 @@ final class GuideExamplesTest extends TestCase
 
         $this->assertSame(0, $exit);
         $this->assertSame(['MISMATCH: the statement stopped before its warnings were compared, raised ["preg_match(): Unknown modifier \'g\'"]'], self::lines($stdout));
+    }
+
+    /**
+     * A statement that stops before its warnings are compared is reported
+     * where the next statement is listened for: the comparison of that one
+     * does not hide it.
+     */
+    #[Test]
+    public function test_a_statement_that_stops_before_the_comparison_is_reported_before_the_next_one(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "try {\n    preg_match('/a/g', 'a') || throw new RuntimeException('stop');\n    // preg_match(): Unknown modifier 'g'\n} catch (RuntimeException \$e) {\n}\n"
+            ."preg_match('/a/g', 'a');\n// preg_match(): Unknown modifier 'g'",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame([
+            'MISMATCH: the statement stopped before its warnings were compared, raised ["preg_match(): Unknown modifier \'g\'"]',
+            'ok',
+        ], self::lines($stdout));
     }
 
     /**
