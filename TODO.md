@@ -2,10 +2,10 @@
 
 ## Before the tag
 
-- **Merge #518 and #519**, in either order. Both rebuild the playground
-  bundle: merge 2.x into the second, run `bin/playground-bundle`, commit,
-  push.
-- **Refresh the findings pages** once both are in: the corpus lint then
+- **Merge #519** (#518 is in, `a30a4577b1`). It rebuilds the playground
+  bundle: should another pull request land first, merge 2.x into it, run
+  `bin/playground-bundle`, commit, push.
+- **Refresh the findings pages** once #519 is in: the corpus lint then
   reports quadratic searches the analysis used to prove safe (57 from
   one of the fixes alone), and #502 already dropped eight published
   `quantifier.lazyEnd` findings (WordPress `canonical.php` lines 585 and
