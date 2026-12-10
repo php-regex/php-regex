@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Security;
 
+use Composer\InstalledVersions;
 use PHPRegex\Symfony\Exception\SecurityConfigException;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityConfigLocator;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Tests\Support\SecurityConfigFunctionOverrides;
+use PHPRegex\Tests\Support\SecurityConfigKernel;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -398,11 +400,11 @@ final class SecurityConfigExtractorTest extends TestCase
     /**
      * The security bundle splits a string of roles or methods on its
      * commas, wraps a string of addresses whole, and trims nothing; it
-     * gives a rule its allow_if when that value is truthy ("0" is not),
-     * and its request_matcher and requires_channel as written. Each rule
-     * is read as SecurityExtension::load() hands it to the AccessMap; an
-     * allow_if it takes needs symfony/expression-language to load, which
-     * the suite does not install.
+     * gives a rule its allow_if as the release installed takes it ("0" is
+     * one since 7.4.26, 8.1.14 and 8.2.1, and none before them), and its
+     * request_matcher and requires_channel as written. Each rule is read
+     * as SecurityExtension::load() hands it to the AccessMap; an allow_if
+     * it takes needs symfony/expression-language to load.
      */
     #[Test]
     #[DataProvider('provideListsAndFlags')]
@@ -444,18 +446,61 @@ final class SecurityConfigExtractorTest extends TestCase
 
     /**
      * The bundle tests an allow_if once MergeExtensionConfigurationPass has
-     * resolved its parameters: one holding "0" gives the rule no
-     * expression.
+     * resolved its parameters: one holding "0" gives the rule the
+     * expression "0" since symfony/security-bundle 7.4.26, 8.1.14 and
+     * 8.2.1, and none before them.
      */
     #[Test]
     public function test_an_allow_if_held_by_a_parameter_is_tested_once_resolved(): void
     {
         $yaml = "parameters:\n    access_expr: '0'\nsecurity:\n    access_control:\n        - { path: ^/a, allow_if: '%access_expr%', roles: PUBLIC_ACCESS }\n";
-        $this->assertFalse(self::loadedRule($yaml)['allowIf']);
+        $taken = self::loadedRule($yaml)['allowIf'];
+        $this->assertSame(self::bundleTakesAFalseAllowIf(), $taken);
 
         $read = (new SecurityConfigExtractor())->extract($this->makeProject(['security.yaml' => $yaml]).'/security.yaml')['accessControl'][0];
 
-        $this->assertNull($read['allowIf']);
+        $this->assertSame($taken ? '0' : null, $read['allowIf']);
+    }
+
+    /**
+     * The bundle gives a rule an expression for its allow_if once
+     * MergeExtensionConfigurationPass has resolved it: for every allow_if
+     * but an empty one since symfony/security-bundle 7.4.26, 8.1.14 and
+     * 8.2.1, where its configuration reads true and false as the text of
+     * an expression, and for one PHP reads as true before them. A security
+     * file and the configuration the kernel processes are each read as the
+     * bundle installed loads the rule.
+     */
+    #[Test]
+    #[DataProvider('provideAllowIfs')]
+    public function test_an_allow_if_is_read_as_the_security_bundle_installed_takes_it(string $allowIf, bool $takenSince, bool $takenBefore): void
+    {
+        $rule = '{ path: ^/a, allow_if: '.$allowIf.', roles: ROLE_A }';
+        $yaml = "security:\n    access_control:\n        - ".$rule."\n";
+        $taken = self::loadedRule($yaml)['allowIf'];
+        $this->assertSame(self::bundleTakesAFalseAllowIf() ? $takenSince : $takenBefore, $taken);
+
+        $fromFile = (new SecurityConfigExtractor())->extract($this->makeProject(['security.yaml' => $yaml]).'/security.yaml');
+        $fromKernel = (new SecurityConfigExtractor())->extractFromKernel(new SecurityConfigKernel($this->makeProject([
+            'config/packages/security.yaml' => "security:\n    firewalls:\n        main:\n            pattern: ^/\n    access_control:\n        - ".$rule."\n",
+        ])));
+
+        $this->assertSame([$taken, 3], [null !== $fromFile['accessControl'][0]['allowIf'], $fromFile['accessControl'][0]['line']]);
+        $this->assertNotNull($fromKernel);
+        $this->assertSame([$taken, 6], [null !== $fromKernel['accessControl'][0]['allowIf'], $fromKernel['accessControl'][0]['line']]);
+    }
+
+    /**
+     * @return iterable<string, array{allowIf: string, takenSince: bool, takenBefore: bool}>
+     */
+    public static function provideAllowIfs(): iterable
+    {
+        yield 'the text "0"' => ['allowIf' => "'0'", 'takenSince' => true, 'takenBefore' => false];
+        yield 'the integer 0' => ['allowIf' => '0', 'takenSince' => true, 'takenBefore' => false];
+        yield 'false' => ['allowIf' => 'false', 'takenSince' => true, 'takenBefore' => false];
+        yield 'true' => ['allowIf' => 'true', 'takenSince' => true, 'takenBefore' => true];
+        yield 'the text "false"' => ['allowIf' => "'false'", 'takenSince' => true, 'takenBefore' => true];
+        yield 'an empty text' => ['allowIf' => "''", 'takenSince' => false, 'takenBefore' => false];
     }
 
     /**
@@ -743,6 +788,19 @@ final class SecurityConfigExtractorTest extends TestCase
     protected function restoreYaml(): void
     {
         SecurityConfigFunctionOverrides::reset();
+    }
+
+    /**
+     * Whether the security bundle installed takes an allow_if PHP reads as
+     * false, as it does since 7.4.26, 8.1.14 and 8.2.1.
+     */
+    private static function bundleTakesAFalseAllowIf(): bool
+    {
+        $version = InstalledVersions::getVersion('symfony/security-bundle') ?? '';
+
+        return version_compare($version, '8.2.1', '>=')
+            || (version_compare($version, '8.1.14', '>=') && version_compare($version, '8.2', '<'))
+            || (version_compare($version, '7.4.26', '>=') && version_compare($version, '8.0', '<'));
     }
 
     /**

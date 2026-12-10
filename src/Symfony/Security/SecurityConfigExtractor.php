@@ -16,6 +16,7 @@ namespace PHPRegex\Symfony\Security;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Symfony\Exception\SecurityConfigException;
+use Symfony\Bundle\SecurityBundle\DependencyInjection\SecurityExtension;
 use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Exception\Exception as ConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
@@ -71,6 +72,8 @@ use Symfony\Component\Yaml\Yaml;
 final class SecurityConfigExtractor
 {
     private const ROOT = 'security';
+
+    private static ?bool $takesAFalseAllowIf = null;
 
     /**
      * The security configuration to analyze: the files named on the command
@@ -369,13 +372,14 @@ final class SecurityConfigExtractor
                     }
                 }
 
+                $allowIf = $rule['allow_if'] ?? null;
                 $accessControl[] = $this->accessRule([
                     'path' => self::text($rule['path'] ?? null),
                     'host' => self::text($rule['host'] ?? null),
                     'roles' => \is_string($rule['roles'] ?? null) ? $rule['roles'] : self::listOf($rule['roles'] ?? null, false),
                     'methods' => \is_string($rule['methods'] ?? null) ? $rule['methods'] : self::listOf($rule['methods'] ?? null, false),
                     'ips' => self::listOf($rule['ips'] ?? null, false),
-                    'allowIf' => self::text($rule['allow_if'] ?? null),
+                    'allowIf' => \is_bool($allowIf) ? self::booleanAllowIf($allowIf) : self::text($allowIf),
                     'requestMatcher' => self::text($rule['request_matcher'] ?? null),
                     'requiresChannel' => self::text($rule['requires_channel'] ?? null),
                     'port' => self::text($rule['port'] ?? null),
@@ -485,9 +489,10 @@ final class SecurityConfigExtractor
             'roles' => $roles,
             'methods' => $methods,
             'ips' => array_map(static fn (string $ip): string => $read($readAs($ip), 'ips'), $rule['ips']),
-            // SecurityExtension takes an allow_if when it is truthy once
-            // resolved, and a request_matcher and a channel as written.
-            'allowIf' => '' === $allowIf || '0' === $allowIf ? null : $allowIf,
+            // SecurityExtension takes an allow_if once resolved, "0" as the
+            // release installed takes it, and a request_matcher and a
+            // channel as written.
+            'allowIf' => '' === $allowIf || ('0' === $allowIf && !self::takesAFalseAllowIf()) ? null : $allowIf,
             'requestMatcher' => $rule['requestMatcher'],
             'requiresChannel' => $rule['requiresChannel'],
             'port' => null === $port ? null : self::port($port),
@@ -780,6 +785,40 @@ final class SecurityConfigExtractor
         }
 
         return \is_int($value) || \is_float($value) ? (string) $value : null;
+    }
+
+    /**
+     * An allow_if of true or false as the security bundle reads it, as
+     * written: the bundle takes true wherever it runs, as the expression
+     * "true" or "1", and false only where it takes an allow_if PHP reads
+     * as false.
+     */
+    private static function booleanAllowIf(bool $value): ?string
+    {
+        return $value || self::takesAFalseAllowIf() ? var_export($value, true) : null;
+    }
+
+    /**
+     * Whether the security bundle gives a rule the expression of an
+     * allow_if PHP reads as false, "0" or false, as it does since
+     * symfony/security-bundle 7.4.26, 8.1.14 and 8.2.1: it takes every
+     * allow_if then but an empty one, and its configuration reads true and
+     * false as the text of the expression. Before them, it takes one PHP
+     * reads as true. Read on the configuration of the bundle installed,
+     * which changed with it: whether it reads false as "false". Where no
+     * bundle is installed, as the latest reads it.
+     */
+    private static function takesAFalseAllowIf(): bool
+    {
+        if (null === self::$takesAFalseAllowIf) {
+            $configuration = class_exists(SecurityExtension::class) ? (new SecurityExtension())->getConfiguration([], new ContainerBuilder()) : null;
+            $processed = null === $configuration ? null : (new Processor())->processConfiguration($configuration, [['firewalls' => ['main' => ['security' => false]], 'access_control' => [['allow_if' => false]]]]);
+            $rules = $processed['access_control'] ?? null;
+            $rule = \is_array($rules) ? $rules[0] ?? null : null;
+            self::$takesAFalseAllowIf = !\is_array($rule) || 'false' === ($rule['allow_if'] ?? null);
+        }
+
+        return self::$takesAFalseAllowIf;
     }
 
     /**

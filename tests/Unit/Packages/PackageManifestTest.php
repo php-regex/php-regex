@@ -1243,7 +1243,7 @@ final class PackageManifestTest extends TestCase
             'PHPUnit' => 'phpunit/phpunit',
             'Rector' => 'rector/rector',
             'Psalm' => 'vimeo/psalm',
-            'Symfony' => 'Component' === $second && isset($segments[2]) ? 'symfony/'.$kebab($segments[2]) : null,
+            'Symfony' => \in_array($second, ['Component', 'Bundle'], true) && isset($segments[2]) ? 'symfony/'.$kebab($segments[2]) : null,
             'Illuminate' => 'illuminate/'.strtolower($second),
             'Mcp' => 'mcp/sdk',
             'Infection' => 'infection/mutator',

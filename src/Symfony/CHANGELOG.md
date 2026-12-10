@@ -184,9 +184,11 @@ CHANGELOG
    is public only for `PUBLIC_ACCESS` as written and alone, no longer for
    `public_access` or `IS_AUTHENTICATED_ANONYMOUSLY`, which grant nothing,
    nor for `PUBLIC_ACCESS` beside another role. Roles differing in case
-   are other roles. An `allow_if` of `"0"`, or a parameter holding it, is
-   none, one of a space is one, and a `request_matcher` or a
-   `requires_channel` is read as written.
+   are other roles. An `allow_if` is read as the installed security bundle
+   reads it: `true` is one, `"0"`, `0` or `false`, or a parameter holding
+   it, is one since Symfony 7.4.26, 8.1.14 and 8.2.1 and none before, one
+   of a space is one, and a `request_matcher` or a `requires_channel` is
+   read as written.
  * `regex:security` and `regex:analyze` read the security configuration of
    the kernel as `MergeExtensionConfigurationPass` has the bundle process
    it, its parameters checked as what they hold and its environment values
