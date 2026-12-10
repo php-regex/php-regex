@@ -227,6 +227,9 @@ final class RedosRefutedWitnessTest extends TestCase
         // The lookahead fails on the "!", and the empty branch ends the match
         // where the run starts: no arrival at the loop.
         yield 'a lookahead beside an empty branch, after a letter' => ['pattern' => '/x(?:(?=a*$)(?:a|a)*$|)/', 'subjects' => [['x', 'aa', '!']]];
+        // The same at the start of the subject: the retry after the empty
+        // match refuses it, and fails at once on the lookahead.
+        yield 'a lookahead beside an empty branch' => ['pattern' => '/(?:(?=a*$)(?:a|a)*$|)/', 'subjects' => [['', 'aa', '!']]];
     }
 
     /**

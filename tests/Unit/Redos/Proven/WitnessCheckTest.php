@@ -120,32 +120,36 @@ final class WitnessCheckTest extends TestCase
     }
 
     /**
-     * A retry whose head ends where it starts would refuse the empty match
-     * the group ends there: the attempt before it is asked. With the mark,
-     * it got to the item before any success, as the retry does. Matching
-     * empty there another way, it lets the retry run, past that match:
-     * nothing is said. Matching more, it leaves no retry to run.
+     * The retry after an empty match refuses an empty match where it
+     * starts: where the head ends there, the group reads the rest before
+     * it ends the match, and the retry itself is asked. With the mark, it
+     * got to the item past any empty success. "(?:(?=a*$)(?:a|a)*$|)"
+     * fails at once: its lookahead fails on the "!", and the empty branch
+     * is refused.
      *
-     * @param array{string, int} $match
+     * @param array{string, int}|null $match
      */
     #[Test]
     #[DataProvider('provideRetriesWhoseHeadEndsAtTheirStart')]
-    public function test_arrives_asks_the_attempt_before_a_retry_whose_head_ends_at_its_start(string $pattern, int $item, string $asked, array $match, ?string $mark, ?bool $arrives): void
+    public function test_arrives_asks_the_retry_whose_head_ends_at_its_start(string $pattern, int $item, string $asked, int $found, ?array $match, ?string $mark, bool $arrives): void
     {
-        $this->assertSame(1, preg_match($asked, 'aaaa!', $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: %s matches "aaaa!".', $asked));
-        $this->assertSame([$match, $mark], [$matches[0], $matches['MARK'] ?? null], \sprintf('Oracle: what %s matches, and the mark it leaves.', $asked));
+        $this->assertSame($found, preg_match($asked, 'aaaa!', $matches, \PREG_OFFSET_CAPTURE), \sprintf('Oracle: whether %s matches "aaaa!".', $asked));
+        $this->assertSame([$match, $mark], [$matches[0] ?? null, $matches['MARK'] ?? null], \sprintf('Oracle: what %s matches, and the mark it leaves.', $asked));
 
         $this->assertSame($arrives, (new WitnessCheck($pattern))->arrives('', [0x61, 0x61, 0x61, 0x61, 0x21], 0, $item, false, true), $pattern);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, item: int, asked: string, match: array{string, int}, mark: string|null, arrives: bool|null}>
+     * @return iterable<string, array{pattern: string, item: int, asked: string, found: int, match: array{string, int}|null, mark: string|null, arrives: bool}>
      */
     public static function provideRetriesWhoseHeadEndsAtTheirStart(): iterable
     {
-        yield 'the loop before an empty branch' => ['pattern' => '/(?:(?=a)(?:a|a)*$|)/', 'item' => 8, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:(?=a)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$|)/A', 'match' => ['', 0], 'mark' => 'arrived', 'arrives' => true];
-        yield 'the loop after an empty branch' => ['pattern' => '/(?:|(?=a)(?:a|a)*$)/', 'item' => 9, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:|(?=a)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:a|a)*$)/A', 'match' => ['', 0], 'mark' => null, 'arrives' => null];
-        yield 'a run another branch reads' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+$|a*)/m', 'item' => 10, 'asked' => '/(*NO_JIT)(*NO_START_OPT)(?:(?<=!!)(?(?=\x{61}\x{61}\x{61}\x{61}\x{21}\z)(*MARK:arrived)(*ACCEPT))(?:\w|a)+$|a*)/mA', 'match' => ['aaaa', 0], 'mark' => null, 'arrives' => false];
+        $rest = '\x{61}\x{61}\x{61}\x{61}\x{21}';
+
+        yield 'the loop before an empty branch' => ['pattern' => '/(?:(?=a)(?:a|a)*$|)/', 'item' => 8, 'asked' => '/(*NOTEMPTY_ATSTART)(*NO_JIT)(*NO_START_OPT)(?:(?=a)(?(?='.$rest.'\z)(*MARK:arrived)'.$rest.'(*ACCEPT))(?:a|a)*$|)/A', 'found' => 1, 'match' => ['aaaa!', 0], 'mark' => 'arrived', 'arrives' => true];
+        yield 'the loop after an empty branch' => ['pattern' => '/(?:|(?=a)(?:a|a)*$)/', 'item' => 9, 'asked' => '/(*NOTEMPTY_ATSTART)(*NO_JIT)(*NO_START_OPT)(?:|(?=a)(?(?='.$rest.'\z)(*MARK:arrived)'.$rest.'(*ACCEPT))(?:a|a)*$)/A', 'found' => 1, 'match' => ['aaaa!', 0], 'mark' => 'arrived', 'arrives' => true];
+        yield 'a run another branch reads' => ['pattern' => '/(?:(?<=!!)(?:\w|a)+$|a*)/m', 'item' => 10, 'asked' => '/(*NOTEMPTY_ATSTART)(*NO_JIT)(*NO_START_OPT)(?:(?<=!!)(?(?='.$rest.'\z)(*MARK:arrived)'.$rest.'(*ACCEPT))(?:\w|a)+$|a*)/mA', 'found' => 1, 'match' => ['aaaa', 0], 'mark' => null, 'arrives' => false];
+        yield 'a lookahead beside an empty branch' => ['pattern' => '/(?:(?=a*$)(?:a|a)*$|)/', 'item' => 10, 'asked' => '/(*NOTEMPTY_ATSTART)(*NO_JIT)(*NO_START_OPT)(?:(?=a*$)(?(?='.$rest.'\z)(*MARK:arrived)'.$rest.'(*ACCEPT))(?:a|a)*$|)/A', 'found' => 0, 'match' => null, 'mark' => null, 'arrives' => false];
     }
 
     /**

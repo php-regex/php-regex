@@ -226,30 +226,27 @@ final class WitnessCheck
      * just before the item that ends the match there when what follows is
      * that rest, and sets the mark "arrived" (ARRIVED), which the engine
      * names on that match. A match without the mark took another way,
-     * whatever byte it ends at: no arrival, but for the retry below. An
-     * attempt that exhausts the limits PHP sets by default is no arrival
-     * either: PHP gives up on it, and whatever way it would take past
-     * them, it never gets there. Null when the engine cannot be asked: the
-     * pattern quotes with "\Q", where the group could be read as
-     * characters, sets that mark itself, stands between a delimiter the
-     * group holds with every other one in its body, or no longer compiles.
+     * whatever byte it ends at: no arrival. An attempt that exhausts the
+     * limits PHP sets by default is no arrival either: PHP gives up on it,
+     * and whatever way it would take past them, it never gets there. Null
+     * when the engine cannot be asked: the pattern quotes with "\Q", where
+     * the group could be read as characters, sets that mark itself, stands
+     * between a delimiter the group holds with every other one in its
+     * body, or no longer compiles.
      *
-     * The retry after an empty match is asked as that retry where the head
-     * reads past its start: the attempt it follows matched empty there
-     * first. Where the head ends at that start, the retry would refuse the
-     * empty match the group ends, so the attempt before is asked: with the
-     * mark, it got to the item before any success, and so does the retry,
-     * which tries the same ways; matching empty there another way, it lets
-     * the retry run, which may get to the item past that match, and nothing
-     * is said; matching otherwise, or failing, it leaves no retry to run.
+     * The retry after an empty match is asked as that retry, which refuses
+     * an empty match where it starts. Where the head ends at that start,
+     * the group reads the rest before it ends the match, at the end of the
+     * subject, so the match it ends is not empty: the retry tries the ways
+     * of the attempt before it, past its empty successes, and with the
+     * mark it got to the item before any other success.
      *
      * @param list<int> $rest    the characters after the head
      * @param bool      $retried whether the attempt is the retry after an empty match
      */
     public function arrives(string $head, array $rest, int $offset, int $item, bool $unicode, bool $retried): ?bool
     {
-        $retrying = $retried && \strlen($head) > $offset;
-        $pinned = $retrying ? $this->retried : $this->pinned;
+        $pinned = $retried ? $this->retried : $this->pinned;
         $parts = null === $pinned || str_contains($pinned, '\Q') || str_contains($pinned, ':'.self::ARRIVED.')') ? null : NoJit::split($pinned);
         if (null === $parts) {
             return null;
@@ -260,7 +257,8 @@ final class WitnessCheck
             $ahead .= \sprintf('\x{%x}', $character);
         }
 
-        $group = '(?(?='.$ahead.'\z)(*MARK:'.self::ARRIVED.')(*ACCEPT))';
+        $reads = $retried && \strlen($head) === $offset;
+        $group = '(?(?='.$ahead.'\z)(*MARK:'.self::ARRIVED.')'.($reads ? $ahead : '').'(*ACCEPT))';
         [$open, $body, $close, $flags] = $parts;
         // A delimiter the group holds would end the pattern inside it; a
         // pair of brackets counts the group's, which it balances.
@@ -273,9 +271,10 @@ final class WitnessCheck
             $close = $open;
         }
 
-        $verbs = ($retrying ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
+        $verbs = ($retried ? self::NOTEMPTY_AT_START : '').NoJit::VERB.self::NO_START_OPT;
         $probed = $open.substr_replace($body, $group, \strlen($verbs) + $item - $this->moved, 0).$close.$flags;
-        $match = $this->run($probed, $head.Utf8::encode($rest, $unicode), $offset, \PREG_OFFSET_CAPTURE);
+        $subject = $head.Utf8::encode($rest, $unicode);
+        $match = $this->run($probed, $subject, $offset, \PREG_OFFSET_CAPTURE);
         $error = $match?->pcreError;
         if (\PREG_BACKTRACK_LIMIT_ERROR === $error || \PREG_RECURSION_LIMIT_ERROR === $error) {
             return false;
@@ -286,12 +285,10 @@ final class WitnessCheck
         }
 
         $whole = $match->groups[0] ?? null;
-        $ends = \is_array($whole) && $whole[1] + \strlen((string) $whole[0]) === \strlen($head);
-        if (self::ARRIVED === ($match->groups['MARK'] ?? null)) {
-            return $ends;
-        }
 
-        return $retried && !$retrying && $ends ? null : false;
+        return self::ARRIVED === ($match->groups['MARK'] ?? null)
+            && \is_array($whole)
+            && $whole[1] + \strlen((string) $whole[0]) === \strlen($reads ? $subject : $head);
     }
 
     /**

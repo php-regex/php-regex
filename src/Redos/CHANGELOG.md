@@ -901,7 +901,15 @@ CHANGELOG
    gets there: `/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/`, whose
    attempt on two pumps of 20 `a` and a `!` fails in its lookahead
    without getting to the loop (2,443,520 steps), is no longer
-   exponential (proven) but left to the heuristics. A verdict found
+   exponential (proven) but left to the heuristics. The retry after an
+   empty match is asked as that retry, the group reading the run before
+   it ends the match where the run starts with the retry, which refuses
+   an empty one there: `/(?:(?=a*$)(?:a|a)*$|)/`, whose retry fails at
+   once on its lookahead (36 then 68 steps on 16 then 32 `aa` and a `!`,
+   either call), is no longer exponential (proven), and
+   `/(?:|(?=a)(?:a|a)*$)/`, whose retry gets to the loop past the empty
+   branch (258 then 16,386 steps without `$matches` on 6 then 12 `a` and
+   a `!`), stays exponential. A verdict found
    inside a lookaround's body, or raised by its work in a loop, is
    asked of the engine on its witness, as
    `preg_match()` runs the pattern: an exponential one must exhaust a

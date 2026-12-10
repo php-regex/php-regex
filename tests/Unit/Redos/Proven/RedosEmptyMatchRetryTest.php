@@ -166,8 +166,9 @@ final class RedosEmptyMatchRetryTest extends TestCase
      * The engine is asked whether the retry gets to where the run starts in
      * the loop, past the lookahead before it. Where the run starts with the
      * retry, the retry would refuse the empty match that question ends at
-     * once: the first attempt is asked instead, and the witness the model
-     * built, the run from the start, stays.
+     * once: the question reads the run before it ends the match, the retry
+     * gets there past the empty branch, and the witness the model built,
+     * the run from the start, stays.
      */
     #[Test]
     public function test_a_retry_whose_run_starts_with_it_keeps_its_witness(): void
