@@ -168,13 +168,16 @@ repeat of `\w` possessive before that byte, lazy ones too, as if 0xFF were no wo
 character, whatever the tables say. Under fr_FR.ISO8859-1, where `\w` takes 0xFF,
 `/\xFF+\w/` finds nothing in `\xFF\xFF` and `/\w+\xFF/` nothing in `a\xFF\xFF`, with and
 without the JIT, in PCRE2 10.49, where `/(?:\xFF)+\w/`, `/\xFF+[\w]/` and `/[\w]+\xFF/`
-find them: a repeat written as a group and a class are read as written. Both solvers refuse
-a pattern with such a repeat, of the byte written out or as an escape, of a class that names
-it, or of U+0178, which folds to it under UTF, with `\w` outside a class, or that byte,
-anywhere after it, and such a pattern never reads alike with another, unless the target
-names a locale whose tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does. A target that
-names no locale but C may run under any, and is refused too. `u` reads `\w` from the
-Unicode properties, and is read.
+find them: a repeat written as a group and a class are read as written. A group counted
+twice or more is compiled once per round, so that a repeat at the end of one round stands
+before the start of the next: `/(?:\w\xFF+){2}/` finds nothing in `a\xFF\xFF\xFF`, where
+`/(?:\w(?:\xFF)+){2}/` finds it. Both solvers refuse a pattern with such a repeat, of the
+byte written out or as an escape, of a class that names it, or of U+0178, which folds to it
+under UTF, with `\w` outside a class, or that byte, anywhere after it or anywhere in a group
+counted twice or more around it, and such a pattern never reads alike with another, unless
+the target names a locale whose tables leave 0xFF out of `\w`, as el_GR.ISO8859-7 does. A
+target that names no locale but C may run under any, and is refused too. `u` reads `\w`
+from the Unicode properties, and is read.
 
 PCRE2 likewise makes a repeat of `\h` or `\v` possessive before `\S`, and a repeat of `\S`
 possessive before `\h`, `\v` or `\R`, lazy ones too, as if they shared no character. Yet

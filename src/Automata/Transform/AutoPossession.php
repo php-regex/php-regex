@@ -201,8 +201,12 @@ final class AutoPossession
      * and not possessive, of a character or a class that names the byte, or
      * U+0178, which folds to it under UTF, with "\w" outside a class
      * anywhere after it, or of "\w" with such a character or class anywhere
-     * after it. The repeat named is the nearest before what PCRE2 reads it
-     * against.
+     * after it. A group counted twice or more is written once per round, so
+     * that the repeat stands before the next round too: under
+     * fr_FR.ISO8859-1 "/(?:\w\xFF+){2}/" finds nothing in "a\xFF\xFF\xFF",
+     * where "/(?:\w(?:\xFF)+){2}/" finds it, and such a group around the
+     * repeat is read whole. The repeat named is the nearest before what
+     * PCRE2 reads it against.
      */
     public static function repeatMadePossessiveBesideLastByte(RegexNode $regex, PcreTarget $target): ?QuantifierNode
     {
@@ -828,6 +832,7 @@ final class AutoPossession
     {
         $beforeWord = null;
         $beforeLastByte = null;
+        $repeats = [];
         $pending = [$pattern];
         while (null !== $node = array_pop($pending)) {
             if (null !== $beforeWord && self::word($node)) {
@@ -842,10 +847,12 @@ final class AutoPossession
                 $operand = $groupsRead && $node->node instanceof GroupNode ? $node->node->child : $node->node;
                 if (self::lastByte($operand)) {
                     $beforeWord = $node;
+                    $repeats[] = [$node, self::word(...)];
                 }
 
                 if (self::word($operand)) {
                     $beforeLastByte = $node;
+                    $repeats[] = [$node, self::lastByte(...)];
                 }
             }
 
@@ -855,7 +862,40 @@ final class AutoPossession
             }
         }
 
+        // A group counted twice or more opens its next round after the
+        // repeat: what it holds anywhere may stand there.
+        $ancestors = null;
+        foreach ($repeats as [$repeat, $other]) {
+            foreach (($ancestors ??= self::ancestors($pattern))[$repeat] as $round) {
+                if ($round instanceof QuantifierNode && self::compiledMoreThanOnce($round) && self::holdsOutsideAClass($round->node, $other)) {
+                    return $repeat;
+                }
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * Whether a node under the one given, or that node, outside a class,
+     * is what the test asks for; a class is read whole.
+     *
+     * @param \Closure(NodeInterface): bool $is
+     */
+    private static function holdsOutsideAClass(NodeInterface $node, \Closure $is): bool
+    {
+        $pending = [$node];
+        while (null !== $inner = array_pop($pending)) {
+            if ($is($inner)) {
+                return true;
+            }
+
+            if (!self::isClass($inner)) {
+                array_push($pending, ...$inner->getChildren());
+            }
+        }
+
+        return false;
     }
 
     /**

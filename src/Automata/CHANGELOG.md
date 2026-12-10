@@ -325,7 +325,10 @@ CHANGELOG
    `equivalent()`, `intersection()`, `subsetOf()`, `language()` and
    `compile()` now refuse a pattern with such a repeat, of the byte, of a
    class that names it, or of U+0178, which folds to it under UTF, with
-   `\w` outside a class, or that byte, anywhere after it, and such a
+   `\w` outside a class, or that byte, anywhere after it or anywhere in a
+   group counted twice or more around it, whose next round PCRE2 compiles
+   after it: under fr_FR.ISO8859-1 `/(?:\w\xFF+){2}/` finds nothing in
+   `a\xFF\xFF\xFF`, where `/(?:\w(?:\xFF)+){2}/` finds it. Such a
    pattern no longer reads like another, unless the target names a locale
    whose tables leave 0xFF out of `\w`. A target that names no locale but
    C may run under any, and is refused too. `readAlike()`, which reads two
