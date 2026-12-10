@@ -893,7 +893,19 @@ CHANGELOG
    fails on at once (3 and 1 steps, whatever the run), are no longer
    exponential (proven), nor are `/!(?<!aa(?=a+a+a+\z))./` and
    `/(?:(?!.*b)a)*b/`, whose lookahead finds the `b` PCRE2 requires
-   first, polynomial; `/(?=(?:a|a)+$)/` stays exponential.
+   first, polynomial; `/(?=(?:a|a)+$)/` stays exponential. A witness the
+   engine does not pay the cost on as the model built it is asked again
+   led by the word of a lookbehind at the start of the pattern, or by the
+   first literal every match holds, or followed by that literal, alone or
+   before what a negative lookaround refuses, or, in a body, by what a
+   negative lookaround of the body refuses; so is the witness of an
+   exponential verdict of the pattern's own search that lacks that
+   literal or that word, which keeps its own where the engine pays on
+   none. `/(?:(?<=a)(?:\n|\n)*$|\n+$)/`, on whose witness
+   `"\n\n" x n . "!"` PHP never gives up, is exponential on
+   `"a" . "\n\n" x n . "!"`, which it gives up on from 9 pumps without
+   the JIT, and
+   `/(?<=!)(?:[^b]|a){0,}b?x(?:y)?+(?!z)/u` on `"!" . "aa" x n . "xz"`.
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.

@@ -249,6 +249,14 @@ final class BacktrackProver
         // verdict is one of them.
         $inside = [];
         $bestInside = false;
+        // What the engine may need for a claim to pay its cost that the
+        // model leaves out of the witness: the words of the lookbehinds at
+        // the start of the pattern's own search, the first literal every
+        // match holds, the code unit PCRE2 requires where there is one, and
+        // the words of the search's negative lookarounds (withLeads()).
+        $leads = [];
+        $literal = null;
+        $refusals = [];
         /** @var list<list<int>> $lookaroundPumps */
         $lookaroundPumps = [];
         // A lookaround runs within the attempt that meets it: the bounds of
@@ -284,14 +292,20 @@ final class BacktrackProver
             }
 
             $bound = null === $bound ? null : $this->boundOf($automaton, $bound);
-            $literals = null === $pnfa->parent
-                ? self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target))
-                : self::requiredLiterals($pnfa->body, $pnfa->unicode);
+            $words = self::lookaroundWords($automaton, $searches, $index);
+            if (null === $pnfa->parent) {
+                $literals = self::requiredLiterals($regex->pattern, $pnfa->unicode, LastCodeUnit::of($regex, $target));
+                [$leads, , $refusals] = $words;
+                $literal = $literals[0] ?? null;
+            } else {
+                $literals = self::requiredLiterals($pnfa->body, $pnfa->unicode);
+            }
+
             // A pattern that looks at the character before its start has
             // witnesses whose retry starts after one: it runs only where the
             // attempts before fail, which the engine is asked.
             $verdict = null === $pnfa->parent && null !== $pattern && [] !== $pnfa->marks
-                ? self::throughLookarounds($pattern, $searches, $index, $finder, $contexts, $budget, $literals, $target?->locale)
+                ? self::throughLookarounds($pattern, $words, $finder, $contexts, $budget, $literals, $target?->locale)
                 : $finder->find($literals, null === $pnfa->parent && null !== $pattern && $pnfa->looksBehindStart ? new WitnessCheck($pattern, new PcreEngine(), $target?->locale) : null);
             if (null === $pnfa->parent) {
                 $search = [$automaton, $budget];
@@ -311,7 +325,7 @@ final class BacktrackProver
 
             $verdict['prefix'] = [...$reach[$index], ...$verdict['prefix']];
             if (null !== $pnfa->parent) {
-                $inside[] = $verdict;
+                $inside[] = [$verdict, $words[2]];
             }
 
             if (null === $best || self::better($verdict, $best)) {
@@ -362,7 +376,7 @@ final class BacktrackProver
             }
 
             $bestInside = true;
-            $inside = [$best];
+            $inside = [[$best, []]];
         }
 
         // A pump through bounded repeats read as unbounded, and nothing else
@@ -375,28 +389,34 @@ final class BacktrackProver
         // A verdict of a lookaround's body, or one the work of the bodies
         // raises, holds where the engine pays its cost on its witness: the
         // model reads neither how the attempt gets to the body, nor whether
-        // the body fails there. The first one the engine pays is published,
-        // the claim of the bodies kept where it pays none, and the verdict
-        // of the pattern's own search otherwise; with none, the heuristics
-        // decide.
+        // the body fails there. So does an exponential verdict of the
+        // pattern's own search whose witness misses what the engine needs
+        // to try the attempt the model reads (misses()). Each is asked as
+        // the model built it, then with what the engine may need that the
+        // model leaves out (withLeads()); the first the engine pays the
+        // cost of is published. Where it pays none, the verdict of the
+        // pattern's own search keeps its witness, and without one, the
+        // heuristics decide.
         $claims = [];
         if (RedosComplexity::Polynomial === $best['complexity']) {
             $raised = $this->throughFailingLookaheads($regex, $searches, $target, $best, $lookaroundPumps, $jumps);
             if ($raised !== $best) {
-                $claims[] = $raised;
+                $claims[] = [$raised, []];
             }
         }
 
         if ($bestInside) {
-            foreach ($inside as $verdict) {
-                if ($verdict['complexity'] === $best['complexity'] && $verdict['degree'] === $best['degree']) {
-                    $claims[] = $verdict;
+            foreach ($inside as $claim) {
+                if ($claim[0]['complexity'] === $best['complexity'] && $claim[0]['degree'] === $best['degree']) {
+                    $claims[] = $claim;
                 }
             }
+        } elseif (RedosComplexity::Exponential === $best['complexity'] && self::misses($best, $leads, $literal, $unicode)) {
+            $claims[] = [$best, []];
         }
 
         if ([] !== $claims) {
-            $best = self::paid($pattern, $claims, $unicode, $target?->locale) ?? ($bestInside ? throw ModelLimitException::unwitnessed($best['offset']) : $best);
+            $best = self::paid($pattern, self::withLeads($claims, $leads, $literal, $refusals), $unicode, $target?->locale) ?? ($bestInside ? throw ModelLimitException::unwitnessed($best['offset']) : $best);
         }
 
         $others = [];
@@ -455,29 +475,18 @@ final class BacktrackProver
     }
 
     /**
-     * The verdict of the pattern's own search when it holds a lookaround,
-     * which the model leaves undecided: each witness is asked of the engine.
-     * When none holds, the lookarounds the attempt crosses on its way to the
-     * ambiguity, and never after it, are taken to hold, so that a success
-     * after them counts, and the witness is looked for again: once crossed,
-     * such a lookaround held, or the attempt failed before any backtracking.
-     * That search only ever proves a class; a verdict it finds linear stays
-     * unwitnessed.
+     * What the lookarounds of a search ask of the subject around its
+     * attempt, each as the shortest word its body reads: the words of the
+     * lookbehinds at the attempt's start, which it needs read before it;
+     * those of its positive lookaheads, read after it; and those of its
+     * negative lookarounds, which make them fail.
      *
-     * @param list<Pnfa>      $searches
-     * @param list<int>       $contexts
-     * @param list<list<int>> $literals
-     * @param string|null     $locale   the locale of the target, whose tables the engine is asked under
+     * @param list<Pnfa> $searches
      *
-     * @throws ModelLimitException
-     *
-     * @return Verdict|null
+     * @return array{list<list<int>>, list<list<int>>, list<list<int>>}
      */
-    private static function throughLookarounds(string $pattern, array $searches, int $index, AmbiguityFinder $finder, array $contexts, Budget $budget, array $literals, ?string $locale): ?array
+    private static function lookaroundWords(ItemAutomaton $automaton, array $searches, int $index): array
     {
-        $automaton = $finder->automaton;
-        $pnfa = $automaton->pnfa;
-        $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
         $leads = [];
         $ahead = [];
         $refuting = [];
@@ -505,6 +514,34 @@ final class BacktrackProver
             }
         }
 
+        return [$leads, $ahead, $refuting];
+    }
+
+    /**
+     * The verdict of the pattern's own search when it holds a lookaround,
+     * which the model leaves undecided: each witness is asked of the engine.
+     * When none holds, the lookarounds the attempt crosses on its way to the
+     * ambiguity, and never after it, are taken to hold, so that a success
+     * after them counts, and the witness is looked for again: once crossed,
+     * such a lookaround held, or the attempt failed before any backtracking.
+     * That search only ever proves a class; a verdict it finds linear stays
+     * unwitnessed.
+     *
+     * @param array{list<list<int>>, list<list<int>>, list<list<int>>} $words    what the lookarounds of the search ask of the subject (lookaroundWords())
+     * @param list<int>                                                $contexts
+     * @param list<list<int>>                                          $literals
+     * @param string|null                                              $locale   the locale of the target, whose tables the engine is asked under
+     *
+     * @throws ModelLimitException
+     *
+     * @return Verdict|null
+     */
+    private static function throughLookarounds(string $pattern, array $words, AmbiguityFinder $finder, array $contexts, Budget $budget, array $literals, ?string $locale): ?array
+    {
+        $automaton = $finder->automaton;
+        $pnfa = $automaton->pnfa;
+        $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
+        [$leads, $ahead, $refuting] = $words;
         $verdict = $finder->find($literals, $check, $leads, $ahead, $refuting);
         $item = null === $verdict || null === $verdict['unwitnessed'] ? null : $finder->unwitnessedItem($verdict['unwitnessed']);
         if (null === $verdict || null === $item) {
@@ -834,27 +871,101 @@ final class BacktrackProver
     }
 
     /**
-     * The first of the verdicts the engine pays the cost of on its witness
-     * (WitnessCheck::pays()), with the first of its suffixes it pays it on
-     * to publish; null when it pays none, or when no pattern is given to
-     * ask it about.
+     * Whether the witness of a verdict misses what the engine needs to try
+     * the attempt the model reads: the first literal every match holds,
+     * whose code unit PCRE2 looks for before it tries one where it requires
+     * it, or, ahead of the witness, the word of a lookbehind at the start
+     * of the search.
      *
-     * @param non-empty-list<Verdict> $verdicts
-     * @param string|null             $locale   the locale of the target, whose tables the engine is asked under
+     * @param Verdict         $verdict
+     * @param list<list<int>> $leads   the words of the lookbehinds at the start of the search
+     * @param list<int>|null  $literal the first literal every match of the search holds
+     */
+    private static function misses(array $verdict, array $leads, ?array $literal, bool $unicode): bool
+    {
+        if (null !== $literal && !str_contains(Utf8::encode([...$verdict['prefix'], ...$verdict['pump'], ...$verdict['published']], $unicode), Utf8::encode($literal, $unicode))) {
+            return true;
+        }
+
+        foreach ($leads as $lead) {
+            if ($lead === \array_slice($verdict['prefix'], 0, \count($lead))) {
+                return false;
+            }
+        }
+
+        return [] !== $leads;
+    }
+
+    /**
+     * The witnesses to ask the engine about for the claims, each with the
+     * suffixes to try besides its own: every claim as the model built it,
+     * then led by the word of each lookbehind at the start of the pattern's
+     * own search, then by the first literal every match holds, the code
+     * unit PCRE2 requires where there is one. The suffixes besides are the
+     * claim's suffix followed by each word a negative lookaround of its
+     * body refuses, then by that literal, alone and before each word a
+     * negative lookaround of the pattern's own search refuses.
+     *
+     * @param non-empty-list<array{Verdict, list<list<int>>}> $claims   each with the words the negative lookarounds of its body refuse
+     * @param list<list<int>>                                 $leads    the words of the lookbehinds at the start of the pattern's own search
+     * @param list<int>|null                                  $literal  the first literal every match holds
+     * @param list<list<int>>                                 $refusals the words the negative lookarounds of the pattern's own search refuse
+     *
+     * @return non-empty-list<array{Verdict, list<list<int>>}>
+     */
+    private static function withLeads(array $claims, array $leads, ?array $literal, array $refusals): array
+    {
+        $after = [];
+        if (null !== $literal) {
+            $after[] = $literal;
+            foreach ($refusals as $refusal) {
+                $after[] = [...$literal, ...$refusal];
+            }
+        }
+
+        $asked = [];
+        foreach ($claims as [$claim, $refusing]) {
+            $besides = [];
+            foreach ([...$refusing, ...$after] as $word) {
+                $besides[] = [...$claim['suffix'], ...$word];
+            }
+
+            $asked[] = [$claim, $besides];
+        }
+
+        $led = [];
+        foreach (null === $literal ? $leads : [...$leads, $literal] as $lead) {
+            foreach ($asked as [$claim, $besides]) {
+                $claim['prefix'] = [...$lead, ...$claim['prefix']];
+                $led[] = [$claim, $besides];
+            }
+        }
+
+        return [...$asked, ...$led];
+    }
+
+    /**
+     * The first of the claims the engine pays the cost of on its witness
+     * (WitnessCheck::pays()), with the first of its suffixes it pays it on
+     * to publish, its own before those given besides; null when it pays
+     * none, or when no pattern is given to ask it about.
+     *
+     * @param non-empty-list<array{Verdict, list<list<int>>}> $claims each with the suffixes to try besides its own
+     * @param string|null                                     $locale the locale of the target, whose tables the engine is asked under
      *
      * @return Verdict|null
      */
-    private static function paid(?string $pattern, array $verdicts, bool $unicode, ?string $locale): ?array
+    private static function paid(?string $pattern, array $claims, bool $unicode, ?string $locale): ?array
     {
         if (null === $pattern) {
             return null;
         }
 
         $check = new WitnessCheck($pattern, new PcreEngine(), $locale);
-        foreach ($verdicts as $verdict) {
+        foreach ($claims as [$verdict, $besides]) {
             $prefix = Utf8::encode($verdict['prefix'], $unicode);
             $pump = Utf8::encode($verdict['pump'], $unicode);
-            foreach (array_unique([$verdict['published'], $verdict['suffix'], ...$verdict['alternatives']], \SORT_REGULAR) as $suffix) {
+            foreach (array_unique([$verdict['published'], $verdict['suffix'], ...$verdict['alternatives'], ...$besides], \SORT_REGULAR) as $suffix) {
                 if ($check->pays($verdict['complexity'], $prefix, $pump, Utf8::encode($suffix, $unicode), $verdict['withoutMatches'])) {
                     $verdict['published'] = $suffix;
 
