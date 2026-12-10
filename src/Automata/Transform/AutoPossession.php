@@ -42,6 +42,7 @@ use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Syntax\StartOptions;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * Where PCRE2 makes a repeat possessive that the pattern does not: a
@@ -1077,7 +1078,7 @@ final class AutoPossession
             }
 
             $set = explode('-', (string) $node->flags)[0];
-            foreach (str_split($set) as $at => $letter) {
+            foreach (Bytes::split($set) as $at => $letter) {
                 if ('a' === $letter && !\in_array($set[$at + 1] ?? '', ['D', 'W', 'P', 'T'], true)) {
                     return true;
                 }
