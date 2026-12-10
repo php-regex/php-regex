@@ -238,6 +238,15 @@ final class RedosPossessiveAnyRunTest extends TestCase
         $interpreterJumps = null === $interpreterFrom || PcreTarget::runtime()->supports($interpreterFrom);
         [$short, $long] = self::runSeconds(PcreInterpreter::pattern($pattern), $interpreterJumps);
         $this->assertSame(!$interpreterJumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the interpreter of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+
+        // Spelled with another delimiter, the pattern is compiled here, with
+        // the JIT, whatever the suite compiled before with it off.
+        if (self::runsTheJit()) {
+            $end = (int) strrpos($pattern, '/');
+            [$short, $long] = self::runSeconds('~'.substr($pattern, 1, $end - 1).'~'.substr($pattern, $end + 1), $jumps);
+            $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the JIT of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
+        }
+
         $this->assertSame($jumps, (new RedosAnalyzer())->analyze($pattern)->isProvenSafe(), $pattern.' on PCRE2 '.\PCRE_VERSION);
 
         foreach ($targets as $pcre => $targetJumps) {
@@ -248,12 +257,8 @@ final class RedosPossessiveAnyRunTest extends TestCase
             $this->assertSame($targetJumps, $analysis->isProvenSafe(), self::describe($pattern, $pcre, $analysis));
         }
 
-        // Spelled with another delimiter, the pattern is compiled here, with
-        // the JIT, whatever the suite compiled before with it off.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $end = (int) strrpos($pattern, '/');
-        [$short, $long] = self::runSeconds('~'.substr($pattern, 1, $end - 1).'~'.substr($pattern, $end + 1), $jumps);
-        $this->assertSame(!$jumps, $long >= 8 * $short && $long >= 1e-4, \sprintf('Oracle: %s with the JIT of PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
     }
 
     /**
