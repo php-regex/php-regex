@@ -2226,11 +2226,16 @@ final class PnfaBuilder
     /**
      * The set of a class made of characters and ranges only, without asking
      * the engine; null when it holds anything else. The scan and the states
-     * read a class more than once: its set is made once.
+     * read a class more than once: its set is made once, and so is a null.
      */
     private function directClass(CharClassNode $node): ?CharSet
     {
-        return $this->directClasses[spl_object_id($node)] ??= $this->membersOf($node);
+        $id = spl_object_id($node);
+        if (!\array_key_exists($id, $this->directClasses)) {
+            $this->directClasses[$id] = $this->membersOf($node);
+        }
+
+        return $this->directClasses[$id];
     }
 
     private function membersOf(CharClassNode $node): ?CharSet
