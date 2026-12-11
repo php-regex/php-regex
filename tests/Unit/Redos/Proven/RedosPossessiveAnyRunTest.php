@@ -87,7 +87,6 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive dot-star under (*ANY)' => ['pattern' => '/(*ANY)\A.+.*+x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
         yield 'an atomic dot-star under s' => ['pattern' => '/\A.+(?>.*)x/s', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
         yield 'a possessive \p{Any}' => ['pattern' => '/\A.+\p{Any}*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => null];
-        yield 'a possessive dot-star tried in a loop' => ['pattern' => '/\A(?:a|.*+b)*c/s', 'pump' => 'a', 'suffix' => '!c', 'words' => 8000, 'from' => null];
         yield 'a negative lookahead read again at each step' => ['pattern' => '/\A.+(?!.*+x)y/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
         yield 'a lookahead read again at each step' => ['pattern' => '/\A.+(?=.*+x)/s', 'pump' => '!', 'suffix' => '', 'words' => 8000, 'from' => null];
         yield 'a possessive [\s\S]' => ['pattern' => '/\A.+[\s\S]*+x/', 'pump' => '!', 'suffix' => '!x', 'words' => 2000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
@@ -96,6 +95,51 @@ final class RedosPossessiveAnyRunTest extends TestCase
         yield 'a possessive [\p{Any}] under u' => ['pattern' => '/\A.+[\p{Any}]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a possessive [\h\H] under u' => ['pattern' => '/\A.+[\h\H]*+x/u', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
         yield 'a possessive class under iu whose gap the other cases fill' => ['pattern' => '/\A.+[\x{0}-\x{FF}\x{101}-\x{10FFFF}]*+x/iu', 'pump' => '!', 'suffix' => '!x', 'words' => 1000, 'from' => PcreFeature::ClassesCompiledFromMergedRanges];
+    }
+
+    /**
+     * A loop that tries the run at each iteration it gives back costs no
+     * more than the same loop without it: /\A(?:a|.*+b)*c/s gives back the
+     * "a" it read one at a time when "c" fails, and tries ".*+b" at each,
+     * which PCRE2 moves to the end in one step on every release.
+     *
+     * The attempt is timed beside /\A(?:a|b)*c/s, which keeps as many
+     * frames. PCRE2 keeps a frame for each iteration the loop may give
+     * back, and 10.40 sets them up afresh at each attempt, where 10.42
+     * keeps them in the match data: the loop alone may then grow faster
+     * than its subject, as 0.195 then 5.395 ms on 8,000 then 32,000 "a"
+     * did in the interpreter of PCRE2 10.40 on a shared runner. On 32,000
+     * "a", the attempt takes 1.0 to 1.2 times as long as the loop alone on
+     * PCRE2 10.39 to 10.49; with a run read one character at a time,
+     * "[^\n]*+", 44 to 288 times as long.
+     */
+    #[Test]
+    public function test_a_run_read_in_one_step_in_a_loop_costs_no_more_than_the_loop_alone(): void
+    {
+        $pattern = '/\A(?:a|.*+b)*c/s';
+        $subject = str_repeat('a', 32000).'!c';
+        $run = PcreInterpreter::pattern($pattern);
+        $loop = PcreInterpreter::pattern('/\A(?:a|b)*c/s');
+        // Each attempt gives back every "a" and fails: one stopped by a
+        // limit of PCRE2 would time nothing.
+        $this->assertSame(0, preg_match($run, $subject), preg_last_error_msg());
+        $this->assertSame(0, preg_match($loop, $subject), preg_last_error_msg());
+        $seconds = CpuClock::leastInTurn([
+            'run' => static function () use ($run, $subject): void {
+                @preg_match($run, $subject);
+            },
+            'loop' => static function () use ($loop, $subject): void {
+                @preg_match($loop, $subject);
+            },
+        ]);
+        $this->assertLessThan(8 * $seconds['loop'], $seconds['run'], \sprintf('Oracle: %s on PCRE2 %s, %.3f ms, the loop alone %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $seconds['run'], 1e3 * $seconds['loop']));
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern.' is "'.$analysis->headline().'".');
+        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern.' is "'.$analysis->headline().'".');
+        $this->assertNull($analysis->degree, $pattern);
+        $this->assertTrue($analysis->isProvenSafe(), $pattern.' is "'.$analysis->headline().'".');
     }
 
     /**
