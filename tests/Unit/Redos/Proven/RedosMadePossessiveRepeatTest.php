@@ -261,16 +261,17 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     }
 
     /**
-     * What each way into an atomic group starts with is gathered once per
-     * way. Before an atomic group of 8,000 characters under u, about the
-     * most PCRE2 compiles, each repeat of "a*b*c*d*e*f*g*h*" gathers the
-     * ways into the group, and the pattern is read in 1.1 times the time
-     * the same group takes with its empty alternative last, which no way is
-     * gathered for. Gathered by copying the ways so far again at each one,
-     * the group with its empty alternative first took 3.3 times as long on
-     * macOS, 5.2 on Linux and 2.4 under PCOV (PHP 8.4.28). Behind "a*"
-     * alone, the copy took only 1.3 to 1.9 times as long, and a shared
-     * runner once timed the group gathered once at 1.3.
+     * PCRE2 compares a repeat with the ways into an atomic group wherever
+     * its empty alternative stands, and each way is read once: before an
+     * atomic group of 8,000 characters under u, about the most PCRE2
+     * compiles, the eight repeats of "a*b*c*d*e*f*g*h*" are read in the
+     * same time with the empty alternative first or last, 0.98 to 1.00
+     * times as long on macOS, Linux and under PCOV (PHP 8.4.28). A reading
+     * that gathered the ways only where an alternative before the last is
+     * empty, copying the ways so far again at each one, took 3.3 times as
+     * long with it first on macOS, 5.2 on Linux and 2.4 under PCOV; behind
+     * "a*" alone, 1.3 to 1.9 times, too near the 1.3 a shared runner once
+     * timed with no copy.
      */
     #[Test]
     public function test_the_ways_into_a_wide_atomic_group_are_gathered_once_each(): void
