@@ -249,24 +249,33 @@ final class RedosMadePossessiveRepeatTest extends TestCase
 
     /**
      * What each way into an atomic group starts with is gathered once per
-     * way: "a*" before an atomic group of 8,000 characters under u, about
-     * the most PCRE2 compiles, is read in the time the same group takes with
-     * its empty alternative last, which no way is gathered for. Gathered by
-     * copying the ways so far again at each one, the group with its empty
-     * alternative first took half as long again (0.28 then 0.19 s, PHP
-     * 8.4.28).
+     * way. Before an atomic group of 8,000 characters under u, about the
+     * most PCRE2 compiles, each repeat of "a*b*c*d*e*f*g*h*" gathers the
+     * ways into the group, and the pattern is read in 1.1 times the time
+     * the same group takes with its empty alternative last, which no way is
+     * gathered for. Gathered by copying the ways so far again at each one,
+     * the group with its empty alternative first took 3.3 times as long on
+     * macOS, 5.2 on Linux and 2.4 under PCOV (PHP 8.4.28). Behind "a*"
+     * alone, the copy took only 1.3 to 1.9 times as long, and a shared
+     * runner once timed the group gathered once at 1.3.
      */
     #[Test]
     public function test_the_ways_into_a_wide_atomic_group_are_gathered_once_each(): void
     {
         $characters = implode('|', array_map(static fn (int $code): string => \sprintf('\x{%X}', $code), range(0x100, 0x100 + 7999)));
-        $emptyFirst = '/a*(?>|'.$characters.')a/u';
-        $emptyLast = '/a*(?>'.$characters.'|)a/u';
+        $emptyFirst = '/a*b*c*d*e*f*g*h*(?>|'.$characters.')a/u';
+        $emptyLast = '/a*b*c*d*e*f*g*h*(?>'.$characters.'|)a/u';
         $this->assertSame([1, 1], [preg_match($emptyFirst, 'aa'), preg_match($emptyLast, 'aa')], 'Oracle: PCRE2 compiles both groups.');
 
-        $first = self::analysisSeconds($emptyFirst);
-        $last = self::analysisSeconds($emptyLast);
-        $this->assertLessThan(1.25 * $last, $first, \sprintf('The empty alternative first: %.3f s, last: %.3f s.', $first, $last));
+        $seconds = CpuClock::leastInTurn([
+            'first' => static function () use ($emptyFirst): void {
+                (new RedosAnalyzer())->analyze($emptyFirst);
+            },
+            'last' => static function () use ($emptyLast): void {
+                (new RedosAnalyzer())->analyze($emptyLast);
+            },
+        ]);
+        $this->assertLessThan(2 * $seconds['last'], $seconds['first'], \sprintf('The empty alternative first: %.3f s, last: %.3f s.', $seconds['first'], $seconds['last']));
     }
 
     /**
@@ -309,21 +318,6 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     private static function withoutAutoPossession(string $pattern): string
     {
         return $pattern[0].'(*NO_AUTO_POSSESS)'.substr($pattern, 1);
-    }
-
-    /**
-     * The CPU time of the analysis of the pattern, the least of three runs.
-     */
-    private static function analysisSeconds(string $pattern): float
-    {
-        $seconds = \INF;
-        for ($run = 0; $run < 3; $run++) {
-            $seconds = min($seconds, CpuClock::time(static function () use ($pattern): void {
-                (new RedosAnalyzer())->analyze($pattern);
-            }));
-        }
-
-        return $seconds;
     }
 
     /**
