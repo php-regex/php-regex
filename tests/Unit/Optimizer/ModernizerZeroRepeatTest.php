@@ -45,12 +45,16 @@ final class ModernizerZeroRepeatTest extends TestCase
         $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), 'ba'), \sprintf('Oracle, interpreter: %s finds nothing in "ba".', $pattern));
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($written), 'ba'), \sprintf('Oracle, interpreter: %s finds something in "ba".', $written));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
+            $this->assertSame(0, JitInAFreshProcess::matched($written, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $written));
+        }
+
         $this->assertSame($pattern, self::modernized($pattern));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, 'ba'), \sprintf('Oracle, JIT: %s finds nothing in "ba".', $pattern));
-        $this->assertSame(0, JitInAFreshProcess::matched($written, 'ba'), \sprintf('Oracle, JIT: %s finds something in "ba".', $written));
     }
 
     /**

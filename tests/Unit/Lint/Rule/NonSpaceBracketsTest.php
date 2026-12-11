@@ -71,13 +71,17 @@ final class NonSpaceBracketsTest extends TestCase
         });
         $this->assertSame([true, true], $apart->getArrayCopy(), \sprintf('%s and %s write the same matches on %s.', $pattern, $without, json_encode(bin2hex($witness))));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($without, $witness));
+        }
+
         foreach ([null, CharacterTables::BUILT_IN] as $locale) {
             $this->assertSame([], self::reported($rule, $pattern, $group, $locale), (string) $locale);
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($without, $witness));
     }
 
     /**
@@ -160,11 +164,15 @@ final class NonSpaceBracketsTest extends TestCase
         });
         $this->assertSame([!$held, !$held], $apart->getArrayCopy(), \sprintf('%s and %s on %s under %s.', $pattern, $without, json_encode(bin2hex($witness)), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($held, JitInAFreshProcess::matched($pattern, $witness, 0, $locale) === JitInAFreshProcess::matched($without, $witness, 0, $locale));
+        }
+
         $this->assertCount($held ? 1 : 0, self::reported('regex.lint.group.redundant', $pattern, $group, $locale));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame($held, JitInAFreshProcess::matched($pattern, $witness, 0, $locale) === JitInAFreshProcess::matched($without, $witness, 0, $locale));
     }
 
     /**

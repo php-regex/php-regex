@@ -123,6 +123,14 @@ CHANGELOG
    `regex.range.reversed` at 11, `/(?[\p{L é])/` is refused at 9, where it
    was 12, and `/(?[[\p{]}])/` is `regex.unicode.propertyInvalid` at 9,
    where it was `regex.unicode.propertyMalformed` at 11.
+ * `regex.unicode.propertyInvalid` quotes the property as the pattern writes
+   it, whatever the release judged reads in it, where some of its messages
+   quoted it as the tree spells it, `\P` read as a `^`, two carets cancelled
+   and the spaces before a `^` dropped: for PCRE2 10.44, `/\P{ ^Lu}/` is
+   "Invalid or unsupported Unicode property: \P{ ^Lu}. It needs PCRE2 10.45,
+   and the target is PCRE2 10.44.", where it quoted `\p{Lu}`, which every
+   release knows, and `/\P{Foo}/` quotes `\P{Foo}`, where it quoted
+   `\p{^Foo}`.
  * The options PCRE2 10.43 added, `r` and `a` with the class letter after
    it, are read with the opener of the level past 250 as `i` is: 250 `(`
    then `(?^a[` is `regex.group.syntax` at offset 255, where it was

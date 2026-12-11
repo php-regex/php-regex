@@ -162,11 +162,15 @@ final class FirstCodeUnitTest extends TestCase
         });
         $this->assertSame([$found, 1], $read->getArrayCopy(), \sprintf('%s on %s under %s', $pattern, bin2hex($subject), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject, 0, $locale), \sprintf('%s on %s under %s, with the JIT', $pattern, bin2hex($subject), $locale));
+        }
+
         $this->assertFirst($expected, $pattern, $locale);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subject, 0, $locale), \sprintf('%s on %s under %s, with the JIT', $pattern, bin2hex($subject), $locale));
     }
 
     /**

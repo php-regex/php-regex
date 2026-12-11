@@ -50,13 +50,17 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_AUTO_POSSESS)'.substr($pattern, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
+        }
+
         $refusal = self::refusal(static fn () => (new LanguageSolver())->compile($pattern, new SolverOptions(matchMode: MatchMode::Full)));
         $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read.');
         $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -93,6 +97,12 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($right, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
+            $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
+        }
+
         $solver = new LanguageSolver();
 
         $this->assertFalse($solver->readAlike($left, $right));
@@ -101,10 +111,8 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertFalse($solver->rewritesAlikeInPlace($right, $left));
         $this->assertNotSame([], $solver->runsOfEveryCall($left, $right));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
-        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
@@ -143,15 +151,19 @@ final class RepeatBesideNewlineSequenceTest extends TestCase
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($splice($left), 1), $witness));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($splice($right), 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($splice($left), $witness));
+            $this->assertSame(0, JitInAFreshProcess::matched($splice($right), $witness));
+        }
+
         $solver = new LanguageSolver();
 
         $this->assertFalse($solver->readAlike($left, $right));
         $this->assertFalse($solver->readAlike($right, $left));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($splice($left));
-        $this->assertSame(1, JitInAFreshProcess::matched($splice($left), $witness));
-        $this->assertSame(0, JitInAFreshProcess::matched($splice($right), $witness));
     }
 
     /**

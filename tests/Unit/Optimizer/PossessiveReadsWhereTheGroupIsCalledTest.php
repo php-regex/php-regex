@@ -298,6 +298,14 @@ final class PossessiveReadsWhereTheGroupIsCalledTest extends TestCase
     {
         $this->assertSame(self::matchedOnEverySubject($pattern), self::matchedOnEverySubject($possessive), \sprintf('Oracle: %s and %s differ.', $pattern, $possessive));
         $this->assertSame(self::matchedOnEverySubject($pattern), self::matchedOnEverySubject($optimized), \sprintf('Oracle: %s and %s differ.', $pattern, $optimized));
+
+        if (null !== $deep && self::runsTheJit()) {
+            $this->assertSame([1, \PREG_NO_ERROR], self::matchedInAFreshProcess($pattern, $deep), \sprintf('Oracle: %s finds no match in %d bytes of calls.', $pattern, \strlen($deep)));
+            [$answer, $error] = self::matchedInAFreshProcess($possessive, $deep);
+            $this->assertFalse($answer, \sprintf('Oracle: %s keeps to the JIT stack on %d bytes of calls.', $possessive, \strlen($deep)));
+            $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, $error);
+        }
+
         $this->assertSame($pattern, self::rewrite($pattern), 'The rewrite offers no possessive.');
 
         $result = (new Optimizer(RegexParser::create(['cache' => null])))->optimize($pattern, new OptimizerOptions(possessive: true));
@@ -306,12 +314,8 @@ final class PossessiveReadsWhereTheGroupIsCalledTest extends TestCase
         $this->assertSame($changes, $result->changes);
 
         if (null !== $deep) {
+            // Without the JIT, everything above but the JIT oracle has run.
             $this->requiresJit($pattern);
-
-            $this->assertSame([1, \PREG_NO_ERROR], self::matchedInAFreshProcess($pattern, $deep), \sprintf('Oracle: %s finds no match in %d bytes of calls.', $pattern, \strlen($deep)));
-            [$answer, $error] = self::matchedInAFreshProcess($possessive, $deep);
-            $this->assertFalse($answer, \sprintf('Oracle: %s keeps to the JIT stack on %d bytes of calls.', $possessive, \strlen($deep)));
-            $this->assertSame(\PREG_JIT_STACKLIMIT_ERROR, $error);
         }
     }
 

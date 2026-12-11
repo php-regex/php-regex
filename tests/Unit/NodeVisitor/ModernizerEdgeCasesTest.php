@@ -98,14 +98,18 @@ final class ModernizerEdgeCasesTest extends TestCase
             $this->assertSame(preg_match(PcreInterpreter::pattern($pattern), $subject), preg_match(PcreInterpreter::pattern($expected), $subject), $subject);
         }
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT.');
+            $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]), 'Oracle, JIT.');
+        }
+
         $modernized = RegexParser::create(['cache' => null])->parse($pattern)->accept(new Modernizer(new PcreTarget(80400, '10.44')));
 
         $this->assertSame($expected, $modernized->accept(PatternPrinter::asWritten()));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(1, JitInAFreshProcess::matched($pattern, $subjects[0]), 'Oracle, JIT.');
-        $this->assertSame(JitInAFreshProcess::matches($pattern, $subjects[0]), JitInAFreshProcess::matches($expected, $subjects[0]), 'Oracle, JIT.');
     }
 
     /**

@@ -81,12 +81,16 @@ final class LastCodeUnitLastByteTest extends TestCase
         });
         $this->assertSame([$found, $matched], $read->getArrayCopy(), \sprintf('%s on %s under %s', $pattern, bin2hex($subject), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $jit = [JitInAFreshProcess::matched($pattern, $subject, 0, $locale), JitInAFreshProcess::matched(self::withoutStartOptimizations($pattern), $subject, 0, $locale)];
+            $this->assertSame([$found, $matched], $jit, \sprintf('%s on %s under %s, with the JIT', $pattern, bin2hex($subject), $locale));
+        }
+
         $this->assertRequired($expected, $pattern, $locale);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $jit = [JitInAFreshProcess::matched($pattern, $subject, 0, $locale), JitInAFreshProcess::matched(self::withoutStartOptimizations($pattern), $subject, 0, $locale)];
-        $this->assertSame([$found, $matched], $jit, \sprintf('%s on %s under %s, with the JIT', $pattern, bin2hex($subject), $locale));
     }
 
     /**
@@ -179,6 +183,12 @@ final class LastCodeUnitLastByteTest extends TestCase
         });
         $this->assertSame([0, 1], $read->getArrayCopy(), \sprintf('%s on %s', $pattern, bin2hex($subject)));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $jit = [JitInAFreshProcess::matched($pattern, $subject, 0, self::KOI8_R), JitInAFreshProcess::matched(self::withoutStartOptimizations($pattern), $subject, 0, self::KOI8_R)];
+            $this->assertSame([0, 1], $jit, \sprintf('%s on %s, with the JIT', $pattern, bin2hex($subject)));
+        }
+
         $analysis = Regex::create(['cache' => null, 'locale' => self::KOI8_R])->redos($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low));
         $cost = $analysis->searchCost;
 
@@ -187,10 +197,8 @@ final class LastCodeUnitLastByteTest extends TestCase
         $this->assertStringContainsString("\xff", $cost->breaker, $pattern);
         $this->assertTrue($cost->replayed, $pattern);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $jit = [JitInAFreshProcess::matched($pattern, $subject, 0, self::KOI8_R), JitInAFreshProcess::matched(self::withoutStartOptimizations($pattern), $subject, 0, self::KOI8_R)];
-        $this->assertSame([0, 1], $jit, \sprintf('%s on %s, with the JIT', $pattern, bin2hex($subject)));
     }
 
     /**
