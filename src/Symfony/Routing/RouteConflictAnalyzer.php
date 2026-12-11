@@ -17,6 +17,7 @@ use PHPRegex\Automata\Determinization\DeterminizationAlgorithm;
 use PHPRegex\Automata\Exception\ComplexityException;
 use PHPRegex\Automata\LanguageSolver;
 use PHPRegex\Automata\Minimization\MinimizationAlgorithm;
+use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Options\MatchMode;
 use PHPRegex\Automata\Options\SolverOptions;
 use PHPRegex\Automata\Ordered\FirstMatchCandidate;
@@ -96,6 +97,11 @@ final class RouteConflictAnalyzer
     private static ?bool $readsTwoSlashesForTheSlash = null;
 
     private readonly LanguageSolver $solver;
+
+    /**
+     * @var array<string, array<string, string>> per pattern, per regex a route reads with its last variable left out, its paths but the paths made only of slashes the route passes on
+     */
+    private array $slashesKept = [];
 
     public function __construct(
         private readonly Regex $regex,
@@ -213,9 +219,10 @@ final class RouteConflictAnalyzer
                 try {
                     $pathIntersections++;
                     // An earlier route that reads "//" for its slash passes
-                    // every path made only of slashes on, for any method:
-                    // it wins none of them (see slashForms()).
-                    $intersection = $this->solver->intersection($earlier['readsTheRoot'] ? self::withoutSlashesAlone($earlier['pathPattern']) : $earlier['pathPattern'], $later['pathPattern'], $options);
+                    // on, for any method, the paths made only of slashes it
+                    // reads with its last variable left out: it wins none
+                    // of them (see slashForms()).
+                    $intersection = $this->solver->intersection($this->withoutTheSlashesPassedOn($earlier['pathPattern'], $earlier['slashesPassedOn']), $later['pathPattern'], $options);
                     // On disjoint schemes, each route keeps the paths both
                     // match for its own scheme: only the redirect is read,
                     // which takes the later route's other paths. The path
@@ -579,6 +586,7 @@ final class RouteConflictAnalyzer
         $path = $route->getPath();
         $static = isset($lookedUpByPath[$name]);
         [$takenAsIs, $taken, $redirected, $readsTheRoot] = self::slashForms($pathRegex, $path, $static, $lastVariableOptional);
+        $slashesPassedOn = $readsTheRoot ? $this->normalizePattern(self::readWithoutTheLastVariable($taken, $compiled))['pattern'] : null;
         $slashPattern = $this->normalizePattern($taken)['pattern'];
         $redirectPattern = $this->normalizePattern($redirected)['pattern'];
 
@@ -588,9 +596,9 @@ final class RouteConflictAnalyzer
             'static' => $static,
             'pathPattern' => $this->normalizePattern($takenAsIs)['pattern'],
             'slashPattern' => $slashPattern,
-            'getPattern' => $readsTheRoot ? self::withoutSlashesAlone($slashPattern) : $slashPattern,
-            'redirectPattern' => $readsTheRoot ? self::withoutSlashesAlone($redirectPattern) : $redirectPattern,
-            'readsTheRoot' => $readsTheRoot,
+            'getPattern' => $this->withoutTheSlashesPassedOn($slashPattern, $slashesPassedOn),
+            'redirectPattern' => $this->withoutTheSlashesPassedOn($redirectPattern, $slashesPassedOn),
+            'slashesPassedOn' => $slashesPassedOn,
             'lastRequirement' => self::lastRequirement($compiled),
             'lastVariableOptional' => $lastVariableOptional,
             'capturesTheSlash' => $capturesTheSlash,
@@ -898,7 +906,7 @@ final class RouteConflictAnalyzer
             $end = $route['lastVariableOptional'] ? strrpos($route['pathPattern'], '$') : false;
             $taken = false === $end ? $route['pathPattern'] : substr_replace($route['pathPattern'], '(?:/(?<=//))?', $end, 0);
 
-            return $route['readsTheRoot'] ? self::withoutSlashesAlone($taken) : $taken;
+            return $this->withoutTheSlashesPassedOn($taken, $route['slashesPassedOn']);
         }
 
         $end = str_ends_with($route['path'], '/') ? strrpos($route['slashPattern'], '$') : false;
@@ -927,8 +935,8 @@ final class RouteConflictAnalyzer
      * matches, keeps a request on a path the "/?" of the dumper ends, or
      * on one made only of slashes: the earlier route takes or redirects
      * the GET and HEAD requests of the paths its own "/?" ends, when it
-     * takes GET, but those made only of slashes where it reads "//" for
-     * its slash, which it passes on (see slashForms()). For another method it
+     * takes GET, but the paths made only of slashes it passes on where it
+     * reads "//" for its slash (see slashForms()). For another method it
      * takes the paths of its regex, with those its "/?" ends on a slash
      * when it has one after its variable, which it takes as is whatever
      * PCRE captured, and with those its "/?" ends on two slashes when it
@@ -1059,11 +1067,14 @@ final class RouteConflictAnalyzer
      * as "/{x<[^/]+>?}" and "/{a<.*>}/{b?}" do, on the releases that read a
      * path ending on two slashes for the slash: since 7.4.26, 8.1.14 and
      * 8.2.1, the route takes it as is (see readsTwoSlashesForTheSlash()).
-     * Such a route is read as passing on every path made only of slashes
-     * but "/": those paths are left out of the ones it takes on a GET
-     * request and redirects (see withoutSlashesAlone()), and stay among
-     * the ones it may take as is, but where no value of its last variable
-     * may be made of slashes (see pathsTakenAsIs()). A regex of the
+     * Such a route is read as passing on the paths made only of slashes,
+     * "/" aside, that it reads with its last variable left out, and as
+     * taking as is those it reads with a value of it alone:
+     * "/{a</?>}{b<//>?}" passes "//" and "///" on, and takes "////". The
+     * first are left out of the paths it takes on a GET request and
+     * redirects (see withoutTheSlashesPassedOn()), and stay among the ones
+     * it may take as is, but where no value of its last variable may end
+     * on the slash or be empty (see pathsTakenAsIs()). A regex of the
      * application's own with no "$" is taken as it is.
      *
      * @param bool $lastVariableOptional whether the route ends on a variable it may leave out
@@ -1122,14 +1133,123 @@ final class RouteConflictAnalyzer
     }
 
     /**
-     * The paths of the pattern but those made only of slashes, "/" aside:
-     * a path that starts on two slashes holds another character.
+     * The regex the route reads a path with when it leaves out the variable
+     * it ends on: its own, the group of that variable made to match
+     * nothing. The paths made only of slashes, "/" aside, that it matches
+     * are read as those the route passes on (see slashForms()), even one
+     * PCRE reads with a value of that variable: "/{a</?>}{b</+>?}" takes
+     * "///" as is, read as passed on, so that the route is never read as
+     * winning a path it does not take. Every path made only of slashes
+     * where the regex does not write that group once, as the compiler
+     * writes it.
      */
-    private static function withoutSlashesAlone(string $pattern): string
+    private static function readWithoutTheLastVariable(string $regex, CompiledRoute $compiled): string
     {
-        $delimited = DelimitedPattern::fromDelimited($pattern);
+        // The compiled route lists its tokens last first: a variable token
+        // holds its requirement, then its name.
+        $last = $compiled->getTokens()[0] ?? null;
+        $group = \is_array($last) && \is_string($last[2] ?? null) && \is_string($last[3] ?? null) ? '(?P<'.$last[3].'>'.$last[2].')' : null;
 
-        return (string) new DelimitedPattern('(?:(?!//)|(?=.*[^/]))'.$delimited->pattern, $delimited->flags, $delimited->delimiter);
+        return null !== $group && 1 === substr_count($regex, $group) ? str_replace($group, '(?:(?!))', $regex) : '{^/+$}';
+    }
+
+    /**
+     * The paths of the pattern but the paths made only of slashes, "/"
+     * aside, that the route passes on: those the regex it reads them with,
+     * its last variable left out, matches (see
+     * readWithoutTheLastVariable()). A path made only of slashes that it
+     * reads with a value of that variable alone stays: "/{a</?>}{b<//>?}"
+     * keeps "////" and "/////".
+     */
+    private function withoutTheSlashesPassedOn(string $pattern, ?string $passedOn): string
+    {
+        if (null === $passedOn) {
+            return $pattern;
+        }
+
+        if (isset($this->slashesKept[$pattern][$passedOn])) {
+            return $this->slashesKept[$pattern][$passedOn];
+        }
+
+        $delimited = DelimitedPattern::fromDelimited($pattern);
+        $slashes = $this->slashesOnlyIn($pattern, $passedOn);
+        $kept = '(?:(?!//)|(?=.*[^/]))'.('' === $slashes ? $delimited->pattern : '(?:'.$delimited->pattern.')|^(?:'.$slashes.')$');
+
+        return $this->slashesKept[$pattern][$passedOn] = (string) new DelimitedPattern($kept, $delimited->flags, $delimited->delimiter);
+    }
+
+    /**
+     * The paths made only of slashes, "/" aside, that the first pattern
+     * matches and the second does not, as the alternatives of a regex:
+     * "/{2,3}|/{5}(?:/{2})*". Empty where there is none, and where the
+     * solver gives up on either pattern. The two automata are walked on
+     * slashes alone, side by side, until a pair of their states comes
+     * back: the paths repeat from there on, a period apart.
+     */
+    private function slashesOnlyIn(string $pattern, string $other): string
+    {
+        $options = new SolverOptions(matchMode: MatchMode::Full, minimizeDfa: false);
+
+        try {
+            $automata = [$this->solver->compile($pattern, $options), $this->solver->compile($other, $options)];
+        } catch (ComplexityException|ExceptionInterface) {
+            return '';
+        }
+
+        $states = [$automata[0]->startState, $automata[1]->startState];
+        $seen = [];
+        $matched = [];
+        for ($length = 0; !isset($seen[$pair = implode(' ', $states)]); $length++) {
+            $seen[$pair] = $length;
+            $matched[$length] = $length > 1 && self::accepts($automata[0], $states[0]) && !self::accepts($automata[1], $states[1]);
+            $states = [self::afterASlash($automata[0], $states[0]), self::afterASlash($automata[1], $states[1])];
+        }
+
+        // PCRE2 counts no repetition past 65535: a walk that long takes
+        // automata far larger than a route's, and every path made only of
+        // slashes is then left out.
+        if ($length > 65535) {
+            return '';
+        }
+
+        $loop = $seen[$pair];
+        $period = $length - $loop;
+        $alternatives = [];
+        $run = null;
+        foreach ($matched as $slashes => $isMatched) {
+            if ($slashes >= $loop) {
+                if ($isMatched) {
+                    $alternatives[] = 1 === $period ? '/{'.$slashes.',}' : '/{'.$slashes.'}(?:/{'.$period.'})*';
+                }
+
+                continue;
+            }
+
+            if ($isMatched && null === $run) {
+                $run = $slashes;
+            }
+
+            if (null !== $run && (!$isMatched || $slashes + 1 === $loop)) {
+                $last = $isMatched ? $slashes : $slashes - 1;
+                $alternatives[] = $run === $last ? '/{'.$run.'}' : '/{'.$run.','.$last.'}';
+                $run = null;
+            }
+        }
+
+        return implode('|', $alternatives);
+    }
+
+    private static function accepts(Dfa $automaton, ?int $state): bool
+    {
+        return null !== $state && $automaton->getState($state)->isAccepting;
+    }
+
+    /**
+     * The state one slash leads to, null where it leads to none.
+     */
+    private static function afterASlash(Dfa $automaton, ?int $state): ?int
+    {
+        return null === $state ? null : $automaton->getState($state)->transitionFor(0x2F);
     }
 
     /**
@@ -1881,7 +2001,7 @@ final class RouteConflictAnalyzer
         }
 
         if ($redirects && false !== $end) {
-            $requests[] = [self::listOf(['GET', 'HEAD'], ''), $schemes, $host, $route['readsTheRoot'] ? self::withoutSlashesAlone($route['pathPattern']) : $route['pathPattern']];
+            $requests[] = [self::listOf(['GET', 'HEAD'], ''), $schemes, $host, $this->withoutTheSlashesPassedOn($route['pathPattern'], $route['slashesPassedOn'])];
         }
 
         if ($redirects) {

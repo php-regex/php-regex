@@ -2156,6 +2156,31 @@ final class RouteConflictAnalyzerTest extends TestCase
             'probes' => [['GET', '//', 'earlier'], ['GET', '///', 'earlier']],
             'type' => 'shadowed',
         ];
+        // A value of the variable is made of slashes: the earlier route
+        // passes on only the paths it reads with the variable left out,
+        // "//" and "///", and takes as is "////" and "/////", which it
+        // reads with a value alone.
+        yield 'a route whose path is made only of slashes, after an optional variable made of slashes' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<///>}', ['GET']],
+            'probes' => [['GET', '////', 'earlier'], ['GET', '/////', 'earlier']],
+            'type' => 'shadowed',
+        ];
+        // It takes "/////" as is, and matches no path of six slashes.
+        yield 'a route whose paths are made only of slashes, after an optional variable made of slashes matching one of them' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'later']],
+            'type' => 'overlap',
+        ];
+        // A value of the variable may hold any number of slashes: the
+        // earlier route takes "/////" and "//////" as is.
+        yield 'a route whose paths are made only of slashes, after an optional variable of slashes with no end' => [
+            'earlier' => ['/{a</?>}{b</+>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'earlier']],
+            'type' => 'shadowed',
+        ];
     }
 
     /**

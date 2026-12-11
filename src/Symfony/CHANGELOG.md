@@ -102,14 +102,16 @@ CHANGELOG
  * `regex:routes` reads `//`, and every other path made only of slashes,
    as the router does since `symfony/routing` 6.4.51, 7.4.24 and 8.1.12 on
    a route that takes `/` and reads `//` for its slash, its last variable
-   left out: the router redirects nothing to `/`, and passes the request
-   on. `/{y<a?>}` after `/{x<[^/]+>?}`, both for `GET`, keeps `GET //`, and
-   `/{x<.*>}/` after `/{a<.*>}/{b?}` keeps `GET //` and `GET ///`:
-   overlaps, where they were reported shadowed, and reachable under
-   `--reachability`. A second `/{x<[^/]+>?}` passes `GET //` on as the
-   first does, and is shadowed. Earlier releases answer `GET //` with a
-   404, and 7.4.26, 8.1.14 and 8.2.1 take it as is for the earlier route:
-   the later routes stay shadowed there.
+   left out: the router redirects nothing to `/`, and passes on each such
+   path the route reads with that variable left out. `/{y<a?>}` after
+   `/{x<[^/]+>?}`, both for `GET`, keeps `GET //`, and `/{x<.*>}/` after
+   `/{a<.*>}/{b?}` keeps `GET //` and `GET ///`: overlaps, where they were
+   reported shadowed, and reachable under `--reachability`. A second
+   `/{x<[^/]+>?}` passes `GET //` on as the first does, and is shadowed,
+   as is `/{p<///>}` after `/{a</?>}{b<//>?}`, which passes `//` and `///`
+   on and takes `////` with a value of `b`. Earlier releases answer
+   `GET //` with a 404, and 7.4.26, 8.1.14 and 8.2.1 take it as is for the
+   earlier route: the later routes stay shadowed there.
  * `regex:routes` reads a path ending on two slashes as `symfony/routing`
    7.4.26, 8.1.14 and 8.2.1 do: a route ending on a variable with no slash
    after it takes such a path as is, for any method, where earlier

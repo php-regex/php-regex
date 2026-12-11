@@ -328,6 +328,29 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/', null], ['GET', '//', 'earlier'], ['GET', '///', 'earlier']],
             'reachable' => false,
         ];
+        // A value of the variable is made of slashes: the earlier route
+        // passes on only the paths it reads with the variable left out,
+        // and takes as is "////", which it reads with a value alone.
+        yield 'a route for GET ending on an optional variable made of slashes, before a route for GET whose path is made only of slashes' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<///>}', ['GET']],
+            'probes' => [['GET', '////', 'earlier'], ['GET', '/////', 'earlier']],
+            'reachable' => false,
+        ];
+        // The earlier route matches no path of six slashes.
+        yield 'a route for GET ending on an optional variable made of slashes, before a route for GET keeping a path made only of slashes' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'later']],
+            'reachable' => true,
+        ];
+        // A value of the variable may hold any number of slashes.
+        yield 'a route for GET ending on an optional variable of slashes with no end, before a route for GET whose path is made only of slashes' => [
+            'earlier' => ['/{a</?>}{b</+>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'earlier']],
+            'reachable' => false,
+        ];
         // The later route takes "/x/" as is: the dumper trims one of its
         // two slashes off before the "/?" it writes.
         yield 'a route for GET before a route for GET ending on two slashes after a variable' => [
@@ -970,6 +993,28 @@ final class RouteReachabilityTest extends TestCase
         $this->assertSame([], $report->unreachable());
         $this->assertSame(0, $report->stats['unreachable']);
         $this->assertSame(1, $report->stats['refused']);
+    }
+
+    /**
+     * A route ending on an optional variable whose requirement the solver
+     * gives up on has no verdict either, where the router reads "//" for
+     * its slash: "\K" reads where a match starts. Its pairs are skipped.
+     */
+    #[Test]
+    public function test_a_route_ending_on_an_optional_variable_the_solver_gives_up_on_has_no_verdict(): void
+    {
+        $routes = self::collection([
+            'refused' => new Route('/{a</?>}{b<\K/>?}'),
+            'any' => new Route('/{p<.*>}'),
+        ]);
+
+        $report = self::analyzer()->analyzeReachability($routes);
+
+        $this->assertSame('refused', FrameworkMatcher::reached($routes, 'GET', '///'));
+        $this->assertNull(self::route($report->routes, 'refused')['reachable']);
+        $this->assertNotNull(self::route($report->routes, 'refused')['refused']);
+        $this->assertTrue(self::route($report->routes, 'any')['reachable']);
+        $this->assertSame(1, self::analyzer()->analyze($routes, true)->stats['skipped_pairs']);
     }
 
     /**
