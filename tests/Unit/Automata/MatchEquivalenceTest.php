@@ -468,16 +468,20 @@ final class MatchEquivalenceTest extends TestCase
         $read = self::matchesOf('/(*NO_JIT)'.substr($left, 1), $witness);
         $this->assertSame(1, \is_array($read) && \is_array($read[0] ?? null) ? $read[0][1] : null);
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $matches = JitInAFreshProcess::matches($left, $witness);
+            $this->assertSame($matches, JitInAFreshProcess::matches($right, $witness));
+            $this->assertSame($matches, $read);
+        }
+
         $result = (new LanguageSolver())->matchEquivalent($left, $right);
 
         $this->assertTrue($result->isEquivalent);
         $this->assertNull($result->counterExample);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $matches = JitInAFreshProcess::matches($left, $witness);
-        $this->assertSame($matches, JitInAFreshProcess::matches($right, $witness));
-        $this->assertSame($matches, $read);
     }
 
     /**
@@ -504,6 +508,11 @@ final class MatchEquivalenceTest extends TestCase
             $this->assertSame(1, preg_match($pattern, "\na\rb"));
         }
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched('/(*CRLF)\na.b/', "\na\r\nb"));
+        }
+
         try {
             (new LanguageSolver())->matchEquivalent('/(*CRLF)\na.b/', '/(*CRLF)\na\rb/');
 
@@ -513,9 +522,8 @@ final class MatchEquivalenceTest extends TestCase
             $this->assertSame(10, $refusal->offset);
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit('/(*CRLF)\na.b/');
-        $this->assertSame(0, JitInAFreshProcess::matched('/(*CRLF)\na.b/', "\na\r\nb"));
     }
 
     /**

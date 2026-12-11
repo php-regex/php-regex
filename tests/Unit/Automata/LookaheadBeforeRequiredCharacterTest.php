@@ -70,6 +70,11 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         $this->assertSame($found, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($found, JitInAFreshProcess::matched($pattern, $witness));
+        }
+
         $partial = new SolverOptions(matchMode: MatchMode::Partial);
         $this->assertTrue(self::accepts((new LanguageSolver(self::parser('10.45')))->compile($pattern, $partial), $witness));
 
@@ -77,9 +82,8 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         $this->assertInstanceOf(ComplexityException::class, $refusal, $pattern.' is read for PCRE2 10.44.');
         $this->assertStringContainsString(self::MESSAGE, $refusal->getMessage());
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame($found, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -129,6 +133,11 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
+        }
+
         foreach (['10.44', '10.45', '10.49'] as $release) {
             try {
                 (new LanguageSolver(self::parser($release)))->compile($pattern, new SolverOptions(matchMode: MatchMode::Partial));
@@ -138,9 +147,8 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
             }
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(0, JitInAFreshProcess::matched($pattern, $witness));
     }
 
     /**
@@ -192,6 +200,11 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
         $this->assertSame($missed ? 0 : 1, preg_match('/(*NO_JIT)'.substr($pattern, 1), $witness), $pattern.', without the JIT.');
         $this->assertSame(1, preg_match('/(*NO_START_OPT)'.substr($pattern, 1), $witness), $pattern.', every start tried.');
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
+        }
+
         $parser = RegexParser::create(['cache' => null]);
         foreach (['10.45', '10.49'] as $release) {
             $lookahead = AssertedFirstCharacter::lookahead($parser->parse($pattern), new PcreTarget(80400, $release));
@@ -207,9 +220,8 @@ final class LookaheadBeforeRequiredCharacterTest extends TestCase
             $this->assertTrue(self::accepts($compile(), $witness, str_ends_with($pattern, 'u')), $pattern);
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame($missed ? 0 : 1, JitInAFreshProcess::matched($pattern, $witness), $pattern);
     }
 
     /**

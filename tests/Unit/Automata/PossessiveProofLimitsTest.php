@@ -209,6 +209,17 @@ final class PossessiveProofLimitsTest extends TestCase
     {
         $this->assertSame(self::matchesOf(PcreInterpreter::pattern($left), $witness), self::matchesOf(PcreInterpreter::pattern($right), $witness), 'The interpreter writes the same matches.');
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $running = PcreTarget::runtime();
+            $jit = [JitInAFreshProcess::matches($left, $witness), JitInAFreshProcess::matches($right, $witness)];
+            if (!$jitKeepsTheGroup || $running->pcreAtLeast('10.44')) {
+                $this->assertSame($jit[0], $jit[1], 'The JIT writes the same matches.');
+            } elseif (!$running->pcreAtLeast('10.43')) {
+                $this->assertNotSame($jit[0], $jit[1], 'The JIT keeps the group.');
+            }
+        }
+
         $this->assertTrue(self::solverFor('10.44')->matchEquivalent($left, $right)->isEquivalent);
 
         foreach (['10.39', '10.40', '10.42', '10.43'] as $release) {
@@ -220,15 +231,8 @@ final class PossessiveProofLimitsTest extends TestCase
             }
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $running = PcreTarget::runtime();
-        $jit = [JitInAFreshProcess::matches($left, $witness), JitInAFreshProcess::matches($right, $witness)];
-        if (!$jitKeepsTheGroup || $running->pcreAtLeast('10.44')) {
-            $this->assertSame($jit[0], $jit[1], 'The JIT writes the same matches.');
-        } elseif (!$running->pcreAtLeast('10.43')) {
-            $this->assertNotSame($jit[0], $jit[1], 'The JIT keeps the group.');
-        }
     }
 
     /**

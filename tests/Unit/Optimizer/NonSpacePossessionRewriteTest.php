@@ -71,6 +71,11 @@ final class NonSpacePossessionRewriteTest extends TestCase
         });
         $this->assertSame([true, true], $apart->getArrayCopy(), \sprintf('%s and %s write the same matches on %s.', $pattern, $unchecked, json_encode(bin2hex($witness))));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($unchecked, $witness));
+        }
+
         foreach ([[], ['locale' => CharacterTables::BUILT_IN]] as $target) {
             $optimizer = new Optimizer(RegexParser::create(['cache' => null] + $target));
             foreach ([true, false] as $verify) {
@@ -78,9 +83,8 @@ final class NonSpacePossessionRewriteTest extends TestCase
             }
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($unchecked, $witness));
     }
 
     /**
@@ -174,6 +178,11 @@ final class NonSpacePossessionRewriteTest extends TestCase
         });
         $this->assertSame([!$held, !$held], $apart->getArrayCopy(), \sprintf('%s and %s on %s under %s.', $pattern, $unchecked, json_encode(bin2hex($witness)), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($held, JitInAFreshProcess::matched($pattern, $witness, 0, $locale) === JitInAFreshProcess::matched($unchecked, $witness, 0, $locale));
+        }
+
         $optimizer = new Optimizer(RegexParser::create(['cache' => null, 'locale' => $locale]));
         foreach ([true, false] as $verify) {
             $this->assertSame($held ? $unchecked : $pattern, $optimizer->optimize($pattern, new OptimizerOptions(verifyWithAutomata: $verify))->optimized, \sprintf('verifyWithAutomata: %s', $verify ? 'true' : 'false'));
@@ -181,9 +190,8 @@ final class NonSpacePossessionRewriteTest extends TestCase
 
         $this->assertSame($pattern, self::modernized($pattern, $locale));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame($held, JitInAFreshProcess::matched($pattern, $witness, 0, $locale) === JitInAFreshProcess::matched($unchecked, $witness, 0, $locale));
     }
 
     /**
@@ -224,13 +232,17 @@ final class NonSpacePossessionRewriteTest extends TestCase
         });
         $this->assertSame([true, true], $apart->getArrayCopy(), \sprintf('%s and %s write the same matches on %s.', $pattern, $without, json_encode(bin2hex($witness))));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($without, $witness));
+        }
+
         foreach ([null, CharacterTables::BUILT_IN] as $locale) {
             $this->assertSame($pattern, self::modernized($pattern, $locale), (string) $locale);
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertNotSame(JitInAFreshProcess::matched($pattern, $witness), JitInAFreshProcess::matched($without, $witness));
     }
 
     /**

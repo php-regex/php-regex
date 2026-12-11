@@ -43,6 +43,12 @@ final class DotUnderCrLfTest extends TestCase
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $witness));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($right, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
+            $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
+        }
+
         $solver = new LanguageSolver();
 
         $this->assertFalse($solver->readAlike($left, $right));
@@ -57,10 +63,8 @@ final class DotUnderCrLfTest extends TestCase
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($left, 1), $search->rightOnlyExample));
         $this->assertSame(1, preg_match($right, $search->rightOnlyExample));
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame(0, JitInAFreshProcess::matched($left, $witness));
-        $this->assertSame(1, JitInAFreshProcess::matched($right, $witness));
     }
 
     /**

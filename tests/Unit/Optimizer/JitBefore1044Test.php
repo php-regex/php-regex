@@ -67,6 +67,13 @@ final class JitBefore1044Test extends TestCase
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($modernized), $subject));
 
+        // Oracle: the JIT reads the pattern as written as the interpreter
+        // does, and the modernized one otherwise from 10.39 to 10.42 only.
+        if (self::runsTheJit()) {
+            $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+            $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
         foreach (self::BEFORE as $php => $release) {
             $this->assertSame($pattern, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
@@ -75,12 +82,8 @@ final class JitBefore1044Test extends TestCase
             $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($modernized);
-
-        // Oracle: the JIT reads the pattern as written as the interpreter
-        // does, and the modernized one otherwise from 10.39 to 10.42 only.
-        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
-        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
     }
 
     /**
@@ -113,6 +116,14 @@ final class JitBefore1044Test extends TestCase
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), $subject);
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($without), $subject));
 
+        // Oracle: the JIT reads the pattern as written as the interpreter
+        // does, and the one without the group otherwise from 10.39 to 10.42
+        // only.
+        if (self::runsTheJit()) {
+            $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+            $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($without, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
         foreach (self::BEFORE as $php => $release) {
             $this->assertNotContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
         }
@@ -120,13 +131,8 @@ final class JitBefore1044Test extends TestCase
             $this->assertContains($group, self::reported($pattern, 'regex.lint.group.redundant', $php, $release), 'PCRE2 '.$release);
         }
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($without);
-
-        // Oracle: the JIT reads the pattern as written as the interpreter
-        // does, and the one without the group otherwise from 10.39 to 10.42
-        // only.
-        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
-        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($without, $subject), 'PCRE2 '.\PCRE_VERSION);
     }
 
     /**
@@ -161,6 +167,10 @@ final class JitBefore1044Test extends TestCase
         $read = self::matchesOf(PcreInterpreter::pattern($pattern), 'bbaa');
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern('/(?>b*+..+|)b/'), 'bbaa'));
 
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($pattern, 'bbaa'), JitInAFreshProcess::matches('/(?>b*+..+|)b/', 'bbaa'));
+        }
+
         foreach (self::BEFORE as $php => $release) {
             $this->assertNotContains('(?:)', self::reported($pattern, 'regex.lint.group.empty', $php, $release), 'PCRE2 '.$release);
         }
@@ -168,8 +178,8 @@ final class JitBefore1044Test extends TestCase
             $this->assertContains('(?:)', self::reported($pattern, 'regex.lint.group.empty', $php, $release), 'PCRE2 '.$release);
         }
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($pattern);
-        $this->assertSame(JitInAFreshProcess::matches($pattern, 'bbaa'), JitInAFreshProcess::matches('/(?>b*+..+|)b/', 'bbaa'));
     }
 
     /**
@@ -187,6 +197,15 @@ final class JitBefore1044Test extends TestCase
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($modernized), $subject));
         $this->assertSame($read, self::matchesOf(PcreInterpreter::pattern($kept), $subject));
 
+        // Oracle: the JIT reads the pattern as written, and with the group
+        // kept, as the interpreter does, and the modernized one otherwise
+        // from 10.39 to 10.42 only.
+        if (self::runsTheJit()) {
+            $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
+            $this->assertSame($read, JitInAFreshProcess::matches($kept, $subject));
+            $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
+        }
+
         foreach (self::BEFORE as $php => $release) {
             $this->assertSame($kept, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
@@ -195,14 +214,8 @@ final class JitBefore1044Test extends TestCase
             $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
         }
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($modernized);
-
-        // Oracle: the JIT reads the pattern as written, and with the group
-        // kept, as the interpreter does, and the modernized one otherwise
-        // from 10.39 to 10.42 only.
-        $this->assertSame($read, JitInAFreshProcess::matches($pattern, $subject));
-        $this->assertSame($read, JitInAFreshProcess::matches($kept, $subject));
-        $this->assertSame(!PcreTarget::runtime()->pcreAtLeast('10.44'), $read !== JitInAFreshProcess::matches($modernized, $subject), 'PCRE2 '.\PCRE_VERSION);
     }
 
     /**
@@ -234,6 +247,13 @@ final class JitBefore1044Test extends TestCase
             $this->assertSame(self::matchesOf(PcreInterpreter::pattern($pattern), $subject), self::matchesOf(PcreInterpreter::pattern($modernized), $subject), $subject);
         }
 
+        // Oracle: and with the JIT.
+        if (self::runsTheJit()) {
+            foreach (\array_slice($subjects, 0, 4) as $subject) {
+                $this->assertSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($modernized, $subject), $subject);
+            }
+        }
+
         foreach (self::BEFORE + self::FROM as $php => $release) {
             $this->assertSame($modernized, self::modernized($pattern, self::target($php, $release)), 'PCRE2 '.$release);
             if (null !== $group) {
@@ -242,12 +262,8 @@ final class JitBefore1044Test extends TestCase
         }
         $this->assertSame($modernized, self::modernized($pattern, null), 'The release unknown.');
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($modernized);
-
-        // Oracle: and with the JIT.
-        foreach (\array_slice($subjects, 0, 4) as $subject) {
-            $this->assertSame(JitInAFreshProcess::matches($pattern, $subject), JitInAFreshProcess::matches($modernized, $subject), $subject);
-        }
     }
 
     /**

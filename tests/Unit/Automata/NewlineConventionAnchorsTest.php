@@ -106,6 +106,11 @@ final class NewlineConventionAnchorsTest extends TestCase
         $this->assertSame(1, preg_match($search, $witness, $matches, 0, 1));
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), $witness, $matches, 0, 1));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($withJit, JitInAFreshProcess::matched($search, $witness));
+        }
+
         $solver = new LanguageSolver();
         $full = $solver->compile($search, new SolverOptions(matchMode: MatchMode::Full));
         foreach (self::subjects(self::BYTES, 4) as $subject) {
@@ -118,9 +123,8 @@ final class NewlineConventionAnchorsTest extends TestCase
         $this->assertInstanceOf(ComplexityException::class, $refusal, $search.' is read.');
         $this->assertStringContainsString('may skip a match that starts between "\r" and "\n"', $refusal->getMessage());
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($search);
-        $this->assertSame($withJit, JitInAFreshProcess::matched($search, $witness));
     }
 
     /**
@@ -145,6 +149,11 @@ final class NewlineConventionAnchorsTest extends TestCase
         $this->assertSame($between, strpos($witness, $matches[0], $between));
         $this->assertSame(0, preg_match('/(*NO_JIT)'.substr($search, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($search, $witness));
+        }
+
         $partial = (new LanguageSolver())->compile($search, new SolverOptions(matchMode: MatchMode::Partial));
         $this->assertFalse(self::accepts($partial, $witness, false));
         foreach (self::subjects(self::BYTES, 4) as $subject) {
@@ -153,9 +162,8 @@ final class NewlineConventionAnchorsTest extends TestCase
             $this->assertSame($found, self::accepts($partial, $subject, false), \sprintf('%s searched in %s.', $search, json_encode($subject)));
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($search);
-        $this->assertSame(0, JitInAFreshProcess::matched($search, $witness));
     }
 
     /**
@@ -178,6 +186,11 @@ final class NewlineConventionAnchorsTest extends TestCase
         }
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($search, 1), $witness));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched($search, $witness));
+        }
+
         $partial = (new LanguageSolver())->compile($search, new SolverOptions(matchMode: MatchMode::Partial));
         $this->assertTrue(self::accepts($partial, $witness, false));
         foreach (self::subjects(self::BYTES, 4) as $subject) {
@@ -186,9 +199,8 @@ final class NewlineConventionAnchorsTest extends TestCase
             $this->assertSame($found, self::accepts($partial, $subject, false), \sprintf('%s searched in %s.', $search, json_encode($subject)));
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($search);
-        $this->assertSame(1, JitInAFreshProcess::matched($search, $witness));
     }
 
     /**
@@ -213,12 +225,16 @@ final class NewlineConventionAnchorsTest extends TestCase
         $this->assertSame(1, preg_match('/(*NO_JIT)'.substr($left, 1), $witness, $found, \PREG_OFFSET_CAPTURE));
         $this->assertSame((int) strpos($witness, "\r\n") + 1, $found[0][1]);
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness));
+            $this->assertSame(1, JitInAFreshProcess::matched($left, $witness));
+        }
+
         $this->assertTrue((new LanguageSolver())->matchEquivalent($left, $right)->isEquivalent);
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame(JitInAFreshProcess::matches($right, $witness), JitInAFreshProcess::matches($left, $witness));
-        $this->assertSame(1, JitInAFreshProcess::matched($left, $witness));
     }
 
     /**

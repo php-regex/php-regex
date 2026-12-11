@@ -78,36 +78,6 @@ final class NonSpacePossessionTest extends TestCase
     private const GIVEN_BOTH = 'xx_XX.BOTHSPACES';
 
     /**
-     * What each name given held before the test gave it its tables, null
-     * where it held none: tearDown() puts it back.
-     *
-     * @var array<string, CharacterTables|null>
-     */
-    private array $tablesBefore = [];
-
-    /**
-     * The tables given are set back through the property that keeps them:
-     * StaticCaches::clear() reaches it only once a real read has registered
-     * it, and would drop the tables read for real as well.
-     */
-    protected function tearDown(): void
-    {
-        if ([] === $this->tablesBefore) {
-            return;
-        }
-
-        $read = self::tablesRead();
-        foreach ($this->tablesBefore as $locale => $tables) {
-            unset($read[$locale]);
-            if (null !== $tables) {
-                $read[$locale] = $tables;
-            }
-        }
-
-        (new \ReflectionClass(CharacterTables::class))->setStaticPropertyValue('read', $read);
-    }
-
-    /**
      * The engine tells each pair apart on the witness, with the JIT and
      * without, and reads the left one as the right once it makes no repeat
      * possessive: a target that names no locale but C refuses the left
@@ -127,6 +97,11 @@ final class NonSpacePossessionTest extends TestCase
         });
         $this->assertSame([true, true, true], $read->getArrayCopy(), \sprintf('%s and %s write the same matches on %s.', $left, $right, json_encode(bin2hex($witness))));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertNotSame(JitInAFreshProcess::matched($left, $witness), JitInAFreshProcess::matched($right, $witness));
+        }
+
         foreach ([[], ['locale' => CharacterTables::BUILT_IN]] as $target) {
             $solver = new LanguageSolver(RegexParser::create(['cache' => null] + $target));
             $this->assertRefused($solver, $left, $right);
@@ -138,9 +113,8 @@ final class NonSpacePossessionTest extends TestCase
             }
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertNotSame(JitInAFreshProcess::matched($left, $witness), JitInAFreshProcess::matched($right, $witness));
     }
 
     /**
@@ -252,6 +226,11 @@ final class NonSpacePossessionTest extends TestCase
         });
         $this->assertSame([!$held, !$held], $apart->getArrayCopy(), \sprintf('%s and %s on %s under %s.', $left, $right, json_encode(bin2hex($witness)), $locale));
 
+        // A PHP of its own runs the JIT whatever the suite compiled before.
+        if (self::runsTheJit()) {
+            $this->assertSame($held, JitInAFreshProcess::matched($left, $witness, 0, $locale) === JitInAFreshProcess::matched($right, $witness, 0, $locale));
+        }
+
         $solver = new LanguageSolver(RegexParser::create(['cache' => null, 'locale' => $locale]));
         if ($held) {
             $this->assertTrue($solver->equivalent($left, $right)->isEquivalent, 'The strings.');
@@ -263,9 +242,8 @@ final class NonSpacePossessionTest extends TestCase
             $this->assertFalse($solver->rewritesAlikeInPlace($left, $right), 'In place.');
         }
 
-        // A PHP of its own runs the JIT whatever the suite compiled before.
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($left);
-        $this->assertSame($held, JitInAFreshProcess::matched($left, $witness, 0, $locale) === JitInAFreshProcess::matched($right, $witness, 0, $locale));
     }
 
     /**
@@ -300,7 +278,7 @@ final class NonSpacePossessionTest extends TestCase
     public function test_the_repeat_made_possessive_is_found_where_the_tables_may_leave_its_byte_out_of_a_space(string $pattern, array $foundUnder): void
     {
         $this->requiresCompile($pattern);
-        $this->giveTables();
+        self::giveTables();
         $parser = RegexParser::create(['cache' => null]);
         $grouped = preg_replace('/\\\\([hvS])([+?*])/', '(?:\\\\$1)$2', $pattern);
         $this->assertIsString($grouped);
@@ -436,7 +414,7 @@ final class NonSpacePossessionTest extends TestCase
     public function test_a_part_meets_a_non_space_where_the_tables_leave_its_byte_out_of_a_space(string $pattern, array $meetsUnder): void
     {
         $this->requiresCompile($pattern);
-        $this->giveTables();
+        self::giveTables();
         $parser = RegexParser::create(['cache' => null]);
         foreach ([CharacterTables::BUILT_IN, self::GIVEN_NBSP, self::GIVEN_NEL, self::GIVEN_BOTH] as $locale) {
             $target = new PcreTarget(\PHP_VERSION_ID, \PCRE_VERSION, $locale);
@@ -597,19 +575,11 @@ final class NonSpacePossessionTest extends TestCase
 
     /**
      * Gives the tables of GIVEN_NBSP, GIVEN_NEL and GIVEN_BOTH: C's, but
-     * for the bytes "\s" takes past ASCII. What the names held before is
-     * kept for tearDown().
+     * for the bytes "\s" takes past ASCII. The suite sets them back once
+     * the test ends.
      */
-    private function giveTables(): void
+    private static function giveTables(): void
     {
-        $read = self::tablesRead();
-        foreach ([self::GIVEN_NBSP, self::GIVEN_NEL, self::GIVEN_BOTH] as $locale) {
-            if (!\array_key_exists($locale, $this->tablesBefore)) {
-                $before = $read[$locale] ?? null;
-                $this->tablesBefore[$locale] = $before instanceof CharacterTables ? $before : null;
-            }
-        }
-
         $c = '';
         for ($byte = 0; $byte < 256; $byte++) {
             $c .= \chr(($byte >= 0x41 && $byte <= 0x5A) || ($byte >= 0x61 && $byte <= 0x7A) ? $byte ^ 0x20 : $byte);
@@ -619,19 +589,7 @@ final class NonSpacePossessionTest extends TestCase
         CharacterTables::useTables(self::GIVEN_NBSP, $c, [], null, ['s' => [...$spaces, [0xA0, 0xA0]], 'space' => [...$spaces, [0xA0, 0xA0]]]);
         CharacterTables::useTables(self::GIVEN_NEL, $c, [], null, ['s' => [...$spaces, [0x85, 0x85]], 'space' => [...$spaces, [0x85, 0x85]]]);
         CharacterTables::useTables(self::GIVEN_BOTH, $c, [], null, ['s' => [...$spaces, [0x85, 0x85], [0xA0, 0xA0]], 'space' => [...$spaces, [0x85, 0x85], [0xA0, 0xA0]]]);
-    }
-
-    /**
-     * The tables CharacterTables keeps, by the locale name asked for.
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function tablesRead(): array
-    {
-        $read = (new \ReflectionClass(CharacterTables::class))->getStaticPropertyValue('read');
-        self::assertIsArray($read);
-
-        return $read;
+        self::assertSame([...$spaces, [0x85, 0x85], [0xA0, 0xA0]], CharacterTables::forLocale(self::GIVEN_BOTH)->bytesOf('s'), 'The library reads the tables given.');
     }
 
     /**

@@ -60,6 +60,13 @@ final class PossessiveOverWhatShipsTest extends TestCase
             $this->assertSame(self::calls(PcreInterpreter::pattern($pattern), $read), self::calls(PcreInterpreter::pattern($optimized), $read), \sprintf('Oracle: %s and %s differ on %s without the JIT.', $pattern, $optimized, var_export($read, true)));
         }
 
+        if (self::runsTheJit()) {
+            $written = JitInAFreshProcess::matches($pattern, $subject);
+            $this->assertIsArray($written);
+            $this->assertNotSame([], $written, \sprintf('Oracle: %s finds nothing in "%s" with the JIT.', $pattern, $subject));
+            $this->assertSame($written, JitInAFreshProcess::matches($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s" with the JIT.', $pattern, $optimized, $subject));
+        }
+
         $parser = RegexParser::create(['cache' => null]);
         $optimizer = new Optimizer($parser);
         $check = new RewriteCheck(new LanguageSolver($parser));
@@ -76,11 +83,8 @@ final class PossessiveOverWhatShipsTest extends TestCase
         $this->assertSame(array_map(static fn (RewriteKind $kind): string => $kind->message(), $kinds), $result->changes);
         $this->assertTrue($result->proven);
 
+        // Without the JIT, everything above but the JIT oracle has run.
         $this->requiresJit($optimized);
-        $written = JitInAFreshProcess::matches($pattern, $subject);
-        $this->assertIsArray($written);
-        $this->assertNotSame([], $written, \sprintf('Oracle: %s finds nothing in "%s" with the JIT.', $pattern, $subject));
-        $this->assertSame($written, JitInAFreshProcess::matches($optimized, $subject), \sprintf('Oracle: %s and %s differ on "%s" with the JIT.', $pattern, $optimized, $subject));
     }
 
     /**

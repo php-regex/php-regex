@@ -39,6 +39,15 @@ final class PossessiveInCalledGroupTest extends TestCase
     #[DataProvider('providePossessivesInCalledGroups')]
     public function test_a_possessive_inside_a_group_a_call_runs_is_never_proven(string $greedy, string $possessive, ?string $witness): void
     {
+        if (null !== $witness) {
+            $this->assertSame(1, self::matchedInAFreshProcess($possessive, $witness, false), \sprintf('Oracle: %s finds no match in "%s" without the JIT.', $possessive, $witness));
+
+            if (self::runsTheJit()) {
+                $this->assertSame(1, self::matchedInAFreshProcess($greedy, $witness, true), \sprintf('Oracle: %s finds no match in "%s" with the JIT.', $greedy, $witness));
+                $this->assertSame(0, self::matchedInAFreshProcess($possessive, $witness, true), \sprintf('Oracle: %s finds a match in "%s" with the JIT.', $possessive, $witness));
+            }
+        }
+
         $solver = new LanguageSolver();
 
         $this->assertNull($solver->runsOfEveryCall($greedy, $possessive), 'No run proves the pair.');
@@ -51,15 +60,10 @@ final class PossessiveInCalledGroupTest extends TestCase
             $this->assertStringContainsString('PCRE2\'s JIT', $refusal->getMessage());
         }
 
-        if (null === $witness) {
-            return;
+        if (null !== $witness) {
+            // Without the JIT, everything above but the JIT oracle has run.
+            $this->requiresJit($possessive);
         }
-
-        $this->requiresJit($possessive);
-
-        $this->assertSame(1, self::matchedInAFreshProcess($greedy, $witness, true), \sprintf('Oracle: %s finds no match in "%s" with the JIT.', $greedy, $witness));
-        $this->assertSame(0, self::matchedInAFreshProcess($possessive, $witness, true), \sprintf('Oracle: %s finds a match in "%s" with the JIT.', $possessive, $witness));
-        $this->assertSame(1, self::matchedInAFreshProcess($possessive, $witness, false), \sprintf('Oracle: %s finds no match in "%s" without the JIT.', $possessive, $witness));
     }
 
     /**

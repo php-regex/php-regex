@@ -53,9 +53,7 @@ final class PossessiveOutsideCalledGroupsTest extends TestCase
     #[DataProvider('provideRepetitionsInsideCalledGroups')]
     public function test_a_repetition_inside_a_group_a_call_runs_stays_greedy(string $pattern, string $possessive, ?string $witness, string $optimized, array $changes): void
     {
-        if (null !== $witness) {
-            $this->requiresJit($possessive);
-
+        if (null !== $witness && self::runsTheJit()) {
             $this->assertSame(1, self::matchedInAFreshProcess($pattern, $witness), \sprintf('Oracle: %s finds no match in "%s" with the JIT.', $pattern, $witness));
             $this->assertSame(0, self::matchedInAFreshProcess($possessive, $witness), \sprintf('Oracle: %s finds a match in "%s" with the JIT.', $possessive, $witness));
         }
@@ -70,6 +68,11 @@ final class PossessiveOutsideCalledGroupsTest extends TestCase
 
         $this->assertSame($optimized, $result->optimized);
         $this->assertSame($changes, $result->changes);
+
+        if (null !== $witness) {
+            // Without the JIT, everything above but the JIT oracle has run.
+            $this->requiresJit($possessive);
+        }
     }
 
     /**

@@ -286,6 +286,71 @@ final class RouteReachabilityTest extends TestCase
             'probes' => [['GET', '/x//', 'earlier'], ['POST', '/x/', null], ['POST', '/x//', $readsTwoSlashes ? 'later' : 'earlier'], ['POST', '/x///', $readsTwoSlashes ? 'later' : 'earlier']],
             'reachable' => $readsTwoSlashes,
         ];
+        // Its optional variable left out after a value that may be empty,
+        // the earlier route reads every path made only of slashes for its
+        // slash, "/" being a path of its own. The matcher redirects nothing
+        // to "/": from symfony/routing 6.4.51, 7.4.24 and 8.1.12, it passes
+        // the GET request on as any other, until 7.4.26, 8.1.14 and 8.2.1,
+        // which take it as is. Earlier releases answer it with a 404.
+        $slashesTakenBy = $trims ? null : ($readsTwoSlashes ? 'later' : 'earlier');
+        yield 'a route for GET ending on an optional variable after a catch-all, before a route for GET ending on a slash' => [
+            'earlier' => ['/{a<.*>}/{b?}', ['GET']],
+            'later' => ['/{x<.*>}/', ['GET']],
+            'probes' => [['GET', '/a/', 'earlier'], ['GET', '//', $slashesTakenBy], ['HEAD', '///', $slashesTakenBy]],
+            'reachable' => !$trims && $readsTwoSlashes,
+        ];
+        yield 'a route for GET ending on an optional variable after a catch-all, before a route for GET whose paths are made only of slashes' => [
+            'earlier' => ['/{a<.*>}{b<1>?}', ['GET']],
+            'later' => ['/{p</>}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '//', $slashesTakenBy], ['GET', '///', $slashesTakenBy]],
+            'reachable' => !$trims && $readsTwoSlashes,
+        ];
+        // No value of the variable is made of slashes: the later route,
+        // the same, passes those paths on as the earlier one does.
+        $slashesKeptBy = $trims || $readsTwoSlashes ? null : 'earlier';
+        yield 'a route for GET ending on an optional variable after a catch-all, before the same route' => [
+            'earlier' => ['/{a<.*>}/{b?}', ['GET']],
+            'later' => ['/{a<.*>}/{b?}', ['GET']],
+            'probes' => [['GET', '/a', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $slashesKeptBy], ['GET', '///', $slashesKeptBy]],
+            'reachable' => false,
+        ];
+        yield 'a route for GET reading the root with one more slash for its slash, before the same route' => [
+            'earlier' => ['/{x<[^/]+>?}', ['GET']],
+            'later' => ['/{x<[^/]+>?}', ['GET']],
+            'probes' => [['GET', '/', 'earlier'], ['GET', '/a/', 'earlier'], ['GET', '//', $slashesKeptBy]],
+            'reachable' => false,
+        ];
+        // "/" is no path of the earlier route: it takes as is every path
+        // made only of slashes that it matches, its variable left out.
+        yield 'a route for GET ending on an optional variable after a value of slashes, before a route for GET whose paths are made only of slashes' => [
+            'earlier' => ['/{a<//?>}{b<1>?}', ['GET']],
+            'later' => ['/{p</>}', ['GET']],
+            'probes' => [['GET', '/', null], ['GET', '//', 'earlier'], ['GET', '///', 'earlier']],
+            'reachable' => false,
+        ];
+        // A value of the variable is made of slashes: the earlier route
+        // passes on only the paths it reads with the variable left out,
+        // and takes as is "////", which it reads with a value alone.
+        yield 'a route for GET ending on an optional variable made of slashes, before a route for GET whose path is made only of slashes' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<///>}', ['GET']],
+            'probes' => [['GET', '////', 'earlier'], ['GET', '/////', 'earlier']],
+            'reachable' => false,
+        ];
+        // The earlier route matches no path of six slashes.
+        yield 'a route for GET ending on an optional variable made of slashes, before a route for GET keeping a path made only of slashes' => [
+            'earlier' => ['/{a</?>}{b<//>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'later']],
+            'reachable' => true,
+        ];
+        // A value of the variable may hold any number of slashes.
+        yield 'a route for GET ending on an optional variable of slashes with no end, before a route for GET whose path is made only of slashes' => [
+            'earlier' => ['/{a</?>}{b</+>?}', ['GET']],
+            'later' => ['/{p<////>}', ['GET']],
+            'probes' => [['GET', '/////', 'earlier'], ['GET', '//////', 'earlier']],
+            'reachable' => false,
+        ];
         // The later route takes "/x/" as is: the dumper trims one of its
         // two slashes off before the "/?" it writes.
         yield 'a route for GET before a route for GET ending on two slashes after a variable' => [
@@ -928,6 +993,28 @@ final class RouteReachabilityTest extends TestCase
         $this->assertSame([], $report->unreachable());
         $this->assertSame(0, $report->stats['unreachable']);
         $this->assertSame(1, $report->stats['refused']);
+    }
+
+    /**
+     * A route ending on an optional variable whose requirement the solver
+     * gives up on has no verdict either, where the router reads "//" for
+     * its slash: "\K" reads where a match starts. Its pairs are skipped.
+     */
+    #[Test]
+    public function test_a_route_ending_on_an_optional_variable_the_solver_gives_up_on_has_no_verdict(): void
+    {
+        $routes = self::collection([
+            'refused' => new Route('/{a</?>}{b<\K/>?}'),
+            'any' => new Route('/{p<.*>}'),
+        ]);
+
+        $report = self::analyzer()->analyzeReachability($routes);
+
+        $this->assertSame('refused', FrameworkMatcher::reached($routes, 'GET', '///'));
+        $this->assertNull(self::route($report->routes, 'refused')['reachable']);
+        $this->assertNotNull(self::route($report->routes, 'refused')['refused']);
+        $this->assertTrue(self::route($report->routes, 'any')['reachable']);
+        $this->assertSame(1, self::analyzer()->analyze($routes, true)->stats['skipped_pairs']);
     }
 
     /**
