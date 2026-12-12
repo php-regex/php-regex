@@ -843,17 +843,22 @@ final class RedosSearchCostTest extends TestCase
      * whatever their word. "[0-9A-Za-z]+!" reads fifty-seven classes, "0"
      * to "9", "A" to "Z" and "a" to "t" one each, as the branches before it
      * name them, then "u" to "z" together. Each attempt on a run of one of
-     * the first fifty-six matches at once; on a run of "u", it reads the
-     * rest of the run: 4.2 then 48 ms on 3,000 then 12,000 "u" in the
-     * interpreter (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight
-     * times as long, and confirmed mode replays the witness.
+     * the first fifty-six matches at once; on a run of "u", it tries the
+     * fifty-six branches, then reads the rest of the run: 4.1 then 167 ms
+     * on 3,000 then 24,000 "u" in the interpreter (PHP 8.4.28, PCRE2
+     * 10.49), forty-one times as long, and thirty-six to forty-one on
+     * 10.39, 10.40 and 10.44. The branches weigh on the shorter run: on
+     * four times the run the search took eleven times as long only, near
+     * the eight asked for. The oracle asks for sixteen times as long on
+     * eight times the run, where a linear search takes eight, and
+     * confirmed mode replays the witness.
      */
     #[Test]
     public function test_search_cost_run_is_read_where_a_loop_gives_more_run_words_than_are_tried(): void
     {
         $pattern = '/'.implode('|', [...str_split('0123456789'), ...range('A', 'Z'), ...range('a', 't')]).'|[0-9A-Za-z]+!/';
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('u', 3000), str_repeat('u', 12000));
-        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('u', 3000), str_repeat('u', 24000));
+        $this->assertGreaterThanOrEqual(16 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
         $analysis = $analyzer->analyze($pattern);
