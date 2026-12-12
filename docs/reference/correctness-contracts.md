@@ -211,14 +211,18 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     repeat, or a match read past 64 run words, and no witness is found, the search of every match goes unread, as
     for `/a(?:a+\d|a{1,64})?/` and `/a(?:a+\d|a{1,100})?/`, which settle on 65 and 101 characters (1.1 then 4.0
     and 0.6 then 2.5 ms through `preg_match_all()` on 16,000 then 32,000 `a`). So does a search of every match the
-    model meets its limits on. One behind a lookaround, whose condition the model does not
-    keep, is read with each lookaround taken to hold, and reported only once confirmed mode replays it, through the
-    loop from the subject's start: `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned
-    inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms);
-    `/(?<=a)aaa(?:a+\d)?/`, whose calls start three characters apart from the second, is (22 ms). The retry after
-    an empty match behind a lookaround is read so too, before the short matches: `/(?<=a)(?:a+\d)?/` is reported
-    (133 ms). A lazy `Strings::matchAll()` does not read its short matches behind a lookaround: where it finds no
-    witness, its search goes unread, as for `/(?=a)a(?:a+\d)?/A` (18 then 67 ms on 8,000 then 16,000 `a`).
+    model meets its limits on, and one whose attempt went through an atomic body the model keeps with every way
+    through it, then matched or read on, where no witness is found: the engine keeps the first way through, and
+    each match of `/a++(?>[^b]++\w)?/` is one `a`, found once the rest of a run of `ac` is read (2.1 then 32 ms
+    through `preg_match_all()` on 2,000 then 8,000 `ac`). Linear patterns pay for it: `/a++(?>bc|bd)?/` is unread
+    too. One behind a lookaround, whose condition the model does not keep, is read with each lookaround taken to
+    hold, and reported only once confirmed mode replays it, through the loop from the subject's start:
+    `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned inside the run each match
+    short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms); `/(?<=a)aaa(?:a+\d)?/`,
+    whose calls start three characters apart from the second, is (22 ms). The retry after an empty match behind a
+    lookaround is read so too, before the short matches: `/(?<=a)(?:a+\d)?/` is reported (133 ms). A lazy
+    `Strings::matchAll()` does not read its short matches behind a lookaround: where it finds no witness, its
+    search goes unread, as for `/(?=a)a(?:a+\d)?/A` (18 then 67 ms on 8,000 then 16,000 `a`).
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

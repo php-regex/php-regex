@@ -131,10 +131,13 @@ use PHPRegex\Redos\SearchCostCause;
  * the A modifier ties it to its start. A path through a further round of
  * a bounded repeat read as unbounded, or through an atomic body kept
  * whole, may not be one the engine takes: such a witness is reported only
- * when the engine replay confirms it. Where none is found so, the bounded
- * repeats read as unbounded are written out as their copies, up to the
- * most run words a short match reads: the engine ends the match at the
- * bound, "a(?:a+\d|a{1,20})?" after twenty-one characters. Behind a
+ * when the engine replay confirms it, and an attempt that went through
+ * such a body, then matched or read on, proves no search safe: each match
+ * of "a++(?>[^b]++\w)?" is one "a", found once the rest of a run of "ac"
+ * is read, where the model finds no witness. Where none is found so, the
+ * bounded repeats read as unbounded are written out as their copies, up
+ * to the most run words a short match reads: the engine ends the match at
+ * the bound, "a(?:a+\d|a{1,20})?" after twenty-one characters. Behind a
  * lookaround the model counts no success; the short matches are then read
  * with each lookaround taken to hold, which may not be the way the engine
  * goes, and reported only when the replay, which follows PHP's own loop
@@ -1900,7 +1903,8 @@ final class SearchCostProver
      * @param bool                 $exact    whether every path the calls went through is one the model
      *                                       reads as the engine does
      * @param bool                 $capped   whether a match read past the most run words, or an attempt went
-     *                                       round a bounded repeat read as unbounded, as shortMatch() says
+     *                                       round a bounded repeat read as unbounded or through an atomic
+     *                                       body kept whole, as shortMatch() says
      *
      * @param-out bool $exact
      * @param-out bool $capped
@@ -1993,13 +1997,15 @@ final class SearchCostProver
      * null when it reads on with no match, matches empty where the loop
      * retries after such a match, or reads more than MAX_MATCH_WORDS run
      * words. $capped says the last, and an attempt that went round a
-     * bounded repeat read as unbounded, then matched or read on: the
-     * engine leaves such a repeat at its bound. The items are kept in the
-     * order PCRE2 tries them, each where it comes first: a success ends the
-     * items after it, which are never tried, and those before it go on.
-     * The match is the last success met once they all fail, or come back
-     * to where they were; when they come back to a success, the match
-     * reads the run, and the paths before it succeed inside the run.
+     * bounded repeat read as unbounded, or through an atomic body kept
+     * whole, then matched or read on: the engine leaves such a repeat at
+     * its bound, and keeps the first way through such a body. The items
+     * are kept in the order PCRE2 tries them, each where it comes first: a
+     * success ends the items after it, which are never tried, and those
+     * before it go on. The match is the last success met once they all
+     * fail, or come back to where they were; when they come back to a
+     * success, the match reads the run, and the paths before it succeed
+     * inside the run.
      *
      * @param list<int>           $items the attempt's items at its start, in that order
      * @param non-empty-list<int> $word
@@ -2027,7 +2033,7 @@ final class SearchCostProver
         $widened = false;
         $matchWidened = false;
         // Whether a path met so far went round a bounded repeat read as
-        // unbounded.
+        // unbounded, or through an atomic body kept whole.
         $unbounded = false;
         $seen = [];
         for ($read = 0; [] !== $current; $read++) {
@@ -2062,9 +2068,6 @@ final class SearchCostProver
                     // one the engine takes.
                     if (0 !== ($automaton->edges[$item][$index] & (ItemAutomaton::EDGE_ABSTRACTED | ItemAutomaton::EDGE_WIDENED))) {
                         $widened = true;
-                    }
-
-                    if (0 !== ($automaton->edges[$item][$index] & ItemAutomaton::EDGE_ABSTRACTED)) {
                         $unbounded = true;
                     }
 
@@ -2078,7 +2081,10 @@ final class SearchCostProver
         // Round a bounded repeat read as unbounded, the paths that go on may
         // not be the engine's, which leaves the repeat at its bound: the
         // engine may end a match there where the model sees none, or none
-        // where the model sees one that reads the run.
+        // where the model sees one that reads the run. Through an atomic
+        // body kept whole they may not be either: the engine keeps the
+        // first way through it and may fail where the model goes on by
+        // another, so that it ends a short match the model does not see.
         if (null === $match) {
             $capped = $capped || ($unbounded && [] !== $current);
 

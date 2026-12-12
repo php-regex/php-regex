@@ -256,9 +256,16 @@ CHANGELOG
    breaker ends costs nothing. The reading stops at 256 sets of attempts,
    20,000 states among them and 512 ways on for a breaker, past which the
    search goes unread, as beside `e[ef]{9}g`. The search of every match
-   keeps to the run words. Read
-   again in place, a lookaround's `\B` looks at the character before each
-   attempt: `/(?=\Ba*!)\w/` (16 ms on 8,000 `a`) was proven safe.
+   keeps to the run words. An attempt of it that went through an atomic
+   body kept with every way through it, then matched or read on, proves
+   nothing where no witness is found, as the engine keeps the first way
+   through: `/a++(?>[^b]++\w)?/`, whose every match is one `a` found once
+   the rest of a run of `ac` is read (2.1 then 32 ms through
+   `preg_match_all()` on 2,000 then 8,000 `ac`, `pcre.jit=0`), was proven
+   safe, and its search of every match goes unread, as does that of the
+   linear `/a++(?>bc|bd)?/`. Read again in place, a lookaround's `\B`
+   looks at the character before each attempt: `/(?=\Ba*!)\w/` (16 ms on
+   8,000 `a`) was proven safe.
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
    `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
    `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no

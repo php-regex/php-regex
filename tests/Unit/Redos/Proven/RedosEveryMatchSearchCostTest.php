@@ -31,6 +31,7 @@ use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\SearchCostCause;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -430,6 +431,88 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield 'matches that end at the bound' => ['pattern' => '/\d{1,100}/', 'run' => '0', 'tail' => '!', 'matches' => 10, 'least' => 1];
         yield 'attempts that fail past the bound' => ['pattern' => '/\w{1,100}x/', 'run' => 'a', 'tail' => 'x', 'matches' => 1, 'least' => 100];
         yield 'an address of bounded parts' => ['pattern' => '/[a-z0-9._%+-]{1,100}@[a-z0-9.-]{1,100}\.[a-z]{2,10}/', 'run' => 'a', 'tail' => '@a.aa', 'matches' => 1, 'least' => 100];
+    }
+
+    /**
+     * An atomic body the model does not read as a run is kept with every
+     * way through it, where the engine keeps the first: a path through it
+     * may not be one the engine takes, and what the model reads past it
+     * proves nothing. "(?>[^b]++\w)?" reads the rest of a run of "ac" and
+     * fails at its end, with no character left for "\w": each match is one
+     * "a", found once the rest of the run is read. PHP 8.4.28, PCRE2 10.49,
+     * pcre.jit=0, preg_match_all() on 2,000 then 8,000 "ac": 2.1 then 32 ms
+     * for both patterns. The engine's step counter sees nothing inside an
+     * atomic group or a possessive repeat: the oracle is the time, sixteen
+     * times as long on four times the run, of which eight are asked. No
+     * witness is found there, and the search of every match goes unread,
+     * replayed or not.
+     */
+    #[Test]
+    #[DataProvider('provideShortMatchesPastAnAtomicBodyKeptWhole')]
+    public function test_search_of_every_match_goes_unread_past_an_atomic_body_kept_whole(string $pattern, string $run): void
+    {
+        $engine = PcreInterpreter::pattern($pattern);
+        $short = str_repeat($run, 8 * self::QUARTER);
+        $long = str_repeat($run, 32 * self::QUARTER);
+        $this->assertSame(8 * self::QUARTER, preg_match_all($engine, $short, $matches), 'Oracle: one match of '.$pattern.' at each run word.');
+        $this->assertSame(['a'], array_values(array_unique($matches[0])), 'Oracle: each match of '.$pattern.' is one character.');
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($engine, $short): void {
+                preg_match_all($engine, $short);
+            },
+            'long' => static function () use ($engine, $long): void {
+                preg_match_all($engine, $long);
+            },
+        ]);
+        $this->assertGreaterThanOrEqual(8 * $seconds['short'], $seconds['long'], \sprintf('Oracle: the search of every match of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $seconds['short'], 1e3 * $seconds['long']));
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string}>
+     */
+    public static function provideShortMatchesPastAnAtomicBodyKeptWhole(): iterable
+    {
+        yield 'an optional atomic body' => ['pattern' => '/a++(?>[^b]++\w)?/', 'run' => 'ac'];
+        yield 'a repeated atomic body' => ['pattern' => '/(?:a)++(?>[^b]++(?:\w))*/m', 'run' => 'ac'];
+    }
+
+    /**
+     * An atomic body read as its run, one that no call enters, and one the
+     * only call of the loop matches through cost the search of every match
+     * nothing, and it stays proven: "(?>b+)" is the run "b++", which ends
+     * each match before the next "a"; behind "^" no call after the first
+     * finds a match, and "a(?>[^b]+)?" reads the whole run as its one
+     * match. PHP 8.4.28, PCRE2 10.49, pcre.jit=0, preg_match_all() on 2,000
+     * then 8,000 "ab": 0.12 then 0.47 ms; on as many "ac", 0.002 then
+     * 0.008 ms for each of the two others.
+     */
+    #[Test]
+    #[DataProvider('provideAtomicBodiesThatCostTheSearchNothing')]
+    public function test_search_of_every_match_stays_proven_where_no_short_match_goes_through_an_atomic_body_kept_whole(string $pattern, string $run, int $matches, string $first): void
+    {
+        $this->assertSame($matches, preg_match_all(PcreInterpreter::pattern($pattern), str_repeat($run, 4 * self::QUARTER), $found), 'Oracle: the matches of '.$pattern.'.');
+        $this->assertSame($first, $found[0][0], 'Oracle: the first match of '.$pattern.'.');
+
+        $analyzer = new RedosAnalyzer();
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+            $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
+            $this->assertTrue($analysis->isProvenSafe(), $pattern.' keeps its proof.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, matches: int, first: string}>
+     */
+    public static function provideAtomicBodiesThatCostTheSearchNothing(): iterable
+    {
+        yield 'an atomic body read as its run' => ['pattern' => '/a++(?>b+)?/', 'run' => 'ab', 'matches' => 4 * self::QUARTER, 'first' => 'ab'];
+        yield 'an atomic body behind the start of the subject' => ['pattern' => '/^a++(?>[^b]++\w)?/', 'run' => 'ac', 'matches' => 1, 'first' => 'a'];
+        yield 'an atomic run that reads the whole subject' => ['pattern' => '/a(?>[^b]+)?/', 'run' => 'ac', 'matches' => 1, 'first' => str_repeat('ac', 4 * self::QUARTER)];
     }
 
     /**
