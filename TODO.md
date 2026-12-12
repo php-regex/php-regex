@@ -2,23 +2,27 @@
 
 ## Before the tag
 
-- **Merge #519** (#518 is in, `a30a4577b1`). It rebuilds the playground
-  bundle: should another pull request land first, merge 2.x into it, run
-  `bin/playground-bundle`, commit, push.
-- **Refresh the findings pages** once #519 is in: the corpus lint then
-  reports quadratic searches the analysis used to prove safe (57 from
-  one of the fixes alone), and #502 already dropped eight published
-  `quantifier.lazyEnd` findings (WordPress `canonical.php` lines 585 and
-  688, two DataDog copies, four in mpdf). The branch `findings-pages`
-  (`5315ad69c6`) holds a refresh made before the two pull requests.
-- **PHPStan 2.4.0**: the tools bump on `rule-pages-short-triggers` takes
-  PHPStan 2.4.0, which crashes on a self-referencing loop and loads the
-  bootstrap files later, so the PHPUnit data providers are no longer
-  exempted: 68 findings in the providers and 12 others. The branch
-  `phpstan-24-fallout` (`852d30dbd7`) works around the crash. Pin `<2.4`
-  or adapt before pushing the bump.
+- **PHPStan 2.4.0**: 2.x pins PHPStan 2.4.0 and phpstan-phpunit 2.1.10
+  since the tools bump, and `composer phpstan` stops there on an internal
+  error ("Maximum call stack size … Infinite recursion?") in
+  `tests/Integration/Bridge/PHPUnit/MatchesPatternTest.php`, on a loop
+  that writes an array into itself by reference. The branch
+  `phpstan-24-fallout` (`852d30dbd7`) works around the crash. Behind it,
+  2.4.0 loads the bootstrap files later, so the PHPUnit data providers
+  are no longer exempted: 68 findings in the providers and 12 others,
+  counted before the bump landed. Pin `<2.4` or adapt.
 
 ## Open questions
+
+- **Searches still proven safe though quadratic**: a loop whose steps
+  read classes that behave apart, beside branches that take some of the
+  mixed runs. `/aa|bcbc|(?:a|bc)+d/` takes 411 ms on 2,700 `abc`,
+  `/axz|byz|(?:[ab][xy]z)+!/` 79 ms on 2,700 `ayz`, and
+  `/aaa|bbb|abab|baba|[ab]+c/` is of the same family on `aab`; the run
+  words of the correctness contracts do not close it. Keep it as a
+  documented limit until after 2.0.0, leave the search unread wherever a
+  step mixes such classes (119 proofs of the corpus lost, 332 in strict
+  mode), or read the search over the live attempts before the tag.
 
 - **`json_encode()` of a solver result** dumps its public properties
   (camelCase, the target as `{pcreVersion, locale, phpVersionId}`), where
