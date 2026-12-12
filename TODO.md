@@ -2,15 +2,13 @@
 
 ## Before the tag
 
-- **PHPStan 2.4.0**: 2.x pins PHPStan 2.4.0 and phpstan-phpunit 2.1.10
-  since the tools bump, and `composer phpstan` stops there on an internal
-  error ("Maximum call stack size … Infinite recursion?") in
-  `tests/Integration/Bridge/PHPUnit/MatchesPatternTest.php`, on a loop
-  that writes an array into itself by reference. The branch
-  `phpstan-24-fallout` (`852d30dbd7`) works around the crash. Behind it,
-  2.4.0 loads the bootstrap files later, so the PHPUnit data providers
-  are no longer exempted: 68 findings in the providers and 12 others,
-  counted before the bump landed. Pin `<2.4` or adapt.
+- **PHPStan 2.4.0**: merge #521 once its checks pass. 2.x pins PHPStan
+  2.4.0 and phpstan-phpunit 2.1.10 since the tools bump, and
+  `composer phpstan` stops there on an internal error; the pull request
+  works around the crash, registers PHPUnit's autoloader from a
+  configuration file (2.4.0 runs the bootstrap files after the PHPUnit
+  extension has looked for the installed version) and rewrites the reads
+  2.4.0 no longer follows.
 
 ## Open questions
 
