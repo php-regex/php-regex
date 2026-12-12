@@ -129,7 +129,7 @@ final class MatchesPatternTest extends TestCase
     {
         $circular = [];
         for ($index = 0; $index < 16; $index++) {
-            $circular[$index] = &$circular;
+            self::holdItself($circular, $index);
         }
 
         // Evaluated directly: PHPUnit 10.5's assertThat() reads the value
@@ -353,6 +353,20 @@ final class MatchesPatternTest extends TestCase
             $this->assertStringContainsString('the row that regressed', $failure->getMessage());
             $this->assertStringContainsString("+[2 => 'b']", (string) $failure->getComparisonFailure()?->getDiff());
         }
+    }
+
+    /**
+     * Puts the array under the key of itself, by reference. A method of its
+     * own, called from the loop: PHPStan 2.4.0 never ends on a loop that
+     * writes the array into itself.
+     *
+     * @param array<int, mixed> $array
+     *
+     * @param-out array<int, mixed> $array
+     */
+    private static function holdItself(array &$array, int $key): void
+    {
+        $array[$key] = &$array;
     }
 
     /**
