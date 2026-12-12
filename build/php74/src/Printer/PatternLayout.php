@@ -796,7 +796,7 @@ final class PatternLayout
         // cap, retain those breaks without laying out the subtree again:
         // comments must not allow indentation and subtree copying to grow.
         if (self::MAX_INDENT <= $this->indentLevel
-            || (!$this->sawLineComment && false === strpbrk($text, "\n\r") && $this->fits($text) && self::isShallow($node))) {
+            || (!$this->sawLineComment() && false === strpbrk($text, "\n\r") && $this->fits($text) && self::isShallow($node))) {
             $this->sawLineComment = $sawLineComment;
 
             return $text;
@@ -1156,7 +1156,7 @@ final class PatternLayout
         $this->sawLineComment = false;
         $text = $this->inlineRun($rest);
 
-        if (!$this->sawLineComment && false === strpbrk($text, "\n\r") && $this->fits($text) && $shallow) {
+        if (!$this->sawLineComment() && false === strpbrk($text, "\n\r") && $this->fits($text) && $shallow) {
             $this->sawLineComment = true;
 
             return $text.$this->trailing($last);
