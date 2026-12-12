@@ -1,7 +1,7 @@
 {
     "repo": "slevomat/coding-standard",
     "github": "slevomat/coding-standard",
-    "sha": "6c01c4d4d006d6030dc665437a049d2161bc2be7",
+    "sha": "dea4fa96ffd0600f70fee80af799febb4a64d97b",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/slevomat/coding-standard/blob/6c01c4d4d006d6030dc665437a049d2161bc2be7/SlevomatCodingStandard/Sniffs/Commenting/InlineDocCommentDeclarationSniff.php#L174-L180",
+            "permalink": "https://github.com/slevomat/coding-standard/blob/dea4fa96ffd0600f70fee80af799febb4a64d97b/SlevomatCodingStandard/Sniffs/Commenting/InlineDocCommentDeclarationSniff.php#L174-L180",
             "snippet": [
                 {
                     "number": 174,
@@ -205,7 +205,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/slevomat/coding-standard/blob/6c01c4d4d006d6030dc665437a049d2161bc2be7/SlevomatCodingStandard/Sniffs/Commenting/RequireOneDocCommentSniff.php#L73-L79",
+            "permalink": "https://github.com/slevomat/coding-standard/blob/dea4fa96ffd0600f70fee80af799febb4a64d97b/SlevomatCodingStandard/Sniffs/Commenting/RequireOneDocCommentSniff.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -353,7 +353,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/slevomat/coding-standard/blob/6c01c4d4d006d6030dc665437a049d2161bc2be7/SlevomatCodingStandard/Sniffs/Commenting/RequireOneDocCommentSniff.php#L74-L80",
+            "permalink": "https://github.com/slevomat/coding-standard/blob/dea4fa96ffd0600f70fee80af799febb4a64d97b/SlevomatCodingStandard/Sniffs/Commenting/RequireOneDocCommentSniff.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -496,7 +496,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/slevomat/coding-standard/blob/6c01c4d4d006d6030dc665437a049d2161bc2be7/SlevomatCodingStandard/Sniffs/PHP/TypeCastSniff.php#L52-L58",
+            "permalink": "https://github.com/slevomat/coding-standard/blob/dea4fa96ffd0600f70fee80af799febb4a64d97b/SlevomatCodingStandard/Sniffs/PHP/TypeCastSniff.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,

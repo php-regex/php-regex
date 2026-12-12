@@ -1,7 +1,7 @@
 {
     "repo": "PHPCompatibility/PHPCompatibility",
     "github": "PHPCompatibility/PHPCompatibility",
-    "sha": "dae7dd229b0b2955f5776199497f24985e3c95ad",
+    "sha": "58690801e3a173ab21040ce6bc013b889ee82312",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPCompatibility/PHPCompatibility/blob/dae7dd229b0b2955f5776199497f24985e3c95ad/PHPCompatibility/Sniffs/Numbers/ValidIntegersSniff.php#L173-L179",
+            "permalink": "https://github.com/PHPCompatibility/PHPCompatibility/blob/58690801e3a173ab21040ce6bc013b889ee82312/PHPCompatibility/Sniffs/Numbers/ValidIntegersSniff.php#L173-L179",
             "snippet": [
                 {
                     "number": 173,
@@ -255,7 +255,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHPCompatibility/PHPCompatibility/blob/dae7dd229b0b2955f5776199497f24985e3c95ad/PHPCompatibility/Sniffs/Numbers/ValidIntegersSniff.php#L178-L184",
+            "permalink": "https://github.com/PHPCompatibility/PHPCompatibility/blob/58690801e3a173ab21040ce6bc013b889ee82312/PHPCompatibility/Sniffs/Numbers/ValidIntegersSniff.php#L178-L184",
             "snippet": [
                 {
                     "number": 178,

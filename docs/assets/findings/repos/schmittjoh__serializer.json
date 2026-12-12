@@ -1,10 +1,10 @@
 {
     "repo": "schmittjoh/serializer",
     "github": "schmittjoh/serializer",
-    "sha": "5a02978b205fdf537be0ca82b4a53b367ced94ef",
+    "sha": "28748a39de32b734289bb25c625c9155d20127b9",
     "target": {
-        "php": "7.4",
-        "pcre": "10.33",
+        "php": "8.2",
+        "pcre": "10.40",
         "source": "composer.json require.php"
     },
     "findings": [
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/schmittjoh/serializer/blob/5a02978b205fdf537be0ca82b4a53b367ced94ef/src/Metadata/Driver/DocBlockDriver/DocBlockTypeResolver.php#L31-L37",
+            "permalink": "https://github.com/schmittjoh/serializer/blob/28748a39de32b734289bb25c625c9155d20127b9/src/Metadata/Driver/DocBlockDriver/DocBlockTypeResolver.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -286,8 +286,8 @@
         {
             "id": "f-3ddb117c97",
             "file": "src/XmlSerializationVisitor.php",
-            "line": 559,
-            "column": 68,
+            "line": 540,
+            "column": 65,
             "pattern": "#^[\\pL_][\\pL0-9._-]*$#ui",
             "source": "preg_match()",
             "location": null,
@@ -304,10 +304,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/schmittjoh/serializer/blob/5a02978b205fdf537be0ca82b4a53b367ced94ef/src/XmlSerializationVisitor.php#L556-L562",
+            "permalink": "https://github.com/schmittjoh/serializer/blob/28748a39de32b734289bb25c625c9155d20127b9/src/XmlSerializationVisitor.php#L537-L543",
             "snippet": [
                 {
-                    "number": 556,
+                    "number": 537,
                     "focus": false,
                     "runs": [
                         [
@@ -317,7 +317,7 @@
                     ]
                 },
                 {
-                    "number": 557,
+                    "number": 538,
                     "focus": false,
                     "runs": [
                         [
@@ -327,7 +327,7 @@
                     ]
                 },
                 {
-                    "number": 558,
+                    "number": 539,
                     "focus": false,
                     "runs": [
                         [
@@ -337,11 +337,11 @@
                     ]
                 },
                 {
-                    "number": 559,
+                    "number": 540,
                     "focus": true,
                     "runs": [
                         [
-                            "        return $name && false === strpos($name, ' ') && preg_match(",
+                            "        return $name && !str_contains($name, ' ') && preg_match(",
                             ""
                         ],
                         [
@@ -419,7 +419,7 @@
                     ]
                 },
                 {
-                    "number": 560,
+                    "number": 541,
                     "focus": false,
                     "runs": [
                         [
@@ -429,7 +429,7 @@
                     ]
                 },
                 {
-                    "number": 561,
+                    "number": 542,
                     "focus": false,
                     "runs": [
                         [
@@ -439,7 +439,7 @@
                     ]
                 },
                 {
-                    "number": 562,
+                    "number": 543,
                     "focus": false,
                     "runs": [
                         [

@@ -1,7 +1,7 @@
 {
     "repo": "phpmyadmin/sql-parser",
     "github": "phpmyadmin/sql-parser",
-    "sha": "bd435f566f1924bf9f6a08a6fd0fe9248ba617db",
+    "sha": "22195d14197058b8d1f80d26aee8341dfb005b35",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpmyadmin/sql-parser/blob/bd435f566f1924bf9f6a08a6fd0fe9248ba617db/src/Context.php#L673-L679",
+            "permalink": "https://github.com/phpmyadmin/sql-parser/blob/22195d14197058b8d1f80d26aee8341dfb005b35/src/Context.php#L673-L679",
             "snippet": [
                 {
                     "number": 673,

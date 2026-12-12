@@ -1,7 +1,7 @@
 {
     "repo": "Humbug/php-scoper",
     "github": "Humbug/php-scoper",
-    "sha": "64efac65f2a027828b5f67283eac7077eb3d00b6",
+    "sha": "2b01f01c3ea1b0129d58f339ddf2b36d6487f72d",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -9,9 +9,9 @@
     },
     "findings": [
         {
-            "id": "f-7899e31e25",
-            "file": "src/Patcher/SymfonyPatcher.php",
-            "line": 35,
+            "id": "f-3be64f15bb",
+            "file": "src/Bridge/Symfony/Patcher/SymfonyPatcher.php",
+            "line": 43,
             "column": 13,
             "pattern": "/use (Symfony(\\\\(?:\\\\)?)Component\\\\.+?;)/",
             "source": "preg_replace()",
@@ -34,10 +34,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/64efac65f2a027828b5f67283eac7077eb3d00b6/src/Patcher/SymfonyPatcher.php#L32-L38",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/2b01f01c3ea1b0129d58f339ddf2b36d6487f72d/src/Bridge/Symfony/Patcher/SymfonyPatcher.php#L40-L46",
             "snippet": [
                 {
-                    "number": 32,
+                    "number": 40,
                     "focus": false,
                     "runs": [
                         [
@@ -47,7 +47,7 @@
                     ]
                 },
                 {
-                    "number": 33,
+                    "number": 41,
                     "focus": false,
                     "runs": [
                         [
@@ -57,7 +57,7 @@
                     ]
                 },
                 {
-                    "number": 34,
+                    "number": 42,
                     "focus": false,
                     "runs": [
                         [
@@ -67,7 +67,7 @@
                     ]
                 },
                 {
-                    "number": 35,
+                    "number": 43,
                     "focus": true,
                     "runs": [
                         [
@@ -157,7 +157,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 44,
                     "focus": false,
                     "runs": [
                         [
@@ -167,7 +167,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 45,
                     "focus": false,
                     "runs": [
                         [
@@ -177,7 +177,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 46,
                     "focus": false,
                     "runs": [
                         [
@@ -189,9 +189,9 @@
             ]
         },
         {
-            "id": "f-5261baa681",
-            "file": "src/Scoper/Symfony/XmlScoper.php",
-            "line": 37,
+            "id": "f-5e61e35c37",
+            "file": "src/Bridge/Symfony/Scoper/XmlScoper.php",
+            "line": 39,
             "column": 39,
             "pattern": "/<prototype.*\\snamespace=\"(?:(?<namespace>(?:[^\\\\]+(?<separator>\\\\(?:\\\\)?))))\"/",
             "source": "preg_match_all()",
@@ -214,10 +214,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/64efac65f2a027828b5f67283eac7077eb3d00b6/src/Scoper/Symfony/XmlScoper.php#L34-L40",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/2b01f01c3ea1b0129d58f339ddf2b36d6487f72d/src/Bridge/Symfony/Scoper/XmlScoper.php#L36-L42",
             "snippet": [
                 {
-                    "number": 34,
+                    "number": 36,
                     "focus": false,
                     "runs": [
                         [
@@ -227,7 +227,7 @@
                     ]
                 },
                 {
-                    "number": 35,
+                    "number": 37,
                     "focus": false,
                     "runs": [
                         [
@@ -237,7 +237,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 38,
                     "focus": false,
                     "runs": [
                         [
@@ -247,7 +247,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 39,
                     "focus": true,
                     "runs": [
                         [
@@ -365,7 +365,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 40,
                     "focus": false,
                     "runs": [
                         [
@@ -375,7 +375,7 @@
                     ]
                 },
                 {
-                    "number": 39,
+                    "number": 41,
                     "focus": false,
                     "runs": [
                         [
@@ -385,7 +385,7 @@
                     ]
                 },
                 {
-                    "number": 40,
+                    "number": 42,
                     "focus": false,
                     "runs": [
                         [
@@ -397,9 +397,9 @@
             ]
         },
         {
-            "id": "f-35b288c50a",
-            "file": "src/Scoper/Symfony/XmlScoper.php",
-            "line": 38,
+            "id": "f-efbc29dedc",
+            "file": "src/Bridge/Symfony/Scoper/XmlScoper.php",
+            "line": 40,
             "column": 42,
             "pattern": "/(?:(?<singleClass>(?:[\\p{L}_][\\p{L}_\\d]*(?<singleSeparator>\\\\(?:\\\\)?))):)|(?<class>(?:[\\p{L}_][\\p{L}_\\d]*(?<separator>\\\\(?:\\\\)?)+)+[\\p{L}_\\d]+)/u",
             "source": "preg_match_all()",
@@ -465,10 +465,10 @@
                 "limit": 100000
             },
             "subject": "A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/64efac65f2a027828b5f67283eac7077eb3d00b6/src/Scoper/Symfony/XmlScoper.php#L35-L41",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/2b01f01c3ea1b0129d58f339ddf2b36d6487f72d/src/Bridge/Symfony/Scoper/XmlScoper.php#L37-L43",
             "snippet": [
                 {
-                    "number": 35,
+                    "number": 37,
                     "focus": false,
                     "runs": [
                         [
@@ -478,7 +478,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 38,
                     "focus": false,
                     "runs": [
                         [
@@ -488,7 +488,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 39,
                     "focus": false,
                     "runs": [
                         [
@@ -498,7 +498,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 40,
                     "focus": true,
                     "runs": [
                         [
@@ -760,7 +760,7 @@
                     ]
                 },
                 {
-                    "number": 39,
+                    "number": 41,
                     "focus": false,
                     "runs": [
                         [
@@ -770,7 +770,7 @@
                     ]
                 },
                 {
-                    "number": 40,
+                    "number": 42,
                     "focus": false,
                     "runs": [
                         [
@@ -780,7 +780,7 @@
                     ]
                 },
                 {
-                    "number": 41,
+                    "number": 43,
                     "focus": false,
                     "runs": [
                         [
@@ -792,9 +792,9 @@
             ]
         },
         {
-            "id": "f-19743a4b7d",
-            "file": "src/Scoper/Symfony/YamlScoper.php",
-            "line": 37,
+            "id": "f-e627e9b7ce",
+            "file": "src/Bridge/Symfony/Scoper/YamlScoper.php",
+            "line": 39,
             "column": 35,
             "pattern": "/(?:(?<singleClass>(?:[\\p{L}_][\\p{L}_\\d]*(?<singleSeparator>\\\\(?:\\\\)?))):)|(?<class>(?:[\\p{L}_][\\p{L}_\\d]*(?<separator>\\\\(?:\\\\)?)+)+[\\p{L}_\\d]+)/u",
             "source": "preg_match_all()",
@@ -860,10 +860,10 @@
                 "limit": 100000
             },
             "subject": "A\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/Humbug/php-scoper/blob/64efac65f2a027828b5f67283eac7077eb3d00b6/src/Scoper/Symfony/YamlScoper.php#L34-L40",
+            "permalink": "https://github.com/Humbug/php-scoper/blob/2b01f01c3ea1b0129d58f339ddf2b36d6487f72d/src/Bridge/Symfony/Scoper/YamlScoper.php#L36-L42",
             "snippet": [
                 {
-                    "number": 34,
+                    "number": 36,
                     "focus": false,
                     "runs": [
                         [
@@ -873,7 +873,7 @@
                     ]
                 },
                 {
-                    "number": 35,
+                    "number": 37,
                     "focus": false,
                     "runs": [
                         [
@@ -883,7 +883,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 38,
                     "focus": false,
                     "runs": [
                         [
@@ -893,7 +893,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 39,
                     "focus": true,
                     "runs": [
                         [
@@ -1155,7 +1155,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 40,
                     "focus": false,
                     "runs": [
                         [
@@ -1165,7 +1165,7 @@
                     ]
                 },
                 {
-                    "number": 39,
+                    "number": 41,
                     "focus": false,
                     "runs": [
                         [
@@ -1175,7 +1175,7 @@
                     ]
                 },
                 {
-                    "number": 40,
+                    "number": 42,
                     "focus": false,
                     "runs": [
                         [

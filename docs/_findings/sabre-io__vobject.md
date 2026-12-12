@@ -11,7 +11,7 @@ findings_warn: 4
 findings_php: "8.2"
 findings_pcre: "10.40"
 findings_committed: 2026-12-02
-findings_rank: 189
+findings_rank: 190
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/^\n            (?:  # date part\n                (?:\n                    (?: (?<year> [0-9]{4}) (?: -)?| --)\n                    (?<month> [0-9]{2})?\n                |---)\n                (?<date> [0-9]{2})?\n            )?\n            (?:T  # time part\n                (?<hour> [0-9]{2} | -)\n                (?<minute> [0-9]{2} | -)?\n                (?<second> [0-9]{2})?\n\n                (?: \\.[0-9]{3})? # milliseconds\n                (?P<timezone> # timezone offset\n\n                    Z | (?: \\+|-)(?: [0-9]{4})\n\n                )?\n\n            )?\n            $/x"

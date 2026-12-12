@@ -1,7 +1,7 @@
 {
     "repo": "infection/infection",
     "github": "infection/infection",
-    "sha": "4fbaca9abcf3ed284b7d48aed2f10988fdd78b48",
+    "sha": "022ad4356bda04f3f46e11936c9fd885a16443a1",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/4fbaca9abcf3ed284b7d48aed2f10988fdd78b48/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
+            "permalink": "https://github.com/infection/infection/blob/022ad4356bda04f3f46e11936c9fd885a16443a1/src/TestFramework/Coverage/CoverageChecker.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/4fbaca9abcf3ed284b7d48aed2f10988fdd78b48/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
+            "permalink": "https://github.com/infection/infection/blob/022ad4356bda04f3f46e11936c9fd885a16443a1/src/TestFramework/Coverage/CoverageChecker.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
@@ -365,7 +365,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/4fbaca9abcf3ed284b7d48aed2f10988fdd78b48/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L97-L103",
+            "permalink": "https://github.com/infection/infection/blob/022ad4356bda04f3f46e11936c9fd885a16443a1/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L97-L103",
             "snippet": [
                 {
                     "number": 97,
@@ -520,7 +520,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/4fbaca9abcf3ed284b7d48aed2f10988fdd78b48/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
+            "permalink": "https://github.com/infection/infection/blob/022ad4356bda04f3f46e11936c9fd885a16443a1/src/TestFramework/Coverage/JUnit/JUnitTestFileDataProvider.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -675,7 +675,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/infection/infection/blob/4fbaca9abcf3ed284b7d48aed2f10988fdd78b48/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
+            "permalink": "https://github.com/infection/infection/blob/022ad4356bda04f3f46e11936c9fd885a16443a1/src/TestFramework/PhpUnit/CommandLine/TestFrameworkExtraArgs.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,

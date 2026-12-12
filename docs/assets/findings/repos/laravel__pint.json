@@ -1,7 +1,7 @@
 {
     "repo": "laravel/pint",
     "github": "laravel/pint",
-    "sha": "1cf8e0320bed4b3c6e51df92039a5636c3887728",
+    "sha": "b34aca15815fb75c83bf2c0379445ff138824f13",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/pint/blob/1cf8e0320bed4b3c6e51df92039a5636c3887728/app/PrettierFormatters/EmbeddedBladeMasker.php#L67-L73",
+            "permalink": "https://github.com/laravel/pint/blob/b34aca15815fb75c83bf2c0379445ff138824f13/app/PrettierFormatters/EmbeddedBladeMasker.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,

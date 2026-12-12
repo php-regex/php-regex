@@ -1,7 +1,7 @@
 {
     "repo": "laravel/valet",
     "github": "laravel/valet",
-    "sha": "42ba07670804209de73d292a4d41141f728ab90b",
+    "sha": "8d86c97a7350d24eb8d37575353126494ea937fd",
     "target": {
         "php": "8.0",
         "pcre": "10.35",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/valet/blob/42ba07670804209de73d292a4d41141f728ab90b/cli/Valet/PhpFpm.php#L272-L278",
+            "permalink": "https://github.com/laravel/valet/blob/8d86c97a7350d24eb8d37575353126494ea937fd/cli/Valet/PhpFpm.php#L272-L278",
             "snippet": [
                 {
                     "number": 272,

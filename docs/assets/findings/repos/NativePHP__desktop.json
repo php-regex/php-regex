@@ -1,7 +1,7 @@
 {
     "repo": "NativePHP/desktop",
     "github": "NativePHP/desktop",
-    "sha": "a77314ccd0b2a2cbfc7e08d55d8cccaa9629ca03",
+    "sha": "aa93c867d528dea35c8edc9efd40a655f04ebc01",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/NativePHP/desktop/blob/a77314ccd0b2a2cbfc7e08d55d8cccaa9629ca03/src/Drivers/Electron/Commands/RunCommand.php#L76-L82",
+            "permalink": "https://github.com/NativePHP/desktop/blob/aa93c867d528dea35c8edc9efd40a655f04ebc01/src/Drivers/Electron/Commands/RunCommand.php#L76-L82",
             "snippet": [
                 {
                     "number": 76,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/NativePHP/desktop/blob/a77314ccd0b2a2cbfc7e08d55d8cccaa9629ca03/src/Drivers/Electron/Commands/RunCommand.php#L79-L85",
+            "permalink": "https://github.com/NativePHP/desktop/blob/aa93c867d528dea35c8edc9efd40a655f04ebc01/src/Drivers/Electron/Commands/RunCommand.php#L79-L85",
             "snippet": [
                 {
                     "number": 79,

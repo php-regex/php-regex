@@ -1,7 +1,7 @@
 {
     "repo": "filamentphp/filament",
     "github": "filamentphp/filament",
-    "sha": "2c85628033f21d1a1b25fe11004642de4994ffb8",
+    "sha": "0af3647043839a4ba574e3a50ff3119835e9ce1d",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/2c85628033f21d1a1b25fe11004642de4994ffb8/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
+            "permalink": "https://github.com/filamentphp/filament/blob/0af3647043839a4ba574e3a50ff3119835e9ce1d/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -203,8 +203,8 @@
         {
             "id": "f-cd9df0eba1",
             "file": "packages/support/src/SupportServiceProvider.php",
-            "line": 213,
-            "column": 33,
+            "line": 216,
+            "column": 57,
             "pattern": "/\\s*@trim\\s*/m",
             "source": "preg_replace()",
             "location": null,
@@ -226,10 +226,20 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/2c85628033f21d1a1b25fe11004642de4994ffb8/packages/support/src/SupportServiceProvider.php#L210-L216",
+            "permalink": "https://github.com/filamentphp/filament/blob/0af3647043839a4ba574e3a50ff3119835e9ce1d/packages/support/src/SupportServiceProvider.php#L213-L219",
             "snippet": [
                 {
-                    "number": 210,
+                    "number": 213,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            return \"<?php echo \\Filament\\Support\\Facades\\FilamentAsset::renderStyles({$expression}) ?>\";",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 214,
                     "focus": false,
                     "runs": [
                         [
@@ -239,7 +249,7 @@
                     ]
                 },
                 {
-                    "number": 211,
+                    "number": 215,
                     "focus": false,
                     "runs": [
                         [
@@ -249,21 +259,11 @@
                     ]
                 },
                 {
-                    "number": 212,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        Blade::extend(function ($view) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 213,
+                    "number": 216,
                     "focus": true,
                     "runs": [
                         [
-                            "            return preg_replace(",
+                            "        Blade::extend(static fn ($view) => preg_replace(",
                             ""
                         ],
                         [
@@ -307,23 +307,13 @@
                             "pg-snippet-pattern pg-snippet-quote"
                         ],
                         [
-                            ", '', $view);",
+                            ", '', $view));",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 214,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        });",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 215,
+                    "number": 217,
                     "focus": false,
                     "runs": [
                         [
@@ -333,11 +323,21 @@
                     ]
                 },
                 {
-                    "number": 216,
+                    "number": 218,
                     "focus": false,
                     "runs": [
                         [
                             "        // When updating this macro, also update the corresponding method in `Filament\\Support\\View\\ComponentAttributeBag`.",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 219,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        ComponentAttributeBag::macro('color', function (string | HasColor $component, string | array | null $color): ComponentAttributeBag {",
                             ""
                         ]
                     ]

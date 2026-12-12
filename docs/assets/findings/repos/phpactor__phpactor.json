@@ -1,7 +1,7 @@
 {
     "repo": "phpactor/phpactor",
     "github": "phpactor/phpactor",
-    "sha": "1b1941c52a2cedd7f2128982452cce2904d06924",
+    "sha": "bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "class !extends !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!{",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Completion/Bridge/TolerantParser/CompletionContext.php#L262-L268",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Completion/Bridge/TolerantParser/CompletionContext.php#L262-L268",
             "snippet": [
                 {
                     "number": 262,
@@ -307,7 +307,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Completion/Bridge/TolerantParser/WorseReflection/DoctrineAnnotationCompletor.php#L134-L140",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Completion/Bridge/TolerantParser/WorseReflection/DoctrineAnnotationCompletor.php#L134-L140",
             "snippet": [
                 {
                     "number": 134,
@@ -477,7 +477,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Completion/Core/Util/OffsetHelper.php#L9-L15",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Completion/Core/Util/OffsetHelper.php#L9-L15",
             "snippet": [
                 {
                     "number": 9,
@@ -620,7 +620,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Extension/LanguageServerPhpCsFixer/Provider/PhpCsFixerDiagnosticsProvider.php#L175-L181",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Extension/LanguageServerPhpCsFixer/Provider/PhpCsFixerDiagnosticsProvider.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -779,7 +779,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Extension/WorseReflection/Documentor/DiagnosticDocumentor.php#L54-L60",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Extension/WorseReflection/Documentor/DiagnosticDocumentor.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -970,7 +970,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpactor/phpactor/blob/1b1941c52a2cedd7f2128982452cce2904d06924/lib/Indexer/Util/PhpNameMatcher.php#L12-L18",
+            "permalink": "https://github.com/phpactor/phpactor/blob/bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993/lib/Indexer/Util/PhpNameMatcher.php#L12-L18",
             "snippet": [
                 {
                     "number": 12,

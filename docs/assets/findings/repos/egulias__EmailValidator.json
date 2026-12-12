@@ -1,7 +1,7 @@
 {
     "repo": "egulias/EmailValidator",
     "github": "egulias/EmailValidator",
-    "sha": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+    "sha": "185c76c28d0bb991cee86a046a6e34a725fc8fc8",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/egulias/EmailValidator/blob/9bef884e12278a7b89b64adbfb9379c021d3c102/src/EmailLexer.php#L109-L115",
+            "permalink": "https://github.com/egulias/EmailValidator/blob/185c76c28d0bb991cee86a046a6e34a725fc8fc8/src/EmailLexer.php#L109-L115",
             "snippet": [
                 {
                     "number": 109,
@@ -122,7 +122,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "    public const VALID_UTF8_REGEX = '/\\p{Cc}+/u';",
+                            "    private const ASCII_ALNUM = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';",
                             ""
                         ]
                     ]

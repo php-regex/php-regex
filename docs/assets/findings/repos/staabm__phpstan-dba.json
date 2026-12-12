@@ -1,7 +1,7 @@
 {
     "repo": "staabm/phpstan-dba",
     "github": "staabm/phpstan-dba",
-    "sha": "685070e71e7e459bc14b335d9b393ba17febca7b",
+    "sha": "a28ab3592593f409c5a8ec30efb7b962a65a6ad3",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -11,7 +11,7 @@
         {
             "id": "f-e8f5567c2f",
             "file": "src/QueryReflection/QueryReflection.php",
-            "line": 422,
+            "line": 423,
             "column": 30,
             "pattern": "/^\\s*WITH\\s+(?:RECURSIVE\\s+)?[`\"\\w]+\\s*(?:\\([^)]*\\))?\\s*AS\\s*(\\((?:[^()]|(?1))*\\))(?:\\s*,\\s*[`\"\\w]+\\s*(?:\\([^)]*\\))?\\s*AS\\s*(?1))*\\s*(SELECT|INSERT|UPDATE|DELETE|REPLACE)\\b/i",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/staabm/phpstan-dba/blob/685070e71e7e459bc14b335d9b393ba17febca7b/src/QueryReflection/QueryReflection.php#L419-L425",
+            "permalink": "https://github.com/staabm/phpstan-dba/blob/a28ab3592593f409c5a8ec30efb7b962a65a6ad3/src/QueryReflection/QueryReflection.php#L420-L426",
             "snippet": [
                 {
-                    "number": 419,
+                    "number": 420,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 420,
+                    "number": 421,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 421,
+                    "number": 422,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 422,
+                    "number": 423,
                     "focus": true,
                     "runs": [
                         [
@@ -444,7 +444,7 @@
                     ]
                 },
                 {
-                    "number": 423,
+                    "number": 424,
                     "focus": false,
                     "runs": [
                         [
@@ -454,7 +454,7 @@
                     ]
                 },
                 {
-                    "number": 424,
+                    "number": 425,
                     "focus": false,
                     "runs": [
                         [
@@ -464,7 +464,7 @@
                     ]
                 },
                 {
-                    "number": 425,
+                    "number": 426,
                     "focus": false,
                     "runs": [
                         [
@@ -501,7 +501,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/staabm/phpstan-dba/blob/685070e71e7e459bc14b335d9b393ba17febca7b/src/QueryReflection/QuerySimulation.php#L169-L175",
+            "permalink": "https://github.com/staabm/phpstan-dba/blob/a28ab3592593f409c5a8ec30efb7b962a65a6ad3/src/QueryReflection/QuerySimulation.php#L169-L175",
             "snippet": [
                 {
                     "number": 169,

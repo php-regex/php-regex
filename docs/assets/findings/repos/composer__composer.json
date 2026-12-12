@@ -1,7 +1,7 @@
 {
     "repo": "composer/composer",
     "github": "composer/composer",
-    "sha": "e9fcd9bf917d793d52c3497dadd939395b3e3491",
+    "sha": "0b486cdccbd6cfd7f4f8c831e47a38a25818eb53",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Command/GlobalCommand.php#L154-L160",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Command/GlobalCommand.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -221,688 +221,6 @@
             ]
         },
         {
-            "id": "f-f77effb9dd",
-            "file": "src/Composer/Command/InitCommand.php",
-            "line": 89,
-            "column": 55,
-            "pattern": "{^[a-z0-9]([_.-]?[a-z0-9]+)*\\/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$}D",
-            "source": "Preg::isMatch()",
-            "location": null,
-            "level": "fail",
-            "issues": [
-                {
-                    "level": "fail",
-                    "rule": "regex.lint.redos",
-                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \"-00\" x n . \"!/\" Replayed on PCRE2 10.49: preg_match fails from length 45 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 16-25 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
-                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 1 \"([_.-]?[a-z0-9]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 2 \"(([_.]|-{1,2})?[a-z0-9]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                }
-            ],
-            "rewrite": null,
-            "witness": {
-                "prefix": "0",
-                "pump": "-00",
-                "suffix": "!/",
-                "n": 56,
-                "length": 45,
-                "pcre": "10.49",
-                "limit": 100000
-            },
-            "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Command/InitCommand.php#L86-L92",
-            "snippet": [
-                {
-                    "number": 86,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $allowlist = ['name', 'description', 'author', 'type', 'homepage', 'require', 'require-dev', 'stability', 'license', 'autoload'];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 87,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $options = array_filter(array_intersect_key($input->getOptions(), array_flip($allowlist)), static function ($val) { return $val !== null && $val !== []; });",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 88,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 89,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (isset($options['name']) && !Preg::isMatch(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "{",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "_.-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "((",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "_.",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "{1,2}",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "}",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "D",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $options['name'])) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 90,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            throw new \\InvalidArgumentException(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 91,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                'The package name '.$options['name'].' is invalid, it should be lowercase and have a vendor name, a forward slash, and a package name, matching: [a-z0-9_.-]+/[a-z0-9_.-]+'",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 92,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            );",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-f77effb9dd-2",
-            "file": "src/Composer/Command/InitCommand.php",
-            "line": 300,
-            "column": 36,
-            "pattern": "{^[a-z0-9]([_.-]?[a-z0-9]+)*\\/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$}D",
-            "source": "Preg::isMatch()",
-            "location": null,
-            "level": "fail",
-            "issues": [
-                {
-                    "level": "fail",
-                    "rule": "regex.lint.redos",
-                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \"-00\" x n . \"!/\" Replayed on PCRE2 10.49: preg_match fails from length 45 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 16-25 Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Test with adversarial inputs like repeated strings followed by a non-matching character.",
-                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 1 \"([_.-]?[a-z0-9]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in capturing group 2 \"(([_.]|-{1,2})?[a-z0-9]+)\" can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                }
-            ],
-            "rewrite": null,
-            "witness": {
-                "prefix": "0",
-                "pump": "-00",
-                "suffix": "!/",
-                "n": 56,
-                "length": 45,
-                "pcre": "10.49",
-                "limit": 100000
-            },
-            "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Command/InitCommand.php#L297-L303",
-            "snippet": [
-                {
-                    "number": 297,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    return $name;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 298,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 299,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 300,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                if (!Preg::isMatch(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "{",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "_.-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\/",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "((",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "_.",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]|",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "{1,2}",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "}",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "D",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $value)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 301,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    throw new \\InvalidArgumentException(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 302,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                        'The package name '.$value.' is invalid, it should be lowercase and have a vendor name, a forward slash, and a package name, matching: [a-z0-9_.-]+/[a-z0-9_.-]+'",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 303,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    );",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-7613c05638",
             "file": "src/Composer/Command/PackageDiscoveryTrait.php",
             "line": 224,
@@ -923,7 +241,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Command/PackageDiscoveryTrait.php#L221-L227",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Command/PackageDiscoveryTrait.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -1134,7 +452,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Downloader/GitDownloader.php#L360-L366",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Downloader/GitDownloader.php#L360-L366",
             "snippet": [
                 {
                     "number": 360,
@@ -1277,7 +595,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Downloader/SvnDownloader.php#L146-L152",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Downloader/SvnDownloader.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,
@@ -1402,7 +720,182 @@
         {
             "id": "f-8dd5dc1728",
             "file": "src/Composer/Installer/BinaryInstaller.php",
-            "line": 341,
+            "line": 130,
+            "column": 64,
+            "pattern": "{^(#!.*\\r?\\n)?[\\r\\n\\t ]*<\\?php}",
+            "source": "Preg::isMatch()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.concatenation",
+                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
+                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Installer/BinaryInstaller.php#L127-L133",
+            "snippet": [
+                {
+                    "number": 127,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // a symlinked install dir (path repositories) points at files Composer does not own, so leave their mode alone",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 128,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (is_link(rtrim($installPath, '/\\\\'))) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 129,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                // php bins are included by their proxy, so only other bins need to be executable",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 130,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "                if (!is_executable($binPath) && !Preg::isMatch(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "{",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "#!",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ".",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\r",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r\\n\\t ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "<\\?php",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "}",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", (string) file_get_contents($binPath, false, null, 0, 500))) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 131,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                    $this->io->writeError('    <warning>Bin '.$bin.' for package '.$package->getName().' is not executable, and Composer does not change the permissions of a symlinked package\\'s files. Make it executable in its source directory.</warning>');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 132,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 133,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                continue;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-8dd5dc1728-2",
+            "file": "src/Composer/Installer/BinaryInstaller.php",
+            "line": 349,
             "column": 27,
             "pattern": "{^(#!.*\\r?\\n)?[\\r\\n\\t ]*<\\?php}",
             "source": "Preg::isMatch()",
@@ -1420,10 +913,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Installer/BinaryInstaller.php#L338-L344",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Installer/BinaryInstaller.php#L346-L352",
             "snippet": [
                 {
-                    "number": 338,
+                    "number": 346,
                     "focus": false,
                     "runs": [
                         [
@@ -1433,7 +926,7 @@
                     ]
                 },
                 {
-                    "number": 339,
+                    "number": 347,
                     "focus": false,
                     "runs": [
                         [
@@ -1443,7 +936,7 @@
                     ]
                 },
                 {
-                    "number": 340,
+                    "number": 348,
                     "focus": false,
                     "runs": [
                         [
@@ -1453,7 +946,7 @@
                     ]
                 },
                 {
-                    "number": 341,
+                    "number": 349,
                     "focus": true,
                     "runs": [
                         [
@@ -1543,7 +1036,7 @@
                     ]
                 },
                 {
-                    "number": 342,
+                    "number": 350,
                     "focus": false,
                     "runs": [
                         [
@@ -1553,7 +1046,7 @@
                     ]
                 },
                 {
-                    "number": 343,
+                    "number": 351,
                     "focus": false,
                     "runs": [
                         [
@@ -1563,7 +1056,7 @@
                     ]
                 },
                 {
-                    "number": 344,
+                    "number": 352,
                     "focus": false,
                     "runs": [
                         [
@@ -1602,7 +1095,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Json/JsonManipulator.php#L266-L272",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Json/JsonManipulator.php#L266-L272",
             "snippet": [
                 {
                     "number": 266,
@@ -1679,7 +1172,7 @@
         {
             "id": "f-3de167c2fd",
             "file": "src/Composer/Package/Version/VersionGuesser.php",
-            "line": 170,
+            "line": 187,
             "column": 59,
             "pattern": "{^ *.+/HEAD }",
             "source": "Preg::isMatchStrictGroups()",
@@ -1697,10 +1190,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Package/Version/VersionGuesser.php#L167-L173",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Package/Version/VersionGuesser.php#L184-L190",
             "snippet": [
                 {
-                    "number": 167,
+                    "number": 184,
                     "focus": false,
                     "runs": [
                         [
@@ -1710,7 +1203,7 @@
                     ]
                 },
                 {
-                    "number": 168,
+                    "number": 185,
                     "focus": false,
                     "runs": [
                         [
@@ -1720,7 +1213,7 @@
                     ]
                 },
                 {
-                    "number": 169,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -1730,7 +1223,7 @@
                     ]
                 },
                 {
-                    "number": 170,
+                    "number": 187,
                     "focus": true,
                     "runs": [
                         [
@@ -1784,7 +1277,7 @@
                     ]
                 },
                 {
-                    "number": 171,
+                    "number": 188,
                     "focus": false,
                     "runs": [
                         [
@@ -1794,7 +1287,7 @@
                     ]
                 },
                 {
-                    "number": 172,
+                    "number": 189,
                     "focus": false,
                     "runs": [
                         [
@@ -1804,377 +1297,11 @@
                     ]
                 },
                 {
-                    "number": 173,
+                    "number": 190,
                     "focus": false,
                     "runs": [
                         [
                             "                    }",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-892e4374d8",
-            "file": "src/Composer/Repository/PlatformRepository.php",
-            "line": 39,
-            "column": 43,
-            "pattern": "{^(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)$}iD",
-            "source": "Preg::isMatch()",
-            "location": "via PlatformRepository::PLATFORM_PACKAGE_REGEX",
-            "level": "fail",
-            "issues": [
-                {
-                    "level": "fail",
-                    "rule": "regex.lint.redos",
-                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"EXT-0\" . \"-00\" x n . \"!\" Replayed on PCRE2 10.49: preg_match fails from length 51 (backtrack_limit 100000, JIT off). The risky part is: [a-z0-9]+ Hotspot offsets: 71-80 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
-                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:[_.-]?[a-z0-9]+)\" at offset 62 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                }
-            ],
-            "rewrite": null,
-            "witness": {
-                "prefix": "EXT-0",
-                "pump": "-00",
-                "suffix": "!",
-                "n": 60,
-                "length": 51,
-                "pcre": "10.49",
-                "limit": 100000
-            },
-            "subject": "EXT-0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Repository/PlatformRepository.php#L36-L42",
-            "snippet": [
-                {
-                    "number": 36,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @deprecated use PlatformRepository::isPlatformPackage(string $name) instead",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 37,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @private",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 38,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 39,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    public const PLATFORM_PACKAGE_REGEX = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "{",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "php",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-64bit",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "-ipv6",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "-zts",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "-debug",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "hhvm",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "ext",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "lib",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "_.-",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "z0",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "9",
-                            "pg-snippet-pattern pg-tok-literal pg-snippet-hot"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "composer",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "plugin",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "runtime",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "-api",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "}",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "iD",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 40,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 41,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /**",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 42,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @var ?string",
                             ""
                         ]
                     ]
@@ -2202,7 +1329,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Repository/Vcs/GitDriver.php#L209-L215",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Repository/Vcs/GitDriver.php#L209-L215",
             "snippet": [
                 {
                     "number": 209,
@@ -2349,7 +1476,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Repository/Vcs/HgDriver.php#L199-L205",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Repository/Vcs/HgDriver.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -2536,6 +1663,153 @@
             ]
         },
         {
+            "id": "f-ed5046db20",
+            "file": "src/Composer/Util/Perforce.php",
+            "line": 413,
+            "column": 30,
+            "pattern": "{\\r?\\n\\s*\\r?\\n}",
+            "source": "Preg::split()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.concatenation",
+                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "hint": "The second quantifier can match zero times already: consider dropping the whole quantified term.",
+                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Util/Perforce.php#L410-L416",
+            "snippet": [
+                {
+                    "number": 410,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 411,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $files = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 412,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $symlinks = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 413,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        foreach (Preg::split(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "{",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\r",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "}",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $this->commandResult) as $record) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 414,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (!Preg::isMatch('{^\\.\\.\\. clientFile (.+?)\\r?$}m', $record, $match)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 415,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                continue;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 416,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-5e6efaceb3",
             "file": "src/Composer/Util/ProcessExecutor.php",
             "line": 131,
@@ -2556,7 +1830,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/e9fcd9bf917d793d52c3497dadd939395b3e3491/src/Composer/Util/ProcessExecutor.php#L128-L134",
+            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Util/ProcessExecutor.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,

@@ -1,7 +1,7 @@
 {
     "repo": "larastan/larastan",
     "github": "larastan/larastan",
-    "sha": "3b2e33e8f43bf29c2d2c2214e9494c07d3483a47",
+    "sha": "6a8aa3b17da3ab6caf82d0343a94c5c450730991",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/larastan/larastan/blob/3b2e33e8f43bf29c2d2c2214e9494c07d3483a47/src/Collectors/UsedTranslationViewCollector.php#L26-L32",
+            "permalink": "https://github.com/larastan/larastan/blob/6a8aa3b17da3ab6caf82d0343a94c5c450730991/src/Collectors/UsedTranslationViewCollector.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -141,7 +141,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/larastan/larastan/blob/3b2e33e8f43bf29c2d2c2214e9494c07d3483a47/src/Collectors/UsedViewInAnotherViewCollector.php#L19-L25",
+            "permalink": "https://github.com/larastan/larastan/blob/6a8aa3b17da3ab6caf82d0343a94c5c450730991/src/Collectors/UsedViewInAnotherViewCollector.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

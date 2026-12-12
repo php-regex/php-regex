@@ -1,7 +1,7 @@
 {
     "repo": "facebook/facebook-for-woocommerce",
     "github": "facebook/facebook-for-woocommerce",
-    "sha": "cfc2ce89d6a6804297089c15494c1f17a95d4e61",
+    "sha": "2227b82baa53acd42e37ae7079f6e8fa5069b8f5",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/cfc2ce89d6a6804297089c15494c1f17a95d4e61/includes/Events/Normalizer.php#L194-L200",
+            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/2227b82baa53acd42e37ae7079f6e8fa5069b8f5/includes/Events/Normalizer.php#L194-L200",
             "snippet": [
                 {
                     "number": 194,
@@ -185,7 +185,7 @@
                 "limit": 100000
             },
             "subject": "pa_0:- ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: - ,pa_0: -!",
-            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/cfc2ce89d6a6804297089c15494c1f17a95d4e61/includes/fbutils.php#L1262-L1268",
+            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/2227b82baa53acd42e37ae7079f6e8fa5069b8f5/includes/fbutils.php#L1262-L1268",
             "snippet": [
                 {
                     "number": 1262,
@@ -555,7 +555,7 @@
                 "limit": 100000
             },
             "subject": "MPN:- ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: - ,MPN: -!",
-            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/cfc2ce89d6a6804297089c15494c1f17a95d4e61/includes/fbutils.php#L1264-L1270",
+            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/2227b82baa53acd42e37ae7079f6e8fa5069b8f5/includes/fbutils.php#L1264-L1270",
             "snippet": [
                 {
                     "number": 1264,
@@ -1057,7 +1057,7 @@
                 "limit": 100000
             },
             "subject": "0:- ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: - ,0: -!",
-            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/cfc2ce89d6a6804297089c15494c1f17a95d4e61/includes/fbutils.php#L1266-L1272",
+            "permalink": "https://github.com/facebook/facebook-for-woocommerce/blob/2227b82baa53acd42e37ae7079f6e8fa5069b8f5/includes/fbutils.php#L1266-L1272",
             "snippet": [
                 {
                     "number": 1266,

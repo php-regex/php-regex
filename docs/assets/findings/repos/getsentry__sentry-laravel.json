@@ -1,7 +1,7 @@
 {
     "repo": "getsentry/sentry-laravel",
     "github": "getsentry/sentry-laravel",
-    "sha": "068435839e04311278b2e79ee45b0285e761ee9d",
+    "sha": "8551e9abf251659b479677b241d188335bcb1043",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/getsentry/sentry-laravel/blob/068435839e04311278b2e79ee45b0285e761ee9d/src/Sentry/Laravel/Features/Ai/AiDataSanitizer.php#L17-L23",
+            "permalink": "https://github.com/getsentry/sentry-laravel/blob/8551e9abf251659b479677b241d188335bcb1043/src/Sentry/Laravel/Features/Ai/AiDataSanitizer.php#L17-L23",
             "snippet": [
                 {
                     "number": 17,

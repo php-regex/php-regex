@@ -11,7 +11,7 @@ findings_warn: 17
 findings_php: "8.1"
 findings_pcre: "10.39"
 findings_committed: 2026-11-26
-findings_rank: 30
+findings_rank: 29
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/<([a-zA-Z1-9]+)(>|[^a-zA-Z1-9][^>]*>)/Ue"

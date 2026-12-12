@@ -1,7 +1,7 @@
 {
     "repo": "smalot/pdfparser",
     "github": "smalot/pdfparser",
-    "sha": "7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38",
+    "sha": "5554d3d8e075332e591b6f16923ebc8bc0823e07",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementArray.php#L109-L115",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementArray.php#L109-L115",
             "snippet": [
                 {
                     "number": 109,
@@ -193,7 +193,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementBoolean.php#L63-L69",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementBoolean.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -357,7 +357,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementHexa.php#L44-L50",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementHexa.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -549,7 +549,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementName.php#L56-L62",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementName.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -729,7 +729,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementNull.php#L60-L66",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementNull.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -877,7 +877,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementNumeric.php#L50-L56",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementNumeric.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1061,7 +1061,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementString.php#L63-L69",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementString.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -1216,7 +1216,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementStruct.php#L46-L52",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementStruct.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -1380,7 +1380,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Element/ElementXRef.php#L85-L91",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Element/ElementXRef.php#L85-L91",
             "snippet": [
                 {
                     "number": 85,
@@ -1600,7 +1600,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Encoding.php#L144-L150",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Encoding.php#L144-L150",
             "snippet": [
                 {
                     "number": 144,
@@ -1744,7 +1744,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L213-L219",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -2000,7 +2000,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L229-L235",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L229-L235",
             "snippet": [
                 {
                     "number": 229,
@@ -2256,7 +2256,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L261-L267",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L261-L267",
             "snippet": [
                 {
                     "number": 261,
@@ -2616,7 +2616,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L303-L309",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L303-L309",
             "snippet": [
                 {
                     "number": 303,
@@ -2800,7 +2800,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L395-L401",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L395-L401",
             "snippet": [
                 {
                     "number": 395,
@@ -2976,7 +2976,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L398-L404",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L398-L404",
             "snippet": [
                 {
                     "number": 398,
@@ -3152,7 +3152,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/Font.php#L407-L413",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/Font.php#L407-L413",
             "snippet": [
                 {
                     "number": 407,
@@ -3257,7 +3257,7 @@
         {
             "id": "f-fa75ab907b",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 164,
+            "line": 177,
             "column": 24,
             "pattern": "/\\[((\\(.*?\\)|[0-9\\.\\-\\s]*)*)\\]/s",
             "source": "preg_match_all()",
@@ -3297,10 +3297,10 @@
                 "limit": 100000
             },
             "subject": "[()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--()--!]",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L161-L167",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L174-L180",
             "snippet": [
                 {
-                    "number": 161,
+                    "number": 174,
                     "focus": false,
                     "runs": [
                         [
@@ -3310,7 +3310,7 @@
                     ]
                 },
                 {
-                    "number": 162,
+                    "number": 175,
                     "focus": false,
                     "runs": [
                         [
@@ -3320,7 +3320,7 @@
                     ]
                 },
                 {
-                    "number": 163,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -3330,7 +3330,7 @@
                     ]
                 },
                 {
-                    "number": 164,
+                    "number": 177,
                     "focus": true,
                     "runs": [
                         [
@@ -3436,7 +3436,7 @@
                     ]
                 },
                 {
-                    "number": 165,
+                    "number": 178,
                     "focus": false,
                     "runs": [
                         [
@@ -3446,7 +3446,7 @@
                     ]
                 },
                 {
-                    "number": 166,
+                    "number": 179,
                     "focus": false,
                     "runs": [
                         [
@@ -3456,7 +3456,7 @@
                     ]
                 },
                 {
-                    "number": 167,
+                    "number": 180,
                     "focus": false,
                     "runs": [
                         [
@@ -3470,7 +3470,7 @@
         {
             "id": "f-efa4dac8f5",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 176,
+            "line": 189,
             "column": 33,
             "pattern": "/(<|>)/s",
             "source": "preg_split()",
@@ -3488,10 +3488,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L173-L179",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L186-L192",
             "snippet": [
                 {
-                    "number": 173,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -3501,7 +3501,7 @@
                     ]
                 },
                 {
-                    "number": 174,
+                    "number": 187,
                     "focus": false,
                     "runs": [
                         [
@@ -3511,7 +3511,7 @@
                     ]
                 },
                 {
-                    "number": 175,
+                    "number": 188,
                     "focus": false,
                     "runs": [
                         [
@@ -3521,7 +3521,7 @@
                     ]
                 },
                 {
-                    "number": 176,
+                    "number": 189,
                     "focus": true,
                     "runs": [
                         [
@@ -3575,7 +3575,7 @@
                     ]
                 },
                 {
-                    "number": 177,
+                    "number": 190,
                     "focus": false,
                     "runs": [
                         [
@@ -3585,7 +3585,7 @@
                     ]
                 },
                 {
-                    "number": 178,
+                    "number": 191,
                     "focus": false,
                     "runs": [
                         [
@@ -3595,7 +3595,7 @@
                     ]
                 },
                 {
-                    "number": 179,
+                    "number": 192,
                     "focus": false,
                     "runs": [
                         [
@@ -3609,7 +3609,7 @@
         {
             "id": "f-dcb3304fd9",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 203,
+            "line": 216,
             "column": 24,
             "pattern": "/\\s(EMC)\\s/s",
             "source": "preg_match_all()",
@@ -3632,10 +3632,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L200-L206",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L213-L219",
             "snippet": [
                 {
-                    "number": 200,
+                    "number": 213,
                     "focus": false,
                     "runs": [
                         [
@@ -3645,7 +3645,7 @@
                     ]
                 },
                 {
-                    "number": 201,
+                    "number": 214,
                     "focus": false,
                     "runs": [
                         [
@@ -3655,7 +3655,7 @@
                     ]
                 },
                 {
-                    "number": 202,
+                    "number": 215,
                     "focus": false,
                     "runs": [
                         [
@@ -3665,7 +3665,7 @@
                     ]
                 },
                 {
-                    "number": 203,
+                    "number": 216,
                     "focus": true,
                     "runs": [
                         [
@@ -3719,7 +3719,7 @@
                     ]
                 },
                 {
-                    "number": 204,
+                    "number": 217,
                     "focus": false,
                     "runs": [
                         [
@@ -3729,7 +3729,7 @@
                     ]
                 },
                 {
-                    "number": 205,
+                    "number": 218,
                     "focus": false,
                     "runs": [
                         [
@@ -3739,7 +3739,7 @@
                     ]
                 },
                 {
-                    "number": 206,
+                    "number": 219,
                     "focus": false,
                     "runs": [
                         [
@@ -3753,7 +3753,7 @@
         {
             "id": "f-72feecb7fb",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 241,
+            "line": 254,
             "column": 36,
             "pattern": "/(\n            [\\x09\\x0A\\x0D\\x20-\\x7E] |            # ASCII\n            [\\xC2-\\xDF][\\x80-\\xBF] |             # non-overlong 2-byte\n            \\xE0[\\xA0-\\xBF][\\x80-\\xBF] |         # excluding overlongs\n            [\\xE1-\\xEC\\xEE\\xEF][\\x80-\\xBF]{2} |  # straight 3-byte\n            \\xED[\\x80-\\x9F][\\x80-\\xBF] |         # excluding surrogates\n            \\xF0[\\x90-\\xBF][\\x80-\\xBF]{2} |      # planes 1-3\n            [\\xF1-\\xF3][\\x80-\\xBF]{3} |          # planes 4-15\n            \\xF4[\\x80-\\x8F][\\x80-\\xBF]{2}        # plane 16\n        )/xs",
             "source": "preg_replace()",
@@ -3776,10 +3776,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L238-L244",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L251-L257",
             "snippet": [
                 {
-                    "number": 238,
+                    "number": 251,
                     "focus": false,
                     "runs": [
                         [
@@ -3789,7 +3789,7 @@
                     ]
                 },
                 {
-                    "number": 239,
+                    "number": 252,
                     "focus": false,
                     "runs": [
                         [
@@ -3799,7 +3799,7 @@
                     ]
                 },
                 {
-                    "number": 240,
+                    "number": 253,
                     "focus": false,
                     "runs": [
                         [
@@ -3809,7 +3809,7 @@
                     ]
                 },
                 {
-                    "number": 241,
+                    "number": 254,
                     "focus": true,
                     "runs": [
                         [
@@ -3819,7 +3819,7 @@
                     ]
                 },
                 {
-                    "number": 242,
+                    "number": 255,
                     "focus": false,
                     "runs": [
                         [
@@ -3829,7 +3829,7 @@
                     ]
                 },
                 {
-                    "number": 243,
+                    "number": 256,
                     "focus": false,
                     "runs": [
                         [
@@ -3839,7 +3839,7 @@
                     ]
                 },
                 {
-                    "number": 244,
+                    "number": 257,
                     "focus": false,
                     "runs": [
                         [
@@ -3853,7 +3853,7 @@
         {
             "id": "f-33c919b581",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 911,
+            "line": 929,
             "column": 44,
             "pattern": "/\\s+/s",
             "source": "preg_split()",
@@ -3876,10 +3876,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L908-L914",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L926-L932",
             "snippet": [
                 {
-                    "number": 908,
+                    "number": 926,
                     "focus": false,
                     "runs": [
                         [
@@ -3889,7 +3889,7 @@
                     ]
                 },
                 {
-                    "number": 909,
+                    "number": 927,
                     "focus": false,
                     "runs": [
                         [
@@ -3899,7 +3899,7 @@
                     ]
                 },
                 {
-                    "number": 910,
+                    "number": 928,
                     "focus": false,
                     "runs": [
                         [
@@ -3909,7 +3909,7 @@
                     ]
                 },
                 {
-                    "number": 911,
+                    "number": 929,
                     "focus": true,
                     "runs": [
                         [
@@ -3951,7 +3951,7 @@
                     ]
                 },
                 {
-                    "number": 912,
+                    "number": 930,
                     "focus": false,
                     "runs": [
                         [
@@ -3961,7 +3961,7 @@
                     ]
                 },
                 {
-                    "number": 913,
+                    "number": 931,
                     "focus": false,
                     "runs": [
                         [
@@ -3971,7 +3971,7 @@
                     ]
                 },
                 {
-                    "number": 914,
+                    "number": 932,
                     "focus": false,
                     "runs": [
                         [
@@ -3985,7 +3985,7 @@
         {
             "id": "f-751a8b0794",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 924,
+            "line": 942,
             "column": 44,
             "pattern": "/\\s/s",
             "source": "preg_split()",
@@ -4008,10 +4008,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L921-L927",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L939-L945",
             "snippet": [
                 {
-                    "number": 921,
+                    "number": 939,
                     "focus": false,
                     "runs": [
                         [
@@ -4021,7 +4021,7 @@
                     ]
                 },
                 {
-                    "number": 922,
+                    "number": 940,
                     "focus": false,
                     "runs": [
                         [
@@ -4031,7 +4031,7 @@
                     ]
                 },
                 {
-                    "number": 923,
+                    "number": 941,
                     "focus": false,
                     "runs": [
                         [
@@ -4041,7 +4041,7 @@
                     ]
                 },
                 {
-                    "number": 924,
+                    "number": 942,
                     "focus": true,
                     "runs": [
                         [
@@ -4079,7 +4079,7 @@
                     ]
                 },
                 {
-                    "number": 925,
+                    "number": 943,
                     "focus": false,
                     "runs": [
                         [
@@ -4089,7 +4089,7 @@
                     ]
                 },
                 {
-                    "number": 926,
+                    "number": 944,
                     "focus": false,
                     "runs": [
                         [
@@ -4099,7 +4099,7 @@
                     ]
                 },
                 {
-                    "number": 927,
+                    "number": 945,
                     "focus": false,
                     "runs": [
                         [
@@ -4113,7 +4113,7 @@
         {
             "id": "f-33c919b581-2",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 1146,
+            "line": 1174,
             "column": 44,
             "pattern": "/\\s+/s",
             "source": "preg_split()",
@@ -4136,10 +4136,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L1143-L1149",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L1171-L1177",
             "snippet": [
                 {
-                    "number": 1143,
+                    "number": 1171,
                     "focus": false,
                     "runs": [
                         [
@@ -4149,7 +4149,7 @@
                     ]
                 },
                 {
-                    "number": 1144,
+                    "number": 1172,
                     "focus": false,
                     "runs": [
                         [
@@ -4159,7 +4159,7 @@
                     ]
                 },
                 {
-                    "number": 1145,
+                    "number": 1173,
                     "focus": false,
                     "runs": [
                         [
@@ -4169,7 +4169,7 @@
                     ]
                 },
                 {
-                    "number": 1146,
+                    "number": 1174,
                     "focus": true,
                     "runs": [
                         [
@@ -4211,7 +4211,7 @@
                     ]
                 },
                 {
-                    "number": 1147,
+                    "number": 1175,
                     "focus": false,
                     "runs": [
                         [
@@ -4221,7 +4221,7 @@
                     ]
                 },
                 {
-                    "number": 1148,
+                    "number": 1176,
                     "focus": false,
                     "runs": [
                         [
@@ -4231,7 +4231,7 @@
                     ]
                 },
                 {
-                    "number": 1149,
+                    "number": 1177,
                     "focus": false,
                     "runs": [
                         [
@@ -4245,7 +4245,7 @@
         {
             "id": "f-751a8b0794-2",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 1161,
+            "line": 1189,
             "column": 44,
             "pattern": "/\\s/s",
             "source": "preg_split()",
@@ -4268,10 +4268,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L1158-L1164",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L1186-L1192",
             "snippet": [
                 {
-                    "number": 1158,
+                    "number": 1186,
                     "focus": false,
                     "runs": [
                         [
@@ -4281,7 +4281,7 @@
                     ]
                 },
                 {
-                    "number": 1159,
+                    "number": 1187,
                     "focus": false,
                     "runs": [
                         [
@@ -4291,7 +4291,7 @@
                     ]
                 },
                 {
-                    "number": 1160,
+                    "number": 1188,
                     "focus": false,
                     "runs": [
                         [
@@ -4301,7 +4301,7 @@
                     ]
                 },
                 {
-                    "number": 1161,
+                    "number": 1189,
                     "focus": true,
                     "runs": [
                         [
@@ -4339,7 +4339,7 @@
                     ]
                 },
                 {
-                    "number": 1162,
+                    "number": 1190,
                     "focus": false,
                     "runs": [
                         [
@@ -4349,7 +4349,7 @@
                     ]
                 },
                 {
-                    "number": 1163,
+                    "number": 1191,
                     "focus": false,
                     "runs": [
                         [
@@ -4359,7 +4359,7 @@
                     ]
                 },
                 {
-                    "number": 1164,
+                    "number": 1192,
                     "focus": false,
                     "runs": [
                         [
@@ -4373,7 +4373,7 @@
         {
             "id": "f-33c919b581-3",
             "file": "src/Smalot/PdfParser/PDFObject.php",
-            "line": 1186,
+            "line": 1214,
             "column": 44,
             "pattern": "/\\s+/s",
             "source": "preg_split()",
@@ -4396,10 +4396,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/PDFObject.php#L1183-L1189",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/PDFObject.php#L1211-L1217",
             "snippet": [
                 {
-                    "number": 1183,
+                    "number": 1211,
                     "focus": false,
                     "runs": [
                         [
@@ -4409,7 +4409,7 @@
                     ]
                 },
                 {
-                    "number": 1184,
+                    "number": 1212,
                     "focus": false,
                     "runs": [
                         [
@@ -4419,7 +4419,7 @@
                     ]
                 },
                 {
-                    "number": 1185,
+                    "number": 1213,
                     "focus": false,
                     "runs": [
                         [
@@ -4429,7 +4429,7 @@
                     ]
                 },
                 {
-                    "number": 1186,
+                    "number": 1214,
                     "focus": true,
                     "runs": [
                         [
@@ -4471,7 +4471,7 @@
                     ]
                 },
                 {
-                    "number": 1187,
+                    "number": 1215,
                     "focus": false,
                     "runs": [
                         [
@@ -4481,7 +4481,7 @@
                     ]
                 },
                 {
-                    "number": 1188,
+                    "number": 1216,
                     "focus": false,
                     "runs": [
                         [
@@ -4491,7 +4491,7 @@
                     ]
                 },
                 {
-                    "number": 1189,
+                    "number": 1217,
                     "focus": false,
                     "runs": [
                         [
@@ -4530,7 +4530,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/RawData/FilterHelper.php#L166-L172",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/RawData/FilterHelper.php#L166-L172",
             "snippet": [
                 {
                     "number": 166,
@@ -4677,7 +4677,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/RawData/RawDataParser.php#L835-L841",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/RawData/RawDataParser.php#L835-L841",
             "snippet": [
                 {
                     "number": 835,
@@ -4849,7 +4849,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/RawData/RawDataParser.php#L843-L849",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/RawData/RawDataParser.php#L843-L849",
             "snippet": [
                 {
                     "number": 843,
@@ -4995,7 +4995,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/smalot/pdfparser/blob/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38/src/Smalot/PdfParser/RawData/RawDataParser.php#L956-L962",
+            "permalink": "https://github.com/smalot/pdfparser/blob/5554d3d8e075332e591b6f16923ebc8bc0823e07/src/Smalot/PdfParser/RawData/RawDataParser.php#L956-L962",
             "snippet": [
                 {
                     "number": 956,

@@ -1,7 +1,7 @@
 {
     "repo": "dompdf/dompdf",
     "github": "dompdf/dompdf",
-    "sha": "bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc",
+    "sha": "f50f7d41741cacff6b6c78824122f27951380dcf",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L1101-L1107",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L1101-L1107",
             "snippet": [
                 {
                     "number": 1101,
@@ -111,108 +111,6 @@
             ]
         },
         {
-            "id": "f-ead5931ff7",
-            "file": "src/Css/Style.php",
-            "line": 2546,
-            "column": 20,
-            "pattern": "/\n\\s* (?<string>\"(?>(?:\\\\[\"]|[^\"])*)(?<!\\\\)\"|'(?>(?:\\\\[']|[^'])*)(?<!\\\\)')                                        |\n\\s* (url \\( (?> (\\\\[\"'()] | [^\"'()])* ) (?<!\\\\)\\) )     |\n\\s* (-?[_a-zA-Z]+[_a-zA-Z0-9-]* (\\( ((?> \\g<string> | [^\"'()]+ ) | (?-2))* \\)) ) |\n\\s* (-?[_a-zA-Z]+[_a-zA-Z0-9-]*)                                                  |\n\\s* (\\#[0-9a-fA-F]*)                                          |\n\\s* ([+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)? [a-zA-Z%]*)                                      |\n\\s* ([\\/,;])                                                   \n/iSx",
-            "source": "preg_match_all()",
-            "location": "via $pattern",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.concatenation",
-                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
-                    "hint": "Consider tightening the first quantifier to its minimum.",
-                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L2543-L2549",
-            "snippet": [
-                {
-                    "number": 2543,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $ident = self::CSS_IDENTIFIER;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2544,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $number = self::CSS_NUMBER;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2545,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2546,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        $pattern = \"/\\n\" .",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2547,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            \"\\s* (?<string>$string)                                        |\\n\" . // String",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2548,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            \"\\s* (url \\( (?> (\\\\\\\\[\\\"'()] | [^\\\"'()])* ) (?<!\\\\\\\\)\\) )     |\\n\" . // URL without quotes",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2549,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            \"\\s* ($ident (\\( ((?> \\g<string> | [^\\\"'()]+ ) | (?-2))* \\)) ) |\\n\" . // Function (with balanced parentheses)",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-f1564a9382",
             "file": "src/Css/Style.php",
             "line": 2568,
@@ -233,7 +131,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L2565-L2571",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L2565-L2571",
             "snippet": [
                 {
                     "number": 2565,
@@ -380,7 +278,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L3951-L3957",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L3951-L3957",
             "snippet": [
                 {
                     "number": 3951,
@@ -504,7 +402,7 @@
                 "limit": 100000
             },
             "subject": "A AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA AA!",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L4036-L4042",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L4036-L4042",
             "snippet": [
                 {
                     "number": 4036,
@@ -599,7 +497,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Style.php#L4042-L4048",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Style.php#L4042-L4048",
             "snippet": [
                 {
                     "number": 4042,
@@ -676,7 +574,7 @@
         {
             "id": "f-799a5a46f9",
             "file": "src/Css/Stylesheet.php",
-            "line": 1120,
+            "line": 1121,
             "column": 37,
             "pattern": "'/\\*.*?\\*/'si",
             "source": "preg_replace()",
@@ -694,10 +592,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Stylesheet.php#L1117-L1123",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1118-L1124",
             "snippet": [
                 {
-                    "number": 1117,
+                    "number": 1118,
                     "focus": false,
                     "runs": [
                         [
@@ -707,7 +605,7 @@
                     ]
                 },
                 {
-                    "number": 1118,
+                    "number": 1119,
                     "focus": false,
                     "runs": [
                         [
@@ -717,7 +615,7 @@
                     ]
                 },
                 {
-                    "number": 1119,
+                    "number": 1120,
                     "focus": false,
                     "runs": [
                         [
@@ -727,7 +625,7 @@
                     ]
                 },
                 {
-                    "number": 1120,
+                    "number": 1121,
                     "focus": true,
                     "runs": [
                         [
@@ -777,21 +675,11 @@
                     ]
                 },
                 {
-                    "number": 1121,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
                     "number": 1122,
                     "focus": false,
                     "runs": [
                         [
-                            "                $spec = $this->specificity(\"!attr\", self::ORIG_AUTHOR);",
+                            "                $str = $this->_replace_data_uris($str);",
                             ""
                         ]
                     ]
@@ -801,7 +689,17 @@
                     "focus": false,
                     "runs": [
                         [
-                            "                $styles[$id][$spec][] = $this->_parse_properties($str);",
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1124,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                $spec = $this->specificity(\"!attr\", self::ORIG_AUTHOR);",
                             ""
                         ]
                     ]
@@ -811,7 +709,7 @@
         {
             "id": "f-799a5a46f9-2",
             "file": "src/Css/Stylesheet.php",
-            "line": 1259,
+            "line": 1309,
             "column": 13,
             "pattern": "'/\\*.*?\\*/'si",
             "source": "preg_replace()",
@@ -829,10 +727,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Stylesheet.php#L1256-L1262",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1306-L1312",
             "snippet": [
                 {
-                    "number": 1256,
+                    "number": 1306,
                     "focus": false,
                     "runs": [
                         [
@@ -842,7 +740,7 @@
                     ]
                 },
                 {
-                    "number": 1257,
+                    "number": 1307,
                     "focus": false,
                     "runs": [
                         [
@@ -852,7 +750,7 @@
                     ]
                 },
                 {
-                    "number": 1258,
+                    "number": 1308,
                     "focus": false,
                     "runs": [
                         [
@@ -862,7 +760,7 @@
                     ]
                 },
                 {
-                    "number": 1259,
+                    "number": 1309,
                     "focus": true,
                     "runs": [
                         [
@@ -912,7 +810,7 @@
                     ]
                 },
                 {
-                    "number": 1260,
+                    "number": 1310,
                     "focus": false,
                     "runs": [
                         [
@@ -922,7 +820,7 @@
                     ]
                 },
                 {
-                    "number": 1261,
+                    "number": 1311,
                     "focus": false,
                     "runs": [
                         [
@@ -932,7 +830,7 @@
                     ]
                 },
                 {
-                    "number": 1262,
+                    "number": 1312,
                     "focus": false,
                     "runs": [
                         [
@@ -946,7 +844,7 @@
         {
             "id": "f-92e57606f4",
             "file": "src/Css/Stylesheet.php",
-            "line": 1346,
+            "line": 1365,
             "column": 30,
             "pattern": "/(?<CSS_MEDIA_QUERY>(?:(?:(?:(?<CSS_MEDIA_QUERY_OP>only|not)\\s+)?(?<CSS_MEDIA_QUERY_TYPE>all|aural|bitmap|braille|dompdf|embossed|handheld|paged|print|projection|screen|speech|static|tty|tv|visual))|(?:\\(\\s*(?<CSS_MEDIA_QUERY_FEATURE>(?:(?:(?:min|max)-)?(?:width|height))|orientation|[^:]*?)\\s*(?:\\:\\s*(?<CSS_MEDIA_QUERY_CONDITION>.*?)\\s*)?\\))))/isx",
             "source": "preg_match_all()",
@@ -964,10 +862,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Stylesheet.php#L1343-L1349",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1362-L1368",
             "snippet": [
                 {
-                    "number": 1343,
+                    "number": 1362,
                     "focus": false,
                     "runs": [
                         [
@@ -977,7 +875,7 @@
                     ]
                 },
                 {
-                    "number": 1344,
+                    "number": 1363,
                     "focus": false,
                     "runs": [
                         [
@@ -987,7 +885,7 @@
                     ]
                 },
                 {
-                    "number": 1345,
+                    "number": 1364,
                     "focus": false,
                     "runs": [
                         [
@@ -997,7 +895,7 @@
                     ]
                 },
                 {
-                    "number": 1346,
+                    "number": 1365,
                     "focus": true,
                     "runs": [
                         [
@@ -1007,7 +905,7 @@
                     ]
                 },
                 {
-                    "number": 1347,
+                    "number": 1366,
                     "focus": false,
                     "runs": [
                         [
@@ -1017,7 +915,7 @@
                     ]
                 },
                 {
-                    "number": 1348,
+                    "number": 1367,
                     "focus": false,
                     "runs": [
                         [
@@ -1027,7 +925,7 @@
                     ]
                 },
                 {
-                    "number": 1349,
+                    "number": 1368,
                     "focus": false,
                     "runs": [
                         [
@@ -1041,7 +939,7 @@
         {
             "id": "f-92e57606f4-2",
             "file": "src/Css/Stylesheet.php",
-            "line": 1565,
+            "line": 1584,
             "column": 30,
             "pattern": "/(?<CSS_MEDIA_QUERY>(?:(?:(?:(?<CSS_MEDIA_QUERY_OP>only|not)\\s+)?(?<CSS_MEDIA_QUERY_TYPE>all|aural|bitmap|braille|dompdf|embossed|handheld|paged|print|projection|screen|speech|static|tty|tv|visual))|(?:\\(\\s*(?<CSS_MEDIA_QUERY_FEATURE>(?:(?:(?:min|max)-)?(?:width|height))|orientation|[^:]*?)\\s*(?:\\:\\s*(?<CSS_MEDIA_QUERY_CONDITION>.*?)\\s*)?\\))))/isx",
             "source": "preg_match_all()",
@@ -1059,10 +957,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Css/Stylesheet.php#L1562-L1568",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Css/Stylesheet.php#L1581-L1587",
             "snippet": [
                 {
-                    "number": 1562,
+                    "number": 1581,
                     "focus": false,
                     "runs": [
                         [
@@ -1072,7 +970,7 @@
                     ]
                 },
                 {
-                    "number": 1563,
+                    "number": 1582,
                     "focus": false,
                     "runs": [
                         [
@@ -1082,7 +980,7 @@
                     ]
                 },
                 {
-                    "number": 1564,
+                    "number": 1583,
                     "focus": false,
                     "runs": [
                         [
@@ -1092,7 +990,7 @@
                     ]
                 },
                 {
-                    "number": 1565,
+                    "number": 1584,
                     "focus": true,
                     "runs": [
                         [
@@ -1102,7 +1000,7 @@
                     ]
                 },
                 {
-                    "number": 1566,
+                    "number": 1585,
                     "focus": false,
                     "runs": [
                         [
@@ -1112,7 +1010,7 @@
                     ]
                 },
                 {
-                    "number": 1567,
+                    "number": 1586,
                     "focus": false,
                     "runs": [
                         [
@@ -1122,7 +1020,7 @@
                     ]
                 },
                 {
-                    "number": 1568,
+                    "number": 1587,
                     "focus": false,
                     "runs": [
                         [
@@ -1136,7 +1034,7 @@
         {
             "id": "f-34e573c551",
             "file": "src/Dompdf.php",
-            "line": 470,
+            "line": 471,
             "column": 13,
             "pattern": "/<meta \\s[^>]* http-equiv\\s*=\\s* ([\"']?)\\s* Content-Type \\s*\\g1\\s* content\\s*=\\s* ([\"']?)\\s* [\\w\\/]+ \\s*;\\s* charset\\s*=\\s* (?<charset>[a-z0-9\\-]+) \\s*\\g2 [^>]*>/isx",
             "source": "preg_match()",
@@ -1159,10 +1057,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Dompdf.php#L467-L473",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L468-L474",
             "snippet": [
                 {
-                    "number": 467,
+                    "number": 468,
                     "focus": false,
                     "runs": [
                         [
@@ -1172,7 +1070,7 @@
                     ]
                 },
                 {
-                    "number": 468,
+                    "number": 469,
                     "focus": false,
                     "runs": [
                         [
@@ -1182,7 +1080,7 @@
                     ]
                 },
                 {
-                    "number": 469,
+                    "number": 470,
                     "focus": false,
                     "runs": [
                         [
@@ -1192,7 +1090,7 @@
                     ]
                 },
                 {
-                    "number": 470,
+                    "number": 471,
                     "focus": true,
                     "runs": [
                         [
@@ -1202,7 +1100,7 @@
                     ]
                 },
                 {
-                    "number": 471,
+                    "number": 472,
                     "focus": false,
                     "runs": [
                         [
@@ -1212,7 +1110,7 @@
                     ]
                 },
                 {
-                    "number": 472,
+                    "number": 473,
                     "focus": false,
                     "runs": [
                         [
@@ -1222,7 +1120,7 @@
                     ]
                 },
                 {
-                    "number": 473,
+                    "number": 474,
                     "focus": false,
                     "runs": [
                         [
@@ -1236,7 +1134,7 @@
         {
             "id": "f-0b82a73682",
             "file": "src/Dompdf.php",
-            "line": 471,
+            "line": 472,
             "column": 13,
             "pattern": "/<meta \\s[^>]* content\\s*=\\s* ([\"']?)\\s* [\\w\\/]+ \\s*;\\s* charset\\s*=\\s* (?<charset>[a-z0-9\\-]+) \\s*\\g1\\s* http-equiv\\s*=\\s* ([\"']?)\\s* Content-Type \\s*\\g3 [^>]*>/isx",
             "source": "preg_match()",
@@ -1259,10 +1157,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Dompdf.php#L468-L474",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L469-L475",
             "snippet": [
                 {
-                    "number": 468,
+                    "number": 469,
                     "focus": false,
                     "runs": [
                         [
@@ -1272,7 +1170,7 @@
                     ]
                 },
                 {
-                    "number": 469,
+                    "number": 470,
                     "focus": false,
                     "runs": [
                         [
@@ -1282,7 +1180,7 @@
                     ]
                 },
                 {
-                    "number": 470,
+                    "number": 471,
                     "focus": false,
                     "runs": [
                         [
@@ -1292,7 +1190,7 @@
                     ]
                 },
                 {
-                    "number": 471,
+                    "number": 472,
                     "focus": true,
                     "runs": [
                         [
@@ -1302,7 +1200,7 @@
                     ]
                 },
                 {
-                    "number": 472,
+                    "number": 473,
                     "focus": false,
                     "runs": [
                         [
@@ -1312,7 +1210,7 @@
                     ]
                 },
                 {
-                    "number": 473,
+                    "number": 474,
                     "focus": false,
                     "runs": [
                         [
@@ -1322,7 +1220,7 @@
                     ]
                 },
                 {
-                    "number": 474,
+                    "number": 475,
                     "focus": false,
                     "runs": [
                         [
@@ -1336,7 +1234,7 @@
         {
             "id": "f-3f5cb4b0f3",
             "file": "src/Dompdf.php",
-            "line": 472,
+            "line": 473,
             "column": 13,
             "pattern": "/<meta \\s[^>]* charset\\s*=\\s* ([\"']?)\\s* (?<charset>[a-z0-9\\-]+) \\s*\\g1 [^>]*>/isx",
             "source": "preg_match()",
@@ -1359,10 +1257,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Dompdf.php#L469-L475",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L470-L476",
             "snippet": [
                 {
-                    "number": 469,
+                    "number": 470,
                     "focus": false,
                     "runs": [
                         [
@@ -1372,7 +1270,7 @@
                     ]
                 },
                 {
-                    "number": 470,
+                    "number": 471,
                     "focus": false,
                     "runs": [
                         [
@@ -1382,7 +1280,7 @@
                     ]
                 },
                 {
-                    "number": 471,
+                    "number": 472,
                     "focus": false,
                     "runs": [
                         [
@@ -1392,7 +1290,7 @@
                     ]
                 },
                 {
-                    "number": 472,
+                    "number": 473,
                     "focus": true,
                     "runs": [
                         [
@@ -1402,7 +1300,7 @@
                     ]
                 },
                 {
-                    "number": 473,
+                    "number": 474,
                     "focus": false,
                     "runs": [
                         [
@@ -1412,7 +1310,7 @@
                     ]
                 },
                 {
-                    "number": 474,
+                    "number": 475,
                     "focus": false,
                     "runs": [
                         [
@@ -1422,7 +1320,7 @@
                     ]
                 },
                 {
-                    "number": 475,
+                    "number": 476,
                     "focus": false,
                     "runs": [
                         [
@@ -1436,7 +1334,7 @@
         {
             "id": "f-089b229d84",
             "file": "src/Dompdf.php",
-            "line": 602,
+            "line": 650,
             "column": 52,
             "pattern": "/[\\s\n,]/",
             "source": "preg_split()",
@@ -1454,10 +1352,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Dompdf.php#L599-L605",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Dompdf.php#L647-L653",
             "snippet": [
                 {
-                    "number": 599,
+                    "number": 647,
                     "focus": false,
                     "runs": [
                         [
@@ -1467,7 +1365,7 @@
                     ]
                 },
                 {
-                    "number": 600,
+                    "number": 648,
                     "focus": false,
                     "runs": [
                         [
@@ -1477,7 +1375,7 @@
                     ]
                 },
                 {
-                    "number": 601,
+                    "number": 649,
                     "focus": false,
                     "runs": [
                         [
@@ -1487,7 +1385,7 @@
                     ]
                 },
                 {
-                    "number": 602,
+                    "number": 650,
                     "focus": true,
                     "runs": [
                         [
@@ -1525,7 +1423,7 @@
                     ]
                 },
                 {
-                    "number": 603,
+                    "number": 651,
                     "focus": false,
                     "runs": [
                         [
@@ -1535,7 +1433,7 @@
                     ]
                 },
                 {
-                    "number": 604,
+                    "number": 652,
                     "focus": false,
                     "runs": [
                         [
@@ -1545,7 +1443,7 @@
                     ]
                 },
                 {
-                    "number": 605,
+                    "number": 653,
                     "focus": false,
                     "runs": [
                         [
@@ -1577,7 +1475,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/FontMetrics.php#L191-L197",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/FontMetrics.php#L191-L197",
             "snippet": [
                 {
                     "number": 191,
@@ -1708,7 +1606,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/dompdf/dompdf/blob/bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc/src/Helpers.php#L317-L323",
+            "permalink": "https://github.com/dompdf/dompdf/blob/f50f7d41741cacff6b6c78824122f27951380dcf/src/Helpers.php#L317-L323",
             "snippet": [
                 {
                     "number": 317,

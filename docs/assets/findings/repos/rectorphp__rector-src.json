@@ -1,7 +1,7 @@
 {
     "repo": "rectorphp/rector-src",
     "github": "rectorphp/rector-src",
-    "sha": "125b74329ae2be9e8f236b06b32d31d892db9fc2",
+    "sha": "e71ab8d1a14538aa83ba594f794c5cf1aebf0565",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php#L34-L40",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -270,7 +270,7 @@
         {
             "id": "f-20c798efff",
             "file": "scoper.php",
-            "line": 123,
+            "line": 125,
             "column": 17,
             "pattern": "#(public function getRuleDefinition\\(\\): RuleDefinition\\s+\\{\\R)(.*?)(\\R[^\\r\\n]*[\\]\\)]{2,};\\R\\s*\\})#s",
             "source": "Strings::replace()",
@@ -288,10 +288,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/scoper.php#L120-L126",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/scoper.php#L122-L128",
             "snippet": [
                 {
-                    "number": 120,
+                    "number": 122,
                     "focus": false,
                     "runs": [
                         [
@@ -301,7 +301,7 @@
                     ]
                 },
                 {
-                    "number": 121,
+                    "number": 123,
                     "focus": false,
                     "runs": [
                         [
@@ -311,7 +311,7 @@
                     ]
                 },
                 {
-                    "number": 122,
+                    "number": 124,
                     "focus": false,
                     "runs": [
                         [
@@ -321,7 +321,7 @@
                     ]
                 },
                 {
-                    "number": 123,
+                    "number": 125,
                     "focus": true,
                     "runs": [
                         [
@@ -451,7 +451,7 @@
                     ]
                 },
                 {
-                    "number": 124,
+                    "number": 126,
                     "focus": false,
                     "runs": [
                         [
@@ -461,7 +461,7 @@
                     ]
                 },
                 {
-                    "number": 125,
+                    "number": 127,
                     "focus": false,
                     "runs": [
                         [
@@ -471,11 +471,166 @@
                     ]
                 },
                 {
-                    "number": 126,
+                    "number": 128,
                     "focus": false,
                     "runs": [
                         [
                             "                        $ruleDefinitionMatch[2],",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-6c6525ee65",
+            "file": "scripts/no-duplicated-fixtures.php",
+            "line": 69,
+            "column": 57,
+            "pattern": "#^namespace\\s+[^;]+;#m",
+            "source": "Strings::replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.concatenation",
+                    "message": "Concatenated quantifiers can be optimized when one character set is a subset of the other.",
+                    "hint": "Consider tightening the first quantifier to its minimum.",
+                    "docs": "https://php-regex.com/reference/rules/optimal-quantifier-concatenation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/scripts/no-duplicated-fixtures.php#L66-L72",
+            "snippet": [
+                {
+                    "number": 66,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function normalize(string $fileContents): string",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 67,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 68,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // keep namespace presence, as namespaced and global code resolve names differently",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 69,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $fileContents = Strings::replace($fileContents, ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "namespace",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ";",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ";",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "#",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "m",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", 'namespace __NAMESPACE__;');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 70,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 71,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // whitespace is kept, as format-preserving fixtures depend on it",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 72,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return trim(Strings::replace($fileContents, '#[ \\t]+$#m', ''));",
                             ""
                         ]
                     ]
@@ -503,7 +658,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -655,7 +810,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/Util/NodePrinter.php#L14-L20",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/src/Util/NodePrinter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -810,7 +965,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/125b74329ae2be9e8f236b06b32d31d892db9fc2/src/Util/NodePrinter.php#L19-L25",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/e71ab8d1a14538aa83ba594f794c5cf1aebf0565/src/Util/NodePrinter.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

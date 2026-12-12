@@ -1,7 +1,7 @@
 {
     "repo": "walkor/workerman",
     "github": "walkor/workerman",
-    "sha": "d526fce11128c62d424b1d9728e5251ad48c538a",
+    "sha": "8e453a58efea842c9ec2db5ca93e68f6fef4a597",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/walkor/workerman/blob/d526fce11128c62d424b1d9728e5251ad48c538a/src/Protocols/Http.php#L140-L146",
+            "permalink": "https://github.com/walkor/workerman/blob/8e453a58efea842c9ec2db5ca93e68f6fef4a597/src/Protocols/Http.php#L140-L146",
             "snippet": [
                 {
                     "number": 140,
@@ -319,7 +319,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/walkor/workerman/blob/d526fce11128c62d424b1d9728e5251ad48c538a/src/Protocols/Http.php#L170-L176",
+            "permalink": "https://github.com/walkor/workerman/blob/8e453a58efea842c9ec2db5ca93e68f6fef4a597/src/Protocols/Http.php#L170-L176",
             "snippet": [
                 {
                     "number": 170,
@@ -530,7 +530,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/walkor/workerman/blob/d526fce11128c62d424b1d9728e5251ad48c538a/src/Worker.php#L1313-L1319",
+            "permalink": "https://github.com/walkor/workerman/blob/8e453a58efea842c9ec2db5ca93e68f6fef4a597/src/Worker.php#L1313-L1319",
             "snippet": [
                 {
                     "number": 1313,

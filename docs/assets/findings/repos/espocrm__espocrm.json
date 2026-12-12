@@ -1,7 +1,7 @@
 {
     "repo": "espocrm/espocrm",
     "github": "espocrm/espocrm",
-    "sha": "46605f229eeb9e7f49ae1d835ba6b47fb3560e31",
+    "sha": "3210749d45e47110762ac95ed658587be3e56d32",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Mail/Account/GroupAccount/BouncedRecognizer.php#L86-L92",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Mail/Account/GroupAccount/BouncedRecognizer.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -179,7 +179,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Utils/Cache/FileCacheItemPool.php#L164-L170",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Utils/Cache/FileCacheItemPool.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -326,7 +326,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Utils/File/Manager.php#L978-L984",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Utils/File/Manager.php#L978-L984",
             "snippet": [
                 {
                     "number": 978,
@@ -453,7 +453,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Utils/Preload.php#L77-L83",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Utils/Preload.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -604,7 +604,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Utils/System.php#L42-L48",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Utils/System.php#L42-L48",
             "snippet": [
                 {
                     "number": 42,
@@ -747,7 +747,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/espocrm/espocrm/blob/46605f229eeb9e7f49ae1d835ba6b47fb3560e31/application/Espo/Core/Utils/System.php#L45-L51",
+            "permalink": "https://github.com/espocrm/espocrm/blob/3210749d45e47110762ac95ed658587be3e56d32/application/Espo/Core/Utils/System.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,

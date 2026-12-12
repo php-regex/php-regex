@@ -1,7 +1,7 @@
 {
     "repo": "zircote/swagger-php",
     "github": "zircote/swagger-php",
-    "sha": "29102d4e00bdb7fd4607004cb48072f2da5f5cd2",
+    "sha": "b4e8db57e200d4a18e3dbe5d93c7c5b8d4e65868",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/zircote/swagger-php/blob/29102d4e00bdb7fd4607004cb48072f2da5f5cd2/src/Annotations/Operation.php#L218-L224",
+            "permalink": "https://github.com/zircote/swagger-php/blob/b4e8db57e200d4a18e3dbe5d93c7c5b8d4e65868/src/Annotations/Operation.php#L218-L224",
             "snippet": [
                 {
                     "number": 218,

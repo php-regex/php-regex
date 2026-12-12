@@ -1,7 +1,7 @@
 {
     "repo": "MyIntervals/PHP-CSS-Parser",
     "github": "MyIntervals/PHP-CSS-Parser",
-    "sha": "dc0f9f4d38ff84baae7c06188f74f4c22feb3417",
+    "sha": "b25d0b1cad635c2744d5b84ce2ff866110c2dcb9",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-4d5999452b",
             "file": "src/Parsing/ParserState.php",
-            "line": 170,
+            "line": 178,
             "column": 44,
             "pattern": "/\\s/isS",
             "source": "preg_match()",
@@ -41,10 +41,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Parsing/ParserState.php#L167-L173",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/b25d0b1cad635c2744d5b84ce2ff866110c2dcb9/src/Parsing/ParserState.php#L175-L181",
             "snippet": [
                 {
-                    "number": 167,
+                    "number": 175,
                     "focus": false,
                     "runs": [
                         [
@@ -54,7 +54,7 @@
                     ]
                 },
                 {
-                    "number": 168,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -64,7 +64,7 @@
                     ]
                 },
                 {
-                    "number": 169,
+                    "number": 177,
                     "focus": false,
                     "runs": [
                         [
@@ -74,7 +74,7 @@
                     ]
                 },
                 {
-                    "number": 170,
+                    "number": 178,
                     "focus": true,
                     "runs": [
                         [
@@ -112,7 +112,7 @@
                     ]
                 },
                 {
-                    "number": 171,
+                    "number": 179,
                     "focus": false,
                     "runs": [
                         [
@@ -122,7 +122,7 @@
                     ]
                 },
                 {
-                    "number": 172,
+                    "number": 180,
                     "focus": false,
                     "runs": [
                         [
@@ -132,7 +132,7 @@
                     ]
                 },
                 {
-                    "number": 173,
+                    "number": 181,
                     "focus": false,
                     "runs": [
                         [
@@ -146,7 +146,7 @@
         {
             "id": "f-4d5999452b-2",
             "file": "src/Parsing/ParserState.php",
-            "line": 228,
+            "line": 241,
             "column": 44,
             "pattern": "/\\s/isS",
             "source": "preg_match()",
@@ -176,10 +176,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Parsing/ParserState.php#L225-L231",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/b25d0b1cad635c2744d5b84ce2ff866110c2dcb9/src/Parsing/ParserState.php#L238-L244",
             "snippet": [
                 {
-                    "number": 225,
+                    "number": 238,
                     "focus": false,
                     "runs": [
                         [
@@ -189,7 +189,7 @@
                     ]
                 },
                 {
-                    "number": 226,
+                    "number": 239,
                     "focus": false,
                     "runs": [
                         [
@@ -199,7 +199,7 @@
                     ]
                 },
                 {
-                    "number": 227,
+                    "number": 240,
                     "focus": false,
                     "runs": [
                         [
@@ -209,7 +209,7 @@
                     ]
                 },
                 {
-                    "number": 228,
+                    "number": 241,
                     "focus": true,
                     "runs": [
                         [
@@ -247,7 +247,7 @@
                     ]
                 },
                 {
-                    "number": 229,
+                    "number": 242,
                     "focus": false,
                     "runs": [
                         [
@@ -257,7 +257,7 @@
                     ]
                 },
                 {
-                    "number": 230,
+                    "number": 243,
                     "focus": false,
                     "runs": [
                         [
@@ -267,7 +267,7 @@
                     ]
                 },
                 {
-                    "number": 231,
+                    "number": 244,
                     "focus": false,
                     "runs": [
                         [
@@ -311,7 +311,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/dc0f9f4d38ff84baae7c06188f74f4c22feb3417/src/Value/CSSString.php#L57-L63",
+            "permalink": "https://github.com/MyIntervals/PHP-CSS-Parser/blob/b25d0b1cad635c2744d5b84ce2ff866110c2dcb9/src/Value/CSSString.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,

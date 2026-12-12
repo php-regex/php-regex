@@ -1,7 +1,7 @@
 {
     "repo": "moodle/moodle",
     "github": "moodle/moodle",
-    "sha": "5e563793027f2dc1cc76cc4f238cff9838b483ab",
+    "sha": "f9d73c4aefc3c3b0b47f422a9148673476a76976",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/classes/setting/setting/emoticons.php#L192-L198",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/classes/setting/setting/emoticons.php#L192-L198",
             "snippet": [
                 {
                     "number": 192,
@@ -229,7 +229,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/phpinfo.php#L22-L28",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/phpinfo.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -352,7 +352,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/common/brickfield_accessibility_css.php#L321-L327",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/common/brickfield_accessibility_css.php#L321-L327",
             "snippet": [
                 {
                     "number": 321,
@@ -499,7 +499,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/common/checks/img_alt_is_different.php#L40-L46",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/common/checks/img_alt_is_different.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,
@@ -690,7 +690,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L93-L99",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -797,7 +797,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L145-L151",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,
@@ -972,7 +972,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L148-L154",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L148-L154",
             "snippet": [
                 {
                     "number": 148,
@@ -1120,7 +1120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L153-L159",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/brickfield/classes/local/htmlchecker/reporters/report_demo.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -1276,7 +1276,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_charset.php#L580-L586",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_charset.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -1376,7 +1376,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L138-L144",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L138-L144",
             "snippet": [
                 {
                     "number": 138,
@@ -1535,7 +1535,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L1287-L1293",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L1287-L1293",
             "snippet": [
                 {
                     "number": 1287,
@@ -1683,7 +1683,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2189-L2195",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2189-L2195",
             "snippet": [
                 {
                     "number": 2189,
@@ -1814,7 +1814,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2588-L2594",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2588-L2594",
             "snippet": [
                 {
                     "number": 2588,
@@ -1953,7 +1953,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2651-L2657",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_imap_generic.php#L2651-L2657",
             "snippet": [
                 {
                     "number": 2651,
@@ -2118,7 +2118,7 @@
                 "limit": 100000
             },
             "subject": "<\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L348-L354",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L348-L354",
             "snippet": [
                 {
                     "number": 348,
@@ -2235,7 +2235,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L354-L360",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -2352,7 +2352,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L362-L368",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_mime.php#L362-L368",
             "snippet": [
                 {
                     "number": 362,
@@ -2447,7 +2447,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_utils.php#L293-L299",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_utils.php#L293-L299",
             "snippet": [
                 {
                     "number": 293,
@@ -2599,7 +2599,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/messageinbound/roundcube/rcube_utils.php#L766-L772",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/messageinbound/roundcube/rcube_utils.php#L766-L772",
             "snippet": [
                 {
                     "number": 766,
@@ -2739,7 +2739,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/usertours/classes/local/forms/editstep.php#L165-L171",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/usertours/classes/local/forms/editstep.php#L165-L171",
             "snippet": [
                 {
                     "number": 165,
@@ -2913,7 +2913,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/admin/tool/usertours/classes/step.php#L812-L818",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/admin/tool/usertours/classes/step.php#L812-L818",
             "snippet": [
                 {
                     "number": 812,
@@ -3104,7 +3104,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/backup/cc/cc_lib/gral_lib/cssparser.php#L215-L221",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/backup/cc/cc_lib/gral_lib/cssparser.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -3256,7 +3256,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/backup/cc/restore_cc.php#L110-L116",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/backup/cc/restore_cc.php#L110-L116",
             "snippet": [
                 {
                     "number": 110,
@@ -3388,7 +3388,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/backup/converter/imscc1/lib.php#L51-L57",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/backup/converter/imscc1/lib.php#L51-L57",
             "snippet": [
                 {
                     "number": 51,
@@ -3520,7 +3520,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/backup/converter/imscc11/lib.php#L52-L58",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/backup/converter/imscc11/lib.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,
@@ -3647,7 +3647,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/communication/provider/matrix/classes/matrix_user_manager.php#L59-L65",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/communication/provider/matrix/classes/matrix_user_manager.php#L59-L65",
             "snippet": [
                 {
                     "number": 59,
@@ -3777,7 +3777,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/customfield/classes/handler.php#L80-L86",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/customfield/classes/handler.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,
@@ -3982,7 +3982,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/enrol/imsenterprise/lib.php#L879-L885",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/enrol/imsenterprise/lib.php#L879-L885",
             "snippet": [
                 {
                     "number": 879,
@@ -4171,7 +4171,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/enrol/imsenterprise/lib.php#L884-L890",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/enrol/imsenterprise/lib.php#L884-L890",
             "snippet": [
                 {
                     "number": 884,
@@ -4354,7 +4354,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/displayh5p/classes/text_filter.php#L200-L206",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/displayh5p/classes/text_filter.php#L200-L206",
             "snippet": [
                 {
                     "number": 200,
@@ -4577,7 +4577,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emailprotect/classes/text_filter.php#L38-L44",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emailprotect/classes/text_filter.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -4691,7 +4691,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emailprotect/classes/text_filter.php#L42-L48",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emailprotect/classes/text_filter.php#L42-L48",
             "snippet": [
                 {
                     "number": 42,
@@ -4791,7 +4791,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emoticon/classes/text_filter.php#L87-L93",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emoticon/classes/text_filter.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -4979,7 +4979,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emoticon/classes/text_filter.php#L94-L100",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emoticon/classes/text_filter.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -5111,7 +5111,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emoticon/classes/text_filter.php#L94-L100",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emoticon/classes/text_filter.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -5283,7 +5283,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/emoticon/classes/text_filter.php#L94-L100",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/emoticon/classes/text_filter.php#L94-L100",
             "snippet": [
                 {
                     "number": 94,
@@ -5410,7 +5410,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/mediaplugin/classes/text_filter.php#L73-L79",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/mediaplugin/classes/text_filter.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -5566,7 +5566,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/mediaplugin/classes/text_filter.php#L214-L220",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/mediaplugin/classes/text_filter.php#L214-L220",
             "snippet": [
                 {
                     "number": 214,
@@ -5744,7 +5744,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/multilang/classes/text_filter.php#L50-L56",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/multilang/classes/text_filter.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -6111,7 +6111,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/multilang/classes/text_filter.php#L54-L60",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/multilang/classes/text_filter.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -6499,7 +6499,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/tex/classes/text_filter.php#L54-L60",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/tex/classes/text_filter.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -6654,7 +6654,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/urltolink/classes/text_filter.php#L93-L99",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/urltolink/classes/text_filter.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -6765,7 +6765,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/urltolink/classes/text_filter.php#L93-L99",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/urltolink/classes/text_filter.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -6876,7 +6876,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/urltolink/classes/text_filter.php#L97-L103",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/urltolink/classes/text_filter.php#L97-L103",
             "snippet": [
                 {
                     "number": 97,
@@ -7032,7 +7032,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/filter/urltolink/classes/text_filter.php#L138-L144",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/filter/urltolink/classes/text_filter.php#L138-L144",
             "snippet": [
                 {
                     "number": 138,
@@ -7244,7 +7244,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/grade/report/singleview/classes/local/screen/screen.php#L299-L305",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/grade/report/singleview/classes/local/screen/screen.php#L299-L305",
             "snippet": [
                 {
                     "number": 299,
@@ -7388,7 +7388,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/group/autogroup_form.php#L244-L250",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/group/autogroup_form.php#L244-L250",
             "snippet": [
                 {
                     "number": 244,
@@ -7515,7 +7515,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1142-L1148",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1142-L1148",
             "snippet": [
                 {
                     "number": 1142,
@@ -7649,7 +7649,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1159-L1165",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1159-L1165",
             "snippet": [
                 {
                     "number": 1159,
@@ -7804,7 +7804,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1190-L1196",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L1190-L1196",
             "snippet": [
                 {
                     "number": 1190,
@@ -7986,7 +7986,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L2794-L2800",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L2794-L2800",
             "snippet": [
                 {
                     "number": 2794,
@@ -8229,7 +8229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L4427-L4433",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L4427-L4433",
             "snippet": [
                 {
                     "number": 4427,
@@ -8356,7 +8356,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L5136-L5142",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/core/h5p.classes.php#L5136-L5142",
             "snippet": [
                 {
                     "number": 5136,
@@ -8451,7 +8451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/h5p/h5plib/v128/joubel/editor/h5peditor.class.php#L179-L185",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/h5p/h5plib/v128/joubel/editor/h5peditor.class.php#L179-L185",
             "snippet": [
                 {
                     "number": 179,
@@ -8602,7 +8602,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/install.php#L25-L31",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/install.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -8749,7 +8749,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/install.php#L31-L37",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/install.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -8901,7 +8901,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/adodb-lib.inc.php#L36-L42",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/adodb-lib.inc.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -9089,7 +9089,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/adodb-lib.inc.php#L410-L416",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/adodb-lib.inc.php#L410-L416",
             "snippet": [
                 {
                     "number": 410,
@@ -9241,7 +9241,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/adodb-lib.inc.php#L411-L417",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/adodb-lib.inc.php#L411-L417",
             "snippet": [
                 {
                     "number": 411,
@@ -9397,7 +9397,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/adodb-lib.inc.php#L412-L418",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/adodb-lib.inc.php#L412-L418",
             "snippet": [
                 {
                     "number": 412,
@@ -9541,7 +9541,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/adodb-lib.inc.php#L481-L487",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/adodb-lib.inc.php#L481-L487",
             "snippet": [
                 {
                     "number": 481,
@@ -9685,7 +9685,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-informix72.inc.php#L352-L358",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-informix72.inc.php#L352-L358",
             "snippet": [
                 {
                     "number": 352,
@@ -9820,7 +9820,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-mssql.inc.php#L736-L742",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-mssql.inc.php#L736-L742",
             "snippet": [
                 {
                     "number": 736,
@@ -9977,7 +9977,7 @@
                 "limit": 100000
             },
             "subject": "INSERT\"VALUES(!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!'!'''!''values",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-mssqlnative.inc.php#L624-L630",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-mssqlnative.inc.php#L624-L630",
             "snippet": [
                 {
                     "number": 624,
@@ -10253,7 +10253,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-odbtp.inc.php#L471-L477",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-odbtp.inc.php#L471-L477",
             "snippet": [
                 {
                     "number": 471,
@@ -10396,7 +10396,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-sybase.inc.php#L403-L409",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-sybase.inc.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -10503,7 +10503,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-sybase.inc.php#L420-L426",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-sybase.inc.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -10615,7 +10615,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/adodb/drivers/adodb-vfp.inc.php#L62-L68",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/adodb/drivers/adodb-vfp.inc.php#L62-L68",
             "snippet": [
                 {
                     "number": 62,
@@ -10763,7 +10763,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/aws-sdk/src/CloudFront/Signer.php#L171-L177",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/aws-sdk/src/CloudFront/Signer.php#L171-L177",
             "snippet": [
                 {
                     "number": 171,
@@ -10941,7 +10941,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/aws-sdk/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/aws-sdk/src/EndpointV2/Ruleset/RulesetStandardLibrary.php#L13-L19",
             "snippet": [
                 {
                     "number": 13,
@@ -11036,7 +11036,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/behat/classes/behat_session_trait.php#L1109-L1115",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/behat/classes/behat_session_trait.php#L1109-L1115",
             "snippet": [
                 {
                     "number": 1109,
@@ -11292,7 +11292,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/behat/classes/behat_session_trait.php#L1110-L1116",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/behat/classes/behat_session_trait.php#L1110-L1116",
             "snippet": [
                 {
                     "number": 1110,
@@ -11427,7 +11427,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/bennu/iCalendar_rfc2445.php#L141-L147",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/bennu/iCalendar_rfc2445.php#L141-L147",
             "snippet": [
                 {
                     "number": 141,
@@ -11856,7 +11856,7 @@
         {
             "id": "f-a7262e9337",
             "file": "public/lib/classes/component.php",
-            "line": 1649,
+            "line": 1650,
             "column": 38,
             "pattern": "/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/",
             "source": "preg_match()",
@@ -11874,10 +11874,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/component.php#L1646-L1652",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/component.php#L1647-L1653",
             "snippet": [
                 {
-                    "number": 1646,
+                    "number": 1647,
                     "focus": false,
                     "runs": [
                         [
@@ -11887,7 +11887,7 @@
                     ]
                 },
                 {
-                    "number": 1647,
+                    "number": 1648,
                     "focus": false,
                     "runs": [
                         [
@@ -11897,7 +11897,7 @@
                     ]
                 },
                 {
-                    "number": 1648,
+                    "number": 1649,
                     "focus": false,
                     "runs": [
                         [
@@ -11907,7 +11907,7 @@
                     ]
                 },
                 {
-                    "number": 1649,
+                    "number": 1650,
                     "focus": true,
                     "runs": [
                         [
@@ -12045,7 +12045,7 @@
                     ]
                 },
                 {
-                    "number": 1650,
+                    "number": 1651,
                     "focus": false,
                     "runs": [
                         [
@@ -12055,7 +12055,7 @@
                     ]
                 },
                 {
-                    "number": 1651,
+                    "number": 1652,
                     "focus": false,
                     "runs": [
                         [
@@ -12065,7 +12065,7 @@
                     ]
                 },
                 {
-                    "number": 1652,
+                    "number": 1653,
                     "focus": false,
                     "runs": [
                         [
@@ -12097,7 +12097,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/event/base.php#L648-L654",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/event/base.php#L648-L654",
             "snippet": [
                 {
                     "number": 648,
@@ -12228,7 +12228,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/ip_utils.php#L62-L68",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/ip_utils.php#L62-L68",
             "snippet": [
                 {
                     "number": 62,
@@ -12335,7 +12335,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/ip_utils.php#L102-L108",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/ip_utils.php#L102-L108",
             "snippet": [
                 {
                     "number": 102,
@@ -12430,7 +12430,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/output/activity_header.php#L149-L155",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/output/activity_header.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -12601,7 +12601,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L761-L767",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L761-L767",
             "snippet": [
                 {
                     "number": 761,
@@ -12740,7 +12740,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L772-L778",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L772-L778",
             "snippet": [
                 {
                     "number": 772,
@@ -12879,7 +12879,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L783-L789",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L783-L789",
             "snippet": [
                 {
                     "number": 783,
@@ -13026,7 +13026,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L794-L800",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L794-L800",
             "snippet": [
                 {
                     "number": 794,
@@ -13173,7 +13173,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L805-L811",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L805-L811",
             "snippet": [
                 {
                     "number": 805,
@@ -13304,7 +13304,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L966-L972",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L966-L972",
             "snippet": [
                 {
                     "number": 966,
@@ -13451,7 +13451,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/param.php#L977-L983",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/param.php#L977-L983",
             "snippet": [
                 {
                     "number": 977,
@@ -13580,7 +13580,7 @@
         {
             "id": "f-02f0bd4594",
             "file": "public/lib/classes/test/phpunit/phpunit_util.php",
-            "line": 1033,
+            "line": 1034,
             "column": 30,
             "pattern": "| *<!--@coveragelist@-->|s",
             "source": "preg_replace()",
@@ -13603,10 +13603,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/test/phpunit/phpunit_util.php#L1030-L1036",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/test/phpunit/phpunit_util.php#L1031-L1037",
             "snippet": [
                 {
-                    "number": 1030,
+                    "number": 1031,
                     "focus": false,
                     "runs": [
                         [
@@ -13616,7 +13616,7 @@
                     ]
                 },
                 {
-                    "number": 1031,
+                    "number": 1032,
                     "focus": false,
                     "runs": [
                         [
@@ -13626,7 +13626,7 @@
                     ]
                 },
                 {
-                    "number": 1032,
+                    "number": 1033,
                     "focus": false,
                     "runs": [
                         [
@@ -13636,7 +13636,7 @@
                     ]
                 },
                 {
-                    "number": 1033,
+                    "number": 1034,
                     "focus": true,
                     "runs": [
                         [
@@ -13682,7 +13682,7 @@
                     ]
                 },
                 {
-                    "number": 1034,
+                    "number": 1035,
                     "focus": false,
                     "runs": [
                         [
@@ -13692,7 +13692,7 @@
                     ]
                 },
                 {
-                    "number": 1035,
+                    "number": 1036,
                     "focus": false,
                     "runs": [
                         [
@@ -13702,7 +13702,7 @@
                     ]
                 },
                 {
-                    "number": 1036,
+                    "number": 1037,
                     "focus": false,
                     "runs": [
                         [
@@ -13716,7 +13716,7 @@
         {
             "id": "f-02f0bd4594-2",
             "file": "public/lib/classes/test/phpunit/phpunit_util.php",
-            "line": 1101,
+            "line": 1102,
             "column": 39,
             "pattern": "| *<!--@coveragelist@-->|s",
             "source": "preg_replace()",
@@ -13739,10 +13739,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/test/phpunit/phpunit_util.php#L1098-L1104",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/test/phpunit/phpunit_util.php#L1099-L1105",
             "snippet": [
                 {
-                    "number": 1098,
+                    "number": 1099,
                     "focus": false,
                     "runs": [
                         [
@@ -13752,7 +13752,7 @@
                     ]
                 },
                 {
-                    "number": 1099,
+                    "number": 1100,
                     "focus": false,
                     "runs": [
                         [
@@ -13762,7 +13762,7 @@
                     ]
                 },
                 {
-                    "number": 1100,
+                    "number": 1101,
                     "focus": false,
                     "runs": [
                         [
@@ -13772,7 +13772,7 @@
                     ]
                 },
                 {
-                    "number": 1101,
+                    "number": 1102,
                     "focus": true,
                     "runs": [
                         [
@@ -13818,7 +13818,7 @@
                     ]
                 },
                 {
-                    "number": 1102,
+                    "number": 1103,
                     "focus": false,
                     "runs": [
                         [
@@ -13828,7 +13828,7 @@
                     ]
                 },
                 {
-                    "number": 1103,
+                    "number": 1104,
                     "focus": false,
                     "runs": [
                         [
@@ -13838,7 +13838,7 @@
                     ]
                 },
                 {
-                    "number": 1104,
+                    "number": 1105,
                     "focus": false,
                     "runs": [
                         [
@@ -13870,7 +13870,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/text.php#L693-L699",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/text.php#L693-L699",
             "snippet": [
                 {
                     "number": 693,
@@ -14022,7 +14022,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/update/validator.php#L534-L540",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/update/validator.php#L534-L540",
             "snippet": [
                 {
                     "number": 534,
@@ -14258,7 +14258,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/update/validator.php#L535-L541",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/update/validator.php#L535-L541",
             "snippet": [
                 {
                     "number": 535,
@@ -14450,7 +14450,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/update/validator.php#L536-L542",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/update/validator.php#L536-L542",
             "snippet": [
                 {
                     "number": 536,
@@ -14658,7 +14658,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/classes/update/validator.php#L537-L543",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/classes/update/validator.php#L537-L543",
             "snippet": [
                 {
                     "number": 537,
@@ -14878,7 +14878,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/ddl/mysql_sql_generator.php#L221-L227",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/ddl/mysql_sql_generator.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -15021,7 +15021,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/evalmath/evalmath.class.php#L207-L213",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/evalmath/evalmath.class.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -15156,7 +15156,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/filterlib.php#L1136-L1142",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/filterlib.php#L1136-L1142",
             "snippet": [
                 {
                     "number": 1136,
@@ -15307,7 +15307,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/form/classes/external/dynamic_form.php#L102-L108",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/form/classes/external/dynamic_form.php#L102-L108",
             "snippet": [
                 {
                     "number": 102,
@@ -15471,7 +15471,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/formslib.php#L3640-L3646",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/formslib.php#L3640-L3646",
             "snippet": [
                 {
                     "number": 3640,
@@ -15638,7 +15638,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/graphlib.php#L1221-L1227",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/graphlib.php#L1221-L1227",
             "snippet": [
                 {
                     "number": 1221,
@@ -15781,7 +15781,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/guzzlehttp/psr7/src/Uri.php#L115-L121",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/guzzlehttp/psr7/src/Uri.php#L115-L121",
             "snippet": [
                 {
                     "number": 115,
@@ -15917,7 +15917,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/html2text/src/Html2Text.php#L471-L477",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/html2text/src/Html2Text.php#L471-L477",
             "snippet": [
                 {
                     "number": 471,
@@ -16085,7 +16085,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/html2text/src/Html2Text.php#L490-L496",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/html2text/src/Html2Text.php#L490-L496",
             "snippet": [
                 {
                     "number": 490,
@@ -16245,7 +16245,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/htmlpurifier/HTMLPurifier/AttrDef/URI/IPv6.php#L29-L35",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/htmlpurifier/HTMLPurifier/AttrDef/URI/IPv6.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -16345,7 +16345,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/htmlpurifier/HTMLPurifier/AttrDef/URI/IPv6.php#L78-L84",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/htmlpurifier/HTMLPurifier/AttrDef/URI/IPv6.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -16512,7 +16512,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/Markdown.php#L217-L223",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/Markdown.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,
@@ -16648,7 +16648,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/Markdown.php#L693-L699",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/Markdown.php#L693-L699",
             "snippet": [
                 {
                     "number": 693,
@@ -16743,7 +16743,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/Markdown.php#L1450-L1456",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/Markdown.php#L1450-L1456",
             "snippet": [
                 {
                     "number": 1450,
@@ -16894,7 +16894,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/Markdown.php#L1610-L1616",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/Markdown.php#L1610-L1616",
             "snippet": [
                 {
                     "number": 1610,
@@ -16989,7 +16989,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/MarkdownExtra.php#L717-L723",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/MarkdownExtra.php#L717-L723",
             "snippet": [
                 {
                     "number": 717,
@@ -17137,7 +17137,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/markdown/Michelf/MarkdownExtra.php#L844-L850",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/markdown/Michelf/MarkdownExtra.php#L844-L850",
             "snippet": [
                 {
                     "number": 844,
@@ -17244,7 +17244,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L403-L409",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L403-L409",
             "snippet": [
                 {
                     "number": 403,
@@ -17599,7 +17599,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L404-L410",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L404-L410",
             "snippet": [
                 {
                     "number": 404,
@@ -17954,7 +17954,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L405-L411",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L405-L411",
             "snippet": [
                 {
                     "number": 405,
@@ -18316,7 +18316,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L407-L413",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L407-L413",
             "snippet": [
                 {
                     "number": 407,
@@ -18532,7 +18532,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L412-L418",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L412-L418",
             "snippet": [
                 {
                     "number": 412,
@@ -18708,7 +18708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L420-L426",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -18888,7 +18888,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L430-L436",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L430-L436",
             "snippet": [
                 {
                     "number": 430,
@@ -19016,7 +19016,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/minify/matthiasmullie-minify/src/JS.php#L438-L444",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/minify/matthiasmullie-minify/src/JS.php#L438-L444",
             "snippet": [
                 {
                     "number": 438,
@@ -19164,7 +19164,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/moodlelib.php#L7965-L7971",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/moodlelib.php#L7965-L7971",
             "snippet": [
                 {
                     "number": 7965,
@@ -19348,7 +19348,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/moodlelib.php#L7986-L7992",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/moodlelib.php#L7986-L7992",
             "snippet": [
                 {
                     "number": 7986,
@@ -19479,7 +19479,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/mustache/src/Loader/InlineLoader.php#L118-L124",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/mustache/src/Loader/InlineLoader.php#L118-L124",
             "snippet": [
                 {
                     "number": 118,
@@ -19642,7 +19642,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L244-L250",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L244-L250",
             "snippet": [
                 {
                     "number": 244,
@@ -19849,7 +19849,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L251-L257",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L251-L257",
             "snippet": [
                 {
                     "number": 251,
@@ -20056,7 +20056,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L289-L295",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/pear/HTML/QuickForm/Renderer/Default.php#L289-L295",
             "snippet": [
                 {
                     "number": 289,
@@ -20263,7 +20263,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/php-css-parser/src/Parsing/ParserState.php#L153-L159",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/php-css-parser/src/Parsing/ParserState.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -20438,7 +20438,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/php-css-parser/src/Parsing/ParserState.php#L193-L199",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/php-css-parser/src/Parsing/ParserState.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -20573,7 +20573,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/php-css-parser/src/Parsing/ParserState.php#L240-L246",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/php-css-parser/src/Parsing/ParserState.php#L240-L246",
             "snippet": [
                 {
                     "number": 240,
@@ -20708,7 +20708,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/php-css-parser/src/Value/CSSString.php#L53-L59",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/php-css-parser/src/Value/CSSString.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -20840,7 +20840,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/PHPMailer.php#L929-L935",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/PHPMailer.php#L929-L935",
             "snippet": [
                 {
                     "number": 929,
@@ -20992,7 +20992,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/PHPMailer.php#L1410-L1416",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/PHPMailer.php#L1410-L1416",
             "snippet": [
                 {
                     "number": 1410,
@@ -21092,7 +21092,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/PHPMailer.php#L1428-L1434",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/PHPMailer.php#L1428-L1434",
             "snippet": [
                 {
                     "number": 1428,
@@ -21194,7 +21194,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/PHPMailer.php#L2409-L2415",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/PHPMailer.php#L2409-L2415",
             "snippet": [
                 {
                     "number": 2409,
@@ -21425,7 +21425,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/PHPMailer.php#L4687-L4693",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/PHPMailer.php#L4687-L4693",
             "snippet": [
                 {
                     "number": 4687,
@@ -21665,7 +21665,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpmailer/src/SMTP.php#L308-L314",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpmailer/src/SMTP.php#L308-L314",
             "snippet": [
                 {
                     "number": 308,
@@ -21832,7 +21832,7 @@
                 "limit": 100000
             },
             "subject": "(A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A ,'0'!A!)",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1164-L1170",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1164-L1170",
             "snippet": [
                 {
                     "number": 1164,
@@ -21932,7 +21932,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1192-L1198",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1192-L1198",
             "snippet": [
                 {
                     "number": 1192,
@@ -22039,7 +22039,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1463-L1469",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1463-L1469",
             "snippet": [
                 {
                     "number": 1463,
@@ -22134,7 +22134,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1490-L1496",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1490-L1496",
             "snippet": [
                 {
                     "number": 1490,
@@ -22229,7 +22229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1562-L1568",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1562-L1568",
             "snippet": [
                 {
                     "number": 1562,
@@ -22324,7 +22324,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1589-L1595",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1589-L1595",
             "snippet": [
                 {
                     "number": 1589,
@@ -22419,7 +22419,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1653-L1659",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1653-L1659",
             "snippet": [
                 {
                     "number": 1653,
@@ -22526,7 +22526,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1655-L1661",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1655-L1661",
             "snippet": [
                 {
                     "number": 1655,
@@ -22628,7 +22628,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1888-L1894",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L1888-L1894",
             "snippet": [
                 {
                     "number": 1888,
@@ -22723,7 +22723,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L2373-L2379",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Calculation.php#L2373-L2379",
             "snippet": [
                 {
                     "number": 2373,
@@ -22818,7 +22818,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Database/DatabaseAbstract.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -23025,7 +23025,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -23245,7 +23245,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -23345,7 +23345,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -23445,7 +23445,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -23545,7 +23545,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Engine/Operands/StructuredReference.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -23652,7 +23652,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/FormulaParser.php#L216-L222",
             "snippet": [
                 {
                     "number": 216,
@@ -23831,7 +23831,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Functions.php#L166-L172",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/Functions.php#L166-L172",
             "snippet": [
                 {
                     "number": 166,
@@ -23954,7 +23954,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Indirect.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -24049,7 +24049,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Calculation/LookupRef/Offset.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -24156,7 +24156,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/DefinedName.php#L107-L113",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/DefinedName.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -24256,7 +24256,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Helper/Html.php#L654-L660",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Helper/Html.php#L654-L660",
             "snippet": [
                 {
                     "number": 654,
@@ -24383,7 +24383,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Helper/Sample.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -24526,7 +24526,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L30-L36",
             "snippet": [
                 {
                     "number": 30,
@@ -24777,7 +24777,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -24996,7 +24996,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -25187,7 +25187,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -25374,7 +25374,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L34-L40",
             "snippet": [
                 {
                     "number": 34,
@@ -25533,7 +25533,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -25668,7 +25668,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L65-L71",
             "snippet": [
                 {
                     "number": 65,
@@ -25891,7 +25891,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -26086,7 +26086,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L67-L73",
             "snippet": [
                 {
                     "number": 67,
@@ -26277,7 +26277,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -26440,7 +26440,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -26568,7 +26568,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Security/XmlScanner.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -26739,7 +26739,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx.php#L1943-L1949",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Reader/Xlsx.php#L1943-L1949",
             "snippet": [
                 {
                     "number": 1943,
@@ -26954,7 +26954,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L768-L774",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L768-L774",
             "snippet": [
                 {
                     "number": 768,
@@ -27054,7 +27054,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L792-L798",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L792-L798",
             "snippet": [
                 {
                     "number": 792,
@@ -27154,7 +27154,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L816-L822",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L816-L822",
             "snippet": [
                 {
                     "number": 816,
@@ -27254,7 +27254,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L842-L848",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L842-L848",
             "snippet": [
                 {
                     "number": 842,
@@ -27354,7 +27354,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L906-L912",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L906-L912",
             "snippet": [
                 {
                     "number": 906,
@@ -27454,7 +27454,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L947-L953",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L947-L953",
             "snippet": [
                 {
                     "number": 947,
@@ -27561,7 +27561,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L986-L992",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/ReferenceHelper.php#L986-L992",
             "snippet": [
                 {
                     "number": 986,
@@ -27668,7 +27668,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -27879,7 +27879,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -28083,7 +28083,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,
@@ -28178,7 +28178,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L204-L210",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L204-L210",
             "snippet": [
                 {
                     "number": 204,
@@ -28314,7 +28314,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L211-L217",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L211-L217",
             "snippet": [
                 {
                     "number": 211,
@@ -28477,7 +28477,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Formatter.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -28636,7 +28636,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L24-L30",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/FractionFormatter.php#L24-L30",
             "snippet": [
                 {
                     "number": 24,
@@ -28811,7 +28811,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -29010,7 +29010,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L276-L282",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php#L276-L282",
             "snippet": [
                 {
                     "number": 276,
@@ -29209,7 +29209,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L38-L44",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/PercentageFormatter.php#L38-L44",
             "snippet": [
                 {
                     "number": 38,
@@ -29376,7 +29376,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Wizard/Accounting.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -29515,7 +29515,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Style/NumberFormat/Wizard/CurrencyBase.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -29642,7 +29642,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -29777,7 +29777,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Table.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,
@@ -29944,7 +29944,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L57-L63",
             "snippet": [
                 {
                     "number": 57,
@@ -30103,7 +30103,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1301-L1307",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Worksheet/Worksheet.php#L1301-L1307",
             "snippet": [
                 {
                     "number": 1301,
@@ -30198,7 +30198,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L59-L65",
             "snippet": [
                 {
                     "number": 59,
@@ -30305,7 +30305,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -30405,7 +30405,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/Formula.php#L95-L101",
             "snippet": [
                 {
                     "number": 95,
@@ -30505,7 +30505,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Ods/NamedExpressions.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -30605,7 +30605,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L195-L201",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/DefinedNames.php#L195-L201",
             "snippet": [
                 {
                     "number": 195,
@@ -30713,7 +30713,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -30813,7 +30813,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/phpspreadsheet/phpspreadsheet/src/PhpSpreadsheet/Writer/Xlsx/FunctionPrefix.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -30913,7 +30913,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/rtlcss/src/MoodleHQ/RTLCSS/RTLCSS.php#L236-L242",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/rtlcss/src/MoodleHQ/RTLCSS/RTLCSS.php#L236-L242",
             "snippet": [
                 {
                     "number": 236,
@@ -31041,7 +31041,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/rtlcss/src/MoodleHQ/RTLCSS/RTLCSS.php#L239-L245",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/rtlcss/src/MoodleHQ/RTLCSS/RTLCSS.php#L239-L245",
             "snippet": [
                 {
                     "number": 239,
@@ -31183,7 +31183,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/scssphp/src/Compiler.php#L1738-L1744",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/scssphp/src/Compiler.php#L1738-L1744",
             "snippet": [
                 {
                     "number": 1738,
@@ -31337,7 +31337,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/moodle_simplepie.php#L187-L193",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/moodle_simplepie.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -31444,7 +31444,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Item.php#L2301-L2307",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Item.php#L2301-L2307",
             "snippet": [
                 {
                     "number": 2301,
@@ -31735,7 +31735,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Item.php#L2326-L2332",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Item.php#L2326-L2332",
             "snippet": [
                 {
                     "number": 2326,
@@ -32029,7 +32029,7 @@
                 "limit": 100000
             },
             "subject": "</A ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! = ! =",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Sanitize.php#L418-L424",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Sanitize.php#L418-L424",
             "snippet": [
                 {
                     "number": 418,
@@ -32129,7 +32129,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Sanitize.php#L574-L580",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Sanitize.php#L574-L580",
             "snippet": [
                 {
                     "number": 574,
@@ -32236,7 +32236,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/SimplePie.php#L2984-L2990",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/SimplePie.php#L2984-L2990",
             "snippet": [
                 {
                     "number": 2984,
@@ -32527,7 +32527,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/SimplePie.php#L3009-L3015",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/SimplePie.php#L3009-L3015",
             "snippet": [
                 {
                     "number": 3009,
@@ -32818,7 +32818,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Source.php#L469-L475",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Source.php#L469-L475",
             "snippet": [
                 {
                     "number": 469,
@@ -33109,7 +33109,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/simplepie/src/Source.php#L485-L491",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/simplepie/src/Source.php#L485-L491",
             "snippet": [
                 {
                     "number": 485,
@@ -33395,7 +33395,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_filters.php#L207-L213",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_filters.php#L207-L213",
             "snippet": [
                 {
                     "number": 207,
@@ -33535,7 +33535,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_fonts.php#L215-L221",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_fonts.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -33774,7 +33774,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L187-L193",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L187-L193",
             "snippet": [
                 {
                     "number": 187,
@@ -33934,7 +33934,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L189-L195",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L189-L195",
             "snippet": [
                 {
                     "number": 189,
@@ -34078,7 +34078,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1056-L1062",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1056-L1062",
             "snippet": [
                 {
                     "number": 1056,
@@ -34257,7 +34257,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1061-L1067",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1061-L1067",
             "snippet": [
                 {
                     "number": 1061,
@@ -34387,7 +34387,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1067-L1073",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1067-L1073",
             "snippet": [
                 {
                     "number": 1067,
@@ -34589,7 +34589,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1072-L1078",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1072-L1078",
             "snippet": [
                 {
                     "number": 1072,
@@ -34789,7 +34789,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1118-L1124",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1118-L1124",
             "snippet": [
                 {
                     "number": 1118,
@@ -34972,7 +34972,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1172-L1178",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1172-L1178",
             "snippet": [
                 {
                     "number": 1172,
@@ -35128,7 +35128,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1173-L1179",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1173-L1179",
             "snippet": [
                 {
                     "number": 1173,
@@ -35276,7 +35276,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1176-L1182",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1176-L1182",
             "snippet": [
                 {
                     "number": 1176,
@@ -35446,7 +35446,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1220-L1226",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1220-L1226",
             "snippet": [
                 {
                     "number": 1220,
@@ -35657,7 +35657,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1222-L1228",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1222-L1228",
             "snippet": [
                 {
                     "number": 1222,
@@ -35872,7 +35872,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1249-L1255",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1249-L1255",
             "snippet": [
                 {
                     "number": 1249,
@@ -36164,7 +36164,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1679-L1685",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1679-L1685",
             "snippet": [
                 {
                     "number": 1679,
@@ -36388,7 +36388,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1691-L1697",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1691-L1697",
             "snippet": [
                 {
                     "number": 1691,
@@ -36852,7 +36852,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1702-L1708",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1702-L1708",
             "snippet": [
                 {
                     "number": 1702,
@@ -37076,7 +37076,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1705-L1711",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1705-L1711",
             "snippet": [
                 {
                     "number": 1705,
@@ -37240,7 +37240,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1711-L1717",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1711-L1717",
             "snippet": [
                 {
                     "number": 1711,
@@ -37464,7 +37464,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1714-L1720",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1714-L1720",
             "snippet": [
                 {
                     "number": 1714,
@@ -37628,7 +37628,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1721-L1727",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1721-L1727",
             "snippet": [
                 {
                     "number": 1721,
@@ -37911,7 +37911,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1731-L1737",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1731-L1737",
             "snippet": [
                 {
                     "number": 1731,
@@ -38074,7 +38074,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1743-L1749",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1743-L1749",
             "snippet": [
                 {
                     "number": 1743,
@@ -38237,7 +38237,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/include/tcpdf_static.php#L1749-L1755",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/include/tcpdf_static.php#L1749-L1755",
             "snippet": [
                 {
                     "number": 1749,
@@ -38393,7 +38393,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7225-L7231",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7225-L7231",
             "snippet": [
                 {
                     "number": 7225,
@@ -38549,7 +38549,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7228-L7234",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7228-L7234",
             "snippet": [
                 {
                     "number": 7228,
@@ -38757,7 +38757,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7231-L7237",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7231-L7237",
             "snippet": [
                 {
                     "number": 7231,
@@ -38957,7 +38957,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7236-L7242",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7236-L7242",
             "snippet": [
                 {
                     "number": 7236,
@@ -39165,7 +39165,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7239-L7245",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7239-L7245",
             "snippet": [
                 {
                     "number": 7239,
@@ -39365,7 +39365,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7244-L7250",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7244-L7250",
             "snippet": [
                 {
                     "number": 7244,
@@ -39757,7 +39757,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L7250-L7256",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L7250-L7256",
             "snippet": [
                 {
                     "number": 7250,
@@ -39913,7 +39913,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L12603-L12609",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L12603-L12609",
             "snippet": [
                 {
                     "number": 12603,
@@ -40252,7 +40252,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L12608-L12614",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L12608-L12614",
             "snippet": [
                 {
                     "number": 12608,
@@ -40395,7 +40395,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L12609-L12615",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L12609-L12615",
             "snippet": [
                 {
                     "number": 12609,
@@ -40531,7 +40531,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L14899-L14905",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L14899-L14905",
             "snippet": [
                 {
                     "number": 14899,
@@ -40675,7 +40675,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L14900-L14906",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L14900-L14906",
             "snippet": [
                 {
                     "number": 14900,
@@ -40838,7 +40838,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L15164-L15170",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L15164-L15170",
             "snippet": [
                 {
                     "number": 15164,
@@ -40974,7 +40974,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16512-L16518",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16512-L16518",
             "snippet": [
                 {
                     "number": 16512,
@@ -41130,7 +41130,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16520-L16526",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16520-L16526",
             "snippet": [
                 {
                     "number": 16520,
@@ -41286,7 +41286,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16543-L16549",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16543-L16549",
             "snippet": [
                 {
                     "number": 16543,
@@ -41470,7 +41470,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16559-L16565",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16559-L16565",
             "snippet": [
                 {
                     "number": 16559,
@@ -41654,7 +41654,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16599-L16605",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16599-L16605",
             "snippet": [
                 {
                     "number": 16599,
@@ -41806,7 +41806,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16600-L16606",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16600-L16606",
             "snippet": [
                 {
                     "number": 16600,
@@ -41958,7 +41958,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16612-L16618",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16612-L16618",
             "snippet": [
                 {
                     "number": 16612,
@@ -42086,7 +42086,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16613-L16619",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16613-L16619",
             "snippet": [
                 {
                     "number": 16613,
@@ -42242,7 +42242,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16614-L16620",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16614-L16620",
             "snippet": [
                 {
                     "number": 16614,
@@ -42370,7 +42370,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16624-L16630",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16624-L16630",
             "snippet": [
                 {
                     "number": 16624,
@@ -42685,7 +42685,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16628-L16634",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16628-L16634",
             "snippet": [
                 {
                     "number": 16628,
@@ -42872,7 +42872,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16629-L16635",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16629-L16635",
             "snippet": [
                 {
                     "number": 16629,
@@ -43023,7 +43023,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L16631-L16637",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L16631-L16637",
             "snippet": [
                 {
                     "number": 16631,
@@ -43202,7 +43202,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L17941-L17947",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L17941-L17947",
             "snippet": [
                 {
                     "number": 17941,
@@ -43333,7 +43333,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L17942-L17948",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L17942-L17948",
             "snippet": [
                 {
                     "number": 17942,
@@ -43464,7 +43464,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L17944-L17950",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L17944-L17950",
             "snippet": [
                 {
                     "number": 17944,
@@ -43615,7 +43615,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L17981-L17987",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L17981-L17987",
             "snippet": [
                 {
                     "number": 17981,
@@ -43838,7 +43838,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L18156-L18162",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L18156-L18162",
             "snippet": [
                 {
                     "number": 18156,
@@ -43969,7 +43969,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L18157-L18163",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L18157-L18163",
             "snippet": [
                 {
                     "number": 18157,
@@ -44100,7 +44100,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L18158-L18164",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L18158-L18164",
             "snippet": [
                 {
                     "number": 18158,
@@ -44251,7 +44251,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L18186-L18192",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L18186-L18192",
             "snippet": [
                 {
                     "number": 18186,
@@ -44374,7 +44374,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L19146-L19152",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L19146-L19152",
             "snippet": [
                 {
                     "number": 19146,
@@ -44558,7 +44558,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23077-L23083",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23077-L23083",
             "snippet": [
                 {
                     "number": 23077,
@@ -44714,7 +44714,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23080-L23086",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23080-L23086",
             "snippet": [
                 {
                     "number": 23080,
@@ -44922,7 +44922,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23084-L23090",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23084-L23090",
             "snippet": [
                 {
                     "number": 23084,
@@ -45130,7 +45130,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23088-L23094",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23088-L23094",
             "snippet": [
                 {
                     "number": 23088,
@@ -45338,7 +45338,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23092-L23098",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23092-L23098",
             "snippet": [
                 {
                     "number": 23092,
@@ -45546,7 +45546,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23097-L23103",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23097-L23103",
             "snippet": [
                 {
                     "number": 23097,
@@ -45938,7 +45938,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23108-L23114",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23108-L23114",
             "snippet": [
                 {
                     "number": 23108,
@@ -46153,7 +46153,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23109-L23115",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23109-L23115",
             "snippet": [
                 {
                     "number": 23109,
@@ -46289,7 +46289,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23407-L23413",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23407-L23413",
             "snippet": [
                 {
                     "number": 23407,
@@ -46465,7 +46465,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23424-L23430",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23424-L23430",
             "snippet": [
                 {
                     "number": 23424,
@@ -46805,7 +46805,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23442-L23448",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23442-L23448",
             "snippet": [
                 {
                     "number": 23442,
@@ -46981,7 +46981,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23581-L23587",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23581-L23587",
             "snippet": [
                 {
                     "number": 23581,
@@ -47169,7 +47169,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23586-L23592",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23586-L23592",
             "snippet": [
                 {
                     "number": 23586,
@@ -47361,7 +47361,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23591-L23597",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23591-L23597",
             "snippet": [
                 {
                     "number": 23591,
@@ -47553,7 +47553,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23596-L23602",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23596-L23602",
             "snippet": [
                 {
                     "number": 23596,
@@ -47745,7 +47745,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23601-L23607",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23601-L23607",
             "snippet": [
                 {
                     "number": 23601,
@@ -47937,7 +47937,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23606-L23612",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23606-L23612",
             "snippet": [
                 {
                     "number": 23606,
@@ -48129,7 +48129,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23704-L23710",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23704-L23710",
             "snippet": [
                 {
                     "number": 23704,
@@ -48297,7 +48297,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23705-L23711",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23705-L23711",
             "snippet": [
                 {
                     "number": 23705,
@@ -48465,7 +48465,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23706-L23712",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23706-L23712",
             "snippet": [
                 {
                     "number": 23706,
@@ -48656,7 +48656,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L23739-L23745",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L23739-L23745",
             "snippet": [
                 {
                     "number": 23739,
@@ -48816,7 +48816,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L24108-L24114",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L24108-L24114",
             "snippet": [
                 {
                     "number": 24108,
@@ -49027,7 +49027,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf.php#L24497-L24503",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf.php#L24497-L24503",
             "snippet": [
                 {
                     "number": 24497,
@@ -49174,7 +49174,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tcpdf/tcpdf_barcodes_2d.php#L311-L317",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tcpdf/tcpdf_barcodes_2d.php#L311-L317",
             "snippet": [
                 {
                     "number": 311,
@@ -49305,7 +49305,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/tokeniserlib.php#L364-L370",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/tokeniserlib.php#L364-L370",
             "snippet": [
                 {
                     "number": 364,
@@ -49400,7 +49400,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/webauthn/src/WebAuthn.php#L584-L590",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/webauthn/src/WebAuthn.php#L584-L590",
             "snippet": [
                 {
                     "number": 584,
@@ -49549,7 +49549,7 @@
                 "limit": 100000
             },
             "subject": "BEGIN PUBLIC KEY-\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n!END PUBLIC KEY",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/webauthn/src/WebAuthn.php#L679-L685",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/webauthn/src/WebAuthn.php#L679-L685",
             "snippet": [
                 {
                     "number": 679,
@@ -49772,7 +49772,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L820-L826",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L820-L826",
             "snippet": [
                 {
                     "number": 820,
@@ -50032,7 +50032,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1032-L1038",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1032-L1038",
             "snippet": [
                 {
                     "number": 1032,
@@ -50180,7 +50180,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1036-L1042",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1036-L1042",
             "snippet": [
                 {
                     "number": 1036,
@@ -50336,7 +50336,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1040-L1046",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1040-L1046",
             "snippet": [
                 {
                     "number": 1040,
@@ -50487,7 +50487,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1273-L1279",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1273-L1279",
             "snippet": [
                 {
                     "number": 1273,
@@ -50638,7 +50638,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1276-L1282",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1276-L1282",
             "snippet": [
                 {
                     "number": 1276,
@@ -50781,7 +50781,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/weblib.php#L1277-L1283",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/weblib.php#L1277-L1283",
             "snippet": [
                 {
                     "number": 1277,
@@ -50924,7 +50924,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L232-L238",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L232-L238",
             "snippet": [
                 {
                     "number": 232,
@@ -51123,7 +51123,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L265-L271",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L265-L271",
             "snippet": [
                 {
                     "number": 265,
@@ -51234,7 +51234,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L267-L273",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L267-L273",
             "snippet": [
                 {
                     "number": 267,
@@ -51345,7 +51345,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L271-L277",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L271-L277",
             "snippet": [
                 {
                     "number": 271,
@@ -51456,7 +51456,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L273-L279",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L273-L279",
             "snippet": [
                 {
                     "number": 273,
@@ -51567,7 +51567,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L278-L284",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L278-L284",
             "snippet": [
                 {
                     "number": 278,
@@ -51790,7 +51790,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L283-L289",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L283-L289",
             "snippet": [
                 {
                     "number": 283,
@@ -51969,7 +51969,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L286-L292",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -52148,7 +52148,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L295-L301",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L295-L301",
             "snippet": [
                 {
                     "number": 295,
@@ -52379,7 +52379,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L332-L338",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L332-L338",
             "snippet": [
                 {
                     "number": 332,
@@ -52526,7 +52526,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L343-L349",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L343-L349",
             "snippet": [
                 {
                     "number": 343,
@@ -52653,7 +52653,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L349-L355",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L349-L355",
             "snippet": [
                 {
                     "number": 349,
@@ -52780,7 +52780,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L357-L363",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L357-L363",
             "snippet": [
                 {
                     "number": 357,
@@ -52907,7 +52907,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/wiki_to_markdown.php#L360-L366",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/wiki_to_markdown.php#L360-L366",
             "snippet": [
                 {
                     "number": 360,
@@ -53034,7 +53034,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/lib/xmldb/xmldb_object.php#L375-L381",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/lib/xmldb/xmldb_object.php#L375-L381",
             "snippet": [
                 {
                     "number": 375,
@@ -53197,7 +53197,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/message/lib.php#L753-L759",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/message/lib.php#L753-L759",
             "snippet": [
                 {
                     "number": 753,
@@ -53356,7 +53356,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/assign/gradingtable.php#L1883-L1889",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/assign/gradingtable.php#L1883-L1889",
             "snippet": [
                 {
                     "number": 1883,
@@ -53511,7 +53511,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/assign/submission/onlinetext/locallib.php#L610-L616",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/assign/submission/onlinetext/locallib.php#L610-L616",
             "snippet": [
                 {
                     "number": 610,
@@ -53794,7 +53794,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/assign/submission/onlinetext/locallib.php#L637-L643",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/assign/submission/onlinetext/locallib.php#L637-L643",
             "snippet": [
                 {
                     "number": 637,
@@ -54082,7 +54082,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/book/tool/importhtml/locallib.php#L219-L225",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/book/tool/importhtml/locallib.php#L219-L225",
             "snippet": [
                 {
                     "number": 219,
@@ -54229,7 +54229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/scorm/locallib.php#L1446-L1452",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/scorm/locallib.php#L1446-L1452",
             "snippet": [
                 {
                     "number": 1446,
@@ -54372,7 +54372,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/nwiki.php#L165-L171",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/nwiki.php#L165-L171",
             "snippet": [
                 {
                     "number": 165,
@@ -54539,7 +54539,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/nwiki.php#L212-L218",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/nwiki.php#L212-L218",
             "snippet": [
                 {
                     "number": 212,
@@ -54694,7 +54694,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/nwiki.php#L216-L222",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/nwiki.php#L216-L222",
             "snippet": [
                 {
                     "number": 216,
@@ -54849,7 +54849,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/wikimarkup.php#L156-L162",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/wikimarkup.php#L156-L162",
             "snippet": [
                 {
                     "number": 156,
@@ -55080,7 +55080,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/wikimarkup.php#L364-L370",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/wikimarkup.php#L364-L370",
             "snippet": [
                 {
                     "number": 364,
@@ -55251,7 +55251,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/wiki/parser/markups/wikimarkup.php#L367-L373",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/wiki/parser/markups/wikimarkup.php#L367-L373",
             "snippet": [
                 {
                     "number": 367,
@@ -55406,7 +55406,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/mod/workshop/view.php#L98-L104",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/mod/workshop/view.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,
@@ -55577,7 +55577,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/privacy/classes/local/request/contextlist.php#L142-L148",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/privacy/classes/local/request/contextlist.php#L142-L148",
             "snippet": [
                 {
                     "number": 142,
@@ -55740,7 +55740,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/question/format/gift/format.php#L643-L649",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/question/format/gift/format.php#L643-L649",
             "snippet": [
                 {
                     "number": 643,
@@ -55842,7 +55842,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/question/type/multianswer/backup/moodle2/restore_qtype_multianswer_plugin.class.php#L121-L127",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/question/type/multianswer/backup/moodle2/restore_qtype_multianswer_plugin.class.php#L121-L127",
             "snippet": [
                 {
                     "number": 121,
@@ -55944,7 +55944,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/question/type/multianswer/questiontype.php#L418-L424",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/question/type/multianswer/questiontype.php#L418-L424",
             "snippet": [
                 {
                     "number": 418,
@@ -56044,7 +56044,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/question/type/multianswer/questiontype.php#L527-L533",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/question/type/multianswer/questiontype.php#L527-L533",
             "snippet": [
                 {
                     "number": 527,
@@ -56139,7 +56139,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/question/type/ordering/question.php#L252-L258",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/question/type/ordering/question.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -56282,7 +56282,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/repository/url/lib.php#L241-L247",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/repository/url/lib.php#L241-L247",
             "snippet": [
                 {
                     "number": 241,
@@ -56462,7 +56462,7 @@
                 "limit": 100000
             },
             "subject": "URL(!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/repository/url/locallib.php#L722-L728",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/repository/url/locallib.php#L722-L728",
             "snippet": [
                 {
                     "number": 722,
@@ -56557,7 +56557,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/tag/classes/index_builder.php#L119-L125",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/tag/classes/index_builder.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,
@@ -56704,7 +56704,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/moodle/moodle/blob/5e563793027f2dc1cc76cc4f238cff9838b483ab/public/tag/classes/index_builder.php#L120-L126",
+            "permalink": "https://github.com/moodle/moodle/blob/f9d73c4aefc3c3b0b47f422a9148673476a76976/public/tag/classes/index_builder.php#L120-L126",
             "snippet": [
                 {
                     "number": 120,

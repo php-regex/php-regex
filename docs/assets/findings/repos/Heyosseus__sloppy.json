@@ -1,7 +1,7 @@
 {
     "repo": "Heyosseus/sloppy",
     "github": "Heyosseus/sloppy",
-    "sha": "07bb67c9e2462b8660077fca95d17530039847b8",
+    "sha": "dd755581e312536ee66f3540ae5d3f5cf3135154",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/PlaceholderImplementationRule.php#L58-L64",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/PlaceholderImplementationRule.php#L58-L64",
             "snippet": [
                 {
                     "number": 58,
@@ -192,7 +192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/UnexplainedSuppressionRule.php#L168-L174",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/UnexplainedSuppressionRule.php#L168-L174",
             "snippet": [
                 {
                     "number": 168,
@@ -331,7 +331,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/UnexplainedSuppressionRule.php#L182-L188",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/UnexplainedSuppressionRule.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,
@@ -470,7 +470,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/UnexplainedSuppressionRule.php#L214-L220",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/UnexplainedSuppressionRule.php#L214-L220",
             "snippet": [
                 {
                     "number": 214,
@@ -565,7 +565,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/UnexplainedSuppressionRule.php#L215-L221",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/UnexplainedSuppressionRule.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -660,7 +660,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/Heyosseus/sloppy/blob/07bb67c9e2462b8660077fca95d17530039847b8/src/Rules/Php/UnexplainedSuppressionRule.php#L217-L223",
+            "permalink": "https://github.com/Heyosseus/sloppy/blob/dd755581e312536ee66f3540ae5d3f5cf3135154/src/Rules/Php/UnexplainedSuppressionRule.php#L217-L223",
             "snippet": [
                 {
                     "number": 217,

@@ -11,7 +11,7 @@ findings_warn: 1
 findings_php: "8.0.2"
 findings_pcre: "10.35"
 findings_committed: 2026-11-28
-findings_rank: 211
+findings_rank: 212
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "~(\"league/flysystem\": \"\\^[a-zA-Z0-9\\.-]+\")~ms"

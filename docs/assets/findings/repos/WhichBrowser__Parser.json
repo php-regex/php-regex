@@ -1,7 +1,7 @@
 {
     "repo": "WhichBrowser/Parser",
     "github": "WhichBrowser/Parser",
-    "sha": "581d614d686bfbec3529ad60562a5213ac5d8d72",
+    "sha": "bd5e538391b1fb12949d765208d76992f29b9b4a",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Application.php#L359-L365",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Application.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -403,7 +403,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Application.php#L391-L397",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Application.php#L391-L397",
             "snippet": [
                 {
                     "number": 391,
@@ -758,6 +758,292 @@
             ]
         },
         {
+            "id": "f-2790a63e37",
+            "file": "src/Analyser/Header/Useragent/Browser.php",
+            "line": 425,
+            "column": 24,
+            "pattern": "/Trident\\/[789](?:[^()]|\\([^()]*\\))*?; rv:([0-9.]*)(?:; (?!IEMobile|WebBrowser|WPDesktop)[^;()]+)*\\)/u",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.nested",
+                    "message": "Nested quantifiers in \"(?:[^()]|\\([^()]*\\))\" at offset 14 can cause catastrophic backtracking.",
+                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
+                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.nested",
+                    "message": "Nested quantifiers in \"(?:; (?!IEMobile|WebBrowser|WP…\" at offset 50 can cause catastrophic backtracking.",
+                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
+                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L422-L428",
+            "snippet": [
+                {
+                    "number": 422,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 423,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 424,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 425,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Trident\\/",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "789",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "()",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\(",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "()",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\)",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "; rv:",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "0",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "-",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "9.",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "; ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(?!",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "IEMobile",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "WebBrowser",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "WPDesktop",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ";()",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "\\)",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "u",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $ua, $match)) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 426,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->name = 'Internet Explorer';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 427,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->version = new Version([ 'value' => $match[1] ]);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 428,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->data->browser->type = Constants\\BrowserType::BROWSER;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-ba0e32329d",
             "file": "src/Analyser/Header/Useragent/Browser.php",
             "line": 1037,
@@ -778,7 +1064,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
             "snippet": [
                 {
                     "number": 1034,
@@ -1157,7 +1443,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
             "snippet": [
                 {
                     "number": 1456,
@@ -1456,7 +1742,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
             "snippet": [
                 {
                     "number": 1140,
@@ -1617,7 +1903,7 @@
         {
             "id": "f-1f4cf00120",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 209,
+            "line": 237,
             "column": 32,
             "pattern": "/Andr[0o]id(?: )?(?:AllPhone_|CyanogenMod_|OUYA )?(?:\\/)?v?([0-9.]+)/ui",
             "source": "preg_match()",
@@ -1647,10 +1933,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L206-L212",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L234-L240",
             "snippet": [
                 {
-                    "number": 206,
+                    "number": 234,
                     "focus": false,
                     "runs": [
                         [
@@ -1660,7 +1946,7 @@
                     ]
                 },
                 {
-                    "number": 207,
+                    "number": 235,
                     "focus": false,
                     "runs": [
                         [
@@ -1670,7 +1956,7 @@
                     ]
                 },
                 {
-                    "number": 208,
+                    "number": 236,
                     "focus": false,
                     "runs": [
                         [
@@ -1680,7 +1966,7 @@
                     ]
                 },
                 {
-                    "number": 209,
+                    "number": 237,
                     "focus": true,
                     "runs": [
                         [
@@ -1838,7 +2124,7 @@
                     ]
                 },
                 {
-                    "number": 210,
+                    "number": 238,
                     "focus": false,
                     "runs": [
                         [
@@ -1848,7 +2134,7 @@
                     ]
                 },
                 {
-                    "number": 211,
+                    "number": 239,
                     "focus": false,
                     "runs": [
                         [
@@ -1858,7 +2144,7 @@
                     ]
                 },
                 {
-                    "number": 212,
+                    "number": 240,
                     "focus": false,
                     "runs": [
                         [
@@ -1872,7 +2158,7 @@
         {
             "id": "f-44035f9930",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 270,
+            "line": 298,
             "column": 36,
             "pattern": "/^(?U)([^\\/]+)(?U)(?:(?:_CMCC_TD|_CMCC|_TD|_TDLTE|_LTE)?\\/[^\\/]*)? Linux\\/[0-9.+]+ Android\\/[0-9.]+/u",
             "source": "preg_match()",
@@ -1897,10 +2183,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L267-L273",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L295-L301",
             "snippet": [
                 {
-                    "number": 267,
+                    "number": 295,
                     "focus": false,
                     "runs": [
                         [
@@ -1910,7 +2196,7 @@
                     ]
                 },
                 {
-                    "number": 268,
+                    "number": 296,
                     "focus": false,
                     "runs": [
                         [
@@ -1920,7 +2206,7 @@
                     ]
                 },
                 {
-                    "number": 269,
+                    "number": 297,
                     "focus": false,
                     "runs": [
                         [
@@ -1930,7 +2216,7 @@
                     ]
                 },
                 {
-                    "number": 270,
+                    "number": 298,
                     "focus": true,
                     "runs": [
                         [
@@ -2136,7 +2422,7 @@
                     ]
                 },
                 {
-                    "number": 271,
+                    "number": 299,
                     "focus": false,
                     "runs": [
                         [
@@ -2146,7 +2432,7 @@
                     ]
                 },
                 {
-                    "number": 272,
+                    "number": 300,
                     "focus": false,
                     "runs": [
                         [
@@ -2156,7 +2442,7 @@
                     ]
                 },
                 {
-                    "number": 273,
+                    "number": 301,
                     "focus": false,
                     "runs": [
                         [
@@ -2170,7 +2456,7 @@
         {
             "id": "f-8ce0a3b53a",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 272,
+            "line": 300,
             "column": 42,
             "pattern": "/^(?U)([^\\/]+)(?U)(?:(?:_CMCC_TD|_CMCC|_TD|_TDLTE|_LTE)?\\/[^\\/]*)? Android(_OS)?\\/[0-9.]+/u",
             "source": "preg_match()",
@@ -2195,10 +2481,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L269-L275",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L297-L303",
             "snippet": [
                 {
-                    "number": 269,
+                    "number": 297,
                     "focus": false,
                     "runs": [
                         [
@@ -2208,7 +2494,7 @@
                     ]
                 },
                 {
-                    "number": 270,
+                    "number": 298,
                     "focus": false,
                     "runs": [
                         [
@@ -2218,7 +2504,7 @@
                     ]
                 },
                 {
-                    "number": 271,
+                    "number": 299,
                     "focus": false,
                     "runs": [
                         [
@@ -2228,7 +2514,7 @@
                     ]
                 },
                 {
-                    "number": 272,
+                    "number": 300,
                     "focus": true,
                     "runs": [
                         [
@@ -2426,7 +2712,7 @@
                     ]
                 },
                 {
-                    "number": 273,
+                    "number": 301,
                     "focus": false,
                     "runs": [
                         [
@@ -2436,7 +2722,7 @@
                     ]
                 },
                 {
-                    "number": 274,
+                    "number": 302,
                     "focus": false,
                     "runs": [
                         [
@@ -2446,7 +2732,7 @@
                     ]
                 },
                 {
-                    "number": 275,
+                    "number": 303,
                     "focus": false,
                     "runs": [
                         [
@@ -2460,7 +2746,7 @@
         {
             "id": "f-dea3ea7de9",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 274,
+            "line": 302,
             "column": 42,
             "pattern": "/^(?U)([^\\/]+)(?U)(?:(?:_CMCC_TD|_CMCC|_TD|_TDLTE|_LTE)?\\/[^\\/]*)? Release\\/[0-9.]+/u",
             "source": "preg_match()",
@@ -2485,10 +2771,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L271-L277",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L299-L305",
             "snippet": [
                 {
-                    "number": 271,
+                    "number": 299,
                     "focus": false,
                     "runs": [
                         [
@@ -2498,7 +2784,7 @@
                     ]
                 },
                 {
-                    "number": 272,
+                    "number": 300,
                     "focus": false,
                     "runs": [
                         [
@@ -2508,7 +2794,7 @@
                     ]
                 },
                 {
-                    "number": 273,
+                    "number": 301,
                     "focus": false,
                     "runs": [
                         [
@@ -2518,7 +2804,7 @@
                     ]
                 },
                 {
-                    "number": 274,
+                    "number": 302,
                     "focus": true,
                     "runs": [
                         [
@@ -2696,7 +2982,7 @@
                     ]
                 },
                 {
-                    "number": 275,
+                    "number": 303,
                     "focus": false,
                     "runs": [
                         [
@@ -2706,7 +2992,7 @@
                     ]
                 },
                 {
-                    "number": 276,
+                    "number": 304,
                     "focus": false,
                     "runs": [
                         [
@@ -2716,7 +3002,7 @@
                     ]
                 },
                 {
-                    "number": 277,
+                    "number": 305,
                     "focus": false,
                     "runs": [
                         [
@@ -2730,7 +3016,7 @@
         {
             "id": "f-6839743b82",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 1388,
+            "line": 1416,
             "column": 28,
             "pattern": "/Nokia-?([^\\/;\\)\\s]+)[\\s|\\/|;|\\)]/u",
             "source": "preg_match()",
@@ -2748,10 +3034,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L1385-L1391",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L1413-L1419",
             "snippet": [
                 {
-                    "number": 1385,
+                    "number": 1413,
                     "focus": false,
                     "runs": [
                         [
@@ -2761,7 +3047,7 @@
                     ]
                 },
                 {
-                    "number": 1386,
+                    "number": 1414,
                     "focus": false,
                     "runs": [
                         [
@@ -2771,7 +3057,7 @@
                     ]
                 },
                 {
-                    "number": 1387,
+                    "number": 1415,
                     "focus": false,
                     "runs": [
                         [
@@ -2781,7 +3067,7 @@
                     ]
                 },
                 {
-                    "number": 1388,
+                    "number": 1416,
                     "focus": true,
                     "runs": [
                         [
@@ -2863,7 +3149,7 @@
                     ]
                 },
                 {
-                    "number": 1389,
+                    "number": 1417,
                     "focus": false,
                     "runs": [
                         [
@@ -2873,7 +3159,7 @@
                     ]
                 },
                 {
-                    "number": 1390,
+                    "number": 1418,
                     "focus": false,
                     "runs": [
                         [
@@ -2883,7 +3169,7 @@
                     ]
                 },
                 {
-                    "number": 1391,
+                    "number": 1419,
                     "focus": false,
                     "runs": [
                         [
@@ -2897,7 +3183,7 @@
         {
             "id": "f-0ab5aaa356",
             "file": "src/Analyser/Header/Useragent/Os.php",
-            "line": 2248,
+            "line": 2276,
             "column": 28,
             "pattern": "/《붉은별》\\/([0-9.]*)/iu",
             "source": "preg_match()",
@@ -2915,10 +3201,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/581d614d686bfbec3529ad60562a5213ac5d8d72/src/Analyser/Header/Useragent/Os.php#L2245-L2251",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L2273-L2279",
             "snippet": [
                 {
-                    "number": 2245,
+                    "number": 2273,
                     "focus": false,
                     "runs": [
                         [
@@ -2928,7 +3214,7 @@
                     ]
                 },
                 {
-                    "number": 2246,
+                    "number": 2274,
                     "focus": false,
                     "runs": [
                         [
@@ -2938,7 +3224,7 @@
                     ]
                 },
                 {
-                    "number": 2247,
+                    "number": 2275,
                     "focus": false,
                     "runs": [
                         [
@@ -2948,7 +3234,7 @@
                     ]
                 },
                 {
-                    "number": 2248,
+                    "number": 2276,
                     "focus": true,
                     "runs": [
                         [
@@ -3018,7 +3304,7 @@
                     ]
                 },
                 {
-                    "number": 2249,
+                    "number": 2277,
                     "focus": false,
                     "runs": [
                         [
@@ -3028,7 +3314,7 @@
                     ]
                 },
                 {
-                    "number": 2250,
+                    "number": 2278,
                     "focus": false,
                     "runs": [
                         [
@@ -3038,7 +3324,7 @@
                     ]
                 },
                 {
-                    "number": 2251,
+                    "number": 2279,
                     "focus": false,
                     "runs": [
                         [
