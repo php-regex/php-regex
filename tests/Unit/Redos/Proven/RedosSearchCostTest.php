@@ -1314,8 +1314,10 @@ final class RedosSearchCostTest extends TestCase
         yield 'a bounded repeat of a class in a loop' => ['pattern' => '/(?:[a-z]{1,30}\.)*com!/', 'run' => 'a.', 'breaker' => '!', 'words' => 500];
         yield 'a bounded repeat in a possessive loop' => ['pattern' => '/(?:(?:a{1,20} )*+)?+\w{64}!/', 'run' => 'a ', 'breaker' => '!', 'words' => 500];
         // The "b" after the run is the code unit PCRE2 requires before it
-        // tries any attempt.
-        yield 'an atomic loop in a lookahead' => ['pattern' => '/(?=(?>a+)+b)/', 'run' => 'a', 'breaker' => '!b', 'words' => 500];
+        // tries any attempt. Each attempt reads the run once: 1.1 then
+        // 16 ms on 2,000 then 8,000 "a", where 500 take 0.1 ms, too little
+        // for the clock to tell eight times from sixteen.
+        yield 'an atomic loop in a lookahead' => ['pattern' => '/(?=(?>a+)+b)/', 'run' => 'a', 'breaker' => '!b', 'words' => 2000];
         // The atomic group is kept with every way through it: its first
         // branch reads "a0" into "[^x]++", which reads the rest of the run.
         yield 'a word read into a loop of an atomic group' => ['pattern' => '/a(?>(?:\d++[^x]++|c*!)|(?=ac{2,5})a{1,100})./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
