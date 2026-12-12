@@ -20,6 +20,7 @@ codes:
 PHP read the first character of the pattern as its delimiter, and refused it: a letter, a digit, a backslash or a NUL byte cannot be one.
 
 ```php
+$value = 'FOO';
 preg_match('foo/i', $value);
 // preg_match(): Delimiter must not be alphanumeric, backslash, or NUL byte
 ```
@@ -35,6 +36,7 @@ A PHP pattern is an expression between two delimiters, then its modifiers. Any c
 **The expression stands alone.** It comes from a tester or a language that writes no delimiters, and it starts with a letter or a digit:
 
 ```php
+$value = 'aabb';
 preg_match('a{2}b{2}a', $value);
 // preg_match(): Delimiter must not be alphanumeric, backslash, or NUL byte
 ```
@@ -42,6 +44,7 @@ preg_match('a{2}b{2}a', $value);
 **The expression starts with a backslash.** An escape puts a backslash first, and the backslash cannot open the pattern:
 
 ```php
+$value = '42';
 preg_match('\d+\d', $value);
 // preg_match(): Delimiter must not be alphanumeric, backslash, or NUL byte
 ```
@@ -49,6 +52,7 @@ preg_match('\d+\d', $value);
 **A NUL byte comes first.** ASCII text in UTF-16BE begins with one:
 
 ```php
+$value = 'a';
 preg_match("\x00/a/", $value);
 // preg_match(): Delimiter must not be alphanumeric, backslash, or NUL byte
 ```

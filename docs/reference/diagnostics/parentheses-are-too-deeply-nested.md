@@ -15,6 +15,7 @@ codes:
 The pattern opens groups one inside another more times than PCRE2 follows.
 
 ```php
+$value = 'a';
 preg_match('/(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))/', $value);
 // preg_match(): Compilation failed: parentheses are too deeply nested at offset 251
 ```
@@ -28,6 +29,7 @@ A group inside a group costs one level, and PCRE2 stops at 250 levels.
 **Every kind of group counts.** A non-capturing group, an atomic group and a lookaround take a level as a capturing group does:
 
 ```php
+$value = 'a';
 $pattern = '/' . str_repeat('(?:', 251) . 'a' . str_repeat(')', 251) . '/';
 preg_match($pattern, $value);
 // preg_match(): Compilation failed: parentheses are too deeply nested at offset 753
@@ -38,6 +40,7 @@ preg_match($pattern, $value);
 **A pattern built in a loop.** A loop that folds the alternatives one around the other adds a level at each iteration:
 
 ```php
+$text = 'the word7 is here';
 $words = array_map(static fn (int $i): string => 'word' . $i, range(1, 260));
 $alternation = preg_quote($words[0], '/');
 foreach (array_slice($words, 1) as $word) {
@@ -54,6 +57,9 @@ preg_match($pattern, $text);
 Flatten the pattern: a group that wraps one item adds a level and nothing else.
 
 ```php
+$date = '2026-11';
+$words = array_map(static fn (int $i): string => 'word' . $i, range(1, 260));
+
 // Before: five groups, and the code reads the second and the fourth
 preg_match('/(((\d{4}))-((\d{2})))/', $date, $matches);
 

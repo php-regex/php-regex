@@ -15,6 +15,7 @@ codes:
 A counted repeat asks for more repetitions than PCRE2 accepts.
 
 ```php
+$value = 'aaa';
 preg_match('/a{70000}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 7
 ```
@@ -28,6 +29,7 @@ Both numbers of a `{…}` repeat are checked when the pattern compiles, and neit
 **A minimum above the ceiling.**
 
 ```php
+$value = 'aaa';
 preg_match('/a{65536,}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 7
 ```
@@ -37,6 +39,7 @@ The repeat has no maximum. The minimum alone is too large.
 **An upper bound above the ceiling.**
 
 ```php
+$value = 'aaa';
 preg_match('/a{0,100000}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 10
 ```
@@ -46,11 +49,12 @@ The second number is checked as well: `/a{0,65536}/` and `/a{,65536}/` are refus
 **A bound that comes from a variable.**
 
 ```php
+$value = 'aaa';
 preg_match('/a{1,9223372036854775807}/', $value);
 // preg_match(): Compilation failed: number too big in {} quantifier at offset 23
 ```
 
-The upper bound stands for <q>no limit</q>. For PCRE2 it is a number too large. PCRE2 10.49 prints offset 23, the end of the number; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print 9, past the fifth digit, where the number already passes 65535. The other offsets of this page are the same on every release.
+The upper bound stands for <q>no limit</q>. For PCRE2 it is a number too large. PCRE2 10.49 prints offset 23, the end of the number, and so do the 10.46 that Debian 13 packages and the 10.47 that Alpine Linux 3.23 packages; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print 9, past the fifth digit, where the number already passes 65535. The other offsets of this page are the same on every release.
 
 ## How to fix it
 

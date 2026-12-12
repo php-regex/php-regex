@@ -238,11 +238,11 @@ if (!$result->isValid) {
     echo $result->error, PHP_EOL;
 }
 
-// Check for ReDoS (theoretical by default)
+// Check for ReDoS (theoretical by default): the verdict, then the input that triggers it
 $analysis = $regex->redos('/(a+)+$/');
 echo $analysis->severity->value, PHP_EOL;    // critical
 echo $analysis->headline(), PHP_EOL;         // Exponential backtracking (proven)
-echo $analysis->witness->render(), PHP_EOL;  // "a" x n . "!": the input that triggers it
+echo $analysis->witness->render(), PHP_EOL;  // "a" x n . "!"
 
 // Optional: replay the attack on the running PCRE
 $confirmed = $regex->redos('/(a+)+$/', new RedosOptions(RedosMode::Confirmed));
@@ -250,10 +250,16 @@ echo $confirmed->isConfirmed() ? 'confirmed' : 'theoretical', PHP_EOL; // confir
 
 // Get human-readable explanation
 echo $regex->explain('/\d{4}-\d{2}-\d{2}/'), PHP_EOL;
+// Regex matches
+//   Character Type: A digit [0-9], exactly 4 times
+//   '-'
+//   Character Type: A digit [0-9], exactly 2 times
+//   '-'
+//   Character Type: A digit [0-9], exactly 2 times
 
-// Lay a long pattern out over lines under x, or compact it back to one
+// Lay a long pattern out over lines under x, or compact it back to the one-line pattern
 $laidOut = $regex->format('/^(?<user>[\w.+-]+)@(?<domain>(?:[a-z0-9-]+\.)+[a-z]{2,})$/i', 40)->pattern;
-echo $regex->compact($laidOut)->pattern, PHP_EOL; // the one-line pattern again
+echo $regex->compact($laidOut)->pattern, PHP_EOL; // /^(?<user>[\w.+-]+)@(?<domain>(?:[a-z0-9-]+\.)+[a-z]{2,})$/i
 ```
 
 ## Integrations

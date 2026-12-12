@@ -45,17 +45,34 @@ CHANGELOG
    `/^(?:c.?|\n|[^\n]+(?= ))+/`, whose witness the engine ran through in
    linear time (11, 17 then 29 steps on 6, 12 then 24 `c` for the first),
    are no longer exponential (proven).
- * The retry `preg_match()` makes without `$matches` after an empty match
-   follows the first match of the search, and the call returns after it: a
-   witness whose retry starts after a character the pattern looks behind,
-   through a lookbehind, `\b` or `\B`, holds where the attempt at each
-   character before it fails, which the engine is now asked.
-   `/(?:|(?<=!)(?:a|a)*$)/` and `/(?:|\B(?:a|a)*$)/`, which match empty at
-   the start of any subject (3 or 4 steps on `"!" . "a" x n . "!"`, whatever
-   n), are no longer exponential (proven); `/(?<=!)(?:|(?:a|a)*$)/` and
+ * `preg_match()` returns at the first match of its search, and the retry
+   it makes without `$matches` after an empty match follows that match: a
+   witness whose attempt, or retry, starts after a character the pattern
+   looks behind, through a lookbehind, `\b` or `\B`, holds where the
+   attempt at each character before it fails, which the engine is now
+   asked. `/(?:|(?<=!)(?:a|a)*$)/`, `/(?:|\B(?:a|a)*$)/` and
+   `/(?:\B(?:a|a)*$|b?)/`, which match empty at the start of any subject
+   (3 or 4 steps on their witness, whatever n), are no longer exponential
+   (proven), nor is `/(?:\B\w+\w+!|.)/`, which matches the first
+   character of its witness, polynomial; `/(?<=!)(?:|(?:a|a)*$)/` and
    `/\B(?:|(?:a|a)*$)/`, whose first match is the empty one after the `!`
-   or the `0`, stay so (258 then 16,386 steps without `$matches` on 6 then
-   12 `a`).
+   or the `0`, stay exponential (258 then 16,386 steps without `$matches`
+   on 6 then 12 `a`), and so does `/\B(?:a|a)*$/`, whose attempt at the
+   `0` fails.
+ * A witness holds the code unit PCRE2 requires last, which it looks for
+   before it tries an attempt: after the start of the attempt, where PCRE2
+   looks, and followed by a character that makes the attempt fail where
+   the code unit would end the match. It held the literal a match may end
+   with, or a longer one, and none where the lead held it or where the
+   loop reads it: `/^(?:\n|\n)+x+(?>|y)$/` was exponential on
+   `"\n\n" x n . "!y"`, `/(?<=!)(?:[^b]|a){1,}b?xy/` on
+   `"!" . "aa" x n` and `/(?:.|a){0,}b?x++y?+\Z/s` on `"aa" x n`, which
+   PHP rejects at once; they are now exponential on `"\n\n" x n . "!x"`,
+   `"!" . "aa" x n . "!y"` and `"aa" x n . "x!"`, which it gives up on from
+   9 or 10 pumps. In confirmed mode, a witness replayed with a literal
+   written ahead of the attack stops at 64 pumps, where it went on to
+   5,000 bytes: past 64 pumps, a cost that grows as the square of the run
+   was reported as a replay.
  * `RedosAnalysis::$target` is the `PcreTarget` the verdict was computed
    for: the PHP version, the PCRE2 release and the locale of the analyzer's
    parser. `$pcreVersion` and `$phpVersion` stay the engine that ran the
@@ -154,11 +171,20 @@ CHANGELOG
    is reported, and confirmed mode replays it as `/(?:a)*+(?:b)?+a/`.
    `/^(?:\n|\n)+\n*(?:y)?+[\s\S]/` and `/^(?:\n|\n)+\n*(?>(?:y|z)*)[\s\S]/`,
    which PHP gives up on with 26 newlines though both match them without
-   auto-possession, were safe (proven) and are exponential. Where PCRE2 may
-   make a repeat possessive so in a case the analysis does not read, a
-   class or a type beside another (`\d*` before `(?:\s)?+`), the group is
-   kept with every way through it, unless its body is one repeat of one
-   character, and the pattern is not safe (proven) for one attempt.
+   auto-possession, were safe (proven) and are exponential. Each repeat is
+   compared with what follows it as PCRE2 compares it, in each copy of a
+   repeated group, a class or a type beside another, and the pairs PCRE2's
+   tables name apart though they share a character, as `\h` and `\S`, or
+   `\p{Pc}` and `\w` under `/u`; the comparisons are counted as PCRE2 counts
+   them, the 1,000th leaving its repeat as written. `/\d*(?:\s)?+\d/`,
+   `/a*(?:(?:b)?+)a/` and `/\p{Pc}+\w/u` were safe (proven), and their
+   searches are quadratic (16, 54 then 224 ms on 4,000, 8,000 then 16,000
+   `_` and a `!` for the last); `/^(?:1|1)+\d*(?:\s)?+\d/` is exponential. A
+   repeat PCRE2 makes possessive so while it runs lazy, or in one copy and
+   not in another, or by a comparison the analysis does not read, is outside
+   the model, and so is a pattern whose comparisons read more than 50,000
+   items: `/\h+?\S/`, which finds nothing in `"\xA0\xA0"`, keeps the
+   heuristics' verdict.
  * A possessive run whose bound is read as unbounded, alone or in an atomic
    group, is kept with every way through it: read as the longest run, it
    left nothing to what follows, where the engine stops at the bound.
@@ -202,7 +228,39 @@ CHANGELOG
    `/a(?>a+\d|a{1,20})?/` (65, 22 and 3.1 ms through `preg_match_all()` on
    16,000 `a`, `pcre.jit=0`) were proven safe in theoretical mode; so are no
    longer linear patterns such as `/(?<=a{5})a(?:a+\d)?|a+/`, in either
-   mode.
+   mode. The search of `preg_match()` goes unread the same way, and
+   `$abstractions` then lists `unanchored search not read exactly`: where
+   the model finds no witness for a pattern holding such a shape, it reads
+   that search again with each lookaround's body in place, no success
+   counted behind a lookaround nor through such an atomic body, and one
+   round of such a repeat each time a run enters it; so does a search the
+   model meets its limits on, or whose proof fails inside the library, or
+   with no witness among the run words of loops tried where the loops give
+   more, 48 of the first eight of each loop and 48 of the rest. The run
+   words tried go on to the words a loop gives past its first eight:
+   `/a|b|c|d|e|f|g|h|[a-p]+q/` (18 ms on 8,000 `i`, `pcre.jit=0`) was
+   proven safe and is reported. They go on to the word an attempt reads
+   from where it starts into a loop: `/a0[^x]++./` and `/foo\w+\d/` (32
+   and 970 ms on 8,000 `a0` and `foo`, `pcre.jit=0`), and the search of
+   every match of `/a0(?:[^x]+y)?/`, were proven safe and are reported.
+   They go on to the words that alternate the classes a step of a loop
+   reads, in one round and in two: `/aa|bb|[ab]+c/` and `/aa|(?:[ab]a)+c/`
+   (18 and 152 ms on 4,000 `ab` and `ba`, `pcre.jit=0`) were proven safe
+   and are reported. Read
+   again in place, a lookaround's `\B` looks at the character before each
+   attempt: `/(?=\Ba*!)\w/` (16 ms on 8,000 `a`) was proven safe.
+   `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
+   `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
+   `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no
+   longer linear patterns such as `/(?=a+)/` and `/a+(?=a|$)/`. The search
+   of every match goes unread where a match reads past 64 run words or an
+   attempt went round a repeat above 64, and no witness is found, and where
+   the model meets its limits: `/a(?:a+\d|a{1,64})?/` and
+   `/a(?:a+\d|a{1,100})?/` (4.0 and 2.5 ms through `preg_match_all()` on
+   32,000 `a`, `pcre.jit=0`) were proven safe. So does the search of a lazy
+   `Strings::matchAll()` with no witness behind a lookaround, whose short
+   matches it does not read: `/(?=a)a(?:a+\d)?/A` (67 ms on 16,000 `a`)
+   was proven safe for that loop.
  * The confirmed mode counts the reads of a possessive or atomic run where
    the pattern's delimiter is `?`, `:` or `)`, or where `\Q` quotes the
    repeated character: the replay moves such a pattern to a delimiter its
@@ -456,6 +514,17 @@ CHANGELOG
    goes through no such body: `/^(?:a|a)+[^x]*(?:x|\z)/`,
    `/^(?:a|a)+.{0,20}/` and `/^(?:a|a)+(?>[^x]*)(?:x|\z)/` stay safe
    (proven).
+ * A success behind an atomic group or a possessive repeat the engine can
+   fail neither in nor after sets a loop aside: one way through the body
+   reads nothing and asks nothing, and after every way out of it the
+   pattern succeeds without reading. `/^(?:a|a)+(?>y|)/`,
+   `/^(?:a|a)+(?:bc)*+y?/` and `/^a+a+(?>b*b?)(?:x|)/`, left to the
+   heuristics since no success was read through such a body, are safe
+   (proven); `/^(?:a|a)+(?>y|)$/`, `/^(?:a|a)+(?>bc|b)/` and
+   `/(*NOTEMPTY)^(?:a|a)+(?>y|)\K/` stay exponential. A loop is also set
+   aside where only the end of the subject right after it fails, on the
+   paths the analysis reads as the engine does: `/^(?:a|a)+[^x]{0,20}./s`
+   is safe (proven), as `/^(?:a|a)+[^x]*./s` was.
  * `RedosAnalysis::$everyMatchSearchCost`, and `every_match_search_cost` in
    its JSON: the search cost of the functions that look for every match.
    After an empty match PHP tries the same offset again with
@@ -815,7 +884,58 @@ CHANGELOG
    linear (`search_cost` in JSON).
  * A witness through a lookaround is checked on the running PCRE2 before it
    proves a class: its attempt must fail, and reach the loop through the
-   lookarounds on its way; a lookbehind at the start leads the witness.
+   lookarounds on its way, matching up to the end of two pumps or past it
+   on a suffix the pattern accepts; a lookbehind at the start leads the
+   witness. `/(?:(?<=a)(?:a|a)*$)?/` and `/(?:(?<=x)a+a+!)?/`, whose
+   attempt at the start skips the group and matches empty (4 steps,
+   whatever the run), are no longer exponential and polynomial (proven);
+   `/x(?:(?<=x)(?:a|a)*$)?/`, which reads the run before it settles on
+   the `x` (258 then 16,386 steps on 3 then 6 `aa` and a `!`), stays
+   exponential. The engine runs these checks under the backtrack and
+   recursion limits PHP sets by default, whatever the ini says: under a
+   limit of 2, `/(?<=!)(?:a|a)*$/`, whose attempt after the `!` takes 13
+   steps to match two pumps, was left to the heuristics, and a higher one
+   let a check run past 1,000,000 steps. Another way may read the run all
+   the same: an exponential witness is also asked whether its attempt
+   gets to the loop where the run starts, the pattern run with a group
+   there that ends the match.
+   `/(?:(?<=!!)(?:\w|a)+$|a*)/m`, whose attempt reads the run with `a*`
+   (5 steps on 16 or 32 `aa` and a `!`), is no longer exponential
+   (proven). An attempt PHP gives up on under its default limits never
+   gets there: `/(?=a*a*a*a*a*a*(?:$|b))(?:a{10}|a{10})*$/`, whose
+   attempt on two pumps of 20 `a` and a `!` fails in its lookahead
+   without getting to the loop (2,443,520 steps), is no longer
+   exponential (proven) but left to the heuristics. The retry after an
+   empty match is asked as that retry, the group reading the run before
+   it ends the match where the run starts with the retry, which refuses
+   an empty one there: `/(?:(?=a*$)(?:a|a)*$|)/`, whose retry fails at
+   once on its lookahead (36 then 68 steps on 16 then 32 `aa` and a `!`,
+   either call), is no longer exponential (proven), and
+   `/(?:|(?=a)(?:a|a)*$)/`, whose retry gets to the loop past the empty
+   branch (258 then 16,386 steps without `$matches` on 6 then 12 `a` and
+   a `!`), stays exponential. A verdict found
+   inside a lookaround's body, or raised by its work in a loop, is
+   asked of the engine on its witness, as
+   `preg_match()` runs the pattern: an exponential one must exhaust a
+   match limit of 10,000 within 32 pumps, and one of 80,000 four pumps
+   later, a polynomial one take three times as many steps on twice the
+   pumps. `/^(?<=b(?=(?:aa|a)+c))./` and `/(?!(?:a|a)*$)x/`, which PHP
+   fails on at once (3 and 1 steps, whatever the run), are no longer
+   exponential (proven), nor are `/!(?<!aa(?=a+a+a+\z))./` and
+   `/(?:(?!.*b)a)*b/`, whose lookahead finds the `b` PCRE2 requires
+   first, polynomial; `/(?=(?:a|a)+$)/` stays exponential. A witness the
+   engine does not pay the cost on as the model built it is asked again
+   led by the word of a lookbehind at the start of the pattern, or by the
+   first literal every match holds, or followed by that literal, alone or
+   before what a negative lookaround refuses, or, in a body, by what a
+   negative lookaround of the body refuses; so is the witness of an
+   exponential verdict of the pattern's own search that lacks that
+   literal or that word, which keeps its own where the engine pays on
+   none. `/(?:(?<=a)(?:\n|\n)*$|\n+$)/`, on whose witness
+   `"\n\n" x n . "!"` PHP never gives up, is exponential on
+   `"a" . "\n\n" x n . "!"`, which it gives up on from 9 pumps without
+   the JIT, and
+   `/(?<=!)(?:[^b]|a){0,}b?x(?:y)?+(?!z)/u` on `"!" . "aa" x n . "xz"`.
  * The confirmed replay tries each witness once more at 5,000 bytes or just
    past, where PCRE2 stops looking for the code unit an anchored pattern
    requires.

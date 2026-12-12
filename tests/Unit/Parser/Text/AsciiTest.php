@@ -161,7 +161,7 @@ final class AsciiTest extends TestCase
      * helpers: PHP 8.1 lowers through the locale and splits "" into [""].
      */
     #[Test]
-    public function test_packages_on_php_8_1_call_no_locale_dependent_case_mapping(): void
+    public function test_packages_on_php_8_1_map_case_and_split_bytes_through_the_helpers(): void
     {
         $forbidden = ['strtolower', 'strtoupper', 'ucfirst', 'lcfirst', 'ucwords', 'stripos', 'stristr', 'strripos', 'str_ireplace', 'str_split'];
         $helpers = [realpath(__DIR__.'/../../../../src/Parser/Text/Ascii.php'), realpath(__DIR__.'/../../../../src/Parser/Text/Bytes.php')];

@@ -19,6 +19,7 @@ codes:
 PHP stopped the pattern at its second delimiter, and what follows it is not a list of modifiers.
 
 ```php
+$value = 'ab/12';
 preg_match('/^[a-z]+/[0-9]+$/', $value);
 // preg_match(): Unknown modifier '['
 ```
@@ -32,6 +33,7 @@ A delimiter closes the pattern only when nothing escapes it. PHP finds it by loo
 **A delimiter stands inside the pattern.** The pattern ends there, and the rest is read as modifiers.
 
 ```php
+$url = 'https://example.com/docs';
 preg_match('/https://example\.com/i', $url);
 // preg_match(): Unknown modifier '/'
 ```
@@ -39,6 +41,7 @@ preg_match('/https://example\.com/i', $url);
 **A modifier PHP does not know.** The modifiers are `i`, `m`, `s`, `x`, `u`, `A`, `D`, `S`, `U`, `X`, `J` and `n`, with `r` from PHP 8.4 ([the list on php.net](https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php)). A letter of another language, a capital `I`, or the `e` of PHP 5:
 
 ```php
+$text = 'foo foo';
 preg_match('/foo/g', $text);
 // preg_match(): Unknown modifier 'g'
 
@@ -71,6 +74,9 @@ The modifier page of the guide says the rest: [PHP regex modifiers](../../guides
 Escape the delimiter where it stands, or choose a delimiter the pattern does not hold. The second reads better when the delimiter appears more than once, as in a date, a path or a URL.
 
 ```php
+$value = 'ab/12';
+$url = 'https://example.com/docs';
+
 // The delimiter escaped
 preg_match('/^[a-z]+\/[0-9]+$/', $value);
 

@@ -15,11 +15,12 @@ codes:
 A `)` closes no group: none is open when PCRE2 reads it.
 
 ```php
+$value = 'abc)';
 preg_match('/abc)/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 4
 ```
 
-The pattern opens no group, so the `)` has nothing to close. The offset is that of the `)` itself. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 3 here. `preg_replace()` and the other functions print the same message under their own name.
+The pattern opens no group, so the `)` has nothing to close. The offset is that of the `)` itself. PCRE2 10.49 prints the offsets this page shows, and so does the 10.47 that Alpine Linux 3.23 packages; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 3 here, and so does the 10.46 that Debian 13 packages. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 
@@ -28,6 +29,7 @@ A `)` that is neither escaped nor inside a class closes the group opened by the 
 **A literal `)` not escaped.**
 
 ```php
+$value = 'Price (USD)';
 preg_match('/Price \(USD)/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 12
 ```
@@ -37,6 +39,7 @@ Both parentheses belong to the text, and only the first is escaped. It opens no 
 **One `)` too many.**
 
 ```php
+$value = 'abc';
 preg_match('/(abc))/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 6
 ```
@@ -46,6 +49,7 @@ The first `)` closes the group. The second finds nothing left to close.
 **A `(` removed, its `)` left.**
 
 ```php
+$value = 'abcd';
 preg_match('/ab)cd/', $value);
 // preg_match(): Compilation failed: unmatched closing parenthesis at offset 3
 ```

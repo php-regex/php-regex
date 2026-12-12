@@ -194,15 +194,19 @@ $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/');
 
 echo $result->optimized, PHP_EOL;   // /\d{4}/
 echo $result->changes[0], PHP_EOL;  // Wrote [0-9] as \d.
-echo $result->kinds[0]->value, PHP_EOL;  // digits, a RewriteKind
-var_dump($result->proven);               // bool(true): the automata checked the rewrite
+// The kind of the first change, a RewriteKind
+echo $result->kinds[0]->value, PHP_EOL;  // digits
+// The automata checked the rewrite
+var_dump($result->proven);               // bool(true)
 ```
 
 Each rewrite is opt-out: turn off the ones you do not want, keep the rest.
 
 ```php
+use PHPRegex\Optimizer\Optimizer;
 use PHPRegex\Optimizer\OptimizerOptions;
 
+$optimizer = new Optimizer();
 $result = $optimizer->optimize('/[abc][0-9]/', new OptimizerOptions(digits: false));
 
 echo $result->optimized, PHP_EOL; // /[a-c][0-9]/
@@ -211,6 +215,10 @@ echo $result->optimized, PHP_EOL; // /[a-c][0-9]/
 The two off-by-default rewrites, turned on:
 
 ```php
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
+
+$optimizer = new Optimizer();
 $options = new OptimizerOptions(possessive: true, factorize: true);
 
 echo $optimizer->optimize('/[0-9]+;/', $options)->optimized, PHP_EOL;  // /\d++;/
@@ -227,6 +235,10 @@ parser alone, and that one is optional: without it the optimizer reads with
 To take the rewrite unproven, faster:
 
 ```php
+use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Optimizer\OptimizerOptions;
+
+$optimizer = new Optimizer();
 $result = $optimizer->optimize('/[0-9][0-9][0-9][0-9]/', new OptimizerOptions(verifyWithAutomata: false));
 
 echo $result->optimized, PHP_EOL; // /\d{4}/

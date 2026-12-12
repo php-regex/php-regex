@@ -15,11 +15,12 @@ codes:
 A quantifier follows an anchor, and an anchor matches no character: there is nothing to repeat.
 
 ```php
+$value = 'abc';
 preg_match('/\b+a/', $value);
 // preg_match(): Compilation failed: quantifier does not follow a repeatable item at offset 3
 ```
 
-`\b` is a word boundary. It holds no character for `+` to repeat, so PCRE2 refuses the pattern. The offset is that of the quantifier. PCRE2 10.49 prints the offsets this page shows; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 2 here. `preg_replace()` and the other functions print the same message under their own name.
+`\b` is a word boundary. It holds no character for `+` to repeat, so PCRE2 refuses the pattern. The offset is that of the quantifier. PCRE2 10.49 prints the offsets this page shows, and so does the 10.47 that Alpine Linux 3.23 packages; PCRE2 10.39 to 10.44, the releases PHP 8.1.1 to 8.5 bundle, print each of them one lower, 2 here, and so does the 10.46 that Debian 13 packages. `preg_replace()` and the other functions print the same message under their own name.
 
 ## Why PHP prints it
 
@@ -28,6 +29,7 @@ PCRE2 repeats the item that stands before a quantifier. An item that matches no 
 **An anchor, an assertion or a verb.**
 
 ```php
+$value = '*note';
 preg_match('/^*/', $value);
 // preg_match(): Compilation failed: quantifier does not follow a repeatable item at offset 2
 ```
@@ -37,6 +39,7 @@ preg_match('/^*/', $value);
 **A branch that starts with the quantifier.**
 
 ```php
+$value = 'abba';
 preg_match('/a|*b/', $value);
 // preg_match(): Compilation failed: quantifier does not follow a repeatable item at offset 3
 ```
@@ -46,6 +49,7 @@ After `|` the branch is empty. A quantifier in first position, as in `/*/`, give
 **Another quantifier.**
 
 ```php
+$value = 'aa+b';
 preg_match('/a*?+b/', $value);
 // preg_match(): Compilation failed: quantifier does not follow a repeatable item at offset 4
 ```

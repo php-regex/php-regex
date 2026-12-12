@@ -376,6 +376,56 @@ final class RedosStartOptionsTest extends TestCase
     }
 
     /**
+     * The engine is asked whether the attempt gets to the item where the
+     * run starts, the pattern run with a group just before that item. The
+     * limits the pattern opens with are left out of the pattern asked, and
+     * move none of its items: the verdict is the bare pattern's. The
+     * attempt of "(?:(?<=!!)(?:\w|a)+$|a*)" never gets to its loop, "a*"
+     * reading the run; that of "x(?:(?<=x)(?:a|a)*$)?" does, and pays it
+     * before it settles on the "x". No limit changes the match on the
+     * subject asked, two pumps and the suffix.
+     */
+    #[Test]
+    #[DataProvider('provideLimitsBeforeALoopTheEngineIsAskedToGetTo')]
+    public function test_a_limit_option_moves_no_item_the_engine_is_asked_to_get_to(string $pattern, string $bare, string $subject, RedosProof $proof): void
+    {
+        $this->assertSame(
+            [preg_match(PcreInterpreter::pattern($bare), $subject, $expected, \PREG_OFFSET_CAPTURE), $expected],
+            [preg_match(PcreInterpreter::pattern($pattern), $subject, $matched, \PREG_OFFSET_CAPTURE), $matched],
+            \sprintf('Oracle: %s matches %s as %s does.', $pattern, json_encode($subject), $bare),
+        );
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $bareAnalysis = $analyzer->analyze($bare);
+        $message = \sprintf('%s is "%s", %s is "%s"', $pattern, $analysis->headline(), $bare, $bareAnalysis->headline());
+
+        $this->assertSame($proof, $bareAnalysis->proof, $message);
+        $this->assertSame(
+            [$bareAnalysis->proof, $bareAnalysis->complexity, $bareAnalysis->degree, $bareAnalysis->severity, $bareAnalysis->witness?->render()],
+            [$analysis->proof, $analysis->complexity, $analysis->degree, $analysis->severity, $analysis->witness?->render()],
+            $message,
+        );
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, bare: string, subject: string, proof: RedosProof}>
+     */
+    public static function provideLimitsBeforeALoopTheEngineIsAskedToGetTo(): iterable
+    {
+        $branches = '(?:(?<=!!)(?:\w|a)+$|a*)/m';
+
+        yield 'a match limit' => ['pattern' => '/(*LIMIT_MATCH=100)'.$branches, 'bare' => '/'.$branches, 'subject' => 'aaaa!', 'proof' => RedosProof::Heuristic];
+        yield 'a depth limit and a heap limit' => ['pattern' => '/(*LIMIT_DEPTH=100)(*LIMIT_HEAP=100)'.$branches, 'bare' => '/'.$branches, 'subject' => 'aaaa!', 'proof' => RedosProof::Heuristic];
+        // The option kept stands before the limit, then after it.
+        yield 'no JIT, then a match limit' => ['pattern' => '/(*NO_JIT)(*LIMIT_MATCH=100)'.$branches, 'bare' => '/(*NO_JIT)'.$branches, 'subject' => 'aaaa!', 'proof' => RedosProof::Heuristic];
+        yield 'a match limit, then no JIT' => ['pattern' => '/(*LIMIT_MATCH=100)(*NO_JIT)'.$branches, 'bare' => '/(*NO_JIT)'.$branches, 'subject' => 'aaaa!', 'proof' => RedosProof::Heuristic];
+        // PHP skips the white space before the delimiter.
+        yield 'a match limit, white space before the delimiter' => ['pattern' => " \n/(*LIMIT_MATCH=100)".$branches, 'bare' => '/'.$branches, 'subject' => 'aaaa!', 'proof' => RedosProof::Heuristic];
+        yield 'a match limit before a loop the attempt gets to' => ['pattern' => '/(*LIMIT_MATCH=100)x(?:(?<=x)(?:a|a)*$)?/', 'bare' => '/x(?:(?<=x)(?:a|a)*$)?/', 'subject' => 'xaaaa!', 'proof' => RedosProof::Proven];
+    }
+
+    /**
      * What a start option changes and the model does not read keeps the
      * pattern outside the model, as before: never proven, and a pattern
      * the engine runs in exponential steps stays flagged.

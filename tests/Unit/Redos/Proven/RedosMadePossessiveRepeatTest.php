@@ -77,6 +77,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
 
     #[Test]
     #[DataProvider('provideRepeatsMadePossessiveBeforeAGroup')]
+    #[DataProvider('provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart')]
     public function test_a_repeat_made_possessive_before_a_group_costs_each_attempt_the_rest_of_the_run(string $pattern, string $counted, string $run): void
     {
         $subject = str_repeat($run, 4 * self::QUARTER).'!';
@@ -104,6 +105,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
 
     #[Test]
     #[DataProvider('provideRepeatsMadePossessiveBeforeAGroup')]
+    #[DataProvider('provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart')]
     public function test_a_repeat_made_possessive_before_a_group_is_replayed_as_the_engine_reads_it(string $pattern, string $counted, string $run): void
     {
         $subject = str_repeat($run, 64).'!';
@@ -155,6 +157,17 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'an atomic group around a possessive optional group' => ['pattern' => '/a*(?>(?:b)?+)a/', 'counted' => '/(?:a)*+(?>(?:b)?+)a/', 'run' => 'a'];
         yield 'an atomic group around copies of a group' => ['pattern' => '/a*(?>(?:b){0,2})a/', 'counted' => '/(?:a)*+(?>(?:b){0,2})a/', 'run' => 'a'];
         yield 'a group that starts with a repeat taken once at least' => ['pattern' => '/a*(?:b+c)?+a/', 'counted' => '/(?:a)*+(?:b+c)?+a/', 'run' => 'a'];
+    }
+
+    /**
+     * PCRE2's tables name "\p{Pc}" and "\w" apart under "u", though both
+     * take the underscore: a repeat of "\p{Pc}" is made possessive before
+     * "\w", as before a group the engine may skip, and the search that
+     * retries it is replayed on the same counted form.
+     */
+    public static function provideRepeatsMadePossessiveBesideAnItemTheTablesNameApart(): iterable
+    {
+        yield 'a connector before a word character under u' => ['pattern' => '/\p{Pc}+\w/u', 'counted' => '/(?:\p{Pc})++\w/u', 'run' => '_'];
     }
 
     /**
@@ -248,16 +261,17 @@ final class RedosMadePossessiveRepeatTest extends TestCase
     }
 
     /**
-     * What each way into an atomic group starts with is gathered once per
-     * way. Before an atomic group of 8,000 characters under u, about the
-     * most PCRE2 compiles, each repeat of "a*b*c*d*e*f*g*h*" gathers the
-     * ways into the group, and the pattern is read in 1.1 times the time
-     * the same group takes with its empty alternative last, which no way is
-     * gathered for. Gathered by copying the ways so far again at each one,
-     * the group with its empty alternative first took 3.3 times as long on
-     * macOS, 5.2 on Linux and 2.4 under PCOV (PHP 8.4.28). Behind "a*"
-     * alone, the copy took only 1.3 to 1.9 times as long, and a shared
-     * runner once timed the group gathered once at 1.3.
+     * PCRE2 compares a repeat with the ways into an atomic group wherever
+     * its empty alternative stands, and each way is read once: before an
+     * atomic group of 8,000 characters under u, about the most PCRE2
+     * compiles, the eight repeats of "a*b*c*d*e*f*g*h*" are read in the
+     * same time with the empty alternative first or last, 0.98 to 1.00
+     * times as long on macOS, Linux and under PCOV (PHP 8.4.28). A reading
+     * that gathered the ways only where an alternative before the last is
+     * empty, copying the ways so far again at each one, took 3.3 times as
+     * long with it first on macOS, 5.2 on Linux and 2.4 under PCOV; behind
+     * "a*" alone, 1.3 to 1.9 times, too near the 1.3 a shared runner once
+     * timed with no copy.
      */
     #[Test]
     public function test_the_ways_into_a_wide_atomic_group_are_gathered_once_each(): void
@@ -313,6 +327,7 @@ final class RedosMadePossessiveRepeatTest extends TestCase
         yield 'an ambiguous loop of newlines' => ['pattern' => '/^(?:\n|\n)+\n*(?:y)?+[\s\S]/', 'subject' => str_repeat("\n", 30), 'complexity' => RedosComplexity::Exponential];
         yield 'two repeats of one character' => ['pattern' => '/^a*a*(?:b)?+a/', 'subject' => str_repeat('a', 30), 'complexity' => RedosComplexity::Polynomial];
         yield 'a repeat passed over on the way to the group' => ['pattern' => '/^(?:x|x)+x*a*(?:y)?+x/', 'subject' => str_repeat('x', 30), 'complexity' => RedosComplexity::Exponential];
+        yield 'a type before a group of a type apart' => ['pattern' => '/^(?:1|1)+\d*(?:\s)?+\d/', 'subject' => str_repeat('1', 30), 'complexity' => RedosComplexity::Exponential];
     }
 
     private static function withoutAutoPossession(string $pattern): string

@@ -94,6 +94,8 @@ Two patterns match the same strings, yet one replaces the other only if
 leads to a match, not the longest: on `ab`, `/a|ab/` matches `a` and `/ab|a/` matches `ab`.
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
 $solver = new LanguageSolver();
 
 $solver->equivalent('/(a|ab)/', '/(ab|a)/')->isEquivalent;          // true: same strings
@@ -390,6 +392,8 @@ and for `202a` alike: neither is a whole date, and nothing tells the user which 
 still become one.
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
 $solver = new LanguageSolver();
 
 $solver->acceptsPrefix('/^\d{4}-\d{2}-\d{2}$/', '2026');    // true: "2026-10-03" completes it
@@ -565,6 +569,8 @@ mode of the options: whether its language is finite, how many strings of each le
 holds, each of them in order, and the strings it rejects.
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
 $solver = new LanguageSolver();
 
 $plates = $solver->language('/^[A-Z]{2}\d{4}$/');
@@ -595,6 +601,8 @@ Lookarounds keep a language regular, and the solver reads them: a password rule
 `^(?=.*\d)(?=.*[a-z]).{8,}$` is a language like any other.
 
 ```php
+use PHPRegex\Automata\LanguageSolver;
+
 $solver = new LanguageSolver();
 
 $solver->subsetOf('/^(?=.*\d)(?=.*[a-z]).{8,}$/', '/^.{8,}$/')->isSubset;     // true

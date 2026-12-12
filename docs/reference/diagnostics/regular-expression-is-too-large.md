@@ -15,13 +15,14 @@ codes:
 The pattern compiles to more than PCRE2 can hold, and the compilation stops before any match.
 
 ```php
+$value = 'a';
 preg_match('/(?:a){8192}/', $value);
 // preg_match(): Compilation failed: regular expression is too large at offset 0
 ```
 
 The limit is on the compiled pattern, not on the text: this one is 13 characters long. PCRE2 keeps a group repeated by a count as one copy per repetition, 8192 here. The limit is 64 KiB, 65536 bytes of compiled pattern.
 
-PCRE2 10.49 prints offset 0 for this pattern, for the group repeated 5041 times and for the alternation below. PCRE2 10.39 to 10.44 print the end of the pattern instead: 11 here, 19 for the group and 43897 for the alternation, whether PHP bundles them or links the system's. One build differs: the 10.40 PHP 8.2 bundles prints 0 for the alternation. The long text prints 32765, its end, on every release.
+PCRE2 10.49 prints offset 0 for this pattern, for the group repeated 5041 times and for the alternation below, and so does the 10.47 that Alpine Linux 3.23 packages. PCRE2 10.39 to 10.44 print the end of the pattern instead: 11 here, 19 for the group and 43897 for the alternation, whether PHP bundles them or links the system's. One build differs: the 10.40 PHP 8.2 bundles prints 0 for the alternation. The 10.46 that Debian 13 packages prints 11 and 19 too, and 0 for the alternation. The long text prints 32765, its end, on every release but that 10.47, which prints 0.
 
 ## Why PHP prints it
 
@@ -30,6 +31,7 @@ PCRE2 turns the pattern into a program before it matches with it, and that progr
 **A group with a count.** Each repetition is a copy of the group:
 
 ```php
+$value = '127.0.0.1';
 preg_match('/(?:\d{1,3}\.){5041}/', $value);
 // preg_match(): Compilation failed: regular expression is too large at offset 0
 ```
@@ -39,6 +41,7 @@ preg_match('/(?:\d{1,3}\.){5041}/', $value);
 **A generated alternation.** 3566 words in one group reach the limit, for words of the form `word0`, `word1`:
 
 ```php
+$text = 'the word4998 is here';
 $words = array_map(static fn (int $i): string => 'word' . $i, range(0, 4999));
 $pattern = '/\b(?:' . implode('|', $words) . ')\b/';
 preg_match($pattern, $text);
@@ -48,6 +51,7 @@ preg_match($pattern, $text);
 **A long text.** Each character of a literal takes its share:
 
 ```php
+$value = 'a';
 $pattern = '/' . str_repeat('a', 32765) . '/';
 preg_match($pattern, $value);
 // preg_match(): Compilation failed: regular expression is too large at offset 32765
@@ -58,6 +62,9 @@ preg_match($pattern, $value);
 ## How to fix it
 
 ```php
+$words = array_map(static fn (int $i): string => 'word' . $i, range(0, 4999));
+$text = 'the word4998 is here';
+
 // One item with a count is kept once: drop the group around it
 preg_match('/a{8192}/', str_repeat('a', 8192)); // 1
 

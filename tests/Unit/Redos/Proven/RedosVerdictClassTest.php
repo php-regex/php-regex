@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Redos\Proven;
 
+use PHPRegex\Redos\Backtrack\SearchCostProver;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosConfidence;
@@ -20,6 +21,7 @@ use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\RedosWitness;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\StringListAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -124,8 +126,17 @@ final class RedosVerdictClassTest extends TestCase
 
     #[Test]
     #[DataProvider('provideLinearPatterns')]
-    public function test_proven_verdict_linear_patterns(string $pattern): void
+    public function test_proven_verdict_linear_patterns(string $pattern, string $run = 'a'): void
     {
+        // Oracle: the attempt pinned at the start of the run, followed by
+        // "!", takes at most twice its steps on twice the run (10.40, 10.42,
+        // 10.44 and 10.49); /a*a*$/ takes four times as many, and /(a+)+$/
+        // does not finish. The counter does not see inside a lookaround or
+        // an atomic body (PcreAttemptSteps).
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $short = PcreAttemptSteps::steps($pinned, str_repeat($run, 200).'!');
+        $this->assertLessThanOrEqual(2 * $short, PcreAttemptSteps::steps($pinned, str_repeat($run, 400).'!'), 'Oracle: one attempt of '.$pattern.' grows faster than its run.');
+
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
         $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern);
@@ -134,12 +145,17 @@ final class RedosVerdictClassTest extends TestCase
         $this->assertNull($analysis->witness, $pattern);
         $this->assertSame(RedosSeverity::Safe, $analysis->severity, $pattern);
         $this->assertSame(RedosConfidence::High, $analysis->confidence, $pattern);
-        $this->assertSame(!$analysis->hasQuadraticSearch(), $analysis->isProvenSafe(), $pattern);
+        // A search read through a lookaround's body in place, or through an
+        // atomic body kept with every way through it, is proven linear by
+        // no attempt: it goes unread.
+        $this->assertSame(!$analysis->hasQuadraticSearch() && !\in_array(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, true), $analysis->isProvenSafe(), $pattern);
         $this->assertTrue($analysis->isSafe(), $pattern);
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * The pattern, and the character its run repeats when it is not "a".
+     *
+     * @return iterable<string, array{0: string, 1?: string}>
      */
     public static function provideLinearPatterns(): iterable
     {
@@ -157,8 +173,8 @@ final class RedosVerdictClassTest extends TestCase
         // \p{L} and \d share no code point under /u (\d is ASCII only without UCP):
         // a…a!, 1…1! and U+0660…! never fail.
         yield 'letters or digits under u' => ['/(\p{L}|\d)+$/u'];
-        yield 'e acute and E acute without i' => ['/(é|É)+$/u'];
-        yield 'kelvin sign without i' => ['/(k|\x{212A})+$/u'];
+        yield 'e acute and E acute without i' => ['/(é|É)+$/u', 'é'];
+        yield 'kelvin sign without i' => ['/(k|\x{212A})+$/u', 'k'];
         yield 'ascii cases without i' => ['/(a|A)+$/'];
         // Edge-case walk: boundaries and nesting.
         yield 'empty pattern' => ['//'];

@@ -15,6 +15,7 @@ codes:
 With the `u` modifier, the pattern itself must be valid UTF-8, and this one holds a byte that is not.
 
 ```php
+$value = 'ab';
 preg_match("/a\xFFb/u", $value);
 // preg_match(): Compilation failed: UTF-8 error: illegal byte (0xfe or 0xff) at offset 1
 ```
@@ -28,6 +29,7 @@ The `u` modifier makes the pattern and the subject UTF-8 for PCRE2. Each kind of
 **Text in another encoding.** `touché` in Windows-1252 is the seven bytes `touch\xE9`:
 
 ```php
+$text = 'touché';
 preg_match("/touch\xE9/u", $text);
 // preg_match(): Compilation failed: UTF-8 error: 2 bytes missing at end at offset 5
 ```
@@ -37,6 +39,7 @@ A byte on its own, such as the curly quote `\x92` of the same encoding, gives `i
 **A character cut in the middle.** A function that counts bytes, as `substr()` does, can leave half of one:
 
 ```php
+$text = 'touché';
 preg_match("/\xC3/u", $text);
 // preg_match(): Compilation failed: UTF-8 error: 1 byte missing at end at offset 0
 ```
@@ -48,6 +51,9 @@ The offset is that of the byte, counted from the opening delimiter.
 ## How to fix it
 
 ```php
+$pattern = "/touch\xE9/u";
+$value = "a\xFFb";
+
 // Check the encoding before the pattern reaches the engine
 if (!mb_check_encoding($pattern, 'UTF-8')) {
     // Not UTF-8: convert it from the encoding it came in

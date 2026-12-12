@@ -45,11 +45,32 @@ use PHPRegex\Toolkit\Regex;
 $regex = Regex::create();
 $pattern = '#^(?<scheme>https?)://(?:(?<user>[^:@/]+)(?::(?<pass>[^@/]*))?@)?(?<host>\[[0-9a-f:.]+\]|[^:/?\#]+)(?::(?<port>\d+))?(?<path>/[^?\#]*)?(?:\?(?<query>[^\#]*))?(?:\#(?<fragment>.*))?$#i';
 
-$result = $regex->format($pattern);                       // FormatResult
-echo $result->pattern, PHP_EOL;                           // the laid-out pattern
-$result->isChanged();                                     // false when it already fit
+$result = $regex->format($pattern); // FormatResult
 
-echo $regex->compact($result->pattern)->pattern, PHP_EOL; // one line again
+// The laid-out pattern
+echo $result->pattern, PHP_EOL;
+// #
+//     ^
+//     (?<scheme>https?)
+//     ://
+//     (?:
+//         (?<user>[^:@/]+)
+//         (?::(?<pass>[^@/]*))?
+//         @
+//     )?
+//     (?<host>\[[0-9a-f:.]+\]|[^:/?\#]+)
+//     (?::(?<port>\d+))?
+//     (?<path>/[^?\#]*)?
+//     (?:\?(?<query>[^\#]*))?
+//     (?:\#(?<fragment>.*))?
+//     $
+// #ix
+
+$result->isChanged(); // false when it already fit
+
+// One line again
+echo $regex->compact($result->pattern)->pattern, PHP_EOL;
+// #^(?<scheme>https?)://(?:(?<user>[^:@/]+)(?::(?<pass>[^@/]*))?@)?(?<host>\[[0-9a-f:.]+\]|[^:/?\#]+)(?::(?<port>\d+))?(?<path>/[^?\#]*)?(?:\?(?<query>[^\#]*))?(?:\#(?<fragment>.*))?$#i
 ```
 
 `new PatternFormatter($width)` in `PHPRegex\Parser\Printer` does the same on a tree you already parsed: `format(RegexNode)` and `compact(RegexNode)` both return a `FormatResult`.

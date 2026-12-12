@@ -19,6 +19,7 @@ codes:
 PHP found the delimiter that opens the pattern, and no second one to close it.
 
 ```php
+$value = 'abc';
 preg_match('/^[a-z]+$', $value);
 // preg_match(): No ending delimiter '/' found
 ```
@@ -32,6 +33,7 @@ PHP reads the pattern up to its second delimiter. That delimiter has to be there
 **The closing delimiter is missing.** The slashes inside the expression are escaped, and the one that should close it is forgotten:
 
 ```php
+$value = '/users/42';
 preg_match('/^\/users\/\d+', $value);
 // preg_match(): No ending delimiter '/' found
 ```
@@ -39,6 +41,7 @@ preg_match('/^\/users\/\d+', $value);
 **A backslash escapes the last delimiter.** To PHP the last `/` is an escaped slash, and no other one follows:
 
 ```php
+$value = 'x abc/ y';
 preg_match('/abc\/', $value);
 // preg_match(): No ending delimiter '/' found
 ```
@@ -48,6 +51,7 @@ Two backslashes do not escape it: they make a literal backslash, and the delimit
 **A bracket pair closes with its other half.** `(`, `[`, `{` and `<` are closed by `)`, `]`, `}` and `>`. The message then names the one it expected:
 
 ```php
+$value = 'abc}';
 preg_match('{abc\}', $value);
 // preg_match(): No ending matching delimiter '}' found
 ```

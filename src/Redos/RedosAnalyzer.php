@@ -205,18 +205,21 @@ final class RedosAnalyzer
             // quadratic attempt, reaches the threshold; when the search costs
             // nothing found, what PHP's retry after an empty match, or the
             // attempt that finds each short match, costs the functions that
-            // look for every match. A witness of that search through a shape
-            // the model does not read exactly, which no replay confirms,
-            // leaves it unread: the proof of one attempt stands, and the
-            // abstractions say the search was not read, which no proof of
-            // safety then covers.
+            // look for every match. A witness of either search through a
+            // shape the model does not read exactly, which no replay
+            // confirms, leaves it unread: the proof of one attempt stands,
+            // and the abstractions say the search was not read, which no
+            // proof of safety then covers.
             $searchCost = null;
             $everyMatchSearchCost = null;
             $unread = false;
+            $unreadSearch = false;
             if (RedosComplexity::Linear === $proof?->complexity) {
                 $prover = new SearchCostProver();
                 $replay = RedosMode::Confirmed === $mode && RedosSeverity::Medium->rank() >= $threshold->rank();
                 $searchCost = $prover->find($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions);
+                $unreadSearch = false === $searchCost;
+                $searchCost = $searchCost ?: null;
                 $everyMatch = match (true) {
                     null !== $searchCost => null,
                     $matchLoop => $prover->findMatchLoop($regex, $ast, $outcome, $replay, $parser->target(), $confirmOptions),
@@ -244,7 +247,7 @@ final class RedosAnalyzer
                 proof: $proofKind,
                 witness: $witness,
                 abstractions: RedosProof::Proven === $proofKind || $keepsAbstractions
-                    ? [...$outcome->abstractions, ...(null === $reason ? [] : [$reason]), ...($unread ? [SearchCostProver::UNREAD] : [])]
+                    ? [...$outcome->abstractions, ...(null === $reason ? [] : [$reason]), ...($unreadSearch ? [SearchCostProver::UNREAD_SEARCH] : []), ...($unread ? [SearchCostProver::UNREAD] : [])]
                     : [],
                 upperBoundDegree: $outcome->stepBound,
                 searchCost: $searchCost,
@@ -404,7 +407,9 @@ final class RedosAnalyzer
             // $matches when the witness needs PHP's retry of an empty match.
             [$confirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $candidates, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
             if (null === $reproduced && [] !== $woven) {
-                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches);
+                // The literal holds the code unit: past 64 pumps, a subject
+                // could only show a cost that grows as a power of its length.
+                [$wovenConfirmation, $reproduced] = (new WitnessReplayer())->replay($regex, $woven, $options ?? new ConfirmationOptions(), $proof->withoutMatches, false);
                 $confirmation = null === $reproduced ? $confirmation : $wovenConfirmation;
             }
 

@@ -96,13 +96,40 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     and subject pairs crash PHP there, PCRE2 10.40 to 10.49).
   - **`pcre.backtrack_limit`** is counted per attempt and does not stop the cost: at the default limit `/\s+$/` takes
     123, 497 and 1,992 ms on 5,000, 10,000 and 20,000 spaces and an `x`, and returns `0` without an error.
-  - **A lookaround on the run** is reported only once confirmed mode replays it.
+  - **A lookaround on the run** is reported only once confirmed mode replays it. A witness the model does not read
+    exactly, through a lookaround, an atomic body it keeps with every way through it or a bounded repeat it reads as
+    unbounded, that no replay confirms leaves the search unread: `abstractions` lists
+    `unanchored search not read exactly`, and `isProvenSafe()` is false. Where it finds no witness for a pattern
+    holding such a shape, the model reads the search again with each lookaround's body in place, no success counted
+    behind a lookaround nor through such an atomic body, and one round of such a repeat each time a run enters it.
+    `/(?! +)[^x]/` (1.1 then 16 ms on 2,000 then 8,000 spaces) goes unread, and so do linear patterns such as
+    `/(?=a+)/`.
+  - **Run words** are tried in order: the first eight of the shortest cycle through each loop, those that mix classes
+    where `\b` or a line start looks at the character before an attempt, the rest of each cycle's, the words an
+    attempt reads from where it starts into each cycle and round it, then those that alternate the classes a step of
+    a cycle reads where an item an attempt may reach tells them apart: `/a0[^x]++./` reads `a0` into `[^x]++` (2.0
+    then 32 ms on 2,000 then 8,000 `a0`), `/a|b|c|d|e|f|g|h|[a-p]+q/` is quadratic on a run of `i`, the ninth class
+    its loop reads (1.3 then 18 ms on 2,000 then 8,000 `i`), and `/aa|bb|[ab]+c/` on a run of `ab`, where each attempt
+    on `a` or on `b` alone matches at once (1.2 then 18 ms on 1,000 then 4,000 `ab`). At most 48 words are tried of
+    the first eight of each cycle and of those that mix classes, 48 of the rest, and 48 of those read into each
+    cycle: where the loops give more and none of those tried is a witness, the search goes unread, as for forty-eight
+    loops of one letter before `y[^!]+z`, `/a+|b+|…|X+|y[^!]+z/` (20 then 330 ms for `/a+|b+|c+|y[^!]+z/` on 2,000
+    then 8,000 `y`), or for a loop of fifty-seven classes, fifty-six of which the branches before it name,
+    `/0|1|…|t|[0-9A-Za-z]+!/` (4.2 then 48 ms on 3,000 then 12,000 `u`). The words that alternate classes are 48 at
+    most too: a round of the first class of each step, then one of the second, and so on, one class repeated being
+    left to the cycle's words, then two of those rounds in turn. A cycle's words still take some of its classes, not
+    all of them: a run whose round takes the first class of one step and the second of another, in a loop of three
+    steps or more, that alternates a step's classes over three rounds or more, or that goes round two cycles of a
+    loop in turn, is not tried, and neither it nor the words past those 48 leave the search unread. The search may
+    then be proven safe though quadratic, as that of `/aaa|bbb|abab|baba|[ab]+c/` is on a run of `aab` (2.8 then
+    42 ms on 1,000 then 4,000 `aab`), `/axz|byz|(?:[ab][xy]z)+!/` on `ayz` (11 then 176 ms) and
+    `/aa|bcbc|(?:a|bc)+d/` on `abc` (60 then 926 ms).
   - **`\G`** never is: a pattern holding `\G` is not confirmed by that pinned replay, because `\G` holds wherever an
     attempt is pinned.
   - **No witness** is found for a pattern some attempt may match inside the run; a run read through a bounded repeat
     above the unrolling cutoff (`\s{1,100}`, read as unbounded by the model, at most its bound per attempt on the
-    engine); a start verb such as `(*NO_DOTSTAR_ANCHOR)` (the per-attempt verdict is then heuristic); and a search
-    proof over the shared budget.
+    engine); and a start verb such as `(*NO_DOTSTAR_ANCHOR)` (the per-attempt verdict is then heuristic). A search
+    proof over the shared budget leaves the search unread.
   - **Atomic repeats**: the engine's step counter sees nothing inside an atomic or possessive repeat of a single
     character set (`/a++b/`), so the replay runs the pattern with each such character in a group of its own
     (`/(?:a)++b/`), which changes no match and which the counter sees, as it sees a repeat of a longer word
@@ -111,8 +138,8 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     `replayed: false`. A character `\Q` quotes takes its group outside the quote (`/\Qa\E++b/` replayed as
     `/\Q\E(?:\Qa\E)\E++b/`), and a pattern whose delimiter is the group's `?`, `:` or `)` moves to a delimiter its
     body does not hold (`?a++b?` replayed between `\x01`), as the engine does for `(*NO_JIT)`.
-  - **Errors**: a library failure inside the search proof leaves `search_cost` null and the per-attempt verdict as
-    proven; any other error is a bug, and the analysis reports it as an error.
+  - **Errors**: a library failure inside the search proof leaves `search_cost` null, the per-attempt verdict as
+    proven and the search unread; any other error is a bug, and the analysis reports it as an error.
 
 **Search cost of the functions that look for every match**
 - **Semantics:** For a pattern whose one attempt is proven linear and whose `search_cost` is null, a witness of the
@@ -162,17 +189,25 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
   - **The JIT** does not avoid the cost of the retry: PCRE2's JIT takes no `PCRE2_ANCHORED` at match time, so the
     retry always runs in the interpreter. It may avoid the cost of short matches for some patterns.
   - **Short matches** are looked for with no prefix. The first call, at the subject's start, may fail there inside
-    the run and match at a later character, as `/\Ba(?:a+\d)?/` does; any other call must match where it starts. A
-    match past 64 run words is not read. One a bounded repeat above 16 ends is read with that repeat written out as
+    the run and match at a later character, as `/\Ba(?:a+\d)?/` does; any other call must match where it starts.
+    Their run words are those of the search of `preg_match()`: `/a0(?:[^x]+y)?/` reads `a0` into the loop of its
+    group, and the run word of `/a{65}(?:a+\d)?/` is its sixty-five characters. Where the loops give more than 48
+    and none of those tried is a witness, the search of every match goes unread, as for `/a(?:b{1,64}c)*(?:d[^y]*z)?/`
+    (40 then 650 ms through `preg_match_all()` on 2,000 then 8,000 `ad`). One a bounded repeat above 16 ends is read with that repeat written out as
     its copies, up to 64: `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms through
-    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). One behind a lookaround, whose condition the model does not
+    `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). A match past 64 run words is not read, nor one a repeat above
+    64 ends, which stays unbounded where the engine leaves it at its bound: where an attempt went round such a
+    repeat, or a match read past 64 run words, and no witness is found, the search of every match goes unread, as
+    for `/a(?:a+\d|a{1,64})?/` and `/a(?:a+\d|a{1,100})?/`, which settle on 65 and 101 characters (1.1 then 4.0
+    and 0.6 then 2.5 ms through `preg_match_all()` on 16,000 then 32,000 `a`). So does a search of every match the
+    model meets its limits on. One behind a lookaround, whose condition the model does not
     keep, is read with each lookaround taken to hold, and reported only once confirmed mode replays it, through the
     loop from the subject's start: `/(?<=a)a(?:a+\d)?/` (65 ms) is; `/(?<=a{5})a(?:a+\d)?|a+/`, whose attempts pinned
     inside the run each match short, is not, its first call reading the whole run with `a+` (one match, 0.01 ms);
     `/(?<=a)aaa(?:a+\d)?/`, whose calls start three characters apart from the second, is (22 ms). The retry after
     an empty match behind a lookaround is read so too, before the short matches: `/(?<=a)(?:a+\d)?/` is reported
-    (133 ms). A lazy `Strings::matchAll()` leaves such a cost unreported: its short matches behind a lookaround
-    are not read, and its search is not taken for unread.
+    (133 ms). A lazy `Strings::matchAll()` does not read its short matches behind a lookaround: where it finds no
+    witness, its search goes unread, as for `/(?=a)a(?:a+\d)?/A` (18 then 67 ms on 8,000 then 16,000 `a`).
   - **A call whose loop an argument decides** is reported only when the call spells out a value that makes it loop:
     a `RegexIterator` mode in a variable, or changed later with `setMode()`, is not read. A lazy `Strings::matchAll()`
     of nette/utils loops through `preg_match()` from the end of each match, one byte on after an empty one, with no

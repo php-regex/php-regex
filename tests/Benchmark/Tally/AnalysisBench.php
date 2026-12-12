@@ -62,13 +62,13 @@ final class AnalysisBench
 
     #[DataProvider('redosCases')]
     #[ExpectedFor('bounded-alternation-200', instructions: '164.4M', cycles: '221.7M', memory: '749.4KiB')]
-    #[ExpectedFor('email-exponential', instructions: '14.38M', cycles: '21.33M', memory: '118.0KiB')]
+    #[ExpectedFor('email-exponential', instructions: '15.10M', cycles: '22.45M', memory: '128.0KiB')]
     #[ExpectedFor('nested-bounded-repeats', instructions: '39.74M', cycles: '50.43M', memory: '536.8KiB')]
     #[ExpectedFor('nested-bounded-repeats-then-loop', instructions: '40.76M', cycles: '52.83M', memory: '541.4KiB')]
-    #[ExpectedFor('nested-plus', instructions: '2.106M', cycles: '4.552M', memory: '45.24KiB')]
-    #[ExpectedFor('same-alternation-star', instructions: '2.415M', cycles: '4.860M', memory: '47.63KiB')]
+    #[ExpectedFor('nested-plus', instructions: '2.196M', cycles: '4.796M', memory: '47.35KiB')]
+    #[ExpectedFor('same-alternation-star', instructions: '2.487M', cycles: '5.034M', memory: '48.43KiB')]
     #[ExpectedFor('unicode-scripts', instructions: '723.1M', cycles: '778.6M', memory: '6.422MiB')]
-    #[ExpectedFor('every-match-retry', instructions: '2.267M', cycles: '4.784M', memory: '34.45KiB')]
+    #[ExpectedFor('every-match-retry', instructions: '2.422M', cycles: '5.118M', memory: '38.73KiB')]
     #[ExpectedFor('empty-groups-around-loops', instructions: '723.0M', cycles: '818.4M', memory: '3.301MiB')]
     #[ExpectedFor('loop-chain', instructions: '510.7M', cycles: '557.5M', memory: '2.409MiB')]
     public function benchRedos(string $group, string $pattern, string $expected): void

@@ -69,6 +69,7 @@ final class RedosSearchCostTest extends TestCase
         '/[[:blank:][:^blank:]]*\d$/u', '/[[:^blank:]\x00-\x{FF}\x{1680}\x{180E}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]*\d$/u',
         '/[\x00-\x40\x42-\x{10FFFF}]*\d$/iu',
         '/a[\x00-\x{10FFFF}]*+b/u', '/a[\p{A_ny}]*+b/u', '/a[\s\S\p{ any}]*+b/u', '/a[\P{^A_ny}]*+b/u',
+        '/a+(?=[\s\S]*+x)/',
     ];
 
     #[Test]
@@ -542,8 +543,9 @@ final class RedosSearchCostTest extends TestCase
      * it does not read. On the engine it also leaves at its bound, and the
      * pattern may match from there: on a run longer than the bound the
      * first attempt matches the whole run, and each function finds one
-     * match. No witness holds a character such a repeat reads, in either
-     * mode, for the search of preg_match() nor for the loop of every match.
+     * match. Such a repeat is kept whole, as an atomic group: a witness
+     * through it is not read exactly, and none is reported in either mode,
+     * for the search of preg_match() nor for the loop of every match.
      */
     #[Test]
     #[DataProvider('provideBoundedPossessiveRunsTheEngineLeaves')]
@@ -613,9 +615,11 @@ final class RedosSearchCostTest extends TestCase
 
     /**
      * The code unit the pattern requires last is one the possessive repeat
-     * reads: every breaker holds it, and none is kept. The attempts of the
-     * run grow all the same on the engine, which the analysis leaves
-     * unreported rather than vouch for a breaker the repeat may cross.
+     * reads: every breaker holds it, and a witness one of whose characters
+     * a body kept whole reads is not read exactly. The attempts of the run
+     * grow all the same on the engine, which the analysis leaves
+     * unreported rather than vouch for a breaker the repeat may cross: the
+     * search goes unread.
      */
     #[Test]
     public function test_search_cost_is_not_reported_when_every_breaker_holds_a_character_of_the_possessive_bounded_repeat(): void
@@ -631,6 +635,7 @@ final class RedosSearchCostTest extends TestCase
         $analyzer = new RedosAnalyzer();
         $this->assertInstanceOf(RedosSearchCost::class, $analyzer->analyze('/(?:a+b|c{1,300}d)c/')->searchCost, 'control: the repeat that gives back keeps the witness');
         $this->assertNull($analyzer->analyze($pattern)->searchCost, $pattern);
+        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
     }
 
     /**
@@ -716,6 +721,176 @@ final class RedosSearchCostTest extends TestCase
         yield 'newline run under m' => ['pattern' => '/^\s+x/m', 'run' => "\n"];
         yield 'newline run under an inline m' => ['pattern' => '/(?m)^\s+x/', 'run' => "\n"];
         yield 'newline run after a leading dot-star' => ['pattern' => '/.*\n+x/', 'run' => "\n"];
+    }
+
+    /**
+     * The run an attempt reads into its loop from where it starts: each "a"
+     * of "a0" x n starts an attempt of "a0[^x]++.", which reads "a0" into
+     * "[^x]++"; that loop reads the rest of the run, and "." fails at its
+     * end. No word of the loop alone makes such a run: "a" fails on the
+     * second "a", and PCRE2 starts no attempt at "0", as every match starts
+     * with "a". The engine reads the rest of the run at each word, some
+     * sixteen times as long on four times the run in the interpreter (PHP
+     * 8.4.28, PCRE2 10.49): 2.0 then 32 ms for "a0[^x]++." on 2,000 then
+     * 8,000 "a0", 60 then 970 ms for "foo\w+\d" on 2,000 then 8,000 "foo".
+     * The oracle asks for eight times as long on the witness itself, and
+     * confirmed mode replays it.
+     */
+    #[Test]
+    #[DataProvider('provideRunsReadIntoTheLoop')]
+    public function test_search_cost_run_is_the_word_an_attempt_reads_into_its_loop(string $pattern, string $run, string $breaker, int $words): void
+    {
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, 'safe (proven)'], [$analysis->proof, $analysis->complexity, $analysis->headline()], $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', $run, $breaker, null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, breaker: string, words: int}>
+     */
+    public static function provideRunsReadIntoTheLoop(): iterable
+    {
+        yield 'two characters before a possessive loop' => ['pattern' => '/a0[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        yield 'a character and a class before the loop' => ['pattern' => '/a\d[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        yield 'three characters before the loop' => ['pattern' => '/foo\w+\d/', 'run' => 'foo', 'breaker' => '', 'words' => 500];
+        yield 'two characters before a loop of a class' => ['pattern' => '/ab[a-z]+\d/', 'run' => 'ab', 'breaker' => '', 'words' => 2000];
+        yield 'a dollar after the loop' => ['pattern' => '/a0\w+$/', 'run' => 'a0', 'breaker' => '!', 'words' => 2000];
+        // The breaker holds a newline, which the dot does not read, then a
+        // character "$" does not hold before.
+        yield 'a loop of the dot before a dollar' => ['pattern' => '/ab.+$/', 'run' => 'ab', 'breaker' => "\n!", 'words' => 500];
+        // Only the second branch reads a word the loop reads again.
+        yield 'the second of two branches before the loop' => ['pattern' => '/(?:x|a0)[^x]++./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        // Forty-seven loops of one letter, each attempt of which matches at
+        // once, come first: their words stay short of the most tried, and
+        // the loop of "y[^!]+z" gives its own.
+        yield 'a loop after forty-seven others' => ['pattern' => self::lettersThen(47, 'y[^!]+z'), 'run' => 'y', 'breaker' => '', 'words' => 2000];
+    }
+
+    /**
+     * The run words tried stop at forty-eight: past them, a witness may lie
+     * where no word tried reaches, and the search goes unread. Forty-eight
+     * loops of one letter, each attempt of which matches at once, give
+     * their forty-eight words first; the loop of "y[^!]+z" gives none, and
+     * reads the rest of a run of "y" at each attempt: 20 then 330 ms for
+     * "a+|b+|c+|y[^!]+z" on 2,000 then 8,000 "y" in the interpreter (PHP
+     * 8.4.28, PCRE2 10.49). The oracle asks for eight times as long.
+     */
+    #[Test]
+    public function test_search_goes_unread_when_the_run_words_tried_stop_short(): void
+    {
+        $pattern = self::lettersThen(48, 'y[^!]+z');
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('y', 2000), str_repeat('y', 8000));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+    }
+
+    /**
+     * A loop gives its first eight words before the words of the loops
+     * after it, and the rest after them all. "[a-p]+q" reads nine classes,
+     * "a" to "h" one each, as the branches before it name them, then "i"
+     * to "p" together. Each attempt on a run of one of the first eight
+     * matches at once; on a run of "i", it reads the rest of the run: 1.3
+     * then 18 ms on 2,000 then 8,000 "i" in the interpreter (PHP 8.4.28,
+     * PCRE2 10.49). The oracle asks for eight times as long, and confirmed
+     * mode replays the witness.
+     */
+    #[Test]
+    public function test_search_cost_run_is_a_word_a_loop_gives_past_its_first_eight(): void
+    {
+        $pattern = '/a|b|c|d|e|f|g|h|[a-p]+q/';
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('i', 2000), str_repeat('i', 8000));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', 'i', '', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
+    }
+
+    /**
+     * A loop's words past its first eight are tried up to forty-eight: past
+     * them, a witness may lie where no word tried reaches, and the search
+     * goes unread. "[0-9A-Za-z]+!" reads fifty-seven classes, "0" to "9",
+     * "A" to "Z" and "a" to "t" one each, as the branches before it name
+     * them, then "u" to "z" together. Each attempt on a run of one of the
+     * first fifty-six matches at once; on a run of "u", it reads the rest of
+     * the run: 4.2 then 48 ms on 3,000 then 12,000 "u" in the interpreter
+     * (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight times as long.
+     */
+    #[Test]
+    public function test_search_goes_unread_when_a_loop_gives_more_run_words_than_are_tried(): void
+    {
+        $pattern = '/'.implode('|', [...str_split('0123456789'), ...range('A', 'Z'), ...range('a', 't')]).'|[0-9A-Za-z]+!/';
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('u', 3000), str_repeat('u', 12000));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+    }
+
+    /**
+     * A run may alternate the classes one step of a loop reads. "[ab]+c"
+     * reads "a" and "b", which "aa" and "bb" tell apart: each attempt on a
+     * run of "a" matches "aa" at once, and on a run of "b" "bb". On a run of
+     * "ab" neither matches, and "[ab]+c" reads the rest of the run at each
+     * attempt. So does "[ab][ab]*c", whose loop starts no attempt, on "ab";
+     * "(?:[ab]a)+c", whose second step reads "a" alone, on "ba", where its
+     * first words give "aa" alone; and "(?:[ab]xy)+z" on "axybxy", two
+     * rounds of its three steps. In the interpreter (PHP 8.4.28, PCRE2
+     * 10.49): 1.2 then 18, 1.2 then 19 and 9.4 then 152 ms on 1,000 then
+     * 4,000 "ab", "ab" and "ba", 4.2 then 69 ms on 333 then 1,333 "axybxy".
+     * The oracle asks for eight times as long, and confirmed mode replays
+     * the witness.
+     */
+    #[Test]
+    #[DataProvider('provideRunsThatAlternateClasses')]
+    public function test_search_cost_run_alternates_the_classes_a_loop_reads(string $pattern, string $run, int $words): void
+    {
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words), str_repeat($run, 4 * $words));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', $run, '', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, words: int}>
+     */
+    public static function provideRunsThatAlternateClasses(): iterable
+    {
+        yield 'a loop of two classes' => ['pattern' => '/aa|bb|[ab]+c/', 'run' => 'ab', 'words' => 1000];
+        yield 'a loop after its first round' => ['pattern' => '/aa|bb|[ab][ab]*c/', 'run' => 'ab', 'words' => 1000];
+        yield 'a step of two classes beside a step of one' => ['pattern' => '/aa|(?:[ab]a)+c/', 'run' => 'ba', 'words' => 1000];
+        yield 'two rounds of three steps' => ['pattern' => '/(?:[ab]xy)+z|axyaxy|bxybxy/', 'run' => 'axybxy', 'words' => 333];
     }
 
     /**
@@ -1051,6 +1226,109 @@ final class RedosSearchCostTest extends TestCase
         yield 'lookahead on a digit' => ['pattern' => '/[a-z]+(?=\d)/'];
     }
 
+    /**
+     * The search of preg_match() through a shape the model does not read
+     * exactly: a lookaround, whose body may read the run where the model
+     * counts no success behind it; an atomic body it keeps with every way
+     * through it, which may succeed where the engine, committed to its first
+     * way, fails; a bounded repeat it reads as unbounded. A witness found so,
+     * or a run such a body reads, stands on the replay alone: in theoretical
+     * mode, and in confirmed mode above the threshold of the replay, the
+     * search goes unread. One attempt stays proven linear, with its severity
+     * and its headline; the pattern is no longer proven safe, and the
+     * abstractions say why. The engine reads the rest of the run at each
+     * attempt, some sixteen times as long on four times the run in the
+     * interpreter (PHP 8.4.28, PCRE2 10.49): 1.1 then 16 ms for "(?! +)[^x]"
+     * on 2,000 then 8,000 spaces, 2.0 then 32 ms for "(?i:a)*+x!\d" on 500
+     * then 2,000 "a" and "x!". The oracle asks for eight times as long,
+     * halfway between a linear search and a quadratic one.
+     */
+    #[Test]
+    #[DataProvider('provideSearchesNotReadExactly')]
+    public function test_search_through_a_shape_the_model_does_not_read_exactly_goes_unread(string $pattern, string $run, string $breaker, int $words): void
+    {
+        // Before PCRE2 10.45 a possessive class of every character is read
+        // one character at a time: one attempt of "/a+(?=[\s\S]*+x)/" alone
+        // then takes some four times as long on twice the run (10.40, 10.42
+        // and 10.44, without the JIT), and is not proven. The row skips
+        // there before the oracle, whose search of 2,000 "a" takes 1.4 s on
+        // 10.44, 84 ms on 10.49.
+        $this->requiresPcre2For($pattern, ['10.45' => self::CLASSES_OF_EVERY_CHARACTER]);
+
+        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat($run, $words).$breaker, str_repeat($run, 4 * $words).$breaker);
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::High)), $pattern.' above the threshold of the replay');
+        $this->assertFalse($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->isProvenSafe(), $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, breaker: string, words: int}>
+     */
+    public static function provideSearchesNotReadExactly(): iterable
+    {
+        yield 'a lookahead whose body reads the run' => ['pattern' => '/(?! +)[^x]/', 'run' => ' ', 'breaker' => '', 'words' => 2000];
+        yield 'a lookahead that reads to the end after the run' => ['pattern' => '/a+(?=[\s\S]*+x)/', 'run' => 'a', 'breaker' => '', 'words' => 500];
+        // PCRE2 makes "a*" possessive before the group it may skip: the
+        // lookahead fails at every position of the run.
+        yield 'a lookahead failing at every position' => ['pattern' => '/(?=a*(?:b)?+a)(?:a+\d)?/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
+        yield 'lookaheads in a loop' => ['pattern' => '/(?=a+)(?:c|\w(?=[^b]c)[^b]){2,}(?:b|)/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
+        yield 'a lookbehind in a loop' => ['pattern' => '/(?:a|b(?=a))*(?:a(?<=\r))+.?/s', 'run' => 'a', 'breaker' => '', 'words' => 500];
+        // "^" without m holds at the subject's start alone: the lazy loop
+        // reads the rest of the run at each attempt before it fails.
+        yield 'a negative lookahead in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?!ab)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
+        yield 'a negative lookbehind in a lazy loop before a caret' => ['pattern' => '/\r(?:c|\s(?<!b)|a)*?^/', 'run' => "\rc", 'breaker' => '', 'words' => 250];
+        yield 'a possessive repeat of a caseless group' => ['pattern' => '/(?i:a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
+        yield 'a possessive repeat of the dot under s' => ['pattern' => '/(?s:.)*+x!\d/', 'run' => '!', 'breaker' => '', 'words' => 500];
+        yield 'an atomic alternation in a loop' => ['pattern' => '/(?>a|ab)*x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
+        yield 'a possessive repeat of a group setting an option' => ['pattern' => '/(?:(?i)a)*+x!\d/', 'run' => 'a', 'breaker' => 'x!', 'words' => 500];
+        // Kept with every way through it, the repeat of pairs may stop
+        // early and leave "[ab]" a character to match.
+        yield 'a possessive repeat of pairs' => ['pattern' => '/a(?:[ab][ab])++[ab]/m', 'run' => 'ab', 'breaker' => 'b', 'words' => 500];
+        yield 'a possessive bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}+b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 500];
+        // Each word of the run enters the bounded repeat afresh, and goes
+        // round it once.
+        yield 'a bounded repeat in a loop' => ['pattern' => '/(?:a{1,300}b)*!/', 'run' => 'ab', 'breaker' => 'a!', 'words' => 500];
+        yield 'a bounded repeat of a class in a loop' => ['pattern' => '/(?:[a-z]{1,30}\.)*com!/', 'run' => 'a.', 'breaker' => '!', 'words' => 500];
+        yield 'a bounded repeat in a possessive loop' => ['pattern' => '/(?:(?:a{1,20} )*+)?+\w{64}!/', 'run' => 'a ', 'breaker' => '!', 'words' => 500];
+        // The "b" after the run is the code unit PCRE2 requires before it
+        // tries any attempt.
+        yield 'an atomic loop in a lookahead' => ['pattern' => '/(?=(?>a+)+b)/', 'run' => 'a', 'breaker' => '!b', 'words' => 500];
+        // The atomic group is kept with every way through it: its first
+        // branch reads "a0" into "[^x]++", which reads the rest of the run.
+        yield 'a word read into a loop of an atomic group' => ['pattern' => '/a(?>(?:\d++[^x]++|c*!)|(?=ac{2,5})a{1,100})./', 'run' => 'a0', 'breaker' => '', 'words' => 2000];
+        // Read in place, the lookahead's "\B" looks at the character before
+        // each attempt, which starts after each kind of character.
+        yield 'a lookahead holding \B whose body reads the run' => ['pattern' => '/(?=\Ba*!)\w/', 'run' => 'a', 'breaker' => '', 'words' => 2000];
+    }
+
+    /**
+     * The price of that reading: with no success counted behind a
+     * lookaround, a search whose first attempt matches through a lookahead
+     * that holds goes unread too. Its first attempt matches at the start of
+     * the run, where the search stops.
+     */
+    #[Test]
+    #[DataProvider('provideLinearSearchesNotReadExactly')]
+    public function test_search_through_a_lookahead_that_holds_goes_unread_too(string $pattern): void
+    {
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 2000).'!b', $matches, \PREG_OFFSET_CAPTURE), 'Oracle: the search of '.$pattern.' finds no match.');
+        $this->assertSame(0, $matches[0][1], 'Oracle: the first attempt of '.$pattern.' finds no match.');
+
+        $this->assertSearchUnread((new RedosAnalyzer())->analyze($pattern), $pattern);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function provideLinearSearchesNotReadExactly(): iterable
+    {
+        yield 'a lookahead that holds at once' => ['pattern' => '/(?=a+)/'];
+        yield 'a lookahead after a match that reads the run' => ['pattern' => '/a+(?=a|$)/'];
+    }
+
     #[Test]
     public function test_confirmed_mode_replays_the_search_cost_witness(): void
     {
@@ -1169,7 +1447,8 @@ final class RedosSearchCostTest extends TestCase
     /**
      * The search proof pays its own steps out of the shared budget: one step
      * short of what it needs (measured 2026-11-25), one attempt stays proven
-     * linear and no witness comes, never an error; with them, the witness.
+     * linear and no witness comes, never an error, and the search goes
+     * unread; with them, the witness.
      */
     #[Test]
     #[DataProvider('provideSearchBudgetThresholds')]
@@ -1179,6 +1458,7 @@ final class RedosSearchCostTest extends TestCase
         $this->assertSame(RedosProof::Proven, $below->proof, $pattern);
         $this->assertSame(RedosComplexity::Linear, $below->complexity, $pattern);
         $this->assertNull(self::searchCostOf($below), $pattern);
+        $this->assertSearchUnread($below, $pattern.' one step short of the budget');
 
         $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: $firstFoundAt)))->analyze($pattern);
         $this->assertInstanceOf(RedosSearchCost::class, $at->searchCost, $pattern);
@@ -1197,12 +1477,13 @@ final class RedosSearchCostTest extends TestCase
     /**
      * A library exception inside the search proof says nothing of one
      * attempt: the search proof gives no witness and RedosAnalyzer keeps the
-     * per-attempt verdict it proved, never "not analyzed". The replay is
-     * where the proof meets the running engine; a replayer that throws a
-     * library exception stands for any such failure there.
+     * per-attempt verdict it proved, never "not analyzed". Nor does it read
+     * the search: it goes unread. The replay is where the proof meets the
+     * running engine; a replayer that throws a library exception stands for
+     * any such failure there.
      */
     #[Test]
-    public function test_search_cost_is_null_when_its_proof_throws_a_library_exception(): void
+    public function test_search_goes_unread_when_its_proof_throws_a_library_exception(): void
     {
         $this->assertInstanceOf(RedosSearchCost::class, self::findSearchCost('/\s+$/', new SearchCostReplayer()), 'control: the witness is found and replayed');
 
@@ -1237,7 +1518,7 @@ final class RedosSearchCostTest extends TestCase
             }
         };
 
-        $this->assertNull(self::findSearchCost('/\s+$/', $failing));
+        $this->assertFalse(self::findSearchCost('/\s+$/', $failing));
         $this->assertTrue($failing->called, 'The failure was met inside the search proof.');
     }
 
@@ -1314,10 +1595,18 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
+     * A pattern of so many loops of one letter, "a+|b+|…", then the branch.
+     */
+    private static function lettersThen(int $loops, string $branch): string
+    {
+        return '/'.implode('|', array_map(static fn (string $letter): string => $letter.'+', \array_slice([...range('a', 'x'), ...range('A', 'X')], 0, $loops))).'|'.$branch.'/';
+    }
+
+    /**
      * What the search proof finds after a fresh per-attempt proof, replayed
      * by the replayer given.
      */
-    private static function findSearchCost(string $pattern, SearchCostReplayerInterface $replayer): ?RedosSearchCost
+    private static function findSearchCost(string $pattern, SearchCostReplayerInterface $replayer): RedosSearchCost|false|null
     {
         $ast = RegexParser::create()->parse($pattern);
         $options = new RedosOptions();
@@ -1337,6 +1626,21 @@ final class RedosSearchCostTest extends TestCase
         self::assertIsArray($decoded);
 
         return $decoded;
+    }
+
+    /**
+     * The search of preg_match() went unread: one attempt keeps its proven
+     * linear verdict, and no proof of safety stands on the search.
+     */
+    private function assertSearchUnread(RedosAnalysis $analysis, string $pattern): void
+    {
+        $this->assertSame(RedosProof::Proven, $analysis->proof, $pattern.': one attempt stays proven.');
+        $this->assertSame(RedosComplexity::Linear, $analysis->complexity, $pattern.': one attempt stays proven linear.');
+        $this->assertSame(RedosSeverity::Safe, $analysis->severity, $pattern);
+        $this->assertSame('safe (proven)', $analysis->headline(), $pattern.': the headline speaks of one attempt.');
+        $this->assertNull($analysis->searchCost, $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern.': the proof of safety goes.');
+        $this->assertContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
     }
 
     /**

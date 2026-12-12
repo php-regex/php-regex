@@ -83,7 +83,8 @@ $result = $transpiler->transpile('/(?P<word>\w+)\k{word}/i', Dialect::JavaScript
 echo $result->literal, PHP_EOL;  // /(?<word>\w+)\k<word>/i
 
 // "$" also matches before a newline that ends the subject; JavaScript's does not.
-echo $transpiler->transpile('/^\d+$/', 'javascript')->literal, PHP_EOL; // /^\d+(?=\n?$)/
+echo $transpiler->transpile('/^\d+$/', 'javascript')->literal, PHP_EOL;
+// /^\d+(?=\n?$)/
 ```
 
 The dialect is a `Dialect` case, or a name `Dialect::fromName()` takes, as the
@@ -102,6 +103,10 @@ For Python, the literal is a raw string carrying the flags inline, and the const
 Without `u` PCRE reads `\w`, `\d`, `\s`, `\b` and case in ASCII, so the pattern gains `re.ASCII`:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/(?P<word>\w+)\k<word>/i', 'python');
 
 echo $result->literal, PHP_EOL;      // r'(?ai)(?P<word>\w+)(?P=word)'
@@ -115,6 +120,10 @@ for Go the literal is a raw string between back quotes and the constructor a
 and the flags the engine reads are written before the pattern, `(?ims)`:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/^(?<year>\d{4})-(?<month>\d{2})$/D', 'go');
 
 echo $result->literal, PHP_EOL;      // `^(?P<year>\d{4})-(?P<month>\d{2})$`
@@ -138,6 +147,10 @@ nothing that follows can take back what they matched, and refused where the
 commitment decides the match:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 echo $transpiler->transpile('/\d++px/', 'go')->literal, PHP_EOL; // `\d+px`
 
 try {
@@ -184,6 +197,10 @@ subject, where PCRE's does not: a `^` a match may end on (`/^$/m`, `/^a*/m`)
 is warned of, one a character must follow (`/^a/m`) reads alike and is not:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/^\d+$/', 'go');
 
 echo $result->literal, PHP_EOL;      // `^\d+$`
@@ -213,6 +230,10 @@ written, and takes `RegexBuilder::size_limit()` raised to compile.
 Every rewrite is reported, and what a target cannot express is refused rather than approximated:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/\p{L}+/', 'javascript');
 
 echo $result->literal, PHP_EOL;      // /\p{L}+/u
@@ -233,6 +254,10 @@ For an HTML form, the `pattern` attribute matches the whole value under the
 accepts what `preg_match()` finds, and escapes in classes what `v` reserves:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/^[\w.-]+@[\w-]+\.[a-z]{2,}$/', 'html_pattern');
 
 echo $result->literal, PHP_EOL;     // ^[\w\.\-]+@[\w\-]+\.[a-z]{2,}$
@@ -245,6 +270,10 @@ PCRE takes for it caselessly, so the attribute works in every browser that
 has the `v` flag, and under `u` the Kelvin sign and the long s come along:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 echo $transpiler->transpile('/^[a-z]+-\d+$/i', 'html')->literal, PHP_EOL;  // ^[a-zA-Z]+-\d+$
 echo $transpiler->transpile('/^ok$/iu', 'html')->literal, PHP_EOL;         // ^[oO][kK\u212A]$
 ```
@@ -286,6 +315,10 @@ character outside it, and the first such set is named in a warning, once per
 pattern, with the advice a refusal gives:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/^\S+$/D', 'javascript');
 
 echo $result->literal, PHP_EOL;      // /^[^\t-\r ]+$/
@@ -303,6 +336,10 @@ subjects leaving the repeat nothing to give back: the first such repeat is named
 in a warning, once per pattern, with the group PCRE2 reads it against:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 $result = $transpiler->transpile('/a+(?:b)?+a/', 'javascript');
 
 echo $result->literal, PHP_EOL;      // /a+(?:b)?a/
@@ -333,13 +370,18 @@ repeat from zero without bound, an anchor, an assertion or a lookahead is
 refused, for every dialect, at the offset of that group:
 
 ```php
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
 try {
     $transpiler->transpile('/(?:x|.*){0}a/', 'javascript');
 } catch (\PHPRegex\Transpiler\Exception\TranspileException $e) {
     echo $e->getMessage(); // A group repeated no time that holds, in an alternative after its first, a repeat from zero without bound, an anchor, an assertion or a lookahead cannot be carried into this target: PCRE2 reads that alternative as the item the pattern opens with, "/(?:x|.*){0}a/" finding nothing in "ba", where the target finds "a".
 }
 
-echo $transpiler->transpile('/(?:x|.+){0}a/', 'javascript')->literal; // /(?:x|[^\n]+){0}a/
+echo $transpiler->transpile('/(?:x|.+){0}a/', 'javascript')->literal;
+// /(?:x|[^\n]+){0}a/
 ```
 
 Documentation

@@ -17,6 +17,7 @@ codes:
 Two groups of the pattern carry the name `n`, and the second one is refused.
 
 ```php
+$value = 'ab';
 preg_match('/(?<n>a)(?<n>b)/', $value);
 // preg_match(): Compilation failed: two named subpatterns have the same name (PCRE2_DUPNAMES not set) at offset 12
 ```
@@ -30,6 +31,7 @@ A name is a key of `$matches`. PCRE2 refuses two groups under one key until you 
 **A typo.** The second group was meant to have another name:
 
 ```php
+$date = '2026-11';
 preg_match('/(?<year>\d{4})-(?<year>\d{2})/', $date);
 // preg_match(): Compilation failed: two named subpatterns have the same name (PCRE2_DUPNAMES not set) at offset 23
 ```
@@ -37,6 +39,7 @@ preg_match('/(?<year>\d{4})-(?<year>\d{2})/', $date);
 **An alternation.** Two branches describe the same thing, and the code that reads `$matches['minute']` wants one key for both:
 
 ```php
+$time = '9:30';
 preg_match('/(?<hour>\d{1,2}):(?<minute>\d{2})|(?<minute>\d{2})/', $time);
 // preg_match(): Compilation failed: two named subpatterns have the same name (PCRE2_DUPNAMES not set) at offset 44
 ```
@@ -46,6 +49,9 @@ The syntax of the name changes nothing: `(?P<n>a)(?<n>b)` and `(?'n'a)(?'n'b)` p
 ## How to fix it
 
 ```php
+$value = 'ab';
+$time = '9:30';
+
 // Another name for the second group
 preg_match('/(?<first>a)(?<second>b)/', $value);
 

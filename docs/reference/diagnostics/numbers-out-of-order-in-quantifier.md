@@ -17,6 +17,7 @@ codes:
 A counted repeat gives its maximum first: PCRE2 reads `{5,2}` as at least 5 and at most 2.
 
 ```php
+$value = 'aaa';
 preg_match('/a{5,2}/', $value);
 // preg_match(): Compilation failed: numbers out of order in {} quantifier at offset 5
 ```
@@ -30,6 +31,7 @@ The rule has one form: the minimum is greater than the maximum. Equal counts are
 **The two counts swapped.**
 
 ```php
+$value = '0123456789';
 preg_match('/\d{10,2}/', $value);
 // preg_match(): Compilation failed: numbers out of order in {} quantifier at offset 7
 ```
@@ -39,6 +41,7 @@ preg_match('/\d{10,2}/', $value);
 **An upper bound typed where the lower one stands.**
 
 ```php
+$value = 'a';
 preg_match('/a{1,0}/', $value);
 // preg_match(): Compilation failed: numbers out of order in {} quantifier at offset 5
 ```
@@ -68,6 +71,10 @@ Where `{5,2}` stood for an exact count, one number is enough: `/a{5}/`.
 When two variables build the count, sort them on the way in. `min()` and `max()` hide which bound was wrong, so check the two values when they come from different places.
 
 ```php
+$min = 5;
+$max = 2;
+$value = 'aaa';
+
 // The smaller count first, whichever variable holds it
 preg_match('/a{' . min($min, $max) . ',' . max($min, $max) . '}/', $value);
 ```

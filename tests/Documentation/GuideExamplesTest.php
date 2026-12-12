@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Tests\Support\DocumentationPages;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PlaygroundEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -30,12 +31,23 @@ use PHPUnit\Framework\TestCase;
  *     echo preg_replace('/\d+/', 'N', 'a1b22c'); // aNbNc
  *
  * A `\n` in the comment is a line break (what var_dump() prints, one
- * trailing break removed). A statement that prints several lines may give
- * them instead in the comment lines right under it, one printed line each:
+ * trailing break removed). A result that holds the closing tag of PHP
+ * stands in a block comment, which the tag does not end. A statement that
+ * prints several lines may give them instead in the comment lines right
+ * under it, one printed line each:
  *
  *     echo $regex->explain('/cat/i'), PHP_EOL;
  *     // Regex matches (with flags: i)
  *     //   'c'
+ *
+ * A statement that prints nothing gives, in the comment lines right under
+ * it, the warnings it raises, each as PHP words it:
+ *
+ *     preg_match('/[a-z/', $value);
+ *     // preg_match(): Compilation failed: missing terminating ] for character class at offset 4
+ *
+ * It raises those and no other. A fence sets every variable it reads: a
+ * warning of the language itself, anywhere in the fence, fails the page.
  *
  * A fence that names a class of the library runs with the autoloader of
  * the repository. A fence that holds no statement at all, a list of
@@ -46,12 +58,18 @@ use PHPUnit\Framework\TestCase;
 #[Group('documentation')]
 final class GuideExamplesTest extends TestCase
 {
+    use PcreGates;
+
     /**
      * A page is listed here once its fences follow the contract.
      */
     private const PAGES = [
+        'README.md',
+        'docs/concepts/ast.md',
+        'docs/guides/formatting.md',
         'docs/guides/preg-replace.md',
         'docs/guides/php-regex-modifiers.md',
+        'docs/guides/redos.md',
         'docs/cheat-sheet.md',
         'docs/tutorial/README.md',
         'docs/tutorial/01-basics.md',
@@ -79,16 +97,55 @@ final class GuideExamplesTest extends TestCase
         'docs/cookbook/url.md',
         'docs/cookbook/username.md',
         'docs/cookbook/uuid.md',
+        'docs/quick-start.md',
+        'docs/reference/diagnostics.md',
         'docs/reference/diagnostics/allocation-of-jit-memory-failed.md',
+        'docs/reference/diagnostics/backtrack-limit-exhausted.md',
+        'docs/reference/diagnostics/character-code-point-value-is-too-large.md',
+        'docs/reference/diagnostics/delimiter-must-not-be-alphanumeric.md',
+        'docs/reference/diagnostics/empty-regular-expression.md',
+        'docs/reference/diagnostics/lookbehind-assertion-is-not-fixed-length.md',
         'docs/reference/diagnostics/malformed-utf-8-characters.md',
+        'docs/reference/diagnostics/missing-closing-parenthesis.md',
+        'docs/reference/diagnostics/missing-terminating-bracket-for-character-class.md',
+        'docs/reference/diagnostics/no-ending-delimiter.md',
+        'docs/reference/diagnostics/number-too-big-in-quantifier.md',
+        'docs/reference/diagnostics/numbers-out-of-order-in-quantifier.md',
+        'docs/reference/diagnostics/parentheses-are-too-deeply-nested.md',
+        'docs/reference/diagnostics/pcre2-does-not-support-unicode-escapes.md',
+        'docs/reference/diagnostics/posix-named-classes.md',
+        'docs/reference/diagnostics/quantifier-does-not-follow-a-repeatable-item.md',
+        'docs/reference/diagnostics/range-out-of-order-in-character-class.md',
+        'docs/reference/diagnostics/reference-to-non-existent-subpattern.md',
+        'docs/reference/diagnostics/regular-expression-is-too-large.md',
+        'docs/reference/diagnostics/syntax-error-in-subpattern-name.md',
+        'docs/reference/diagnostics/two-named-subpatterns-have-the-same-name.md',
+        'docs/reference/diagnostics/unknown-modifier.md',
+        'docs/reference/diagnostics/unknown-unicode-property.md',
+        'docs/reference/diagnostics/unmatched-closing-parenthesis.md',
+        'docs/reference/diagnostics/unrecognized-character-after-group-open.md',
+        'docs/reference/diagnostics/unrecognized-character-follows-backslash.md',
+        'docs/reference/diagnostics/utf-8-error-in-pattern.md',
+        'docs/reference/logic-solver.md',
+        'docs/reference/redos-analysis.md',
         'docs/reference/rules/complexity-threshold.md',
+        'src/Automata/README.md',
         'src/Generator/README.md',
+        'src/Optimizer/README.md',
+        'src/Redos/README.md',
+        'src/Transpiler/README.md',
     ];
 
     /**
      * The statements whose comment gives what they print.
      */
     private const STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\/[ \t]?(?P<expected>.*)$/';
+
+    /**
+     * The same statement, its result in a block comment: a result that
+     * holds "?>" would end a line comment, and the PHP of the fence.
+     */
+    private const BLOCK_STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?:echo|print|var_dump|var_export|print_r)\b.*;)[ \t]*\/\*[ \t]?(?P<expected>.*?)[ \t]?\*\/[ \t]*$/';
 
     /**
      * A statement that prints, with no comment on its line.
@@ -101,6 +158,138 @@ final class GuideExamplesTest extends TestCase
     private const OUTPUT_LINE = '/^[ \t]*\/\/(?: (?P<line>.*))?$/';
 
     /**
+     * A statement that prints nothing, whole on its line.
+     */
+    private const SILENT_STATEMENT = '/^(?P<indent>[ \t]*)(?P<statement>(?!(?:echo|print|var_dump|var_export|print_r|return)\b)[\w$\\\\@].*;)[ \t]*$/';
+
+    /**
+     * A comment line under such a statement: one warning it raises, the
+     * function that raises it first, as PHP words it.
+     */
+    private const WARNING_LINE = '/^[ \t]*\/\/ (?P<warning>[\w\\\\:]+\(\): .+)$/';
+
+    /**
+     * The release whose offsets the pages give. A release before it counts
+     * the offset of some compile errors from another place, which the
+     * pages say in their text: there a warning is compared without it.
+     */
+    private const RELEASE_OF_THE_OFFSETS = '10.49';
+
+    /**
+     * The pages whose examples a release words otherwise: PCRE2 10.43 took
+     * a lookbehind of bounded variable length, and its error another text.
+     */
+    private const PAGES_OF_A_RELEASE = [
+        '10.43' => ['docs/reference/diagnostics/lookbehind-assertion-is-not-fixed-length.md'],
+    ];
+
+    /**
+     * What the program of a fence opens with. Between two statements of
+     * the fence it calls no function of the PCRE extension, whose last
+     * error the next statement may read, and none of an extension that PHP
+     * loads from its ini file.
+     */
+    private const CHECKER = <<<'CHECKER'
+        <?php
+
+        final class __Raised
+        {
+            /**
+             * The warnings of the statement that is listened to.
+             *
+             * @var list<string>|null
+             */
+            public static ?array $heard = null;
+
+            /**
+             * The warnings of the language that no statement was listened for.
+             *
+             * @var list<string>
+             */
+            public static array $unheard = [];
+        }
+
+        set_error_handler(static function (int $severity, string $message): bool {
+            if (0 === ($severity & error_reporting() & (E_WARNING | E_NOTICE))) {
+                return false;
+            }
+
+            $name = strspn($message, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_\\:');
+            if (null !== __Raised::$heard) {
+                __Raised::$heard[] = $message;
+            } elseif (0 === $name || '(): ' !== substr($message, $name, 4)) {
+                __Raised::$unheard[] = $message;
+            }
+
+            // PHP goes on as without a handler: error_get_last() reads the warning.
+            return false;
+        });
+
+        register_shutdown_function(static function (): void {
+            __stopped();
+            foreach (__Raised::$unheard as $message) {
+                echo 'RAISED: ', json_encode($message), "\n";
+            }
+        });
+
+        function __start(): void
+        {
+            ob_start();
+        }
+
+        function __end(string $expected): void
+        {
+            $printed = str_replace("\r\n", "\n", (string) ob_get_clean());
+            if (rtrim($printed, "\n") === rtrim($expected, "\n")) {
+                echo "ok\n";
+
+                return;
+            }
+            echo 'MISMATCH: expected ', json_encode($expected), ', printed ', json_encode($printed), "\n";
+        }
+
+        function __listen(): void
+        {
+            __stopped();
+            __Raised::$heard = [];
+        }
+
+        /**
+         * A statement listened for whose warnings were never compared: it
+         * stopped on an exception the fence caught.
+         */
+        function __stopped(): void
+        {
+            if (null !== __Raised::$heard) {
+                echo 'MISMATCH: the statement stopped before its warnings were compared, raised ', json_encode(__Raised::$heard), "\n";
+            }
+        }
+
+        function __heard(string ...$expected): void
+        {
+            $raised = (array) __Raised::$heard;
+            __Raised::$heard = null;
+            if (version_compare(explode(' ', PCRE_VERSION)[0], '{release}', '<')) {
+                $expected = array_map('__without_offset', $expected);
+                $raised = array_map('__without_offset', $raised);
+            }
+            if ($raised === $expected) {
+                echo "ok\n";
+
+                return;
+            }
+            echo 'MISMATCH: expected the warning ', json_encode($expected), ', raised ', json_encode($raised), "\n";
+        }
+
+        function __without_offset(string $warning): string
+        {
+            $text = rtrim($warning, '0123456789');
+
+            return $text !== $warning && str_ends_with($text, ' at offset ') ? substr($text, 0, -11) : $warning;
+        }
+        CHECKER;
+
+    /**
      * The pages show what the release they document prints, PHP 8.4 and
      * later; what the releases before print is said in the text around.
      */
@@ -109,11 +298,14 @@ final class GuideExamplesTest extends TestCase
     #[RequiresPhp('>= 8.4.0')]
     public function test_a_fence_runs_and_prints_what_its_comments_say(string $page, int $line, string $code): void
     {
+        $this->requiresPcre2For($page, self::PAGES_OF_A_RELEASE);
+
         [$exit, $stdout, $stderr] = self::runProgram(self::instrumented($code), self::namesTheLibrary($code));
         $at = $page.' line '.$line;
 
         $this->assertSame(0, $exit, $at.': the fence exits with code '.$exit.' — '.trim($stderr));
-        $this->assertStringNotContainsString('MISMATCH', $stdout, $at.': a comment does not give what its statement printed.');
+        $this->assertStringNotContainsString('MISMATCH', $stdout, $at.': a comment does not give what its statement printed, or the warning it raised.');
+        $this->assertStringNotContainsString('RAISED', $stdout, $at.': the fence raises a warning of the language, as a variable it reads and never set.');
         $this->assertSame([], array_values(array_filter(self::lines($stdout), static fn (string $printed): bool => 'ok' !== $printed)), $at.': every printed line stands in the comment of the statement that prints it.');
     }
 
@@ -123,10 +315,24 @@ final class GuideExamplesTest extends TestCase
         foreach (self::PAGES as $page) {
             $statements = 0;
             foreach (DocumentationPages::phpFences($page) as $fence) {
-                $statements += substr_count(self::instrumented($fence['code']), '__start(); ');
+                $program = self::instrumented($fence['code']);
+                $statements += substr_count($program, '__start(); ') + substr_count($program, '__listen(); ');
             }
 
             $this->assertGreaterThan(0, $statements, $page.' checks what its examples print.');
+        }
+    }
+
+    /**
+     * A page checked from a release on is one of the pages checked.
+     */
+    #[Test]
+    public function test_a_page_of_a_release_is_a_page_that_is_checked(): void
+    {
+        foreach (self::PAGES_OF_A_RELEASE as $pages) {
+            foreach ($pages as $page) {
+                $this->assertContains($page, self::PAGES);
+            }
         }
     }
 
@@ -178,6 +384,161 @@ final class GuideExamplesTest extends TestCase
 
         $this->assertSame(0, $exit);
         $this->assertSame(['ok', 'MISMATCH: expected "d", printed "c\n"'], self::lines($stdout));
+    }
+
+    /**
+     * A result that holds "?>" cannot stand in a line comment: the closing
+     * tag ends the comment, and the PHP of the fence with it. It stands in
+     * a block comment, which is read the same way.
+     */
+    #[Test]
+    public function test_a_block_comment_gives_a_result_that_holds_a_closing_tag(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented("echo '(?>a|b)', \"\\n\"; /* (?>a|b) */\necho 'c', \"\\n\"; /* d */"), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'MISMATCH: expected "d", printed "c\n"'], self::lines($stdout));
+    }
+
+    /**
+     * The comment lines under a statement that prints nothing give the
+     * warnings it raises, in the words of PHP: another wording is a
+     * mismatch, and so is a warning that is not raised.
+     */
+    #[Test]
+    public function test_the_comment_line_under_a_call_gives_the_warning_it_raises(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "preg_match('/a/g', 'a');\n// preg_match(): Unknown modifier 'g'\n"
+            ."preg_match('/a/g', 'a');\n// preg_match(): Unknown modifier 'h'\n"
+            ."preg_match('/a/', 'a');\n// preg_match(): Unknown modifier 'g'\n"
+            ."preg_match('/a/g', 'a') || preg_match('/a/h', 'a');\n// preg_match(): Unknown modifier 'g'\n// preg_match(): Unknown modifier 'h'",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame([
+            'ok',
+            'MISMATCH: expected the warning ["preg_match(): Unknown modifier \'h\'"], raised ["preg_match(): Unknown modifier \'g\'"]',
+            'MISMATCH: expected the warning ["preg_match(): Unknown modifier \'g\'"], raised []',
+            'ok',
+        ], self::lines($stdout));
+    }
+
+    /**
+     * The statement raises the warning of its comment and no other: an
+     * undefined variable in the call is one more. A warning silenced with
+     * `@` is not raised for the reader, and is not heard.
+     */
+    #[Test]
+    public function test_a_call_raises_the_warning_of_its_comment_and_no_other(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "preg_match('/a/g', \$value);\n// preg_match(): Unknown modifier 'g'\n"
+            ."@preg_match('/a/g', 'a');\n// preg_match(): Unknown modifier 'g'",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame([
+            'MISMATCH: expected the warning ["preg_match(): Unknown modifier \'g\'"], raised ["Undefined variable $value","preg_match(): Unknown modifier \'g\'"]',
+            'MISMATCH: expected the warning ["preg_match(): Unknown modifier \'g\'"], raised []',
+        ], self::lines($stdout));
+    }
+
+    /**
+     * A statement that stops before its warnings are compared, on an
+     * exception the fence catches, is not taken for a checked one.
+     */
+    #[Test]
+    public function test_a_statement_that_stops_before_the_comparison_is_reported(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "try {\n    preg_match('/a/g', 'a') || throw new RuntimeException('stop');\n    // preg_match(): Unknown modifier 'g'\n} catch (RuntimeException \$e) {\n}",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['MISMATCH: the statement stopped before its warnings were compared, raised ["preg_match(): Unknown modifier \'g\'"]'], self::lines($stdout));
+    }
+
+    /**
+     * A statement that stops before its warnings are compared is reported
+     * where the next statement is listened for: the comparison of that one
+     * does not hide it.
+     */
+    #[Test]
+    public function test_a_statement_that_stops_before_the_comparison_is_reported_before_the_next_one(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "try {\n    preg_match('/a/g', 'a') || throw new RuntimeException('stop');\n    // preg_match(): Unknown modifier 'g'\n} catch (RuntimeException \$e) {\n}\n"
+            ."preg_match('/a/g', 'a');\n// preg_match(): Unknown modifier 'g'",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame([
+            'MISMATCH: the statement stopped before its warnings were compared, raised ["preg_match(): Unknown modifier \'g\'"]',
+            'ok',
+        ], self::lines($stdout));
+    }
+
+    /**
+     * The offset of a compile error is compared on the release the pages
+     * show and on the later ones; an earlier release counts some offsets
+     * from another place, and its warning is compared without.
+     */
+    #[Test]
+    public function test_the_offset_of_a_warning_is_compared_on_the_release_the_pages_show(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "preg_match('/[a-z/', 'a');\n// preg_match(): Compilation failed: missing terminating ] for character class at offset 4\n"
+            ."preg_match('/[a-z/', 'a');\n// preg_match(): Compilation failed: missing terminating ] for character class at offset 999\n"
+            ."preg_match('/[a-z/', 'a');\n// preg_match(): Compilation failed: missing closing parenthesis at offset 4",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $raised = '["preg_match(): Compilation failed: missing terminating ] for character class at offset 4"]';
+        $this->assertSame([
+            'ok',
+            version_compare(explode(' ', \PCRE_VERSION)[0], self::RELEASE_OF_THE_OFFSETS, '>=')
+                ? 'MISMATCH: expected the warning ["preg_match(): Compilation failed: missing terminating ] for character class at offset 999"], raised '.$raised
+                : 'ok',
+            version_compare(explode(' ', \PCRE_VERSION)[0], self::RELEASE_OF_THE_OFFSETS, '>=')
+                ? 'MISMATCH: expected the warning ["preg_match(): Compilation failed: missing closing parenthesis at offset 4"], raised '.$raised
+                : 'MISMATCH: expected the warning ["preg_match(): Compilation failed: missing closing parenthesis"], raised ["preg_match(): Compilation failed: missing terminating ] for character class"]',
+        ], self::lines($stdout));
+    }
+
+    /**
+     * A fence reads no variable it has not set: a warning or a notice of
+     * the language itself is reported when the program ends, wherever it
+     * was raised. The warning of a function that no comment gives is left
+     * to the text around the fence.
+     */
+    #[Test]
+    public function test_a_fence_that_reads_what_it_never_set_is_reported(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "preg_match('/a/', \$value);\npreg_match('/a/g', 'a');\n@preg_match('/a/', \$other);\necho 'done', \"\\n\"; // done",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'RAISED: "Undefined variable $value"'], self::lines($stdout));
+    }
+
+    /**
+     * The checks leave PHP as the fence left it: the statement after a
+     * call still reads the error of that call, and its warning.
+     */
+    #[Test]
+    public function test_a_check_leaves_the_error_state_to_the_next_statement(): void
+    {
+        [$exit, $stdout] = self::runProgram(self::instrumented(
+            "preg_match('/[a-z/', 'a');\n// preg_match(): Compilation failed: missing terminating ] for character class at offset 4\n"
+            ."echo preg_last_error_msg(), \"\\n\"; // Internal error\n"
+            ."preg_match('/a/g', 'a');\n"
+            ."echo error_get_last()['message'] ?? 'none', \"\\n\"; // preg_match(): Unknown modifier 'g'",
+        ), false);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['ok', 'ok', 'ok'], self::lines($stdout));
     }
 
     /**
@@ -241,15 +602,15 @@ final class GuideExamplesTest extends TestCase
     /**
      * The fence as a program: a statement that carries its result in a
      * comment keeps its place and its variables, between a start of the
-     * capture and the comparison of what was printed. The checker prints
-     * "ok", or the difference.
+     * capture and the comparison of what was printed, or of the warnings
+     * that were raised. The checker prints "ok", or the difference.
      */
     private static function instrumented(string $code): string
     {
         $source = preg_split('/\R/', $code) ?: [];
         $lines = [];
         foreach ($source as $index => $line) {
-            if (1 === preg_match(self::STATEMENT, $line, $statement)) {
+            if (1 === preg_match(self::STATEMENT, $line, $statement) || 1 === preg_match(self::BLOCK_STATEMENT, $line, $statement)) {
                 $expected = str_replace('\\n', "\n", $statement['expected']);
                 $lines[] = $statement['indent'].'__start(); '.$statement['statement'].' __end('.var_export($expected, true).');';
 
@@ -266,18 +627,20 @@ final class GuideExamplesTest extends TestCase
                 continue;
             }
 
+            if (1 === preg_match(self::SILENT_STATEMENT, $line, $statement) && 1 === preg_match(self::WARNING_LINE, $source[$index + 1] ?? '')) {
+                $raised = [];
+                for ($next = $index + 1; 1 === preg_match(self::WARNING_LINE, $source[$next] ?? '', $warning); $next++) {
+                    $raised[] = var_export($warning['warning'], true);
+                }
+                $lines[] = $statement['indent'].'__listen(); '.$statement['statement'].' __heard('.implode(', ', $raised).');';
+
+                continue;
+            }
+
             $lines[] = $line;
         }
 
-        return "<?php\n\nfunction __start(): void\n{\n    ob_start();\n}\n\n"
-            ."function __end(string \$expected): void\n{\n"
-            ."    \$printed = str_replace(\"\\r\\n\", \"\\n\", (string) ob_get_clean());\n"
-            ."    if (rtrim(\$printed, \"\\n\") === rtrim(\$expected, \"\\n\")) {\n"
-            ."        echo \"ok\\n\";\n\n"
-            ."        return;\n"
-            ."    }\n"
-            ."    echo 'MISMATCH: expected ', json_encode(\$expected), ', printed ', json_encode(\$printed), \"\\n\";\n"
-            ."}\n\n".implode("\n", $lines)."\n";
+        return strtr(self::CHECKER, ['{release}' => self::RELEASE_OF_THE_OFFSETS])."\n\n".implode("\n", $lines)."\n";
     }
 
     /**

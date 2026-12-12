@@ -29,7 +29,7 @@ use PHPRegex\Redos\RedosComplexity;
  * @internal
  *
  * @phpstan-type Witness array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool}
- * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null}
+ * @phpstan-type Verdict array{complexity: RedosComplexity, degree: int|null, prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>, withoutMatches: bool, approximated: bool, abstracted: bool, unwitnessed: int|null, offset: int}
  */
 final class AmbiguityFinder
 {
@@ -396,7 +396,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $witness = $this->witness($state, $this->pumps($labels));
+                $witness = $this->witness($state, $this->pumps($labels), true);
                 if (null === $witness) {
                     if (!$this->abandonsShortRuns($state)) {
                         $unwitnessed ??= $state;
@@ -405,7 +405,7 @@ final class AmbiguityFinder
                     continue;
                 }
 
-                $verdict = $this->verdict(RedosComplexity::Exponential, null, $witness, $inexact, !$crosses && !$real);
+                $verdict = $this->verdict(RedosComplexity::Exponential, null, $state, $witness, $inexact, !$crosses && !$real);
                 if (!$inexact) {
                     return $verdict;
                 }
@@ -2248,15 +2248,18 @@ final class AmbiguityFinder
     }
 
     /**
+     * The verdict of a witnessed ambiguity, at the offset of the item its
+     * pump goes round.
+     *
      * @param Witness $witness
      * @param bool    $abstracted whether the pump rests only on loops the model
      *                            made of bounded repeats, through exact sets
      *
      * @return Verdict
      */
-    private function verdict(RedosComplexity $complexity, ?int $degree, array $witness, bool $crosses, bool $abstracted = false): array
+    private function verdict(RedosComplexity $complexity, ?int $degree, int $state, array $witness, bool $crosses, bool $abstracted = false): array
     {
-        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null];
+        return ['complexity' => $complexity, 'degree' => $degree, ...$witness, 'approximated' => $crosses, 'abstracted' => $abstracted, 'unwitnessed' => null, 'offset' => $this->automaton->offsetOf($state)];
     }
 
     /**
@@ -2278,6 +2281,7 @@ final class AmbiguityFinder
             'approximated' => false,
             'abstracted' => false,
             'unwitnessed' => $this->automaton->offsetOf($state),
+            'offset' => $this->automaton->offsetOf($state),
         ];
     }
 
@@ -2293,12 +2297,14 @@ final class AmbiguityFinder
      * whatever follows, where the engine fails once twenty characters are
      * not enough.
      *
-     * Without widening, the end of the subject right after the item may
-     * reject (acceptsEveryCharacter()): every round of the ambiguity reads
-     * the item, and the first time the engine reads it with a character
-     * left, it succeeds there. Only the last character may be read by it on
-     * a path that fails: "^" under m after the newline a loop reads last
-     * gives it back and holds before it, "/\A(?:\n|\n)+^/m".
+     * The end of the subject right after the item may reject
+     * (acceptsEveryCharacter(), acceptsEveryCharacterExactly()): every
+     * round of the ambiguity reads the item, and the first time the engine
+     * reads it with a character left, it succeeds there. Only the last
+     * character may be read by it on a path that fails: "^" under m after
+     * the newline a loop reads last gives it back and holds before it,
+     * "/\A(?:\n|\n)+^/m"; the dot of "/^(?:a|a)+[^x]{0,20}./s" reads the "a"
+     * the loop gives back.
      */
     private function disproved(int $state): bool
     {
@@ -2309,7 +2315,7 @@ final class AmbiguityFinder
         $after = $this->automaton->exactSuccessors($state);
         ksort($after);
 
-        return $this->widens ? $this->acceptsEverythingExactly($after) : $this->acceptsEveryCharacter($after);
+        return $this->widens ? $this->acceptsEveryCharacterExactly($after) : $this->acceptsEveryCharacter($after);
     }
 
     /**
@@ -2327,6 +2333,28 @@ final class AmbiguityFinder
         for ($class = 0; $class < $automaton->classCount(); $class++) {
             $next = $automaton->stepSet($items, $class);
             if (null !== $next && null !== $this->rejectingSuffix($next)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The same on paths the model reads as the engine does
+     * (ItemAutomaton::stepExactly()), where it widens what the pattern
+     * reads.
+     *
+     * @param array<int, true> $items
+     *
+     * @throws ModelLimitException
+     */
+    private function acceptsEveryCharacterExactly(array $items): bool
+    {
+        $automaton = $this->automaton;
+        for ($class = 0; $class < $automaton->classCount(); $class++) {
+            $next = $automaton->stepExactly($items, $class);
+            if (null !== $next && !$this->acceptsEverythingExactly($next)) {
                 return false;
             }
         }
@@ -2612,7 +2640,7 @@ final class AmbiguityFinder
                 }
 
                 if (null !== $witness) {
-                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $witness, $inexact);
+                    $best = $this->verdict(RedosComplexity::Polynomial, $witnessed, $state, $witness, $inexact);
                     $bestDegree = $witnessed;
                 } elseif ($this->abandonsShortRuns($end)) {
                     // The runs tried and abandoned in the second loop are
@@ -3037,10 +3065,12 @@ final class AmbiguityFinder
      * pump and the suffixes in classes.
      *
      * @param list<list<int>> $pumps
+     * @param bool            $arriving whether the engine is asked that the attempt gets to the
+     *                                  state where the run starts (checked())
      *
      * @return Witness|null
      */
-    private function witness(int $state, array $pumps): ?array
+    private function witness(int $state, array $pumps, bool $arriving = false): ?array
     {
         // A lookbehind at the attempt start may fail where the subject
         // starts: the witness may then be led by what it asks for.
@@ -3052,7 +3082,7 @@ final class AmbiguityFinder
                 }
 
                 foreach ($pumps as $pump) {
-                    $found = $this->witnessFrom($state, $initial, $start, $prefix, $pump, $lead, $refusing);
+                    $found = $this->witnessFrom($state, $initial, $start, $prefix, $pump, $lead, $refusing, $arriving);
                     if (null !== $found) {
                         return [...$found, 'withoutMatches' => $refusing];
                     }
@@ -3071,7 +3101,7 @@ final class AmbiguityFinder
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false): ?array
+    private function witnessFrom(int $state, array $initial, int $context, array $prefix, array $pump, array $lead = [], bool $refusing = false, bool $arriving = false): ?array
     {
         $automaton = $this->automaton;
         $threads = array_values(array_unique($initial));
@@ -3153,9 +3183,12 @@ final class AmbiguityFinder
 
         $contextCharacter = $automaton->contextCharacter($context);
         $before = [] !== $lead ? $lead : (null === $contextCharacter ? [] : [$contextCharacter]);
-        $characters = [...$before, ...$this->representativesOf($prefix)];
+        $read = $this->representativesOf($prefix);
+        $characters = [...$before, ...$read];
         $pumpCharacters = $this->representativesOf($pump);
-        $withLiterals = $this->suffixesBeforeLiterals($after, $suffix, [...$characters, ...$pumpCharacters, ...$pumpCharacters]);
+        // PCRE2 looks for a code unit from where the attempt starts: one the
+        // characters before it hold is not seen.
+        $withLiterals = $this->suffixesBeforeLiterals($after, $suffix, [...$read, ...$pumpCharacters, ...$pumpCharacters]);
         foreach ($withLiterals as [$classes, $literal]) {
             $alternatives[] = [...$this->representativesOf($classes), ...$literal];
         }
@@ -3183,13 +3216,14 @@ final class AmbiguityFinder
             return $refusing && [] !== $before ? null : $found;
         }
 
-        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing);
+        return $this->checked($this->check, $found, \count($before), $after, $crosses, $undecided, $refusing, $crosses && $arriving ? $automaton->offsetOf($state) : null);
     }
 
     /**
      * The witness as the engine sees it, its attempt pinned after the
      * characters before it: null when the way to the ambiguity crosses a
-     * lookaround and no accepting continuation makes the attempt match.
+     * lookaround and no accepting continuation makes the attempt match up
+     * to the end of two pumps, a shorter match having taken another way.
      * When the witness fails only for a success the model leaves undecided,
      * the suffixes on which the attempt fails, the published one first;
      * null when it fails on none. Otherwise the model decided the failure
@@ -3200,35 +3234,52 @@ final class AmbiguityFinder
      * the retry PHP makes without $matches after an empty match: the
      * engine is asked about that retry, pinned and refusing an empty match
      * at its start. Where it fails, so does every path of the first attempt
-     * but its empty success: the cost is paid there or in the retry. The
-     * retry follows the first match of the search, after which the call
-     * returns: one after a character stands where the attempt at each
-     * character before fails.
+     * but its empty success: the cost is paid there or in the retry.
+     *
+     * The call returns at the first match of the search, and the retry
+     * follows that match: a witness whose attempt, or retry, starts after
+     * a character stands where the attempt at each character before fails.
+     *
+     * A match up to the end of two pumps may read the run another way than
+     * the loop's. So the engine is also asked, on the witness itself and
+     * two pumps, whether the attempt gets to the item the run starts at,
+     * where the prefix ends: a suffix on which it does not is no witness,
+     * nor is one on which PHP gives up before, under its default limits.
+     * A witness the engine says nothing about stands as found.
+     * Asked of an exponential witness only: a polynomial one starts its run
+     * inside a loop the attempt entered before, often on one character,
+     * whose quantifier repeats it without the group the engine is asked
+     * with (WitnessCheck::arrives()).
      *
      * @param array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>} $found
      * @param array<int, true>                                                                                                  $after
      * @param bool                                                                                                              $refusing whether the witness starts with the retry after an empty match
+     * @param int|null                                                                                                          $item     the pattern offset of the item the run starts at, when the engine is asked that the attempt gets there
      *
      * @return array{prefix: list<int>, pump: list<int>, suffix: list<int>, alternatives: list<list<int>>, published: list<int>}|null
      */
-    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing): ?array
+    private function checked(WitnessCheck $check, array $found, int $before, array $after, bool $crosses, bool $undecided, bool $refusing, ?int $item): ?array
     {
         $unicode = $this->automaton->pnfa->unicode;
         $offset = \strlen(Utf8::encode(\array_slice($found['prefix'], 0, $before), $unicode));
         $head = Utf8::encode($found['prefix'], $unicode);
         $pump = Utf8::encode($found['pump'], $unicode);
-        // Where the attempts before the retry start, each at a character.
+        // Where the attempts before the witness's own start, each at a
+        // character: the search gets past them only where each fails.
         $starts = [];
         $start = 0;
-        foreach ($refusing ? \array_slice($found['prefix'], 0, $before) : [] as $character) {
+        foreach (\array_slice($found['prefix'], 0, $before) as $character) {
             $starts[] = $start;
             $start += \strlen(Utf8::encode([$character], $unicode));
         }
 
         if ($crosses) {
+            // A match that ends before the pumps do took another way than
+            // the one to the ambiguity: it says nothing of the lookarounds
+            // on that way.
             $reached = false;
             foreach ($this->continuations($after) as $continuation) {
-                if (true === $check->matches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, $refusing)) {
+                if ($check->reaches($head.$pump.$pump.Utf8::encode($continuation, $unicode), $offset, \strlen($head.$pump.$pump), $refusing)) {
                     $reached = true;
 
                     break;
@@ -3248,27 +3299,39 @@ final class AmbiguityFinder
                 }
             }
 
+            if (null !== $item && false === $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$found['published']], $offset, $item, $unicode, $refusing)) {
+                return null;
+            }
+
             return $found;
         }
 
         // The suffix with a literal PCRE requires is published when it
         // fails: the model may have picked the character before the literal
-        // on a success it leaves undecided, so each one is tried.
+        // on a success it leaves undecided, so each one is tried, and so is
+        // each after it, where the literal ends the match.
         $candidates = [$found['published']];
-        $held = ','.implode(',', [...$found['prefix'], ...$found['pump'], ...$found['pump']]).',';
+        $held = ','.implode(',', [...\array_slice($found['prefix'], $before), ...$found['pump'], ...$found['pump']]).',';
         foreach (\array_slice($this->literals, 0, 2) as $literal) {
             if (!str_contains($held, ','.implode(',', $literal).',')) {
                 foreach ($this->automaton->representatives as $character) {
                     $candidates[] = [...$found['suffix'], $character, ...$literal];
                 }
+
+                foreach ($this->automaton->representatives as $character) {
+                    $candidates[] = [...$found['suffix'], ...$literal, $character];
+                }
             }
         }
 
-        $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode);
+        // A suffix on which the attempt never gets to the item the run starts
+        // at is no witness, and leaves the others to be tried.
+        $arrives = static fn (array $suffix): bool => null === $item || false !== $check->arrives($head, [...$found['pump'], ...$found['pump'], ...$suffix], $offset, $item, $unicode, $refusing);
+        $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, [...$candidates, $found['suffix'], ...$found['alternatives']], $unicode), $arrives));
         if ([] === $failing) {
             // A negative lookahead the model leaves undecided may hold where
             // the suffix ends: what its body reads, read next, makes it fail.
-            $failing = self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode);
+            $failing = array_values(array_filter(self::failingOn($check, $head, $pump, $offset, $refusing, $starts, array_map(static fn (array $word): array => [...$found['suffix'], ...$word], $this->refuting), $unicode), $arrives));
         }
 
         if ([] === $failing) {
@@ -3515,13 +3578,16 @@ final class AmbiguityFinder
     /**
      * For each literal, the rejecting suffix followed by it, with at least
      * one character before it (the one that ends the pump), the first that
-     * still rejects: the classes before the literal, and the literal.
+     * still rejects: the classes before the literal, and the literal. Where
+     * every way through the literal to the end succeeds, the suffix
+     * followed by the literal and a character that rejects: the classes
+     * before the literal, and the literal with that character.
      *
      * A literal the prefix and the pump already hold needs no repeating.
      *
      * @param array<int, true> $items
      * @param list<int>        $suffix
-     * @param list<int>        $witness the prefix and the pump twice, as characters
+     * @param list<int>        $witness the prefix after the characters before the attempt, and the pump twice, as characters
      *
      * @return list<array{list<int>, list<int>}>
      */
@@ -3536,19 +3602,24 @@ final class AmbiguityFinder
             }
 
             $classes = array_map($automaton->classOf(...), $literal);
+            // The classes before the literal, and those after it.
             $candidates = [];
             if ([] !== $suffix) {
-                $candidates[] = $suffix;
+                $candidates[] = [$suffix, []];
             }
 
             for ($class = 0; $class < $automaton->classCount(); $class++) {
-                $candidates[] = [...$suffix, $class];
+                $candidates[] = [[...$suffix, $class], []];
             }
 
-            $candidates[] = $suffix;
-            foreach ($candidates as $candidate) {
+            $candidates[] = [$suffix, []];
+            for ($class = 0; $class < $automaton->classCount(); $class++) {
+                $candidates[] = [$suffix, [$class]];
+            }
+
+            foreach ($candidates as [$candidate, $then]) {
                 $current = $items;
-                foreach ([...$candidate, ...$classes] as $class) {
+                foreach ([...$candidate, ...$classes, ...$then] as $class) {
                     $current = $automaton->stepSet($current, $class);
                     if (null === $current) {
                         continue 2;
@@ -3556,7 +3627,7 @@ final class AmbiguityFinder
                 }
 
                 if (!$automaton->acceptsAtEnd($current)) {
-                    $found[] = [$candidate, $literal];
+                    $found[] = [$candidate, [...$literal, ...$this->representativesOf($then)]];
 
                     break;
                 }

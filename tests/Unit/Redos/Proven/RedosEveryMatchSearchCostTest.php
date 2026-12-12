@@ -209,6 +209,11 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         yield '\G' => ['pattern' => '/\Ga(?:a+\d)?/', 'run' => 'a', 'exact' => true];
         yield 'optional group under u' => ['pattern' => '/é(?:é+\d)?/u', 'run' => 'é', 'exact' => true];
         yield 'run word of two characters' => ['pattern' => '/ab(?:(?:ab)+\d)?/', 'run' => 'ab', 'exact' => true];
+        // Each match reads "a0" into the loop of its group, which reads the
+        // rest of the run: no word of that loop alone makes the run, as only
+        // "a" starts an attempt.
+        yield 'run word read into the loop of the group' => ['pattern' => '/a0(?:[^x]+y)?/', 'run' => 'a0', 'exact' => true];
+        yield 'run word of three characters read into the loop of the group' => ['pattern' => '/foo(?:\w+y)?/', 'run' => 'foo', 'exact' => true];
         // The step counter sees nothing inside a possessive repeat of one
         // set, though the attempt reads the run: 1.17, 4.37, 17.12 and
         // 64.65 ms through preg_match_all() on 2 000 to 16 000 "a" with
@@ -311,30 +316,168 @@ final class RedosEveryMatchSearchCostTest extends TestCase
     }
 
     /**
-     * One run word past the most a short match reads, the cost is left
-     * unreported: the attempts grow on the engine all the same, and the
-     * replay, on 256 run words, would not see where such a match ends.
+     * The sixty-five characters each match of "a{65}(?:a+\d)?" reads before
+     * the loop of its group make one run word, and each match reads one:
+     * 0.17 then 2.59 ms through preg_match_all() on 100 then 400 of them, in
+     * the interpreter (PHP 8.4.28, PCRE2 10.49). The replay counts the
+     * attempt pinned a quarter through 256 such words some 12,500 groups
+     * deep, past the default recursion limit of 10,000: replayed under a
+     * deeper one, it confirms the witness, and under the default one it
+     * neither confirms nor refutes it.
      */
     #[Test]
-    #[DataProvider('provideMatchesOfMoreThan64RunWords')]
-    public function test_every_match_search_cost_is_not_reported_when_each_match_reads_more_than_64_run_words(string $pattern): void
+    public function test_every_match_search_cost_run_is_the_word_each_match_reads_into_the_loop(): void
     {
-        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 4 * self::QUARTER).'!', $matches));
-        $this->assertSame(65, \strlen($matches[0]), 'Oracle: the first match of '.$pattern.'.');
-        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+        $pattern = '/a{65}(?:a+\d)?/';
+        $run = str_repeat('a', 65);
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat($run, 100).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame([$run, 0], $matches[0], 'Oracle: the first match of '.$pattern.'.');
+        $this->assertSame(100, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() skips some of the run with '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, $run);
 
         $analyzer = new RedosAnalyzer();
-        $this->assertNull($analyzer->analyze($pattern)->everyMatchSearchCost, $pattern);
-        $this->assertNull($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost, $pattern.' in confirmed mode');
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, null], [$analysis->proof, $analysis->complexity, $analysis->searchCost], $pattern);
+        $cost = $analysis->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::ShortMatch, '', $run, null], [$cost->cause, $cost->prefix, $cost->run, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertSame(100, preg_match_all($interpreted, $cost->build(100)), $pattern.' skips some of its witness.');
+
+        $deeper = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low, new ConfirmationOptions(recursionLimit: 100_000)))->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $deeper, $pattern.' replayed under a deeper recursion limit');
+        $this->assertSame([$run, true], [$deeper->run, $deeper->replayed], $pattern.' replayed under a deeper recursion limit');
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->everyMatchSearchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertSame([$run, null], [$replayed->run, $replayed->replayed], $pattern.' in confirmed mode');
     }
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * One run word past the most a short match reads, the replay, on 256
+     * run words, would not see where such a match ends; past 64, a bounded
+     * repeat stays read as unbounded, and the model does not see the
+     * engine end the match at its bound. Each attempt reads the rest of the
+     * run with "a+\d" all the same before it settles on its match: the
+     * search of every match goes unread, replayed or not. PHP 8.4.28, PCRE2
+     * 10.49, pcre.jit=0, preg_match_all() on 8,000, 16,000 then 32,000 "a"
+     * and "!": 0.29, 1.09 then 3.97 ms for "a(?:a+\d|a{1,64})?", 0.17, 0.64
+     * then 2.50 ms for "a(?:a+\d|a{1,100})?".
+     */
+    #[Test]
+    #[DataProvider('provideMatchesOfMoreThan64RunWords')]
+    public function test_search_of_every_match_goes_unread_when_each_match_reads_more_than_64_run_words(string $pattern, int $length): void
+    {
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), str_repeat('a', 4 * self::QUARTER).'!', $matches));
+        $this->assertSame($length, \strlen($matches[0]), 'Oracle: the first match of '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int}>
      */
     public static function provideMatchesOfMoreThan64RunWords(): iterable
     {
-        yield 'sixty-five characters before the optional group' => ['pattern' => '/a{65}(?:a+\d)?/'];
-        yield 'a bounded repeat past the cutoff that ends a match of sixty-five characters' => ['pattern' => '/a(?:a+\d|a{1,64})?/'];
+        yield 'a bounded repeat written out that ends a match of sixty-five characters' => ['pattern' => '/a(?:a+\d|a{1,64})?/', 'length' => 65];
+        yield 'a bounded repeat past 64 that ends a match of 101 characters' => ['pattern' => '/a(?:a+\d|a{1,100})?/', 'length' => 101];
+    }
+
+    /**
+     * A repeat above 64 leaves the search of every match unread only where
+     * an attempt on a run word goes round it, as one that reads the rest
+     * of the run before it settles on a match at the bound. Where the
+     * repeat bounds each attempt, no path reads a run past a match another
+     * ends, the model tries no run word, and the search stays proven. On
+     * 1,000 run words and a tail that holds the characters each pattern
+     * requires, so that the engine runs every attempt, one pinned 750 then
+     * 500 run words before the end takes as many steps, at least its bound
+     * where it backtracks through it; "\d{1,100}" ends each of its 10
+     * matches at the bound, which costs no step. PHP 8.4.28, PCRE2 10.49,
+     * pcre.jit=0, preg_match_all() on 8,000, 16,000 then 32,000 run words
+     * and the tail: 7.98, 16.40 then 32.73 ms for "\w{1,100}x", 0.58, 1.16
+     * then 2.33 ms for the address.
+     */
+    #[Test]
+    #[DataProvider('provideRepeatsAbove64ThatBoundEachAttempt')]
+    public function test_search_of_every_match_stays_proven_where_a_repeat_above_64_bounds_each_attempt(string $pattern, string $run, string $tail, int $matches, int $least): void
+    {
+        $subject = str_repeat($run, 4 * self::QUARTER).$tail;
+        $this->assertSame($matches, preg_match_all(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the matches of '.$pattern.'.');
+        $pinned = PcreAttemptSteps::pinned($pattern);
+        $far = PcreAttemptSteps::steps($pinned, $subject, self::QUARTER * \strlen($run));
+        $near = PcreAttemptSteps::steps($pinned, $subject, 2 * self::QUARTER * \strlen($run));
+        $this->assertSame($far, $near, 'Oracle: the attempts of '.$pattern.' take as many steps wherever they start.');
+        $this->assertGreaterThanOrEqual($least, $far, 'Oracle: the steps of an attempt of '.$pattern.'.');
+
+        $analyzer = new RedosAnalyzer();
+        foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
+            $this->assertNull($analysis->everyMatchSearchCost, $pattern);
+            $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
+            $this->assertTrue($analysis->isProvenSafe(), $pattern.' keeps its proof.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, run: string, tail: string, matches: int, least: int}>
+     */
+    public static function provideRepeatsAbove64ThatBoundEachAttempt(): iterable
+    {
+        yield 'matches that end at the bound' => ['pattern' => '/\d{1,100}/', 'run' => '0', 'tail' => '!', 'matches' => 10, 'least' => 1];
+        yield 'attempts that fail past the bound' => ['pattern' => '/\w{1,100}x/', 'run' => 'a', 'tail' => 'x', 'matches' => 1, 'least' => 100];
+        yield 'an address of bounded parts' => ['pattern' => '/[a-z0-9._%+-]{1,100}@[a-z0-9.-]{1,100}\.[a-z]{2,10}/', 'run' => 'a', 'tail' => '@a.aa', 'matches' => 1, 'least' => 100];
+    }
+
+    /**
+     * The search of every match is charged to the budget the proof of one
+     * attempt shares with the search of preg_match(): one step short of
+     * what finding the witness of "a(?:a+\d)?" takes, the model meets its
+     * limits, and the search of every match goes unread rather than
+     * proven.
+     */
+    #[Test]
+    public function test_search_of_every_match_goes_unread_when_its_proof_runs_out_of_budget(): void
+    {
+        $pattern = '/a(?:a+\d)?/';
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
+
+        $below = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 147)))->analyze($pattern);
+        $this->assertNull($below->searchCost, $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $below->abstractions, $pattern.': the search of preg_match() is read.');
+        $this->assertSearchOfEveryMatchUnread($below, $pattern.' one step short of the budget');
+
+        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 148)))->analyze($pattern);
+        $this->assertInstanceOf(RedosSearchCost::class, $at->everyMatchSearchCost, $pattern);
+    }
+
+    /**
+     * The run words tried stop at forty-eight: past them, a witness may lie
+     * where no word tried reaches, and the search of every match goes
+     * unread, replayed or not. Read for every match, "b{1,64}" is written
+     * out, and the cycles through its sixty-four steps give their
+     * forty-eight words before the loop of "d[^y]*z" gives its own; each
+     * match "a" reads the rest of a run of "ad" in that loop: 40 then 650 ms
+     * through preg_match_all() on 2,000 then 8,000 "ad" in the interpreter
+     * (PHP 8.4.28, PCRE2 10.49).
+     */
+    #[Test]
+    public function test_every_match_search_goes_unread_when_the_run_words_tried_stop_short(): void
+    {
+        $pattern = '/a(?:b{1,64}c)*(?:d[^y]*z)?/';
+        $interpreted = PcreInterpreter::pattern($pattern);
+        $subject = str_repeat('ad', 100).'!';
+        $this->assertSame(1, preg_match($interpreted, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern.' finds no match.');
+        $this->assertSame(['a', 0], $matches[0], 'Oracle: the first match of '.$pattern.'.');
+        $this->assertSame(100, preg_match_all($interpreted, $subject), 'Oracle: preg_match_all() skips some of the run with '.$pattern.'.');
+        $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'ad');
+
+        $analyzer = new RedosAnalyzer();
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern), $pattern);
+        $this->assertSearchOfEveryMatchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
     }
 
     /**
@@ -576,8 +719,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $analyzer = new RedosAnalyzer();
         foreach ([$analyzer->analyze($pattern), $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))] as $analysis) {
             $this->assertNull($analysis->everyMatchSearchCost, $pattern.' in '.$analysis->mode->value.' mode');
-            // A linear attempt keeps its proof.
-            $this->assertSame(RedosComplexity::Linear === $analysis->complexity, $analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
+            // A linear attempt keeps its proof, where the search of
+            // preg_match() is read exactly.
+            $this->assertSame(RedosComplexity::Linear === $analysis->complexity && !\in_array(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, true), $analysis->isProvenSafe(), $pattern.' in '.$analysis->mode->value.' mode');
             $this->assertNotContains(SearchCostProver::UNREAD, $analysis->abstractions, $pattern);
         }
     }
@@ -602,7 +746,9 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         // The paths tried before the match fail on the next character.
         yield 'run word of two characters the paths tried before fail inside' => ['pattern' => '/ab(?:ac)?|(?:ab)+\d/', 'run' => 'ab'];
         // Read with the lookbehind taken to hold, no short match reads the
-        // run either: the pattern stays proven safe.
+        // run either: the loop of every match is read. The search of
+        // preg_match() through the lookahead is not, and the second pattern
+        // loses its proof of safety.
         yield 'lookbehind before an optional group of a fixed length' => ['pattern' => '/(?<=a)a(?:a\d)?/', 'run' => 'a'];
         yield 'lookahead after a match that reads the run' => ['pattern' => '/a+(?=a|$)/', 'run' => 'a'];
     }

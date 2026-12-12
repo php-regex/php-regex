@@ -135,6 +135,11 @@ final class RedosCallerPcreLimitsTest extends TestCase
         yield 'exactly the floor' => ['pattern' => '/(?:.*\n)+x/', 'backtrack' => '1000000', 'recursion' => '100000', 'jit' => '0', 'limitBites' => false];
         yield 'recursion limit one' => ['pattern' => '/(?:.*\n)+x/', 'backtrack' => '1000000', 'recursion' => '1', 'jit' => '0', 'limitBites' => true];
         yield 'recursion limit two' => ['pattern' => '/abc/imsu', 'backtrack' => '1000000', 'recursion' => '2', 'jit' => '0', 'limitBites' => true];
+        // The witness of a loop after a lookbehind is asked of the engine,
+        // which runs the attempt after the "!" under PHP's default limits:
+        // under a limit of 2 it was left to the heuristics.
+        yield 'a witness the engine is asked about, limit two' => ['pattern' => '/(?<=!)(?:a|a)*$/', 'backtrack' => '2', 'recursion' => '100000', 'jit' => '0', 'limitBites' => true];
+        yield 'a witness the engine is asked about, recursion limit two' => ['pattern' => '/(?<=!)(?:a|a)*$/', 'backtrack' => '1000000', 'recursion' => '2', 'jit' => '0', 'limitBites' => true];
     }
 
     /**
