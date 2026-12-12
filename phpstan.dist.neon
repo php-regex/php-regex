@@ -2,6 +2,7 @@ includes:
     - src/PHPStan/extension.neon
     - tests/Tools/PHPStan/mixed-types.neon
     - tests/Tools/PHPStan/tally.php
+    - tests/Tools/PHPStan/phpunit.php
     - tools/phpstan/vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - tools/phpstan/vendor/phpstan/phpstan-phpunit/extension.neon
     - tools/phpstan/vendor/phpstan/phpstan-phpunit/rules.neon
@@ -258,5 +259,12 @@ parameters:
           paths:
             - tests/Support/PhpUnitCompat/Native/*
             - tests/Support/PhpUnitCompat/Polyfill/*
+        # preg_split() returns a list of strings or a list of pairs, as its
+        # flags ask. For flags known only as a mask, PHPStan 2.4 reads one
+        # list holding both, which is neither of the two the method declares.
+        - message: '#^Method PHPRegex\\Parser\\Engine\\LibraryPcre::split\(\) should return #'
+          identifier: return.type
+          path: src/Parser/Engine/LibraryPcre.php
+          reportUnmatched: false
 
     reportUnmatchedIgnoredErrors: true
