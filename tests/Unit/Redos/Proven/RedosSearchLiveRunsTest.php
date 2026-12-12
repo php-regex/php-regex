@@ -24,6 +24,7 @@ use PHPRegex\Redos\RedosSearchCost;
 use PHPRegex\Redos\RedosSeverity;
 use PHPRegex\Redos\SearchCostCause;
 use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
@@ -183,6 +184,39 @@ final class RedosSearchLiveRunsTest extends TestCase
         yield 'a run without the code unit required' => ['pattern' => '/<page([^>]*)>/isU', 'run' => '<page', 'breaker' => '', 'matches' => 0];
         yield 'a run before the code unit required' => ['pattern' => '/<page([^>]*)>/isU', 'run' => '<page', 'breaker' => '>', 'matches' => 1];
         yield 'an attempt that reads to the end' => ['pattern' => '/aaa|bbb|abab|baba|[^ab]|[ab]+c|'.self::loopsEndedByALetterEach(3).'|(?s:.)+\z/', 'run' => 'aba', 'breaker' => 'def', 'matches' => 1];
+    }
+
+    /**
+     * The breaker holds the code unit every match requires when the run
+     * does not: PCRE2 starts no attempt on a subject without it. Every
+     * match of "aa[^x]*x|bcbc[^x]*x|(?:a|bc)+dx" ends with "x": a run of
+     * "abc", alone or before a "!", is searched within fifty steps, and
+     * before an "x" each attempt reads the rest of the run, 6.9 then 108 ms
+     * on 350 then 1,400 "abc". A run of "a" or of "bc" before "!x" matches
+     * at its first attempt.
+     */
+    #[Test]
+    public function test_search_cost_breaker_holds_the_code_unit_every_match_requires(): void
+    {
+        $pattern = '/aa[^x]*x|bcbc[^x]*x|(?:a|bc)+dx/';
+        $engine = PcreInterpreter::pattern($pattern);
+        $counted = PcreAttemptSteps::counted($pattern);
+        $run = str_repeat('abc', 1400);
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $run, 50), 'Oracle: no attempt starts on a run without the "x".');
+        $this->assertSame(0, PcreAttemptSteps::searchUnderLimit($counted, $run.'!', 50), 'Oracle: no attempt starts before a "!" either.');
+        $this->assertFalse(PcreAttemptSteps::searchUnderLimit($counted, $run.'x', 50), 'Oracle: the attempts run before an "x".');
+        foreach (['a', 'bc'] as $word) {
+            $this->assertSame(1, preg_match($engine, str_repeat($word, 1400).'!x'), 'Oracle: a run of "'.$word.'" matches.');
+        }
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', 'abc', 'x'], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker], $pattern);
+
+        [$short, $long] = self::searchSeconds($engine, $cost->build(350), $cost->build(1400));
+        $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the witness of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
     }
 
     /**

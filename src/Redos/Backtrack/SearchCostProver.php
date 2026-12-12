@@ -1769,7 +1769,7 @@ final class SearchCostProver
         $ended = false;
         $sets = [$inside];
         $paths = [[]];
-        $helds = [null === $required];
+        $heldAt = [null === $required];
         // The ways on yet to read, each with the number of attempts it
         // leaves alive: the fewest first, then the first found.
         /** @var \SplMinHeap<array{int, int}> $waiting */
@@ -1778,7 +1778,7 @@ final class SearchCostProver
         $seen = [implode(',', array_keys($inside)).(null === $required ? '+' : '-') => true];
         while (!$waiting->isEmpty()) {
             $node = $waiting->extract()[1];
-            [$current, $path, $held] = [$sets[$node], $paths[$node], $helds[$node]];
+            [$current, $path, $held] = [$sets[$node], $paths[$node], $heldAt[$node]];
             // Every attempt has failed: the code unit may come last. Or the
             // subject ends here, where none of them succeeds.
             if ([] === $current || ($held && !$automaton->acceptsAtEnd($current))) {
@@ -1812,7 +1812,7 @@ final class SearchCostProver
                 $waiting->insert([\count($next), \count($sets)]);
                 $sets[] = $next;
                 $paths[] = [...$path, $class === $required && null !== $unit ? $unit : $automaton->representatives[$class]];
-                $helds[] = $holds;
+                $heldAt[] = $holds;
             }
         }
 
