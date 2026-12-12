@@ -445,12 +445,12 @@ final class RedosEveryMatchSearchCostTest extends TestCase
         $pattern = '/a(?:a+\d)?/';
         $this->assertAttemptsGrowWithTheRestOfTheRun($pattern, 'a');
 
-        $below = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 147)))->analyze($pattern);
+        $below = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 178)))->analyze($pattern);
         $this->assertNull($below->searchCost, $pattern);
         $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $below->abstractions, $pattern.': the search of preg_match() is read.');
         $this->assertSearchOfEveryMatchUnread($below, $pattern.' one step short of the budget');
 
-        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 148)))->analyze($pattern);
+        $at = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 179)))->analyze($pattern);
         $this->assertInstanceOf(RedosSearchCost::class, $at->everyMatchSearchCost, $pattern);
     }
 

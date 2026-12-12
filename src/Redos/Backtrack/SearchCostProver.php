@@ -70,13 +70,15 @@ use PHPRegex\Redos\SearchCostCause;
  * empty string at the end. preg_match() then returns 1, once the attempts of
  * the run have each read to its end. The prefix is there when the first
  * attempt would match the bare run, as "^\s+" does in the trim regex
- * "/^\s+|\s+$/". The run word is one character, a cycle's word, or up to
- * four characters of different classes, so that a "\b" holds inside the
- * run. It starts with a character the interpreter starts an attempt at:
- * PCRE2 looks for the first code unit its compiler set before each
- * attempt, in the one case it flags it in, so a run word whose first
- * character holds none is passed over, and the class of that code unit is
- * written with the character it was read from.
+ * "/^\s+|\s+$/". The run word is one character, a cycle's word, or up to four
+ * characters of different classes, so that a "\b" holds inside the run; where
+ * none of those tried is a witness, it is any word the attempts alive at each
+ * character go round (LiveRuns), as "abc" for "aa|bcbc|(?:a|bc)+d", after a
+ * prefix of any length and before a breaker of any length. It starts with a
+ * character the interpreter starts an attempt at: PCRE2 looks for the first
+ * code unit its compiler set before each attempt, in the one case it flags it
+ * in, so a run word whose first character holds none is passed over, and the
+ * class of that code unit is written with the character it was read from.
  *
  * PCRE2 ties every attempt to the search start under "A", and when each
  * alternative opens with "^" (without m), "\A", "\G", or a ".*" under s
@@ -189,6 +191,12 @@ final class SearchCostProver
     private const MAX_BREAKER_NODES = 64;
 
     private const MAX_BREAKER_LENGTH = 4;
+
+    /**
+     * The most sets of attempts read after a run read over the attempts
+     * alive (LiveRuns), to say whether any breaker ends it.
+     */
+    private const MAX_ENDING_NODES = 512;
 
     /**
      * The most run words a short match reads, as the engine replay bounds
@@ -1483,7 +1491,9 @@ final class SearchCostProver
      * The first run word that enters its own cycle and that no attempt it
      * starts succeeds on, after the shortest prefix that
      * keeps the first attempt from succeeding, with the breakers found after
-     * it, in characters.
+     * it, in characters. Where no word tried gives one, the runs are read
+     * over the attempts alive at each character (liveWitness()), but for
+     * the retry of the loop of every match.
      *
      * @param array{int, ?int}|null $required     the code unit PCRE2 requires, as a character, and its other case
      *                                            when PCRE2 looks for either
@@ -1496,7 +1506,8 @@ final class SearchCostProver
      * @param int                   $refused      the attempts that refuse an empty match
      * @param array<int, int>|null  $starts       the character of each class an attempt starts at; null
      *                                            when one starts anywhere
-     * @param bool                  $capped       whether the run words tried stopped short of those found
+     * @param bool                  $capped       whether a run may lie unread: past the run words tried for the
+     *                                            retry, past what is read over the attempts alive otherwise
      *
      * @param-out bool $capped
      *
@@ -1511,7 +1522,10 @@ final class SearchCostProver
             $prefixes[] = [$class];
         }
 
-        foreach ($this->runWords($automaton, $budget, $jumps, $starts, $capped) as $word) {
+        // Whether the run words tried stopped short of those found: the
+        // runs read over the attempts alive hold every one of them.
+        $short = false;
+        foreach ($this->runWords($automaton, $budget, $jumps, $starts, $short) as $word) {
             $length = \count($word);
             $last = $automaton->representatives[$word[$length - 1]];
             // The word, repeated, ends each round with a newline: under
@@ -1543,6 +1557,8 @@ final class SearchCostProver
 
                 $breakers = $this->breakers($automaton, $budget, $inside, $missing, $finalNewline ? $last : null);
                 if ([] !== $breakers) {
+                    $capped = $capped || $short;
+
                     return [
                         'prefix' => self::characters($automaton, $prefix, $starts),
                         'run' => $run,
@@ -1554,7 +1570,250 @@ final class SearchCostProver
             }
         }
 
+        // The retry of the loop of every match is read from the run words
+        // alone.
+        if (0 !== ($refused & self::EVERY_CALL)) {
+            $capped = $capped || $short;
+
+            return null;
+        }
+
+        $read = true;
+        $found = $this->liveWitness($automaton, $budget, $required, $lineStart, $afterReturn, $jumps, $finalNewline, $refused, $starts, $read);
+        $capped = $capped || !$read;
+
+        return $found;
+    }
+
+    /**
+     * The witness of a run no word tried gives, read over the attempts
+     * alive at each character (LiveRuns): a run that goes round several
+     * cycles of a loop in turn, as "abc" in "aa|bcbc|(?:a|bc)+d", or that
+     * needs a prefix of several characters.
+     *
+     * Where a run has no breaker, and one of the attempts it leaves alive
+     * succeeds whatever follows it, the search ends at the first of them:
+     * that run costs nothing. Any other run without a witness leaves the
+     * search unread, and so do the runs past those read.
+     *
+     * @param array{int, ?int}|null $required as witness() takes it
+     * @param array<int, true>      $jumps
+     * @param array<int, int>|null  $starts
+     * @param bool                  $read     whether every run was read: each gave a witness or costs nothing
+     *
+     * @param-out bool $read
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|null
+     */
+    private function liveWitness(ItemAutomaton $automaton, Budget $budget, ?array $required, ?CharSet $lineStart, bool $afterReturn, array $jumps, bool $finalNewline, int $refused, ?array $starts, bool &$read): ?array
+    {
+        // Under "(*CRLF)" a line starts after a line feed only where a
+        // carriage return comes before it. The sets tell where the carriage
+        // return stands for a class of its own, as the dot without s and
+        // "\N" leave it; where it shares its class, no line start is read,
+        // and the search goes unread.
+        $return = $afterReturn && null !== $lineStart ? $automaton->classOf(0x0D) : null;
+        $told = null === $return || 0x0D === $automaton->representatives[$return];
+        $first = self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START);
+        $later = [];
+        $lines = null === $lineStart ? null : [];
+        foreach ($automaton->representatives as $class => $character) {
+            $later[$class] = self::later($automaton, $character, $refused);
+            if (null !== $lineStart && $told && $lineStart->contains($character)) {
+                $lines[$class] = true;
+            }
+        }
+
+        $graph = [];
+        for ($item = 0; $item < $automaton->count(); $item++) {
+            if (!$automaton->isFinal($item)) {
+                $budget->step();
+                $graph[$item] = array_values(array_filter(self::exactSuccessors($automaton, $item, $jumps), static fn (int $next): bool => !$automaton->isFinal($next)));
+            }
+        }
+
+        // A family of runs none of whose classes holds the code unit PCRE2
+        // requires needs it after the run: where no breaker that holds it
+        // ends the attempts the family leaves alive, its runs cost nothing.
+        $units = null === $required ? [] : array_map($automaton->classOf(...), array_filter($required, \is_int(...)));
+        $runs = new LiveRuns($automaton, $budget, $first, $later, $graph, $starts, $lines, $return, fn (array $inside, array $classes): bool => false !== $this->ending(
+            $automaton,
+            $budget,
+            $inside,
+            null === $required || [] !== array_intersect_key(array_flip($units), $classes) ? [] : [$required[0]],
+            null,
+        ));
+        foreach ($runs->runs() as [$prefix, $word, $inside]) {
+            $found = $this->liveWitnessOf($automaton, $budget, $prefix, $word, $inside, $required, $jumps, $finalNewline, $refused, $starts);
+            if (\is_array($found)) {
+                return $found;
+            }
+
+            $read = $read && false === $found;
+        }
+
+        $read = $read && $told && !$runs->isCapped();
+
         return null;
+    }
+
+    /**
+     * The witness of one run read over the attempts alive, after its
+     * prefix; false when the run costs nothing, as one of the attempts it
+     * leaves alive succeeds whatever follows it; null when it has no
+     * witness and nothing says it costs nothing.
+     *
+     * @param list<int>             $prefix   classes
+     * @param non-empty-list<int>   $word     classes
+     * @param array<int, true>      $inside   the items of the attempts alive where the run starts again, the one
+     *                                        the search starts there aside
+     * @param array{int, ?int}|null $required
+     * @param array<int, true>      $jumps
+     * @param array<int, int>|null  $starts
+     *
+     * @throws ModelLimitException
+     *
+     * @return array{prefix: list<int>, run: list<int>, breakers: non-empty-list<list<int>>}|false|null
+     */
+    private function liveWitnessOf(ItemAutomaton $automaton, Budget $budget, array $prefix, array $word, array $inside, ?array $required, array $jumps, bool $finalNewline, int $refused, ?array $starts): array|false|null
+    {
+        $last = $automaton->representatives[$word[\count($word) - 1]];
+        $run = self::characters($automaton, $word, $starts);
+        $missing = null === $required || self::holdsCodeUnit($run, ...$required) ? [] : [$required[0]];
+        // Every way on from the attempts the run leaves alive: where no
+        // breaker ends them, the run costs nothing, after any prefix.
+        $breaker = $this->ending($automaton, $budget, $inside, $missing, $finalNewline ? $last : null);
+        // The shortest prefix first, as for a word tried: none, then one
+        // character; last the one that leads to the run's own set. The run
+        // is the shortest word the word found repeats: an attempt reads
+        // "abaaba" as it reads "aba".
+        $prefixes = [[]];
+        for ($class = 0; $class < $automaton->classCount() && \count($prefixes) <= self::MAX_PREFIXES; $class++) {
+            $prefixes[] = [$class];
+        }
+
+        $repeated = self::repeatedBy($word);
+        foreach (false === $breaker ? [] : [...$prefixes, $prefix] as $leading) {
+            $first = [] === $leading
+                ? self::attempt($automaton, $automaton->initials[0]['items'], $refused, self::EMPTY_REFUSED_AT_START)
+                : self::later($automaton, $automaton->representatives[$leading[\count($leading) - 1]], $refused);
+            $end = $this->entersItself($automaton, $budget, $first, $repeated, $jumps) ? $this->runEnd($automaton, $leading, $repeated, $refused) : null;
+            $breakers = null === $end ? [] : $this->breakers($automaton, $budget, $end, $missing, $finalNewline ? $last : null);
+            if ([] !== $breakers) {
+                return [
+                    'prefix' => self::characters($automaton, $leading, $starts),
+                    'run' => self::characters($automaton, $repeated, $starts),
+                    'breakers' => $breakers,
+                ];
+            }
+        }
+
+        // A breaker past the few tried ends the run after the prefix that
+        // leads to its own set, a whole number of rounds of the word found
+        // later.
+        return \is_array($breaker) ? ['prefix' => self::characters($automaton, $prefix, $starts), 'run' => $run, 'breakers' => [$breaker]] : $breaker;
+    }
+
+    /**
+     * The shortest word the word repeats: "aba" for "abaaba", the word
+     * itself where it repeats none.
+     *
+     * @param non-empty-list<int> $word
+     *
+     * @return non-empty-list<int>
+     */
+    private static function repeatedBy(array $word): array
+    {
+        $length = \count($word);
+        $period = 1;
+        while (0 !== $length % $period || $word !== array_merge(...array_fill(0, intdiv($length, $period), \array_slice($word, 0, $period)))) {
+            $period++;
+        }
+
+        return \array_slice($word, 0, $period);
+    }
+
+    /**
+     * A breaker that ends the run, however long, read over every way on
+     * from the attempts the run leaves alive: characters after which each
+     * of them has failed, the code unit PCRE2 requires among them when the
+     * run does not hold it, as it must come after the run. The ways that
+     * leave the fewest attempts alive are read first: each attempt may
+     * need a character of its own to fail, and the ways on double with
+     * each of them.
+     *
+     * False when there is none: whatever follows the run, one of those
+     * attempts succeeds before a character or at the subject's end, or the
+     * subject holds no such code unit and PCRE2 starts no attempt. The
+     * search ends at the first attempt that succeeds, and the run costs
+     * nothing. Null when the ways on are more than are read, or when the
+     * only breakers end with a newline the witness must not end with.
+     *
+     * @param array<int, true> $inside  the items of the attempts the run started, at its end
+     * @param list<int>        $missing characters
+     * @param int|null         $runEnd  the run's last character, when the witness must not end with a newline
+     *
+     * @throws ModelLimitException
+     *
+     * @return list<int>|false|null
+     */
+    private function ending(ItemAutomaton $automaton, Budget $budget, array $inside, array $missing, ?int $runEnd): array|false|null
+    {
+        $unit = $missing[0] ?? null;
+        $required = null === $unit ? null : $automaton->classOf($unit);
+        $ended = false;
+        $sets = [$inside];
+        $paths = [[]];
+        $helds = [null === $required];
+        // The ways on yet to read, each with the number of attempts it
+        // leaves alive: the fewest first, then the first found.
+        /** @var \SplMinHeap<array{int, int}> $waiting */
+        $waiting = new \SplMinHeap();
+        $waiting->insert([\count($inside), 0]);
+        $seen = [implode(',', array_keys($inside)).(null === $required ? '+' : '-') => true];
+        while (!$waiting->isEmpty()) {
+            $node = $waiting->extract()[1];
+            [$current, $path, $held] = [$sets[$node], $paths[$node], $helds[$node]];
+            // Every attempt has failed: the code unit may come last. Or the
+            // subject ends here, where none of them succeeds.
+            if ([] === $current || ($held && !$automaton->acceptsAtEnd($current))) {
+                $ended = true;
+                $breaker = $held || null === $unit ? $path : [...$path, $unit];
+                if (null === $runEnd || 0x0A !== ([] === $breaker ? $runEnd : $breaker[\count($breaker) - 1])) {
+                    return $breaker;
+                }
+
+                continue;
+            }
+
+            for ($class = 0; $class < $automaton->classCount(); $class++) {
+                $budget->step();
+                $next = $automaton->stepSet($current, $class);
+                if (null === $next) {
+                    continue;
+                }
+
+                $holds = $held || $class === $required;
+                $key = implode(',', array_keys($next)).($holds ? '+' : '-');
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                if (\count($seen) >= self::MAX_ENDING_NODES) {
+                    return null;
+                }
+
+                $seen[$key] = true;
+                $waiting->insert([\count($next), \count($sets)]);
+                $sets[] = $next;
+                $paths[] = [...$path, $class === $required && null !== $unit ? $unit : $automaton->representatives[$class]];
+                $helds[] = $holds;
+            }
+        }
+
+        return $ended ? null : false;
     }
 
     /**
@@ -1919,7 +2178,10 @@ final class SearchCostProver
      * words than are tried, $capped says so, as a witness may lie past them.
      * Of the words that alternate classes it says nothing: a run may
      * alternate them over any number of rounds, which no count of words
-     * holds, and one that needs more than two rounds is not tried.
+     * holds, and one that needs more than two rounds is not tried. The
+     * search of preg_match() reads those runs, and the words past the ones
+     * tried, over the attempts alive at each character (liveWitness()); the
+     * search of every match keeps to these words.
      *
      * @param array<int, true>     $jumps
      * @param array<int, int>|null $starts the character of each class an attempt starts at; null when one
@@ -2616,10 +2878,8 @@ final class SearchCostProver
             if (null === $current) {
                 return null;
             }
-        }
 
-        if ([] !== $prefix) {
-            $current += self::later($automaton, $automaton->representatives[$prefix[\count($prefix) - 1]], $refused);
+            $current += self::later($automaton, $automaton->representatives[$class], $refused);
         }
 
         $seen = [];

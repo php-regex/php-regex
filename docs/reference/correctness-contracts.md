@@ -112,18 +112,25 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     its loop reads (1.3 then 18 ms on 2,000 then 8,000 `i`), and `/aa|bb|[ab]+c/` on a run of `ab`, where each attempt
     on `a` or on `b` alone matches at once (1.2 then 18 ms on 1,000 then 4,000 `ab`). At most 48 words are tried of
     the first eight of each cycle and of those that mix classes, 48 of the rest, and 48 of those read into each
-    cycle: where the loops give more and none of those tried is a witness, the search goes unread, as for forty-eight
-    loops of one letter before `y[^!]+z`, `/a+|b+|…|X+|y[^!]+z/` (20 then 330 ms for `/a+|b+|c+|y[^!]+z/` on 2,000
-    then 8,000 `y`), or for a loop of fifty-seven classes, fifty-six of which the branches before it name,
-    `/0|1|…|t|[0-9A-Za-z]+!/` (4.2 then 48 ms on 3,000 then 12,000 `u`). The words that alternate classes are 48 at
-    most too: a round of the first class of each step, then one of the second, and so on, one class repeated being
-    left to the cycle's words, then two of those rounds in turn. A cycle's words still take some of its classes, not
-    all of them: a run whose round takes the first class of one step and the second of another, in a loop of three
-    steps or more, that alternates a step's classes over three rounds or more, or that goes round two cycles of a
-    loop in turn, is not tried, and neither it nor the words past those 48 leave the search unread. The search may
-    then be proven safe though quadratic, as that of `/aaa|bbb|abab|baba|[ab]+c/` is on a run of `aab` (2.8 then
-    42 ms on 1,000 then 4,000 `aab`), `/axz|byz|(?:[ab][xy]z)+!/` on `ayz` (11 then 176 ms) and
-    `/aa|bcbc|(?:a|bc)+d/` on `abc` (60 then 926 ms).
+    cycle. The words that alternate classes are 48 at most too: a round of the first class of each step, then one of
+    the second, and so on, one class repeated being left to the cycle's words, then two of those rounds in turn.
+  - **The runs no word tried gives** are read once the words give no witness, over the attempts alive at each
+    character: the search starts one at each character, a character one of them succeeds before ends it, and the
+    sets of attempts alive are finite. A run is a word that leads such a set back to itself while an attempt started
+    in it reaches an item the word leads back to itself too; each family of them gives one run, after the shortest
+    prefix that leads to its set. So are read the words past those 48, as the run of `y` past forty-eight loops of
+    one letter, `/a+|b+|…|X+|y[^!]+z/` (20 then 330 ms for `/a+|b+|c+|y[^!]+z/` on 2,000 then 8,000 `y`), or the run
+    of `u` in a loop of fifty-seven classes, `/0|1|…|t|[0-9A-Za-z]+!/` (4.2 then 48 ms on 3,000 then 12,000 `u`),
+    and the runs that go round several cycles of a loop in turn: `aab` for `/aaa|bbb|abab|baba|[ab]+c/` (1.4 then
+    19 ms on 700 then 2,800 `aab`), `ayz` for `/axz|byz|(?:[ab][xy]z)+!/` (5.1 then 82 ms) and `abc` for
+    `/aa|bcbc|(?:a|bc)+d/` (6.7 then 108 ms on 350 then 1,400 `abc`). The breaker of such a run is read over every
+    way on from the attempts it leaves alive, however long: ten loops that each stop at a letter of their own need
+    the ten letters. Where no breaker ends them, one of those attempts succeeds whatever follows, and the run costs
+    nothing: `/<page([^>]*)>/` needs a `>` PCRE2 looks for before it starts an attempt, and its first attempt
+    matches up to the first one. Three numbers bound the reading: 256 sets of attempts, 20,000 states walked among
+    them, 512 ways on for a breaker. Past any of them the search goes unread, as beside `e[ef]{9}g`, whose window
+    keeps 512 sets of attempts alive. Behind a lookaround the runs read so are no more exact than a run word, and
+    stand on the replay alone. The search of every match is read from the run words only (see below).
   - **`\G`** never is: a pattern holding `\G` is not confirmed by that pinned replay, because `\G` holds wherever an
     attempt is pinned.
   - **No witness** is found for a pattern some attempt may match inside the run; a run read through a bounded repeat
@@ -193,7 +200,11 @@ are **sound** (no false negatives), **complete** (no false positives), or **best
     Their run words are those of the search of `preg_match()`: `/a0(?:[^x]+y)?/` reads `a0` into the loop of its
     group, and the run word of `/a{65}(?:a+\d)?/` is its sixty-five characters. Where the loops give more than 48
     and none of those tried is a witness, the search of every match goes unread, as for `/a(?:b{1,64}c)*(?:d[^y]*z)?/`
-    (40 then 650 ms through `preg_match_all()` on 2,000 then 8,000 `ad`). One a bounded repeat above 16 ends is read with that repeat written out as
+    (40 then 650 ms through `preg_match_all()` on 2,000 then 8,000 `ad`). The runs no word tried gives are not read
+    for it: a run that goes round several cycles of a loop in turn is not tried, and does not leave the search of
+    every match unread. It may then stand unreported though quadratic, as that of
+    `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` is on a run of `aab` (1.0 then 13 ms through `preg_match_all()` on 500
+    then 2,000 `aab`). One a bounded repeat above 16 ends is read with that repeat written out as
     its copies, up to 64: `/a(?:a+\d|a{1,20})?/` settles on twenty-one characters (3.1 ms through
     `preg_match_all()` on 16,000 `a`, `pcre.jit=0`). A match past 64 run words is not read, nor one a repeat above
     64 ends, which stays unbounded where the engine leaves it at its bound: where an attempt went round such a

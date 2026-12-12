@@ -778,24 +778,34 @@ final class RedosSearchCostTest extends TestCase
     }
 
     /**
-     * The run words tried stop at forty-eight: past them, a witness may lie
-     * where no word tried reaches, and the search goes unread. Forty-eight
-     * loops of one letter, each attempt of which matches at once, give
-     * their forty-eight words first; the loop of "y[^!]+z" gives none, and
-     * reads the rest of a run of "y" at each attempt: 20 then 330 ms for
-     * "a+|b+|c+|y[^!]+z" on 2,000 then 8,000 "y" in the interpreter (PHP
-     * 8.4.28, PCRE2 10.49). The oracle asks for eight times as long.
+     * The run words tried stop at forty-eight: past them, the runs are read
+     * over the attempts alive at each character, whatever their word.
+     * Forty-eight loops of one letter, each attempt of which matches at
+     * once, give their forty-eight words first; the loop of "y[^!]+z" gives
+     * none, and reads the rest of a run of "y" at each attempt: 20 then
+     * 330 ms for "a+|b+|c+|y[^!]+z" on 2,000 then 8,000 "y" in the
+     * interpreter (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight
+     * times as long, and confirmed mode replays the witness.
      */
     #[Test]
-    public function test_search_goes_unread_when_the_run_words_tried_stop_short(): void
+    public function test_search_cost_run_is_read_past_the_run_words_tried(): void
     {
         $pattern = self::lettersThen(48, 'y[^!]+z');
         [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('y', 2000), str_repeat('y', 8000));
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
-        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
-        $this->assertSearchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, 'safe (proven)'], [$analysis->proof, $analysis->complexity, $analysis->headline()], $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', 'y', '', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
     }
 
     /**
@@ -829,24 +839,34 @@ final class RedosSearchCostTest extends TestCase
 
     /**
      * A loop's words past its first eight are tried up to forty-eight: past
-     * them, a witness may lie where no word tried reaches, and the search
-     * goes unread. "[0-9A-Za-z]+!" reads fifty-seven classes, "0" to "9",
-     * "A" to "Z" and "a" to "t" one each, as the branches before it name
-     * them, then "u" to "z" together. Each attempt on a run of one of the
-     * first fifty-six matches at once; on a run of "u", it reads the rest of
-     * the run: 4.2 then 48 ms on 3,000 then 12,000 "u" in the interpreter
-     * (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight times as long.
+     * them, the runs are read over the attempts alive at each character,
+     * whatever their word. "[0-9A-Za-z]+!" reads fifty-seven classes, "0"
+     * to "9", "A" to "Z" and "a" to "t" one each, as the branches before it
+     * name them, then "u" to "z" together. Each attempt on a run of one of
+     * the first fifty-six matches at once; on a run of "u", it reads the
+     * rest of the run: 4.2 then 48 ms on 3,000 then 12,000 "u" in the
+     * interpreter (PHP 8.4.28, PCRE2 10.49). The oracle asks for eight
+     * times as long, and confirmed mode replays the witness.
      */
     #[Test]
-    public function test_search_goes_unread_when_a_loop_gives_more_run_words_than_are_tried(): void
+    public function test_search_cost_run_is_read_where_a_loop_gives_more_run_words_than_are_tried(): void
     {
         $pattern = '/'.implode('|', [...str_split('0123456789'), ...range('A', 'Z'), ...range('a', 't')]).'|[0-9A-Za-z]+!/';
         [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('u', 3000), str_repeat('u', 12000));
         $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
 
         $analyzer = new RedosAnalyzer();
-        $this->assertSearchUnread($analyzer->analyze($pattern), $pattern);
-        $this->assertSearchUnread($analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low)), $pattern.' in confirmed mode');
+        $analysis = $analyzer->analyze($pattern);
+        $this->assertSame([RedosProof::Proven, RedosComplexity::Linear, 'safe (proven)'], [$analysis->proof, $analysis->complexity, $analysis->headline()], $pattern);
+        $cost = $analysis->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $cost, $pattern);
+        $this->assertSame([SearchCostCause::UnanchoredSearch, '', 'u', '', null], [$cost->cause, $cost->prefix, $cost->run, $cost->breaker, $cost->replayed], $pattern);
+        $this->assertFalse($analysis->isProvenSafe(), $pattern);
+        $this->assertNotContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+
+        $replayed = $analyzer->analyze($pattern, new RedosOptions(RedosMode::Confirmed, RedosSeverity::Low))->searchCost;
+        $this->assertInstanceOf(RedosSearchCost::class, $replayed, $pattern.' in confirmed mode');
+        $this->assertTrue($replayed->replayed, $pattern.' in confirmed mode');
     }
 
     /**
