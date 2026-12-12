@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Parser\Printer;
 
 use PHPRegex\Optimizer\Optimizer;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Printer\PatternFormatter;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
@@ -299,6 +301,9 @@ final class PatternPrinterRoundTripTest extends TestCase
 
         $this->assertSame($expected, $written);
         $this->assertNotFalse(@preg_match($written, ''), $written);
+        foreach (['A', 'a', '1'] as $subject) {
+            $this->assertSame(@preg_match($pattern, $subject), @preg_match($written, $subject), \sprintf('Oracle: %s and %s on "%s".', $pattern, $written, $subject));
+        }
     }
 
     /**
@@ -324,6 +329,44 @@ final class PatternPrinterRoundTripTest extends TestCase
         // A "[" that starts a range keeps the spelling it was written with.
         yield 'an escaped "[" starting a range, as written' => ['printer' => 'as written', 'pattern' => '/[a\[-c]/', 'expected' => '/[a\[-c]/'];
         yield 'an escaped "[" starting a range, pretty printed under "["' => ['printer' => 'pretty', 'pattern' => '[[\[-c]\]]', 'expected' => '[[\[-c]\]]'];
+        // A property keeps the spaces PCRE2 skips before its "^", which x
+        // does not read; the normalized spelling has none.
+        yield 'a property with a space before its "^"' => ['printer' => 'as written', 'pattern' => '/\P{ ^Lu}/u', 'expected' => '/\P{ ^Lu}/u'];
+        yield 'a property with a tab before its "^"' => ['printer' => 'as written', 'pattern' => "/\\p{\t^Lu}/u", 'expected' => "/\\p{\t^Lu}/u"];
+        yield 'a property with spaces around its name' => ['printer' => 'as written', 'pattern' => '/\p{ ^L_u }/u', 'expected' => '/\p{ ^L_u }/u'];
+        yield 'a property with a space before its "^", under x' => ['printer' => 'as written', 'pattern' => '/\P{ ^Lu}/xu', 'expected' => '/\P{ ^Lu}/xu'];
+        yield 'a property with a space before its "^", in a class' => ['printer' => 'as written', 'pattern' => '/[\P{ ^Lu}]/u', 'expected' => '/[\P{ ^Lu}]/u'];
+        yield 'a property with a space before its "^", normalized' => ['printer' => 'normalized', 'pattern' => '/\P{ ^Lu}/u', 'expected' => '/\P{^Lu}/u'];
+        // A line feed there would break the line of a pattern written on one.
+        yield 'a property with a line feed before its "^"' => ['printer' => 'as written', 'pattern' => "/\\p{\n^Lu}/u", 'expected' => '/\p{^Lu}/u'];
+    }
+
+    /**
+     * A tree a rewrite built may hold a property over text that is not its
+     * own: the printer spells it from the node, as it does with no source.
+     * "\p{L}" matches "A" and "\p{^L}" does not, so a node that says one
+     * over the text of the other must not print that text back.
+     */
+    #[Test]
+    #[DataProvider('providePropertiesOverTextOfAnother')]
+    public function test_a_property_is_spelled_from_the_node_where_the_text_under_it_is_not_its_own(string $source, string $prop, bool $negatedSyntax, string $expected, int $matchesA): void
+    {
+        $this->assertSame($matchesA, preg_match($expected, 'A'), 'Oracle: '.$expected);
+
+        $regex = new RegexNode(new UnicodePropNode($prop, true, 0, \strlen($source), $negatedSyntax), 'u', '/', 0, \strlen($source), $source);
+
+        $this->assertSame($expected, $regex->accept(PatternPrinter::asWritten()));
+    }
+
+    /**
+     * @return iterable<string, array{source: string, prop: string, negatedSyntax: bool, expected: string, matchesA: int}>
+     */
+    public static function providePropertiesOverTextOfAnother(): iterable
+    {
+        yield 'the text of its negation' => ['source' => '\p{L}', 'prop' => '{^L}', 'negatedSyntax' => false, 'expected' => '/\p{^L}/u', 'matchesA' => 0];
+        yield 'the text of another escape' => ['source' => '\w{L}', 'prop' => '{L}', 'negatedSyntax' => false, 'expected' => '/\p{L}/u', 'matchesA' => 1];
+        yield 'the text of the other letter' => ['source' => '\p{L}', 'prop' => '{L}', 'negatedSyntax' => true, 'expected' => '/\P{^L}/u', 'matchesA' => 1];
+        yield 'its own text' => ['source' => '\P{ ^L}', 'prop' => '{L}', 'negatedSyntax' => true, 'expected' => '/\P{ ^L}/u', 'matchesA' => 1];
     }
 
     #[Test]
