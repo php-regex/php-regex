@@ -9,40 +9,42 @@
   configuration file (2.4.0 runs the bootstrap files after the PHPUnit
   extension has looked for the installed version) and rewrites the reads
   2.4.0 no longer follows.
+- **Searches proven safe though quadratic**: merge #523 once its checks
+  pass, after #521, whose commits it holds. It reads the search of
+  `preg_match()` over the attempts alive at each character
+  (`/aa|bcbc|(?:a|bc)+d/` and its family are reported), leaves the search
+  of every match unread past an atomic body kept whole
+  (`/a++(?>[^b]++\w)?/`), and prints `\P{ ^Lu}` as written. Then refresh
+  the findings pages: nine searches of the corpus are newly reported.
 
 ## Open questions
 
-- **Searches still proven safe though quadratic**: a loop whose steps
-  read classes that behave apart, beside branches that take some of the
-  mixed runs. `/aa|bcbc|(?:a|bc)+d/` takes 411 ms on 2,700 `abc`,
-  `/axz|byz|(?:[ab][xy]z)+!/` 79 ms on 2,700 `ayz`, and
-  `/aaa|bbb|abab|baba|[ab]+c/` is of the same family on `aab`; the run
-  words of the correctness contracts do not close it. Keep it as a
-  documented limit until after 2.0.0, leave the search unread wherever a
-  step mixes such classes (119 proofs of the corpus lost, 332 in strict
-  mode), or read the search over the live attempts before the tag.
-
+- **The search of every match keeps to the run words**: it is not read
+  over the attempts alive at each character, as the search of
+  `preg_match()` is since #523, and
+  `/[ab](?:aaa|bbb|abab|baba|[ab]+c)?/` stays proven safe though
+  quadratic through `preg_match_all()` (1.0 then 13 ms on 500 then 2,000
+  `aab`); the correctness contracts say so. Reading it needs the order
+  PCRE2 tries the paths of an attempt in, which the sets of attempts do
+  not keep. Keep it as a documented limit until after 2.0.0, or design
+  that reading before the tag.
 - **`json_encode()` of a solver result** dumps its public properties
   (camelCase, the target as `{pcreVersion, locale, phpVersionId}`), where
   `regex:compare --format=json` writes snake_case keys and
   `target{php,pcre,locale}`. Give the results (and `PcreTarget`) a
-  `jsonSerialize()` before the tag, or leave the dump.
+  `jsonSerialize()` before the tag, or leave the dump. Proposed: the four
+  results and `PcreTarget` implement `\JsonSerializable` with the keys
+  the compare commands write.
 - **`PatternLab::isLinear()` and `assertPatternIsLinear()`** pass a
   pattern whose search of every match is quadratic
   (`IsLinearTest::test_is_linear_passes_a_search_quadratic_only_for_every_match`
   pins it, and the bridge's docs promise only "the unanchored search"),
   and one whose first-match search went unread (`/(?! +)[^x]/`). Failing
   there needs a public way to tell that the search was read, such as
-  `RedosAnalysis::isSearchRead()`.
-- **The lexer's own regexes through `preg_match_all()`**: a floor on
-  atomic bodies reports `/a++(?>[^b]++\w)?/`, still proven safe though
-  quadratic through `preg_match_all()` (31.9 ms on 8,000 `ac`), but it
-  reports two of the lexer's own regexes too, which
-  `RedosCallerPcreLimitsTest::test_the_internal_regexes_are_linear` wants
-  proven linear: they are quadratic through `preg_match_all()` (72.7 ms
-  on 8,000 `(?C`), and the lexer only runs them with `preg_match()` at an
-  offset. Narrow the test to that call or rewrite the two regexes, then
-  land the floor.
+  `RedosAnalysis::isSearchRead()`. Proposed: `isSearchRead()` and
+  `isEveryMatchSearchRead()` on the analysis, `assertPatternIsLinear()`
+  failing on an unread first-match search, and an
+  `assertPatternIsLinearForEveryMatch()` beside it.
 
 ## Release 2.0.0
 
