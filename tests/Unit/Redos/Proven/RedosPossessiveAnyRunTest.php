@@ -58,13 +58,19 @@ final class RedosPossessiveAnyRunTest extends TestCase
      * release that reads the run one character at a time. The oracle asks
      * for eight times as long on four times the subject, halfway between
      * a linear attempt and a quadratic one.
+     *
+     * Where the engine jumps, the attempt is timed on 16,000 words at
+     * least, 0.26 then 1.02 ms for /\A.+.*+x/s on PCRE2 10.49: on 2,000 it
+     * lasts thirty microseconds, which a busy machine does not tell from
+     * twice as many (0.027 then 0.220 ms for /\A.+.*+x/su on a shared
+     * macOS machine).
      */
     #[Test]
     #[DataProvider('provideRunsReadInOneStep')]
     public function test_a_run_of_any_character_read_in_one_step_costs_the_loop_before_it_nothing(string $pattern, string $pump, string $suffix, int $words, ?PcreFeature $from): void
     {
         $jumps = null === $from || PcreTarget::runtime()->supports($from);
-        [$short, $long] = self::attemptSeconds($pattern, $pump, $suffix, $words);
+        [$short, $long] = self::attemptSeconds($pattern, $pump, $suffix, $jumps ? max($words, 16000) : $words);
         $this->assertSame(!$jumps, $long >= 8 * $short, \sprintf('Oracle: %s on PCRE2 %s, %.3f then %.3f ms.', $pattern, \PCRE_VERSION, 1e3 * $short, 1e3 * $long));
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);

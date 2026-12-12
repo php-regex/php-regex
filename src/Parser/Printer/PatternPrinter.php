@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Printer;
 
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Lexing\TokenValue;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -940,6 +941,18 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        // The property as the pattern spells it, on one line, while it
+        // still reads as the node does: the spaces PCRE2 skips before a "^"
+        // are kept in no node, and x reads nothing between the braces.
+        $written = $this->writtenText($node, false);
+        if (null !== $written
+            && str_starts_with($written, $node->isNegatedSyntax ? '\\P' : '\\p')
+            && false === strpbrk($written, "\n\r")
+            && TokenValue::unicodeProperty($written) === $node->prop
+        ) {
+            return $written;
+        }
+
         $prop = $node->hasBraces ? trim($node->prop, '{}') : $node->prop;
 
         if ($node->isNegatedSyntax) {

@@ -126,7 +126,7 @@ final class PlaygroundTakeAwayTest extends TestCase
         $this->assertSame(1, preg_match('/if \((false === \$kept[^{]*)\) \{/', $snippet, $guard), 'The check the script makes of the grep.');
         $condition = $guard[1];
 
-        $reported = static function (string $regex, array $lines) use ($condition): bool {
+        $reported = static function (string $regex, string ...$lines) use ($condition): bool {
             $before = \ini_set('pcre.backtrack_limit', '1000');
 
             try {
@@ -152,9 +152,9 @@ final class PlaygroundTakeAwayTest extends TestCase
         $this->assertSame(\PHP_VERSION_ID >= 80600 ? false : [0 => 'ok'], $kept);
         $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, $error);
 
-        $this->assertTrue($reported('/\A(?:ok|(a+)+)\z/', $lines), 'A list the engine gave up on the way is reported, not printed as a whole one.');
-        $this->assertFalse($reported('/nothing/', ['a', 'b']), 'An empty list with no error is a result.');
-        $this->assertFalse($reported('/^a/', ['a', 'b']), 'A list with no error is a result.');
+        $this->assertTrue($reported('/\A(?:ok|(a+)+)\z/', ...$lines), 'A list the engine gave up on the way is reported, not printed as a whole one.');
+        $this->assertFalse($reported('/nothing/', 'a', 'b'), 'An empty list with no error is a result.');
+        $this->assertFalse($reported('/^a/', 'a', 'b'), 'A list with no error is a result.');
     }
 
     /**

@@ -155,7 +155,9 @@ final class RedosAnalysisTargetTest extends TestCase
         $this->assertSame(['php' => \PHP_VERSION, 'pcre' => explode(' ', \PCRE_VERSION)[0]], $json['runtime']);
 
         $keys = array_keys($json);
-        $this->assertSame(array_search('runtime', $keys, true), array_search('target', $keys, true) + 1, 'The target stands before the engine that ran.');
+        $target = array_search('target', $keys, true);
+        $this->assertIsInt($target);
+        $this->assertSame($target + 1, array_search('runtime', $keys, true), 'The target stands before the engine that ran.');
 
         $this->assertSame(PcreTarget::runtime()->toArray(), (new RedosAnalyzer())->analyze('/a/')->jsonSerialize()['target']);
     }
