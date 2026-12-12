@@ -345,12 +345,14 @@ final class PatternPrinterRoundTripTest extends TestCase
      * A tree a rewrite built may hold a property over text that is not its
      * own: the printer spells it from the node, as it does with no source.
      * "\p{L}" matches "A" and "\p{^L}" does not, so a node that says one
-     * over the text of the other must not print that text back.
+     * over the text of the other must not print that text back. PCRE2
+     * skips the space before a "^" from 10.45.
      */
     #[Test]
     #[DataProvider('providePropertiesOverTextOfAnother')]
     public function test_a_property_is_spelled_from_the_node_where_the_text_under_it_is_not_its_own(string $source, string $prop, bool $negatedSyntax, string $expected, int $matchesA): void
     {
+        $this->requiresCompile($expected);
         $this->assertSame($matchesA, preg_match($expected, 'A'), 'Oracle: '.$expected);
 
         $regex = new RegexNode(new UnicodePropNode($prop, true, 0, \strlen($source), $negatedSyntax), 'u', '/', 0, \strlen($source), $source);
