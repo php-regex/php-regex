@@ -122,17 +122,16 @@ final class RedosSearchLiveRunsTest extends TestCase
      * Where every run ends on a match within a few characters, the search
      * stops there, and the proof of safety stands: no run of "a" and "b"
      * holds none of "aa", "bb", "abab" and "baba" past its fourth
-     * character, and the search of 4,000 "ab" or of 2,800 "aab" ends at
-     * once (0.00 ms).
+     * character, and the search of 16,000 "ab" or "aab" ends at once
+     * (0.00 ms).
      */
     #[Test]
     #[DataProvider('provideLoopsEveryRunOfWhichMatches')]
     public function test_search_stays_proven_safe_where_every_run_ends_on_a_match(string $pattern, string $run): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        $this->assertSame(1, preg_match($engine, str_repeat($run, 4000)), 'Oracle: '.$pattern.' matches inside the run.');
-        [$short, $long] = self::searchSeconds($engine, str_repeat($run, 1000), str_repeat($run, 4000));
-        $this->assertLessThan(8 * max($short, 1e-5), $long, \sprintf('Oracle: the search of %s is quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSame(1, preg_match($engine, str_repeat($run, 16000)), 'Oracle: '.$pattern.' matches inside the run.');
+        $this->assertSearchIsNotQuadratic($engine, $pattern, $run, 1000);
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertNull($analysis->searchCost, $pattern);
@@ -154,11 +153,12 @@ final class RedosSearchLiveRunsTest extends TestCase
      * A run costs nothing where no breaker ends the attempts it leaves
      * alive: whatever follows it, one of them succeeds, and the search
      * ends there. "<page([^>]*)>" needs a ">" PCRE2 looks for before it
-     * starts an attempt: without one the search of 8,000 "<page" starts
+     * starts an attempt: without one the search of 16,000 "<page" starts
      * none (0.00 ms), and the first attempt matches up to the first one
-     * (0.41 ms). Beside "(?s:.)+\z", which reads any subject to its end,
-     * no character ends every attempt on a run of "aba": the first matches
-     * (0.14 ms on 1,200 "aba" then "def"). The runs are found, each with no
+     * (0.05 then 0.80 ms on 1,000 then 16,000). Beside "(?s:.)+\z", which
+     * reads any subject to its end, no character ends every attempt on a
+     * run of "aba": the first matches (0.12 then 1.9 ms on 1,000 then
+     * 16,000 "aba" before "def"). The runs are found, each with no
      * breaker, and the proof of safety stands.
      */
     #[Test]
@@ -166,9 +166,8 @@ final class RedosSearchLiveRunsTest extends TestCase
     public function test_search_stays_proven_safe_where_no_breaker_ends_the_run(string $pattern, string $run, string $breaker, int $matches): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        $this->assertSame($matches, preg_match($engine, str_repeat($run, 4000).$breaker), 'Oracle: '.$pattern.' on the run then '.json_encode($breaker).'.');
-        [$short, $long] = self::searchSeconds($engine, str_repeat($run, 1000).$breaker, str_repeat($run, 4000).$breaker);
-        $this->assertLessThan(8 * max($short, 1e-5), $long, \sprintf('Oracle: the search of %s is quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+        $this->assertSame($matches, preg_match($engine, str_repeat($run, 16000).$breaker), 'Oracle: '.$pattern.' on the run then '.json_encode($breaker).'.');
+        $this->assertSearchIsNotQuadratic($engine, $pattern, $run, 1000, $breaker);
 
         $analysis = (new RedosAnalyzer())->analyze($pattern);
         $this->assertNull($analysis->searchCost, $pattern);
@@ -268,12 +267,12 @@ final class RedosSearchLiveRunsTest extends TestCase
     public function test_search_goes_unread_past_the_sets_states_and_ways_read(string $pattern, string $run, int $words, bool $quadratic): void
     {
         $engine = PcreInterpreter::pattern($pattern);
-        [$short, $long] = self::searchSeconds($engine, str_repeat($run, $words), str_repeat($run, 4 * $words));
         if ($quadratic) {
+            [$short, $long] = self::searchSeconds($engine, str_repeat($run, $words), str_repeat($run, 4 * $words));
             $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
         } else {
-            $this->assertSame(1, preg_match($engine, str_repeat($run, 4 * $words)), 'Oracle: '.$pattern.' matches inside the run.');
-            $this->assertLessThan(8 * max($short, 1e-5), $long, \sprintf('Oracle: the search of %s is quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+            $this->assertSame(1, preg_match($engine, str_repeat($run, 16 * $words)), 'Oracle: '.$pattern.' matches inside the run.');
+            $this->assertSearchIsNotQuadratic($engine, $pattern, $run, $words);
         }
 
         $analyzer = new RedosAnalyzer(options: new RedosOptions(maxSteps: self::AMPLE_STEPS));
@@ -315,17 +314,19 @@ final class RedosSearchLiveRunsTest extends TestCase
      * stands on its replay alone. The runs read over the attempts alive are
      * no more exact there: "(?=a)" before the branches leaves the search
      * quadratic on "abc" (3.4 then 54 ms on 350 then 1,400), "(?<=x)" lets
-     * no attempt start in the run (0.02 then 0.09 ms), and both go unread.
+     * no attempt start in the run (0.02 then 0.36 ms on 350 then 5,600),
+     * and both go unread.
      */
     #[Test]
     #[DataProvider('provideLoopsBehindALookaround')]
     public function test_search_stays_unread_behind_a_lookaround(string $pattern, bool $quadratic): void
     {
-        [$short, $long] = self::searchSeconds(PcreInterpreter::pattern($pattern), str_repeat('abc', 350), str_repeat('abc', 1400));
+        $engine = PcreInterpreter::pattern($pattern);
         if ($quadratic) {
+            [$short, $long] = self::searchSeconds($engine, str_repeat('abc', 350), str_repeat('abc', 1400));
             $this->assertGreaterThanOrEqual(8 * $short, $long, \sprintf('Oracle: the search of %s is not quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
         } else {
-            $this->assertLessThan(8 * max($short, 1e-5), $long, \sprintf('Oracle: the search of %s is quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
+            $this->assertSearchIsNotQuadratic($engine, $pattern, 'abc', 350);
         }
 
         $this->assertSearchUnread((new RedosAnalyzer())->analyze($pattern), $pattern);
@@ -369,6 +370,21 @@ final class RedosSearchLiveRunsTest extends TestCase
         $this->assertNull($analysis->searchCost, $pattern);
         $this->assertFalse($analysis->isProvenSafe(), $pattern.': the proof of safety goes.');
         $this->assertContains(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, $pattern);
+    }
+
+    /**
+     * Fails when the search of sixteen times the run takes sixty-four
+     * times as long as the search of the run, or more: a linear search
+     * takes sixteen times as long, a quadratic one 256, and four times
+     * the run left a linear search two readings of a tenth of a
+     * millisecond only a busy machine's delay apart from a quadratic one.
+     * A search that ends at once is read as a hundredth of a millisecond,
+     * under which the clock tells nothing.
+     */
+    private function assertSearchIsNotQuadratic(string $engine, string $pattern, string $run, int $words, string $breaker = ''): void
+    {
+        [$short, $long] = self::searchSeconds($engine, str_repeat($run, $words).$breaker, str_repeat($run, 16 * $words).$breaker);
+        $this->assertLessThan(64 * max($short, 1e-5), $long, \sprintf('Oracle: the search of %s is quadratic: %.2f then %.2f ms.', $pattern, 1e3 * $short, 1e3 * $long));
     }
 
     /**
