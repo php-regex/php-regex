@@ -1,7 +1,7 @@
 {
     "repo": "mpdf/mpdf",
     "github": "mpdf/mpdf",
-    "sha": "8914680e76a2df7251f60de68f9ceca4397df056",
+    "sha": "fa5ad829d94f57658e7600989ac9813623dd279e",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -35,7 +35,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L88-L94",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/CssLoader.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -260,7 +260,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L93-L99",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/CssLoader.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -497,7 +497,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssLoader.php#L140-L146",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/CssLoader.php#L140-L146",
             "snippet": [
                 {
                     "number": 140,
@@ -748,7 +748,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssParser.php#L164-L170",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/CssParser.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -880,7 +880,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/CssParser.php#L167-L173",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/CssParser.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -1019,7 +1019,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/InlineStyleParser.php#L39-L45",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/InlineStyleParser.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -1198,7 +1198,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/NormalizeProperties.php#L971-L977",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/NormalizeProperties.php#L971-L977",
             "snippet": [
                 {
                     "number": 971,
@@ -1349,7 +1349,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Css/NormalizeProperties.php#L982-L988",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Css/NormalizeProperties.php#L982-L988",
             "snippet": [
                 {
                     "number": 982,
@@ -1536,7 +1536,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L682-L688",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Gradient.php#L682-L688",
             "snippet": [
                 {
                     "number": 682,
@@ -1679,7 +1679,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L691-L697",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Gradient.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -1822,7 +1822,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L822-L828",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Gradient.php#L822-L828",
             "snippet": [
                 {
                     "number": 822,
@@ -1965,7 +1965,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Gradient.php#L830-L836",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Gradient.php#L830-L836",
             "snippet": [
                 {
                     "number": 830,
@@ -2120,7 +2120,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1040-L1046",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L1040-L1046",
             "snippet": [
                 {
                     "number": 1040,
@@ -2255,7 +2255,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1096-L1102",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L1096-L1102",
             "snippet": [
                 {
                     "number": 1096,
@@ -2418,7 +2418,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1097-L1103",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L1097-L1103",
             "snippet": [
                 {
                     "number": 1097,
@@ -2581,7 +2581,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L1352-L1358",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L1352-L1358",
             "snippet": [
                 {
                     "number": 1352,
@@ -2736,7 +2736,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2881-L2887",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L2881-L2887",
             "snippet": [
                 {
                     "number": 2881,
@@ -2899,324 +2899,6 @@
             ]
         },
         {
-            "id": "f-7f32e3e823",
-            "file": "src/Image/Svg.php",
-            "line": 2957,
-            "column": 30,
-            "pattern": "/[\"']*(.*?)[\"']*/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
-                    "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2954-L2960",
-            "snippet": [
-                {
-                    "number": 2954,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2955,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tforeach ($aux_fontlist as $f) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2956,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = trim($f);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2957,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '\\\\1', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2958,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = preg_replace('/ /', '', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2959,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$v = strtolower(trim($fonttype));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2960,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tif (isset($this->mpdf->fonttrans[$v]) && $this->mpdf->fonttrans[$v]) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-7f32e3e823-2",
-            "file": "src/Image/Svg.php",
-            "line": 2975,
-            "column": 31,
-            "pattern": "/[\"']*(.*?)[\"']*/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
-                    "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L2972-L2978",
-            "snippet": [
-                {
-                    "number": 2972,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tif (!$found) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2973,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tforeach ($aux_fontlist as $f) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2974,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = trim($f);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2975,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '\\\\1', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2976,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = preg_replace('/ /', '', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2977,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$v = strtolower(trim($fonttype));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 2978,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\tif (isset($this->mpdf->fonttrans[$v]) && $this->mpdf->fonttrans[$v]) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-3a05bff36a",
             "file": "src/Image/Svg.php",
             "line": 3037,
@@ -3242,7 +2924,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3034-L3040",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3034-L3040",
             "snippet": [
                 {
                     "number": 3034,
@@ -3445,7 +3127,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3096-L3102",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3096-L3102",
             "snippet": [
                 {
                     "number": 3096,
@@ -3580,7 +3262,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3099-L3105",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3099-L3105",
             "snippet": [
                 {
                     "number": 3099,
@@ -3744,7 +3426,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3113-L3119",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3113-L3119",
             "snippet": [
                 {
                     "number": 3113,
@@ -3872,7 +3554,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3122-L3128",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3122-L3128",
             "snippet": [
                 {
                     "number": 3122,
@@ -4012,7 +3694,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3155-L3161",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3155-L3161",
             "snippet": [
                 {
                     "number": 3155,
@@ -4268,7 +3950,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3169-L3175",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3169-L3175",
             "snippet": [
                 {
                     "number": 3169,
@@ -4528,7 +4210,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3224-L3230",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3224-L3230",
             "snippet": [
                 {
                     "number": 3224,
@@ -4800,7 +4482,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Image/Svg.php#L3332-L3338",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Image/Svg.php#L3332-L3338",
             "snippet": [
                 {
                     "number": 3332,
@@ -4949,7 +4631,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L10051-L10057",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L10051-L10057",
             "snippet": [
                 {
                     "number": 10051,
@@ -5118,7 +4800,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L10052-L10058",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L10052-L10058",
             "snippet": [
                 {
                     "number": 10052,
@@ -5266,7 +4948,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13239-L13245",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13239-L13245",
             "snippet": [
                 {
                     "number": 13239,
@@ -5457,7 +5139,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13243-L13249",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13243-L13249",
             "snippet": [
                 {
                     "number": 13243,
@@ -5645,7 +5327,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13248-L13254",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13248-L13254",
             "snippet": [
                 {
                     "number": 13248,
@@ -5821,7 +5503,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13251-L13257",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13251-L13257",
             "snippet": [
                 {
                     "number": 13251,
@@ -5985,7 +5667,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13251-L13257",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13251-L13257",
             "snippet": [
                 {
                     "number": 13251,
@@ -6156,7 +5838,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13254-L13260",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13254-L13260",
             "snippet": [
                 {
                     "number": 13254,
@@ -6324,7 +6006,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13260-L13266",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13260-L13266",
             "snippet": [
                 {
                     "number": 13260,
@@ -6488,7 +6170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13433-L13439",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13433-L13439",
             "snippet": [
                 {
                     "number": 13433,
@@ -6636,7 +6318,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13788-L13794",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13788-L13794",
             "snippet": [
                 {
                     "number": 13788,
@@ -6799,7 +6481,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13792-L13798",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13792-L13798",
             "snippet": [
                 {
                     "number": 13792,
@@ -6986,7 +6668,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13796-L13802",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13796-L13802",
             "snippet": [
                 {
                     "number": 13796,
@@ -7149,7 +6831,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L13824-L13830",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L13824-L13830",
             "snippet": [
                 {
                     "number": 13824,
@@ -7324,7 +7006,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18124-L18130",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L18124-L18130",
             "snippet": [
                 {
                     "number": 18124,
@@ -7475,324 +7157,6 @@
             ]
         },
         {
-            "id": "f-c991043aa6",
-            "file": "src/Mpdf.php",
-            "line": 18227,
-            "column": 30,
-            "pattern": "/[\"']*(.*?)[\"']*/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
-                    "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18224-L18230",
-            "snippet": [
-                {
-                    "number": 18224,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$found = 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18225,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tforeach ($aux_fontlist as $f) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18226,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = trim($f);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18227,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '\\\\1', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18228,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$fonttype = preg_replace('/ /', '', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18229,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t$v = strtolower(trim($fonttype));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18230,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tif (isset($this->fonttrans[$v]) && $this->fonttrans[$v]) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-c991043aa6-2",
-            "file": "src/Mpdf.php",
-            "line": 18245,
-            "column": 31,
-            "pattern": "/[\"']*(.*?)[\"']*/",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.lazyEnd",
-                    "message": "Lazy quantifier \"*?\" is followed only by what may match nothing, so it always matches its minimum.",
-                    "hint": "Remove the quantified item, make the quantifier greedy, or anchor what must follow it.",
-                    "docs": "https://php-regex.com/reference/rules/lazy-quantifier-at-the-end/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L18242-L18248",
-            "snippet": [
-                {
-                    "number": 18242,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\tif (!$found) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18243,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\tforeach ($aux_fontlist as $f) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18244,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = trim($f);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18245,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            ".",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '\\\\1', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18246,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$fonttype = preg_replace('/ /', '', $fonttype);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18247,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\t$v = strtolower(trim($fonttype));",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 18248,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t\t\tif (isset($this->fonttrans[$v]) && $this->fonttrans[$v]) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-ca8f80cf63",
             "file": "src/Mpdf.php",
             "line": 25642,
@@ -7818,7 +7182,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L25639-L25645",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L25639-L25645",
             "snippet": [
                 {
                     "number": 25639,
@@ -7966,7 +7330,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L26815-L26821",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L26815-L26821",
             "snippet": [
                 {
                     "number": 26815,
@@ -8121,7 +7485,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27056-L27062",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27056-L27062",
             "snippet": [
                 {
                     "number": 27056,
@@ -8249,7 +7613,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27102-L27108",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27102-L27108",
             "snippet": [
                 {
                     "number": 27102,
@@ -8385,7 +7749,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27104-L27110",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27104-L27110",
             "snippet": [
                 {
                     "number": 27104,
@@ -8536,7 +7900,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27139-L27145",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27139-L27145",
             "snippet": [
                 {
                     "number": 27139,
@@ -8700,7 +8064,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27192-L27198",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27192-L27198",
             "snippet": [
                 {
                     "number": 27192,
@@ -8856,7 +8220,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27196-L27202",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27196-L27202",
             "snippet": [
                 {
                     "number": 27196,
@@ -9092,7 +8456,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27262-L27268",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27262-L27268",
             "snippet": [
                 {
                     "number": 27262,
@@ -9236,7 +8600,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27327-L27333",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27327-L27333",
             "snippet": [
                 {
                     "number": 27327,
@@ -9384,7 +8748,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Mpdf.php#L27330-L27336",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Mpdf.php#L27330-L27336",
             "snippet": [
                 {
                     "number": 27330,
@@ -9527,7 +8891,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Otl.php#L1254-L1260",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Otl.php#L1254-L1260",
             "snippet": [
                 {
                     "number": 1254,
@@ -9714,7 +9078,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Shaper/Myanmar.php#L271-L277",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Shaper/Myanmar.php#L271-L277",
             "snippet": [
                 {
                     "number": 271,
@@ -10378,7 +9742,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Utils/UtfString.php#L16-L22",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Utils/UtfString.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -10526,7 +9890,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mpdf/mpdf/blob/8914680e76a2df7251f60de68f9ceca4397df056/src/Utils/UtfString.php#L19-L25",
+            "permalink": "https://github.com/mpdf/mpdf/blob/fa5ad829d94f57658e7600989ac9813623dd279e/src/Utils/UtfString.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

@@ -1,7 +1,7 @@
 {
     "repo": "anthropics/anthropic-sdk-php",
     "github": "anthropics/anthropic-sdk-php",
-    "sha": "16a9c1b965056fec216d98b10050e151038d37d8",
+    "sha": "c7167257bce7b9ace950ae42a7975713a08dc59e",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -11,7 +11,7 @@
         {
             "id": "f-0b091cce63",
             "file": "src/Core/Util.php",
-            "line": 27,
+            "line": 28,
             "column": 39,
             "pattern": "/^application\\/(:?x-(?:n|l)djson)|(:?(?:x-)?jsonl)/",
             "source": "preg_match()",
@@ -35,24 +35,14 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/anthropics/anthropic-sdk-php/blob/16a9c1b965056fec216d98b10050e151038d37d8/src/Core/Util.php#L24-L30",
+            "permalink": "https://github.com/anthropics/anthropic-sdk-php/blob/c7167257bce7b9ace950ae42a7975713a08dc59e/src/Core/Util.php#L25-L31",
             "snippet": [
-                {
-                    "number": 24,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
                 {
                     "number": 25,
                     "focus": false,
                     "runs": [
                         [
-                            "    public const JSON_CONTENT_TYPE = '/^application\\/(?:vnd(?:.[^.]+)*+)?json(?!l)/';",
+                            "",
                             ""
                         ]
                     ]
@@ -62,13 +52,23 @@
                     "focus": false,
                     "runs": [
                         [
-                            "",
+                            "    public const JSON_CONTENT_TYPE = '/^application\\/(?:vnd(?:.[^.]+)*+)?json(?!l)/';",
                             ""
                         ]
                     ]
                 },
                 {
                     "number": 27,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 28,
                     "focus": true,
                     "runs": [
                         [
@@ -190,7 +190,7 @@
                     ]
                 },
                 {
-                    "number": 28,
+                    "number": 29,
                     "focus": false,
                     "runs": [
                         [
@@ -200,7 +200,7 @@
                     ]
                 },
                 {
-                    "number": 29,
+                    "number": 30,
                     "focus": false,
                     "runs": [
                         [
@@ -210,7 +210,7 @@
                     ]
                 },
                 {
-                    "number": 30,
+                    "number": 31,
                     "focus": false,
                     "runs": [
                         [

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/polyfill",
     "github": "symfony/polyfill",
-    "sha": "353930214a86f620e50c4d86578a13f2ca819fc2",
+    "sha": "a195e2d577c5639084e115d8d7b556654e7fc2e4",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/polyfill/blob/353930214a86f620e50c4d86578a13f2ca819fc2/src/Intl/Grapheme/Grapheme.php#L42-L48",
+            "permalink": "https://github.com/symfony/polyfill/blob/a195e2d577c5639084e115d8d7b556654e7fc2e4/src/Intl/Grapheme/Grapheme.php#L42-L48",
             "snippet": [
                 {
                     "number": 42,
@@ -786,7 +786,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/polyfill/blob/353930214a86f620e50c4d86578a13f2ca819fc2/src/Intl/Icu/NumberFormatter.php#L501-L507",
+            "permalink": "https://github.com/symfony/polyfill/blob/a195e2d577c5639084e115d8d7b556654e7fc2e4/src/Intl/Icu/NumberFormatter.php#L501-L507",
             "snippet": [
                 {
                     "number": 501,
@@ -886,7 +886,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/polyfill/blob/353930214a86f620e50c4d86578a13f2ca819fc2/src/Intl/Idn/Idn.php#L826-L832",
+            "permalink": "https://github.com/symfony/polyfill/blob/a195e2d577c5639084e115d8d7b556654e7fc2e4/src/Intl/Idn/Idn.php#L826-L832",
             "snippet": [
                 {
                     "number": 826,
@@ -1238,7 +1238,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/polyfill/blob/353930214a86f620e50c4d86578a13f2ca819fc2/src/Mbstring/Mbstring.php#L631-L637",
+            "permalink": "https://github.com/symfony/polyfill/blob/a195e2d577c5639084e115d8d7b556654e7fc2e4/src/Mbstring/Mbstring.php#L631-L637",
             "snippet": [
                 {
                     "number": 631,
@@ -1590,7 +1590,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/polyfill/blob/353930214a86f620e50c4d86578a13f2ca819fc2/src/Php84/Php84.php#L515-L521",
+            "permalink": "https://github.com/symfony/polyfill/blob/a195e2d577c5639084e115d8d7b556654e7fc2e4/src/Php84/Php84.php#L515-L521",
             "snippet": [
                 {
                     "number": 515,

@@ -1,7 +1,7 @@
 {
     "repo": "symfony/ai",
     "github": "symfony/ai",
-    "sha": "1b191c188f749869adcc7f5cdd5ec23276b29ede",
+    "sha": "de5b260fae18fd012bfda8e6e0838c992326ef1a",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/1b191c188f749869adcc7f5cdd5ec23276b29ede/.github/affected-packages.php#L139-L145",
+            "permalink": "https://github.com/symfony/ai/blob/de5b260fae18fd012bfda8e6e0838c992326ef1a/.github/affected-packages.php#L139-L145",
             "snippet": [
                 {
                     "number": 139,
@@ -200,7 +200,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/ai/blob/1b191c188f749869adcc7f5cdd5ec23276b29ede/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L75-L81",
+            "permalink": "https://github.com/symfony/ai/blob/de5b260fae18fd012bfda8e6e0838c992326ef1a/src/platform/src/Bridge/OpenAi/Gpt/ResultConverter.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,

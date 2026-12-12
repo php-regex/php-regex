@@ -1,0 +1,232 @@
+{
+    "repo": "mongodb/laravel-mongodb",
+    "github": "mongodb/laravel-mongodb",
+    "sha": "7036ca58633a9cb5b601c10a72f2773bc1d02985",
+    "target": {
+        "php": "8.2",
+        "pcre": "10.40",
+        "source": "composer.json require.php"
+    },
+    "findings": [
+        {
+            "id": "f-2c4d8271bb",
+            "file": "src/Query/Builder.php",
+            "line": 1782,
+            "column": 13,
+            "pattern": "/\\\\([\\\\%_])|(%+)|(_)|([^\\\\%_]+|\\\\)/s",
+            "source": "preg_replace_callback()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.s",
+                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/\\\\([\\\\%_])|(%+)|(_)|([^\\\\%_]+|\\\\)/",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/mongodb/laravel-mongodb/blob/7036ca58633a9cb5b601c10a72f2773bc1d02985/src/Query/Builder.php#L1779-L1785",
+            "snippet": [
+                {
+                    "number": 1779,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function likePatternToRegex(string $pattern): string",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1780,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1781,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        return (string) preg_replace_callback(",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1782,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            ",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\%_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "%",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\%_",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\\\\\\\",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "s",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ",",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1783,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            static fn (array $token): string => match (true) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1784,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                ($token[1] ?? null) !== null => preg_quote($token[1]),",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 1785,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                ($token[2] ?? null) !== null => '.*',",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}

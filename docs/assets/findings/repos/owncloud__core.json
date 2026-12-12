@@ -1,7 +1,7 @@
 {
     "repo": "owncloud/core",
     "github": "owncloud/core",
-    "sha": "b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7",
+    "sha": "56c26a8c0fc11c0dc218535f2b3fa2a274ed409d",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/AppConfig.php#L321-L327",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/AppConfig.php#L321-L327",
             "snippet": [
                 {
                     "number": 321,
@@ -176,7 +176,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/Files/Type/Detection.php#L162-L168",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/Files/Type/Detection.php#L162-L168",
             "snippet": [
                 {
                     "number": 162,
@@ -352,7 +352,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/Files/View.php#L1943-L1949",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/Files/View.php#L1943-L1949",
             "snippet": [
                 {
                     "number": 1943,
@@ -452,7 +452,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/legacy/app.php#L1238-L1244",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/legacy/app.php#L1238-L1244",
             "snippet": [
                 {
                     "number": 1238,
@@ -600,7 +600,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/legacy/app.php#L1244-L1250",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/legacy/app.php#L1244-L1250",
             "snippet": [
                 {
                     "number": 1244,
@@ -736,7 +736,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/legacy/helper.php#L160-L166",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/legacy/helper.php#L160-L166",
             "snippet": [
                 {
                     "number": 160,
@@ -891,7 +891,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/owncloud/core/blob/b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7/lib/private/legacy/helper.php#L608-L614",
+            "permalink": "https://github.com/owncloud/core/blob/56c26a8c0fc11c0dc218535f2b3fa2a274ed409d/lib/private/legacy/helper.php#L608-L614",
             "snippet": [
                 {
                     "number": 608,

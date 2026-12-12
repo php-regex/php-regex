@@ -1,7 +1,7 @@
 {
     "repo": "google/site-kit-wp",
     "github": "google/site-kit-wp",
-    "sha": "708965260e5d57c3a9fd949893b017a604831e71",
+    "sha": "40446293eda9b6bee152b0992aed00433b4a9d14",
     "target": {
         "php": "7.4.33",
         "pcre": "10.33",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/708965260e5d57c3a9fd949893b017a604831e71/includes/Core/Authentication/Authentication.php#L1075-L1081",
+            "permalink": "https://github.com/google/site-kit-wp/blob/40446293eda9b6bee152b0992aed00433b4a9d14/includes/Core/Authentication/Authentication.php#L1075-L1081",
             "snippet": [
                 {
                     "number": 1075,
@@ -177,7 +177,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/708965260e5d57c3a9fd949893b017a604831e71/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
+            "permalink": "https://github.com/google/site-kit-wp/blob/40446293eda9b6bee152b0992aed00433b4a9d14/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -424,7 +424,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/708965260e5d57c3a9fd949893b017a604831e71/includes/Core/Util/URL.php#L83-L89",
+            "permalink": "https://github.com/google/site-kit-wp/blob/40446293eda9b6bee152b0992aed00433b4a9d14/includes/Core/Util/URL.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -560,7 +560,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/708965260e5d57c3a9fd949893b017a604831e71/includes/Core/Util/URL.php#L145-L151",
+            "permalink": "https://github.com/google/site-kit-wp/blob/40446293eda9b6bee152b0992aed00433b4a9d14/includes/Core/Util/URL.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,
@@ -676,174 +676,6 @@
                     "runs": [
                         [
                             "\t\t$hostname = $is_www ? substr( $hostname, strlen( 'www.' ) ) : $hostname;",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-8c6bb143da",
-            "file": "includes/Modules/Analytics_4/Web_Tag.php",
-            "line": 191,
-            "column": 4,
-            "pattern": "/<script\\b([^>]*?)\\s*src=/si",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.s",
-                    "message": "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-s-dotall/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/<script\\b([^>]*?)\\s*src=/i",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/708965260e5d57c3a9fd949893b017a604831e71/includes/Modules/Analytics_4/Web_Tag.php#L188-L194",
-            "snippet": [
-                {
-                    "number": 188,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// Use regex to match script tags with src attribute, regardless of other attributes like id.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 189,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t// This handles WordPress-generated script tags which include id attributes.",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 190,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\treturn preg_replace(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 191,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "\t\t\t",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "<script",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\b",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "src=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "si",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ",",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 192,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t'<script' . $block_on_consent_attrs . '$1 src=',",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 193,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t\t$tag",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 194,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "\t\t);",
                             ""
                         ]
                     ]

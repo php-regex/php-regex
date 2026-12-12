@@ -1,7 +1,7 @@
 {
     "repo": "woocommerce/woocommerce",
     "github": "woocommerce/woocommerce",
-    "sha": "a26508038e85d3bf662af2d0395b585caf2ebb10",
+    "sha": "aa3f2189f712976c1009f89c2ef38bca38617074",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/.github/workflows/scripts/post-request-shared.php#L116-L122",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/.github/workflows/scripts/post-request-shared.php#L116-L122",
             "snippet": [
                 {
                     "number": 116,
@@ -184,7 +184,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/blueprint/src/Importers/ImportRunSql.php#L247-L253",
             "snippet": [
                 {
                     "number": 247,
@@ -319,7 +319,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/ContentRenderer/class-css-selector-normalizer.php#L99-L105",
             "snippet": [
                 {
                     "number": 99,
@@ -396,7 +396,7 @@
         {
             "id": "f-56cb7a9bba",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 155,
+            "line": 153,
             "column": 27,
             "pattern": "/ *\\t */im",
             "source": "preg_replace()",
@@ -426,10 +426,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L152-L158",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L150-L156",
             "snippet": [
                 {
-                    "number": 152,
+                    "number": 150,
                     "focus": false,
                     "runs": [
                         [
@@ -439,7 +439,7 @@
                     ]
                 },
                 {
-                    "number": 153,
+                    "number": 151,
                     "focus": false,
                     "runs": [
                         [
@@ -449,7 +449,7 @@
                     ]
                 },
                 {
-                    "number": 154,
+                    "number": 152,
                     "focus": false,
                     "runs": [
                         [
@@ -459,7 +459,7 @@
                     ]
                 },
                 {
-                    "number": 155,
+                    "number": 153,
                     "focus": true,
                     "runs": [
                         [
@@ -509,7 +509,7 @@
                     ]
                 },
                 {
-                    "number": 156,
+                    "number": 154,
                     "focus": false,
                     "runs": [
                         [
@@ -519,7 +519,7 @@
                     ]
                 },
                 {
-                    "number": 157,
+                    "number": 155,
                     "focus": false,
                     "runs": [
                         [
@@ -529,7 +529,7 @@
                     ]
                 },
                 {
-                    "number": 158,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -543,7 +543,7 @@
         {
             "id": "f-7f3496c7ea",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 162,
+            "line": 160,
             "column": 27,
             "pattern": "/\n[ \t]*/im",
             "source": "preg_replace()",
@@ -573,10 +573,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L159-L165",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L157-L163",
             "snippet": [
                 {
-                    "number": 159,
+                    "number": 157,
                     "focus": false,
                     "runs": [
                         [
@@ -586,7 +586,7 @@
                     ]
                 },
                 {
-                    "number": 160,
+                    "number": 158,
                     "focus": false,
                     "runs": [
                         [
@@ -596,7 +596,7 @@
                     ]
                 },
                 {
-                    "number": 161,
+                    "number": 159,
                     "focus": false,
                     "runs": [
                         [
@@ -606,7 +606,7 @@
                     ]
                 },
                 {
-                    "number": 162,
+                    "number": 160,
                     "focus": true,
                     "runs": [
                         [
@@ -660,7 +660,7 @@
                     ]
                 },
                 {
-                    "number": 163,
+                    "number": 161,
                     "focus": false,
                     "runs": [
                         [
@@ -670,7 +670,7 @@
                     ]
                 },
                 {
-                    "number": 164,
+                    "number": 162,
                     "focus": false,
                     "runs": [
                         [
@@ -680,7 +680,7 @@
                     ]
                 },
                 {
-                    "number": 165,
+                    "number": 163,
                     "focus": false,
                     "runs": [
                         [
@@ -694,7 +694,7 @@
         {
             "id": "f-c6a2d13cb0",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 174,
+            "line": 172,
             "column": 27,
             "pattern": "/[ \t]*\n/im",
             "source": "preg_replace()",
@@ -724,10 +724,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L171-L177",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L169-L175",
             "snippet": [
                 {
-                    "number": 171,
+                    "number": 169,
                     "focus": false,
                     "runs": [
                         [
@@ -737,7 +737,7 @@
                     ]
                 },
                 {
-                    "number": 172,
+                    "number": 170,
                     "focus": false,
                     "runs": [
                         [
@@ -747,7 +747,7 @@
                     ]
                 },
                 {
-                    "number": 173,
+                    "number": 171,
                     "focus": false,
                     "runs": [
                         [
@@ -757,7 +757,7 @@
                     ]
                 },
                 {
-                    "number": 174,
+                    "number": 172,
                     "focus": true,
                     "runs": [
                         [
@@ -807,7 +807,7 @@
                     ]
                 },
                 {
-                    "number": 175,
+                    "number": 173,
                     "focus": false,
                     "runs": [
                         [
@@ -817,7 +817,7 @@
                     ]
                 },
                 {
-                    "number": 176,
+                    "number": 174,
                     "focus": false,
                     "runs": [
                         [
@@ -827,7 +827,7 @@
                     ]
                 },
                 {
-                    "number": 177,
+                    "number": 175,
                     "focus": false,
                     "runs": [
                         [
@@ -841,7 +841,7 @@
         {
             "id": "f-89ac5cc92e",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 181,
+            "line": 179,
             "column": 27,
             "pattern": "/\n\n\n*/im",
             "source": "preg_replace()",
@@ -871,10 +871,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L178-L184",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L176-L182",
             "snippet": [
                 {
-                    "number": 178,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -884,7 +884,7 @@
                     ]
                 },
                 {
-                    "number": 179,
+                    "number": 177,
                     "focus": false,
                     "runs": [
                         [
@@ -894,7 +894,7 @@
                     ]
                 },
                 {
-                    "number": 180,
+                    "number": 178,
                     "focus": false,
                     "runs": [
                         [
@@ -904,7 +904,7 @@
                     ]
                 },
                 {
-                    "number": 181,
+                    "number": 179,
                     "focus": true,
                     "runs": [
                         [
@@ -946,7 +946,7 @@
                     ]
                 },
                 {
-                    "number": 182,
+                    "number": 180,
                     "focus": false,
                     "runs": [
                         [
@@ -956,7 +956,7 @@
                     ]
                 },
                 {
-                    "number": 183,
+                    "number": 181,
                     "focus": false,
                     "runs": [
                         [
@@ -966,7 +966,7 @@
                     ]
                 },
                 {
-                    "number": 184,
+                    "number": 182,
                     "focus": false,
                     "runs": [
                         [
@@ -980,7 +980,7 @@
         {
             "id": "f-c6a2d13cb0-2",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 369,
+            "line": 364,
             "column": 29,
             "pattern": "/[ \t]*\n/im",
             "source": "preg_replace()",
@@ -1010,10 +1010,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L366-L372",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L361-L367",
             "snippet": [
                 {
-                    "number": 366,
+                    "number": 361,
                     "focus": false,
                     "runs": [
                         [
@@ -1023,7 +1023,7 @@
                     ]
                 },
                 {
-                    "number": 367,
+                    "number": 362,
                     "focus": false,
                     "runs": [
                         [
@@ -1033,7 +1033,7 @@
                     ]
                 },
                 {
-                    "number": 368,
+                    "number": 363,
                     "focus": false,
                     "runs": [
                         [
@@ -1043,7 +1043,7 @@
                     ]
                 },
                 {
-                    "number": 369,
+                    "number": 364,
                     "focus": true,
                     "runs": [
                         [
@@ -1093,7 +1093,7 @@
                     ]
                 },
                 {
-                    "number": 370,
+                    "number": 365,
                     "focus": false,
                     "runs": [
                         [
@@ -1103,7 +1103,7 @@
                     ]
                 },
                 {
-                    "number": 371,
+                    "number": 366,
                     "focus": false,
                     "runs": [
                         [
@@ -1113,7 +1113,7 @@
                     ]
                 },
                 {
-                    "number": 372,
+                    "number": 367,
                     "focus": false,
                     "runs": [
                         [
@@ -1127,7 +1127,7 @@
         {
             "id": "f-926fca30fe",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 377,
+            "line": 372,
             "column": 28,
             "pattern": "/[\\t\\n\\f\\r ]+/im",
             "source": "preg_replace()",
@@ -1157,10 +1157,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L374-L380",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L369-L375",
             "snippet": [
                 {
-                    "number": 374,
+                    "number": 369,
                     "focus": false,
                     "runs": [
                         [
@@ -1170,7 +1170,7 @@
                     ]
                 },
                 {
-                    "number": 375,
+                    "number": 370,
                     "focus": false,
                     "runs": [
                         [
@@ -1180,7 +1180,7 @@
                     ]
                 },
                 {
-                    "number": 376,
+                    "number": 371,
                     "focus": false,
                     "runs": [
                         [
@@ -1190,7 +1190,7 @@
                     ]
                 },
                 {
-                    "number": 377,
+                    "number": 372,
                     "focus": true,
                     "runs": [
                         [
@@ -1236,7 +1236,7 @@
                     ]
                 },
                 {
-                    "number": 378,
+                    "number": 373,
                     "focus": false,
                     "runs": [
                         [
@@ -1246,7 +1246,7 @@
                     ]
                 },
                 {
-                    "number": 379,
+                    "number": 374,
                     "focus": false,
                     "runs": [
                         [
@@ -1256,7 +1256,7 @@
                     ]
                 },
                 {
-                    "number": 380,
+                    "number": 375,
                     "focus": false,
                     "runs": [
                         [
@@ -1270,7 +1270,7 @@
         {
             "id": "f-e032625a39",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 649,
+            "line": 644,
             "column": 29,
             "pattern": "/\n/im",
             "source": "preg_replace()",
@@ -1300,10 +1300,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L646-L652",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L641-L647",
             "snippet": [
                 {
-                    "number": 646,
+                    "number": 641,
                     "focus": false,
                     "runs": [
                         [
@@ -1313,7 +1313,7 @@
                     ]
                 },
                 {
-                    "number": 647,
+                    "number": 642,
                     "focus": false,
                     "runs": [
                         [
@@ -1323,7 +1323,7 @@
                     ]
                 },
                 {
-                    "number": 648,
+                    "number": 643,
                     "focus": false,
                     "runs": [
                         [
@@ -1333,7 +1333,7 @@
                     ]
                 },
                 {
-                    "number": 649,
+                    "number": 644,
                     "focus": true,
                     "runs": [
                         [
@@ -1371,7 +1371,7 @@
                     ]
                 },
                 {
-                    "number": 650,
+                    "number": 645,
                     "focus": false,
                     "runs": [
                         [
@@ -1381,7 +1381,7 @@
                     ]
                 },
                 {
-                    "number": 651,
+                    "number": 646,
                     "focus": false,
                     "runs": [
                         [
@@ -1391,7 +1391,7 @@
                     ]
                 },
                 {
-                    "number": 652,
+                    "number": 647,
                     "focus": false,
                     "runs": [
                         [
@@ -1405,7 +1405,7 @@
         {
             "id": "f-23af6afd8c",
             "file": "packages/php/email-editor/src/Engine/Renderer/class-html2text.php",
-            "line": 653,
+            "line": 648,
             "column": 29,
             "pattern": "/\n> >/im",
             "source": "preg_replace()",
@@ -1435,10 +1435,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L650-L656",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/Renderer/class-html2text.php#L645-L651",
             "snippet": [
                 {
-                    "number": 650,
+                    "number": 645,
                     "focus": false,
                     "runs": [
                         [
@@ -1448,7 +1448,7 @@
                     ]
                 },
                 {
-                    "number": 651,
+                    "number": 646,
                     "focus": false,
                     "runs": [
                         [
@@ -1458,7 +1458,7 @@
                     ]
                 },
                 {
-                    "number": 652,
+                    "number": 647,
                     "focus": false,
                     "runs": [
                         [
@@ -1468,7 +1468,7 @@
                     ]
                 },
                 {
-                    "number": 653,
+                    "number": 648,
                     "focus": true,
                     "runs": [
                         [
@@ -1506,7 +1506,7 @@
                     ]
                 },
                 {
-                    "number": 654,
+                    "number": 649,
                     "focus": false,
                     "runs": [
                         [
@@ -1516,7 +1516,7 @@
                     ]
                 },
                 {
-                    "number": 655,
+                    "number": 650,
                     "focus": false,
                     "runs": [
                         [
@@ -1526,7 +1526,7 @@
                     ]
                 },
                 {
-                    "number": 656,
+                    "number": 651,
                     "focus": false,
                     "runs": [
                         [
@@ -1558,7 +1558,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Engine/class-theme-controller.php#L263-L269",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Engine/class-theme-controller.php#L263-L269",
             "snippet": [
                 {
                     "number": 263,
@@ -1761,7 +1761,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -1976,7 +1976,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-audio.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -2191,7 +2191,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L114-L120",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L114-L120",
             "snippet": [
                 {
                     "number": 114,
@@ -2394,7 +2394,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L154-L160",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Integrations/Core/Renderer/Blocks/class-text.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -2589,7 +2589,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php#L743-L749",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/src/Integrations/Utils/class-html-processing-helper.php#L743-L749",
             "snippet": [
                 {
                     "number": 743,
@@ -2920,7 +2920,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -3095,7 +3095,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -3230,7 +3230,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -3365,7 +3365,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/email-editor/vendor-prefixed/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -3497,7 +3497,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/packages/php/woocommerce-analytics/src/class-pixel-builder.php#L41-L47",
             "snippet": [
                 {
                     "number": 41,
@@ -3712,7 +3712,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/admin/class-wc-admin-marketplace-promotions.php#L710-L716",
             "snippet": [
                 {
                     "number": 710,
@@ -3887,7 +3887,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L32-L38",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -4038,7 +4038,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/admin/helper/class-wc-helper-sanitization.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -4115,7 +4115,7 @@
         {
             "id": "f-55403177fe",
             "file": "plugins/woocommerce/includes/class-wc-download-handler.php",
-            "line": 659,
+            "line": 657,
             "column": 21,
             "pattern": "/filename\\*\\s*=\\s*[^']*'[^']*'(?<encoded_value>[^;]+)/i",
             "source": "preg_match()",
@@ -4133,10 +4133,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/class-wc-download-handler.php#L656-L662",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/class-wc-download-handler.php#L654-L660",
             "snippet": [
                 {
-                    "number": 656,
+                    "number": 654,
                     "focus": false,
                     "runs": [
                         [
@@ -4146,7 +4146,7 @@
                     ]
                 },
                 {
-                    "number": 657,
+                    "number": 655,
                     "focus": false,
                     "runs": [
                         [
@@ -4156,7 +4156,7 @@
                     ]
                 },
                 {
-                    "number": 658,
+                    "number": 656,
                     "focus": false,
                     "runs": [
                         [
@@ -4166,7 +4166,7 @@
                     ]
                 },
                 {
-                    "number": 659,
+                    "number": 657,
                     "focus": true,
                     "runs": [
                         [
@@ -4296,7 +4296,7 @@
                     ]
                 },
                 {
-                    "number": 660,
+                    "number": 658,
                     "focus": false,
                     "runs": [
                         [
@@ -4306,7 +4306,7 @@
                     ]
                 },
                 {
-                    "number": 661,
+                    "number": 659,
                     "focus": false,
                     "runs": [
                         [
@@ -4316,7 +4316,7 @@
                     ]
                 },
                 {
-                    "number": 662,
+                    "number": 660,
                     "focus": false,
                     "runs": [
                         [
@@ -4348,7 +4348,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/class-wc-product-download.php#L354-L360",
             "snippet": [
                 {
                     "number": 354,
@@ -4516,7 +4516,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1014-L1020",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/import/class-wc-product-csv-importer.php#L1014-L1020",
             "snippet": [
                 {
                     "number": 1014,
@@ -4799,7 +4799,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/rest-api/Controllers/Version3/class-wc-rest-controller.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -4939,7 +4939,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/includes/tracks/class-wc-tracks-event.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -5154,7 +5154,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L155-L161",
             "snippet": [
                 {
                     "number": 155,
@@ -5329,7 +5329,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -5464,7 +5464,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/lib/packages/Sabberworm/CSS/Parsing/ParserState.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -5599,7 +5599,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/lib/packages/Sabberworm/CSS/Value/CSSString.php#L55-L61",
             "snippet": [
                 {
                     "number": 55,
@@ -5731,7 +5731,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Admin/Features/Fulfillments/Providers/USPSShippingProvider.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -5943,7 +5943,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L151-L157",
             "snippet": [
                 {
                     "number": 151,
@@ -6111,7 +6111,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L175-L181",
             "snippet": [
                 {
                     "number": 175,
@@ -6327,7 +6327,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -6495,7 +6495,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Cart.php#L194-L200",
             "snippet": [
                 {
                     "number": 194,
@@ -6665,7 +6665,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/CartOrderSummaryBlock.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -6809,7 +6809,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,
@@ -7025,7 +7025,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L286-L292",
             "snippet": [
                 {
                     "number": 286,
@@ -7193,7 +7193,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L287-L293",
             "snippet": [
                 {
                     "number": 287,
@@ -7361,7 +7361,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L298-L304",
             "snippet": [
                 {
                     "number": 298,
@@ -7529,7 +7529,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L302-L308",
             "snippet": [
                 {
                     "number": 302,
@@ -7697,7 +7697,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L310-L316",
             "snippet": [
                 {
                     "number": 310,
@@ -7865,7 +7865,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/Checkout.php#L314-L320",
             "snippet": [
                 {
                     "number": 314,
@@ -8035,7 +8035,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/BlockTypes/CheckoutOrderSummaryBlock.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -8181,7 +8181,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/Patterns/PatternRegistry.php#L7-L13",
             "snippet": [
                 {
                     "number": 7,
@@ -8336,7 +8336,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/Utils/Utils.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -8491,7 +8491,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Blocks/Utils/Utils.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -8646,7 +8646,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/Admin/OrderMilestoneEasterEgg.php#L441-L447",
             "snippet": [
                 {
                     "number": 441,
@@ -8820,7 +8820,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/AgentReadiness/JsonLd.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -9207,7 +9207,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L70-L76",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -9366,7 +9366,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L78-L84",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -9525,7 +9525,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L79-L85",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L79-L85",
             "snippet": [
                 {
                     "number": 79,
@@ -9684,7 +9684,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L80-L86",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,
@@ -9843,7 +9843,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L81-L87",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -10002,7 +10002,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L82-L88",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L82-L88",
             "snippet": [
                 {
                     "number": 82,
@@ -10161,7 +10161,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L83-L89",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/Internal/EmailEditor/WooContentProcessor.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -10320,7 +10320,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/plugins/woocommerce/src/StoreApi/Authentication.php#L457-L463",
             "snippet": [
                 {
                     "number": 457,
@@ -10471,7 +10471,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/woocommerce/woocommerce/blob/a26508038e85d3bf662af2d0395b585caf2ebb10/tools/monorepo/check-changelogger-use.php#L82-L88",
+            "permalink": "https://github.com/woocommerce/woocommerce/blob/aa3f2189f712976c1009f89c2ef38bca38617074/tools/monorepo/check-changelogger-use.php#L82-L88",
             "snippet": [
                 {
                     "number": 82,

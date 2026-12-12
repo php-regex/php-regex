@@ -1,7 +1,7 @@
 {
     "repo": "elastic/apm-agent-php",
     "github": "elastic/apm-agent-php",
-    "sha": "6e74f39bb8265c70cc248ea56f94f758fda0ccb8",
+    "sha": "69efbb5f39d56d1ed3267084fdd8304eb0d0a2db",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-7.2.php#L610-L616",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-7.2.php#L610-L616",
             "snippet": [
                 {
                     "number": 610,
@@ -252,7 +252,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-7.3.php#L3001-L3007",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-7.3.php#L3001-L3007",
             "snippet": [
                 {
                     "number": 3001,
@@ -475,7 +475,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-7.4.php#L3637-L3643",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-7.4.php#L3637-L3643",
             "snippet": [
                 {
                     "number": 3637,
@@ -698,7 +698,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-8.0.php#L3728-L3734",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-8.0.php#L3728-L3734",
             "snippet": [
                 {
                     "number": 3728,
@@ -921,7 +921,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-8.1.php#L3829-L3835",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-8.1.php#L3829-L3835",
             "snippet": [
                 {
                     "number": 3829,
@@ -1144,7 +1144,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/extension_phpt_test/scripts/run-tests-8.2.php#L3766-L3772",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/extension_phpt_test/scripts/run-tests-8.2.php#L3766-L3772",
             "snippet": [
                 {
                     "number": 3766,
@@ -1372,7 +1372,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/elastic/apm-agent-php/blob/6e74f39bb8265c70cc248ea56f94f758fda0ccb8/agent/php/ElasticApm/Impl/MetadataDiscoverer.php#L198-L204",
+            "permalink": "https://github.com/elastic/apm-agent-php/blob/69efbb5f39d56d1ed3267084fdd8304eb0d0a2db/agent/php/ElasticApm/Impl/MetadataDiscoverer.php#L198-L204",
             "snippet": [
                 {
                     "number": 198,

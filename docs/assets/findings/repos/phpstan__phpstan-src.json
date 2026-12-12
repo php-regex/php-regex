@@ -1,7 +1,7 @@
 {
     "repo": "phpstan/phpstan-src",
     "github": "phpstan/phpstan-src",
-    "sha": "e9dcfe9b44503565b80c04f8a53f32fee556037b",
+    "sha": "22700d70220089677b5b037807a4fccdeb4d5c69",
     "target": {
         "php": "8.2.99",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpstan/phpstan-src/blob/e9dcfe9b44503565b80c04f8a53f32fee556037b/src/Parser/RichParser.php#L182-L188",
+            "permalink": "https://github.com/phpstan/phpstan-src/blob/22700d70220089677b5b037807a4fccdeb4d5c69/src/Parser/RichParser.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,
@@ -129,7 +129,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpstan/phpstan-src/blob/e9dcfe9b44503565b80c04f8a53f32fee556037b/src/Reflection/BetterReflection/SourceLocator/SymbolFinderInFiles.php#L63-L69",
+            "permalink": "https://github.com/phpstan/phpstan-src/blob/22700d70220089677b5b037807a4fccdeb4d5c69/src/Reflection/BetterReflection/SourceLocator/SymbolFinderInFiles.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -224,7 +224,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpstan/phpstan-src/blob/e9dcfe9b44503565b80c04f8a53f32fee556037b/src/Reflection/BetterReflection/SourceLocator/SymbolFinderInFiles.php#L63-L69",
+            "permalink": "https://github.com/phpstan/phpstan-src/blob/22700d70220089677b5b037807a4fccdeb4d5c69/src/Reflection/BetterReflection/SourceLocator/SymbolFinderInFiles.php#L63-L69",
             "snippet": [
                 {
                     "number": 63,
@@ -324,7 +324,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpstan/phpstan-src/blob/e9dcfe9b44503565b80c04f8a53f32fee556037b/src/Type/Constant/ConstantArrayType.php#L4428-L4434",
+            "permalink": "https://github.com/phpstan/phpstan-src/blob/22700d70220089677b5b037807a4fccdeb4d5c69/src/Type/Constant/ConstantArrayType.php#L4428-L4434",
             "snippet": [
                 {
                     "number": 4428,
@@ -560,7 +560,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpstan/phpstan-src/blob/e9dcfe9b44503565b80c04f8a53f32fee556037b/src/Type/Php/SscanfFunctionDynamicReturnTypeExtension.php#L47-L53",
+            "permalink": "https://github.com/phpstan/phpstan-src/blob/22700d70220089677b5b037807a4fccdeb4d5c69/src/Type/Php/SscanfFunctionDynamicReturnTypeExtension.php#L47-L53",
             "snippet": [
                 {
                     "number": 47,

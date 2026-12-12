@@ -126,8 +126,8 @@
         ]
     },
     "regex.lint.alternation.duplicateDisjunction": {
-        "findings": 11,
-        "projects": 6,
+        "findings": 10,
+        "projects": 5,
         "docs": "/reference/rules/duplicate-alternation-branches/",
         "examples": [
             {
@@ -211,7 +211,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-7b3b0a9860",
                 "file": "src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php",
-                "line": 152,
+                "line": 170,
                 "pattern": "#^\\s*(?:\\d+\\s*(?:sec|second|min|minute|hour)s?\\s*)+$#"
             },
             {
@@ -411,17 +411,10 @@
                 "pattern": "/(<\\/?([\\w+]+)[^>]*>)?([^<>]*)/"
             },
             {
-                "repo": "composer/composer",
-                "id": "f-7e20a067c4",
-                "file": "src/Composer/Repository/Vcs/HgDriver.php",
-                "line": 202,
-                "pattern": "(^(?:[\\s*]*)([^\\s]+)\\s+\\d+:(.*)$)"
-            },
-            {
                 "repo": "craftcms/cms",
                 "id": "f-fa07087d3b",
                 "file": "src/helpers/Html.php",
-                "line": 901,
+                "line": 867,
                 "pattern": "/([,\\s+]+)/"
             },
             {
@@ -430,6 +423,13 @@
                 "file": "includes/Events/Normalizer.php",
                 "line": 197,
                 "pattern": "/[\\-\\s+]/"
+            },
+            {
+                "repo": "concretecms/concretecms",
+                "id": "f-455268b10c",
+                "file": "concrete/src/Package/Packer/PackerFile.php",
+                "line": 279,
+                "pattern": "/^languages\\/[\\w+\\-]+\\/LC_MESSAGES\\/messages\\.po$/"
             }
         ]
     },
@@ -630,14 +630,14 @@
                 "repo": "symfony/symfony",
                 "id": "f-9676c0b4f4",
                 "file": "src/Symfony/Component/Routing/RouteCompiler.php",
-                "line": 212,
+                "line": 262,
                 "pattern": "/[\\x80-\\xFF]|(?<!\\\\)\\\\(?:\\\\\\\\)*+(?-i:X|[pP][\\{CLMNPSZ]|x\\{[A-Fa-f0-9]{3})/"
             },
             {
                 "repo": "WhichBrowser/Parser",
                 "id": "f-dea3ea7de9",
                 "file": "src/Analyser/Header/Useragent/Os.php",
-                "line": 274,
+                "line": 302,
                 "pattern": "/^(?U)([^\\/]+)(?U)(?:(?:_CMCC_TD|_CMCC|_TD|_TDLTE|_LTE)?\\/[^\\/]*)? Release\\/[0-9.]+/u"
             }
         ]
@@ -685,7 +685,7 @@
         ]
     },
     "regex.lint.flag.useless.i": {
-        "findings": 548,
+        "findings": 546,
         "projects": 86,
         "docs": "/reference/rules/useless-flag-i-caseless/",
         "examples": [
@@ -727,7 +727,7 @@
         ]
     },
     "regex.lint.flag.useless.m": {
-        "findings": 468,
+        "findings": 467,
         "projects": 79,
         "docs": "/reference/rules/useless-flag-m-multiline/",
         "examples": [
@@ -756,7 +756,7 @@
                 "repo": "Automattic/jetpack",
                 "id": "f-5feaa737e3",
                 "file": "projects/packages/forms/src/contact-form/class-contact-form-plugin.php",
-                "line": 3980,
+                "line": 4001,
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             },
             {
@@ -769,7 +769,7 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 694,
+        "findings": 689,
         "projects": 87,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
@@ -881,7 +881,7 @@
         ]
     },
     "regex.lint.group.quantifiedCapture": {
-        "findings": 9,
+        "findings": 10,
         "projects": 7,
         "docs": "/reference/rules/quantified-capturing-group/",
         "examples": [
@@ -894,10 +894,10 @@
             },
             {
                 "repo": "janephp/janephp",
-                "id": "f-f7ef257433",
+                "id": "f-077a6107e7",
                 "file": "src/Component/OpenApiCommon/Naming/OperationUrlNaming.php",
-                "line": 56,
-                "pattern": "/(?<separator>[^a-zA-Z0-9_{}])+(?<part>[a-zA-Z0-9_{}]*)/"
+                "line": 79,
+                "pattern": "/(?<separator>[^a-zA-Z0-9_{}])+(?<part>(?:\\{[^{}]*\\}|[a-zA-Z0-9_])*)/"
             },
             {
                 "repo": "rectorphp/rector-src",
@@ -912,6 +912,13 @@
                 "file": "src/Processing/Compilation/PhpVisitor/AppendFilePathToLineCommentVisitor.php",
                 "line": 29,
                 "pattern": "#// line (?<line_number>\\d+)+#"
+            },
+            {
+                "repo": "janephp/janephp",
+                "id": "f-f7ef257433",
+                "file": "src/Component/OpenApiCommon/Naming/OperationUrlNaming.php",
+                "line": 80,
+                "pattern": "/(?<separator>[^a-zA-Z0-9_{}])+(?<part>[a-zA-Z0-9_{}]*)/"
             }
         ]
     },
@@ -949,11 +956,11 @@
                 "pattern": "/(?:[\\p{L}\\p{M}\\,\\-\\_\\.'’`&\\s\\d]){1,255}+/u"
             },
             {
-                "repo": "composer/composer",
-                "id": "f-0fb1ae7988",
-                "file": "src/Composer/Command/GlobalCommand.php",
-                "line": 157,
-                "pattern": "{\\bg(?:l(?:o(?:b(?:a(?:l)?)?)?)?)?\\b}"
+                "repo": "Humbug/php-scoper",
+                "id": "f-3be64f15bb",
+                "file": "src/Bridge/Symfony/Patcher/SymfonyPatcher.php",
+                "line": 43,
+                "pattern": "/use (Symfony(\\\\(?:\\\\)?)Component\\\\.+?;)/"
             }
         ]
     },
@@ -978,8 +985,8 @@
         "examples": []
     },
     "regex.lint.overlap.charset": {
-        "findings": 119,
-        "projects": 28,
+        "findings": 117,
+        "projects": 27,
         "docs": "/reference/rules/overlapping-character-sets/",
         "examples": [
             {
@@ -1007,7 +1014,7 @@
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-7a259bf246",
                 "file": "app/Misc/Helper.php",
-                "line": 2042,
+                "line": 2117,
                 "pattern": "/<!--(.|\\s)*?-->/"
             },
             {
@@ -1034,7 +1041,7 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 254,
+        "findings": 253,
         "projects": 76,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
@@ -1091,7 +1098,7 @@
                 "repo": "symfony/symfony",
                 "id": "f-885858256b",
                 "file": "src/Symfony/Component/Dotenv/Dotenv.php",
-                "line": 521,
+                "line": 532,
                 "pattern": "/(?:\\s*+(?:#[^\\n]*+)?+)++/A"
             },
             {
@@ -1118,8 +1125,8 @@
         ]
     },
     "regex.lint.quantifier.lazyEnd": {
-        "findings": 59,
-        "projects": 31,
+        "findings": 51,
+        "projects": 29,
         "docs": "/reference/rules/lazy-quantifier-at-the-end/",
         "examples": [
             {
@@ -1138,10 +1145,10 @@
             },
             {
                 "repo": "WordPress/wordpress-develop",
-                "id": "f-76c571100e",
-                "file": "src/wp-includes/canonical.php",
-                "line": 585,
-                "pattern": "#^\\??&*?#"
+                "id": "f-ad3d2fa3ce",
+                "file": "src/wp-includes/rest-api/endpoints/class-wp-rest-url-details-controller.php",
+                "line": 318,
+                "pattern": "#href=([\\\"']??)([^\\\" >]*?)\\1[^>]*#isU"
             },
             {
                 "repo": "freescout-help-desk/freescout",
@@ -1160,8 +1167,8 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 612,
-        "projects": 93,
+        "findings": 606,
+        "projects": 94,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
             {
@@ -1286,8 +1293,8 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 135,
-        "projects": 70,
+        "findings": 134,
+        "projects": 69,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
             {
@@ -1416,6 +1423,20 @@
         "projects": 1,
         "docs": "/reference/rules/quantifier-after-a-multibyte-character/",
         "examples": []
+    },
+    "regex.lookbehind.tooLong": {
+        "findings": 1,
+        "projects": 1,
+        "docs": null,
+        "examples": [
+            {
+                "repo": "symfony/symfony",
+                "id": "f-a9a405a246",
+                "file": "src/Symfony/Component/Routing/Matcher/Dumper/StaticPrefixCollection.php",
+                "line": 209,
+                "pattern": "{(?<!(a{1,2}).{256})}"
+            }
+        ]
     },
     "regex.quantifier.nothingToRepeat": {
         "findings": 1,

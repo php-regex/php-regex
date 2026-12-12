@@ -3,10 +3,10 @@
         "version": "2.0.0-RC1"
     },
     "totals": {
-        "repos": 236,
-        "findings": 2820,
+        "repos": 237,
+        "findings": 2801,
         "fail": 183,
-        "warn": 2637
+        "warn": 2618
     },
     "owners": {
         "10up": {
@@ -453,6 +453,10 @@
             "avatar": "/assets/findings/avatars/modelcontextprotocol.png",
             "profile": "https://github.com/modelcontextprotocol"
         },
+        "mongodb": {
+            "avatar": "/assets/findings/avatars/mongodb.png",
+            "profile": "https://github.com/mongodb"
+        },
         "moodle": {
             "avatar": "/assets/findings/avatars/moodle.png",
             "profile": "https://github.com/moodle"
@@ -784,8 +788,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "5e563793027f2dc1cc76cc4f238cff9838b483ab",
-            "committed": "2026-12-03",
+            "sha": "f9d73c4aefc3c3b0b47f422a9148673476a76976",
+            "committed": "2026-12-08",
             "findings": 343,
             "fail": 20,
             "warn": 323,
@@ -826,8 +830,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "263c80ca51999e3604c76abc4712eac2b4f01627",
-            "committed": "2026-12-03",
+            "sha": "141bd172c6dba8586f8c9c3f156e5614af0598a0",
+            "committed": "2026-12-12",
             "findings": 36,
             "fail": 9,
             "warn": 27,
@@ -858,8 +862,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "f1a41285a6c83b29adffa6551f594c802d08b81e",
-            "committed": "2026-12-03",
+            "sha": "e78a3e0a71e477e15925c02168c0332d765380e7",
+            "committed": "2026-12-11",
             "findings": 9,
             "fail": 8,
             "warn": 1,
@@ -879,11 +883,11 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "f0ef81994ac4c45c9fa926e1335986ea520f8ac1",
-            "committed": "2026-12-04",
-            "findings": 68,
+            "sha": "9e4746487c61184b43016cddf845555e76b3306e",
+            "committed": "2026-12-12",
+            "findings": 66,
             "fail": 7,
-            "warn": 61,
+            "warn": 59,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
@@ -914,11 +918,11 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "8864cf70c88a1b4e6504b725ad135ed464786199",
-            "committed": "2026-12-04",
-            "findings": 75,
+            "sha": "8c3074faf361c53f75c7185306897b541225bf60",
+            "committed": "2026-12-12",
+            "findings": 73,
             "fail": 6,
-            "warn": 69,
+            "warn": 67,
             "rules": [
                 "regex.lint.alternation.duplicateDisjunction",
                 "regex.lint.alternation.empty",
@@ -950,8 +954,8 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "2e96ac318a9b4408b3ccf8843efa832f8c751aa2",
-            "committed": "2026-12-04",
+            "sha": "79ce644453328d597d64b8581deaffd1fce93d50",
+            "committed": "2026-12-10",
             "findings": 21,
             "fail": 6,
             "warn": 15,
@@ -975,11 +979,11 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "8ba1741518da0224b72f57fd8939f369f45ba85f",
-            "committed": "2026-12-03",
-            "findings": 54,
+            "sha": "af54ef3240bba3f812c0d756c2c1dc77c672bfd4",
+            "committed": "2026-12-11",
+            "findings": 52,
             "fail": 5,
-            "warn": 49,
+            "warn": 47,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.charclass.duplicateChars",
@@ -993,7 +997,6 @@
                 "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
-                "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
                 "regex.lint.quantifier.useless",
                 "regex.lint.redos",
@@ -1009,11 +1012,11 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "aef194057f860e882e5699f043612e1bcedfa71e",
-            "committed": "2026-11-27",
-            "findings": 32,
+            "sha": "e84ef40267075c8f76ebda80c023fd3f5a08d69d",
+            "committed": "2026-12-11",
+            "findings": 31,
             "fail": 5,
-            "warn": 27,
+            "warn": 26,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.charclass.duplicateChars",
@@ -1041,8 +1044,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "7c75d70f0bf818bdeb6cda6c3bc0dfc38541e17b",
-            "committed": "2026-12-02",
+            "sha": "cac887c1493627cec29d77699fcfbebf49022d02",
+            "committed": "2026-12-11",
             "findings": 83,
             "fail": 5,
             "warn": 78,
@@ -1078,8 +1081,8 @@
                 "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "7ae8c6ac01b7bec60dfce1c7c3d129a66e770701",
-            "committed": "2026-12-03",
+            "sha": "e81ec0aff78fd7d22fd950e7128aa1f419a94026",
+            "committed": "2026-12-12",
             "findings": 13,
             "fail": 5,
             "warn": 8,
@@ -1102,13 +1105,12 @@
                 "pcre": "10.39",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "cf3ce4099fe9ef9361694f32aafaff39833e492a",
-            "committed": "2026-12-03",
-            "findings": 80,
+            "sha": "2a94fdba9bde1b0f79e838cbbe36964e88b4a40e",
+            "committed": "2026-12-11",
+            "findings": 79,
             "fail": 5,
-            "warn": 75,
+            "warn": 74,
             "rules": [
-                "regex.lint.alternation.duplicateDisjunction",
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
@@ -1127,28 +1129,39 @@
             ]
         },
         {
-            "repo": "composer/composer",
-            "owner": "composer",
-            "slug": "composer__composer",
+            "repo": "symfony/symfony",
+            "owner": "symfony",
+            "slug": "symfony__symfony",
             "target": {
-                "php": "7.3",
-                "pcre": "10.32",
+                "php": "8.4.1",
+                "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "e9fcd9bf917d793d52c3497dadd939395b3e3491",
-            "committed": "2026-12-03",
-            "findings": 13,
-            "fail": 3,
-            "warn": 10,
+            "sha": "5be724393e06a800507131fccb9b8b7e893b8816",
+            "committed": "2026-12-11",
+            "findings": 40,
+            "fail": 4,
+            "warn": 36,
             "rules": [
+                "regex.lint.alternation.empty",
+                "regex.lint.alternation.overlap",
+                "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.literalMetachar",
+                "regex.lint.charclass.redundant",
+                "regex.lint.flag.redundant",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.flag.useless.s",
+                "regex.lint.flag.useless.x",
                 "regex.lint.group.redundant",
+                "regex.lint.overlap.charset",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.emptyRepeat",
+                "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.possessiveImpossible",
-                "regex.lint.redos"
+                "regex.lint.quantifier.useless",
+                "regex.lint.redos",
+                "regex.lookbehind.tooLong"
             ]
         },
         {
@@ -1160,8 +1173,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "10546c5e9b088e06729afcacb3e7557cffb88ece",
-            "committed": "2026-12-03",
+            "sha": "5463ea783a4261110bc880ab858614e7c3341d43",
+            "committed": "2026-12-10",
             "findings": 16,
             "fail": 3,
             "warn": 13,
@@ -1187,8 +1200,8 @@
                 "pcre": "10.33",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "cfc2ce89d6a6804297089c15494c1f17a95d4e61",
-            "committed": "2026-12-01",
+            "sha": "2227b82baa53acd42e37ae7079f6e8fa5069b8f5",
+            "committed": "2026-12-07",
             "findings": 4,
             "fail": 3,
             "warn": 1,
@@ -1208,8 +1221,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "f0a82bcf44a22947dcd187da9dfb99a1988b856f",
-            "committed": "2026-12-03",
+            "sha": "0f5e16862deff429218750c3aee8817c80c2a97e",
+            "committed": "2026-12-10",
             "findings": 3,
             "fail": 3,
             "warn": 0,
@@ -1274,11 +1287,11 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "962cae4e7e86ee11c09671d57aad7884248cf1dd",
-            "committed": "2026-12-02",
-            "findings": 50,
+            "sha": "83c6df26b2843fb8988be5bbd79d96f2233c4e10",
+            "committed": "2026-12-11",
+            "findings": 51,
             "fail": 3,
-            "warn": 47,
+            "warn": 48,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.redundant",
@@ -1327,41 +1340,6 @@
             ]
         },
         {
-            "repo": "symfony/symfony",
-            "owner": "symfony",
-            "slug": "symfony__symfony",
-            "target": {
-                "php": "8.4.1",
-                "pcre": "10.49",
-                "source": "composer.json require.php"
-            },
-            "sha": "037fbcfc40c38f42d6c000ce327ada4a9cf3764b",
-            "committed": "2026-11-30",
-            "findings": 41,
-            "fail": 3,
-            "warn": 38,
-            "rules": [
-                "regex.lint.alternation.empty",
-                "regex.lint.alternation.overlap",
-                "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.charclass.duplicateChars",
-                "regex.lint.charclass.redundant",
-                "regex.lint.flag.redundant",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
-                "regex.lint.flag.useless.x",
-                "regex.lint.group.redundant",
-                "regex.lint.overlap.charset",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.emptyRepeat",
-                "regex.lint.quantifier.lazyEnd",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless",
-                "regex.lint.redos"
-            ]
-        },
-        {
             "repo": "bcit-ci/CodeIgniter",
             "owner": "bcit-ci",
             "slug": "bcit-ci__CodeIgniter",
@@ -1400,8 +1378,8 @@
                 "pcre": "10.32",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "cb1d9ed30f395c4003d80c0078732415e81ce731",
-            "committed": "2026-12-02",
+            "sha": "cadfe0fa44373384007df5a2629f5d68cb72c16c",
+            "committed": "2026-12-09",
             "findings": 30,
             "fail": 2,
             "warn": 28,
@@ -1422,21 +1400,20 @@
             "owner": "contao",
             "slug": "contao__contao",
             "target": {
-                "php": "8.4",
+                "php": "8.4.1",
                 "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "7ed95589faf7c945e9100bdcf305fece95a791a3",
-            "committed": "2026-12-02",
-            "findings": 21,
+            "sha": "e80fd6bbd8bd90c536fa3dc47bf02a9ff66dc06d",
+            "committed": "2026-12-11",
+            "findings": 19,
             "fail": 2,
-            "warn": 19,
+            "warn": 17,
             "rules": [
                 "regex.lint.alternation.empty",
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.s",
-                "regex.lint.overlap.charset",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -1450,8 +1427,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "64efac65f2a027828b5f67283eac7077eb3d00b6",
-            "committed": "2026-12-03",
+            "sha": "2b01f01c3ea1b0129d58f339ddf2b36d6487f72d",
+            "committed": "2026-12-11",
             "findings": 4,
             "fail": 2,
             "warn": 2,
@@ -1471,8 +1448,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "04571cea313ca3ea5976735a8c66fea9a0f9a828",
-            "committed": "2026-12-04",
+            "sha": "159d83f8e62fecbb1a543567175b5233f4ae8a8e",
+            "committed": "2026-12-10",
             "findings": 11,
             "fail": 2,
             "warn": 9,
@@ -1527,8 +1504,8 @@
                 "pcre": "10.39",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "78d4fbcf28730fbd98038733d2a51d97b852c2bc",
-            "committed": "2026-12-04",
+            "sha": "ddb1bde8e61edcc734e3f1a628342d46d40457aa",
+            "committed": "2026-12-11",
             "findings": 18,
             "fail": 2,
             "warn": 16,
@@ -1575,8 +1552,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "32295cd2b5876a8c76cd277df99fe308f3334cd7",
-            "committed": "2026-12-02",
+            "sha": "1a8fb29755e79ca38189c2dec725df0ee78a4b08",
+            "committed": "2026-12-11",
             "findings": 2,
             "fail": 2,
             "warn": 0,
@@ -1612,6 +1589,35 @@
             ]
         },
         {
+            "repo": "silverstripe/silverstripe-framework",
+            "owner": "silverstripe",
+            "slug": "silverstripe__silverstripe-framework",
+            "target": {
+                "php": "8.3",
+                "pcre": "10.42",
+                "source": "composer.json require.php"
+            },
+            "sha": "4359c6a117570688fd5e8c56e36dca91fc66bab5",
+            "committed": "2026-12-10",
+            "findings": 22,
+            "fail": 2,
+            "warn": 20,
+            "rules": [
+                "regex.lint.alternation.overlap",
+                "regex.lint.anchor.alternationPrecedence",
+                "regex.lint.charclass.duplicateChars",
+                "regex.lint.dotstar.nested",
+                "regex.lint.flag.useless.i",
+                "regex.lint.flag.useless.m",
+                "regex.lint.flag.useless.s",
+                "regex.lint.overlap.charset",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.useless",
+                "regex.lint.redos"
+            ]
+        },
+        {
             "repo": "thephpleague/glide",
             "owner": "thephpleague",
             "slug": "thephpleague__glide",
@@ -1641,8 +1647,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "6a8d31536b457344adba05a6f07aa5d10b3929a9",
-            "committed": "2026-11-24",
+            "sha": "09e97e54dd0a6fff1945841a2a6e630be7e5f133",
+            "committed": "2026-12-10",
             "findings": 2,
             "fail": 2,
             "warn": 0,
@@ -1662,8 +1668,8 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "df6efea7874321070ff8e570905766737a8bcab5",
-            "committed": "2026-12-04",
+            "sha": "70c86d353a3792b136d46e35a325e747d59f46bc",
+            "committed": "2026-12-12",
             "findings": 24,
             "fail": 2,
             "warn": 22,
@@ -1691,14 +1697,38 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "7fcf2a074d1f14f0a795c2094ee3e55df1c40b65",
-            "committed": "2026-11-25",
+            "sha": "a2426e459ec6bedaf57af4cd08985ba37cc5c457",
+            "committed": "2026-12-10",
             "findings": 5,
             "fail": 2,
             "warn": 3,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.m",
+                "regex.lint.quantifier.nested",
+                "regex.lint.redos"
+            ]
+        },
+        {
+            "repo": "voku/portable-utf8",
+            "owner": "voku",
+            "slug": "voku__portable-utf8",
+            "target": {
+                "php": "7.3",
+                "pcre": "10.32",
+                "source": "composer.json require.php"
+            },
+            "sha": "76a0dfda0f4e7067e7a170b140e3f0aa60513c6d",
+            "committed": "2026-12-11",
+            "findings": 7,
+            "fail": 2,
+            "warn": 5,
+            "rules": [
+                "regex.lint.alternation.empty",
+                "regex.lint.flag.useless.m",
+                "regex.lint.group.redundant",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.nested",
                 "regex.lint.redos"
             ]
@@ -1712,8 +1742,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "73b08a8b3e3b2fb44aeff58bb0bce46f8ad71e4f",
-            "committed": "2026-11-22",
+            "sha": "c730cbbab72a95e0de8932eeb821a8189cdb3b04",
+            "committed": "2026-12-05",
             "findings": 4,
             "fail": 2,
             "warn": 2,
@@ -1733,8 +1763,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "92342ca37efc243f1e13fd17f9d758ed2f9185f6",
-            "committed": "2026-12-02",
+            "sha": "b906374b3ceb5a70eae7dbd35ba7ed98b098a359",
+            "committed": "2026-12-09",
             "findings": 13,
             "fail": 2,
             "warn": 11,
@@ -1780,8 +1810,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "a4ac9ba30c972315e64edf07ddab277f8a9a3b18",
-            "committed": "2026-12-03",
+            "sha": "96ad6ae5034377261f7bdab13085f601c0daeb1f",
+            "committed": "2026-12-11",
             "findings": 18,
             "fail": 1,
             "warn": 17,
@@ -1808,8 +1838,8 @@
                 "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "d85260132ebdf820ab48968c704ca9912af7ee80",
-            "committed": "2026-12-03",
+            "sha": "5ad8ff49957ee358cb0737e362da68974beed1f2",
+            "committed": "2026-12-11",
             "findings": 5,
             "fail": 1,
             "warn": 4,
@@ -1852,8 +1882,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "d4ff236caf8120cb6c8b9a330de9e03848027e88",
-            "committed": "2026-12-04",
+            "sha": "fdcc17295970980fde6426a160321e3e98faa2b7",
+            "committed": "2026-12-12",
             "findings": 15,
             "fail": 1,
             "warn": 14,
@@ -1923,11 +1953,11 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "bd84bc9bf06e5a58b1934a4db67e83eb23a2f3cc",
-            "committed": "2026-11-30",
-            "findings": 16,
+            "sha": "f50f7d41741cacff6b6c78824122f27951380dcf",
+            "committed": "2026-12-08",
+            "findings": 15,
             "fail": 1,
-            "warn": 15,
+            "warn": 14,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
@@ -1949,8 +1979,8 @@
                 "pcre": "10.33",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "8744b3989ca5339541593b5d045cc1a5736e924d",
-            "committed": "2026-12-04",
+            "sha": "79bdb4107832721a8f8a6fde92ea637f78d4c169",
+            "committed": "2026-12-11",
             "findings": 9,
             "fail": 1,
             "warn": 8,
@@ -1976,8 +2006,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "e487aea9d7fdab52088a8a888886754a00a68ef6",
-            "committed": "2026-12-02",
+            "sha": "cbdda86faf40a10575f730beb2bcd24e9b37115f",
+            "committed": "2026-12-10",
             "findings": 9,
             "fail": 1,
             "warn": 8,
@@ -2042,8 +2072,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "3b942fb9b4d1003f19d601a3d2b2d327b896050b",
-            "committed": "2026-11-27",
+            "sha": "8daa714a1f8f9139d77c6a687304354a079e7647",
+            "committed": "2026-12-04",
             "findings": 1,
             "fail": 1,
             "warn": 0,
@@ -2103,8 +2133,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "7d886a5f256dae52cdbf24eaef58e1b42b1387ab",
-            "committed": "2026-12-01",
+            "sha": "1caa4f209ed16a0d0cee120813db9f9af078c522",
+            "committed": "2026-12-10",
             "findings": 6,
             "fail": 1,
             "warn": 5,
@@ -2127,8 +2157,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "d47be8ad1a5204817400ac09b855f618057d38ce",
-            "committed": "2026-12-01",
+            "sha": "f8a44600dacd193930be14153b91b153d77caec6",
+            "committed": "2026-12-10",
             "findings": 19,
             "fail": 1,
             "warn": 18,
@@ -2214,8 +2244,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "f596bea1ff585e963f1c27a04cd4b0c9b4dbb88d",
-            "committed": "2026-12-04",
+            "sha": "3d4579b1a2122c52a717f2f4adea1c9ffb55cc85",
+            "committed": "2026-12-10",
             "findings": 38,
             "fail": 1,
             "warn": 37,
@@ -2242,8 +2272,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "5df48fc8d2107a6daacfd0ecd2e272896ab9b618",
-            "committed": "2026-12-04",
+            "sha": "4276a00132e6dd54bf596e77e2e8c62d97f794ff",
+            "committed": "2026-12-12",
             "findings": 22,
             "fail": 1,
             "warn": 21,
@@ -2266,8 +2296,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "1b1941c52a2cedd7f2128982452cce2904d06924",
-            "committed": "2026-11-22",
+            "sha": "bc74cf82bae0a03bb11fc7258fcebd5f4fbdb993",
+            "committed": "2026-12-11",
             "findings": 6,
             "fail": 1,
             "warn": 5,
@@ -2288,8 +2318,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "394ee33c35107b64f765e81cf91a5074302176ab",
-            "committed": "2026-11-21",
+            "sha": "2eda4fa0bc1c78e8551ec927f6607dd48364af53",
+            "committed": "2026-12-06",
             "findings": 50,
             "fail": 1,
             "warn": 49,
@@ -2318,8 +2348,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "ac55aa3511bc87d2483a01ba933dc39103ae4a90",
-            "committed": "2026-12-03",
+            "sha": "63d288707962f5aadc2517e0d31dc851b8b412e0",
+            "committed": "2026-12-09",
             "findings": 3,
             "fail": 1,
             "warn": 2,
@@ -2340,8 +2370,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "085ac80a5e17764c100c346de9e4531bc1f4cb6b",
-            "committed": "2026-12-04",
+            "sha": "60707c57ce0bf0db95abe75409007c9b1f56f94f",
+            "committed": "2026-12-11",
             "findings": 74,
             "fail": 1,
             "warn": 73,
@@ -2369,8 +2399,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "1a86fe0d2b9c8dedbeb3366590a87285cc22fecb",
-            "committed": "2026-12-01",
+            "sha": "ad11a30a280816fbebdb4d2709902c0c4968fc19",
+            "committed": "2026-12-09",
             "findings": 3,
             "fail": 1,
             "warn": 2,
@@ -2392,8 +2422,8 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "52a679a5b59a6cb89012cad75af6bd21ef5f273c",
-            "committed": "2026-12-04",
+            "sha": "8a9e85a70286f59e34fbb9cd843e7b4301f9a9e7",
+            "committed": "2026-12-12",
             "findings": 1,
             "fail": 1,
             "warn": 0,
@@ -2435,9 +2465,9 @@
             },
             "sha": "c3ac3530bb59b9589ba56aed87b7c03874598db8",
             "committed": "2026-07-26",
-            "findings": 19,
+            "findings": 18,
             "fail": 1,
-            "warn": 18,
+            "warn": 17,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.charclass.duplicateChars",
@@ -2459,8 +2489,8 @@
                 "pcre": "10.44",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "52a679a5b59a6cb89012cad75af6bd21ef5f273c",
-            "committed": "2026-12-04",
+            "sha": "8a9e85a70286f59e34fbb9cd843e7b4301f9a9e7",
+            "committed": "2026-12-12",
             "findings": 1,
             "fail": 1,
             "warn": 0,
@@ -2478,8 +2508,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "93876a3adeb5b040ef28a6f79a1e07309b9ec21c",
-            "committed": "2026-08-11",
+            "sha": "2245663283dab0b2c7d608e1b70258a25bfefc63",
+            "committed": "2026-12-08",
             "findings": 1,
             "fail": 1,
             "warn": 0,
@@ -2497,8 +2527,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "9d033eae31238acc16df3beccf4efc623ef13575",
-            "committed": "2026-12-04",
+            "sha": "264cfd9a6847ea882389304bc2103a0eb0e3c0d0",
+            "committed": "2026-12-11",
             "findings": 12,
             "fail": 1,
             "warn": 11,
@@ -2510,35 +2540,6 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
                 "regex.lint.quantifier.nested",
-                "regex.lint.redos"
-            ]
-        },
-        {
-            "repo": "silverstripe/silverstripe-framework",
-            "owner": "silverstripe",
-            "slug": "silverstripe__silverstripe-framework",
-            "target": {
-                "php": "8.3",
-                "pcre": "10.42",
-                "source": "composer.json require.php"
-            },
-            "sha": "9751db992b4d769525e7dbca6ba995a1b6635458",
-            "committed": "2026-12-02",
-            "findings": 24,
-            "fail": 1,
-            "warn": 23,
-            "rules": [
-                "regex.lint.alternation.overlap",
-                "regex.lint.anchor.alternationPrecedence",
-                "regex.lint.charclass.duplicateChars",
-                "regex.lint.dotstar.nested",
-                "regex.lint.flag.useless.i",
-                "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
-                "regex.lint.overlap.charset",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.nested",
-                "regex.lint.quantifier.useless",
                 "regex.lint.redos"
             ]
         },
@@ -2572,8 +2573,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38",
-            "committed": "2026-11-27",
+            "sha": "5554d3d8e075332e591b6f16923ebc8bc0823e07",
+            "committed": "2026-12-07",
             "findings": 30,
             "fail": 1,
             "warn": 29,
@@ -2597,8 +2598,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "4857075ec595d9f9c5a9ce7013a3e2bcbf374056",
-            "committed": "2026-12-01",
+            "sha": "4c90cc4851c3b082c5fdabcda1276ded34ff5bf9",
+            "committed": "2026-12-12",
             "findings": 1,
             "fail": 1,
             "warn": 0,
@@ -2617,8 +2618,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "16f53045effeb55f1468be2c55dbc850796e2238",
-            "committed": "2026-11-28",
+            "sha": "8e437c71498c48530c88874b8dd6cb38c16d87c0",
+            "committed": "2026-12-11",
             "findings": 2,
             "fail": 1,
             "warn": 1,
@@ -2637,8 +2638,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "2d68fa0a35e67b08f911db319096236a4bae54a0",
-            "committed": "2026-12-03",
+            "sha": "753cfef1fca8971c78c5a527d79142ec47eb4d60",
+            "committed": "2026-12-09",
             "findings": 5,
             "fail": 1,
             "warn": 4,
@@ -2672,30 +2673,6 @@
             ]
         },
         {
-            "repo": "voku/portable-utf8",
-            "owner": "voku",
-            "slug": "voku__portable-utf8",
-            "target": {
-                "php": "7.3",
-                "pcre": "10.32",
-                "source": "composer.json require.php"
-            },
-            "sha": "b928302b41aa6f6ed317e3d27d25788816495403",
-            "committed": "2026-11-29",
-            "findings": 6,
-            "fail": 1,
-            "warn": 5,
-            "rules": [
-                "regex.lint.alternation.empty",
-                "regex.lint.flag.useless.m",
-                "regex.lint.group.redundant",
-                "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.lazyEnd",
-                "regex.lint.quantifier.nested",
-                "regex.lint.redos"
-            ]
-        },
-        {
             "repo": "yiisoft/yii",
             "owner": "yiisoft",
             "slug": "yiisoft__yii",
@@ -2704,8 +2681,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "0b503d4d84ad1973908963be853d900dc84af22b",
-            "committed": "2026-12-01",
+            "sha": "e4cd984ab5380beec5ed6e02354567a78049d964",
+            "committed": "2026-12-10",
             "findings": 48,
             "fail": 1,
             "warn": 47,
@@ -2733,8 +2710,8 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "079016959d5fe959cd98bade3aa70817bfa0fd58",
-            "committed": "2026-11-29",
+            "sha": "546c270d9f45da9717ca3fd68b7e138200f3b272",
+            "committed": "2026-12-06",
             "findings": 20,
             "fail": 1,
             "warn": 19,
@@ -2796,8 +2773,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "8f4f189031f4a951db21b317f6b66de501dcbaa0",
-            "committed": "2026-12-01",
+            "sha": "03fcf3e63dcb1724825974f8bcc9c2a9104b542d",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -2833,8 +2810,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "16a9c1b965056fec216d98b10050e151038d37d8",
-            "committed": "2026-12-03",
+            "sha": "c7167257bce7b9ace950ae42a7975713a08dc59e",
+            "committed": "2026-12-10",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -2869,8 +2846,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "8775554d850fd80037025fab0a71f6f222a60f66",
-            "committed": "2026-12-03",
+            "sha": "76dc30cd3d597c1d7b3f14b836b407d71a2e50e5",
+            "committed": "2026-12-11",
             "findings": 3,
             "fail": 0,
             "warn": 3,
@@ -2889,8 +2866,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "625b59dd8953d877be25cf47df195a155824755f",
-            "committed": "2026-12-02",
+            "sha": "3591cb25c39d7092278e232a7c16fd195efdee5a",
+            "committed": "2026-12-10",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -3041,8 +3018,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "f08238c5fcefe13aac7a6722148811ad48b77e66",
-            "committed": "2026-12-02",
+            "sha": "4aa154f19341ec559691108cd99bd9e425a38990",
+            "committed": "2026-12-10",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -3096,8 +3073,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "1005e1e8cef42348ceb218634ea7cad5ab9856a6",
-            "committed": "2026-12-01",
+            "sha": "9da4284ed25867be8453246a370b2ba2c8c264a8",
+            "committed": "2026-12-12",
             "findings": 4,
             "fail": 0,
             "warn": 4,
@@ -3105,6 +3082,30 @@
                 "regex.lint.flag.useless.m",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.lazyEnd"
+            ]
+        },
+        {
+            "repo": "composer/composer",
+            "owner": "composer",
+            "slug": "composer__composer",
+            "target": {
+                "php": "7.3",
+                "pcre": "10.32",
+                "source": "composer.json require.php"
+            },
+            "sha": "0b486cdccbd6cfd7f4f8c831e47a38a25818eb53",
+            "committed": "2026-12-11",
+            "findings": 12,
+            "fail": 0,
+            "warn": 12,
+            "rules": [
+                "regex.lint.charclass.duplicateChars",
+                "regex.lint.charclass.literalMetachar",
+                "regex.lint.group.redundant",
+                "regex.lint.quantifier.concatenation",
+                "regex.lint.quantifier.emptyRepeat",
+                "regex.lint.quantifier.nested",
+                "regex.lint.quantifier.possessiveImpossible"
             ]
         },
         {
@@ -3116,8 +3117,8 @@
                 "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "c4079266d6c8e9752e279e27435941aa7e424b69",
-            "committed": "2026-12-03",
+            "sha": "ad337e7356e80cc64072765aa3e7b2244fa456d0",
+            "committed": "2026-12-10",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3208,8 +3209,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "4d939fccfae260f4b99408997579d34ba3583072",
-            "committed": "2026-12-03",
+            "sha": "53b900800976f649149a6a3d24a0d472e436e340",
+            "committed": "2026-12-11",
             "findings": 7,
             "fail": 0,
             "warn": 7,
@@ -3247,8 +3248,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "9bef884e12278a7b89b64adbfb9379c021d3c102",
-            "committed": "2026-11-22",
+            "sha": "185c76c28d0bb991cee86a046a6e34a725fc8fc8",
+            "committed": "2026-12-05",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3265,8 +3266,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "6e74f39bb8265c70cc248ea56f94f758fda0ccb8",
-            "committed": "2026-11-24",
+            "sha": "69efbb5f39d56d1ed3267084fdd8304eb0d0a2db",
+            "committed": "2026-12-09",
             "findings": 7,
             "fail": 0,
             "warn": 7,
@@ -3304,8 +3305,8 @@
                 "pcre": "10.49",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "46605f229eeb9e7f49ae1d835ba6b47fb3560e31",
-            "committed": "2026-12-04",
+            "sha": "3210749d45e47110762ac95ed658587be3e56d32",
+            "committed": "2026-12-11",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -3479,8 +3480,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "2c85628033f21d1a1b25fe11004642de4994ffb8",
-            "committed": "2026-12-03",
+            "sha": "0af3647043839a4ba574e3a50ff3119835e9ce1d",
+            "committed": "2026-12-12",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -3518,8 +3519,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "749dc187b50588227f07132194beb0cbec96d1f4",
-            "committed": "2026-11-30",
+            "sha": "70fb7f346f5e176ee1ef921fd901c8921ef76a9b",
+            "committed": "2026-12-07",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3536,11 +3537,11 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "8e976d0cab524e4be99197646d056b77ed5e265b",
-            "committed": "2026-12-03",
-            "findings": 24,
+            "sha": "becad7b49065e47c4e1721871e740a22b5d2ee18",
+            "committed": "2026-12-11",
+            "findings": 22,
             "fail": 0,
-            "warn": 24,
+            "warn": 22,
             "rules": [
                 "regex.lint.charclass.backrefAsOctal",
                 "regex.lint.charclass.redundant",
@@ -3563,8 +3564,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "068435839e04311278b2e79ee45b0285e761ee9d",
-            "committed": "2026-12-03",
+            "sha": "8551e9abf251659b479677b241d188335bcb1043",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3581,8 +3582,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "685e01b57609e64e9b98adc82d59ed547999b5d1",
-            "committed": "2026-12-03",
+            "sha": "c984bc4ded1d161394179c5b2e3e34afd1a9f946",
+            "committed": "2026-12-10",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -3600,8 +3601,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "5c5cabf0314da00f8cb758979e103006f0fed3ef",
-            "committed": "2026-12-03",
+            "sha": "54407209ec50c9a85ca24a1a2ec988f28d451c34",
+            "committed": "2026-12-11",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -3621,11 +3622,11 @@
                 "pcre": "10.33",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "708965260e5d57c3a9fd949893b017a604831e71",
-            "committed": "2026-12-04",
-            "findings": 5,
+            "sha": "40446293eda9b6bee152b0992aed00433b4a9d14",
+            "committed": "2026-12-12",
+            "findings": 4,
             "fail": 0,
-            "warn": 5,
+            "warn": 4,
             "rules": [
                 "regex.lint.flag.useless.D",
                 "regex.lint.flag.useless.s",
@@ -3661,8 +3662,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "07bb67c9e2462b8660077fca95d17530039847b8",
-            "committed": "2026-11-26",
+            "sha": "dd755581e312536ee66f3540ae5d3f5cf3135154",
+            "committed": "2026-12-09",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -3699,8 +3700,8 @@
                 "pcre": "10.44",
                 "source": "composer.json require.php"
             },
-            "sha": "4dd39a4e0d60220c7cc2cea7e5738b012c5aaa2a",
-            "committed": "2026-12-03",
+            "sha": "cb324c70c4d3badc2be700705990a5792cb9353c",
+            "committed": "2026-12-11",
             "findings": 3,
             "fail": 0,
             "warn": 3,
@@ -3719,8 +3720,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "4fbaca9abcf3ed284b7d48aed2f10988fdd78b48",
-            "committed": "2026-12-03",
+            "sha": "022ad4356bda04f3f46e11936c9fd885a16443a1",
+            "committed": "2026-12-11",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -3739,8 +3740,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "659a5cd661cc323467b141178940b6714ab80629",
-            "committed": "2026-12-03",
+            "sha": "6a9c9a20ef4afaedcf9e9707c2d7ecc45f76c4a3",
+            "committed": "2026-12-11",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -3757,11 +3758,11 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "522a7cbbcd11001033b1baf3deb0ee81bc856004",
-            "committed": "2026-12-03",
-            "findings": 4,
+            "sha": "e372c24441ff21ea3541846549fab5e221f4cebd",
+            "committed": "2026-12-11",
+            "findings": 5,
             "fail": 0,
-            "warn": 4,
+            "warn": 5,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.group.quantifiedCapture",
@@ -3796,8 +3797,8 @@
                 "pcre": "10.49",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "6de38c664eb70c536549f0d5ecdce99b9f45515a",
-            "committed": "2026-12-03",
+            "sha": "ce565e62c8bf473c528064258510d3dfae941165",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3814,8 +3815,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "ff520fb3a87611da8ddccec5c2fd9ba83e94fa02",
-            "committed": "2026-11-10",
+            "sha": "f273a4106793a4ab6fd6a274fd5c960b013a5c6d",
+            "committed": "2026-12-05",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3832,8 +3833,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "3b2e33e8f43bf29c2d2c2214e9494c07d3483a47",
-            "committed": "2026-11-22",
+            "sha": "6a8aa3b17da3ab6caf82d0343a94c5c450730991",
+            "committed": "2026-12-11",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -3869,8 +3870,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "1cf8e0320bed4b3c6e51df92039a5636c3887728",
-            "committed": "2026-11-11",
+            "sha": "b34aca15815fb75c83bf2c0379445ff138824f13",
+            "committed": "2026-12-09",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3888,8 +3889,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "3e8b0249c94f5eecd8970976a59ab021868b9335",
-            "committed": "2026-11-25",
+            "sha": "0dba4dc172b070e291278f36d805dc124399a9d5",
+            "committed": "2026-12-08",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -3906,7 +3907,7 @@
                 "pcre": "10.35",
                 "source": "composer.json require.php"
             },
-            "sha": "42ba07670804209de73d292a4d41141f728ab90b",
+            "sha": "8d86c97a7350d24eb8d37575353126494ea937fd",
             "committed": "2026-12-04",
             "findings": 1,
             "fail": 0,
@@ -3924,8 +3925,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "e8ffabecdfa9795f89f1ba8791161bcab6dab6c6",
-            "committed": "2026-12-01",
+            "sha": "502483cdaa1bce1e665f128114ba85c675a75f0a",
+            "committed": "2026-12-07",
             "findings": 8,
             "fail": 0,
             "warn": 8,
@@ -3966,8 +3967,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "33e60e97526ccefa5dd880377dbfc05341512002",
-            "committed": "2026-12-03",
+            "sha": "5e4837c2c56e95c5766a2e238d000b8724de8397",
+            "committed": "2026-12-09",
             "findings": 58,
             "fail": 0,
             "warn": 58,
@@ -4074,8 +4075,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "1c7f8c4d78fcfe8d0056c82d9a80001c32d81338",
-            "committed": "2026-11-27",
+            "sha": "616f8e54f6826f712575e10718f25ece48a9ed41",
+            "committed": "2026-12-09",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -4083,6 +4084,24 @@
                 "regex.lint.flag.useless.i",
                 "regex.lint.quantifier.concatenation",
                 "regex.lint.quantifier.nested"
+            ]
+        },
+        {
+            "repo": "mongodb/laravel-mongodb",
+            "owner": "mongodb",
+            "slug": "mongodb__laravel-mongodb",
+            "target": {
+                "php": "8.2",
+                "pcre": "10.40",
+                "source": "composer.json require.php"
+            },
+            "sha": "7036ca58633a9cb5b601c10a72f2773bc1d02985",
+            "committed": "2026-12-11",
+            "findings": 1,
+            "fail": 0,
+            "warn": 1,
+            "rules": [
+                "regex.lint.flag.useless.s"
             ]
         },
         {
@@ -4094,11 +4113,11 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "8914680e76a2df7251f60de68f9ceca4397df056",
-            "committed": "2026-12-02",
-            "findings": 60,
+            "sha": "fa5ad829d94f57658e7600989ac9813623dd279e",
+            "committed": "2026-12-08",
+            "findings": 56,
             "fail": 0,
-            "warn": 60,
+            "warn": 56,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.charclass.literalMetachar",
@@ -4106,7 +4125,6 @@
                 "regex.lint.flag.useless.i",
                 "regex.lint.flag.useless.m",
                 "regex.lint.flag.useless.s",
-                "regex.lint.quantifier.lazyEnd",
                 "regex.lint.quantifier.useless"
             ]
         },
@@ -4140,8 +4158,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "dc0f9f4d38ff84baae7c06188f74f4c22feb3417",
-            "committed": "2026-12-02",
+            "sha": "b25d0b1cad635c2744d5b84ce2ff866110c2dcb9",
+            "committed": "2026-12-10",
             "findings": 3,
             "fail": 0,
             "warn": 3,
@@ -4159,8 +4177,8 @@
                 "pcre": "10.42",
                 "source": "composer.json require.php"
             },
-            "sha": "a77314ccd0b2a2cbfc7e08d55d8cccaa9629ca03",
-            "committed": "2026-11-22",
+            "sha": "aa93c867d528dea35c8edc9efd40a655f04ebc01",
+            "committed": "2026-12-05",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -4235,8 +4253,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "9f28d1e4232b3e53ac770965007f8b7d93a0e470",
-            "committed": "2026-12-04",
+            "sha": "038fcd1fcd57e537f587bd907caf679fc6fc4342",
+            "committed": "2026-12-12",
             "findings": 14,
             "fail": 0,
             "warn": 14,
@@ -4297,8 +4315,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "84a013f5f1175908a25f6f09d3667a4cc84f09ee",
-            "committed": "2026-12-01",
+            "sha": "45ec398752bb60e4b294df6542337efbe3964028",
+            "committed": "2026-12-10",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -4337,8 +4355,8 @@
                 "pcre": "10.44",
                 "source": "composer.json require.php"
             },
-            "sha": "5b30bd9bfa348ebd5108ee45024d3c915290391b",
-            "committed": "2026-11-25",
+            "sha": "c8058f7ececec50e8696c6db028dc6c8438a5a8e",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -4355,8 +4373,8 @@
                 "pcre": "10.42",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "b6eee2c70b1e79a88fd01b0d3e507a7a2bf33ea7",
-            "committed": "2026-11-30",
+            "sha": "56c26a8c0fc11c0dc218535f2b3fa2a274ed409d",
+            "committed": "2026-12-07",
             "findings": 7,
             "fail": 0,
             "warn": 7,
@@ -4395,8 +4413,8 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "63d467de1ead046e03e3840f49f9935af5db9a00",
-            "committed": "2026-12-03",
+            "sha": "abfb17040c673eb7ecdddb83aa975bbfcd9525fe",
+            "committed": "2026-12-11",
             "findings": 21,
             "fail": 0,
             "warn": 21,
@@ -4532,8 +4550,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "dae7dd229b0b2955f5776199497f24985e3c95ad",
-            "committed": "2026-11-20",
+            "sha": "58690801e3a173ab21040ce6bc013b889ee82312",
+            "committed": "2026-12-12",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -4551,8 +4569,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "fcd97a3c31d8f5956d58479bf5beae2bdf5584f4",
-            "committed": "2026-12-01",
+            "sha": "ec05c15c275b64e7279cba9217d90ac8e3c91405",
+            "committed": "2026-12-07",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -4607,8 +4625,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "cbde1f701ac2445c416d7af76905aea0547db502",
-            "committed": "2026-12-03",
+            "sha": "d84fd8961b9bd6661e912b731faec6ae11dd134d",
+            "committed": "2026-12-11",
             "findings": 8,
             "fail": 0,
             "warn": 8,
@@ -4629,8 +4647,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "9fd3a1d6b608ab92f973bc6ada9212e501bf9282",
-            "committed": "2026-11-10",
+            "sha": "98705efeff9b6fb62b8165d9c6c0f124317b1fbc",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -4647,8 +4665,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "8212f3229739d32e39beb34ed7d5ef1eca85322b",
-            "committed": "2026-12-01",
+            "sha": "74a26918ca0bad2e98c18af5ed7a653b1265ec9b",
+            "committed": "2026-12-11",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -4666,8 +4684,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "9e2178b1bb1334762f6cc696c465c1d86a710c15",
-            "committed": "2026-12-02",
+            "sha": "67d2331f411f4780180bba4c743f517ab95a1886",
+            "committed": "2026-12-11",
             "findings": 7,
             "fail": 0,
             "warn": 7,
@@ -4690,8 +4708,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "bd435f566f1924bf9f6a08a6fd0fe9248ba617db",
-            "committed": "2026-11-18",
+            "sha": "22195d14197058b8d1f80d26aee8341dfb005b35",
+            "committed": "2026-12-08",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -4726,15 +4744,14 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "0270623e3a527384d9ef027334739550ddbcc1b3",
-            "committed": "2026-12-03",
-            "findings": 7,
+            "sha": "245ea9b0ae7ccecba7532168226203b5138583d0",
+            "committed": "2026-12-11",
+            "findings": 5,
             "fail": 0,
-            "warn": 7,
+            "warn": 5,
             "rules": [
                 "regex.lint.anchor.alternationPrecedence",
                 "regex.lint.flag.useless.m",
-                "regex.lint.flag.useless.s",
                 "regex.lint.quantifier.concatenation"
             ]
         },
@@ -4747,8 +4764,8 @@
                 "pcre": "10.40",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "e9dcfe9b44503565b80c04f8a53f32fee556037b",
-            "committed": "2026-12-03",
+            "sha": "22700d70220089677b5b037807a4fccdeb4d5c69",
+            "committed": "2026-12-07",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -4823,11 +4840,11 @@
                 "pcre": "10.49",
                 "source": "composer.json require.php"
             },
-            "sha": "125b74329ae2be9e8f236b06b32d31d892db9fc2",
-            "committed": "2026-12-04",
-            "findings": 5,
+            "sha": "e71ab8d1a14538aa83ba594f794c5cf1aebf0565",
+            "committed": "2026-12-12",
+            "findings": 6,
             "fail": 0,
-            "warn": 5,
+            "warn": 6,
             "rules": [
                 "regex.lint.charclass.duplicateChars",
                 "regex.lint.flag.useless.m",
@@ -4915,12 +4932,12 @@
             "owner": "schmittjoh",
             "slug": "schmittjoh__serializer",
             "target": {
-                "php": "7.4",
-                "pcre": "10.33",
+                "php": "8.2",
+                "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "5a02978b205fdf537be0ca82b4a53b367ced94ef",
-            "committed": "2026-11-28",
+            "sha": "28748a39de32b734289bb25c625c9155d20127b9",
+            "committed": "2026-12-09",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -4957,8 +4974,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "0da440f883202a800dc733a1a27abdc1a52be6de",
-            "committed": "2026-12-03",
+            "sha": "f7f9ed9e9ff1dbfc5fdcb3481de7c4c3baf481ac",
+            "committed": "2026-12-10",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -4995,8 +5012,8 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "6c01c4d4d006d6030dc665437a049d2161bc2be7",
-            "committed": "2026-12-01",
+            "sha": "dea4fa96ffd0600f70fee80af799febb4a64d97b",
+            "committed": "2026-12-10",
             "findings": 4,
             "fail": 0,
             "warn": 4,
@@ -5014,8 +5031,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "0bf498be1fa80e71de6c0ad4cfb4b724e59ad21e",
-            "committed": "2026-11-27",
+            "sha": "20457f8b70493e490d5635a188d1a68630eac955",
+            "committed": "2026-12-10",
             "findings": 7,
             "fail": 0,
             "warn": 7,
@@ -5056,8 +5073,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "5766807d4734a648b2ac1e5d3f6a67afb1174272",
-            "committed": "2026-11-30",
+            "sha": "711ab0022475da15ea6f6eec9d6cce235e3bcfdb",
+            "committed": "2026-12-12",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -5074,8 +5091,8 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "685070e71e7e459bc14b335d9b393ba17febca7b",
-            "committed": "2026-11-13",
+            "sha": "a28ab3592593f409c5a8ec30efb7b962a65a6ad3",
+            "committed": "2026-12-08",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -5093,8 +5110,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "34ab3d0b662788c306a6489f3fd4e02dc990eb30",
-            "committed": "2026-12-03",
+            "sha": "871c5f7fce0601db16a927b57dd7137436b6a325",
+            "committed": "2026-12-11",
             "findings": 16,
             "fail": 0,
             "warn": 16,
@@ -5134,8 +5151,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "fd4023e2d75372fd36b0bb90958f194fc5e1df59",
-            "committed": "2026-12-04",
+            "sha": "7fd51d63db589fe4f4f8dd25d8358ad65263f173",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,
@@ -5152,8 +5169,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "1b191c188f749869adcc7f5cdd5ec23276b29ede",
-            "committed": "2026-12-03",
+            "sha": "de5b260fae18fd012bfda8e6e0838c992326ef1a",
+            "committed": "2026-12-11",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -5189,8 +5206,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "353930214a86f620e50c4d86578a13f2ca819fc2",
-            "committed": "2026-11-19",
+            "sha": "a195e2d577c5639084e115d8d7b556654e7fc2e4",
+            "committed": "2026-12-05",
             "findings": 5,
             "fail": 0,
             "warn": 5,
@@ -5268,8 +5285,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "1c49baf758a6cb5e040dc071814c26acceacd275",
-            "committed": "2026-12-02",
+            "sha": "7293a64c1718be213ecf5f4a2770ee8df3e0254b",
+            "committed": "2026-12-04",
             "findings": 47,
             "fail": 0,
             "warn": 47,
@@ -5346,8 +5363,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "73ed4e215bce8a5ac422ac2a11ca58a508ea1503",
-            "committed": "2026-12-01",
+            "sha": "18ab72b9c26d25ad43107632e8448a63c67e7483",
+            "committed": "2026-12-05",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -5571,8 +5588,8 @@
                 "pcre": "10.39",
                 "source": "composer.json require.php"
             },
-            "sha": "d526fce11128c62d424b1d9728e5251ad48c538a",
-            "committed": "2026-11-26",
+            "sha": "8e453a58efea842c9ec2db5ca93e68f6fef4a597",
+            "committed": "2026-12-06",
             "findings": 3,
             "fail": 0,
             "warn": 3,
@@ -5609,8 +5626,8 @@
                 "pcre": "10.33",
                 "source": "composer.json require.php"
             },
-            "sha": "92b1263f85c8ef8444f044b7cb02ca4a017566a9",
-            "committed": "2026-12-04",
+            "sha": "2f3be94f9e1436ca7a574e19d1226e489cab5323",
+            "committed": "2026-12-08",
             "findings": 2,
             "fail": 0,
             "warn": 2,
@@ -5627,18 +5644,19 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "581d614d686bfbec3529ad60562a5213ac5d8d72",
-            "committed": "2024-04-17",
-            "findings": 11,
+            "sha": "bd5e538391b1fb12949d765208d76992f29b9b4a",
+            "committed": "2026-12-11",
+            "findings": 12,
             "fail": 0,
-            "warn": 11,
+            "warn": 12,
             "rules": [
                 "regex.lint.charclass.redundant",
                 "regex.lint.flag.redundant",
                 "regex.lint.flag.useless.i",
                 "regex.lint.group.redundant",
                 "regex.lint.quantifier.concatenation",
-                "regex.lint.quantifier.lazyEnd"
+                "regex.lint.quantifier.lazyEnd",
+                "regex.lint.quantifier.nested"
             ]
         },
         {
@@ -5688,8 +5706,8 @@
                 "pcre": "10.39",
                 "source": "fallback: no require.php"
             },
-            "sha": "a26508038e85d3bf662af2d0395b585caf2ebb10",
-            "committed": "2026-12-04",
+            "sha": "aa3f2189f712976c1009f89c2ef38bca38617074",
+            "committed": "2026-12-11",
             "findings": 62,
             "fail": 0,
             "warn": 62,
@@ -5719,8 +5737,8 @@
                 "pcre": "10.32",
                 "source": "composer.json require.php"
             },
-            "sha": "2e453c5a47b02bf249ca88de45faaa5e27de77bb",
-            "committed": "2026-11-20",
+            "sha": "a36a4b4d41523198424277ccbca2aafe69bab897",
+            "committed": "2026-12-06",
             "findings": 4,
             "fail": 0,
             "warn": 4,
@@ -5737,8 +5755,8 @@
                 "pcre": "10.33",
                 "source": "composer.json config.platform.php"
             },
-            "sha": "36ec5ba5d97b3c6babc6e45aa703eb76b1020d8b",
-            "committed": "2026-12-03",
+            "sha": "575d1d3d92761c87952ca60b9252394a7d96a0a1",
+            "committed": "2026-12-11",
             "findings": 6,
             "fail": 0,
             "warn": 6,
@@ -5797,8 +5815,8 @@
                 "pcre": "10.40",
                 "source": "composer.json require.php"
             },
-            "sha": "29102d4e00bdb7fd4607004cb48072f2da5f5cd2",
-            "committed": "2026-12-04",
+            "sha": "b4e8db57e200d4a18e3dbe5d93c7c5b8d4e65868",
+            "committed": "2026-12-11",
             "findings": 1,
             "fail": 0,
             "warn": 1,

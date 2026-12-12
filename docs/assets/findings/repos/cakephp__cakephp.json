@@ -1,7 +1,7 @@
 {
     "repo": "cakephp/cakephp",
     "github": "cakephp/cakephp",
-    "sha": "a4ac9ba30c972315e64edf07ddab277f8a9a3b18",
+    "sha": "96ad6ae5034377261f7bdab13085f601c0daeb1f",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -9,11 +9,11 @@
     },
     "findings": [
         {
-            "id": "f-f4117e5934",
+            "id": "f-8dc548fc58",
             "file": "src/Console/CommandCollection.php",
             "line": 78,
             "column": 25,
-            "pattern": "/^[^\\s]+(?:(?: [^\\s]+){1,2})?$/ui",
+            "pattern": "/^[^\\s]+(?:(?: [^\\s]+){1,2})?\\z/ui",
             "source": "preg_match()",
             "location": null,
             "level": "warn",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Console/CommandCollection.php#L75-L81",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Console/CommandCollection.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -138,7 +138,7 @@
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "$",
+                            "\\z",
                             "pg-snippet-pattern pg-tok-anchor"
                         ],
                         [
@@ -194,7 +194,7 @@
         {
             "id": "f-01358b0a6c",
             "file": "src/Console/ConsoleOutput.php",
-            "line": 242,
+            "line": 241,
             "column": 17,
             "pattern": "/<(?P<tag>[a-z0-9-_.]+)>(?P<text>.*?)<\\/(\\1)>/ims",
             "source": "preg_replace_callback()",
@@ -217,10 +217,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Console/ConsoleOutput.php#L239-L245",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Console/ConsoleOutput.php#L238-L244",
             "snippet": [
                 {
-                    "number": 239,
+                    "number": 238,
                     "focus": false,
                     "runs": [
                         [
@@ -230,7 +230,7 @@
                     ]
                 },
                 {
-                    "number": 240,
+                    "number": 239,
                     "focus": false,
                     "runs": [
                         [
@@ -240,7 +240,7 @@
                     ]
                 },
                 {
-                    "number": 241,
+                    "number": 240,
                     "focus": false,
                     "runs": [
                         [
@@ -250,7 +250,7 @@
                     ]
                 },
                 {
-                    "number": 242,
+                    "number": 241,
                     "focus": true,
                     "runs": [
                         [
@@ -384,7 +384,7 @@
                     ]
                 },
                 {
-                    "number": 243,
+                    "number": 242,
                     "focus": false,
                     "runs": [
                         [
@@ -394,7 +394,7 @@
                     ]
                 },
                 {
-                    "number": 244,
+                    "number": 243,
                     "focus": false,
                     "runs": [
                         [
@@ -404,7 +404,7 @@
                     ]
                 },
                 {
-                    "number": 245,
+                    "number": 244,
                     "focus": false,
                     "runs": [
                         [
@@ -418,7 +418,7 @@
         {
             "id": "f-3add9eda1e",
             "file": "src/Core/StaticConfigTrait.php",
-            "line": 221,
+            "line": 220,
             "column": 20,
             "pattern": "{\n    ^\n    (?P<_scheme>\n        (?P<scheme>[\\w\\\\\\\\]+)://\n    )\n    (?P<_username>\n        (?P<username>.*?)\n        (?P<_password>\n            :(?P<password>.*?)\n        )?\n        @\n    )?\n    (?P<_host>\n        (?P<host>\\[[^]]+]|[^?#/:@]+)\n        (?P<_port>\n            :(?P<port>\\d+)\n        )?\n    )?\n    (?P<_path>\n        (?P<path>/[^?#]*)\n    )?\n    (?P<_query>\n        \\?(?P<query>[^#]*)\n    )?\n    (?P<_fragment>\n        \\#(?P<fragment>.*)\n    )?\n    $\n}x",
             "source": "preg_match()",
@@ -436,10 +436,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Core/StaticConfigTrait.php#L218-L224",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Core/StaticConfigTrait.php#L217-L223",
             "snippet": [
                 {
-                    "number": 218,
+                    "number": 217,
                     "focus": false,
                     "runs": [
                         [
@@ -449,7 +449,7 @@
                     ]
                 },
                 {
-                    "number": 219,
+                    "number": 218,
                     "focus": false,
                     "runs": [
                         [
@@ -459,7 +459,7 @@
                     ]
                 },
                 {
-                    "number": 220,
+                    "number": 219,
                     "focus": false,
                     "runs": [
                         [
@@ -469,7 +469,7 @@
                     ]
                 },
                 {
-                    "number": 221,
+                    "number": 220,
                     "focus": true,
                     "runs": [
                         [
@@ -479,7 +479,7 @@
                     ]
                 },
                 {
-                    "number": 222,
+                    "number": 221,
                     "focus": false,
                     "runs": [
                         [
@@ -489,7 +489,7 @@
                     ]
                 },
                 {
-                    "number": 223,
+                    "number": 222,
                     "focus": false,
                     "runs": [
                         [
@@ -499,7 +499,7 @@
                     ]
                 },
                 {
-                    "number": 224,
+                    "number": 223,
                     "focus": false,
                     "runs": [
                         [
@@ -513,7 +513,7 @@
         {
             "id": "f-5712757b0f",
             "file": "src/Core/functions.php",
-            "line": 448,
+            "line": 445,
             "column": 28,
             "pattern": "/^0+[^0]{1}/",
             "source": "preg_match()",
@@ -536,10 +536,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Core/functions.php#L445-L451",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Core/functions.php#L442-L448",
             "snippet": [
                 {
-                    "number": 445,
+                    "number": 442,
                     "focus": false,
                     "runs": [
                         [
@@ -549,7 +549,7 @@
                     ]
                 },
                 {
-                    "number": 446,
+                    "number": 443,
                     "focus": false,
                     "runs": [
                         [
@@ -559,7 +559,7 @@
                     ]
                 },
                 {
-                    "number": 447,
+                    "number": 444,
                     "focus": false,
                     "runs": [
                         [
@@ -569,7 +569,7 @@
                     ]
                 },
                 {
-                    "number": 448,
+                    "number": 445,
                     "focus": true,
                     "runs": [
                         [
@@ -627,7 +627,7 @@
                     ]
                 },
                 {
-                    "number": 449,
+                    "number": 446,
                     "focus": false,
                     "runs": [
                         [
@@ -637,7 +637,7 @@
                     ]
                 },
                 {
-                    "number": 450,
+                    "number": 447,
                     "focus": false,
                     "runs": [
                         [
@@ -647,7 +647,7 @@
                     ]
                 },
                 {
-                    "number": 451,
+                    "number": 448,
                     "focus": false,
                     "runs": [
                         [
@@ -661,7 +661,7 @@
         {
             "id": "f-5712757b0f-2",
             "file": "src/Core/functions.php",
-            "line": 489,
+            "line": 486,
             "column": 28,
             "pattern": "/^0+[^0]{1}/",
             "source": "preg_match()",
@@ -684,10 +684,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Core/functions.php#L486-L492",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Core/functions.php#L483-L489",
             "snippet": [
                 {
-                    "number": 486,
+                    "number": 483,
                     "focus": false,
                     "runs": [
                         [
@@ -697,7 +697,7 @@
                     ]
                 },
                 {
-                    "number": 487,
+                    "number": 484,
                     "focus": false,
                     "runs": [
                         [
@@ -707,7 +707,7 @@
                     ]
                 },
                 {
-                    "number": 488,
+                    "number": 485,
                     "focus": false,
                     "runs": [
                         [
@@ -717,7 +717,7 @@
                     ]
                 },
                 {
-                    "number": 489,
+                    "number": 486,
                     "focus": true,
                     "runs": [
                         [
@@ -775,7 +775,7 @@
                     ]
                 },
                 {
-                    "number": 490,
+                    "number": 487,
                     "focus": false,
                     "runs": [
                         [
@@ -785,7 +785,7 @@
                     ]
                 },
                 {
-                    "number": 491,
+                    "number": 488,
                     "focus": false,
                     "runs": [
                         [
@@ -795,7 +795,7 @@
                     ]
                 },
                 {
-                    "number": 492,
+                    "number": 489,
                     "focus": false,
                     "runs": [
                         [
@@ -809,7 +809,7 @@
         {
             "id": "f-4da65feaa9",
             "file": "src/Database/Driver/Mysql.php",
-            "line": 349,
+            "line": 335,
             "column": 28,
             "pattern": "/^(?:5\\.5\\.5-)?(\\d+\\.\\d+\\.\\d+.*-MariaDB[^:]*)/",
             "source": "preg_match()",
@@ -827,10 +827,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Database/Driver/Mysql.php#L346-L352",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Database/Driver/Mysql.php#L332-L338",
             "snippet": [
                 {
-                    "number": 346,
+                    "number": 332,
                     "focus": false,
                     "runs": [
                         [
@@ -840,7 +840,7 @@
                     ]
                 },
                 {
-                    "number": 347,
+                    "number": 333,
                     "focus": false,
                     "runs": [
                         [
@@ -850,7 +850,7 @@
                     ]
                 },
                 {
-                    "number": 348,
+                    "number": 334,
                     "focus": false,
                     "runs": [
                         [
@@ -860,7 +860,7 @@
                     ]
                 },
                 {
-                    "number": 349,
+                    "number": 335,
                     "focus": true,
                     "runs": [
                         [
@@ -978,7 +978,7 @@
                     ]
                 },
                 {
-                    "number": 350,
+                    "number": 336,
                     "focus": false,
                     "runs": [
                         [
@@ -988,7 +988,7 @@
                     ]
                 },
                 {
-                    "number": 351,
+                    "number": 337,
                     "focus": false,
                     "runs": [
                         [
@@ -998,7 +998,7 @@
                     ]
                 },
                 {
-                    "number": 352,
+                    "number": 338,
                     "focus": false,
                     "runs": [
                         [
@@ -1012,7 +1012,7 @@
         {
             "id": "f-fa1174edd2",
             "file": "src/Database/Expression/QueryExpression.php",
-            "line": 884,
+            "line": 867,
             "column": 24,
             "pattern": "/^(?:['\"])?[a-zA-Z0-9_\\.]+(?:['\"])?$/",
             "source": "preg_match()",
@@ -1042,10 +1042,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Database/Expression/QueryExpression.php#L881-L887",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Database/Expression/QueryExpression.php#L864-L870",
             "snippet": [
                 {
-                    "number": 881,
+                    "number": 864,
                     "focus": false,
                     "runs": [
                         [
@@ -1055,7 +1055,7 @@
                     ]
                 },
                 {
-                    "number": 882,
+                    "number": 865,
                     "focus": false,
                     "runs": [
                         [
@@ -1065,7 +1065,7 @@
                     ]
                 },
                 {
-                    "number": 883,
+                    "number": 866,
                     "focus": false,
                     "runs": [
                         [
@@ -1075,7 +1075,7 @@
                     ]
                 },
                 {
-                    "number": 884,
+                    "number": 867,
                     "focus": true,
                     "runs": [
                         [
@@ -1201,7 +1201,7 @@
                     ]
                 },
                 {
-                    "number": 885,
+                    "number": 868,
                     "focus": false,
                     "runs": [
                         [
@@ -1211,7 +1211,7 @@
                     ]
                 },
                 {
-                    "number": 886,
+                    "number": 869,
                     "focus": false,
                     "runs": [
                         [
@@ -1221,7 +1221,7 @@
                     ]
                 },
                 {
-                    "number": 887,
+                    "number": 870,
                     "focus": false,
                     "runs": [
                         [
@@ -1235,7 +1235,7 @@
         {
             "id": "f-a22b3b088f",
             "file": "src/Database/Schema/SqliteSchemaDialect.php",
-            "line": 712,
+            "line": 705,
             "column": 20,
             "pattern": "/(?:CONSTRAINT\\s+([^\\s]+)\\s+)?CHECK\\s*\\(([^)]+(?:\\([^)]*\\)[^)]*)*)\\)/is",
             "source": "preg_match_all()",
@@ -1265,10 +1265,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Database/Schema/SqliteSchemaDialect.php#L709-L715",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Database/Schema/SqliteSchemaDialect.php#L702-L708",
             "snippet": [
                 {
-                    "number": 709,
+                    "number": 702,
                     "focus": false,
                     "runs": [
                         [
@@ -1278,7 +1278,7 @@
                     ]
                 },
                 {
-                    "number": 710,
+                    "number": 703,
                     "focus": false,
                     "runs": [
                         [
@@ -1288,7 +1288,7 @@
                     ]
                 },
                 {
-                    "number": 711,
+                    "number": 704,
                     "focus": false,
                     "runs": [
                         [
@@ -1298,7 +1298,7 @@
                     ]
                 },
                 {
-                    "number": 712,
+                    "number": 705,
                     "focus": true,
                     "runs": [
                         [
@@ -1484,7 +1484,7 @@
                     ]
                 },
                 {
-                    "number": 713,
+                    "number": 706,
                     "focus": false,
                     "runs": [
                         [
@@ -1494,7 +1494,7 @@
                     ]
                 },
                 {
-                    "number": 714,
+                    "number": 707,
                     "focus": false,
                     "runs": [
                         [
@@ -1504,7 +1504,7 @@
                     ]
                 },
                 {
-                    "number": 715,
+                    "number": 708,
                     "focus": false,
                     "runs": [
                         [
@@ -1518,7 +1518,7 @@
         {
             "id": "f-1082b5640b",
             "file": "src/Http/HeaderUtility.php",
-            "line": 35,
+            "line": 34,
             "column": 20,
             "pattern": "/<(.*)>[; ]?[; ]?(.*)?/i",
             "source": "preg_match()",
@@ -1536,10 +1536,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Http/HeaderUtility.php#L32-L38",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Http/HeaderUtility.php#L31-L37",
             "snippet": [
                 {
-                    "number": 32,
+                    "number": 31,
                     "focus": false,
                     "runs": [
                         [
@@ -1549,7 +1549,7 @@
                     ]
                 },
                 {
-                    "number": 33,
+                    "number": 32,
                     "focus": false,
                     "runs": [
                         [
@@ -1559,7 +1559,7 @@
                     ]
                 },
                 {
-                    "number": 34,
+                    "number": 33,
                     "focus": false,
                     "runs": [
                         [
@@ -1569,7 +1569,7 @@
                     ]
                 },
                 {
-                    "number": 35,
+                    "number": 34,
                     "focus": true,
                     "runs": [
                         [
@@ -1679,7 +1679,7 @@
                     ]
                 },
                 {
-                    "number": 36,
+                    "number": 35,
                     "focus": false,
                     "runs": [
                         [
@@ -1689,7 +1689,7 @@
                     ]
                 },
                 {
-                    "number": 37,
+                    "number": 36,
                     "focus": false,
                     "runs": [
                         [
@@ -1699,7 +1699,7 @@
                     ]
                 },
                 {
-                    "number": 38,
+                    "number": 37,
                     "focus": false,
                     "runs": [
                         [
@@ -1713,7 +1713,7 @@
         {
             "id": "f-87e20991a5",
             "file": "src/Http/HeaderUtility.php",
-            "line": 56,
+            "line": 55,
             "column": 28,
             "pattern": "/(.*)'(.*)'(.*)/i",
             "source": "preg_match()",
@@ -1731,10 +1731,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Http/HeaderUtility.php#L53-L59",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Http/HeaderUtility.php#L52-L58",
             "snippet": [
                 {
-                    "number": 53,
+                    "number": 52,
                     "focus": false,
                     "runs": [
                         [
@@ -1744,7 +1744,7 @@
                     ]
                 },
                 {
-                    "number": 54,
+                    "number": 53,
                     "focus": false,
                     "runs": [
                         [
@@ -1754,7 +1754,7 @@
                     ]
                 },
                 {
-                    "number": 55,
+                    "number": 54,
                     "focus": false,
                     "runs": [
                         [
@@ -1764,7 +1764,7 @@
                     ]
                 },
                 {
-                    "number": 56,
+                    "number": 55,
                     "focus": true,
                     "runs": [
                         [
@@ -1854,7 +1854,7 @@
                     ]
                 },
                 {
-                    "number": 57,
+                    "number": 56,
                     "focus": false,
                     "runs": [
                         [
@@ -1864,7 +1864,7 @@
                     ]
                 },
                 {
-                    "number": 58,
+                    "number": 57,
                     "focus": false,
                     "runs": [
                         [
@@ -1874,7 +1874,7 @@
                     ]
                 },
                 {
-                    "number": 59,
+                    "number": 58,
                     "focus": false,
                     "runs": [
                         [
@@ -1888,7 +1888,7 @@
         {
             "id": "f-70f51fdda7",
             "file": "src/Http/HeaderUtility.php",
-            "line": 117,
+            "line": 115,
             "column": 13,
             "pattern": "@(\\w+)=(?:(?:\")([^\"]+)\"|([^\\s,$]+))@",
             "source": "preg_match_all()",
@@ -1911,10 +1911,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Http/HeaderUtility.php#L114-L120",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Http/HeaderUtility.php#L112-L118",
             "snippet": [
                 {
-                    "number": 114,
+                    "number": 112,
                     "focus": false,
                     "runs": [
                         [
@@ -1924,7 +1924,7 @@
                     ]
                 },
                 {
-                    "number": 115,
+                    "number": 113,
                     "focus": false,
                     "runs": [
                         [
@@ -1934,7 +1934,7 @@
                     ]
                 },
                 {
-                    "number": 116,
+                    "number": 114,
                     "focus": false,
                     "runs": [
                         [
@@ -1944,7 +1944,7 @@
                     ]
                 },
                 {
-                    "number": 117,
+                    "number": 115,
                     "focus": true,
                     "runs": [
                         [
@@ -2062,7 +2062,7 @@
                     ]
                 },
                 {
-                    "number": 118,
+                    "number": 116,
                     "focus": false,
                     "runs": [
                         [
@@ -2072,7 +2072,7 @@
                     ]
                 },
                 {
-                    "number": 119,
+                    "number": 117,
                     "focus": false,
                     "runs": [
                         [
@@ -2082,7 +2082,7 @@
                     ]
                 },
                 {
-                    "number": 120,
+                    "number": 118,
                     "focus": false,
                     "runs": [
                         [
@@ -2096,7 +2096,7 @@
         {
             "id": "f-c8565d4d67",
             "file": "src/Mailer/Message.php",
-            "line": 1684,
+            "line": 1596,
             "column": 29,
             "pattern": "/<[a-z]+.*>/i",
             "source": "preg_match()",
@@ -2114,10 +2114,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Mailer/Message.php#L1681-L1687",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Mailer/Message.php#L1593-L1599",
             "snippet": [
                 {
-                    "number": 1681,
+                    "number": 1593,
                     "focus": false,
                     "runs": [
                         [
@@ -2127,7 +2127,7 @@
                     ]
                 },
                 {
-                    "number": 1682,
+                    "number": 1594,
                     "focus": false,
                     "runs": [
                         [
@@ -2137,7 +2137,7 @@
                     ]
                 },
                 {
-                    "number": 1683,
+                    "number": 1595,
                     "focus": false,
                     "runs": [
                         [
@@ -2147,7 +2147,7 @@
                     ]
                 },
                 {
-                    "number": 1684,
+                    "number": 1596,
                     "focus": true,
                     "runs": [
                         [
@@ -2221,7 +2221,7 @@
                     ]
                 },
                 {
-                    "number": 1685,
+                    "number": 1597,
                     "focus": false,
                     "runs": [
                         [
@@ -2231,7 +2231,7 @@
                     ]
                 },
                 {
-                    "number": 1686,
+                    "number": 1598,
                     "focus": false,
                     "runs": [
                         [
@@ -2241,7 +2241,7 @@
                     ]
                 },
                 {
-                    "number": 1687,
+                    "number": 1599,
                     "focus": false,
                     "runs": [
                         [
@@ -2255,7 +2255,7 @@
         {
             "id": "f-8503fb8dcd",
             "file": "src/Routing/Router.php",
-            "line": 827,
+            "line": 806,
             "column": 18,
             "pattern": "#^\n            (?:(?<plugin>[a-z0-9]+(?:/[a-z0-9]+)*)\\.)?\n            (?:(?<prefix>[a-z0-9]+(?:/[a-z0-9]+)*)/)?\n            (?<controller>[a-z0-9]+)\n            ::\n            (?<action>[a-z0-9_]+)\n            (?<params>(?:/(?:[a-z][a-z0-9-_]*=)?\n                (?:([a-z0-9-_=]+)|([\"'][^'\"]+['\"]))\n            )+/?)?\n            $#ix",
             "source": "preg_match()",
@@ -2288,10 +2288,10 @@
                 "limit": 100000
             },
             "subject": "0::0/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-/A=-!",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Routing/Router.php#L824-L830",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Routing/Router.php#L803-L809",
             "snippet": [
                 {
-                    "number": 824,
+                    "number": 803,
                     "focus": false,
                     "runs": [
                         [
@@ -2301,7 +2301,7 @@
                     ]
                 },
                 {
-                    "number": 825,
+                    "number": 804,
                     "focus": false,
                     "runs": [
                         [
@@ -2311,7 +2311,7 @@
                     ]
                 },
                 {
-                    "number": 826,
+                    "number": 805,
                     "focus": false,
                     "runs": [
                         [
@@ -2321,7 +2321,7 @@
                     ]
                 },
                 {
-                    "number": 827,
+                    "number": 806,
                     "focus": true,
                     "runs": [
                         [
@@ -2331,7 +2331,7 @@
                     ]
                 },
                 {
-                    "number": 828,
+                    "number": 807,
                     "focus": false,
                     "runs": [
                         [
@@ -2341,7 +2341,7 @@
                     ]
                 },
                 {
-                    "number": 829,
+                    "number": 808,
                     "focus": false,
                     "runs": [
                         [
@@ -2351,7 +2351,7 @@
                     ]
                 },
                 {
-                    "number": 830,
+                    "number": 809,
                     "focus": false,
                     "runs": [
                         [
@@ -2365,7 +2365,7 @@
         {
             "id": "f-b981a7b7fc",
             "file": "src/TestSuite/TestCase.php",
-            "line": 807,
+            "line": 802,
             "column": 45,
             "pattern": "/\\s+/m",
             "source": "preg_replace()",
@@ -2388,10 +2388,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/TestSuite/TestCase.php#L804-L810",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/TestSuite/TestCase.php#L799-L805",
             "snippet": [
                 {
-                    "number": 804,
+                    "number": 799,
                     "focus": false,
                     "runs": [
                         [
@@ -2401,7 +2401,7 @@
                     ]
                 },
                 {
-                    "number": 805,
+                    "number": 800,
                     "focus": false,
                     "runs": [
                         [
@@ -2411,7 +2411,7 @@
                     ]
                 },
                 {
-                    "number": 806,
+                    "number": 801,
                     "focus": false,
                     "runs": [
                         [
@@ -2421,7 +2421,7 @@
                     ]
                 },
                 {
-                    "number": 807,
+                    "number": 802,
                     "focus": true,
                     "runs": [
                         [
@@ -2463,7 +2463,7 @@
                     ]
                 },
                 {
-                    "number": 808,
+                    "number": 803,
                     "focus": false,
                     "runs": [
                         [
@@ -2473,7 +2473,7 @@
                     ]
                 },
                 {
-                    "number": 809,
+                    "number": 804,
                     "focus": false,
                     "runs": [
                         [
@@ -2483,7 +2483,7 @@
                     ]
                 },
                 {
-                    "number": 810,
+                    "number": 805,
                     "focus": false,
                     "runs": [
                         [
@@ -2497,7 +2497,7 @@
         {
             "id": "f-9bed83480e",
             "file": "src/Utility/Text.php",
-            "line": 626,
+            "line": 622,
             "column": 28,
             "pattern": "/(<\\/?([\\w+-]+)[^>]*>)?([^<>]*)/",
             "source": "preg_match_all()",
@@ -2515,10 +2515,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Utility/Text.php#L623-L629",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Utility/Text.php#L619-L625",
             "snippet": [
                 {
-                    "number": 623,
+                    "number": 619,
                     "focus": false,
                     "runs": [
                         [
@@ -2528,7 +2528,7 @@
                     ]
                 },
                 {
-                    "number": 624,
+                    "number": 620,
                     "focus": false,
                     "runs": [
                         [
@@ -2538,7 +2538,7 @@
                     ]
                 },
                 {
-                    "number": 625,
+                    "number": 621,
                     "focus": false,
                     "runs": [
                         [
@@ -2548,7 +2548,7 @@
                     ]
                 },
                 {
-                    "number": 626,
+                    "number": 622,
                     "focus": true,
                     "runs": [
                         [
@@ -2670,7 +2670,7 @@
                     ]
                 },
                 {
-                    "number": 627,
+                    "number": 623,
                     "focus": false,
                     "runs": [
                         [
@@ -2680,7 +2680,7 @@
                     ]
                 },
                 {
-                    "number": 628,
+                    "number": 624,
                     "focus": false,
                     "runs": [
                         [
@@ -2690,7 +2690,7 @@
                     ]
                 },
                 {
-                    "number": 629,
+                    "number": 625,
                     "focus": false,
                     "runs": [
                         [
@@ -2704,7 +2704,7 @@
         {
             "id": "f-7f8bf8c3d2",
             "file": "src/Utility/Text.php",
-            "line": 641,
+            "line": 637,
             "column": 40,
             "pattern": "/<[\\w-]+[^>]*>/",
             "source": "preg_match()",
@@ -2722,10 +2722,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/Utility/Text.php#L638-L644",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/Utility/Text.php#L634-L640",
             "snippet": [
                 {
-                    "number": 638,
+                    "number": 634,
                     "focus": false,
                     "runs": [
                         [
@@ -2735,7 +2735,7 @@
                     ]
                 },
                 {
-                    "number": 639,
+                    "number": 635,
                     "focus": false,
                     "runs": [
                         [
@@ -2745,7 +2745,7 @@
                     ]
                 },
                 {
-                    "number": 640,
+                    "number": 636,
                     "focus": false,
                     "runs": [
                         [
@@ -2755,7 +2755,7 @@
                     ]
                 },
                 {
-                    "number": 641,
+                    "number": 637,
                     "focus": true,
                     "runs": [
                         [
@@ -2829,7 +2829,7 @@
                     ]
                 },
                 {
-                    "number": 642,
+                    "number": 638,
                     "focus": false,
                     "runs": [
                         [
@@ -2839,7 +2839,7 @@
                     ]
                 },
                 {
-                    "number": 643,
+                    "number": 639,
                     "focus": false,
                     "runs": [
                         [
@@ -2849,7 +2849,7 @@
                     ]
                 },
                 {
-                    "number": 644,
+                    "number": 640,
                     "focus": false,
                     "runs": [
                         [
@@ -2888,7 +2888,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/View/Helper/TextHelper.php#L111-L117",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/View/Helper/TextHelper.php#L111-L117",
             "snippet": [
                 {
                     "number": 111,
@@ -3113,7 +3113,7 @@
         {
             "id": "f-042eb96296",
             "file": "src/View/Helper/TextHelper.php",
-            "line": 244,
+            "line": 243,
             "column": 13,
             "pattern": "/(?<=\\s|^|\\(|\\>|\\;)([\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]*(?:\\.[\\p{L}0-9!#$%&'*+\\/=?^_`{|}~-]+)*@[\\p{L}0-9-]+(?:\\.[\\p{L}0-9-]+)+)/ui",
             "source": "preg_replace_callback()",
@@ -3131,10 +3131,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/cakephp/cakephp/blob/a4ac9ba30c972315e64edf07ddab277f8a9a3b18/src/View/Helper/TextHelper.php#L241-L247",
+            "permalink": "https://github.com/cakephp/cakephp/blob/96ad6ae5034377261f7bdab13085f601c0daeb1f/src/View/Helper/TextHelper.php#L240-L246",
             "snippet": [
                 {
-                    "number": 241,
+                    "number": 240,
                     "focus": false,
                     "runs": [
                         [
@@ -3144,7 +3144,7 @@
                     ]
                 },
                 {
-                    "number": 242,
+                    "number": 241,
                     "focus": false,
                     "runs": [
                         [
@@ -3154,7 +3154,7 @@
                     ]
                 },
                 {
-                    "number": 243,
+                    "number": 242,
                     "focus": false,
                     "runs": [
                         [
@@ -3164,7 +3164,7 @@
                     ]
                 },
                 {
-                    "number": 244,
+                    "number": 243,
                     "focus": true,
                     "runs": [
                         [
@@ -3174,7 +3174,7 @@
                     ]
                 },
                 {
-                    "number": 245,
+                    "number": 244,
                     "focus": false,
                     "runs": [
                         [
@@ -3184,7 +3184,7 @@
                     ]
                 },
                 {
-                    "number": 246,
+                    "number": 245,
                     "focus": false,
                     "runs": [
                         [
@@ -3194,7 +3194,7 @@
                     ]
                 },
                 {
-                    "number": 247,
+                    "number": 246,
                     "focus": false,
                     "runs": [
                         [

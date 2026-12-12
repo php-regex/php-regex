@@ -1,7 +1,7 @@
 {
     "repo": "nextcloud/server",
     "github": "nextcloud/server",
-    "sha": "9f28d1e4232b3e53ac770965007f8b7d93a0e470",
+    "sha": "038fcd1fcd57e537f587bd907caf679fc6fc4342",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -11,7 +11,7 @@
         {
             "id": "f-01748f7228",
             "file": "apps/files/lib/Service/OwnershipTransferService.php",
-            "line": 249,
+            "line": 251,
             "column": 23,
             "pattern": "/-{2,}/s",
             "source": "preg_replace()",
@@ -34,10 +34,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/apps/files/lib/Service/OwnershipTransferService.php#L246-L252",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/apps/files/lib/Service/OwnershipTransferService.php#L248-L254",
             "snippet": [
                 {
-                    "number": 246,
+                    "number": 248,
                     "focus": false,
                     "runs": [
                         [
@@ -47,7 +47,7 @@
                     ]
                 },
                 {
-                    "number": 247,
+                    "number": 249,
                     "focus": false,
                     "runs": [
                         [
@@ -57,7 +57,7 @@
                     ]
                 },
                 {
-                    "number": 248,
+                    "number": 250,
                     "focus": false,
                     "runs": [
                         [
@@ -67,7 +67,7 @@
                     ]
                 },
                 {
-                    "number": 249,
+                    "number": 251,
                     "focus": true,
                     "runs": [
                         [
@@ -109,7 +109,7 @@
                     ]
                 },
                 {
-                    "number": 250,
+                    "number": 252,
                     "focus": false,
                     "runs": [
                         [
@@ -119,7 +119,7 @@
                     ]
                 },
                 {
-                    "number": 251,
+                    "number": 253,
                     "focus": false,
                     "runs": [
                         [
@@ -129,7 +129,7 @@
                     ]
                 },
                 {
-                    "number": 252,
+                    "number": 254,
                     "focus": false,
                     "runs": [
                         [
@@ -161,7 +161,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/apps/theming/lib/Controller/ThemingController.php#L484-L490",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/apps/theming/lib/Controller/ThemingController.php#L484-L490",
             "snippet": [
                 {
                     "number": 484,
@@ -348,7 +348,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/apps/theming/lib/Controller/ThemingController.php#L486-L492",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/apps/theming/lib/Controller/ThemingController.php#L486-L492",
             "snippet": [
                 {
                     "number": 486,
@@ -547,7 +547,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/apps/updatenotification/lib/Manager.php#L84-L90",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/apps/updatenotification/lib/Manager.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -763,7 +763,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/build/integration/features/bootstrap/Auth.php#L81-L87",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/build/integration/features/bootstrap/Auth.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -943,7 +943,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/build/integration/features/bootstrap/BasicStructure.php#L278-L284",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/build/integration/features/bootstrap/BasicStructure.php#L278-L284",
             "snippet": [
                 {
                     "number": 278,
@@ -1118,7 +1118,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/build/integration/features/bootstrap/FakeSMTPHelper.php#L45-L51",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/build/integration/features/bootstrap/FakeSMTPHelper.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -1274,7 +1274,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/build/triple-dot-checker.php#L20-L26",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/build/triple-dot-checker.php#L20-L26",
             "snippet": [
                 {
                     "number": 20,
@@ -1552,7 +1552,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/core/Migrations/Version13000Date20170718121200.php#L1021-L1027",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/core/Migrations/Version13000Date20170718121200.php#L1021-L1027",
             "snippet": [
                 {
                     "number": 1021,
@@ -1732,7 +1732,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/lib/private/Comments/Comment.php#L214-L220",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/lib/private/Comments/Comment.php#L214-L220",
             "snippet": [
                 {
                     "number": 214,
@@ -2228,7 +2228,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/lib/private/DB/Connection.php#L438-L444",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/lib/private/DB/Connection.php#L438-L444",
             "snippet": [
                 {
                     "number": 438,
@@ -2372,7 +2372,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/lib/private/Files/FilenameValidator.php#L192-L198",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/lib/private/Files/FilenameValidator.php#L192-L198",
             "snippet": [
                 {
                     "number": 192,
@@ -2479,7 +2479,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/lib/private/Preview/MarkDown.php#L48-L54",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/lib/private/Preview/MarkDown.php#L48-L54",
             "snippet": [
                 {
                     "number": 48,
@@ -2663,7 +2663,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/nextcloud/server/blob/9f28d1e4232b3e53ac770965007f8b7d93a0e470/lib/public/Util.php#L395-L401",
+            "permalink": "https://github.com/nextcloud/server/blob/038fcd1fcd57e537f587bd907caf679fc6fc4342/lib/public/Util.php#L395-L401",
             "snippet": [
                 {
                     "number": 395,

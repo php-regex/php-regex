@@ -1,7 +1,7 @@
 {
     "repo": "roundcube/roundcubemail",
     "github": "roundcube/roundcubemail",
-    "sha": "962cae4e7e86ee11c09671d57aad7884248cf1dd",
+    "sha": "83c6df26b2843fb8988be5bbd79d96f2233c4e10",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/archive/archive.php#L490-L496",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/archive/archive.php#L490-L496",
             "snippet": [
                 {
                     "number": 490,
@@ -192,7 +192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/enigma/lib/enigma_engine.php#L608-L614",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/enigma/lib/enigma_engine.php#L608-L614",
             "snippet": [
                 {
                     "number": 608,
@@ -346,7 +346,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/identity_select/identity_select.php#L86-L92",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/identity_select/identity_select.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -533,7 +533,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L749-L755",
             "snippet": [
                 {
                     "number": 749,
@@ -692,7 +692,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L811-L817",
             "snippet": [
                 {
                     "number": 811,
@@ -851,7 +851,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L932-L938",
             "snippet": [
                 {
                     "number": 932,
@@ -1010,7 +1010,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/managesieve/lib/Roundcube/rcube_sieve_engine.php#L1112-L1118",
             "snippet": [
                 {
                     "number": 1112,
@@ -1161,7 +1161,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/markasjunk/drivers/cmd_learn.php#L50-L56",
             "snippet": [
                 {
                     "number": 50,
@@ -1288,6 +1288,106 @@
             ]
         },
         {
+            "id": "f-453c9da5a4",
+            "file": "plugins/zipdownload/zipdownload.php",
+            "line": 424,
+            "column": 42,
+            "pattern": "/(\n>*)From /m",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.flag.useless.m",
+                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
+                    "hint": null,
+                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
+                }
+            ],
+            "rewrite": {
+                "optimized": "/(\n>*)From /",
+                "changes": [
+                    "Removed a flag nothing in the pattern reads."
+                ]
+            },
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/plugins/zipdownload/zipdownload.php#L421-L427",
+            "snippet": [
+                {
+                    "number": 421,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // Escape lines which definitely need it",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 422,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $anchor = $this->first ? '^' : \"\\n\";  // Only the file's first line may match w/o \\n",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 423,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $this->first = false;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 424,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "            $bucket->data = preg_replace(\"/({$anchor}>*)From /m\", '\\1>From ', $bucket->data, -1, $replaced);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 425,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $consumed += $bucket->datalen;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 426,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            $bucket->datalen += $replaced;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 427,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-0b0a46facd",
             "file": "program/actions/mail/headers.php",
             "line": 57,
@@ -1308,7 +1408,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/headers.php#L54-L60",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/headers.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -1447,7 +1547,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/index.php#L942-L948",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/index.php#L942-L948",
             "snippet": [
                 {
                     "number": 942,
@@ -1624,7 +1724,7 @@
         {
             "id": "f-34350aef90",
             "file": "program/actions/mail/index.php",
-            "line": 1279,
+            "line": 1274,
             "column": 27,
             "pattern": "/\\.([^.]+)$/i",
             "source": "preg_match()",
@@ -1642,10 +1742,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/index.php#L1276-L1282",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/index.php#L1271-L1277",
             "snippet": [
                 {
-                    "number": 1276,
+                    "number": 1271,
                     "focus": false,
                     "runs": [
                         [
@@ -1655,7 +1755,7 @@
                     ]
                 },
                 {
-                    "number": 1277,
+                    "number": 1272,
                     "focus": false,
                     "runs": [
                         [
@@ -1665,7 +1765,7 @@
                     ]
                 },
                 {
-                    "number": 1278,
+                    "number": 1273,
                     "focus": false,
                     "runs": [
                         [
@@ -1675,7 +1775,7 @@
                     ]
                 },
                 {
-                    "number": 1279,
+                    "number": 1274,
                     "focus": true,
                     "runs": [
                         [
@@ -1741,7 +1841,7 @@
                     ]
                 },
                 {
-                    "number": 1280,
+                    "number": 1275,
                     "focus": false,
                     "runs": [
                         [
@@ -1751,7 +1851,7 @@
                     ]
                 },
                 {
-                    "number": 1281,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -1761,7 +1861,7 @@
                     ]
                 },
                 {
-                    "number": 1282,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -1793,7 +1893,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/search.php#L252-L258",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/search.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -1984,7 +2084,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/search.php#L380-L386",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/search.php#L380-L386",
             "snippet": [
                 {
                     "number": 380,
@@ -2231,7 +2331,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/send.php#L107-L113",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/send.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -2394,7 +2494,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/mail/sendmdn.php#L122-L128",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/mail/sendmdn.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -2507,7 +2607,7 @@
         {
             "id": "f-2edf8bd603",
             "file": "program/actions/settings/index.php",
-            "line": 1785,
+            "line": 1798,
             "column": 19,
             "pattern": "/\\s(poster|src)\\s*=\\s*['\"]*\\S+upload-display\\S+file=rcmfile(\\w+)[\\s'\"]*/",
             "source": "preg_match()",
@@ -2525,10 +2625,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/actions/settings/index.php#L1782-L1788",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/actions/settings/index.php#L1795-L1801",
             "snippet": [
                 {
-                    "number": 1782,
+                    "number": 1795,
                     "focus": false,
                     "runs": [
                         [
@@ -2538,7 +2638,7 @@
                     ]
                 },
                 {
-                    "number": 1783,
+                    "number": 1796,
                     "focus": false,
                     "runs": [
                         [
@@ -2548,7 +2648,7 @@
                     ]
                 },
                 {
-                    "number": 1784,
+                    "number": 1797,
                     "focus": false,
                     "runs": [
                         [
@@ -2558,7 +2658,7 @@
                     ]
                 },
                 {
-                    "number": 1785,
+                    "number": 1798,
                     "focus": true,
                     "runs": [
                         [
@@ -2708,7 +2808,7 @@
                     ]
                 },
                 {
-                    "number": 1786,
+                    "number": 1799,
                     "focus": false,
                     "runs": [
                         [
@@ -2718,7 +2818,7 @@
                     ]
                 },
                 {
-                    "number": 1787,
+                    "number": 1800,
                     "focus": false,
                     "runs": [
                         [
@@ -2728,7 +2828,7 @@
                     ]
                 },
                 {
-                    "number": 1788,
+                    "number": 1801,
                     "focus": false,
                     "runs": [
                         [
@@ -2765,7 +2865,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_output_html.php#L1090-L1096",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_output_html.php#L1090-L1096",
             "snippet": [
                 {
                     "number": 1090,
@@ -2929,7 +3029,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_output_html.php#L1091-L1097",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_output_html.php#L1091-L1097",
             "snippet": [
                 {
                     "number": 1091,
@@ -3124,7 +3224,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_output_html.php#L1308-L1314",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_output_html.php#L1308-L1314",
             "snippet": [
                 {
                     "number": 1308,
@@ -3331,7 +3431,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_output_html.php#L2399-L2405",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_output_html.php#L2399-L2405",
             "snippet": [
                 {
                     "number": 2399,
@@ -3462,7 +3562,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_sendmail.php#L243-L249",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_sendmail.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -3617,7 +3717,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_sendmail.php#L266-L272",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_sendmail.php#L266-L272",
             "snippet": [
                 {
                     "number": 266,
@@ -3748,7 +3848,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -3848,7 +3948,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_sendmail.php#L763-L769",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_sendmail.php#L763-L769",
             "snippet": [
                 {
                     "number": 763,
@@ -3943,7 +4043,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/include/rcmail_sendmail.php#L786-L792",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/include/rcmail_sendmail.php#L786-L792",
             "snippet": [
                 {
                     "number": 786,
@@ -4043,7 +4143,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_charset.php#L580-L586",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_charset.php#L580-L586",
             "snippet": [
                 {
                     "number": 580,
@@ -4138,7 +4238,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_db.php#L1470-L1476",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_db.php#L1470-L1476",
             "snippet": [
                 {
                     "number": 1470,
@@ -4310,7 +4410,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_enriched.php#L70-L76",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_enriched.php#L70-L76",
             "snippet": [
                 {
                     "number": 70,
@@ -4510,7 +4610,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_enriched.php#L81-L87",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_enriched.php#L81-L87",
             "snippet": [
                 {
                     "number": 81,
@@ -4710,7 +4810,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_html2text.php#L649-L655",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_html2text.php#L649-L655",
             "snippet": [
                 {
                     "number": 649,
@@ -4878,7 +4978,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_html2text.php#L661-L667",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_html2text.php#L661-L667",
             "snippet": [
                 {
                     "number": 661,
@@ -5038,7 +5138,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_imap_generic.php#L137-L143",
             "snippet": [
                 {
                     "number": 137,
@@ -5197,7 +5297,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_imap_generic.php#L1310-L1316",
             "snippet": [
                 {
                     "number": 1310,
@@ -5345,7 +5445,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_imap_generic.php#L2209-L2215",
             "snippet": [
                 {
                     "number": 2209,
@@ -5476,7 +5576,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_imap_generic.php#L2618-L2624",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_imap_generic.php#L2618-L2624",
             "snippet": [
                 {
                     "number": 2618,
@@ -5615,7 +5715,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_imap_generic.php#L2681-L2687",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_imap_generic.php#L2681-L2687",
             "snippet": [
                 {
                     "number": 2681,
@@ -5740,7 +5840,7 @@
         {
             "id": "f-e553611642",
             "file": "program/lib/Roundcube/rcube_message.php",
-            "line": 1275,
+            "line": 1278,
             "column": 28,
             "pattern": "/begin [0-7]{3,4} ([^\\r\\n]+)\\r?\\n/s",
             "source": "preg_match()",
@@ -5763,10 +5863,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_message.php#L1272-L1278",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_message.php#L1275-L1281",
             "snippet": [
                 {
-                    "number": 1272,
+                    "number": 1275,
                     "focus": false,
                     "runs": [
                         [
@@ -5776,7 +5876,7 @@
                     ]
                 },
                 {
-                    "number": 1273,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -5786,7 +5886,7 @@
                     ]
                 },
                 {
-                    "number": 1274,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -5796,7 +5896,7 @@
                     ]
                 },
                 {
-                    "number": 1275,
+                    "number": 1278,
                     "focus": true,
                     "runs": [
                         [
@@ -5898,7 +5998,7 @@
                     ]
                 },
                 {
-                    "number": 1276,
+                    "number": 1279,
                     "focus": false,
                     "runs": [
                         [
@@ -5908,7 +6008,7 @@
                     ]
                 },
                 {
-                    "number": 1277,
+                    "number": 1280,
                     "focus": false,
                     "runs": [
                         [
@@ -5918,7 +6018,7 @@
                     ]
                 },
                 {
-                    "number": 1278,
+                    "number": 1281,
                     "focus": false,
                     "runs": [
                         [
@@ -5932,7 +6032,7 @@
         {
             "id": "f-31294f0d98",
             "file": "program/lib/Roundcube/rcube_message.php",
-            "line": 1276,
+            "line": 1279,
             "column": 26,
             "pattern": "/`\\r?\\nend((\\r?\\n)|($))/s",
             "source": "preg_match()",
@@ -5955,10 +6055,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_message.php#L1273-L1279",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_message.php#L1276-L1282",
             "snippet": [
                 {
-                    "number": 1273,
+                    "number": 1276,
                     "focus": false,
                     "runs": [
                         [
@@ -5968,7 +6068,7 @@
                     ]
                 },
                 {
-                    "number": 1274,
+                    "number": 1277,
                     "focus": false,
                     "runs": [
                         [
@@ -5978,7 +6078,7 @@
                     ]
                 },
                 {
-                    "number": 1275,
+                    "number": 1278,
                     "focus": false,
                     "runs": [
                         [
@@ -5988,7 +6088,7 @@
                     ]
                 },
                 {
-                    "number": 1276,
+                    "number": 1279,
                     "focus": true,
                     "runs": [
                         [
@@ -6070,7 +6170,7 @@
                     ]
                 },
                 {
-                    "number": 1277,
+                    "number": 1280,
                     "focus": false,
                     "runs": [
                         [
@@ -6080,7 +6180,7 @@
                     ]
                 },
                 {
-                    "number": 1278,
+                    "number": 1281,
                     "focus": false,
                     "runs": [
                         [
@@ -6090,7 +6190,7 @@
                     ]
                 },
                 {
-                    "number": 1279,
+                    "number": 1282,
                     "focus": false,
                     "runs": [
                         [
@@ -6122,7 +6222,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_message_part.php#L158-L164",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_message_part.php#L158-L164",
             "snippet": [
                 {
                     "number": 158,
@@ -6261,7 +6361,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_message_part.php#L210-L216",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_message_part.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -6422,7 +6522,7 @@
                 "limit": 100000
             },
             "subject": "<\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_mime.php#L349-L355",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_mime.php#L349-L355",
             "snippet": [
                 {
                     "number": 349,
@@ -6539,7 +6639,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_mime.php#L355-L361",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_mime.php#L355-L361",
             "snippet": [
                 {
                     "number": 355,
@@ -6656,7 +6756,7 @@
                 "limit": 100000
             },
             "subject": "\"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!@",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_mime.php#L363-L369",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_mime.php#L363-L369",
             "snippet": [
                 {
                     "number": 363,
@@ -6758,7 +6858,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_smtp.php#L509-L515",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_smtp.php#L509-L515",
             "snippet": [
                 {
                     "number": 509,
@@ -6901,7 +7001,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_utils.php#L297-L303",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_utils.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -7010,7 +7110,7 @@
         {
             "id": "f-19dd4065ec",
             "file": "program/lib/Roundcube/rcube_utils.php",
-            "line": 928,
+            "line": 683,
             "column": 29,
             "pattern": "#/\\*.*\\*/#Ums",
             "source": "preg_replace()",
@@ -7033,10 +7133,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_utils.php#L925-L931",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_utils.php#L680-L686",
             "snippet": [
                 {
-                    "number": 925,
+                    "number": 680,
                     "focus": false,
                     "runs": [
                         [
@@ -7046,7 +7146,7 @@
                     ]
                 },
                 {
-                    "number": 926,
+                    "number": 681,
                     "focus": false,
                     "runs": [
                         [
@@ -7056,7 +7156,7 @@
                     ]
                 },
                 {
-                    "number": 927,
+                    "number": 682,
                     "focus": false,
                     "runs": [
                         [
@@ -7066,7 +7166,7 @@
                     ]
                 },
                 {
-                    "number": 928,
+                    "number": 683,
                     "focus": true,
                     "runs": [
                         [
@@ -7116,7 +7216,7 @@
                     ]
                 },
                 {
-                    "number": 929,
+                    "number": 684,
                     "focus": false,
                     "runs": [
                         [
@@ -7126,7 +7226,7 @@
                     ]
                 },
                 {
-                    "number": 930,
+                    "number": 685,
                     "focus": false,
                     "runs": [
                         [
@@ -7136,7 +7236,7 @@
                     ]
                 },
                 {
-                    "number": 931,
+                    "number": 686,
                     "focus": false,
                     "runs": [
                         [
@@ -7168,7 +7268,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_vcard.php#L835-L841",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_vcard.php#L835-L841",
             "snippet": [
                 {
                     "number": 835,
@@ -7277,7 +7377,7 @@
         {
             "id": "f-39c9d2b1ca",
             "file": "program/lib/Roundcube/rcube_washtml.php",
-            "line": 609,
+            "line": 631,
             "column": 31,
             "pattern": "#/\\*.*\\*/#Ums",
             "source": "preg_replace()",
@@ -7300,10 +7400,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_washtml.php#L606-L612",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_washtml.php#L628-L634",
             "snippet": [
                 {
-                    "number": 606,
+                    "number": 628,
                     "focus": false,
                     "runs": [
                         [
@@ -7313,7 +7413,7 @@
                     ]
                 },
                 {
-                    "number": 607,
+                    "number": 629,
                     "focus": false,
                     "runs": [
                         [
@@ -7323,7 +7423,7 @@
                     ]
                 },
                 {
-                    "number": 608,
+                    "number": 630,
                     "focus": false,
                     "runs": [
                         [
@@ -7333,7 +7433,7 @@
                     ]
                 },
                 {
-                    "number": 609,
+                    "number": 631,
                     "focus": true,
                     "runs": [
                         [
@@ -7383,7 +7483,7 @@
                     ]
                 },
                 {
-                    "number": 610,
+                    "number": 632,
                     "focus": false,
                     "runs": [
                         [
@@ -7393,7 +7493,7 @@
                     ]
                 },
                 {
-                    "number": 611,
+                    "number": 633,
                     "focus": false,
                     "runs": [
                         [
@@ -7403,7 +7503,7 @@
                     ]
                 },
                 {
-                    "number": 612,
+                    "number": 634,
                     "focus": false,
                     "runs": [
                         [
@@ -7417,7 +7517,7 @@
         {
             "id": "f-d5c8cda83e",
             "file": "program/lib/Roundcube/rcube_washtml.php",
-            "line": 773,
+            "line": 795,
             "column": 24,
             "pattern": "/<base\\s+href=['\"]*([^'\"]+)/is",
             "source": "preg_match()",
@@ -7440,10 +7540,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_washtml.php#L770-L776",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_washtml.php#L792-L798",
             "snippet": [
                 {
-                    "number": 770,
+                    "number": 792,
                     "focus": false,
                     "runs": [
                         [
@@ -7453,7 +7553,7 @@
                     ]
                 },
                 {
-                    "number": 771,
+                    "number": 793,
                     "focus": false,
                     "runs": [
                         [
@@ -7463,7 +7563,7 @@
                     ]
                 },
                 {
-                    "number": 772,
+                    "number": 794,
                     "focus": false,
                     "runs": [
                         [
@@ -7473,7 +7573,7 @@
                     ]
                 },
                 {
-                    "number": 773,
+                    "number": 795,
                     "focus": true,
                     "runs": [
                         [
@@ -7563,7 +7663,7 @@
                     ]
                 },
                 {
-                    "number": 774,
+                    "number": 796,
                     "focus": false,
                     "runs": [
                         [
@@ -7573,7 +7673,7 @@
                     ]
                 },
                 {
-                    "number": 775,
+                    "number": 797,
                     "focus": false,
                     "runs": [
                         [
@@ -7583,7 +7683,7 @@
                     ]
                 },
                 {
-                    "number": 776,
+                    "number": 798,
                     "focus": false,
                     "runs": [
                         [
@@ -7597,7 +7697,7 @@
         {
             "id": "f-00fc12960b",
             "file": "program/lib/Roundcube/rcube_washtml.php",
-            "line": 853,
+            "line": 875,
             "column": 13,
             "pattern": "/<\\!doctype[^>]+>[^<]*/im",
             "source": "preg_replace()",
@@ -7620,10 +7720,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/roundcube/roundcubemail/blob/962cae4e7e86ee11c09671d57aad7884248cf1dd/program/lib/Roundcube/rcube_washtml.php#L850-L856",
+            "permalink": "https://github.com/roundcube/roundcubemail/blob/83c6df26b2843fb8988be5bbd79d96f2233c4e10/program/lib/Roundcube/rcube_washtml.php#L872-L878",
             "snippet": [
                 {
-                    "number": 850,
+                    "number": 872,
                     "focus": false,
                     "runs": [
                         [
@@ -7633,7 +7733,7 @@
                     ]
                 },
                 {
-                    "number": 851,
+                    "number": 873,
                     "focus": false,
                     "runs": [
                         [
@@ -7643,7 +7743,7 @@
                     ]
                 },
                 {
-                    "number": 852,
+                    "number": 874,
                     "focus": false,
                     "runs": [
                         [
@@ -7653,7 +7753,7 @@
                     ]
                 },
                 {
-                    "number": 853,
+                    "number": 875,
                     "focus": true,
                     "runs": [
                         [
@@ -7727,7 +7827,7 @@
                     ]
                 },
                 {
-                    "number": 854,
+                    "number": 876,
                     "focus": false,
                     "runs": [
                         [
@@ -7737,7 +7837,7 @@
                     ]
                 },
                 {
-                    "number": 855,
+                    "number": 877,
                     "focus": false,
                     "runs": [
                         [
@@ -7747,7 +7847,7 @@
                     ]
                 },
                 {
-                    "number": 856,
+                    "number": 878,
                     "focus": false,
                     "runs": [
                         [

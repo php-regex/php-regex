@@ -1,7 +1,7 @@
 {
     "repo": "octobercms/october",
     "github": "octobercms/october",
-    "sha": "84a013f5f1175908a25f6f09d3667a4cc84f09ee",
+    "sha": "45ec398752bb60e4b294df6542337efbe3964028",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/octobercms/october/blob/84a013f5f1175908a25f6f09d3667a4cc84f09ee/modules/cms/classes/CodeParser.php#L100-L106",
+            "permalink": "https://github.com/octobercms/october/blob/45ec398752bb60e4b294df6542337efbe3964028/modules/cms/classes/CodeParser.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -297,7 +297,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/octobercms/october/blob/84a013f5f1175908a25f6f09d3667a4cc84f09ee/modules/cms/classes/PageManager.php#L197-L203",
+            "permalink": "https://github.com/octobercms/october/blob/45ec398752bb60e4b294df6542337efbe3964028/modules/cms/classes/PageManager.php#L197-L203",
             "snippet": [
                 {
                     "number": 197,
@@ -508,7 +508,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/octobercms/october/blob/84a013f5f1175908a25f6f09d3667a4cc84f09ee/modules/cms/twig/DebugExtension.php#L516-L522",
+            "permalink": "https://github.com/octobercms/october/blob/45ec398752bb60e4b294df6542337efbe3964028/modules/cms/twig/DebugExtension.php#L516-L522",
             "snippet": [
                 {
                     "number": 516,
@@ -691,7 +691,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/octobercms/october/blob/84a013f5f1175908a25f6f09d3667a4cc84f09ee/modules/cms/twig/DebugExtension.php#L520-L526",
+            "permalink": "https://github.com/octobercms/october/blob/45ec398752bb60e4b294df6542337efbe3964028/modules/cms/twig/DebugExtension.php#L520-L526",
             "snippet": [
                 {
                     "number": 520,
@@ -866,7 +866,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/octobercms/october/blob/84a013f5f1175908a25f6f09d3667a4cc84f09ee/modules/media/helpers/MediaView.php#L56-L62",
+            "permalink": "https://github.com/octobercms/october/blob/45ec398752bb60e4b294df6542337efbe3964028/modules/media/helpers/MediaView.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,

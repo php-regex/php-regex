@@ -1,7 +1,7 @@
 {
     "repo": "phpspec/phpspec",
     "github": "phpspec/phpspec",
-    "sha": "1a86fe0d2b9c8dedbeb3366590a87285cc22fecb",
+    "sha": "ad11a30a280816fbebdb4d2709902c0c4968fc19",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpspec/phpspec/blob/1a86fe0d2b9c8dedbeb3366590a87285cc22fecb/src/PhpSpec/CodeGeneration/MethodStubGenerator.php#L89-L95",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/CodeGeneration/MethodStubGenerator.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -234,7 +234,7 @@
                 "limit": 100000
             },
             "subject": "<?PHP/**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// !)",
-            "permalink": "https://github.com/phpspec/phpspec/blob/1a86fe0d2b9c8dedbeb3366590a87285cc22fecb/src/PhpSpec/Mock/CallingFile.php#L31-L37",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/Mock/CallingFile.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -559,7 +559,7 @@
         {
             "id": "f-e6a1c64ac7",
             "file": "src/PhpSpec/Report/Formatter/Tap.php",
-            "line": 128,
+            "line": 185,
             "column": 24,
             "pattern": "/[\\n\\r\\t\\\\\"\\x00-\\x1f]|^['\"\\-?:{}[\\]|>&!%@`#,]|: |^ | $/",
             "source": "preg_match()",
@@ -584,10 +584,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpspec/phpspec/blob/1a86fe0d2b9c8dedbeb3366590a87285cc22fecb/src/PhpSpec/Report/Formatter/Tap.php#L125-L131",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/Report/Formatter/Tap.php#L182-L188",
             "snippet": [
                 {
-                    "number": 125,
+                    "number": 182,
                     "focus": false,
                     "runs": [
                         [
@@ -597,7 +597,7 @@
                     ]
                 },
                 {
-                    "number": 126,
+                    "number": 183,
                     "focus": false,
                     "runs": [
                         [
@@ -607,7 +607,7 @@
                     ]
                 },
                 {
-                    "number": 127,
+                    "number": 184,
                     "focus": false,
                     "runs": [
                         [
@@ -617,7 +617,7 @@
                     ]
                 },
                 {
-                    "number": 128,
+                    "number": 185,
                     "focus": true,
                     "runs": [
                         [
@@ -711,7 +711,7 @@
                     ]
                 },
                 {
-                    "number": 129,
+                    "number": 186,
                     "focus": false,
                     "runs": [
                         [
@@ -721,7 +721,7 @@
                     ]
                 },
                 {
-                    "number": 130,
+                    "number": 187,
                     "focus": false,
                     "runs": [
                         [
@@ -731,7 +731,7 @@
                     ]
                 },
                 {
-                    "number": 131,
+                    "number": 188,
                     "focus": false,
                     "runs": [
                         [

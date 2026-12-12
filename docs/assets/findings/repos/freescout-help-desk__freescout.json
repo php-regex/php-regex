@@ -1,7 +1,7 @@
 {
     "repo": "freescout-help-desk/freescout",
     "github": "freescout-help-desk/freescout",
-    "sha": "aef194057f860e882e5699f043612e1bcedfa71e",
+    "sha": "e84ef40267075c8f76ebda80c023fd3f5a08d69d",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-55515c0dfd",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1047,
+            "line": 1062,
             "column": 40,
             "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Console/Commands/FetchEmails.php#L1044-L1050",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1059-L1065",
             "snippet": [
                 {
-                    "number": 1044,
+                    "number": 1059,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 1045,
+                    "number": 1060,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 1046,
+                    "number": 1061,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 1047,
+                    "number": 1062,
                     "focus": true,
                     "runs": [
                         [
@@ -144,7 +144,7 @@
                     ]
                 },
                 {
-                    "number": 1048,
+                    "number": 1063,
                     "focus": false,
                     "runs": [
                         [
@@ -154,7 +154,7 @@
                     ]
                 },
                 {
-                    "number": 1049,
+                    "number": 1064,
                     "focus": false,
                     "runs": [
                         [
@@ -164,7 +164,7 @@
                     ]
                 },
                 {
-                    "number": 1050,
+                    "number": 1065,
                     "focus": false,
                     "runs": [
                         [
@@ -178,7 +178,7 @@
         {
             "id": "f-55515c0dfd-2",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1111,
+            "line": 1126,
             "column": 31,
             "pattern": "/^[[:alpha:]]{1,3}\\s*:(.*)/i",
             "source": "preg_match()",
@@ -196,10 +196,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Console/Commands/FetchEmails.php#L1108-L1114",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1123-L1129",
             "snippet": [
                 {
-                    "number": 1108,
+                    "number": 1123,
                     "focus": false,
                     "runs": [
                         [
@@ -209,7 +209,7 @@
                     ]
                 },
                 {
-                    "number": 1109,
+                    "number": 1124,
                     "focus": false,
                     "runs": [
                         [
@@ -219,7 +219,7 @@
                     ]
                 },
                 {
-                    "number": 1110,
+                    "number": 1125,
                     "focus": false,
                     "runs": [
                         [
@@ -229,7 +229,7 @@
                     ]
                 },
                 {
-                    "number": 1111,
+                    "number": 1126,
                     "focus": true,
                     "runs": [
                         [
@@ -311,7 +311,7 @@
                     ]
                 },
                 {
-                    "number": 1112,
+                    "number": 1127,
                     "focus": false,
                     "runs": [
                         [
@@ -321,7 +321,7 @@
                     ]
                 },
                 {
-                    "number": 1113,
+                    "number": 1128,
                     "focus": false,
                     "runs": [
                         [
@@ -331,7 +331,7 @@
                     ]
                 },
                 {
-                    "number": 1114,
+                    "number": 1129,
                     "focus": false,
                     "runs": [
                         [
@@ -345,7 +345,7 @@
         {
             "id": "f-21dc8c8a8f",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1118,
+            "line": 1133,
             "column": 31,
             "pattern": "/^[\\s]*@fwd/su",
             "source": "preg_match()",
@@ -368,10 +368,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Console/Commands/FetchEmails.php#L1115-L1121",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1130-L1136",
             "snippet": [
                 {
-                    "number": 1115,
+                    "number": 1130,
                     "focus": false,
                     "runs": [
                         [
@@ -381,7 +381,7 @@
                     ]
                 },
                 {
-                    "number": 1116,
+                    "number": 1131,
                     "focus": false,
                     "runs": [
                         [
@@ -391,7 +391,7 @@
                     ]
                 },
                 {
-                    "number": 1117,
+                    "number": 1132,
                     "focus": false,
                     "runs": [
                         [
@@ -401,7 +401,7 @@
                     ]
                 },
                 {
-                    "number": 1118,
+                    "number": 1133,
                     "focus": true,
                     "runs": [
                         [
@@ -411,7 +411,7 @@
                     ]
                 },
                 {
-                    "number": 1119,
+                    "number": 1134,
                     "focus": false,
                     "runs": [
                         [
@@ -421,7 +421,7 @@
                     ]
                 },
                 {
-                    "number": 1120,
+                    "number": 1135,
                     "focus": false,
                     "runs": [
                         [
@@ -431,7 +431,7 @@
                     ]
                 },
                 {
-                    "number": 1121,
+                    "number": 1136,
                     "focus": false,
                     "runs": [
                         [
@@ -445,7 +445,7 @@
         {
             "id": "f-a3ec7418a7",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1141,
+            "line": 1156,
             "column": 51,
             "pattern": "/@fwd([\\s<]+)/su",
             "source": "preg_replace()",
@@ -468,10 +468,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Console/Commands/FetchEmails.php#L1138-L1144",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1153-L1159",
             "snippet": [
                 {
-                    "number": 1138,
+                    "number": 1153,
                     "focus": false,
                     "runs": [
                         [
@@ -481,7 +481,7 @@
                     ]
                 },
                 {
-                    "number": 1139,
+                    "number": 1154,
                     "focus": false,
                     "runs": [
                         [
@@ -491,7 +491,7 @@
                     ]
                 },
                 {
-                    "number": 1140,
+                    "number": 1155,
                     "focus": false,
                     "runs": [
                         [
@@ -501,7 +501,7 @@
                     ]
                 },
                 {
-                    "number": 1141,
+                    "number": 1156,
                     "focus": true,
                     "runs": [
                         [
@@ -511,7 +511,7 @@
                     ]
                 },
                 {
-                    "number": 1142,
+                    "number": 1157,
                     "focus": false,
                     "runs": [
                         [
@@ -521,7 +521,7 @@
                     ]
                 },
                 {
-                    "number": 1143,
+                    "number": 1158,
                     "focus": false,
                     "runs": [
                         [
@@ -531,7 +531,7 @@
                     ]
                 },
                 {
-                    "number": 1144,
+                    "number": 1159,
                     "focus": false,
                     "runs": [
                         [
@@ -545,7 +545,7 @@
         {
             "id": "f-52837865eb",
             "file": "app/Console/Commands/FetchEmails.php",
-            "line": 1338,
+            "line": 1354,
             "column": 30,
             "pattern": "/@fwd([\\s<]+)/isu",
             "source": "preg_replace()",
@@ -568,10 +568,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Console/Commands/FetchEmails.php#L1335-L1341",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Console/Commands/FetchEmails.php#L1351-L1357",
             "snippet": [
                 {
-                    "number": 1335,
+                    "number": 1351,
                     "focus": false,
                     "runs": [
                         [
@@ -581,7 +581,7 @@
                     ]
                 },
                 {
-                    "number": 1336,
+                    "number": 1352,
                     "focus": false,
                     "runs": [
                         [
@@ -591,7 +591,7 @@
                     ]
                 },
                 {
-                    "number": 1337,
+                    "number": 1353,
                     "focus": false,
                     "runs": [
                         [
@@ -601,7 +601,7 @@
                     ]
                 },
                 {
-                    "number": 1338,
+                    "number": 1354,
                     "focus": true,
                     "runs": [
                         [
@@ -611,7 +611,7 @@
                     ]
                 },
                 {
-                    "number": 1339,
+                    "number": 1355,
                     "focus": false,
                     "runs": [
                         [
@@ -621,7 +621,7 @@
                     ]
                 },
                 {
-                    "number": 1340,
+                    "number": 1356,
                     "focus": false,
                     "runs": [
                         [
@@ -631,7 +631,7 @@
                     ]
                 },
                 {
-                    "number": 1341,
+                    "number": 1357,
                     "focus": false,
                     "runs": [
                         [
@@ -645,7 +645,7 @@
         {
             "id": "f-1e26e7f2f9",
             "file": "app/Http/Controllers/ConversationsController.php",
-            "line": 429,
+            "line": 430,
             "column": 32,
             "pattern": "/From:[^<\n]+<([^<\n]+)>/m",
             "source": "preg_match_all()",
@@ -668,10 +668,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Http/Controllers/ConversationsController.php#L426-L432",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Http/Controllers/ConversationsController.php#L427-L433",
             "snippet": [
                 {
-                    "number": 426,
+                    "number": 427,
                     "focus": false,
                     "runs": [
                         [
@@ -681,7 +681,7 @@
                     ]
                 },
                 {
-                    "number": 427,
+                    "number": 428,
                     "focus": false,
                     "runs": [
                         [
@@ -691,7 +691,7 @@
                     ]
                 },
                 {
-                    "number": 428,
+                    "number": 429,
                     "focus": false,
                     "runs": [
                         [
@@ -701,7 +701,7 @@
                     ]
                 },
                 {
-                    "number": 429,
+                    "number": 430,
                     "focus": true,
                     "runs": [
                         [
@@ -787,7 +787,7 @@
                     ]
                 },
                 {
-                    "number": 430,
+                    "number": 431,
                     "focus": false,
                     "runs": [
                         [
@@ -797,7 +797,7 @@
                     ]
                 },
                 {
-                    "number": 431,
+                    "number": 432,
                     "focus": false,
                     "runs": [
                         [
@@ -807,147 +807,11 @@
                     ]
                 },
                 {
-                    "number": 432,
+                    "number": 433,
                     "focus": false,
                     "runs": [
                         [
                             "                    foreach ($m[1] as $value) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-432625b8b3",
-            "file": "app/Http/Controllers/SystemController.php",
-            "line": 62,
-            "column": 57,
-            "pattern": "#[\r\n].+#m",
-            "source": "preg_replace()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.flag.useless.m",
-                    "message": "Flag 'm' is useless: the pattern contains no ^ or $ anchor.",
-                    "hint": null,
-                    "docs": "https://php-regex.com/reference/rules/useless-flag-m-multiline/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#[\r\n].+#",
-                "changes": [
-                    "Removed a flag nothing in the pattern reads."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Http/Controllers/SystemController.php#L59-L65",
-            "snippet": [
-                {
-                    "number": 59,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            } else {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 60,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $non_writable_cache_file = trim($non_writable_cache_file ?? '');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 61,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                // Leave only one line (in case head -n 1 does not work)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 62,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "                $non_writable_cache_file = preg_replace(",
-                            ""
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\r\\n",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "].",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "m",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", '', $non_writable_cache_file);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 63,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                if (!strstr($non_writable_cache_file, base_path('storage/framework/cache/data/'))) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 64,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                    $non_writable_cache_file = '';",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 65,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                }",
                             ""
                         ]
                     ]
@@ -980,7 +844,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Misc/Helper.php#L629-L635",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L629-L635",
             "snippet": [
                 {
                     "number": 629,
@@ -1089,7 +953,7 @@
         {
             "id": "f-7a259bf246",
             "file": "app/Misc/Helper.php",
-            "line": 2042,
+            "line": 2117,
             "column": 41,
             "pattern": "/<!--(.|\\s)*?-->/",
             "source": "preg_replace()",
@@ -1107,10 +971,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Misc/Helper.php#L2039-L2045",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L2114-L2120",
             "snippet": [
                 {
-                    "number": 2039,
+                    "number": 2114,
                     "focus": false,
                     "runs": [
                         [
@@ -1120,7 +984,7 @@
                     ]
                 },
                 {
-                    "number": 2040,
+                    "number": 2115,
                     "focus": false,
                     "runs": [
                         [
@@ -1130,7 +994,7 @@
                     ]
                 },
                 {
-                    "number": 2041,
+                    "number": 2116,
                     "focus": false,
                     "runs": [
                         [
@@ -1140,7 +1004,7 @@
                     ]
                 },
                 {
-                    "number": 2042,
+                    "number": 2117,
                     "focus": true,
                     "runs": [
                         [
@@ -1198,7 +1062,7 @@
                     ]
                 },
                 {
-                    "number": 2043,
+                    "number": 2118,
                     "focus": false,
                     "runs": [
                         [
@@ -1208,7 +1072,7 @@
                     ]
                 },
                 {
-                    "number": 2044,
+                    "number": 2119,
                     "focus": false,
                     "runs": [
                         [
@@ -1218,7 +1082,7 @@
                     ]
                 },
                 {
-                    "number": 2045,
+                    "number": 2120,
                     "focus": false,
                     "runs": [
                         [
@@ -1232,7 +1096,7 @@
         {
             "id": "f-f0bb6fbcf9",
             "file": "app/Misc/Helper.php",
-            "line": 2978,
+            "line": 3053,
             "column": 33,
             "pattern": "/([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+$/i",
             "source": "preg_match()",
@@ -1286,10 +1150,10 @@
                 "limit": 100000
             },
             "subject": "AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00\n!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Misc/Helper.php#L2975-L2981",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L3050-L3056",
             "snippet": [
                 {
-                    "number": 2975,
+                    "number": 3050,
                     "focus": false,
                     "runs": [
                         [
@@ -1299,7 +1163,7 @@
                     ]
                 },
                 {
-                    "number": 2976,
+                    "number": 3051,
                     "focus": false,
                     "runs": [
                         [
@@ -1309,7 +1173,7 @@
                     ]
                 },
                 {
-                    "number": 2977,
+                    "number": 3052,
                     "focus": false,
                     "runs": [
                         [
@@ -1319,7 +1183,7 @@
                     ]
                 },
                 {
-                    "number": 2978,
+                    "number": 3053,
                     "focus": true,
                     "runs": [
                         [
@@ -1581,7 +1445,7 @@
                     ]
                 },
                 {
-                    "number": 2979,
+                    "number": 3054,
                     "focus": false,
                     "runs": [
                         [
@@ -1591,7 +1455,7 @@
                     ]
                 },
                 {
-                    "number": 2980,
+                    "number": 3055,
                     "focus": false,
                     "runs": [
                         [
@@ -1601,7 +1465,7 @@
                     ]
                 },
                 {
-                    "number": 2981,
+                    "number": 3056,
                     "focus": false,
                     "runs": [
                         [
@@ -1615,7 +1479,7 @@
         {
             "id": "f-6e0358496d",
             "file": "app/Misc/Helper.php",
-            "line": 3061,
+            "line": 3136,
             "column": 41,
             "pattern": "/enable/m",
             "source": "preg_match()",
@@ -1638,10 +1502,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Misc/Helper.php#L3058-L3064",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L3133-L3139",
             "snippet": [
                 {
-                    "number": 3058,
+                    "number": 3133,
                     "focus": false,
                     "runs": [
                         [
@@ -1651,7 +1515,7 @@
                     ]
                 },
                 {
-                    "number": 3059,
+                    "number": 3134,
                     "focus": false,
                     "runs": [
                         [
@@ -1661,7 +1525,7 @@
                     ]
                 },
                 {
-                    "number": 3060,
+                    "number": 3135,
                     "focus": false,
                     "runs": [
                         [
@@ -1671,7 +1535,7 @@
                     ]
                 },
                 {
-                    "number": 3061,
+                    "number": 3136,
                     "focus": true,
                     "runs": [
                         [
@@ -1709,7 +1573,7 @@
                     ]
                 },
                 {
-                    "number": 3062,
+                    "number": 3137,
                     "focus": false,
                     "runs": [
                         [
@@ -1719,7 +1583,7 @@
                     ]
                 },
                 {
-                    "number": 3063,
+                    "number": 3138,
                     "focus": false,
                     "runs": [
                         [
@@ -1729,7 +1593,7 @@
                     ]
                 },
                 {
-                    "number": 3064,
+                    "number": 3139,
                     "focus": false,
                     "runs": [
                         [
@@ -1743,7 +1607,7 @@
         {
             "id": "f-dab0c48821",
             "file": "app/Misc/Mail.php",
-            "line": 1437,
+            "line": 1470,
             "column": 66,
             "pattern": "/[\r\n\t ]+[^=]/i",
             "source": "preg_match()",
@@ -1761,10 +1625,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Misc/Mail.php#L1434-L1440",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Mail.php#L1467-L1473",
             "snippet": [
                 {
-                    "number": 1434,
+                    "number": 1467,
                     "focus": false,
                     "runs": [
                         [
@@ -1774,7 +1638,7 @@
                     ]
                 },
                 {
-                    "number": 1435,
+                    "number": 1468,
                     "focus": false,
                     "runs": [
                         [
@@ -1784,7 +1648,7 @@
                     ]
                 },
                 {
-                    "number": 1436,
+                    "number": 1469,
                     "focus": false,
                     "runs": [
                         [
@@ -1794,7 +1658,7 @@
                     ]
                 },
                 {
-                    "number": 1437,
+                    "number": 1470,
                     "focus": true,
                     "runs": [
                         [
@@ -1848,7 +1712,7 @@
                     ]
                 },
                 {
-                    "number": 1438,
+                    "number": 1471,
                     "focus": false,
                     "runs": [
                         [
@@ -1858,7 +1722,7 @@
                     ]
                 },
                 {
-                    "number": 1439,
+                    "number": 1472,
                     "focus": false,
                     "runs": [
                         [
@@ -1868,7 +1732,7 @@
                     ]
                 },
                 {
-                    "number": 1440,
+                    "number": 1473,
                     "focus": false,
                     "runs": [
                         [
@@ -1907,7 +1771,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/app/Thread.php#L432-L438",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Thread.php#L432-L438",
             "snippet": [
                 {
                     "number": 432,
@@ -2112,7 +1976,7 @@
                 "limit": 100000
             },
             "subject": "-................................................................................................)",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/barryvdh/laravel-translation-manager/src/Manager.php#L409-L415",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/barryvdh/laravel-translation-manager/src/Manager.php#L409-L415",
             "snippet": [
                 {
                     "number": 409,
@@ -2332,7 +2196,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/erusev/parsedown/Parsedown.php#L1334-L1340",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1334-L1340",
             "snippet": [
                 {
                     "number": 1334,
@@ -2508,7 +2372,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/erusev/parsedown/Parsedown.php#L1342-L1348",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1342-L1348",
             "snippet": [
                 {
                     "number": 1342,
@@ -2687,7 +2551,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/erusev/parsedown/Parsedown.php#L1429-L1435",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/erusev/parsedown/Parsedown.php#L1429-L1435",
             "snippet": [
                 {
                     "number": 1429,
@@ -2872,7 +2736,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L87-L93",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -3194,7 +3058,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L222-L228",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php#L222-L228",
             "snippet": [
                 {
                     "number": 222,
@@ -3326,7 +3190,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/html2text/html2text/src/Html2Text.php#L461-L467",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/html2text/html2text/src/Html2Text.php#L461-L467",
             "snippet": [
                 {
                     "number": 461,
@@ -3494,7 +3358,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/html2text/html2text/src/Html2Text.php#L480-L486",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/html2text/html2text/src/Html2Text.php#L480-L486",
             "snippet": [
                 {
                     "number": 480,
@@ -3631,7 +3495,7 @@
         {
             "id": "f-fdcc06c838",
             "file": "overrides/laravel/framework/src/Illuminate/Validation/Concerns/ValidatesAttributes.php",
-            "line": 1363,
+            "line": 1365,
             "column": 20,
             "pattern": "~^\n            ((aaa|aaas|about|acap|acct|acr|adiumxtra|afp|afs|aim|apt|attachment|aw|barion|beshare|bitcoin|blob|bolo|callto|cap|chrome|chrome-extension|cid|coap|coaps|com-eventbrite-attendee|content|crid|cvs|data|dav|dict|dlna-playcontainer|dlna-playsingle|dns|dntp|dtn|dvb|ed2k|example|facetime|fax|feed|feedready|file|filesystem|finger|fish|ftp|geo|gg|git|gizmoproject|go|gopher|gtalk|h323|ham|hcp|http|https|iax|icap|icon|im|imap|info|iotdisco|ipn|ipp|ipps|irc|irc6|ircs|iris|iris.beep|iris.lwz|iris.xpc|iris.xpcs|itms|jabber|jar|jms|keyparc|lastfm|ldap|ldaps|magnet|mailserver|mailto|maps|market|message|mid|mms|modem|ms-help|ms-settings|ms-settings-airplanemode|ms-settings-bluetooth|ms-settings-camera|ms-settings-cellular|ms-settings-cloudstorage|ms-settings-emailandaccounts|ms-settings-language|ms-settings-location|ms-settings-lock|ms-settings-nfctransactions|ms-settings-notifications|ms-settings-power|ms-settings-privacy|ms-settings-proximity|ms-settings-screenrotation|ms-settings-wifi|ms-settings-workplace|msnim|msrp|msrps|mtqp|mumble|mupdate|mvn|news|nfs|ni|nih|nntp|notes|oid|opaquelocktoken|pack|palm|paparazzi|pkcs11|platform|pop|pres|prospero|proxy|psyc|query|redis|rediss|reload|res|resource|rmi|rsync|rtmfp|rtmp|rtsp|rtsps|rtspu|secondlife|s3|service|session|sftp|sgn|shttp|sieve|sip|sips|skype|smb|sms|smtp|snews|snmp|soap.beep|soap.beeps|soldat|spotify|ssh|steam|stun|stuns|submit|svn|tag|teamspeak|tel|teliaeid|telnet|tftp|things|thismessage|tip|tn3270|turn|turns|tv|udp|unreal|urn|ut2004|vemmi|ventrilo|videotex|view-source|wais|webcal|ws|wss|wtai|wyciwyg|xcon|xcon-userid|xfire|xmlrpc\\.beep|xmlrpc.beeps|xmpp|xri|ymsgr|z39\\.50|z39\\.50r|z39\\.50s))://                                 # protocol\n            (([\\pL\\pN-]+:)?([\\pL\\pN-]+)@)?          # basic auth\n            (\n                ([\\pL\\pN\\pS\\-\\.])+(\\.?([\\pL]|xn\\-\\-[\\pL\\pN-]+)+\\.?) # a domain name\n                    |                                              # or\n                \\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}                 # an IP address\n                    |                                              # or\n                \\[\n                    (?:(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){6})(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:::(?:(?:(?:[0-9a-f]{1,4})):){5})(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:[0-9a-f]{1,4})))?::(?:(?:(?:[0-9a-f]{1,4})):){4})(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,1}(?:(?:[0-9a-f]{1,4})))?::(?:(?:(?:[0-9a-f]{1,4})):){3})(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,2}(?:(?:[0-9a-f]{1,4})))?::(?:(?:(?:[0-9a-f]{1,4})):){2})(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,3}(?:(?:[0-9a-f]{1,4})))?::(?:(?:[0-9a-f]{1,4})):)(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,4}(?:(?:[0-9a-f]{1,4})))?::)(?:(?:(?:(?:(?:[0-9a-f]{1,4})):(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9]))\\.){3}(?:(?:25[0-5]|(?:[1-9]|1[0-9]|2[0-4])?[0-9])))))))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,5}(?:(?:[0-9a-f]{1,4})))?::)(?:(?:[0-9a-f]{1,4})))|(?:(?:(?:(?:(?:(?:[0-9a-f]{1,4})):){0,6}(?:(?:[0-9a-f]{1,4})))?::))))\n                \\]  # an IPv6 address\n            )\n            (:[0-9]+)?                              # a port (optional)\n            (/?|/\\S+|\\?\\S*|\\#\\S*)                   # a /, nothing, a / with something, a query or a fragment\n        $~ixu",
             "source": "preg_match()",
@@ -3661,10 +3525,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/laravel/framework/src/Illuminate/Validation/Concerns/ValidatesAttributes.php#L1360-L1366",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/laravel/framework/src/Illuminate/Validation/Concerns/ValidatesAttributes.php#L1362-L1368",
             "snippet": [
                 {
-                    "number": 1360,
+                    "number": 1362,
                     "focus": false,
                     "runs": [
                         [
@@ -3674,7 +3538,7 @@
                     ]
                 },
                 {
-                    "number": 1361,
+                    "number": 1363,
                     "focus": false,
                     "runs": [
                         [
@@ -3684,7 +3548,7 @@
                     ]
                 },
                 {
-                    "number": 1362,
+                    "number": 1364,
                     "focus": false,
                     "runs": [
                         [
@@ -3694,7 +3558,7 @@
                     ]
                 },
                 {
-                    "number": 1363,
+                    "number": 1365,
                     "focus": true,
                     "runs": [
                         [
@@ -3704,7 +3568,7 @@
                     ]
                 },
                 {
-                    "number": 1364,
+                    "number": 1366,
                     "focus": false,
                     "runs": [
                         [
@@ -3714,7 +3578,7 @@
                     ]
                 },
                 {
-                    "number": 1365,
+                    "number": 1367,
                     "focus": false,
                     "runs": [
                         [
@@ -3724,7 +3588,7 @@
                     ]
                 },
                 {
-                    "number": 1366,
+                    "number": 1368,
                     "focus": false,
                     "runs": [
                         [
@@ -3761,7 +3625,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/league/flysystem/src/Util.php#L344-L350",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/league/flysystem/src/Util.php#L344-L350",
             "snippet": [
                 {
                     "number": 344,
@@ -3929,7 +3793,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/league/flysystem/src/Util.php#L349-L355",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/league/flysystem/src/Util.php#L349-L355",
             "snippet": [
                 {
                     "number": 349,
@@ -4186,7 +4050,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/swiftmailer/swiftmailer/lib/classes/Swift/Mime/Headers/AbstractHeader.php#L206-L212",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/swiftmailer/swiftmailer/lib/classes/Swift/Mime/Headers/AbstractHeader.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -4281,7 +4145,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/symfony/console/Application.php#L560-L566",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/console/Application.php#L560-L566",
             "snippet": [
                 {
                     "number": 560,
@@ -4424,7 +4288,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/symfony/console/Application.php#L618-L624",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/console/Application.php#L618-L624",
             "snippet": [
                 {
                     "number": 618,
@@ -4567,7 +4431,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/symfony/routing/Generator/UrlGenerator.php#L142-L148",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/routing/Generator/UrlGenerator.php#L142-L148",
             "snippet": [
                 {
                     "number": 142,
@@ -4778,7 +4642,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/symfony/routing/Generator/UrlGenerator.php#L205-L211",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/symfony/routing/Generator/UrlGenerator.php#L205-L211",
             "snippet": [
                 {
                     "number": 205,
@@ -5004,7 +4868,7 @@
                 "limit": 100000
             },
             "subject": "\"\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/webklex/php-imap/src/Connection/Protocols/ImapProtocol.php#L295-L301",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Connection/Protocols/ImapProtocol.php#L295-L301",
             "snippet": [
                 {
                     "number": 295,
@@ -5161,7 +5025,7 @@
         {
             "id": "f-f83e9efae1",
             "file": "overrides/webklex/php-imap/src/Header.php",
-            "line": 1025,
+            "line": 1031,
             "column": 33,
             "pattern": "/([0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}\\-[0-9]{1,2}\\.[0-9]{1,2}.[0-9]{1,2})+$/i",
             "source": "preg_match()",
@@ -5201,10 +5065,10 @@
                 "limit": 100000
             },
             "subject": "0000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.00000000.0.0-0.0000!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/webklex/php-imap/src/Header.php#L1022-L1028",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Header.php#L1028-L1034",
             "snippet": [
                 {
-                    "number": 1022,
+                    "number": 1028,
                     "focus": false,
                     "runs": [
                         [
@@ -5214,7 +5078,7 @@
                     ]
                 },
                 {
-                    "number": 1023,
+                    "number": 1029,
                     "focus": false,
                     "runs": [
                         [
@@ -5224,7 +5088,7 @@
                     ]
                 },
                 {
-                    "number": 1024,
+                    "number": 1030,
                     "focus": false,
                     "runs": [
                         [
@@ -5234,7 +5098,7 @@
                     ]
                 },
                 {
-                    "number": 1025,
+                    "number": 1031,
                     "focus": true,
                     "runs": [
                         [
@@ -5444,7 +5308,7 @@
                     ]
                 },
                 {
-                    "number": 1026,
+                    "number": 1032,
                     "focus": false,
                     "runs": [
                         [
@@ -5454,7 +5318,7 @@
                     ]
                 },
                 {
-                    "number": 1027,
+                    "number": 1033,
                     "focus": false,
                     "runs": [
                         [
@@ -5464,7 +5328,7 @@
                     ]
                 },
                 {
-                    "number": 1028,
+                    "number": 1034,
                     "focus": false,
                     "runs": [
                         [
@@ -5478,7 +5342,7 @@
         {
             "id": "f-dd04d4e877",
             "file": "overrides/webklex/php-imap/src/Header.php",
-            "line": 1067,
+            "line": 1073,
             "column": 33,
             "pattern": "/([A-Z]{2,3}[\\,|\\ \\,]\\ [0-9]{1,2}\\ [A-Z]{2,3}\\ [0-9]{4}\\ [0-9]{1,2}\\:[0-9]{1,2}\\:[0-9]{1,2}.*)+$/i",
             "source": "preg_match()",
@@ -5532,10 +5396,10 @@
                 "limit": 100000
             },
             "subject": "AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00AA, 0 AA 0000 0:0:00\n!",
-            "permalink": "https://github.com/freescout-help-desk/freescout/blob/aef194057f860e882e5699f043612e1bcedfa71e/overrides/webklex/php-imap/src/Header.php#L1064-L1070",
+            "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/overrides/webklex/php-imap/src/Header.php#L1070-L1076",
             "snippet": [
                 {
-                    "number": 1064,
+                    "number": 1070,
                     "focus": false,
                     "runs": [
                         [
@@ -5545,7 +5409,7 @@
                     ]
                 },
                 {
-                    "number": 1065,
+                    "number": 1071,
                     "focus": false,
                     "runs": [
                         [
@@ -5555,7 +5419,7 @@
                     ]
                 },
                 {
-                    "number": 1066,
+                    "number": 1072,
                     "focus": false,
                     "runs": [
                         [
@@ -5565,7 +5429,7 @@
                     ]
                 },
                 {
-                    "number": 1067,
+                    "number": 1073,
                     "focus": true,
                     "runs": [
                         [
@@ -5827,7 +5691,7 @@
                     ]
                 },
                 {
-                    "number": 1068,
+                    "number": 1074,
                     "focus": false,
                     "runs": [
                         [
@@ -5837,7 +5701,7 @@
                     ]
                 },
                 {
-                    "number": 1069,
+                    "number": 1075,
                     "focus": false,
                     "runs": [
                         [
@@ -5847,7 +5711,7 @@
                     ]
                 },
                 {
-                    "number": 1070,
+                    "number": 1076,
                     "focus": false,
                     "runs": [
                         [

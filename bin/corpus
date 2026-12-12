@@ -1759,7 +1759,11 @@ function renderProgress(int $current, int $total, bool $dynamic, bool $final = f
         return;
     }
 
-    echo $line.\PHP_EOL;
+    // Without a terminal every line stays in the log: print the start and
+    // each tenth of the run, not one line per repository.
+    if (0 === $current || intdiv($current * 10, $total) !== intdiv(($current - 1) * 10, $total)) {
+        echo $line.\PHP_EOL;
+    }
 }
 
 // ---------------------------------------------------------------------------

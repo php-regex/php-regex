@@ -1,7 +1,7 @@
 {
     "repo": "jsonrainbow/json-schema",
     "github": "jsonrainbow/json-schema",
-    "sha": "3b942fb9b4d1003f19d601a3d2b2d327b896050b",
+    "sha": "8daa714a1f8f9139d77c6a687304354a079e7647",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -44,7 +44,7 @@
                 "limit": 100000
             },
             "subject": "A://-////////////////////////////////////////////////////////\"",
-            "permalink": "https://github.com/jsonrainbow/json-schema/blob/3b942fb9b4d1003f19d601a3d2b2d327b896050b/src/JsonSchema/Tool/Validator/UriValidator.php#L9-L15",
+            "permalink": "https://github.com/jsonrainbow/json-schema/blob/8daa714a1f8f9139d77c6a687304354a079e7647/src/JsonSchema/Tool/Validator/UriValidator.php#L9-L15",
             "snippet": [
                 {
                     "number": 9,

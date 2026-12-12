@@ -1,7 +1,7 @@
 {
     "repo": "thephpleague/html-to-markdown",
     "github": "thephpleague/html-to-markdown",
-    "sha": "73ed4e215bce8a5ac422ac2a11ca58a508ea1503",
+    "sha": "18ab72b9c26d25ad43107632e8448a63c67e7483",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/73ed4e215bce8a5ac422ac2a11ca58a508ea1503/src/Converter/CommentConverter.php#L56-L62",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/18ab72b9c26d25ad43107632e8448a63c67e7483/src/Converter/CommentConverter.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -162,8 +162,8 @@
         {
             "id": "f-9cc4c39493",
             "file": "src/Converter/LinkConverter.php",
-            "line": 86,
-            "column": 79,
+            "line": 84,
+            "column": 87,
             "pattern": "/^[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\\x00-\\x20]*/i",
             "source": "preg_match()",
             "location": null,
@@ -180,30 +180,30 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/73ed4e215bce8a5ac422ac2a11ca58a508ea1503/src/Converter/LinkConverter.php#L83-L89",
+            "permalink": "https://github.com/thephpleague/html-to-markdown/blob/18ab72b9c26d25ad43107632e8448a63c67e7483/src/Converter/LinkConverter.php#L81-L87",
             "snippet": [
                 {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private function isValidAutolink(string $href): bool",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
                     "number": 83,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $useAutolinks = $this->config->getOption('use_autolinks');",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 84,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 85,
                     "focus": false,
                     "runs": [
                         [
@@ -213,11 +213,11 @@
                     ]
                 },
                 {
-                    "number": 86,
+                    "number": 84,
                     "focus": true,
                     "runs": [
                         [
-                            "        return $useAutolinks && \\strpos($href, '|') === false && (\\preg_match(",
+                            "        return $this->useAutolinks() && \\strpos($href, '|') === false && (\\preg_match(",
                             ""
                         ],
                         [
@@ -347,7 +347,7 @@
                     ]
                 },
                 {
-                    "number": 87,
+                    "number": 85,
                     "focus": false,
                     "runs": [
                         [
@@ -357,7 +357,7 @@
                     ]
                 },
                 {
-                    "number": 88,
+                    "number": 86,
                     "focus": false,
                     "runs": [
                         [
@@ -367,11 +367,11 @@
                     ]
                 },
                 {
-                    "number": 89,
+                    "number": 87,
                     "focus": false,
                     "runs": [
                         [
-                            "    private function isValidEmail(string $email): bool",
+                            "    private function useAutolinks(): bool",
                             ""
                         ]
                     ]

@@ -1,7 +1,7 @@
 {
     "repo": "CarbonPHP/carbon",
     "github": "CarbonPHP/carbon",
-    "sha": "f08238c5fcefe13aac7a6722148811ad48b77e66",
+    "sha": "4aa154f19341ec559691108cd99bd9e425a38990",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L44-L50",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/4aa154f19341ec559691108cd99bd9e425a38990/phpdoc.php#L44-L50",
             "snippet": [
                 {
                     "number": 44,
@@ -218,7 +218,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L764-L770",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/4aa154f19341ec559691108cd99bd9e425a38990/phpdoc.php#L764-L770",
             "snippet": [
                 {
                     "number": 764,
@@ -402,7 +402,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L883-L889",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/4aa154f19341ec559691108cd99bd9e425a38990/phpdoc.php#L883-L889",
             "snippet": [
                 {
                     "number": 883,
@@ -586,7 +586,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/phpdoc.php#L901-L907",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/4aa154f19341ec559691108cd99bd9e425a38990/phpdoc.php#L901-L907",
             "snippet": [
                 {
                     "number": 901,
@@ -765,7 +765,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CarbonPHP/carbon/blob/f08238c5fcefe13aac7a6722148811ad48b77e66/src/Carbon/CarbonInterval.php#L1008-L1014",
+            "permalink": "https://github.com/CarbonPHP/carbon/blob/4aa154f19341ec559691108cd99bd9e425a38990/src/Carbon/CarbonInterval.php#L1008-L1014",
             "snippet": [
                 {
                     "number": 1008,

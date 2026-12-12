@@ -11,7 +11,7 @@ findings_warn: 6
 findings_php: "8.0"
 findings_pcre: "10.35"
 findings_committed: 2026-11-15
-findings_rank: 184
+findings_rank: 185
 image: /assets/img/findings-social.png
 image_alt: "PHPRegex findings: what the linter reports on real open-source PHP."
 finding_pattern: "/\\A(?:urn:)?(?:uuid:)?(\\{)?([0-9a-f]{8})(-?)([0-9a-f]{4})\\3([0-9a-f]{4})\\3([0-9a-f]{4})\\3([0-9a-f]{12})(?(1)\\})\\z/Di"

@@ -1,7 +1,7 @@
 {
     "repo": "api-platform/core",
     "github": "api-platform/core",
-    "sha": "8775554d850fd80037025fab0a71f6f222a60f66",
+    "sha": "76dc30cd3d597c1d7b3f14b836b407d71a2e50e5",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-5426a4ccb5",
             "file": "src/JsonApi/Serializer/ItemNormalizerTrait.php",
-            "line": 172,
+            "line": 174,
             "column": 27,
             "pattern": "/^\\w[-\\w_]*$/",
             "source": "preg_match()",
@@ -29,10 +29,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/8775554d850fd80037025fab0a71f6f222a60f66/src/JsonApi/Serializer/ItemNormalizerTrait.php#L169-L175",
+            "permalink": "https://github.com/api-platform/core/blob/76dc30cd3d597c1d7b3f14b836b407d71a2e50e5/src/JsonApi/Serializer/ItemNormalizerTrait.php#L171-L177",
             "snippet": [
                 {
-                    "number": 169,
+                    "number": 171,
                     "focus": false,
                     "runs": [
                         [
@@ -42,7 +42,7 @@
                     ]
                 },
                 {
-                    "number": 170,
+                    "number": 172,
                     "focus": false,
                     "runs": [
                         [
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "number": 171,
+                    "number": 173,
                     "focus": false,
                     "runs": [
                         [
@@ -62,7 +62,7 @@
                     ]
                 },
                 {
-                    "number": 172,
+                    "number": 174,
                     "focus": true,
                     "runs": [
                         [
@@ -128,7 +128,7 @@
                     ]
                 },
                 {
-                    "number": 173,
+                    "number": 175,
                     "focus": false,
                     "runs": [
                         [
@@ -138,7 +138,7 @@
                     ]
                 },
                 {
-                    "number": 174,
+                    "number": 176,
                     "focus": false,
                     "runs": [
                         [
@@ -148,7 +148,7 @@
                     ]
                 },
                 {
-                    "number": 175,
+                    "number": 177,
                     "focus": false,
                     "runs": [
                         [
@@ -180,7 +180,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/8775554d850fd80037025fab0a71f6f222a60f66/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
+            "permalink": "https://github.com/api-platform/core/blob/76dc30cd3d597c1d7b3f14b836b407d71a2e50e5/src/Metadata/Util/CamelCaseToSnakeCaseNameConverter.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,
@@ -339,7 +339,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/api-platform/core/blob/8775554d850fd80037025fab0a71f6f222a60f66/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
+            "permalink": "https://github.com/api-platform/core/blob/76dc30cd3d597c1d7b3f14b836b407d71a2e50e5/src/Metadata/Util/CompositeIdentifierParser.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,

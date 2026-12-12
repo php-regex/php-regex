@@ -1,7 +1,7 @@
 {
     "repo": "livewire/livewire",
     "github": "livewire/livewire",
-    "sha": "e8ffabecdfa9795f89f1ba8791161bcab6dab6c6",
+    "sha": "502483cdaa1bce1e665f128114ba85c675a75f0a",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/.github/scripts/get-browser-test-shard.php#L18-L24",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/.github/scripts/get-browser-test-shard.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -174,7 +174,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Compiler/Parser/MultiFileParser.php#L153-L159",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Compiler/Parser/MultiFileParser.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -333,7 +333,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Compiler/Parser/Parser.php#L226-L232",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Compiler/Parser/Parser.php#L226-L232",
             "snippet": [
                 {
                     "number": 226,
@@ -433,7 +433,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Features/SupportCompiledWireKeys/SupportCompiledWireKeys.php#L47-L53",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Features/SupportCompiledWireKeys/SupportCompiledWireKeys.php#L47-L53",
             "snippet": [
                 {
                     "number": 47,
@@ -588,7 +588,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Features/SupportMorphAwareBladeCompilation/SupportMorphAwareBladeCompilation.php#L75-L81",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Features/SupportMorphAwareBladeCompilation/SupportMorphAwareBladeCompilation.php#L75-L81",
             "snippet": [
                 {
                     "number": 75,
@@ -738,7 +738,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Finder/Finder.php#L406-L412",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Finder/Finder.php#L406-L412",
             "snippet": [
                 {
                     "number": 406,
@@ -845,7 +845,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Mechanisms/ExtendBlade/UnitTest.php#L72-L78",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Mechanisms/ExtendBlade/UnitTest.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -973,7 +973,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/livewire/livewire/blob/e8ffabecdfa9795f89f1ba8791161bcab6dab6c6/src/Mechanisms/FrontendAssets/FrontendAssets.php#L304-L310",
+            "permalink": "https://github.com/livewire/livewire/blob/502483cdaa1bce1e665f128114ba85c675a75f0a/src/Mechanisms/FrontendAssets/FrontendAssets.php#L304-L310",
             "snippet": [
                 {
                     "number": 304,
