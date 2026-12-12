@@ -974,24 +974,19 @@ final class SampleGenerator extends AbstractNodeVisitor
         yield self::COMMON_CHARACTERS;
 
         for ($start = 0; $start <= 0x10FFFF; $start += 4096) {
-            yield self::$codePointChunks[$start] ??= self::codePointChunk($start);
-        }
-    }
-
-    /**
-     * The 4096 code points from the given one, without the surrogates.
-     */
-    private static function codePointChunk(int $start): string
-    {
-        $chunk = '';
-        for ($codePoint = $start; $codePoint < $start + 4096 && $codePoint <= 0x10FFFF; $codePoint++) {
-            if ($codePoint < 0xD800 || $codePoint > 0xDFFF) {
-                $chunk .= mb_chr($codePoint, 'UTF-8');
+            if (!isset(self::$codePointChunks[$start])) {
+                $chunk = '';
+                for ($codePoint = $start; $codePoint < $start + 4096 && $codePoint <= 0x10FFFF; $codePoint++) {
+                    if ($codePoint < 0xD800 || $codePoint > 0xDFFF) {
+                        $chunk .= mb_chr($codePoint, 'UTF-8');
+                    }
+                }
+                StaticCaches::register(self::class, self::clearCaches(...));
+                self::$codePointChunks[$start] = $chunk;
             }
-        }
-        StaticCaches::register(self::class, self::clearCaches(...));
 
-        return $chunk;
+            yield self::$codePointChunks[$start];
+        }
     }
 
     /**
