@@ -22,10 +22,12 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Lexing\BodyEnds;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Redos\Backtrack\SearchCostProver;
 use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosAnalyzer;
 use PHPRegex\Redos\RedosComplexity;
 use PHPRegex\Redos\RedosProof;
+use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\TestUtils\LexerAccessor;
 use PHPRegex\Toolkit\Regex;
@@ -238,7 +240,11 @@ final class RedosCallerPcreLimitsTest extends TestCase
     /**
      * Under the floor a hostile pattern may spend up to 1 000 000 steps per
      * internal call: the internal regexes must be linear, proven by the
-     * library's own analysis.
+     * library's own analysis. The library runs each through preg_match()
+     * alone, one call at an offset: what a call costs is one attempt and
+     * the search of preg_match(), both proven. The search of every match is
+     * that of functions the library does not run them through, and the
+     * analysis does not read it past the atomic bodies of the tokenizers.
      *
      * Today the tokenizer outside a class holds a subroutine call
      * "(?P>verbBody)", outside the model ("Potential backtracking
@@ -264,12 +270,77 @@ final class RedosCallerPcreLimitsTest extends TestCase
         foreach ($list as $regex) {
             $this->assertNotFalse(@preg_match($regex, ''), 'The internal regex does not compile: '.$regex);
             $analysis = $analyzer->analyze($regex);
-            if (!$analysis->isProvenSafe()) {
+            $this->assertNull($analysis->everyMatchSearchCost, 'No search of every match is known to cost: '.$regex);
+            $linear = RedosProof::Proven === $analysis->proof
+                && RedosComplexity::Linear === $analysis->complexity
+                && null === $analysis->searchCost
+                && !\in_array(SearchCostProver::UNREAD_SEARCH, $analysis->abstractions, true);
+            if (!$linear) {
                 $notLinear[] = $analysis->headline().': '.$regex;
             }
         }
 
         $this->assertSame([], $notLinear);
+    }
+
+    /**
+     * The tokenizer outside a class is a regex whose search of every match
+     * the analysis leaves unread, and rightly: through preg_match_all() on
+     * a run of "(?C", or of "(*", each run word gives two short tokens, the
+     * first found once the callout, or the verb, has read the rest of the
+     * run for its ")". PHP 8.4.28, PCRE2 10.49, pcre.jit=0, on 2,000 then
+     * 16,000 run words: 6.3 then 266 ms, and 3.8 then 175 ms. The lexer
+     * asks the regex for one token at a time and reads what a "(" opens
+     * before it asks: it reads the same runs in linear time, 8.4 then 67 ms
+     * and 14 then 112 ms. On eight times the run a linear read takes eight
+     * times as long and a quadratic one sixty-four: sixteen keeps them
+     * apart.
+     */
+    #[Test]
+    #[DataProvider('provideRunsTheTokenizerRegexReadsAtEveryMatch')]
+    public function test_the_lexer_is_linear_where_the_search_of_every_match_of_its_tokenizer_is_not(string $run, string $first): void
+    {
+        $lexer = new Lexer();
+        $lexer->tokenize('a[b]c(*pla:d)', '');
+        $regexes = (new \ReflectionProperty(Lexer::class, 'regexes'))->getValue($lexer);
+        $this->assertIsArray($regexes);
+        $regex = $regexes['outside0'] ?? null;
+        $this->assertIsString($regex);
+
+        $engine = PcreInterpreter::pattern($regex);
+        $short = str_repeat($run, 2000);
+        $long = str_repeat($run, 16000);
+        $this->assertSame(4000, preg_match_all($engine, $short, $matches), 'Oracle: two tokens for each run word.');
+        $this->assertSame($first, $matches[0][0], 'Oracle: the first token of the run.');
+        $seconds = CpuClock::leastInTurn([
+            'every match, short' => static function () use ($engine, $short): void {
+                preg_match_all($engine, $short);
+            },
+            'every match, long' => static function () use ($engine, $long): void {
+                preg_match_all($engine, $long);
+            },
+            'lexer, short' => static function () use ($short): void {
+                (new Lexer())->tokenize($short, '');
+            },
+            'lexer, long' => static function () use ($long): void {
+                (new Lexer())->tokenize($long, '');
+            },
+        ]);
+        $this->assertGreaterThanOrEqual(16 * $seconds['every match, short'], $seconds['every match, long'], \sprintf('Oracle: the search of every match is not quadratic on %s: %.2f then %.2f ms.', $run, 1e3 * $seconds['every match, short'], 1e3 * $seconds['every match, long']));
+        $this->assertLessThan(16 * $seconds['lexer, short'], $seconds['lexer, long'], \sprintf('The lexer is not linear on %s: %.2f then %.2f ms.', $run, 1e3 * $seconds['lexer, short'], 1e3 * $seconds['lexer, long']));
+
+        $analysis = (new RedosAnalyzer())->analyze($regex);
+        $this->assertContains(SearchCostProver::UNREAD, $analysis->abstractions);
+        $this->assertFalse($analysis->isProvenSafe());
+    }
+
+    /**
+     * @return iterable<string, array{run: string, first: string}>
+     */
+    public static function provideRunsTheTokenizerRegexReadsAtEveryMatch(): iterable
+    {
+        yield 'callouts no parenthesis closes' => ['run' => '(?C', 'first' => '(?'];
+        yield 'verbs no parenthesis closes' => ['run' => '(*', 'first' => '('];
     }
 
     /**

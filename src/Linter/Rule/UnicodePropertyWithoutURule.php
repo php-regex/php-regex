@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Explain\Highlighter\TokenText;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\UnicodePropNode;
@@ -47,11 +48,16 @@ final class UnicodePropertyWithoutURule extends AbstractLintRule
             return [];
         }
 
-        // The property as the pattern spells it: "\P{L}", "\pL" and "\p{^L}"
-        // each stay themselves, the printer undoing the "^" the parser folds.
+        // The property as the pattern spells it, on one line: "\P{L}", "\pL"
+        // and "\p{^L}" each stay themselves, with the spaces PCRE2 skips
+        // before the "^", which no node keeps. The printer undoes the "^"
+        // the parser folds where the pattern does not hold the node.
+        $start = $node->getStartPosition();
+        $written = substr($context->pattern->source, $start, $node->getEndPosition() - $start);
+
         return [new RuleViolation(
             self::ID,
-            \sprintf('Without the /u flag, Unicode property "%s" only covers the first 256 code points.', $node->accept(PatternPrinter::asWritten())),
+            \sprintf('Without the /u flag, Unicode property "%s" only covers the first 256 code points.', '' === $written ? $node->accept(PatternPrinter::asWritten()) : TokenText::line($written, false)),
             $node->startPosition,
             'Add the /u flag to match beyond the first 256 code points.',
             LintSeverity::Error,

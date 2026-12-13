@@ -68,7 +68,7 @@ final class AnalysisBench
     #[ExpectedFor('nested-plus', instructions: '2.196M', cycles: '4.796M', memory: '47.35KiB')]
     #[ExpectedFor('same-alternation-star', instructions: '2.487M', cycles: '5.034M', memory: '48.43KiB')]
     #[ExpectedFor('unicode-scripts', instructions: '723.1M', cycles: '778.6M', memory: '6.422MiB')]
-    #[ExpectedFor('every-match-retry', instructions: '2.422M', cycles: '5.118M', memory: '38.73KiB')]
+    #[ExpectedFor('every-match-retry', instructions: '2.574M', cycles: '5.390M', memory: '40.96KiB')]
     #[ExpectedFor('empty-groups-around-loops', instructions: '723.0M', cycles: '818.4M', memory: '3.301MiB')]
     #[ExpectedFor('loop-chain', instructions: '510.7M', cycles: '557.5M', memory: '2.409MiB')]
     public function benchRedos(string $group, string $pattern, string $expected): void

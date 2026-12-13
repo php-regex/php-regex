@@ -1040,3 +1040,6 @@ CHANGELOG
    highlighter does: a `(?x)` in quoted text or in a branch no longer drops
    the `# ...` after it nor turns its white space into spaces
    (`\Q(?x)a # c\E` was quoted `(?x)a`).
+ * `regex.lint.unicode.propertyWithoutU` quotes the property with the
+   spaces the pattern writes before its `^`, on one line: `/\p{ ^L}/` is
+   quoted `\p{ ^L}`, where it was `\p{^L}`.

@@ -15,6 +15,7 @@ namespace PHPRegex\Parser\Printer;
 
 use PHPRegex\Parser\AbstractNodeVisitor;
 use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Lexing\TokenValue;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
@@ -951,6 +952,18 @@ final class PatternPrinter extends AbstractNodeVisitor
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        // The property as the pattern spells it, on one line, while it
+        // still reads as the node does: the spaces PCRE2 skips before a "^"
+        // are kept in no node, and x reads nothing between the braces.
+        $written = $this->writtenText($node, false);
+        if (null !== $written
+            && 0 === strncmp($written, $node->isNegatedSyntax ? '\\P' : '\\p', strlen($node->isNegatedSyntax ? '\\P' : '\\p'))
+            && false === strpbrk($written, "\n\r")
+            && TokenValue::unicodeProperty($written) === $node->prop
+        ) {
+            return $written;
+        }
+
         $prop = $node->hasBraces ? trim($node->prop, '{}') : $node->prop;
 
         if ($node->isNegatedSyntax) {
@@ -1419,24 +1432,24 @@ final class PatternPrinter extends AbstractNodeVisitor
             ) {
                 $result .= ($this->bracketMarkFor($char) ?? '\\').$char;
             } elseif (\ord($char) < 32 || 127 === \ord($char) || (!$unicodeMode && \ord($char) >= 128)) {
-                $matchSubject1427 = \ord($char);
+                $matchSubject1440 = \ord($char);
                 switch (true) {
-                    case 8 === $matchSubject1427:
+                    case 8 === $matchSubject1440:
                         $escape = $this->inCharClass ? '\\b' : '\\x08';
                         break;
-                    case 9 === $matchSubject1427:
+                    case 9 === $matchSubject1440:
                         $escape = '\\t';
                         break;
-                    case 10 === $matchSubject1427:
+                    case 10 === $matchSubject1440:
                         $escape = '\\n';
                         break;
-                    case 13 === $matchSubject1427:
+                    case 13 === $matchSubject1440:
                         $escape = '\\r';
                         break;
-                    case 12 === $matchSubject1427:
+                    case 12 === $matchSubject1440:
                         $escape = '\\f';
                         break;
-                    case 27 === $matchSubject1427:
+                    case 27 === $matchSubject1440:
                         $escape = '\\e';
                         break;
                     default:

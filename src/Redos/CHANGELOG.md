@@ -234,10 +234,8 @@ CHANGELOG
    that search again with each lookaround's body in place, no success
    counted behind a lookaround nor through such an atomic body, and one
    round of such a repeat each time a run enters it; so does a search the
-   model meets its limits on, or whose proof fails inside the library, or
-   with no witness among the run words of loops tried where the loops give
-   more, 48 of the first eight of each loop and 48 of the rest. The run
-   words tried go on to the words a loop gives past its first eight:
+   model meets its limits on, or whose proof fails inside the library. The
+   run words tried go on to the words a loop gives past its first eight:
    `/a|b|c|d|e|f|g|h|[a-p]+q/` (18 ms on 8,000 `i`, `pcre.jit=0`) was
    proven safe and is reported. They go on to the word an attempt reads
    from where it starts into a loop: `/a0[^x]++./` and `/foo\w+\d/` (32
@@ -246,9 +244,28 @@ CHANGELOG
    They go on to the words that alternate the classes a step of a loop
    reads, in one round and in two: `/aa|bb|[ab]+c/` and `/aa|(?:[ab]a)+c/`
    (18 and 152 ms on 4,000 `ab` and `ba`, `pcre.jit=0`) were proven safe
-   and are reported. Read
-   again in place, a lookaround's `\B` looks at the character before each
-   attempt: `/(?=\Ba*!)\w/` (16 ms on 8,000 `a`) was proven safe.
+   and are reported. Where no word tried is a witness, the runs are read
+   over the attempts alive at each character, whatever their word: a run
+   that goes round several cycles of a loop in turn, or that lies past the
+   48 words tried of each kind. `/aaa|bbb|abab|baba|[ab]+c/`,
+   `/axz|byz|(?:[ab][xy]z)+!/` and `/aa|bcbc|(?:a|bc)+d/` (19, 82 and
+   108 ms on 2,800 `aab`, 2,800 `ayz` and 1,400 `abc`, `pcre.jit=0`) were
+   proven safe and are reported; forty-eight loops of one letter before
+   `y[^!]+z` went unread and are reported too. The breaker of such a run is
+   read over every way on from the attempts it leaves alive, and a run no
+   breaker ends costs nothing. The reading stops at 256 sets of attempts,
+   20,000 states among them and 512 ways on for a breaker, past which the
+   search goes unread, as beside `e[ef]{9}g`. The search of every match
+   keeps to the run words. An attempt of it that went through an atomic
+   body kept with every way through it, then matched or read on, proves
+   nothing where no witness is found, as the engine keeps the first way
+   through: `/a++(?>[^b]++\w)?/`, whose every match is one `a` found once
+   the rest of a run of `ac` is read (2.1 then 32 ms through
+   `preg_match_all()` on 2,000 then 8,000 `ac`, `pcre.jit=0`), was proven
+   safe, and its search of every match goes unread, as does that of the
+   linear `/a++(?>bc|bd)?/`. Read again in place, a lookaround's `\B`
+   looks at the character before each attempt: `/(?=\Ba*!)\w/` (16 ms on
+   8,000 `a`) was proven safe.
    `/(?! +)[^x]/`, `/(?i:a)*+x!\d/` and
    `/(?:a{1,300}b)*!/` (16, 32 and 162 ms on 8,000 spaces, 2,000 `a` and
    `x!`, and 4,000 `ab` and `a!`, `pcre.jit=0`) were proven safe; so are no

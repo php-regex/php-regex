@@ -215,6 +215,11 @@ final class LinterUnicodeRulesTest extends TestCase
         // Spelled as the pattern spells them already: kept as guards.
         yield 'braced' => ['pattern' => '/\\p{L}/', 'spelling' => '\\p{L}', 'matchesA' => 1];
         yield 'braced with spaces' => ['pattern' => '/\\p{ L }/', 'spelling' => '\\p{ L }', 'matchesA' => 1];
+        // PCRE2 skips the spaces before the "^": they are the pattern's.
+        yield 'negated with a caret after a space' => ['pattern' => '/\\p{ ^L}/', 'spelling' => '\\p{ ^L}', 'matchesA' => 0];
+        yield 'negated twice, a space before the caret' => ['pattern' => '/\\P{ ^L}/', 'spelling' => '\\P{ ^L}', 'matchesA' => 1];
+        // A tab is spelled as its escape: the message stays on one line.
+        yield 'negated with a caret after a tab' => ['pattern' => "/\\p{\t^L}/", 'spelling' => '\\p{\\t^L}', 'matchesA' => 0];
     }
 
     #[Test]

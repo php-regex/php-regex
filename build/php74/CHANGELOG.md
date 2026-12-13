@@ -131,6 +131,10 @@ CHANGELOG
    and the target is PCRE2 10.44.", where it quoted `\p{Lu}`, which every
    release knows, and `/\P{Foo}/` quotes `\P{Foo}`, where it quoted
    `\p{^Foo}`.
+ * `PatternPrinter::asWritten()` keeps the spaces a property holds before
+   its `^`, which PCRE2 skips from 10.45 and no node keeps: `/\P{ ^Lu}/xu`
+   and `/[\P{ ^Lu}]/u` print back as written, where they came back as
+   `/\P{^Lu}/xu` and `/[\P{^Lu}]/u`. `normalized()` writes none.
  * The options PCRE2 10.43 added, `r` and `a` with the class letter after
    it, are read with the opener of the level past 250 as `i` is: 250 `(`
    then `(?^a[` is `regex.group.syntax` at offset 255, where it was
