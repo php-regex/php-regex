@@ -17,8 +17,8 @@
   (`/a++(?>[^b]++\w)?/`), and prints `\P{ ^Lu}` as written. Then refresh
   the findings pages: nine searches of the corpus are newly reported.
 - **`regex:lint` walks a linked repository whole**: the declaration walk
-  follows a package Composer links from a path repository, so in
-  `demo/laravel`, whose `vendor/php-regex/php-regex` links the repository
+  follows a package Composer links from a path repository, so in the demo
+  applications, whose `vendor/php-regex/php-regex` links the repository
   root, it reads 651,789 files (the repository's `vendor/`,
   `tools/*/vendor/` and corpus included) before it lints `app/`. Skip the
   `vendor/` of a linked package, whose dependencies Composer installs in
@@ -52,15 +52,6 @@
   `isEveryMatchSearchRead()` on the analysis, `assertPatternIsLinear()`
   failing on an unread first-match search, and an
   `assertPatternIsLinearForEveryMatch()` beside it.
-- **Demo applications cover the newest lines only**: `demo/symfony`
-  (Symfony 8) and `demo/laravel` (Laravel 13) need PHP 8.4, where the
-  bridges declare Symfony 6.4, 7.4 and 8 and Laravel 10.37 to 13 on PHP
-  8.1. Both bridges run on PHP 8.1 under Symfony 6.4.52 and Laravel
-  10.50.5; Laravel 10 installs only with `audit.block-insecure` off.
-  Proposed: one application per line, `demo/symfony/{6.4,7.4,8.2}` and
-  `demo/laravel/{10,11,12,13}`, each locked on its lowest PHP
-  (`config.platform.php` and `.php-version`), the workflow running each on
-  that PHP and on the newest, Dependabot reading `/demo/*/*`.
 - **The bridge commands differ**: `regex:routes` lists and validates the
   constraints in Laravel but finds shadowed and overlapping routes in
   Symfony; `regex:compare --format=json` exists only in Laravel; explain,
