@@ -990,7 +990,9 @@ Pass `$regex->parser()` where you passed a `Regex`, or build one with
 
 `RegexParser\Automata\Solver\RegexSolver` and `RegexParser\Automata\Api\RegexLanguageSolver` offered the same
 questions under two sets of names. Both are gone, with `RegexSolverInterface` and `RegexSolverCompilerInterface`;
-`PHPRegex\Automata\LanguageSolver` answers every question they did. The result classes are unchanged.
+`PHPRegex\Automata\LanguageSolver` answers every question they did. The result classes keep their properties;
+`json_encode()` of one now writes `equivalent`, `subset` or `disjoint`, its examples in snake_case and `target`,
+where it dumped the properties (`isEquivalent`, `leftOnlyExample`, …).
 
 | 1.x | 2.0 |
 |---|---|

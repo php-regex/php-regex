@@ -181,6 +181,27 @@ $solver->subsetOf('/\w+/', '/[a-zA-Z0-9]+/')->counterExample; // "_"
 $solver->equivalent('/[0-9]+/', '/\d+/')->isEquivalent; // true
 ```
 
+`json_encode()` writes a result under the keys Laravel's `regex:compare
+--format=json` writes it under, with the target as `PcreTarget::toArray()`
+names it:
+
+```php
+use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Parser\RegexParser;
+
+$solver = new LanguageSolver(RegexParser::create(['php_version' => '8.4']));
+
+json_encode($solver->equivalent('/ab?/', '/a/'));
+// {"equivalent":false,"counterexample":"ab","left_only_example":"ab","right_only_example":null,"target":{"php":"8.4","pcre":"10.44","locale":"C"}}
+```
+
+A `SubsetResult` writes `subset`, `counterexample` and `target`, an
+`IntersectionResult` `disjoint`, `example` and `target`, and a
+`MatchEquivalenceResult` `equivalent`, `counterexample` and `target`. An
+example is written as the solver found it: one of a pattern without `u` may
+hold bytes that are not UTF-8, which `json_encode()` refuses unless it is
+given `JSON_INVALID_UTF8_SUBSTITUTE`.
+
 A pattern the target refuses has no language to compare: every method throws
 what `validate()` refuses, as `info()` does, the exception `parse()` throws or
 a `SemanticErrorException` carrying the validation error. A pattern outside
@@ -237,7 +258,8 @@ bundled PCRE2, and `new PcreTarget(80400, '10.42', 'tr_TR.UTF-8')` any of them,
 under the runtime's locale when the third is left out. `withLocale()` gives the
 same PHP and PCRE2 under another locale, and `key()` tells two targets apart,
 as `'80400/10.42/tr_TR.UTF-8'`; `toArray()` writes it as the JSON documents
-do, `['php' => '8.4', 'pcre' => '10.42', 'locale' => 'tr_TR.UTF-8']`, and a
+do, `['php' => '8.4', 'pcre' => '10.42', 'locale' => 'tr_TR.UTF-8']`, which is
+what `json_encode()` of a target writes too, and a
 ReDoS analysis and the solver's results carry the one they were computed for
 in `$target`. `RegexParser` judges for one too (its
 `target()`), and `ParserOptions` carries the one the `php_version`,

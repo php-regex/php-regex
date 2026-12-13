@@ -79,6 +79,22 @@ final class PcreTargetTest extends TestCase
         $this->assertSame(LastByteWords::LATIN1, (new PcreTarget(80400, '10.44', LastByteWords::LATIN1))->toArray()['locale']);
     }
 
+    /**
+     * json_encode() writes a target as toArray() does, not as a dump of its
+     * properties: a document that holds a target needs no call of its own.
+     */
+    #[Test]
+    public function test_json_encode_writes_a_target_as_its_array(): void
+    {
+        LastByteWords::give();
+        $target = new PcreTarget(80425, '10.44', LastByteWords::LATIN1);
+
+        $this->assertSame($target->toArray(), $target->jsonSerialize());
+        $this->assertSame('{"php":"8.4.25","pcre":"10.44","locale":"'.LastByteWords::LATIN1.'"}', json_encode($target, \JSON_THROW_ON_ERROR));
+        $this->assertSame(json_encode(['target' => $target->toArray()], \JSON_THROW_ON_ERROR), json_encode(['target' => $target], \JSON_THROW_ON_ERROR));
+        $this->assertSame(json_encode(PcreTarget::runtime()->toArray(), \JSON_THROW_ON_ERROR), json_encode(PcreTarget::runtime(), \JSON_THROW_ON_ERROR));
+    }
+
     #[Test]
     #[DataProvider('provideBundledReleases')]
     public function test_a_php_version_alone_gets_the_pcre2_it_bundles(int $phpVersionId, string $release): void

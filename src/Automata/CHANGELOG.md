@@ -29,6 +29,17 @@ CHANGELOG
    were read for: the PHP version, the PCRE2 release and the locale of the
    solver's parser. `$pcreVersion` stays the engine that ran the solver,
    which the target need not be.
+ * `IntersectionResult`, `SubsetResult`, `EquivalenceResult` and
+   `MatchEquivalenceResult` implement `JsonSerializable`: `json_encode()` of
+   a result gives the document Laravel's `regex:compare --format=json`
+   writes for it, `{equivalent, counterexample, left_only_example,
+   right_only_example, target}`, `{subset, counterexample, target}`,
+   `{disjoint, example, target}` and, for a match equivalence, `{equivalent,
+   counterexample, target}`, with the target as `PcreTarget::toArray()` names
+   it, where it dumped the public properties (`isEquivalent`,
+   `leftOnlyExample`, `pcreVersion`, …). An example is written as found:
+   one that holds bytes that are not UTF-8 needs
+   `JSON_INVALID_UTF8_SUBSTITUTE`.
  * A DFA cache no longer forces the eager search: `intersection()`,
    `subsetOf()` and `equivalent()` run the lazy search first with a cache as
    without one, and fall back to the eager one past its limits, which reads
