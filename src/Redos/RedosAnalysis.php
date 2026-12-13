@@ -197,13 +197,51 @@ final class RedosAnalysis implements \JsonSerializable
      * The search was looked for, not proven linear. False where the search
      * of preg_match(), or that of every match, went unread, its witness
      * through a shape the model does not read exactly and confirmed by no
-     * replay: $abstractions then says so.
+     * replay: isSearchRead() or isEveryMatchSearchRead() is then false,
+     * and $abstractions says so.
      */
     public function isProvenSafe(): bool
     {
-        return RedosProof::Proven === $this->proof && RedosComplexity::Linear === $this->complexity && !$this->hasQuadraticSearch()
-            && !\in_array(SearchCostProver::UNREAD_SEARCH, $this->abstractions, true)
-            && !\in_array(SearchCostProver::UNREAD, $this->abstractions, true);
+        return !$this->hasQuadraticSearch() && $this->isSearchRead() && $this->isEveryMatchSearchRead();
+    }
+
+    /**
+     * Whether the analysis read the search of preg_match(), which retries
+     * the attempt at each offset of the subject: a null $searchCost then
+     * says the search was looked at and no quadratic input found, and a
+     * cost held is the witness of one. A search read is not a search
+     * proven linear.
+     *
+     * False when no attempt is proven linear, the search being looked at
+     * only then: a pattern not analysed, an analysis that failed, an
+     * exponential or polynomial attempt, a heuristic verdict. False too
+     * when the search went unread, its witness through a shape the model
+     * does not read exactly and confirmed by no replay, or the model at
+     * its limits: $abstractions then lists "unanchored search not read
+     * exactly".
+     */
+    public function isSearchRead(): bool
+    {
+        return $this->hasProvenLinearAttempt() && !\in_array(SearchCostProver::UNREAD_SEARCH, $this->abstractions, true);
+    }
+
+    /**
+     * Whether the analysis read what the functions that look for every
+     * match add to that search, preg_match_all(), preg_replace() and
+     * preg_split() among them: PHP's retry after an empty match, and the
+     * attempt that finds each short match. Of the search they share with
+     * preg_match() it says nothing, which isSearchRead() does: the search
+     * of every match is covered when both are true. Where $searchCost holds
+     * a witness the analysis stops there, every match paying that cost
+     * already: nothing is left unread, and this stays true.
+     *
+     * False when no attempt is proven linear, as isSearchRead() is, and
+     * when that part went unread: $abstractions then lists "search of every
+     * match not read exactly".
+     */
+    public function isEveryMatchSearchRead(): bool
+    {
+        return $this->hasProvenLinearAttempt() && !\in_array(SearchCostProver::UNREAD, $this->abstractions, true);
     }
 
     /**
@@ -314,5 +352,14 @@ final class RedosAnalysis implements \JsonSerializable
             'upper_bound_degree' => $this->upperBoundDegree,
             'every_match_search_cost' => $this->everyMatchSearchCost?->toArray(),
         ];
+    }
+
+    /**
+     * Whether one match attempt is proven linear: what the search costs is
+     * looked at only then.
+     */
+    private function hasProvenLinearAttempt(): bool
+    {
+        return RedosProof::Proven === $this->proof && RedosComplexity::Linear === $this->complexity;
     }
 }

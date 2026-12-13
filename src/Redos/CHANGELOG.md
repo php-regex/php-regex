@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `RedosAnalysis::isSearchRead()` and `isEveryMatchSearchRead()` say
+   whether the analysis read the search of `preg_match()`, and what the
+   functions that look for every match add to it: a `null` `$searchCost`, or
+   `$everyMatchSearchCost`, says that no quadratic input was found only
+   where the method is true. `/(?! +)[^x]/`, quadratic on a run of spaces,
+   has a `null` `$searchCost` and a search that was not read. Both are false
+   when no attempt is proven linear, the search being looked at only then,
+   and `isProvenSafe()` is both of them with no quadratic search, as it was.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.
