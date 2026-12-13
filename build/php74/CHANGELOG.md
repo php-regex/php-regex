@@ -6,6 +6,12 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Validation\PatternCompatibility::validSince($phpVersion)` gives the PCRE2
+   release a pattern needs on a PHP version: the oldest verdict of that PHP
+   from which every later release accepts the pattern, `null` when the
+   newest refuses it. `/(*pla:a)b/` needs 10.33 and `/\p{ ^L }/u` 10.45 on
+   PHP 8.4, and `\K` in a lookaround gets `null` on PHP 8.5, which refuses
+   it whatever its PCRE2.
  * The nesting limit is named for what it counts: `max_nesting_depth`,
    `ParserOptions::$maxNestingDepth` and `DEFAULT_MAX_NESTING_DEPTH`, and
    `NestingLimitException`, whose message reads `Nesting limit of 512
@@ -15,7 +21,10 @@ CHANGELOG
  * `PcreTarget::toArray()` writes a target as the JSON documents name it,
    `['php' => '8.4', 'pcre' => '10.44', 'locale' => 'C']`: the PHP version
    as major.minor, with its patch when that is not 0, the PCRE2 release and
-   the locale. The shape is the alias `TargetArray`.
+   the locale. The shape is the alias `TargetArray`. `PcreTarget` implements
+   `JsonSerializable`, so `json_encode()` of a target writes that array,
+   where it dumped the public properties (`pcreVersion`, `locale`,
+   `phpVersionId`).
  * `Exception\LexerException` extends `Exception\ParserException`: one
    `catch (ParserException)` holds every pattern `parse()` refuses as
    malformed, whichever stage of the parser met the fault.
