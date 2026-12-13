@@ -586,6 +586,24 @@ add verdicts. `new CompatibilityChecker($parser)` gives the same answer from `ph
 by `$parser->withTarget()`. See
 [Pattern Info](pattern-info.md#compatibility-where-a-pattern-is-valid).
 
+`validSince(string $phpVersion): ?TargetVerdict` gives the PCRE2 release the pattern needs on a PHP version: the oldest
+verdict of that PHP from which every later release accepts the pattern, and `null` when the newest refuses it. The
+verdict just before it in `$verdicts`, when it judges the same PHP, says why an older release does not.
+
+```php
+use PHPRegex\Toolkit\Regex;
+
+$regex = Regex::create();
+
+$regex->compatibility('/(*pla:a)b/')->validSince('8.4')?->target->pcreVersion; // '10.33'
+$regex->compatibility('/\p{ ^L }/u')->validSince('8.4')?->target->pcreVersion; // '10.45'
+$regex->compatibility('/(?=a\K)b/')->validSince('8.4')?->target->pcreVersion;  // '10.32': every release accepts it
+$regex->compatibility('/(?=a\K)b/')->validSince('8.5');                        // null: PHP 8.5 refuses \K in a lookaround
+```
+
+The version is read as the `php_version` option reads it, and judged at the highest PHP of the matrix at or below it:
+`'8.4'` at PHP 8.4.0, `'8.4.30'` at PHP 8.4.25. What the option refuses throws `InvalidRegexOptionException`.
+
 ---
 
 ## Transform and Extract Methods

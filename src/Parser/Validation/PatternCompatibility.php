@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Parser\Validation;
 
+use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\ParserOptions;
+
 /**
  * On which PHP versions and PCRE2 releases a pattern is valid: one verdict
  * per point of the matrix the library knows, ordered by PHP version, then
@@ -60,5 +63,46 @@ final class PatternCompatibility
     public function isValidEverywhere(): bool
     {
         return [] === $this->invalidVerdicts();
+    }
+
+    /**
+     * The PCRE2 release the pattern needs on a PHP version: the oldest
+     * verdict of that PHP from which every later release accepts the
+     * pattern, null when the newest refuses it, as each does for "\K" in a
+     * lookaround on PHP 8.5. The verdict just before it in $verdicts, when
+     * it judges the same PHP, says why an older release does not.
+     *
+     * The version is read as the "php_version" option reads it, "8.4" or
+     * "8.4.25", and judged at the highest PHP of the matrix at or below
+     * it, no rule changing between two of them: "8.4.30" at PHP 8.4.25. A
+     * PHP older than the oldest of the matrix is judged there.
+     *
+     * @throws InvalidRegexOptionException when $phpVersion is no version the option takes
+     */
+    public function validSince(string $phpVersion): ?TargetVerdict
+    {
+        $phpVersionId = ParserOptions::fromArray(['php_version' => $phpVersion])->target->phpVersionId;
+
+        $point = null;
+        $since = null;
+        foreach ($this->verdicts as $verdict) {
+            $php = $verdict->target->phpVersionId;
+            if ($php !== $point) {
+                // By PHP version: a point past the one asked judges a later
+                // PHP, and so does every point after it.
+                if (null !== $point && $php > $phpVersionId) {
+                    break;
+                }
+                [$point, $since] = [$php, null];
+            }
+
+            if (!$verdict->validation->isValid) {
+                $since = null;
+            } elseif (null === $since) {
+                $since = $verdict;
+            }
+        }
+
+        return $since;
     }
 }

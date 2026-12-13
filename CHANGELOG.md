@@ -152,6 +152,7 @@ Each package keeps its own changelog, with the details this page leaves out: [re
 - PCRE2 10.45 and 10.47 syntax for a target that has it: substring scan assertions `(*scan_substring:(1)abc)`, Perl extended classes `(?[ \p{L} - [aeiou] ])`, and calls that return groups `(?1(2,<name>))`.
 - Alphabetic assertions (`(*pla:...)`, `(*atomic:...)`, …) and script runs (`(*sr:...)`, `ScriptRunNode::$atomic`) parse into the tree; `(?x)`, `(?x:...)` and `(?-x)` drive extended mode.
 - `RangeDiff::between()` answers whether a pattern changes between two PHP versions; `CompatibilityChecker` and `Regex::compatibility()` give its verdict per PHP version and PCRE2 release.
+- `PatternCompatibility::validSince()` gives the PCRE2 release a pattern needs on a PHP version: the oldest from which every later one accepts it, `/(*pla:a)b/` from 10.33 and `/\p{ ^L }/u` from 10.45, and `null` when the newest refuses it.
 - `PatternInfoAnalyzer` and `Regex::info()`: capture count, group names, newline conventions, match limits and length bounds, as PCRE2 computes them.
 - `CaptureShapeAnalyzer` and `Regex::captureShape()`: per group, whether it is set and whether PHP may write it unset where a call returns it, its length bounds and values, and facts such as `digitsOnly`, `decimalInt`, `lowercase`; `matchShape()` and `matchAllShape()` write PHPStan types. See [Capture Shapes](docs/reference/capture-shapes.md).
 - `JsonDumper` exports a tree for `json_encode()`, described by `ast.schema.json`.
