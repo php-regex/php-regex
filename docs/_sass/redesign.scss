@@ -1203,6 +1203,143 @@ main ul.support-legend li::before {
   }
 }
 
+/* ---- Package chooser -------------------------------------------------------
+ * Three columns cannot share the measure here: a package name is a token
+ * that must not break, so the install column took the width of half a name
+ * and the need beside it shrank to a sliver of three-word lines. Each row
+ * is a two-column entry instead: the need with its package under it, in a
+ * column as wide as the longest package name, and the reason beside them
+ * with the rest of the measure. On a phone the three stack in reading
+ * order. The source stays one Markdown table. */
+
+main table.package-choice {
+  display: block;
+  margin: 1.5rem 0 2.5rem;
+  overflow: visible;
+  font-size: .9375rem;
+}
+
+main table.package-choice thead,
+main table.package-choice tbody {
+  display: block;
+}
+
+main table.package-choice tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'need'
+    'install'
+    'why';
+  row-gap: .5rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* With its head hidden, the first entry sits under the heading at the
+   distance the table keeps from it, not a row's padding further. */
+main table.package-choice tbody tr:first-child {
+  padding-block-start: 0;
+}
+
+main table.package-choice tbody tr:last-child {
+  border-bottom: 0;
+}
+
+main table.package-choice th,
+main table.package-choice td {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: normal;
+}
+
+main table.package-choice :is(th, td):nth-child(1) {
+  grid-area: need;
+}
+
+main table.package-choice :is(th, td):nth-child(2) {
+  grid-area: install;
+}
+
+main table.package-choice :is(th, td):nth-child(3) {
+  grid-area: why;
+}
+
+/* On a phone the three heads would only repeat what the entries show. */
+main table.package-choice thead th {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+main table.package-choice thead tr {
+  row-gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+main table.package-choice td:nth-child(1) {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+main table.package-choice td:nth-child(2) code {
+  display: inline-block;
+  margin: 0;
+  padding: .25em .5em;
+  vertical-align: top;
+  font-size: .8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+main table.package-choice td:nth-child(3) {
+  color: var(--prose);
+  line-height: 1.65;
+}
+
+/* From the tablet width the need and its package take a column as wide as
+   the longest name, regex-language-server, and the reason runs beside
+   them; the heads come back over the two columns they describe. */
+@media (min-width: 640px) {
+  main table.package-choice tr {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'need why'
+      'install why';
+    column-gap: 2rem;
+    row-gap: .625rem;
+    align-items: start;
+  }
+
+  main table.package-choice thead tr {
+    padding-block-end: .75rem;
+    border-bottom: 1px solid var(--line-mid);
+  }
+
+  main table.package-choice tbody tr:first-child {
+    padding-block-start: 1.25rem;
+  }
+
+  main table.package-choice thead th:not(:nth-child(2)) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-size: .875rem;
+  }
+}
+
 /* ==========================================================================
    Code panels
  *
