@@ -102,7 +102,7 @@ if [ "$skip_ci" -eq 0 ]; then
         # suite, the engines, the static analysis, the packages, the
         # coverage, the benchmarks and the public API. The experimental
         # and scheduled ones do not gate. demo.yml installs HEAD itself
-        # into a Symfony and a Laravel application.
+        # into each Symfony and Laravel application of demo/.
         # What bin/ci-answer says on stderr (a record GitHub would not give)
         # explains a refusal: kept, and said once, not once a workflow.
         ci_said=$(mktemp)

@@ -49,39 +49,48 @@ php demo/validate/validate.php
 
 ## Complete applications
 
-- **[symfony/](symfony/)** — a complete Symfony application (created from
-  `symfony/skeleton`) with the PHPRegex bundle enabled: a demo endpoint, a
-  route whose requirement is itself a regex, and a test suite that boots the
-  real kernel and registers the `regex:*` console commands.
+One complete application per release line each bridge supports, in
+`demo/<framework>/<version>`, from PHP 8.1:
 
-- **[laravel/](laravel/)** — a complete Laravel application with the package
+- **[symfony/](symfony/)** — Symfony [6.4](symfony/6.4/) (PHP 8.1),
+  [7.4](symfony/7.4/) (PHP 8.2) and [8.2](symfony/8.2/) (PHP 8.4), each
+  created from `symfony/skeleton` with the PHPRegex bundle enabled: a demo
+  endpoint, a route whose requirement is itself a regex, and a test suite
+  that boots the real kernel and registers the `regex:*` console commands.
+
+- **[laravel/](laravel/)** — Laravel [10](laravel/10/) (PHP 8.1),
+  [11](laravel/11/) and [12](laravel/12/) (PHP 8.2) and [13](laravel/13/)
+  (PHP 8.3), each created from `laravel/laravel` with the package
   auto-discovered by Composer: demo routes behind the facade, artisan
   commands, and a feature test suite.
 
-Both applications consume this repository through a Composer path repository
-(the `repositories` entry of their `composer.json` points at the repository
-root), so what you run is always the code from this checkout — never a
-released version.
-
-The Symfony application tracks the latest stable release resolved when it was
-created; the Laravel application is pinned to the major release the Laravel
-bridge supports.
+Every application consumes this repository through a Composer path
+repository (the `repositories` entry of its `composer.json` points at the
+repository root), so what you run is always the code from this checkout —
+never a released version. Each lock is resolved for the lowest PHP of its
+line, which `config.platform.php` and the folder's `.php-version` name.
 
 ## Running the applications
 
 ```bash
-# Symfony (PHP 8.4+)
-composer install -d demo/symfony
-php demo/symfony/bin/console list --raw | grep 'regex:'   # the eight bridge commands
-(cd demo/symfony && bin/phpunit)
+# Symfony 6.4, on PHP 8.1 or later
+composer install -d demo/symfony/6.4
+php demo/symfony/6.4/bin/console list --raw | grep 'regex:'   # the eight bridge commands
+(cd demo/symfony/6.4 && vendor/bin/phpunit)
 
-# Laravel (PHP 8.4+, as its lock file resolves Symfony 8 components and PHPUnit 13)
-composer install -d demo/laravel
-cp -n demo/laravel/.env.example demo/laravel/.env
-php demo/laravel/artisan key:generate
-(cd demo/laravel && vendor/bin/phpunit)
+# Laravel 10, on PHP 8.1 or later
+composer install -d demo/laravel/10
+cp -n demo/laravel/10/.env.example demo/laravel/10/.env
+php demo/laravel/10/artisan key:generate
+(cd demo/laravel/10 && vendor/bin/phpunit)
 ```
 
-The scripts are executed by the documentation suite, so they cannot rot; both
-suites also run in CI on every change that touches the bridges or the
-applications themselves, and once a week to catch drift in the frameworks.
+The other folders run the same way; the [Symfony](symfony/README.md) and
+[Laravel](laravel/README.md) pages list them, with the commands and the way
+to add a release.
+
+The scripts are executed by the documentation suite, so they cannot rot;
+every application's suite also runs in CI, on the lowest PHP of its line and,
+for the newest application of each framework, on the newest PHP: on every
+change that touches the bridges or the applications themselves, and once a
+week to catch drift in the frameworks.
