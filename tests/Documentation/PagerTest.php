@@ -74,7 +74,7 @@ final class PagerTest extends TestCase
 
         $trailers = [];
         foreach ($pages as $page) {
-            \assert($page instanceof \SplFileInfo);
+            $this->assertInstanceOf(\SplFileInfo::class, $page);
             $source = (string) file_get_contents($page->getPathname());
             if (1 === preg_match('/^\*\*(?:Next:\*\*|End of Tutorial\*\*)/m', $source)) {
                 $trailers[] = substr($page->getPathname(), \strlen(self::DOCS) + 1);
