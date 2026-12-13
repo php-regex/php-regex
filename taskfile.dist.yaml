@@ -310,7 +310,11 @@ tasks:
   corpus:
     desc: Refresh the corpus checkouts, re-lint them, rebuild the findings report and commit corpus.json and var/log/corpus.log
     cmds:
-      - php bin/corpus update --force
+      # Exits 1 as soon as one repository could not be refreshed, a timeout
+      # included. That repository keeps its pin in corpus.json and is tried
+      # again on the next run; the others are still linted and committed.
+      - cmd: php bin/corpus update --force
+        ignore_error: true
       - task cache-version --force
       # Exits 1 whenever the corpus has findings, which it always does.
       - cmd: php bin/corpus-lint
