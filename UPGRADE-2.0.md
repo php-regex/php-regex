@@ -916,6 +916,15 @@ parameters are trailing and defaulted, and such a result says
 `proof: heuristic`. `isSafe()` keeps its meaning; use `isProvenSafe()` to
 require a proof.
 
+A test written against a 2.0 pre-release may start failing on
+`assertPatternIsLinear()`, of `php-regex/regex-phpunit`: the assertion no
+longer passes a pattern whose unanchored search the analysis did not read,
+as `/(?! +)[^x]/`, quadratic on a run of spaces, and fails it with
+`could not analyze: unanchored search not read exactly`. Nothing was proven
+of that search: anchor the pattern or bound the run it reads.
+`assertPatternIsLinearForEveryMatch()` asserts a pattern run through
+`preg_match_all()`, `preg_replace()` or `preg_split()`.
+
 #### The PHPStan ReDoS threshold is `high` by default
 
 With `checks.redos.enabled` (or `rules.neon`) and no `threshold`, the

@@ -78,18 +78,47 @@ trait RegexAssertions
 
     /**
      * Asserts that the pattern is proven to match in linear time, the name
-     * staying honest: one match attempt proven linear and the unanchored
-     * search carrying no quadratic-cost witness.
+     * staying honest: one match attempt proven linear, and the unanchored
+     * search read and carrying no quadratic-cost witness. It speaks of the
+     * search of preg_match(): a pattern run through preg_match_all(),
+     * preg_replace() or preg_split() is asserted with
+     * assertPatternIsLinearForEveryMatch().
      *
      * The failure's first line carries the verdict's stable prefix, so a
      * quarantine can tell a held witness from an unproven verdict apart:
      * "proven unsafe:" for an unsafe attempt or a quadratic search,
-     * "could not analyze:" for a budget, a model or a parse refusal.
+     * "could not analyze:" for a budget, a model or a parse refusal, or a
+     * search the analysis did not read.
      */
     public static function assertPatternIsLinear(string $pattern, string $message = ''): void
     {
-        $constraint = new IsLinearPattern();
+        self::assertLinearVerdict($pattern, new IsLinearPattern(), $message);
+    }
 
+    /**
+     * Asserts that the pattern is proven to find every match in linear
+     * time: what assertPatternIsLinear() asserts, and that the search of
+     * the functions that look for every match was read and carries no
+     * quadratic-cost witness either. preg_match_all(), preg_replace(),
+     * preg_split() and the others retry after an empty match and start
+     * again where each match ends, which a pattern linear for preg_match()
+     * may pay a run again for at each match.
+     *
+     * The failure's first line carries the same stable prefixes:
+     * "proven unsafe:" for a quadratic search of every match too,
+     * "could not analyze:" for one the analysis did not read.
+     */
+    public static function assertPatternIsLinearForEveryMatch(string $pattern, string $message = ''): void
+    {
+        self::assertLinearVerdict($pattern, new IsLinearPattern(everyMatch: true), $message);
+    }
+
+    /**
+     * One of the two linear assertions: the constraint decides which
+     * searches the verdict covers.
+     */
+    private static function assertLinearVerdict(string $pattern, IsLinearPattern $constraint, string $message): void
+    {
         try {
             self::assertThat($pattern, $constraint, $message);
         } catch (ExpectationFailedException $failure) {

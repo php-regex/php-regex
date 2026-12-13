@@ -43,7 +43,7 @@ final class PatternLab
     private static ?PcreEngine $engine = null;
 
     /**
-     * @var array<string, string|null> the memoized failure text, a missing key an unrun verdict
+     * @var array<string, array{string|null, string|null}> the memoized failure texts, the one of the search of preg_match() then the one of every match; a missing key an unrun verdict
      *
      * Uncapped by design: it grows one entry per distinct pattern a suite
      * asserts linearity on (measured at roughly a kilobyte each), so it is
@@ -148,21 +148,29 @@ final class PatternLab
 
     /**
      * Why the pattern cannot be called linear, or null when one match
-     * attempt is proven linear and the unanchored search carries no
-     * quadratic-cost witness. The first line of a failure carries the
+     * attempt is proven linear and the unanchored search was read and
+     * carries no quadratic-cost witness. For every match, the search of
+     * the functions that look for every match must have been read too,
+     * and carry none either. The first line of a failure carries the
      * verdict's stable prefix: "proven unsafe:" for a held witness or a
-     * quadratic search, "could not analyze:" for an unproven one.
+     * quadratic search, "could not analyze:" for an unproven verdict or a
+     * search that was not read.
      *
-     * Memoized per pattern for the process: the analyzer is deterministic
-     * per release, so the second call answers what the first did.
+     * Memoized per pattern for the process, both answers from the one
+     * analysis: the analyzer is deterministic per release, so the second
+     * call answers what the first did.
+     *
+     * @param bool $everyMatch whether the pattern must be linear for the functions that look for every match too
      */
-    public static function linearFailure(string $pattern): ?string
+    public static function linearFailure(string $pattern, bool $everyMatch = false): ?string
     {
         if (!\array_key_exists($pattern, self::$linearFailures)) {
-            self::$linearFailures[$pattern] = self::verdictFailure((new RedosAnalyzer(self::parser()))->analyze($pattern));
+            $verdict = (new RedosAnalyzer(self::parser()))->analyze($pattern);
+            $failure = self::verdictFailure($verdict);
+            self::$linearFailures[$pattern] = [$failure, $failure ?? self::everyMatchFailure($verdict)];
         }
 
-        return self::$linearFailures[$pattern];
+        return self::$linearFailures[$pattern][$everyMatch ? 1 : 0];
     }
 
     /**
@@ -408,13 +416,17 @@ final class PatternLab
 
     /**
      * The failure text for the ReDoS verdict: nothing when one attempt is
-     * proven linear with no quadratic search witness, else the verdict in
-     * the assertion's own words, led by its stable prefix.
+     * proven linear and its search read with no quadratic witness, else
+     * the verdict in the assertion's own words, led by its stable prefix.
      */
     private static function verdictFailure(RedosAnalysis $verdict): ?string
     {
         if (RedosProof::Proven === $verdict->proof && RedosComplexity::Linear === $verdict->complexity && null === $verdict->searchCost) {
-            return null;
+            // No witness found is no search read: one the analyzer could
+            // not read may be quadratic all the same.
+            return $verdict->isSearchRead()
+                ? null
+                : 'could not analyze: unanchored search not read exactly. One match attempt is proven linear, but the analyzer could not read the unanchored search that retries it at each offset: that search may be quadratic.';
         }
 
         if (null !== $verdict->searchCost) {
@@ -438,6 +450,27 @@ final class PatternLab
         }
 
         return sprintf("could not analyze: %s; the pattern sits outside the analyzer's model.", $verdict->headline());
+    }
+
+    /**
+     * What a verdict with no failure of its own still holds against the
+     * functions that look for every match: the quadratic cost of their
+     * search, or that search left unread. Nothing when it was read and
+     * carries no witness.
+     */
+    private static function everyMatchFailure(RedosAnalysis $verdict): ?string
+    {
+        if (null !== $verdict->everyMatchSearchCost) {
+            return sprintf(
+                'proven unsafe: quadratic search of every match. One match attempt is linear, but preg_match_all(), preg_replace(), preg_split() and the other functions that look for every match read the rest of a run of %s again at each match, a cost the analyzer holds a degree-%d witness for.',
+                self::export($verdict->everyMatchSearchCost->run),
+                $verdict->everyMatchSearchCost->degree,
+            );
+        }
+
+        return $verdict->isEveryMatchSearchRead()
+            ? null
+            : 'could not analyze: search of every match not read exactly. One match attempt is proven linear, but the analyzer could not read what preg_match_all(), preg_replace(), preg_split() and the other functions that look for every match add to its search: their search may be quadratic.';
     }
 
     /**

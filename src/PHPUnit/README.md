@@ -32,8 +32,9 @@ Features
 * The expectation's keys are validated against the pattern's own groups before any value is compared: an unknown name or number fails listing the pattern's real groups, a name that owns several group numbers (a `(?J)` pattern) fails listing them, and a number with no group behind it under the `n` modifier — where only named groups still capture, renumbered — fails saying what the modifier did
 * `assertPatternDoesNotMatch()` asserts no match — a pattern that does not parse or an engine refusal fails the assertion instead of passing it as "not a match"
 * `assertPatternCompiles()` asks the running engine, carrying the PCRE message and the offset it names on a refusal
-* `assertPatternIsLinear()` asserts a proven-linear ReDoS verdict, and fails with a stable first line — `proven unsafe:` for a held witness or a quadratic unanchored search, `could not analyze:` for a budget, a model or a parse refusal
-* The four constraints behind the assertions — `MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern`, `IsLinearPattern` — compose with `assertThat()` and boolean composition; assert no match with `DoesNotMatchPattern`, since `LogicalNot` around `MatchesPattern` reads a pattern that does not parse, or an engine refusal, as "not a match"
+* `assertPatternIsLinear()` asserts a proven-linear ReDoS verdict, and fails with a stable first line — `proven unsafe:` for a held witness or a quadratic unanchored search, `could not analyze:` for a budget, a model or a parse refusal, or a search the analysis did not read
+* `assertPatternIsLinearForEveryMatch()` asserts it for the functions that look for every match too — `preg_match_all()`, `preg_replace()`, `preg_split()` — whose search can be quadratic where the one of `preg_match()` is linear
+* The four constraints behind the assertions — `MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern`, `IsLinearPattern`, the last one built with `everyMatch: true` for every match — compose with `assertThat()` and boolean composition; assert no match with `DoesNotMatchPattern`, since `LogicalNot` around `MatchesPattern` reads a pattern that does not parse, or an engine refusal, as "not a match"
 * A parse failure carries the library's message, byte position and caret snippet; an engine refusal carries `preg_last_error_msg()`
 
 Installation
@@ -143,19 +144,26 @@ A pattern that does not parse fails with the library's message, byte position an
 ```php
 self::assertPatternCompiles('/^\d{4}-\d{2}-\d{2}$/');
 self::assertPatternIsLinear('/^[a-z0-9-]{3,}$/');
+self::assertPatternIsLinearForEveryMatch('/^[a-z0-9-]{3,}$/');
 ```
 
 `assertPatternCompiles()` leaves the truth to the engine alone: a pattern beyond the library's own parse limits still passes here when the engine takes it — while `assertPatternMatches()`, which parses to validate the expectation, fails with the limit message. The asymmetry is deliberate: each assertion asks its own question.
 
-`assertPatternIsLinear()` fails unless one match attempt is proven linear and the unanchored search carries no quadratic-cost witness. The failure's first line is a stable prefix, so a quarantine can tell the two apart:
+`assertPatternIsLinear()` fails unless one match attempt is proven linear, and the unanchored search was read and carries no quadratic-cost witness. It speaks of the search of `preg_match()`. A pattern your code runs through `preg_match_all()`, `preg_replace()`, `preg_split()` or another function that looks for every match is asserted with `assertPatternIsLinearForEveryMatch()`, which fails too when the search of those functions is quadratic or was not read: `/(?:a+\d)?/` passes the first, `preg_match()` stopping at its first, empty match, and fails the second, the retry after each empty match in a run of `a` reading the rest of the run. The failure's first line is a stable prefix, so a quarantine can tell the two apart:
 
 | first line | verdict |
 |------------|---------|
-| `proven unsafe:` | an unsafe attempt (with the witness input), or a quadratic unanchored search |
-| `could not analyze:` | the analysis budget was exceeded, or the pattern sits outside the analyzer's model |
+| `proven unsafe:` | an unsafe attempt (with the witness input), a quadratic unanchored search or, for every match, a quadratic search of every match |
+| `could not analyze:` | the analysis budget was exceeded, the pattern sits outside the analyzer's model, or the search was not read |
 
 ```text
 proven unsafe: Exponential backtracking (proven). A witness input is "a" x n . "!".
+```
+
+A search that was not read is no search proven linear: `/(?! +)[^x]/`, quadratic on a run of spaces, fails both assertions with
+
+```text
+could not analyze: unanchored search not read exactly. One match attempt is proven linear, but the analyzer could not read the unanchored search that retries it at each offset: that search may be quadratic.
 ```
 
 Verdicts are memoized per pattern for the process — per worker under paratest — and the analysis is deterministic per release, so the memoization cannot be observed.

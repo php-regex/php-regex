@@ -4,11 +4,12 @@ head_title: "PHPUnit assertions for regex patterns"
 ---
 # PHPUnit
 
-`php-regex/regex-phpunit` brings four assertions to your test suite, backed
+`php-regex/regex-phpunit` brings five assertions to your test suite, backed
 by the parser: `assertPatternMatches()` runs one guarded match attempt and
 judges a capture expectation, `assertPatternDoesNotMatch()` asserts no
 match, `assertPatternCompiles()` asks the running engine, and
-`assertPatternIsLinear()` asks the ReDoS analysis for a proof. The
+`assertPatternIsLinear()` and `assertPatternIsLinearForEveryMatch()` ask the
+ReDoS analysis for a proof. The
 expectation's group keys are validated against the pattern's own groups
 before any value is compared, so a typo'd name is a failure that names the
 pattern's real groups — never a silent pass.
@@ -48,7 +49,8 @@ only when they fail, with the messages shown in the sections below.
 The methods are static, so the trait also works in a bare `Assert` subclass
 — arrange-only helpers included. The four constraints behind the
 assertions (`MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern`,
-`IsLinearPattern`) compose with `assertThat()` and boolean composition.
+`IsLinearPattern`, the last one built with `everyMatch: true` for every
+match) compose with `assertThat()` and boolean composition.
 Assert no match with `DoesNotMatchPattern` rather than `LogicalNot` around
 `MatchesPattern`: the negation reads a pattern that does not parse, or an
 engine refusal, as <q>not a match</q>, where `DoesNotMatchPattern` fails with the
@@ -157,6 +159,7 @@ a message quoting several values can hold that much for each.
 ```php
 self::assertPatternCompiles('/^\d{4}-\d{2}-\d{2}$/');
 self::assertPatternIsLinear('/^[a-z0-9-]{3,}$/');
+self::assertPatternIsLinearForEveryMatch('/^[a-z0-9-]{3,}$/');
 ```
 
 `assertPatternCompiles()` leaves the truth to the engine alone: a pattern
@@ -165,19 +168,36 @@ takes it — while `assertPatternMatches()`, which parses to validate the
 expectation, fails with the limit message. The asymmetry is deliberate:
 each assertion asks its own question.
 
-`assertPatternIsLinear()` fails unless one match attempt is proven linear
-and the unanchored search carries no quadratic-cost witness — a pattern
-that is safe per attempt but quadratic to search for, as `/\s+$/` on a run
-of spaces, fails too. The failure's first line is a stable prefix, so a
-quarantine can tell the two apart:
+`assertPatternIsLinear()` fails unless one match attempt is proven linear,
+and the unanchored search was read and carries no quadratic-cost witness — a
+pattern that is safe per attempt but quadratic to search for, as `/\s+$/` on
+a run of spaces, fails too. It speaks of the search of `preg_match()`.
+
+A pattern your code runs through `preg_match_all()`, `preg_replace()`,
+`preg_split()` or another function that looks for every match is asserted
+with `assertPatternIsLinearForEveryMatch()`, which fails too when the search
+of those functions is quadratic or was not read. `/(?:a+\d)?/` passes the
+first assertion, `preg_match()` stopping at its first, empty match, and
+fails the second: the retry after each empty match in a run of `a` reads the
+rest of the run.
+
+The failure's first line is a stable prefix, so a quarantine can tell the
+two apart:
 
 | first line | verdict |
 |------------|---------|
-| `proven unsafe:` | an unsafe attempt (with the witness input), or a quadratic unanchored search |
-| `could not analyze:` | the analysis budget was exceeded, or the pattern sits outside the analyzer's model |
+| `proven unsafe:` | an unsafe attempt (with the witness input), a quadratic unanchored search or, for every match, a quadratic search of every match |
+| `could not analyze:` | the analysis budget was exceeded, the pattern sits outside the analyzer's model, or the search was not read |
 
 ```text
 proven unsafe: Exponential backtracking (proven). A witness input is "a" x n . "!".
+```
+
+A search that was not read is no search proven linear: `/(?! +)[^x]/`,
+quadratic on a run of spaces, fails both assertions with
+
+```text
+could not analyze: unanchored search not read exactly. One match attempt is proven linear, but the analyzer could not read the unanchored search that retries it at each offset: that search may be quadratic.
 ```
 
 What each verdict is built on, and what a witness means, is the
@@ -188,7 +208,8 @@ What each verdict is built on, and what a witness means, is the
 The assertions are dev-time tooling, not a runtime dependency: per
 assertion, one parse (served from an in-memory cache of 1024 patterns, per
 process — per worker under paratest) and one guarded match attempt.
-`assertPatternIsLinear()` adds one bounded analysis — a state and step
+`assertPatternIsLinear()` and `assertPatternIsLinearForEveryMatch()` add
+one bounded analysis between them — a state and step
 budget, never wall-clock — memoized per pattern for the process; the
 analysis is deterministic per release, so the memoization cannot be
 observed, only a budget spent twice saved.

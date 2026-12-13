@@ -6,15 +6,25 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `assertPatternIsLinear()` fails on a pattern whose unanchored search the
+   analysis did not read, with `could not analyze: unanchored search not
+   read exactly`: `/(?! +)[^x]/`, quadratic on a run of spaces, passed it.
+ * `assertPatternIsLinearForEveryMatch()` asserts a pattern run through
+   `preg_match_all()`, `preg_replace()`, `preg_split()` or another function
+   that looks for every match: it fails where `assertPatternIsLinear()`
+   does, and where the search of those functions is quadratic
+   (`proven unsafe:`, as for `/(?:a+\d)?/`) or was not read
+   (`could not analyze:`). `new IsLinearPattern(everyMatch: true)` is its
+   constraint.
  * Each value a failure message quotes, the pattern, the subject or a
    capture, is cut at 256 values, eight levels deep and 8,192 bytes, between
    characters and ended with `…`: a large or shared array subject no longer
    exhausts memory while the message is written.
- * Four assertions: `assertPatternMatches()` runs one guarded match attempt
+ * Five assertions: `assertPatternMatches()` runs one guarded match attempt
    and judges a capture expectation, `$captures`, against the pattern's own groups,
    `assertPatternDoesNotMatch()` asserts no match, `assertPatternCompiles()`
-   asks the running engine, and `assertPatternIsLinear()` asks the ReDoS
-   analysis for a proof.
+   asks the running engine, and `assertPatternIsLinear()` and
+   `assertPatternIsLinearForEveryMatch()` ask the ReDoS analysis for a proof.
  * `MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern` and
    `IsLinearPattern` constraints, so every assertion composes with
    `assertThat()` and boolean composition. `DoesNotMatchPattern` fails on a

@@ -19,23 +19,33 @@ use PHPUnit\Framework\Constraint\Constraint;
 /**
  * Whether the pattern is proven to match in linear time, the name staying
  * honest: the constraint passes only when one match attempt is proven
- * linear and the unanchored search carries no quadratic-cost witness.
+ * linear and the unanchored search was read and carries no quadratic-cost
+ * witness. For every match, it also asks that of the search of the
+ * functions that look for every match, preg_match_all(), preg_replace()
+ * and preg_split() among them, which retry after an empty match and start
+ * again where each match ends.
  *
  * The failure's first line carries the verdict's stable prefix, so a
  * quarantine can tell a held witness from an unproven verdict apart:
  * "proven unsafe:" for an unsafe attempt or a quadratic search,
- * "could not analyze:" for a budget, a model or a parse refusal.
+ * "could not analyze:" for a budget, a model or a parse refusal, or a
+ * search the analysis did not read.
  */
 final class IsLinearPattern extends Constraint
 {
     private ?string $failure = null;
 
     /**
+     * @param bool $everyMatch whether the pattern must be linear for the functions that look for every match too
+     */
+    public function __construct(private readonly bool $everyMatch = false) {}
+
+    /**
      * Returns a string representation of the constraint.
      */
     public function toString(): string
     {
-        return 'is proven to match in linear time';
+        return $this->everyMatch ? 'is proven to find every match in linear time' : 'is proven to match in linear time';
     }
 
     /**
@@ -59,7 +69,7 @@ final class IsLinearPattern extends Constraint
             return false;
         }
 
-        $this->failure = PatternLab::linearFailure($other);
+        $this->failure = PatternLab::linearFailure($other, $this->everyMatch);
 
         return null === $this->failure;
     }
