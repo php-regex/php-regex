@@ -1,0 +1,23 @@
+{% comment %}
+  The one pager of the site: the page before and the page after, two
+  cards and nothing else. Each caller works out its own neighbours (the
+  reading order of nav.yml or of the tutorial track, the rules of a
+  reference section, the articles by date) and hands them over as
+  prev_url, prev_title, next_url and next_title. A side with no
+  neighbour leaves its column empty, so a lone card keeps its side and
+  its width; with neither, nothing is written.
+{% endcomment %}
+{% assign pager_prev = false %}
+{% assign pager_next = false %}
+{% if include.prev_url and include.prev_url != '' %}{% assign pager_prev = true %}{% endif %}
+{% if include.next_url and include.next_url != '' %}{% assign pager_next = true %}{% endif %}
+{% if pager_prev or pager_next %}
+  <nav class="pager" aria-label="Pagination">
+    {% if pager_prev %}
+      <a class="pager-prev" rel="prev" href="{{ include.prev_url }}"><span class="pager-label"><svg class="icon" data-icon="chevron-left" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg>Previous</span><span class="pager-title">{{ include.prev_title }}</span></a>
+    {% endif %}
+    {% if pager_next %}
+      <a class="pager-next" rel="next" href="{{ include.next_url }}"><span class="pager-label">Next<svg class="icon" data-icon="chevron-right" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span><span class="pager-title">{{ include.next_title }}</span></a>
+    {% endif %}
+  </nav>
+{% endif %}

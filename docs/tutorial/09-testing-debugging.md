@@ -286,7 +286,3 @@ echo $regex->explain('/^[a-z]+$/i'), PHP_EOL;
 //   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 10: Real-World Patterns in PHP](10-real-world-php.md)

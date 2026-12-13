@@ -771,51 +771,114 @@ body {
   color: var(--amber-deep);
 }
 
-/* ---- Pager — two cards, the way out of a page ------------------------------ */
+/* ---- Pager — two cards, the way out of a page ------------------------------
+ * The one pager of the site, under every docs page, tutorial chapter,
+ * rule and article: the page before on the left, the page after on the
+ * right, each a card with its direction in the label voice and the
+ * destination under it. The two columns are fixed, so a page with one
+ * neighbour keeps its card on its own side and at its own width, the way
+ * the first and the last page of a track end. On a phone the two stack,
+ * each still aligned to the side it leads to. */
 
 .pager {
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
   margin-top: 4rem;
-  padding-top: 0;
-  border-top: 0;
 }
 
-.pager a.pager-prev,
-.pager a.pager-next {
-  flex: 1 1 0;
-  max-width: none;
+.pager a {
+  display: flex;
+  flex-direction: column;
   gap: .25rem;
+  min-width: 0;
+  min-height: 44px;
   padding: 1rem 1.25rem;
   border-radius: var(--radius-l);
   box-shadow: inset 0 0 0 1px var(--line-soft);
+  color: var(--ink);
+  text-decoration: none;
   transition: box-shadow .15s ease, background-color .15s ease;
 }
 
-.pager a.pager-prev:hover,
-.pager a.pager-next:hover {
+.pager a.pager-next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.pager a:hover,
+.pager a:focus-visible {
   background: var(--amber-tint);
   box-shadow: inset 0 0 0 1px var(--amber-ring);
+  text-decoration: none;
 }
 
 .pager-label {
   @include label;
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
 }
 
 .pager-label .icon {
+  flex: none;
   color: var(--mute);
+  transition: transform .15s ease, color .15s ease;
+}
+
+.pager a:hover .pager-label .icon,
+.pager a:focus-visible .pager-label .icon {
+  color: var(--amber);
+}
+
+.pager a.pager-prev:hover .pager-label .icon,
+.pager a.pager-prev:focus-visible .pager-label .icon {
+  transform: translateX(-3px);
+}
+
+.pager a.pager-next:hover .pager-label .icon,
+.pager a.pager-next:focus-visible .pager-label .icon {
+  transform: translateX(3px);
 }
 
 .pager-title {
   font-family: var(--font-body);
   font-size: .9375rem;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: -0.01em;
+  text-wrap: balance;
+  transition: color .15s ease;
 }
 
 .pager a:hover .pager-title,
 .pager a:focus-visible .pager-title {
   color: var(--amber);
-  text-decoration: none;
+}
+
+/* In an article's footer the pager comes after the signature, which keeps
+   its own distance, and before the list of more articles. */
+.article-footer .pager {
+  margin: 0 0 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .pager {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .pager a.pager-next {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager a,
+  .pager-label .icon,
+  .pager-title {
+    transition: none;
+  }
 }
 
 /* ==========================================================================

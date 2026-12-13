@@ -252,7 +252,3 @@ echo $regex->explain('/cat/i'), PHP_EOL;
 {: data-run="library" }
 
 **You do not need these to learn regex.** They're here to help debug or visualize once you already understand the pattern you're looking at.
-
----
-
-**Next:** [Chapter 2: Character Classes & Escapes](02-character-classes.md)

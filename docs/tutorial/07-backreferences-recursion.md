@@ -260,7 +260,3 @@ echo $regex->explain('/(?<word>\w+)\s+\k<word>\b/'), PHP_EOL;
 //   Assertion: a word boundary
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 8: Performance & ReDoS](08-performance-redos.md)

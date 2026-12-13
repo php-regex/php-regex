@@ -6,8 +6,8 @@
   shows the full documentation map — a tutorial reader is still a
   reader, and the track's own submenu opens on every chapter — while
   the breadcrumb and the pager read nav-tutorial.yml, so the two
-  orientation devices that belong to the track (where am I in the ten
-  chapters, what comes next) still speak its order.
+  orientation devices that belong to the track (where am I, what comes
+  next) still speak its order.
 {% endcomment %}
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -32,7 +32,7 @@
         {% endcapture %}
         {% capture h1_with_banner %}</h1>{{ tutorial_banner }}{% endcapture %}
         {{ content | replace: '</h1>', h1_with_banner }}
-        {% include pager.html nav=tutorial_nav numbered=true %}
+        {% include pager.html nav=tutorial_nav %}
         {% unless page.sponsor == false %}{% include sponsor.html %}{% endunless %}
       </main>
       {% include toc.html %}
