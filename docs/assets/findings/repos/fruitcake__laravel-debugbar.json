@@ -1,7 +1,7 @@
 {
     "repo": "fruitcake/laravel-debugbar",
     "github": "fruitcake/laravel-debugbar",
-    "sha": "70fb7f346f5e176ee1ef921fd901c8921ef76a9b",
+    "sha": "65bfe88a4266e724e10140846ca8fd77381ecb51",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/fruitcake/laravel-debugbar/blob/70fb7f346f5e176ee1ef921fd901c8921ef76a9b/src/Support/Explain.php#L16-L22",
+            "permalink": "https://github.com/fruitcake/laravel-debugbar/blob/65bfe88a4266e724e10140846ca8fd77381ecb51/src/Support/Explain.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,

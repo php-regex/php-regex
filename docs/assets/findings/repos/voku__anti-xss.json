@@ -1,7 +1,7 @@
 {
     "repo": "voku/anti-xss",
     "github": "voku/anti-xss",
-    "sha": "50c82fd627da92c634bca97e235af71286ecd664",
+    "sha": "74151661747c991ab3893c201b0a1a2a9609a1bd",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -9,442 +9,11 @@
     },
     "findings": [
         {
-            "id": "f-d285b49809",
+            "id": "f-593fe81509",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 1685,
-            "column": 31,
-            "pattern": "/(?<html_entity>&[A-Za-z]{2,};{0})/",
-            "source": "preg_match_all()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.zero",
-                    "message": "Quantifier always repeats zero times; it can be removed.",
-                    "hint": "Remove the quantified element or replace it with an empty pattern.",
-                    "docs": "https://php-regex.com/reference/rules/zero-quantifier/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "/(?<html_entity>&[A-Za-z]{2,})/",
-                "changes": [
-                    "Removed an item repeated zero times."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/50c82fd627da92c634bca97e235af71286ecd664/src/voku/helper/AntiXSS.php#L1682-L1688",
-            "snippet": [
-                {
-                    "number": 1682,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1683,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // decode-again, for e.g. HHVM or miss configured applications ...",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1684,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $entityMatches = \\strpos($str, '&') !== false",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1685,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            ? \\preg_match_all(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "(?<",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "html_entity",
-                            "pg-snippet-pattern pg-tok-identifier"
-                        ],
-                        [
-                            ">",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "&",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Za",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{2,}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ";",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "{0}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $str, $matches)",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1686,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            : 0;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1687,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        if ($entityMatches === false) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1688,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            return $this->_failClosedNeutralize($str);",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-e63a6f544c",
-            "file": "src/voku/helper/AntiXSS.php",
-            "line": 1794,
-            "column": 32,
-            "pattern": "#\\s*[\\p{L}\\d_\\-\\[\\]]+\\s*=\\s*(?:([\"'])(?:[^\\1]*?)\\1|\\\\\"(?:[^\"]*?)\\\\\")#u",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.backrefAsOctal",
-                    "message": "Suspicious \\1 inside character class: this is octal (\\x01), not a backreference to group 1.",
-                    "hint": "Backreferences do not work inside character classes. If you intended to match the same text as group 1, move the check outside the class.",
-                    "docs": "https://php-regex.com/reference/rules/backreference-written-inside-a-character-class/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/50c82fd627da92c634bca97e235af71286ecd664/src/voku/helper/AntiXSS.php#L1791-L1797",
-            "snippet": [
-                {
-                    "number": 1791,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1792,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        if (\\strpos($str, '=') !== false) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1793,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            $matchesTmp = [];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1794,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "            while (\\preg_match(",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{L}\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "_\\-\\[\\]",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "=",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "(?:(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"\\'",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            ")(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\1",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\\\1",
-                            "pg-snippet-pattern pg-tok-backref"
-                        ],
-                        [
-                            "|",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\\\\\\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "(?:",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "\\\\\\\"",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "u",
-                            "pg-snippet-pattern pg-tok-flag"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", $str, $matches)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1795,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $matchesTmp[] = $matches[0];",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1796,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "                $str = \\str_replace($matches[0], '', $str);",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 1797,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
-            "id": "f-08f42adba1",
-            "file": "src/voku/helper/AntiXSS.php",
-            "line": 2562,
-            "column": 21,
-            "pattern": "#(?:%3C|¼|<)[^\\p{L}@]*/*[^\\p{L}@]*(?:[\\p{L}_][\\p{L}\\p{N}_.-]*+:)?(?:script[^\\p{L}@]+).*(?:%3E|¾|>)?#iUus",
+            "line": 3125,
+            "column": 25,
+            "pattern": "#(?:%3C|¼|<)(?:(?!%3C)[^\\p{L}@])*+(*SKIP)(?:%3)?(?:\\p{L}(?:(?!¼)[\\p{L}\\p{N}_.-])*+:)?(?:script[^\\p{L}@]+).*(?:%3E|¾|>)?#iUus",
             "source": "preg_replace()",
             "location": null,
             "level": "warn",
@@ -474,44 +43,44 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/50c82fd627da92c634bca97e235af71286ecd664/src/voku/helper/AntiXSS.php#L2559-L2565",
+            "permalink": "https://github.com/voku/anti-xss/blob/74151661747c991ab3893c201b0a1a2a9609a1bd/src/voku/helper/AntiXSS.php#L3122-L3128",
             "snippet": [
                 {
-                    "number": 2559,
+                    "number": 3122,
                     "focus": false,
                     "runs": [
                         [
-                            "            if (\\stripos($str, 'script') !== false) {",
+                            "                    //       them; a \"%3C\" ends them, so that it stays a possible start (\"(?:%3)?\" is for",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2560,
+                    "number": 3123,
                     "focus": false,
                     "runs": [
                         [
-                            "                // INFO: US-ASCII: ¼ === <",
+                            "                    //       \"<%3Cx:script>\")",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2561,
+                    "number": 3124,
                     "focus": false,
                     "runs": [
                         [
-                            "                $strTmp = \\preg_replace(",
+                            "                    $strTmp = \\preg_replace(",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2562,
+                    "number": 3125,
                     "focus": true,
                     "runs": [
                         [
-                            "                    ",
+                            "                        ",
                             ""
                         ],
                         [
@@ -547,6 +116,14 @@
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
+                            ")(?:(?!",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "%3C",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
                             ")",
                             "pg-snippet-pattern pg-tok-group"
                         ],
@@ -567,35 +144,31 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "*",
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "*+",
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
-                            "/",
+                            "(*SKIP)",
+                            "pg-snippet-pattern pg-tok-keyword"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "%3",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
-                            "[^",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\p{L}",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "@",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
+                            "?",
                             "pg-snippet-pattern pg-tok-quantifier"
                         ],
                         [
@@ -603,19 +176,23 @@
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
                             "\\p{L}",
                             "pg-snippet-pattern pg-tok-escape"
                         ],
                         [
-                            "_",
+                            "(?:(?!",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "¼",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
-                            "][",
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
@@ -629,6 +206,10 @@
                         [
                             "]",
                             "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ")",
+                            "pg-snippet-pattern pg-tok-group"
                         ],
                         [
                             "*+",
@@ -737,31 +318,31 @@
                     ]
                 },
                 {
-                    "number": 2563,
+                    "number": 3126,
                     "focus": false,
                     "runs": [
                         [
-                            "                    $this->_replacement,",
+                            "                        $this->_replacement,",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2564,
+                    "number": 3127,
                     "focus": false,
                     "runs": [
                         [
-                            "                    $str",
+                            "                        $str",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 2565,
+                    "number": 3128,
                     "focus": false,
                     "runs": [
                         [
-                            "                );",
+                            "                    );",
                             ""
                         ]
                     ]
@@ -769,11 +350,11 @@
             ]
         },
         {
-            "id": "f-91271a90e9",
+            "id": "f-141de74014",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 3071,
+            "line": 3939,
             "column": 17,
-            "pattern": "#<(?!!--|!\\[)((?<start>/*\\s*)((?<tagName>[\\p{L}:]+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS",
+            "pattern": "#<!\\[[^>]*+>(*SKIP)(*FAIL)|<(?![\\t\\n\\f\\r ]|!--)((?<start>/*\\s*)((?<tagName>[\\p{L}:]+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS",
             "source": "preg_replace_callback()",
             "location": null,
             "level": "warn",
@@ -796,40 +377,40 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/50c82fd627da92c634bca97e235af71286ecd664/src/voku/helper/AntiXSS.php#L3068-L3074",
+            "permalink": "https://github.com/voku/anti-xss/blob/74151661747c991ab3893c201b0a1a2a9609a1bd/src/voku/helper/AntiXSS.php#L3936-L3942",
             "snippet": [
                 {
-                    "number": 3068,
+                    "number": 3936,
                     "focus": false,
                     "runs": [
                         [
-                            "            }",
+                            "                // INFO: a \"<\" + whitespace is always text for the HTML tokenizer (only a \"<\" + ASCII letter, \"/\",",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 3069,
+                    "number": 3937,
                     "focus": false,
                     "runs": [
                         [
-                            "",
+                            "                //       \"!\" or \"?\" starts markup), so it's no tag here: otherwise e.g. \"a < (b)\" was encoded and",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 3070,
+                    "number": 3938,
                     "focus": false,
                     "runs": [
                         [
-                            "            $str = $this->_failClosedOnNull(\\preg_replace_callback(",
+                            "                //       reported as XSS, and in \"<p>1 < 2</p><b>x</b>\" the \"<\" of every following tag was encoded",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 3071,
+                    "number": 3939,
                     "focus": true,
                     "runs": [
                         [
@@ -845,6 +426,38 @@
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
+                            "<!\\[",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "[^",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "*+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            ">",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "(*SKIP)(*FAIL)",
+                            "pg-snippet-pattern pg-tok-keyword"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
                             "<",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
@@ -853,15 +466,19 @@
                             "pg-snippet-pattern pg-tok-group"
                         ],
                         [
-                            "!--",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "|",
+                            "[",
                             "pg-snippet-pattern pg-tok-meta"
                         ],
                         [
-                            "!\\[",
+                            "\\t\\n\\f\\r ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "!--",
                             "pg-snippet-pattern pg-tok-literal"
                         ],
                         [
@@ -1051,7 +668,7 @@
                     ]
                 },
                 {
-                    "number": 3072,
+                    "number": 3940,
                     "focus": false,
                     "runs": [
                         [
@@ -1061,7 +678,7 @@
                     ]
                 },
                 {
-                    "number": 3073,
+                    "number": 3941,
                     "focus": false,
                     "runs": [
                         [
@@ -1071,7 +688,7 @@
                     ]
                 },
                 {
-                    "number": 3074,
+                    "number": 3942,
                     "focus": false,
                     "runs": [
                         [

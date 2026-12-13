@@ -1,7 +1,7 @@
 {
     "repo": "twigphp/Twig",
     "github": "twigphp/Twig",
-    "sha": "09e97e54dd0a6fff1945841a2a6e630be7e5f133",
+    "sha": "c7a9e141452aac46d7dabc7afabc5e2c00f63ad0",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -58,7 +58,7 @@
                 "limit": 100000
             },
             "subject": "--TEST----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)--",
-            "permalink": "https://github.com/twigphp/Twig/blob/09e97e54dd0a6fff1945841a2a6e630be7e5f133/src/Test/IntegrationTestCase.php#L188-L194",
+            "permalink": "https://github.com/twigphp/Twig/blob/c7a9e141452aac46d7dabc7afabc5e2c00f63ad0/src/Test/IntegrationTestCase.php#L188-L194",
             "snippet": [
                 {
                     "number": 188,
@@ -467,7 +467,7 @@
                 "limit": 100000
             },
             "subject": "--TEST----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)----TEMPLATE()--)--!--EXPECT--",
-            "permalink": "https://github.com/twigphp/Twig/blob/09e97e54dd0a6fff1945841a2a6e630be7e5f133/src/Test/IntegrationTestCase.php#L195-L201",
+            "permalink": "https://github.com/twigphp/Twig/blob/c7a9e141452aac46d7dabc7afabc5e2c00f63ad0/src/Test/IntegrationTestCase.php#L195-L201",
             "snippet": [
                 {
                     "number": 195,

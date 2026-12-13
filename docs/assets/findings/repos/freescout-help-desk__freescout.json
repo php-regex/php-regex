@@ -958,8 +958,15 @@
             "pattern": "/<!--(.|\\s)*?-->/",
             "source": "preg_replace()",
             "location": null,
-            "level": "warn",
+            "level": "fail",
             "issues": [
+                {
+                    "level": "fail",
+                    "rule": "regex.lint.redos",
+                    "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
+                    "hint": "Attack: \"<!--\" . \"  \" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off). The risky part is: .|\\s Hotspot offsets: 5-9 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic backtracking. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Make alternatives mutually exclusive or order longer alternatives first. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
+                },
                 {
                     "level": "warn",
                     "rule": "regex.lint.overlap.charset",
@@ -969,8 +976,16 @@
                 }
             ],
             "rewrite": null,
-            "witness": null,
-            "subject": "",
+            "witness": {
+                "prefix": "<!--",
+                "pump": "  ",
+                "suffix": "!>",
+                "n": 28,
+                "length": 20,
+                "pcre": "10.49",
+                "limit": 100000
+            },
+            "subject": "<!--                                                        !>",
             "permalink": "https://github.com/freescout-help-desk/freescout/blob/e84ef40267075c8f76ebda80c023fd3f5a08d69d/app/Misc/Helper.php#L2114-L2120",
             "snippet": [
                 {
@@ -1025,23 +1040,23 @@
                         ],
                         [
                             "(",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             ".|",
-                            "pg-snippet-pattern pg-tok-meta"
+                            "pg-snippet-pattern pg-tok-meta pg-snippet-hot"
                         ],
                         [
                             "\\s",
-                            "pg-snippet-pattern pg-tok-escape"
+                            "pg-snippet-pattern pg-tok-escape pg-snippet-hot"
                         ],
                         [
                             ")",
-                            "pg-snippet-pattern pg-tok-group"
+                            "pg-snippet-pattern pg-tok-group pg-snippet-hot"
                         ],
                         [
                             "*?",
-                            "pg-snippet-pattern pg-tok-quantifier"
+                            "pg-snippet-pattern pg-tok-quantifier pg-snippet-hot"
                         ],
                         [
                             "-->",

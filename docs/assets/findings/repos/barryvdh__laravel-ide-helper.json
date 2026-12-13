@@ -1,7 +1,7 @@
 {
     "repo": "barryvdh/laravel-ide-helper",
     "github": "barryvdh/laravel-ide-helper",
-    "sha": "66f7ec11122bcb009aba7c2fea31faf5cee46634",
+    "sha": "be4a51110926221ebf0cf0605ae518238f31e028",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -51,7 +51,7 @@
                 "limit": 100000
             },
             "subject": "#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]#[!]!",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/66f7ec11122bcb009aba7c2fea31faf5cee46634/src/Console/ModelsCommand.php#L1273-L1279",
+            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Console/ModelsCommand.php#L1273-L1279",
             "snippet": [
                 {
                     "number": 1273,
@@ -223,7 +223,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/66f7ec11122bcb009aba7c2fea31faf5cee46634/src/Console/ModelsCommand.php#L1855-L1861",
+            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Console/ModelsCommand.php#L1855-L1861",
             "snippet": [
                 {
                     "number": 1855,
@@ -398,7 +398,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/66f7ec11122bcb009aba7c2fea31faf5cee46634/src/Parsers/PhpDocReturnTypeParser.php#L60-L66",
+            "permalink": "https://github.com/barryvdh/laravel-ide-helper/blob/be4a51110926221ebf0cf0605ae518238f31e028/src/Parsers/PhpDocReturnTypeParser.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,

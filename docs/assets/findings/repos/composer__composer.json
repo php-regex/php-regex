@@ -1,7 +1,7 @@
 {
     "repo": "composer/composer",
     "github": "composer/composer",
-    "sha": "0b486cdccbd6cfd7f4f8c831e47a38a25818eb53",
+    "sha": "85321667f66ea468c943928cc05b5c7851c437d2",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Command/GlobalCommand.php#L154-L160",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Command/GlobalCommand.php#L154-L160",
             "snippet": [
                 {
                     "number": 154,
@@ -241,7 +241,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Command/PackageDiscoveryTrait.php#L221-L227",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Command/PackageDiscoveryTrait.php#L221-L227",
             "snippet": [
                 {
                     "number": 221,
@@ -452,7 +452,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Downloader/GitDownloader.php#L360-L366",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Downloader/GitDownloader.php#L360-L366",
             "snippet": [
                 {
                     "number": 360,
@@ -595,7 +595,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Downloader/SvnDownloader.php#L146-L152",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Downloader/SvnDownloader.php#L146-L152",
             "snippet": [
                 {
                     "number": 146,
@@ -738,7 +738,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Installer/BinaryInstaller.php#L127-L133",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Installer/BinaryInstaller.php#L127-L133",
             "snippet": [
                 {
                     "number": 127,
@@ -913,7 +913,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Installer/BinaryInstaller.php#L346-L352",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Installer/BinaryInstaller.php#L346-L352",
             "snippet": [
                 {
                     "number": 346,
@@ -1095,7 +1095,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Json/JsonManipulator.php#L266-L272",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Json/JsonManipulator.php#L266-L272",
             "snippet": [
                 {
                     "number": 266,
@@ -1190,7 +1190,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Package/Version/VersionGuesser.php#L184-L190",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Package/Version/VersionGuesser.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
@@ -1329,7 +1329,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Repository/Vcs/GitDriver.php#L209-L215",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Repository/Vcs/GitDriver.php#L209-L215",
             "snippet": [
                 {
                     "number": 209,
@@ -1476,7 +1476,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Repository/Vcs/HgDriver.php#L199-L205",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Repository/Vcs/HgDriver.php#L199-L205",
             "snippet": [
                 {
                     "number": 199,
@@ -1683,7 +1683,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Util/Perforce.php#L410-L416",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Util/Perforce.php#L410-L416",
             "snippet": [
                 {
                     "number": 410,
@@ -1830,7 +1830,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/composer/blob/0b486cdccbd6cfd7f4f8c831e47a38a25818eb53/src/Composer/Util/ProcessExecutor.php#L128-L134",
+            "permalink": "https://github.com/composer/composer/blob/85321667f66ea468c943928cc05b5c7851c437d2/src/Composer/Util/ProcessExecutor.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,

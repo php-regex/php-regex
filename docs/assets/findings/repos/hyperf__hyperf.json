@@ -1,7 +1,7 @@
 {
     "repo": "hyperf/hyperf",
     "github": "hyperf/hyperf",
-    "sha": "159d83f8e62fecbb1a543567175b5233f4ae8a8e",
+    "sha": "48cdfb1c82d32b8a2810532a7249026cd82998cc",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/crontab/src/Parser.php#L68-L74",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/crontab/src/Parser.php#L68-L74",
             "snippet": [
                 {
                     "number": 68,
@@ -676,7 +676,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/crontab/src/Parser.php#L69-L75",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/crontab/src/Parser.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -1235,7 +1235,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/crontab/src/Parser.php#L149-L155",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/crontab/src/Parser.php#L149-L155",
             "snippet": [
                 {
                     "number": 149,
@@ -1367,7 +1367,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/database/src/Commands/Ast/ModelRewriteInheritanceVisitor.php#L28-L34",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/database/src/Commands/Ast/ModelRewriteInheritanceVisitor.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -1619,7 +1619,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/rpn/src/Calculator.php#L90-L96",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/rpn/src/Calculator.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -1801,7 +1801,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/stringable/src/Str.php#L1255-L1261",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/stringable/src/Str.php#L1255-L1261",
             "snippet": [
                 {
                     "number": 1255,
@@ -1896,7 +1896,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/stringable/src/Str.php#L1273-L1279",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/stringable/src/Str.php#L1273-L1279",
             "snippet": [
                 {
                     "number": 1273,
@@ -1991,7 +1991,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/stringable/src/Str.php#L1291-L1297",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/stringable/src/Str.php#L1291-L1297",
             "snippet": [
                 {
                     "number": 1291,
@@ -2086,7 +2086,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/view-engine/src/Compiler/BladeCompiler.php#L376-L382",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/view-engine/src/Compiler/BladeCompiler.php#L376-L382",
             "snippet": [
                 {
                     "number": 376,
@@ -2260,7 +2260,7 @@
                 "limit": 100000
             },
             "subject": "<x- -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=! \">",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/view-engine/src/Compiler/ComponentTagCompiler.php#L252-L258",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/view-engine/src/Compiler/ComponentTagCompiler.php#L252-L258",
             "snippet": [
                 {
                     "number": 252,
@@ -2348,7 +2348,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"<x-\" . \" -=! \" x n . \"\\\"/>\" Replayed on PCRE2 10.49: preg_match fails from length 71 (backtrack_limit 100000, JIT off). The risky part is: (?:[^}]+?)? Hotspot offsets: 285-296 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"<x-\" . \" -=! \" x n . \"!>\" Replayed on PCRE2 10.49: preg_match fails from length 70 (backtrack_limit 100000, JIT off). The risky part is: (?:[^}]+?)? Hotspot offsets: 285-296 Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). A count of variable length in a loop splits a run in many ways, as nested unbounded quantifiers do. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Suggested (verify behavior): replace * with *+ in groups to prevent backtracking or wrap in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -2363,14 +2363,14 @@
             "witness": {
                 "prefix": "<x-",
                 "pump": " -=! ",
-                "suffix": "\\\"/>",
+                "suffix": "!>",
                 "n": 52,
-                "length": 71,
+                "length": 70,
                 "pcre": "10.49",
                 "limit": 100000
             },
-            "subject": "<x- -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=! \"/>",
-            "permalink": "https://github.com/hyperf/hyperf/blob/159d83f8e62fecbb1a543567175b5233f4ae8a8e/src/view-engine/src/Compiler/ComponentTagCompiler.php#L301-L307",
+            "subject": "<x- -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=!  -=! !>",
+            "permalink": "https://github.com/hyperf/hyperf/blob/48cdfb1c82d32b8a2810532a7249026cd82998cc/src/view-engine/src/Compiler/ComponentTagCompiler.php#L301-L307",
             "snippet": [
                 {
                     "number": 301,

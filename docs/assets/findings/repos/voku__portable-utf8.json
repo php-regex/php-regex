@@ -1,7 +1,7 @@
 {
     "repo": "voku/portable-utf8",
     "github": "voku/portable-utf8",
-    "sha": "76a0dfda0f4e7067e7a170b140e3f0aa60513c6d",
+    "sha": "33a054d8efcf8837bce5efcc3c0a4a4de5430acf",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-0b6062682f",
             "file": "src/voku/helper/UTF8.php",
-            "line": 1224,
+            "line": 1230,
             "column": 13,
             "pattern": "#@media\\s+(?:only\\s)?(?:[\\s{(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#isumU",
             "source": "preg_replace()",
@@ -48,10 +48,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L1221-L1227",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L1227-L1233",
             "snippet": [
                 {
-                    "number": 1221,
+                    "number": 1227,
                     "focus": false,
                     "runs": [
                         [
@@ -61,7 +61,7 @@
                     ]
                 },
                 {
-                    "number": 1222,
+                    "number": 1228,
                     "focus": false,
                     "runs": [
                         [
@@ -71,7 +71,7 @@
                     ]
                 },
                 {
-                    "number": 1223,
+                    "number": 1229,
                     "focus": false,
                     "runs": [
                         [
@@ -81,7 +81,7 @@
                     ]
                 },
                 {
-                    "number": 1224,
+                    "number": 1230,
                     "focus": true,
                     "runs": [
                         [
@@ -243,7 +243,7 @@
                     ]
                 },
                 {
-                    "number": 1225,
+                    "number": 1231,
                     "focus": false,
                     "runs": [
                         [
@@ -253,7 +253,7 @@
                     ]
                 },
                 {
-                    "number": 1226,
+                    "number": 1232,
                     "focus": false,
                     "runs": [
                         [
@@ -263,7 +263,7 @@
                     ]
                 },
                 {
-                    "number": 1227,
+                    "number": 1233,
                     "focus": false,
                     "runs": [
                         [
@@ -277,7 +277,7 @@
         {
             "id": "f-d555375198",
             "file": "src/voku/helper/UTF8.php",
-            "line": 2913,
+            "line": 2919,
             "column": 25,
             "pattern": "/^(?:\\\\u|U\\+|)([a-zA-Z0-9]{4,6})$/",
             "source": "preg_match()",
@@ -295,10 +295,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L2910-L2916",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L2916-L2922",
             "snippet": [
                 {
-                    "number": 2910,
+                    "number": 2916,
                     "focus": false,
                     "runs": [
                         [
@@ -308,7 +308,7 @@
                     ]
                 },
                 {
-                    "number": 2911,
+                    "number": 2917,
                     "focus": false,
                     "runs": [
                         [
@@ -318,7 +318,7 @@
                     ]
                 },
                 {
-                    "number": 2912,
+                    "number": 2918,
                     "focus": false,
                     "runs": [
                         [
@@ -328,7 +328,7 @@
                     ]
                 },
                 {
-                    "number": 2913,
+                    "number": 2919,
                     "focus": true,
                     "runs": [
                         [
@@ -434,7 +434,7 @@
                     ]
                 },
                 {
-                    "number": 2914,
+                    "number": 2920,
                     "focus": false,
                     "runs": [
                         [
@@ -444,7 +444,7 @@
                     ]
                 },
                 {
-                    "number": 2915,
+                    "number": 2921,
                     "focus": false,
                     "runs": [
                         [
@@ -454,7 +454,7 @@
                     ]
                 },
                 {
-                    "number": 2916,
+                    "number": 2922,
                     "focus": false,
                     "runs": [
                         [
@@ -468,7 +468,7 @@
         {
             "id": "f-b24857c19f",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3803,
+            "line": 3815,
             "column": 25,
             "pattern": "/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
             "source": "preg_match()",
@@ -501,10 +501,10 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L3800-L3806",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L3812-L3818",
             "snippet": [
                 {
-                    "number": 3800,
+                    "number": 3812,
                     "focus": false,
                     "runs": [
                         [
@@ -514,7 +514,7 @@
                     ]
                 },
                 {
-                    "number": 3801,
+                    "number": 3813,
                     "focus": false,
                     "runs": [
                         [
@@ -524,7 +524,7 @@
                     ]
                 },
                 {
-                    "number": 3802,
+                    "number": 3814,
                     "focus": false,
                     "runs": [
                         [
@@ -534,7 +534,7 @@
                     ]
                 },
                 {
-                    "number": 3803,
+                    "number": 3815,
                     "focus": true,
                     "runs": [
                         [
@@ -744,7 +744,7 @@
                     ]
                 },
                 {
-                    "number": 3804,
+                    "number": 3816,
                     "focus": false,
                     "runs": [
                         [
@@ -754,7 +754,7 @@
                     ]
                 },
                 {
-                    "number": 3805,
+                    "number": 3817,
                     "focus": false,
                     "runs": [
                         [
@@ -764,7 +764,7 @@
                     ]
                 },
                 {
-                    "number": 3806,
+                    "number": 3818,
                     "focus": false,
                     "runs": [
                         [
@@ -778,7 +778,7 @@
         {
             "id": "f-f1048ef23c",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3810,
+            "line": 3822,
             "column": 25,
             "pattern": "/<\\/?[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:(?:\\s+[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u",
             "source": "preg_match()",
@@ -811,10 +811,10 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L3807-L3813",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L3819-L3825",
             "snippet": [
                 {
-                    "number": 3807,
+                    "number": 3819,
                     "focus": false,
                     "runs": [
                         [
@@ -824,7 +824,7 @@
                     ]
                 },
                 {
-                    "number": 3808,
+                    "number": 3820,
                     "focus": false,
                     "runs": [
                         [
@@ -834,7 +834,7 @@
                     ]
                 },
                 {
-                    "number": 3809,
+                    "number": 3821,
                     "focus": false,
                     "runs": [
                         [
@@ -844,7 +844,7 @@
                     ]
                 },
                 {
-                    "number": 3810,
+                    "number": 3822,
                     "focus": true,
                     "runs": [
                         [
@@ -854,7 +854,7 @@
                     ]
                 },
                 {
-                    "number": 3811,
+                    "number": 3823,
                     "focus": false,
                     "runs": [
                         [
@@ -864,7 +864,7 @@
                     ]
                 },
                 {
-                    "number": 3812,
+                    "number": 3824,
                     "focus": false,
                     "runs": [
                         [
@@ -874,7 +874,7 @@
                     ]
                 },
                 {
-                    "number": 3813,
+                    "number": 3825,
                     "focus": false,
                     "runs": [
                         [
@@ -888,7 +888,7 @@
         {
             "id": "f-787dda2fea",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3852,
+            "line": 3864,
             "column": 22,
             "pattern": "/^(?:http(?:s)?:\\/\\/).*?(?:\\.localhost)/iu",
             "source": "preg_match()",
@@ -911,10 +911,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L3849-L3855",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L3861-L3867",
             "snippet": [
                 {
-                    "number": 3849,
+                    "number": 3861,
                     "focus": false,
                     "runs": [
                         [
@@ -924,7 +924,7 @@
                     ]
                 },
                 {
-                    "number": 3850,
+                    "number": 3862,
                     "focus": false,
                     "runs": [
                         [
@@ -934,7 +934,7 @@
                     ]
                 },
                 {
-                    "number": 3851,
+                    "number": 3863,
                     "focus": false,
                     "runs": [
                         [
@@ -944,7 +944,7 @@
                     ]
                 },
                 {
-                    "number": 3852,
+                    "number": 3864,
                     "focus": true,
                     "runs": [
                         [
@@ -1034,7 +1034,7 @@
                     ]
                 },
                 {
-                    "number": 3853,
+                    "number": 3865,
                     "focus": false,
                     "runs": [
                         [
@@ -1044,7 +1044,7 @@
                     ]
                 },
                 {
-                    "number": 3854,
+                    "number": 3866,
                     "focus": false,
                     "runs": [
                         [
@@ -1054,7 +1054,7 @@
                     ]
                 },
                 {
-                    "number": 3855,
+                    "number": 3867,
                     "focus": false,
                     "runs": [
                         [
@@ -1068,7 +1068,7 @@
         {
             "id": "f-d042ed9ad0",
             "file": "src/voku/helper/UTF8.php",
-            "line": 3859,
+            "line": 3871,
             "column": 18,
             "pattern": "/^(?:http(?:s)?:\\/\\/)(?:[\\p{L}0-9][\\p{L}0-9_-]*(?:\\.[\\p{L}0-9][\\p{L}0-9_-]*))(?:\\d+)?(?:\\/\\.*)?/iu",
             "source": "preg_match()",
@@ -1091,10 +1091,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L3856-L3862",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L3868-L3874",
             "snippet": [
                 {
-                    "number": 3856,
+                    "number": 3868,
                     "focus": false,
                     "runs": [
                         [
@@ -1104,7 +1104,7 @@
                     ]
                 },
                 {
-                    "number": 3857,
+                    "number": 3869,
                     "focus": false,
                     "runs": [
                         [
@@ -1114,7 +1114,7 @@
                     ]
                 },
                 {
-                    "number": 3858,
+                    "number": 3870,
                     "focus": false,
                     "runs": [
                         [
@@ -1124,7 +1124,7 @@
                     ]
                 },
                 {
-                    "number": 3859,
+                    "number": 3871,
                     "focus": true,
                     "runs": [
                         [
@@ -1338,7 +1338,7 @@
                     ]
                 },
                 {
-                    "number": 3860,
+                    "number": 3872,
                     "focus": false,
                     "runs": [
                         [
@@ -1348,7 +1348,7 @@
                     ]
                 },
                 {
-                    "number": 3861,
+                    "number": 3873,
                     "focus": false,
                     "runs": [
                         [
@@ -1358,7 +1358,7 @@
                     ]
                 },
                 {
-                    "number": 3862,
+                    "number": 3874,
                     "focus": false,
                     "runs": [
                         [
@@ -1372,7 +1372,7 @@
         {
             "id": "f-91dd0ed1fd",
             "file": "src/voku/helper/UTF8.php",
-            "line": 5300,
+            "line": 5340,
             "column": 39,
             "pattern": "#/\r\n|\r|\n|<br.*/?>#isU",
             "source": "preg_replace()",
@@ -1390,10 +1390,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/portable-utf8/blob/76a0dfda0f4e7067e7a170b140e3f0aa60513c6d/src/voku/helper/UTF8.php#L5297-L5303",
+            "permalink": "https://github.com/voku/portable-utf8/blob/33a054d8efcf8837bce5efcc3c0a4a4de5430acf/src/voku/helper/UTF8.php#L5337-L5343",
             "snippet": [
                 {
-                    "number": 5297,
+                    "number": 5337,
                     "focus": false,
                     "runs": [
                         [
@@ -1403,7 +1403,7 @@
                     ]
                 },
                 {
-                    "number": 5298,
+                    "number": 5338,
                     "focus": false,
                     "runs": [
                         [
@@ -1413,7 +1413,7 @@
                     ]
                 },
                 {
-                    "number": 5299,
+                    "number": 5339,
                     "focus": false,
                     "runs": [
                         [
@@ -1423,7 +1423,7 @@
                     ]
                 },
                 {
-                    "number": 5300,
+                    "number": 5340,
                     "focus": true,
                     "runs": [
                         [
@@ -1505,7 +1505,7 @@
                     ]
                 },
                 {
-                    "number": 5301,
+                    "number": 5341,
                     "focus": false,
                     "runs": [
                         [
@@ -1515,7 +1515,7 @@
                     ]
                 },
                 {
-                    "number": 5302,
+                    "number": 5342,
                     "focus": false,
                     "runs": [
                         [
@@ -1525,7 +1525,7 @@
                     ]
                 },
                 {
-                    "number": 5303,
+                    "number": 5343,
                     "focus": false,
                     "runs": [
                         [

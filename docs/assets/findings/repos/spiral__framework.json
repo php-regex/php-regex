@@ -1,7 +1,7 @@
 {
     "repo": "spiral/framework",
     "github": "spiral/framework",
-    "sha": "711ab0022475da15ea6f6eec9d6cce235e3bcfdb",
+    "sha": "8f52f837ae1319aafee93bdcc503227dc5b49afa",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/spiral/framework/blob/711ab0022475da15ea6f6eec9d6cce235e3bcfdb/src/SendIt/src/Renderer/ViewRenderer.php#L52-L58",
+            "permalink": "https://github.com/spiral/framework/blob/8f52f837ae1319aafee93bdcc503227dc5b49afa/src/SendIt/src/Renderer/ViewRenderer.php#L52-L58",
             "snippet": [
                 {
                     "number": 52,

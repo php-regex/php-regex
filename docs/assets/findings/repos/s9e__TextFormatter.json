@@ -417,7 +417,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"The \" . \"0 and and and \" x n . \"! element\" Replayed on PCRE2 10.49: preg_match fails from length 209 (backtrack_limit 100000, JIT off). Suggested (verify behavior): Use possessive quantifiers (*+ instead of *, ++ instead of +, or {m,n}+ instead of {m,n}) to prevent ReDoS. Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"The \" . \"0 and and and \" x n . \"!t\" Replayed on PCRE2 10.49: preg_match fails from length 202 (backtrack_limit 100000, JIT off). Suggested (verify behavior): Use possessive quantifiers (*+ instead of *, ++ instead of +, or {m,n}+ instead of {m,n}) to prevent ReDoS. Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -432,13 +432,13 @@
             "witness": {
                 "prefix": "The ",
                 "pump": "0 and and and ",
-                "suffix": "! element",
+                "suffix": "!t",
                 "n": 56,
-                "length": 209,
+                "length": 202,
                 "pcre": "10.49",
                 "limit": 100000
             },
-            "subject": "The 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and ! element",
+            "subject": "The 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and 0 and and and !t",
             "permalink": "https://github.com/s9e/TextFormatter/blob/c3ac3530bb59b9589ba56aed87b7c03874598db8/scripts/patchElementInspector.php#L150-L156",
             "snippet": [
                 {

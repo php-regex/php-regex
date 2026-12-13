@@ -1527,7 +1527,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"0\" . \"____\" x n . \"!::\" Replayed on PCRE2 10.49: preg_match fails from length 28 (backtrack_limit 100000, JIT off). The risky part is: [A-Za-z0-9_]+ Hotspot offsets: 18-31 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"0\" . \"____\" x n . \"!:\" Replayed on PCRE2 10.49: preg_match fails from length 27 (backtrack_limit 100000, JIT off). The risky part is: [A-Za-z0-9_]+ Hotspot offsets: 18-31 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive (*+) or using atomic groups (?>...). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Consider using possessive quantifiers or atomic groups to limit backtracking. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -1542,13 +1542,13 @@
             "witness": {
                 "prefix": "0",
                 "pump": "____",
-                "suffix": "!::",
+                "suffix": "!:",
                 "n": 24,
-                "length": 28,
+                "length": 27,
                 "pcre": "10.49",
                 "limit": 100000
             },
-            "subject": "0________________________________________________________________________________________________!::",
+            "subject": "0________________________________________________________________________________________________!:",
             "permalink": "https://github.com/magento/magento2/blob/cac887c1493627cec29d77699fcfbebf49022d02/app/code/Magento/Cms/Model/Validator/DirectiveValidator.php#L60-L66",
             "snippet": [
                 {

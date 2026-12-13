@@ -1,7 +1,7 @@
 {
     "repo": "laravel/boost",
     "github": "laravel/boost",
-    "sha": "1caa4f209ed16a0d0cee120813db9f9af078c522",
+    "sha": "0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Concerns/RendersBladeGuidelines.php#L100-L106",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Concerns/RendersBladeGuidelines.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -376,7 +376,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Concerns/RendersBladeGuidelines.php#L128-L134",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Concerns/RendersBladeGuidelines.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -640,7 +640,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Install/MarkdownFormatter.php#L19-L25",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Install/MarkdownFormatter.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -795,7 +795,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Install/SkillComposer.php#L277-L283",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Install/SkillComposer.php#L277-L283",
             "snippet": [
                 {
                     "number": 277,
@@ -955,7 +955,7 @@
                     "level": "fail",
                     "rule": "regex.lint.redos",
                     "message": "Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.",
-                    "hint": "Attack: \"EXPLAIN \" . \"()FORMAT 0 \" x n . \"!DELETE\" Replayed on PCRE2 10.49: preg_match fails from length 147 (backtrack_limit 100000, JIT off). The risky part is: \\w+ Hotspot offsets: 76-79 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
+                    "hint": "Attack: \"EXPLAIN \" . \"()FORMAT 0 \" x n Replayed on PCRE2 10.49: preg_match fails from length 140 (backtrack_limit 100000, JIT off). The risky part is: \\w+ Hotspot offsets: 76-79 Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or a*a*). Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups (?>...) or possessive quantifiers (*+, ++). Suggested (verify behavior): Merge repetitions, add a delimiter, or make one quantifier possessive to remove ambiguity. Suggested (verify behavior): Replace inner quantifiers with possessive variants or wrap them in (?>...). Test with adversarial inputs like repeated strings followed by a non-matching character.",
                     "docs": "https://php-regex.com/reference/rules/catastrophic-backtracking/"
                 },
                 {
@@ -970,14 +970,14 @@
             "witness": {
                 "prefix": "EXPLAIN ",
                 "pump": "()FORMAT 0 ",
-                "suffix": "!DELETE",
+                "suffix": "",
                 "n": 48,
-                "length": 147,
+                "length": 140,
                 "pcre": "10.49",
                 "limit": 100000
             },
-            "subject": "EXPLAIN ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 !DELETE",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Mcp/Tools/DatabaseQuery.php#L164-L170",
+            "subject": "EXPLAIN ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Mcp/Tools/DatabaseQuery.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -1072,7 +1072,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/1caa4f209ed16a0d0cee120813db9f9af078c522/src/Rules/RuleFrontmatter.php#L16-L22",
+            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Rules/RuleFrontmatter.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,

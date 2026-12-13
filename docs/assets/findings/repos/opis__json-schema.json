@@ -1,7 +1,7 @@
 {
     "repo": "opis/json-schema",
     "github": "opis/json-schema",
-    "sha": "c6969328751adceaaab3038ada48d9af6b540a60",
+    "sha": "2b97a2badb5578a5cd89a7817ae71bd32680b58e",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/opis/json-schema/blob/c6969328751adceaaab3038ada48d9af6b540a60/src/Errors/ErrorFormatter.php#L216-L222",
+            "permalink": "https://github.com/opis/json-schema/blob/2b97a2badb5578a5cd89a7817ae71bd32680b58e/src/Errors/ErrorFormatter.php#L216-L222",
             "snippet": [
                 {
                     "number": 216,
@@ -192,7 +192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/opis/json-schema/blob/c6969328751adceaaab3038ada48d9af6b540a60/src/Formats/DateTimeFormats.php#L19-L25",
+            "permalink": "https://github.com/opis/json-schema/blob/2b97a2badb5578a5cd89a7817ae71bd32680b58e/src/Formats/DateTimeFormats.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

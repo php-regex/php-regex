@@ -1,7 +1,7 @@
 {
     "repo": "filamentphp/filament",
     "github": "filamentphp/filament",
-    "sha": "0af3647043839a4ba574e3a50ff3119835e9ce1d",
+    "sha": "98a224cb3bb0e5e9021637ef56bff69c25b7de84",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/0af3647043839a4ba574e3a50ff3119835e9ce1d/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
+            "permalink": "https://github.com/filamentphp/filament/blob/98a224cb3bb0e5e9021637ef56bff69c25b7de84/packages/support/src/Commands/Concerns/CanConfigureVite.php#L22-L28",
             "snippet": [
                 {
                     "number": 22,
@@ -226,7 +226,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/filamentphp/filament/blob/0af3647043839a4ba574e3a50ff3119835e9ce1d/packages/support/src/SupportServiceProvider.php#L213-L219",
+            "permalink": "https://github.com/filamentphp/filament/blob/98a224cb3bb0e5e9021637ef56bff69c25b7de84/packages/support/src/SupportServiceProvider.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,

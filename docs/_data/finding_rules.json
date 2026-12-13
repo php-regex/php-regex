@@ -180,18 +180,18 @@
                 "pattern": "/^(|UA-\\d+-\\d+|G-[A-Z0-9]+)$/i"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-7814457b27",
-                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php",
-                "line": 3674,
-                "pattern": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%im"
-            },
-            {
                 "repo": "freescout-help-desk/freescout",
                 "id": "f-aaf95acee5",
                 "file": "overrides/symfony/console/Application.php",
                 "line": 563,
                 "pattern": "{([^:]+|)}"
+            },
+            {
+                "repo": "DataDog/dd-trace-php",
+                "id": "f-7814457b27",
+                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php",
+                "line": 3674,
+                "pattern": "%^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^\\.\\\\/]+?)|))[\\\\/\\.]*$%im"
             }
         ]
     },
@@ -308,8 +308,8 @@
         ]
     },
     "regex.lint.charclass.backrefAsOctal": {
-        "findings": 10,
-        "projects": 7,
+        "findings": 9,
+        "projects": 6,
         "docs": "/reference/rules/backreference-written-inside-a-character-class/",
         "examples": [
             {
@@ -341,11 +341,11 @@
                 "pattern": "/^INSERT INTO (`|'|\"|)([^\\s\\1]+)\\1/i"
             },
             {
-                "repo": "voku/anti-xss",
-                "id": "f-e63a6f544c",
-                "file": "src/voku/helper/AntiXSS.php",
-                "line": 1794,
-                "pattern": "#\\s*[\\p{L}\\d_\\-\\[\\]]+\\s*=\\s*(?:([\"'])(?:[^\\1]*?)\\1|\\\\\"(?:[^\"]*?)\\\\\")#u"
+                "repo": "bcit-ci/CodeIgniter",
+                "id": "f-9790efe325",
+                "file": "system/core/Security.php",
+                "line": 1004,
+                "pattern": "#\\s*[a-z\\-]+\\s*=\\s*(\\042|\\047)([^\\1]*?)\\1#is"
             }
         ]
     },
@@ -383,11 +383,11 @@
                 "pattern": "/[^\\s\\x0D\n\t\\x0C]/"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-e83ae03422",
-                "file": "appsec/run-tests-internal.php",
-                "line": 3762,
-                "pattern": "/valgrind-(\\d+)\\.(\\d+)\\.(\\d+)([.\\w_-]+)?(\\s+)/"
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-49855989e3",
+                "file": "overrides/filp/whoops/src/Whoops/Util/TemplateHelper.php",
+                "line": 90,
+                "pattern": "@([A-z]+?://([-\\w\\.]+[-\\w])+(:\\d+)?(/([\\w/_\\.#-]*(\\?\\S+)?[^\\.\\s])?)?)@"
             }
         ]
     },
@@ -760,11 +760,11 @@
                 "pattern": "/.*Array\\s\\( (.*)\\)/msx"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-a2951599ee",
-                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php",
-                "line": 740,
-                "pattern": "/\\r\\n?/ms"
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-1e26e7f2f9",
+                "file": "app/Http/Controllers/ConversationsController.php",
+                "line": 430,
+                "pattern": "/From:[^<\n]+<([^<\n]+)>/m"
             }
         ]
     },
@@ -802,11 +802,11 @@
                 "pattern": "~(?<!\\\\)['\"]\\s*\\+\\s*['\"]~s"
             },
             {
-                "repo": "DataDog/dd-trace-php",
-                "id": "f-a2951599ee",
-                "file": "dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-phpmailer.php",
-                "line": 740,
-                "pattern": "/\\r\\n?/ms"
+                "repo": "freescout-help-desk/freescout",
+                "id": "f-21dc8c8a8f",
+                "file": "app/Console/Commands/FetchEmails.php",
+                "line": 1133,
+                "pattern": "/^[\\s]*@fwd/su"
             }
         ]
     },
@@ -1264,20 +1264,6 @@
             }
         ]
     },
-    "regex.lint.quantifier.zero": {
-        "findings": 1,
-        "projects": 1,
-        "docs": "/reference/rules/zero-quantifier/",
-        "examples": [
-            {
-                "repo": "voku/anti-xss",
-                "id": "f-d285b49809",
-                "file": "src/voku/helper/AntiXSS.php",
-                "line": 1685,
-                "pattern": "/(?<html_entity>&[A-Za-z]{2,};{0})/"
-            }
-        ]
-    },
     "regex.lint.range.useless": {
         "findings": 2,
         "projects": 1,
@@ -1293,7 +1279,7 @@
         ]
     },
     "regex.lint.redos": {
-        "findings": 134,
+        "findings": 136,
         "projects": 69,
         "docs": "/reference/rules/catastrophic-backtracking/",
         "examples": [
@@ -1389,18 +1375,18 @@
                 "pattern": "/(?:\\t|&nbsp;|&\\#0*160;|&\\#[Xx]0*[Aa]0;|\\p{Zs})/"
             },
             {
-                "repo": "grokability/snipe-it",
-                "id": "f-5a91670690",
-                "file": "app/Providers/ValidationServiceProvider.php",
-                "line": 454,
-                "pattern": "/\\p{Z}|\\p{S}|\\p{P}/"
-            },
-            {
                 "repo": "nelmio/alice",
                 "id": "f-943d00785d",
                 "file": "src/FixtureBuilder/ExpressionLanguage/Lexer/FunctionTreeTokenizer.php",
                 "line": 47,
                 "pattern": "/(.*?)<((?:.*?:)?(?:\\p{L}|_|[0-9])+?)\\((.*?)/"
+            },
+            {
+                "repo": "grokability/snipe-it",
+                "id": "f-5a91670690",
+                "file": "app/Providers/ValidationServiceProvider.php",
+                "line": 454,
+                "pattern": "/\\p{Z}|\\p{S}|\\p{P}/"
             },
             {
                 "repo": "invoiceninja/invoiceninja",
