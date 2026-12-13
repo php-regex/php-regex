@@ -881,28 +881,28 @@ corpus/CarbonPHP/carbon/src/Carbon/Lang/uk.php:178:28
        - /\[?(?:минулої|наступної)?\s*\]\s+dddd/u
        + /\[?(?:минулої|наступної)?\s*]\s+d{4}/u
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:580:24
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:584:24
     → /(?<!\\)(?:\\{2})*(h|g|H|G)/
    TIP 
        - /(?<!\\)(?:\\{2})*(h|g|H|G)/
        + /(?<!\\)(?:\\{2})*([hgHG])/
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:603:40
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:607:40
     → /^.*(?<!\\)(\\{2})*!/s
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:605:51
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:609:51
     → /(?<!\\)(\\{2})*[eOPT]/
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:612:29
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:616:29
     → /(?<!\\)(\\{2})*[!|]/
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:824:38
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:828:38
     → /(?<!\\)(\\{2})*(LTS|LT|[Ll]{1,4})/
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -1221,8 +1221,8 @@ corpus/DataDog/dd-trace-php/dockerfiles/testing-environment/Wordpress5/app/wp-in
 corpus/DataDog/dd-trace-php/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php:752:19
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -1249,8 +1249,8 @@ corpus/DataDog/dd-trace-php/dockerfiles/testing-environment/Wordpress5/app/wp-in
 corpus/DataDog/dd-trace-php/dockerfiles/testing-environment/Wordpress5/app/wp-includes/class-requests.php:762:36
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -3098,7 +3098,7 @@ corpus/PHPCSStandards/PHP_CodeSniffer/src/Standards/Squiz/Sniffs/Commenting/Func
        - /((?:(?![$.]|&(?=\$)).)*)(?:((?:\.\.\.)?(?:\$|&)[^\s]+)(?:(\s+)(.*))?)?/
        + /((?:(?![$.]|&(?=\$)).)*)(?:((?:\.\.\.)?[$&][^\s]+)(?:(\s+)(.*))?)?/
 
-corpus/PHPCSStandards/PHP_CodeSniffer/src/Tokenizers/PHP.php:2014:39
+corpus/PHPCSStandards/PHP_CodeSniffer/src/Tokenizers/PHP.php:2023:39
     → `^((?<!\.)_[0-9A-F][0-9A-F\.]*)+$`iD
    INFO  Quantified capturing group 1 "((?<!\.)_[0-9A-F][0-9A-F\.]*)" with "+": only the last iteration's capture is
        retained.
@@ -5308,8 +5308,8 @@ corpus/WordPress/Requests/src/Requests.php:767:17
 corpus/WordPress/Requests/src/Requests.php:855:19
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -5336,8 +5336,8 @@ corpus/WordPress/Requests/src/Requests.php:855:19
 corpus/WordPress/Requests/src/Requests.php:863:36
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -5672,8 +5672,8 @@ corpus/WordPress/wordpress-develop/src/wp-includes/Requests/src/Requests.php:768
 corpus/WordPress/wordpress-develop/src/wp-includes/Requests/src/Requests.php:856:19
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -5700,8 +5700,8 @@ corpus/WordPress/wordpress-develop/src/wp-includes/Requests/src/Requests.php:856
 corpus/WordPress/wordpress-develop/src/wp-includes/Requests/src/Requests.php:864:36
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -7066,7 +7066,7 @@ corpus/cakephp/cakephp/src/Mailer/Message.php:1596:29
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ Consider tightening the first quantifier to its minimum.
 
-corpus/cakephp/cakephp/src/Routing/Router.php:806:18
+corpus/cakephp/cakephp/src/Routing/Router.php:803:18
     → #^ (?:(?<plugin>[a-z0-9]+(?:/[a-z0-9]+)*)\.)? (?:(?<prefix>[a-z0-9]+(?:/[a-z0-9]+)*)/)? (?<controller>[a-z0-9]+) :: (?<action>[a-z0-9_]+) (?<params>(?:/(?:[a-z][a-z0-9-_]*=)? (?:([a-z0-9-_=]+)|(["'][^'"]+['"])) )+/?)? $#ix
    ↳ via $regex
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
@@ -8955,7 +8955,7 @@ corpus/drupal/drupal/core/modules/locale/src/LocaleXss.php:58:28
    INFO  Quantified capturing group 1 "(:[a-z0-9_-]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/drupal/drupal/core/modules/mysql/src/Driver/Database/mysql/Connection.php:281:14
+corpus/drupal/drupal/core/modules/mysql/src/Driver/Database/mysql/Connection.php:288:14
     → /^(?:5\.5\.5-)?(\d+\.\d+\.\d+.*-mariadb.*)/i
    ↳ via $regex
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
@@ -9194,8 +9194,8 @@ Note: PCRE2 10.33 is judged with the PCRE2 10.39 rules, the oldest this library 
 corpus/elementor/elementor/core/files/css/base.php:376:52
     → /{{(?:([^.}]+)\.)?([^}| ]*)(?: *\|\| *(?:([^.}]+)\.)?([^}| ]*) *)*}}/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "{{" . " || " x n . "|}}"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 29 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "{{" . " || " x n . "!}"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 28 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:([^.}]+)\.)?
        ↳ Hotspot offsets: 37-52
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -10249,6 +10249,19 @@ corpus/freescout-help-desk/freescout/app/Misc/Helper.php:632:30
 
 corpus/freescout-help-desk/freescout/app/Misc/Helper.php:2117:41
     → /<!--(.|\s)*?-->/
+   FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
+       ↳ Attack: "<!--" . "  " x n . "!>"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off).
+       ↳ The risky part is: .|\s
+       ↳ Hotspot offsets: 5-9
+       ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
+         (*+) or using atomic groups (?>...).
+       ↳ Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic
+         backtracking.
+       ↳ Suggested (verify behavior):
+           - Consider using possessive quantifiers or atomic groups to limit backtracking.
+           - Make alternatives mutually exclusive or order longer alternatives first.
+       ↳ Test with adversarial inputs like repeated strings followed by a non-matching character.
    INFO  Quantified capturing group 1 "(.|\s)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    WARN  Alternation branches "." and "\s" have overlapping character sets, which may cause unnecessary backtracking.
@@ -10742,12 +10755,6 @@ corpus/getgrav/grav/system/src/Grav/Common/Data/Validation.php:542:55
     → /\s*[\r\n]+\s*/
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ Consider tightening the second quantifier to its minimum.
-
-corpus/getgrav/grav/system/src/Grav/Common/Data/Validation.php:960:33
-    → /^\#[0-9a-fA-F]{3}[0-9a-fA-F]{3}?$/u
-   TIP 
-       - /^\#[0-9a-fA-F]{3}[0-9a-fA-F]{3}?$/u
-       + /^#[0-9a-fA-F]{6}$/u
 
 corpus/getgrav/grav/system/src/Grav/Common/GPM/GPM.php:791:25
     → /^class\s{1,}[a-zA-Z0-9]{1,}\s{1,}extends.+Plugin/m
@@ -11337,8 +11344,8 @@ corpus/hyperf/hyperf/src/view-engine/src/Compiler/ComponentTagCompiler.php:304:2
     → / < \s* x[-\:]([\w\-\:\.]*) \s* (?<attributes> (?: \s+ (?: (?: \{\{\s*\$attributes(?:[^}]+?)?\s*\}\} ) | (?: [\w\-:.@]+ ( = (?: \"[^\"]*\" | \'[^\']*\' | [^\'\"=<>]+ ) )? ) ) )* \s* ) \/>/x
    ↳ via $pattern
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "<x-" . " -=! " x n . "\"/>"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 71 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "<x-" . " -=! " x n . "!>"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 70 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[^}]+?)?
        ↳ Hotspot offsets: 285-296
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -12369,8 +12376,8 @@ corpus/laravel/boost/src/Install/SkillComposer.php:280:33
 corpus/laravel/boost/src/Mcp/Tools/DatabaseQuery.php:167:52
     → /^\s*EXPLAIN\s+(?:\([^)]*\)\s*|(?:ANALYZE|VERBOSE|QUERY\s+PLAN|FORMAT\s*=?\s*\w+)\s+)*(?:DELETE|UPDATE|DROP|ALTER|TRUNCATE|RENAME|CREATE|MERGE|INSERT|REPLACE)\b/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "EXPLAIN " . "()FORMAT 0 " x n . "!DELETE"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 147 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "EXPLAIN " . "()FORMAT 0 " x n
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 140 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: \w+
        ↳ Hotspot offsets: 76-79
        ↳ Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or
@@ -12683,8 +12690,8 @@ corpus/liip/RMT/src/Liip/RMT/Changelog/Formatter/SemanticChangelogFormatter.php:
 corpus/livewire/blaze/src/Directive/BlazeDirective.php:18:26
     → /^\s*(?:\/\*.*?\*\/\s*)*@blaze(?:\s*\(([^)]+)\))?/s
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "/**//**/" x n . "!@blaze"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 63 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "/**//**/" x n . "!e"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 66 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: .*?
        ↳ Hotspot offsets: 11-14
        ↳ Nested unbounded quantifiers detected. This allows exponential backtracking. Consider using atomic groups
@@ -12863,8 +12870,8 @@ corpus/magento/magento2/app/code/Magento/Cms/Model/Validator/DirectiveValidator.
 corpus/magento/magento2/app/code/Magento/Cms/Model/Validator/DirectiveValidator.php:63:21
     → /^[A-Za-z0-9_]+(?:_[A-Za-z0-9_]+)*::[A-Za-z0-9_.\-\/]+$/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . "____" x n . "!::"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 28 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . "____" x n . "!:"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 27 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: [A-Za-z0-9_]+
        ↳ Hotspot offsets: 18-31
        ↳ Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking (e.g., a+a+ or
@@ -18335,6 +18342,19 @@ corpus/nelmio/alice/src/FixtureBuilder/ExpressionLanguage/Lexer/SubPatternsLexer
 corpus/nelmio/alice/src/FixtureBuilder/ExpressionLanguage/Lexer/SubPatternsLexer.php:46:9
     → /^(<\S+\((.|\r?\n)*\)>)/
    ↳ via $pattern
+   FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
+       ↳ Attack: "<!(" . "!\x0D\n" x n . "!>"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 44 (backtrack_limit 100000, JIT off).
+       ↳ The risky part is: .|\r?\n
+       ↳ Hotspot offsets: 9-16
+       ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
+         (*+) or using atomic groups (?>...).
+       ↳ Overlapping alternation branches inside a quantifier. e.g. (a|a)* or (ab|a)*. This can lead to catastrophic
+         backtracking.
+       ↳ Suggested (verify behavior):
+           - Consider using possessive quantifiers or atomic groups to limit backtracking.
+           - Make alternatives mutually exclusive or order longer alternatives first.
+       ↳ Test with adversarial inputs like repeated strings followed by a non-matching character.
    INFO  Quantified capturing group 2 "(.|\r?\n)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    WARN  Nested quantifiers in capturing group 2 "(.|\r?\n)" can cause catastrophic backtracking.
@@ -18348,8 +18368,8 @@ corpus/nelmio/alice/src/FixtureBuilder/ExpressionLanguage/Parser/TokenParser/Cha
     → /^\s*<(?<function>(.|\r?\n)+?)\((?<arguments>.*)\)>\s*$/s
    ↳ via self::REGEX
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "<" . "\n\n" x n . "!)>"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 18 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "<" . "\n\n" x n . "!>"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 17 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: .|\r?\n
        ↳ Hotspot offsets: 18-25
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -18710,7 +18730,7 @@ corpus/nikic/PHP-Parser/lib/PhpParser/ParserAbstract.php:731:81
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The second quantifier can match zero times already: consider dropping the whole quantified term.
 
-corpus/nikic/PHP-Parser/lib/PhpParser/PrettyPrinter/Standard.php:1112:18
+corpus/nikic/PHP-Parser/lib/PhpParser/PrettyPrinter/Standard.php:1125:18
     → /( [\x00-\x08\x0E-\x1F] | [\xC0-\xC1] | [\xF5-\xFF] | \xE0(?=[\x80-\x9F]) | \xF0(?=[\x80-\x8F]) | [\xC2-\xDF](?![\x80-\xBF]) | [\xE0-\xEF](?![\x80-\xBF]{2}) | [\xF0-\xF4](?![\x80-\xBF]{3}) | (?<=[\x00-\x7F\xF5-\xFF])[\x80-\xBF] | (?<![\xC2-\xDF]|[\xE0-\xEF]|[\xE0-\xEF][\x80-\xBF]|[\xF0-\xF4]|[\xF0-\xF4][\x80-\xBF]|[\xF0-\xF4][\x80-\xBF]{2})[\x80-\xBF] | (?<=[\xE0-\xEF])[\x80-\xBF](?![\x80-\xBF]) | (?<=[\xF0-\xF4])[\x80-\xBF](?![\x80-\xBF]{2}) | (?<=[\xF0-\xF4][\x80-\xBF])[\x80-\xBF](?![\x80-\xBF]) )/x
    ↳ via $regex
    TIP 
@@ -21690,7 +21710,7 @@ corpus/phpro/grumphp/src/Linter/Xml/XmlLinter.php:174:57
 
 
 ### corpus/phpseclib/phpseclib — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
-corpus/phpseclib/phpseclib/phpseclib/File/ASN1.php:1492:34
+corpus/phpseclib/phpseclib/phpseclib/File/ASN1.php:1491:34
     → #(?<!-)-+END.*[\r\n ]*.*#ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
@@ -21720,12 +21740,12 @@ corpus/phpseclib/phpseclib/phpseclib/Net/SFTP.php:1108:43
    WARN  An anchor holds for its own alternative only: "/(?=/)" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:/|/(?=/)|/)$".
 
-corpus/phpseclib/phpseclib/phpseclib/Net/SFTP.php:1555:47
+corpus/phpseclib/phpseclib/phpseclib/Net/SFTP.php:1560:47
     → #/(?=/)|/$#
    WARN  An anchor holds for its own alternative only: "/(?=/)" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "(?:/(?=/)|/)$".
 
-corpus/phpseclib/phpseclib/phpseclib/Net/SFTP.php:2592:24
+corpus/phpseclib/phpseclib/phpseclib/Net/SFTP.php:2600:24
     → #^[^/]([r-][w-][xstST-]){3}#
    INFO  Quantified capturing group 1 "([r-][w-][xstST-])" with "{3}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -22557,12 +22577,12 @@ corpus/roundcube/roundcubemail/program/actions/mail/headers.php:57:21
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/actions/mail/index.php:945:30
+corpus/roundcube/roundcubemail/program/actions/mail/index.php:948:30
     → /<meta[^>]+charset=[a-z0-9_"-]+[^>]*>/Ui
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ Consider tightening the first quantifier to its minimum.
 
-corpus/roundcube/roundcubemail/program/actions/mail/index.php:1274:27
+corpus/roundcube/roundcubemail/program/actions/mail/index.php:1277:27
     → /\.([^.]+)$/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
@@ -22571,7 +22591,7 @@ corpus/roundcube/roundcubemail/program/actions/mail/search.php:255:28
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The first quantifier can match zero times already: consider dropping the whole quantified term.
 
-corpus/roundcube/roundcubemail/program/actions/mail/search.php:383:38
+corpus/roundcube/roundcubemail/program/actions/mail/search.php:379:38
     → |^([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})$|i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
@@ -22680,7 +22700,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_charset.php:583:24
        ---
        +             )*\z/x
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_db.php:1473:28
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_db.php:1486:28
     → /(CONSTRAINT|UNIQUE|INDEX)[\s\t`"]*$/
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
@@ -22739,24 +22759,24 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2621
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2684:32
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2688:32
     → /^\* VANISHED [()EARLIER]*/i
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: 'E' (duplicate), 'R' (duplicate)
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2878:35
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2882:35
     → /^\s*BODY\[([0-9\.]+)\.HEADER\]/
    TIP 
        - /^\s*BODY\[([0-9\.]+)\.HEADER\]/
        + /^\s*BODY\[([0-9.]+)\.HEADER\]/
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2878:35
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_imap_generic.php:2882:35
     → /^\s*BODY\[([0-9\.]+)\.MIME\]/
    TIP 
        - /^\s*BODY\[([0-9\.]+)\.MIME\]/
        + /^\s*BODY\[([0-9.]+)\.MIME\]/
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message.php:1278:28
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message.php:1289:28
     → /begin [0-7]{3,4} ([^\r\n]+)\r?\n/s
    ↳ via $uu_regexp_begin
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -22764,7 +22784,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message.php:1278:28
        - /begin [0-7]{3,4} ([^\r\n]+)\r?\n/s
        + /begin [0-7]{3,4} ([^\r\n]+)\r?\n/
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message.php:1279:26
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message.php:1290:26
     → /`\r?\nend((\r?\n)|($))/s
    ↳ via $uu_regexp_end
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -22782,12 +22802,12 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_message_part.php:213:
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:296:33
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:357:33
     → /\r?\n(\t| )+/
    INFO  Quantified capturing group 1 "(\t| )" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:352:28
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:413:28
     → /(.*)<(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)$/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<\"" . "!" x n . "!@"
@@ -22811,7 +22831,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:352:28
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:358:34
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:419:34
     → /^(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)$/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "\"" . "!" x n . "!@"
@@ -22834,7 +22854,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:358:34
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:366:34
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:427:34
     → /(([^\s:]+|("\s*(?:[^"\f\n\r\t\v\b\s]+\s*)+"))@\S+)/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "\"" . "!" x n . "!@"
@@ -22857,7 +22877,7 @@ corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:366:34
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:509:36
+corpus/roundcube/roundcubemail/program/lib/Roundcube/rcube_mime.php:570:36
     → /^>+ {0,1}$/
    TIP 
        - /^>+ {0,1}$/
@@ -22950,8 +22970,8 @@ corpus/s9e/TextFormatter/scripts/patchDocs.php:19:3
 corpus/s9e/TextFormatter/scripts/patchElementInspector.php:153:19
     → (^[\d.\s]*The (?:\w+, )*(?:(?:\w+ )?and )*\w+ elements?\s*$)
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "The " . "0 and and and " x n . "! element"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 209 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "The " . "0 and and and " x n . "!t"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 202 (backtrack_limit 100000, JIT off).
        ↳ Suggested (verify behavior):
            - Use possessive quantifiers (*+ instead of *, ++ instead of +, or {m,n}+ instead of {m,n}) to prevent
              ReDoS.
@@ -25223,9 +25243,7 @@ corpus/smarty-php/smarty/src/Lexer/TemplateLexer.php:975:43
 
 ### corpus/spatie/laravel-permission — Target: PHP 8.3, PCRE2 10.42 (composer.json require.php) — exit 0
 
-### corpus/spipu/html2pdf — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 0
-Note: composer.json require.php allows PHP 7.2, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
-Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
+### corpus/spipu/html2pdf — Target: PHP 8.3, PCRE2 10.42 (composer.json require.php) — exit 0
 corpus/spipu/html2pdf/examples/res/example09.php:2:26
     → /[^a-zA-Z0-9]/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
@@ -25347,98 +25365,98 @@ corpus/spipu/html2pdf/src/CssConverter.php:372:30
        - /^[-]?[0-9\.]+%$/isU
        + /^[-]?[0-9\.]+%$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:651:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:618:30
     → /<page([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page([^>]*)>/isU
        + /<page([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:652:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:619:30
     → /<page_header([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page_header([^>]*)>/isU
        + /<page_header([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:653:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:620:30
     → /<page_footer([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page_footer([^>]*)>/isU
        + /<page_footer([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:654:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:621:30
     → /<\/page([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page([^>]*)>/isU
        + /<\/page([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:655:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:622:30
     → /<\/page_header([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page_header([^>]*)>/isU
        + /<\/page_header([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:656:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:623:30
     → /<\/page_footer([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page_footer([^>]*)>/isU
        + /<\/page_footer([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:658:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:625:30
     → /<bookmark([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<bookmark([^>]*)>/isU
        + /<bookmark([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:659:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:626:30
     → /<\/bookmark([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/bookmark([^>]*)>/isU
        + /<\/bookmark([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:661:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:628:30
     → /<barcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<barcode([^>]*)>/isU
        + /<barcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:662:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:629:30
     → /<\/barcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/barcode([^>]*)>/isU
        + /<\/barcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:664:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:631:30
     → /<qrcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<qrcode([^>]*)>/isU
        + /<qrcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:665:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:632:30
     → /<\/qrcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/qrcode([^>]*)>/isU
        + /<\/qrcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:1357:28
+corpus/spipu/html2pdf/src/Html2Pdf.php:1333:28
     → /^url\(([^)]+)\)$/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /^url\(([^)]+)\)$/isU
        + /^url\(([^)]+)\)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:1881:38
+corpus/spipu/html2pdf/src/Html2Pdf.php:1855:38
     → /^([-]?[0-9\.]+)%/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25446,7 +25464,7 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:1881:38
        - /^([-]?[0-9\.]+)%/isU
        + /^([-]?[0-9\.]+)%/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:1889:38
+corpus/spipu/html2pdf/src/Html2Pdf.php:1863:38
     → /^([-]?[0-9\.]+)%/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25454,14 +25472,14 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:1889:38
        - /^([-]?[0-9\.]+)%/isU
        + /^([-]?[0-9\.]+)%/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:2681:32
+corpus/spipu/html2pdf/src/Html2Pdf.php:2655:32
     → /^([0-9]+)x([0-9]+)$/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /^([0-9]+)x([0-9]+)$/isU
        + /^([0-9]+)x([0-9]+)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:2749:28
+corpus/spipu/html2pdf/src/Html2Pdf.php:2716:28
     → /^([0-9]*)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25469,7 +25487,7 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:2749:28
        - /^([0-9]*)$/isU
        + /^([0-9]*)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:2752:28
+corpus/spipu/html2pdf/src/Html2Pdf.php:2719:28
     → /^([0-9]*)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25477,7 +25495,7 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:2752:28
        - /^([0-9]*)$/isU
        + /^([0-9]*)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:2755:28
+corpus/spipu/html2pdf/src/Html2Pdf.php:2722:28
     → /^([0-9]*)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25485,7 +25503,7 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:2755:28
        - /^([0-9]*)$/isU
        + /^([0-9]*)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:2758:28
+corpus/spipu/html2pdf/src/Html2Pdf.php:2725:28
     → /^([0-9]*)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25493,7 +25511,7 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:2758:28
        - /^([0-9]*)$/isU
        + /^([0-9]*)$/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:4083:24
+corpus/spipu/html2pdf/src/Html2Pdf.php:4059:24
     → /^#([^#]+)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25501,14 +25519,14 @@ corpus/spipu/html2pdf/src/Html2Pdf.php:4083:24
        - /^#([^#]+)$/isU
        + /^#([^#]+)$/iU
 
-corpus/spipu/html2pdf/src/Locale.php:55:25
+corpus/spipu/html2pdf/src/Locale.php:52:25
     → /^([a-z0-9]+)$/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /^([a-z0-9]+)$/isU
        + /^([a-z0-9]+)$/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:790:36
+corpus/spipu/html2pdf/src/Parsing/Css.php:768:36
     → /^[0-9\.]+$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25516,7 +25534,7 @@ corpus/spipu/html2pdf/src/Parsing/Css.php:790:36
        - /^[0-9\.]+$/isU
        + /^[0-9\.]+$/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1628:24
+corpus/spipu/html2pdf/src/Parsing/Css.php:1606:24
     → /([^{}]+){([^}]*)}/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25524,49 +25542,49 @@ corpus/spipu/html2pdf/src/Parsing/Css.php:1628:24
        - /([^{}]+){([^}]*)}/isU
        + /([^{}]+){([^}]*)}/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1695:24
+corpus/spipu/html2pdf/src/Parsing/Css.php:1673:24
     → /<link([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<link([^>]*)>/isU
        + /<link([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1696:30
+corpus/spipu/html2pdf/src/Parsing/Css.php:1674:30
     → /<link[^>]*>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<link[^>]*>/isU
        + /<link[^>]*>/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1697:30
+corpus/spipu/html2pdf/src/Parsing/Css.php:1675:30
     → /<\/link[^>]*>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/link[^>]*>/isU
        + /<\/link[^>]*>/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1727:45
+corpus/spipu/html2pdf/src/Parsing/Css.php:1704:45
     → /url\(([^\\][^)]*)\)/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /url\(([^\\][^)]*)\)/isU
        + /url\(([^\\][^)]*)\)/iU
 
-corpus/spipu/html2pdf/src/Parsing/Css.php:1728:45
+corpus/spipu/html2pdf/src/Parsing/Css.php:1705:45
     → /url\((\\[^)]*)\)/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /url\((\\[^)]*)\)/isU
        + /url\((\\[^)]*)\)/iU
 
-corpus/spipu/html2pdf/src/Parsing/Html.php:421:24
+corpus/spipu/html2pdf/src/Parsing/Html.php:410:24
     → /<body/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<body/isU
        + /<body/iU
 
-corpus/spipu/html2pdf/src/Parsing/Html.php:459:24
+corpus/spipu/html2pdf/src/Parsing/Html.php:439:24
     → /<link ([^>]*)[\/]?>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -25587,7 +25605,7 @@ corpus/spipu/html2pdf/src/Parsing/HtmlLexer.php:33:25
    ↳ via $commentRegex
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:43:25
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:44:25
     → /<([\/]{0,1})([_a-z0-9]+)([\/>\s]+)/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    WARN  Quantifier "+" is lazy under the U flag and ends the pattern, so it always matches its minimum.
@@ -25596,7 +25614,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:43:25
        - /<([\/]{0,1})([_a-z0-9]+)([\/>\s]+)/isU
        + /<([\/]?)([_a-z0-9]+)([\/>\s]+)/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:49:33
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:50:33
     → /\/>$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25604,7 +25622,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:49:33
        - /\/>$/isU
        + /\/>$/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:110:36
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:111:36
     → /^[0-9]+$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25612,7 +25630,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:110:36
        - /^[0-9]+$/isU
        + /^[0-9]+$/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:118:36
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:119:36
     → /^([0-9]+)$/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25620,7 +25638,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:118:36
        - /^([0-9]+)$/isU
        + /^([0-9]+)$/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:125:41
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:126:41
     → /[^0-9]/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25628,7 +25646,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:125:41
        - /[^0-9]/isU
        + /[^0-9]/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:162:72
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:163:72
     → /[\s]+/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25638,7 +25656,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:162:72
        - /[\s]+/isU
        + /[\s]+/iU
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:219:28
     → /([a-zA-Z0-9_]+)=([^"'\s>]+)/is
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25646,7 +25664,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
        - /([a-zA-Z0-9_]+)=([^"'\s>]+)/is
        + /([a-zA-Z0-9_]+)=([^"'\s>]+)/i
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:219:28
     → /([a-zA-Z0-9_]+)=\s*["]([^"]*)["]/is
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25654,7 +25672,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
        - /([a-zA-Z0-9_]+)=\s*["]([^"]*)["]/is
        + /([a-zA-Z0-9_]+)=\s*["]([^"]*)["]/i
 
-corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
+corpus/spipu/html2pdf/src/Parsing/TagParser.php:219:28
     → /([a-zA-Z0-9_]+)=\s*[']([^']*)[']/is
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25662,7 +25680,7 @@ corpus/spipu/html2pdf/src/Parsing/TagParser.php:218:28
        - /([a-zA-Z0-9_]+)=\s*[']([^']*)[']/is
        + /([a-zA-Z0-9_]+)=\s*[']([^']*)[']/i
 
-corpus/spipu/html2pdf/src/Parsing/TextParser.php:43:33
+corpus/spipu/html2pdf/src/Parsing/TextParser.php:37:33
     → /\s+/isu
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25670,7 +25688,7 @@ corpus/spipu/html2pdf/src/Parsing/TextParser.php:43:33
        - /\s+/isu
        + /\s+/iu
 
-corpus/spipu/html2pdf/src/SvgDrawer.php:119:29
+corpus/spipu/html2pdf/src/SvgDrawer.php:103:29
     → /([a-z]+)\(([^\)]*)\)/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -26579,7 +26597,7 @@ corpus/symfony/ux/src/Toolkit/src/Registry/GitHubRegistry.php:50:34
 ### corpus/symfony/ux-turbo — Target: PHP 8.4, PCRE2 10.49 (composer.json require.php) — exit 0
 
 ### corpus/tecnickcom/TCPDF — Target: PHP 8.2, PCRE2 10.40 (composer.json require.php) — exit 0
-corpus/tecnickcom/TCPDF/tcpdf.php:1549:37
+corpus/tecnickcom/TCPDF/tcpdf.php:1587:37
     → #[0-9.]+( [0-9.]+)* (scn|SCN|rg|RG|g|G|k|K)(?![a-zA-Z])#
    INFO  Quantified capturing group 1 "( [0-9.]+)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -27612,22 +27630,8 @@ Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the ol
 ### corpus/voku/anti-xss — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 0
 Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:1685:31
-    → /(?<html_entity>&[A-Za-z]{2,};{0})/
-   WARN  Quantifier always repeats zero times; it can be removed.
-       ↳ Remove the quantified element or replace it with an empty pattern.
-   TIP 
-       - /(?<html_entity>&[A-Za-z]{2,};{0})/
-       + /(?<html_entity>&[A-Za-z]{2,})/
-
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:1794:32
-    → #\s*[\p{L}\d_\-\[\]]+\s*=\s*(?:(["'])(?:[^\1]*?)\1|\\"(?:[^"]*?)\\")#u
-   WARN  Suspicious \1 inside character class: this is octal (\x01), not a backreference to group 1.
-       ↳ Backreferences do not work inside character classes. If you intended to match the same text as group 1, move
-         the check outside the class.
-
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:2562:21
-    → #(?:%3C|¼|<)[^\p{L}@]*/*[^\p{L}@]*(?:[\p{L}_][\p{L}\p{N}_.-]*+:)?(?:script[^\p{L}@]+).*(?:%3E|¾|>)?#iUus
+corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3125:25
+    → #(?:%3C|¼|<)(?:(?!%3C)[^\p{L}@])*+(*SKIP)(?:%3)?(?:\p{L}(?:(?!¼)[\p{L}\p{N}_.-])*+:)?(?:script[^\p{L}@]+).*(?:%3E|¾|>)?#iUus
    WARN  Quantifier "+" is lazy under the U flag and is followed only by what may match nothing, so it always matches
        its minimum.
        ↳ Write the minimum count, make the quantifier greedy, or anchor what must follow it.
@@ -27637,8 +27641,8 @@ corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:2562:21
    WARN  Quantifier "?" is lazy under the U flag and ends the pattern, so it always matches its minimum.
        ↳ Remove the quantified item, make the quantifier greedy, or anchor what must follow it.
 
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3071:17
-    → #<(?!!--|!\[)((?<start>/*\s*)((?<tagName>[\p{L}:]+)(?=[^\p{L}]|$|)|.+)[^\s"'\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS
+corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3939:17
+    → #<!\[[^>]*+>(*SKIP)(*FAIL)|<(?![\t\n\f\r ]|!--)((?<start>/*\s*)((?<tagName>[\p{L}:]+)(?=[^\p{L}]|$|)|.+)[^\s"'\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
@@ -27658,7 +27662,7 @@ corpus/voku/email-check/src/voku/helper/EmailCheck.php:207:26
 ### corpus/voku/portable-utf8 — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 1
 Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1224:13
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1230:13
     → #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
@@ -27669,12 +27673,12 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1224:13
        - #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
        + #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isuU
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:2913:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:2919:25
     → /^(?:\\u|U\+|)([a-zA-Z0-9]{4,6})$/
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3803:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3815:25
     → /<\/?\w+(?:(?:\s+\w+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -27699,7 +27703,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3803:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3810:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3822:25
     → /<\/?[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:(?:\s+[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -27724,7 +27728,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3810:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3852:22
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3864:22
     → /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -27732,7 +27736,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3852:22
        - /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
        + /^(?:https?:\/\/).*?\.localhost/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3859:18
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3871:18
     → /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -27740,7 +27744,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3859:18
        - /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
        + /^(?:https?:\/\/)(?:[\p{L}0-9][\p{L}0-9_\-]*(?:\.[\p{L}0-9][\p{L}0-9_\-]*))(?:\d+)?(?:\/\.*)?/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5300:39
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5340:39
     → #/\r\n|\r|\n|<br.*/?>#isU
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The second quantifier can match zero times already: consider dropping the whole quantified term.
@@ -27966,7 +27970,7 @@ corpus/wikimedia/mediawiki/includes/JobQueue/JobRunner.php:603:21
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/wikimedia/mediawiki/includes/Language/Converters/CrhConverter.php:222:19
+corpus/wikimedia/mediawiki/includes/Language/Converters/CrhConverter.php:211:19
     → /^(?=[MDCLXVI]([^.]|$))M{0,4}(C[DM]|D?C{0,3})(X[LC]|L?X{0,3})(I[VX]|V?I{0,3})$|^((?=[MDCLXVI]([^.]|$))M{0,4}(C[DM]|D?C{0,3})(X[LC]|L?X{0,3})(I[VX]|V?I{0,3})([^\w\x80-\xff]))+|(([^\w\x80-\xff])(?=[MDCLXVI]([^.]|$))M{0,4}(C[DM]|D?C{0,3})(X[LC]|L?X{0,3})(I[VX]|V?I{0,3}))+$|([^\w\x80-\xff])((?=[MDCLXVI]([^.]|$))M{0,4}(C[DM]|D?C{0,3})(X[LC]|L?X{0,3})(I[VX]|V?I{0,3})([^\w\x80-\xff]))+/
    ↳ via $romanRegex
    INFO  Quantified capturing group 5 "((?=[MDCLXVI]([^.]|$))M{0,4}(C…" with "+": only the last iteration's capture is
@@ -28207,14 +28211,14 @@ corpus/wikimedia/mediawiki/includes/Search/SearchHighlighter.php:491:25
        - /'''''/
        + /'{5}/
 
-corpus/wikimedia/mediawiki/includes/Title/Title.php:2210:21
+corpus/wikimedia/mediawiki/includes/Title/Title.php:2209:21
     → /^(.*&|)action=([^&]*)(&(.*)|)$/
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/wikimedia/mediawiki/includes/Title/TitleValue.php:191:35
+corpus/wikimedia/mediawiki/includes/Title/TitleValue.php:190:35
     → /^[_ ]|[\r\n\t]|[_ ]$/
    WARN  An anchor holds for its own alternative only: "[\r\n\t]" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:[_ ]|[\r\n\t]|[_ ])$".
@@ -28840,8 +28844,8 @@ corpus/wp-cli/wp-cli/bundle/rmccue/requests/src/Requests.php:768:17
 corpus/wp-cli/wp-cli/bundle/rmccue/requests/src/Requests.php:856:19
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -28868,8 +28872,8 @@ corpus/wp-cli/wp-cli/bundle/rmccue/requests/src/Requests.php:856:19
 corpus/wp-cli/wp-cli/bundle/rmccue/requests/src/Requests.php:864:36
     → /^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "0" . ";=" x n . "!\x0D\n"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 32 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "0" . ";=" x n . "!\n"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 31 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: (?:[\w\-]*)*
        ↳ Hotspot offsets: 33-44
        ↳ Unbounded quantifier detected. May cause backtracking on non-matching input. Consider making it possessive
@@ -29006,8 +29010,8 @@ corpus/yiisoft/yii/build/commands/api/ApiModel.php:653:18
 corpus/yiisoft/yii/build/commands/markdown/MarkdownHtml2Tex.php:228:24
     → /<(i|em)>([^<]*)+?<\/(i|em)>/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
-       ↳ Attack: "<i>" . "!" x n . "<</i>"
-       ↳ Replayed on PCRE2 10.49: preg_match fails from length 24 (backtrack_limit 100000, JIT off).
+       ↳ Attack: "<i>" . "!" x n . "!</"
+       ↳ Replayed on PCRE2 10.49: preg_match fails from length 20 (backtrack_limit 100000, JIT off).
        ↳ The risky part is: [^<]*
        ↳ Hotspot offsets: 9-14
        ↳ Quantifier repeats a subpattern that can match empty. This creates ambiguous backtracking paths and can be
