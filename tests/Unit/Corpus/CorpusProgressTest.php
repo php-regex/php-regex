@@ -40,7 +40,9 @@ final class CorpusProgressTest extends TestCase
     #[DataProvider('provideRuns')]
     public function test_progress_without_a_terminal_prints_one_line_per_tenth(int $total, array $printed): void
     {
-        $output = $this->run_progress($total, false);
+        // Each line ends as the platform ends its lines, "\r\n" on Windows:
+        // read as "\n", a carriage return left would be a redraw.
+        $output = str_replace(\PHP_EOL, "\n", $this->run_progress($total, false));
 
         $this->assertSame($printed, $this->counts($output, $total), $output);
         $this->assertStringNotContainsString("\r", $output);

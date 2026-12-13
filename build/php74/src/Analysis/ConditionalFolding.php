@@ -329,7 +329,7 @@ final class ConditionalFolding
         $this->openAtAssertion[] = \count($this->open);
         $out = $this->flow($body, $state);
         array_pop($this->openAtAssertion);
-        $accepted = array_pop($this->accepted);
+        $accepted = array_pop($this->accepted) ?? [];
 
         return self::join(array_merge([$out], $accepted));
     }

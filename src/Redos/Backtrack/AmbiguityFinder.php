@@ -313,7 +313,7 @@ final class AmbiguityFinder
         $components = $strong->components;
         $of = $strong->componentOf;
 
-        $longest = [];
+        $longest = array_fill(0, \count($components), 0);
         for ($index = \count($components) - 1; $index >= 0; $index--) {
             $after = 0;
             foreach ($components[$index] as $member) {
@@ -327,13 +327,7 @@ final class AmbiguityFinder
             $longest[$index] = $after + (isset($this->component[$components[$index][0]]) ? 1 : 0);
         }
 
-        if ([] === $longest) {
-            return 0;
-        }
-
-        $bound = \max($longest);
-
-        return \is_int($bound) ? $bound : 0;
+        return [] === $longest ? 0 : max($longest);
     }
 
     /**
