@@ -111,8 +111,14 @@ final class QuantifierParser
             $last = $target->children[$key];
         }
 
+        $repeat = $this->wordEdgePart($target);
+
         if ($target instanceof QuantifierNode) {
             $nodes[] = $this->modifyRepeatedQuantifier($target, $token);
+        } elseif ($repeat instanceof QuantifierNode) {
+            // "[[:<:]]*(?#c)+": the quantifier of an edge is the one of its
+            // lookaround, which a quantifier after it finds.
+            $nodes[] = self::wordEdge($target->getStartPosition(), $this->modifyRepeatedQuantifier($repeat, $token));
         } elseif ($target instanceof SequenceNode && $last instanceof QuantifierNode) {
             // "é+" without /u, or "\1000*": the text before the character the
             // quantifier took, then that one repeated, which a quantifier
@@ -310,7 +316,59 @@ final class QuantifierParser
         );
     }
 
-    private function quantify(NodeInterface $node, Token $token): QuantifierNode
+    /**
+     * The item repeated by the quantifier $token. After "[[:<:]]" or
+     * "[[:>:]]" the quantifier follows the lookaround of the "\b(?=\w)" or
+     * "\b(?<=\w)" PCRE2 reads in their place: it repeats the lookaround and
+     * the boundary before it stays, so "[[:<:]]*a" finds no "a" inside a
+     * word. The lookaround then ends where the edge does, so the text
+     * between its end and the end of its quantifier is the quantifier, as
+     * it is after any other item.
+     */
+    private function quantify(NodeInterface $node, Token $token): NodeInterface
+    {
+        $lookaround = $this->wordEdgePart($node);
+        if (!$lookaround instanceof GroupNode) {
+            return $this->repeated($node, $token);
+        }
+
+        $repeated = new GroupNode($lookaround->child, $lookaround->type, null, null, $lookaround->getStartPosition(), $node->getEndPosition());
+
+        return self::wordEdge($node->getStartPosition(), $this->repeated($repeated, $token));
+    }
+
+    /**
+     * What follows the boundary in the group "[[:<:]]" or "[[:>:]]" is read
+     * as: its lookaround, or the quantifier that repeats it. Null for any
+     * other node.
+     *
+     * @return GroupNode|QuantifierNode|null
+     */
+    private function wordEdgePart(NodeInterface $node)
+    {
+        if (!$node instanceof GroupNode || !$node->child instanceof SequenceNode
+            || !\in_array(substr($this->pattern, $node->getStartPosition(), 7), ['[[:<:]]', '[[:>:]]'], true)) {
+            return null;
+        }
+
+        $part = $node->child->children[1] ?? null;
+
+        return $part instanceof GroupNode || $part instanceof QuantifierNode ? $part : null;
+    }
+
+    /**
+     * The edge whose lookaround a quantifier repeats: "\b", then the
+     * repeated lookaround, in a group that ends where the quantifier does.
+     * What the group holds starts inside it, as it does with no quantifier.
+     */
+    private static function wordEdge(int $start, QuantifierNode $repeat): GroupNode
+    {
+        $end = $repeat->getEndPosition();
+
+        return new GroupNode(new SequenceNode([new AssertionNode('b', $start + 1, $start + 1), $repeat], $start + 1, $end), GroupType::NonCapturing(), null, null, $start, $end);
+    }
+
+    private function repeated(NodeInterface $node, Token $token): QuantifierNode
     {
         [$quantifier, $type] = $this->parseQuantifierValue($token->value);
 

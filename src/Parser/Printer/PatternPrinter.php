@@ -658,9 +658,9 @@ final class PatternPrinter extends AbstractNodeVisitor
     public function visitGroup(GroupNode $node): string
     {
         // "[[:<:]]" and "[[:>:]]" stand for "\b(?=\w)" and "\b(?<=\w)".
-        $written = $this->writtenText($node);
-        if ('[[:<:]]' === $written || '[[:>:]]' === $written) {
-            return $written;
+        $edge = $this->writtenWordEdge($node);
+        if (null !== $edge) {
+            return $edge;
         }
 
         $flags = $node->flags ?? '';
@@ -1447,15 +1447,57 @@ final class PatternPrinter extends AbstractNodeVisitor
             $nodeCompiled = '(?:'.$nodeCompiled.')';
         }
 
+        return $nodeCompiled.$between.$this->quantifierText($node);
+    }
+
+    /**
+     * A quantifier as it is written after its item, with the mark that makes
+     * it lazy or possessive.
+     */
+    private function quantifierText(QuantifierNode $node): string
+    {
         $suffix = match ($node->type) {
             QuantifierType::Lazy => '?',
             QuantifierType::Possessive => '+',
             default => '',
         };
 
-        $quantifier = $this->normalizeQuantifier($node->quantifier);
+        return $this->normalizeQuantifier($node->quantifier).$suffix;
+    }
 
-        return $nodeCompiled.$between.$quantifier.$suffix;
+    /**
+     * "[[:<:]]" or "[[:>:]]" where the source spells the group so and the
+     * tree still says what they say: "\b", then the lookaround of that side
+     * on "\w". A quantifier on the lookaround is the one written after the
+     * edge, which PCRE2 reads after the lookaround too: it follows the edge
+     * again. Null for any other group.
+     */
+    private function writtenWordEdge(GroupNode $node): ?string
+    {
+        if (null === $this->source || GroupType::NonCapturing !== $node->type
+            || !$node->child instanceof SequenceNode || 2 !== \count($node->child->children)) {
+            return null;
+        }
+
+        $start = $node->getStartPosition();
+        $written = $start < 0 ? '' : substr($this->source, $start, 7);
+        $side = ['[[:<:]]' => GroupType::LookaheadPositive, '[[:>:]]' => GroupType::LookbehindPositive][$written] ?? null;
+
+        [$boundary, $lookaround] = $node->child->children;
+        $repeat = null;
+        if ($lookaround instanceof QuantifierNode) {
+            $repeat = $lookaround;
+            $lookaround = $repeat->node;
+        }
+
+        if (null === $side || $this->overlapsQuotedSpan($start, $start + 7)
+            || !$boundary instanceof AssertionNode || 'b' !== $boundary->value
+            || !$lookaround instanceof GroupNode || $side !== $lookaround->type
+            || !$lookaround->child instanceof CharTypeNode || 'w' !== $lookaround->child->value) {
+            return null;
+        }
+
+        return null === $repeat ? $written : $written.$this->quantifierText($repeat);
     }
 
     /**

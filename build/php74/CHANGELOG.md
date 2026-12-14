@@ -110,6 +110,12 @@ CHANGELOG
    as code points. `/^[é]$/` now has a sample, and a reversed range names
    the bytes PCRE2 reads: `/[é-a]/` is "Invalid range "\xA9-a"", where it
    was "é-a". The pattern prints back as written.
+ * A quantifier written after `[[:<:]]` or `[[:>:]]` repeats the lookaround
+   of the `\b(?=\w)` or `\b(?<=\w)` PCRE2 reads there and the boundary
+   stays, where it repeated the whole edge: `/[[:<:]]*a/` was read as
+   `/(?:\b(?=\w))*a/`, which finds the `a` of `ba` where PCRE2 finds none,
+   and `/(?<=[[:<:]]*)a/`, which PCRE2 compiles, was refused as an unbounded
+   lookbehind.
  * What follows an operand of an extended class, where an operator, a `)`
    or the `]` is due, is refused as PCRE2 names it: a character that starts
    no operand is `regex.extendedClass.unexpectedCharacter`, `/(?[\d a])/`

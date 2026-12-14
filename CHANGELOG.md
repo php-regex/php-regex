@@ -281,6 +281,7 @@ Most fixes of 2.0 bring a verdict in line with what PCRE2 and PHP do. The packag
 - An error on a Unicode property quotes the property as the pattern writes it, whatever the targeted release reads in it: `/\P{ ^Lu}/` for PCRE2 10.44 quoted `\p{Lu}`, a property every release knows, and `/\P{Foo}/` quoted `\p{^Foo}`.
 - `parseTolerant()` reports the same error as `validate()`; an unescaped delimiter that ends the pattern early is named as such.
 - `{,5}` and padded counts mean the same to every visitor, and `\b{g}`, `[[:<:]]`, `\x0` and `\N{U+ }` parse as PCRE reads them.
+- A quantifier after `[[:<:]]` or `[[:>:]]` repeats the lookaround of the `\b(?=\w)` or `\b(?<=\w)` PCRE2 reads there, and the boundary stays: `/[[:<:]]*a/` was read as `/(?:\b(?=\w))*a/`, which finds the `a` of `ba` where PCRE2 finds none.
 - Printing keeps what PCRE reads: no item fused into a longer escape (`(a)\1\E0`), no double-wrapped POSIX class, version and recursion conditions, string callouts, `(*:label)`, `\g{name}`, bracket delimiters and `\c\` before a delimiter.
 - Explanations, text and HTML, say what each construct matches under the flags in force (`.`, anchors, `\X`, `\d` under `/u`, conditions, Unicode properties) and escape their HTML once; the HTML highlighter escapes `<`, `>` and `&`.
 - Highlighters, explanations and the Mermaid diagram spell invalid UTF-8 as `\xHH` or U+FFFD and cut labels on a character boundary.
