@@ -7,11 +7,13 @@ CHANGELOG
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
  * `Validation\PatternCompatibility::validSince($phpVersion)` gives the PCRE2
-   release a pattern needs on a PHP version: the oldest verdict of that PHP
-   from which every later release accepts the pattern, `null` when the
+   release a pattern needs on a PHP version, a `PHP_VERSION_ID` or a
+   version as the `php_version` option reads it: the oldest verdict of that
+   PHP from which every later release accepts the pattern, `null` when the
    newest refuses it. `/(*pla:a)b/` needs 10.33 and `/\p{ ^L }/u` 10.45 on
-   PHP 8.4, and `\K` in a lookaround gets `null` on PHP 8.5, which refuses
-   it whatever its PCRE2.
+   PHP 8.4, `/\p{ ^L }/u` 10.32 on PHP 7.4, and `\K` in a lookaround gets
+   `null` on PHP 8.5, which refuses it whatever its PCRE2. So does `/\x/`
+   on PHP 8.4, which 10.44 accepts and 10.45 refuses.
  * The nesting limit is named for what it counts: `max_nesting_depth`,
    `ParserOptions::$maxNestingDepth` and `DEFAULT_MAX_NESTING_DEPTH`, and
    `NestingLimitException`, whose message reads `Nesting limit of 512
