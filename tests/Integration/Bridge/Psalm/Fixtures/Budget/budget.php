@@ -26,7 +26,7 @@ function four_keys_are_kept(string $s): void
     }
 }
 
-function five_keys_are_left_to_the_stub(string $s): void
+function five_keys_are_left_to_psalm(string $s): void
 {
     // Psalm types $m itself, as its release does (PsalmPluginBudgetTest).
     if (preg_match('/(a)(b)(c)(d)/', $s, $m)) {

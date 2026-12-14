@@ -79,7 +79,7 @@ final class PsalmPluginBudgetTest extends TestCase
     }
 
     #[Test]
-    public function test_plugin_leaves_a_pattern_past_the_length_limit_to_the_stub(): void
+    public function test_plugin_leaves_a_pattern_past_the_length_limit_to_psalm(): void
     {
         // PCRE2 compiles a comment of any length; the library stops reading at
         // its length limit. Psalm keeps the literal only below maxStringLength.
