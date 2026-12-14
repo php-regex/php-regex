@@ -562,9 +562,9 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 **Purpose:** Generates test cases for the pattern, useful for QA tooling. Every case is
 checked against the running engine: `preg_match()` gives 1 on each matching case and 0 on each
 non-matching one. A pattern the engine refuses has no case, and one that matches every subject
-(`/a*/`) has no non-matching case. The non-matching cases start with a near miss of each matching
-case: that case with one edit (a character removed, added or changed, or two neighbours swapped)
-which the engine refuses. No case is longer than 1,048,576 bytes, the longest sample
+(`/a*/`) has no non-matching case. The non-matching cases start with one near miss, a matching
+case with one edit (a character removed, added or changed, or two neighbours swapped) which the
+engine refuses, ahead of the cases built from the pattern. No case is longer than 1,048,576 bytes, the longest sample
 `SampleGenerator` builds: `/^(?:a{65535}){100}$/` has no matching case. A matching case its
 heuristics miss, as `/^(a)\1$/`, is a sample `SampleGenerator::generate()` draws with the parser
 of `new TestCaseGenerator(?RegexParser $parser = null)`.
