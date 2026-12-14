@@ -239,6 +239,18 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const MAX_EDITED_BYTES = 67108864;
 
     /**
+     * How many times the bytes of the samples found the draws in a row
+     * that bring a list nothing new may hold, where the draws had
+     * something to choose: the last of the samples a pattern has is met
+     * after many met before, as many as it has on average, and the
+     * second of two after eight draws but once in 256 lists. Four times
+     * left one list of two in sixteen short of the second. A list whose
+     * draws chose nothing is given the same string again: once what was
+     * found, or the bytes above, is enough to tell.
+     */
+    private const IDLE_BYTES_FOR_A_BYTE_FOUND = 8;
+
+    /**
      * How deep a call runs what it calls where a length is asked of it:
      * each call holds less than the one around it, so the length ends
      * the recursion before this does.
@@ -313,6 +325,13 @@ final class SampleGenerator extends AbstractNodeVisitor
      * no part was, the two ways draw the same shape.
      */
     private bool $waysDiffer = false;
+
+    /**
+     * How many numbers were drawn between two that differ since a list
+     * of samples was started: none says every draw of the list gave what
+     * the pattern and the lengths asked for leave no choice about.
+     */
+    private int $choices = 0;
 
     private int $lookaheadDraws = 0;
 
@@ -602,9 +621,11 @@ final class SampleGenerator extends AbstractNodeVisitor
      * 8,192 draws in a row bring no new sample, and after thirty-two
      * draws for each sample asked for. Long samples end it sooner, once
      * the draws in a row that brought nothing new held 524,288 bytes, or
-     * as many as the samples found hold where those hold more, and the
+     * as many as the samples found hold where those hold more, eight
+     * times as many once a draw had something to choose, and the
      * message then counts those draws and their bytes. A list that asks
-     * for every long sample a pattern has may so end short of them.
+     * for every long sample a pattern has may still end short of the
+     * last, at a rare seed.
      * No clock is read: a seed gives the same answer on every machine.
      *
      * @param string   $regex     The delimited pattern
@@ -637,11 +658,12 @@ final class SampleGenerator extends AbstractNodeVisitor
         $stalled = $this->wider;
         $refused = 0;
         $ended = '';
+        $this->choices = 0;
         $samples = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$stalled, &$refused): string {
             $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
 
             return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds);
-        }, $ended);
+        }, $ended, self::IDLE_BYTES_FOR_A_BYTE_FOUND);
         $found = \count($samples);
         if ($found < $count) {
             throw new SampleGenerationException(\sprintf('Only %d %s matching %s %s found, %d were asked for%s.', $found, 1 === $found ? 'sample' : 'different samples', $regex, 1 === $found ? 'was' : 'were', $count, $ended), null, ErrorCode::GenerateTooFew);
@@ -2026,19 +2048,24 @@ final class SampleGenerator extends AbstractNodeVisitor
      * asked for, counted so that no count overflows. Long strings end it
      * sooner: once the draws in a row that brought nothing new held the
      * bytes a search may hold in vain, or as many as the strings found
-     * hold, which is then told.
+     * hold, or a number of times as many where the caller asks and a
+     * draw had something to choose, which is then told.
      *
-     * @param \Closure(int, array<array-key, true>, int): ?string $draw  one string, told how many draws in a row
-     *                                                                   brought nothing new, the strings found, as
-     *                                                                   keys, and the bytes those draws held; null
-     *                                                                   where there is no other to draw
-     * @param string                                              $ended what ended the search, where the bytes of
-     *                                                                   its draws did: words that follow the count
-     *                                                                   found
+     * @param \Closure(int, array<array-key, true>, int): ?string $draw          one string, told how many draws in a
+     *                                                                           row brought nothing new, the strings
+     *                                                                           found, as keys, and the bytes those
+     *                                                                           draws held; null where there is no
+     *                                                                           other to draw
+     * @param string                                              $ended         what ended the search, where the
+     *                                                                           bytes of its draws did: words that
+     *                                                                           follow the count found
+     * @param int                                                 $forAByteFound how many times the bytes of the
+     *                                                                           strings found those draws may hold,
+     *                                                                           once a draw had something to choose
      *
      * @return list<string>
      */
-    private function distinct(int $count, \Closure $draw, string &$ended = ''): array
+    private function distinct(int $count, \Closure $draw, string &$ended = '', int $forAByteFound = 1): array
     {
         $found = [];
         $foundBytes = 0;
@@ -2047,7 +2074,9 @@ final class SampleGenerator extends AbstractNodeVisitor
         // The bytes the draws in a row that bring nothing new may hold:
         // as many as the strings found do, where those hold more, so
         // that the last of a list are met after many met before, and a
-        // search for nothing new costs no more than what was found did.
+        // search for nothing new costs no more than what was found did;
+        // that many times over once a draw had something to choose,
+        // which says the next may give another string.
         $allowed = self::MAX_IDLE_BYTES;
         for ($draws = 0; \count($found) < $count && $idle < self::MAX_IDLE_DRAWS && $idleBytes < $allowed && intdiv($draws, self::DRAWS_PER_DISTINCT_SAMPLE) < $count; $draws++) {
             $drawn = $draw($idle, $found, $idleBytes);
@@ -2058,15 +2087,14 @@ final class SampleGenerator extends AbstractNodeVisitor
             if (isset($found[$drawn])) {
                 $idle++;
                 $idleBytes += \strlen($drawn);
-
-                continue;
+            } else {
+                $found[$drawn] = true;
+                $idle = 0;
+                $idleBytes = 0;
+                $foundBytes += \strlen($drawn);
             }
 
-            $found[$drawn] = true;
-            $idle = 0;
-            $idleBytes = 0;
-            $foundBytes += \strlen($drawn);
-            $allowed = max(self::MAX_IDLE_BYTES, $foundBytes);
+            $allowed = max(self::MAX_IDLE_BYTES, ($this->choices > 0 ? $forAByteFound : 1) * $foundBytes);
         }
 
         $ended = match (true) {
@@ -3386,6 +3414,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         if ($max < $min) {
             $max = $min;
+        }
+
+        if ($max > $min) {
+            $this->choices++;
         }
 
         try {

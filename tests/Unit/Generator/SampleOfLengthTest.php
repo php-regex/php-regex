@@ -815,6 +815,33 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * A known limit: under a length, the text of a lookahead is drawn at
+     * its fewest, and the match alone takes what the length has to
+     * spare. A match of one length before a lookahead that reads two to
+     * five characters so has samples of one length, where the pattern
+     * matches four. Oracle: the engine matches "xaaa", four bytes.
+     */
+    #[Test]
+    public function test_a_length_is_not_found_where_only_the_text_of_a_lookahead_could_hold_it(): void
+    {
+        $pattern = '/^x(?=a{2,5})/';
+        $this->assertSame(1, preg_match($pattern, 'xaaa'));
+
+        for ($seed = 1; $seed <= 10; $seed++) {
+            $this->assertSame('xaa', (new SampleGenerator(seed: $seed))->generate($pattern, 3, 6));
+            // A match that takes what is to spare holds the length.
+            $this->assertSame('xxaa', (new SampleGenerator(seed: $seed))->generate('/^x+(?=a{2,5})/', 4, 4));
+
+            try {
+                (new SampleGenerator(seed: $seed))->generate($pattern, 4, 4);
+                $this->fail('A sample of four bytes was drawn: the limit the documentation of the package names is gone.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame('No sample matching /^x(?=a{2,5})/ and holding 4 bytes was found: its matches hold 1 byte, and a sample also holds the text its assertions read around a match.', $exception->getMessage());
+            }
+        }
+    }
+
+    /**
      * No string of the length exists where the boundary needs a character
      * the length has no room for. Oracle: the engine refuses "a", a word
      * character at the end of the subject being a boundary.

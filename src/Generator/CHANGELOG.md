@@ -67,9 +67,10 @@ CHANGELOG
    many the pattern has: the search ends once 8,192 draws in a row bring
    nothing new, whatever the count, and sooner for long samples, once the
    draws in a row that brought nothing new held 524,288 bytes, or as many
-   as the samples found hold where those hold more: a list of ten samples
-   of 50,000 bytes of `/^a+$/`, which has one, is refused after eleven
-   such draws, in a message that counts them, where it took 320.
+   as the samples found hold where those hold more, eight times as many
+   once a draw had something to choose: a list of ten samples of 50,000
+   bytes of `/^a+$/`, which has one, is refused after eleven such draws,
+   in a message that counts them, where it took 320.
  * `SampleGenerator::generateNearMiss(string $regex, int $minLength = 0, ?int
    $maxLength = null)` gives a string the pattern refuses, one edit away from
    a string it matches: a character removed, added or changed, or two

@@ -260,6 +260,47 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * A list that asks for every long sample a pattern has finds them:
+     * the last is met after many met before, and the draws that bring
+     * nothing new may hold eight times the bytes of the samples found,
+     * where the draws had something to choose. Two draws of 300,001
+     * bytes ended a list of two that had found one, three times in
+     * twenty seeds.
+     * Oracle: the engine matches each string of the list, and refuses
+     * the one named.
+     *
+     * @param list<int>    $seeds
+     * @param list<string> $starts
+     */
+    #[Test]
+    #[DataProvider('provideListsOfEveryLongSample')]
+    public function test_a_list_of_every_long_sample_a_pattern_has_is_completed(string $pattern, array $seeds, array $starts, int $tail, string $refused): void
+    {
+        $expected = array_map(static fn (string $start): string => $start.str_repeat('c', $tail), $starts);
+        foreach ($expected as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample));
+        }
+        $this->assertSame(0, preg_match($pattern, $refused.str_repeat('c', $tail)));
+
+        foreach ($seeds as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, \count($expected));
+
+            sort($samples);
+            $this->assertSame($expected, $samples, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, seeds: list<int>, starts: list<string>, tail: int, refused: string}>
+     */
+    public static function provideListsOfEveryLongSample(): iterable
+    {
+        yield 'the two of a set' => ['pattern' => '/^[ab](?:c{50000}){6}$/', 'seeds' => [9, 13, 17], 'starts' => ['a', 'b'], 'tail' => 300000, 'refused' => 'c'];
+        yield 'the three of an alternation' => ['pattern' => '/^(?:x|y|z)(?:c{50000}){4}$/', 'seeds' => [2, 8, 15], 'starts' => ['x', 'y', 'z'], 'tail' => 200000, 'refused' => 'w'];
+        yield 'the ten digits' => ['pattern' => '/^\d(?:c{50000}){2}$/', 'seeds' => [1, 3], 'starts' => ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 'tail' => 100000, 'refused' => 'a'];
+    }
+
+    /**
      * A list of long samples draws wider before its bytes end it: eight
      * draws in a row that bring nothing new make a list draw wider, and
      * fewer of them do where they held 65,536 bytes, their share of the
@@ -283,13 +324,14 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
-     * The draws in a row that bring nothing new may hold as many bytes as
-     * the samples found do, where those hold more than 524,288: the last
-     * samples of a list are met after many that were met before, and
-     * twenty of the twenty-six a pattern has were not all found while
-     * six draws of 100,001 bytes ended the search. A search for nothing
-     * new so costs no more than what was found did. Oracle: the engine
-     * matches each sample, a letter and the 100,000 "c".
+     * The draws in a row that bring nothing new may hold eight times the
+     * bytes of the samples found, where that is more than 524,288 and
+     * the draws had something to choose: the last samples of a list are
+     * met after many that were met before, and twenty of the twenty-six
+     * a pattern has were not all found while six draws of 100,001 bytes
+     * ended the search. A search for nothing new so costs no more than
+     * eight times what was found did. Oracle: the engine matches each
+     * sample, a letter and the 100,000 "c".
      */
     #[Test]
     public function test_a_list_of_long_samples_may_bring_nothing_new_for_the_bytes_it_found(): void
@@ -304,14 +346,14 @@ final class DistinctSamplesTest extends TestCase
             $this->assertSame(100001, \strlen($sample));
         }
 
-        // Asked for more than a pattern has, a list ends once those draws held what the seven found do.
-        $this->assertSame([1, 0], [preg_match('/^[a-g](?:c{50000}){2}$/', 'g'.str_repeat('c', 100000)), preg_match('/^[a-g](?:c{50000}){2}$/', 'h'.str_repeat('c', 100000))]);
+        // Asked for more than a pattern has, a list ends once those draws held eight times what the three found do.
+        $this->assertSame([1, 0], [preg_match('/^[a-c](?:c{50000}){2}$/', 'c'.str_repeat('c', 100000)), preg_match('/^[a-c](?:c{50000}){2}$/', 'd'.str_repeat('c', 100000))]);
 
         try {
-            (new SampleGenerator(seed: 1))->generateDistinct('/^[a-g](?:c{50000}){2}$/', 8);
+            (new SampleGenerator(seed: 1))->generateDistinct('/^[a-c](?:c{50000}){2}$/', 4);
             $this->fail('More samples were drawn than the pattern matches.');
         } catch (SampleGenerationException $exception) {
-            $this->assertSame('Only 7 different samples matching /^[a-g](?:c{50000}){2}$/ were found, 8 were asked for: the last 7 draws, 700007 bytes in all, brought nothing new.', $exception->getMessage());
+            $this->assertSame('Only 3 different samples matching /^[a-c](?:c{50000}){2}$/ were found, 4 were asked for: the last 24 draws, 2400024 bytes in all, brought nothing new.', $exception->getMessage());
             $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
         }
     }

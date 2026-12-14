@@ -139,9 +139,12 @@ of its branches as often as the others. Where fewer different samples were found
 pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each
 sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
 nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
-those hold more, and the message then counts those draws and their bytes. A search for nothing new so costs no
-more than what was found did, and a list that asks for every long sample a pattern has may end short of them, as
-ten samples of 100,001 bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many met before.
+those hold more, and the message then counts those draws and their bytes. Once a draw had something to choose, a
+character among those of a set or a branch among those of an alternation, those draws may hold eight times what the
+samples found do: the last sample a pattern has is met after many met before, and the ten samples of 100,001 bytes
+of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the last. A search for nothing
+new so costs no more than eight times what was found did, and no more than what was found did where the draws had
+nothing to choose, as `/^a+$/` asked for a million bytes.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
 draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
 another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
@@ -311,6 +314,9 @@ Known limits
   one adds. `/^(?:\d(?=\d)|\d$)+$/` matches `123`, and asked for three bytes it throws
   `SampleGenerationException`, where three to four bytes give a sample. A word boundary at an end of the match is
   not that case: `/^ {1,3}\b/` asked for two bytes gives a space and the letter the boundary reads.
+- Under a length, the text of a lookahead is drawn at its fewest, and the match alone takes what the length has to
+  spare: `/^x(?=a{2,5})/` matches `xaaa`, and asked for four bytes it throws, where three give `xaa`;
+  `/^x+(?=a{2,5})/` asked for four gives `xxaa`.
 - A pattern the engine takes long to refuse costs that time at each draw, and no clock ends the search:
   `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
   45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of

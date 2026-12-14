@@ -995,11 +995,13 @@ count. Long samples end it sooner, once the draws in a row that brought
 nothing new held 524,288 bytes: `generateDistinct('/^a+$/', 10, 50000, 50000)`
 says after eleven such draws that it found one sample, and the message
 counts them and their bytes. Where the samples found hold more than that,
-those draws may hold as many bytes as they do, so that a search for nothing
-new costs no more than what was found did. A list that asks for every long
-sample a pattern has may so end short of them, as ten samples of 100,001
-bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many
-met before.
+those draws may hold as many bytes as they do, and eight times as many once
+a draw had something to choose, a character among those of a set or a branch
+among those of an alternation: the last sample a pattern has is met after
+many met before, and the ten samples of 100,001 bytes of
+`/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list
+short of the last. A search for nothing new so costs no more than eight
+times what was found did.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
