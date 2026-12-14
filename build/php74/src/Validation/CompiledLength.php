@@ -373,6 +373,18 @@ final class CompiledLength
     }
 
     /**
+     * Whether the group is "[[:<:]]" or "[[:>:]]" as the source writes it,
+     * with or without a quantifier on its lookaround: PCRE2 compiles the
+     * "\b" and the lookaround it reads there, and no brackets around them.
+     * A tree the source does not spell so is a group, as it is printed.
+     */
+    public static function isWordEdge(GroupNode $node, ?string $source): bool
+    {
+        return null !== $source && GroupType::NonCapturing() === $node->type && $node->child instanceof SequenceNode
+            && \in_array(substr($source, $node->startPosition, 7), ['[[:<:]]', '[[:>:]]'], true);
+    }
+
+    /**
      * @return array{0: bool|null, 1: int, 2: ?int} as measureBranches() does
      *
      * @phpstan-impure it records a group of branches that may end past the limit
@@ -557,6 +569,14 @@ final class CompiledLength
         // "(?!)" not counted is a failure, one unit.
         if ($item instanceof GroupNode && GroupType::LookaheadNegative() === $item->type && $this->holdsOnlyComments($item->child)) {
             return [null, 1, 1];
+        }
+
+        // "[[:<:]]" is the "\b" and the lookaround PCRE2 reads there, items
+        // of the branch the edge stands in, with no brackets around them.
+        if ($item instanceof GroupNode && self::isWordEdge($item, $this->source)) {
+            [$found, $length, $ceiling] = $this->measureItems($item->child, 0, $caseless);
+
+            return [$found, $length, $ceiling];
         }
 
         $repeated = $item instanceof QuantifierNode ? $item->node : $item;
@@ -1523,12 +1543,12 @@ final class CompiledLength
                 break;
         }
         $numbers = array_unique($numbers);
-        $matchSubject1545 = \count($numbers);
+        $matchSubject1565 = \count($numbers);
 
         switch (true) {
-            case 0 === $matchSubject1545:
+            case 0 === $matchSubject1565:
                 return null;
-            case 1 === $matchSubject1545:
+            case 1 === $matchSubject1565:
                 return 3;
             default:
                 return 5;

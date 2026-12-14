@@ -21,7 +21,9 @@ use PHPRegex\Parser\Node\QuantifierNode;
 /**
  * Detects a quantifier on a lookaround. With a minimum of zero PCRE tries the
  * rest of the pattern with and without the assertion, so "/(?=a)?b/" matches
- * "b"; with a minimum of one or more the assertion is checked once.
+ * "b"; with a minimum of one or more the assertion is checked once. The
+ * quantifier after "[[:<:]]" or "[[:>:]]" is one on the lookaround PCRE2
+ * reads there, after a "\b" the match never skips.
  *
  * @internal
  */
@@ -30,6 +32,11 @@ final class QuantifiedAssertionRule extends AbstractLintRule
     public const ID = 'regex.lint.quantifier.assertion';
 
     private const LOOKAROUNDS = [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative];
+
+    /**
+     * The side of a word each of the old POSIX word boundaries asks for.
+     */
+    private const WORD_EDGES = ['[[:<:]]' => 'start', '[[:>:]]' => 'end'];
 
     public function getRuleIds(): array
     {
@@ -59,6 +66,21 @@ final class QuantifiedAssertionRule extends AbstractLintRule
             // "abcabd" in "abcabcabd", "/(a+b)c(?1)d/" nothing.
             if (self::captures($node->node->child) || $context->aCallRunsARepeat($node)) {
                 return [];
+            }
+
+            // After "[[:<:]]" or "[[:>:]]" the quantifier repeats the
+            // lookaround of the "\b(?=\w)" or "\b(?<=\w)" PCRE2 reads there:
+            // the match may skip that lookaround, never the boundary before
+            // it, so "/[[:<:]]*a/" matches as "/\ba/" and not as "/a/".
+            $edge = substr($context->pattern->source, $node->getStartPosition(), 7);
+            if (isset(self::WORD_EDGES[$edge])) {
+                return [new RuleViolation(
+                    self::ID,
+                    \sprintf('Quantifier "%s" lets the match skip the word character "%s" looks for: its word boundary stays.', $node->quantifier, $edge),
+                    $node->getStartPosition(),
+                    \sprintf('The pattern matches as with "\b" here: write "\b", or remove the quantifier to require the %s of a word.', self::WORD_EDGES[$edge]),
+                    end: $node->getEndPosition(),
+                )];
             }
 
             return [new RuleViolation(

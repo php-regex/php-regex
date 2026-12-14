@@ -327,9 +327,10 @@ final class QuantifierParser
      * "[[:>:]]" the quantifier follows the lookaround of the "\b(?=\w)" or
      * "\b(?<=\w)" PCRE2 reads in their place: it repeats the lookaround and
      * the boundary before it stays, so "[[:<:]]*a" finds no "a" inside a
-     * word. The lookaround then ends where the edge does, so the text
-     * between its end and the end of its quantifier is the quantifier, as
-     * it is after any other item.
+     * word. The lookaround then spans the edge as written, so its quantifier
+     * starts where the edge does, and the text between its end and the end
+     * of its quantifier is the quantifier, as it is after any other item:
+     * what is shown for the repeated item is the edge and its quantifier.
      */
     private function quantify(NodeInterface $node, Token $token): NodeInterface
     {
@@ -338,7 +339,7 @@ final class QuantifierParser
             return $this->repeated($node, $token);
         }
 
-        $repeated = new GroupNode($lookaround->child, $lookaround->type, null, null, $lookaround->getStartPosition(), $node->getEndPosition());
+        $repeated = new GroupNode($lookaround->child, $lookaround->type, null, null, $node->getStartPosition(), $node->getEndPosition());
 
         return self::wordEdge($node->getStartPosition(), $this->repeated($repeated, $token));
     }
@@ -363,13 +364,14 @@ final class QuantifierParser
     /**
      * The edge whose lookaround a quantifier repeats: "\b", then the
      * repeated lookaround, in a group that ends where the quantifier does.
-     * What the group holds starts inside it, as it does with no quantifier.
+     * The group, the boundary and the repeat all start where the edge does:
+     * the edge has no opening of its own to step over.
      */
     private static function wordEdge(int $start, QuantifierNode $repeat): GroupNode
     {
         $end = $repeat->getEndPosition();
 
-        return new GroupNode(new SequenceNode([new AssertionNode('b', $start + 1, $start + 1), $repeat], $start + 1, $end), GroupType::NonCapturing, null, null, $start, $end);
+        return new GroupNode(new SequenceNode([new AssertionNode('b', $start, $start), $repeat], $start, $end), GroupType::NonCapturing, null, null, $start, $end);
     }
 
     private function repeated(NodeInterface $node, Token $token): QuantifierNode

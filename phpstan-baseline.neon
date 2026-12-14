@@ -1052,7 +1052,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''3'' and ''3'' will always evaluate to true.'
+			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''4'' and ''4'' will always evaluate to true.'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/Parser/PatternInfoAnalyzerTest.php

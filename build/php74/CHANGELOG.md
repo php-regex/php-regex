@@ -115,7 +115,27 @@ CHANGELOG
    stays, where it repeated the whole edge: `/[[:<:]]*a/` was read as
    `/(?:\b(?=\w))*a/`, which finds the `a` of `ba` where PCRE2 finds none,
    and `/(?<=[[:<:]]*)a/`, which PCRE2 compiles, was refused as an unbounded
-   lookbehind.
+   lookbehind. The repeat starts where the edge does, so what is shown for
+   a finding on it is the edge and its quantifier, `[[:<:]]*`. The lint
+   finding on `[[:<:]]*` or `[[:<:]]+` moved from
+   `regex.lint.quantifier.emptyRepeat` to `regex.lint.quantifier.assertion`,
+   which reports a counted or optional edge too: a baseline keyed on the
+   old identifier no longer matches it. `/[[:<:]]*/` no longer
+   `alwaysMatches`, as it finds nothing in an empty subject, and
+   `PatternInfoAnalyzer::ANALYSIS_VERSION` is `4`.
+ * An edge is as large as PCRE2 compiles it, its `\b` and its lookaround
+   with no brackets around them: a run of more than 4,680 `[[:<:]]` was
+   refused as too large where PCRE2 compiles 8,191, and a count on an edge
+   before the last one PCRE2 compiles.
+ * No printer writes `[[:<:]]`, `[[:>:]]` or the start of a POSIX class for
+   a class that is none: `/[[:<:\E]]*a/`, a class of three characters then
+   a `]`, was printed `/[[:<:]]*a/`, the start of a word, and `compact()`
+   refused it. What kept the class one stays before its `]`, as written or
+   as `\E`. Under a delimiter that is `?`, `=` or `)`, `normalized()` and
+   `pretty()` keep an edge as it was written, where the `(?:\b(?=\w))`
+   they spell it as ended the pattern. A tree that repeats the whole edge
+   is printed from its nodes, `(?:\b(?=\w))*`: as `[[:<:]]*` it repeated
+   the lookaround alone.
  * What follows an operand of an extended class, where an operator, a `)`
    or the `]` is due, is refused as PCRE2 names it: a character that starts
    no operand is `regex.extendedClass.unexpectedCharacter`, `/(?[\d a])/`
