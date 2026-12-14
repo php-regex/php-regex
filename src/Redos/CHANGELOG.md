@@ -14,6 +14,9 @@ CHANGELOG
    has a `null` `$searchCost` and a search that was not read. Both are false
    when no attempt is proven linear, the search being looked at only then,
    and `isProvenSafe()` is both of them with no quadratic search, as it was.
+   Where `$searchCost` holds a witness the analysis stops there, every
+   match paying that cost already: `$everyMatchSearchCost` is `null` and
+   `isEveryMatchSearchRead()` true, as for `/a+b/`.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.

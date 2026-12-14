@@ -238,6 +238,15 @@ final class RedosAnalysis implements \JsonSerializable
      * False when no attempt is proven linear, as isSearchRead() is, and
      * when that part went unread: $abstractions then lists "search of every
      * match not read exactly".
+     *
+     * Read is what the analysis looked at, not every search those
+     * functions make. It reads no call that starts past the place where an
+     * assertion holds, nothing a lookaround's body reads at each call, and
+     * no retry that reads the run before it matches short: "^\s*|\s+$",
+     * "\G(?!a+b)a" and "a+b|a??" are read, hold no cost, and are quadratic
+     * through preg_replace() or preg_match_all().
+     *
+     * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */
     public function isEveryMatchSearchRead(): bool
     {
