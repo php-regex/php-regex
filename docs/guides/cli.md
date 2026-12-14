@@ -1707,7 +1707,9 @@ match holds, is an error.
 included, counted as the pattern counts it: in characters under the `u` flag,
 in bytes otherwise. The length is the string's: the match, and the text an
 assertion reads around it. The pattern decides what its matches hold: a
-length none of them has is an error, which names the lengths they hold.
+length none of them has is an error, which names the lengths they hold. The
+longest string drawn holds 1,048,576 bytes: a `--min-length` past that is a
+usage error, exit code 2.
 
 ```bash
 vendor/bin/regex generate '/^\w+$/' --min-length=8 --max-length=12

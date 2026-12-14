@@ -39,6 +39,12 @@ use PHPRegex\Parser\Text\Ascii;
 final class GenerateCommand extends AbstractCommand implements JsonCommandInterface
 {
     /**
+     * The bytes of the longest string the generator draws: the fewest a
+     * string holds is no more than that, whatever the pattern.
+     */
+    private const LONGEST_STRING = 1048576;
+
+    /**
      * @param resource|null $stdin where "-" reads the pattern from; STDIN by default
      */
     public function __construct(private $stdin = null) {}
@@ -105,6 +111,9 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
         $minLength = self::whole($arguments->value('--min-length') ?? '0', 0);
         if (null === $minLength) {
             return $this->usageError($output, 'The --min-length value must be an integer of 0 or more.', $usage, $json);
+        }
+        if ($minLength > self::LONGEST_STRING) {
+            return $this->usageError($output, \sprintf('The --min-length value cannot pass %d, the bytes of the longest string drawn.', self::LONGEST_STRING), $usage, $json);
         }
 
         $maxLength = self::whole($arguments->value('--max-length') ?? (string) \PHP_INT_MAX, 0);

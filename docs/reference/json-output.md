@@ -839,7 +839,8 @@ for, one of which fewer different strings were found than `--count` asks for,
 a length no match has, or with `--near-miss` a pattern no near miss was found
 of, as one that matches every string. A `--count`, `--seed`, `--min-length` or
 `--max-length` that is no whole number of its range, written in digits alone
-(after a minus sign for a negative seed), or a `--max-length` below
+(after a minus sign for a negative seed), a `--min-length` past 1,048,576,
+the bytes of the longest string drawn, or a `--max-length` below
 `--min-length`, is a usage error, stage `usage`, exit code 2.
 
 ### Generate: `generate`

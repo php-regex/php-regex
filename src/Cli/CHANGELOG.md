@@ -226,4 +226,6 @@ CHANGELOG
    from the standard input (after `--` it is a pattern). The console writes
    the strings as they are; the JSON document loses no byte of them: its
    `encoding` is `utf-8`, or `hex` with every string in hexadecimal when one
-   is not UTF-8. The package requires `php-regex/regex-generator`.
+   is not UTF-8. A `--min-length` past 1,048,576, the bytes of the longest
+   string drawn, is a usage error, exit code 2, as a negative one is. The
+   package requires `php-regex/regex-generator`.

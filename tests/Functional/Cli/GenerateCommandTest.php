@@ -17,6 +17,9 @@ use PHPRegex\Cli\Command\GenerateCommand;
 use PHPRegex\Cli\GlobalOptions;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Output;
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\RunsRegexCli;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -433,8 +436,8 @@ final class GenerateCommandTest extends TestCase
         yield 'a length no match has' => ['arguments' => ['/^abc$/', '--min-length=5'], 'message' => 'its matches hold 3 bytes'];
         yield 'a pattern that matches every string' => ['arguments' => ['/.*/s', '--near-miss'], 'message' => 'it matches every string'];
         yield 'no near miss of the length' => ['arguments' => ['/^a?$/', '--near-miss', '--count=4', '--max-length=0'], 'message' => 'it matches every string'];
-        yield 'a fewest no sample reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807'], 'message' => 'The fewest a sample of /a/ holds cannot pass 1048576, the bytes of the longest sample drawn: 9223372036854775807 was asked for.'];
-        yield 'a fewest no near miss reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807', '--near-miss'], 'message' => 'The fewest a near miss of /a/ holds cannot pass 1048576, the bytes of the longest sample drawn: 9223372036854775807 was asked for.'];
+        yield 'the longest fewest, which no match of the pattern holds' => ['arguments' => ['/^abc$/', '--min-length=1048576'], 'message' => 'No sample of /^abc$/ holding 1048576 bytes or more can be drawn: its matches hold 3 bytes.'];
+        yield 'a fewest the characters of the pattern take too many bytes for' => ['arguments' => ['/^é+$/u', '--min-length=600000'], 'message' => 'The fewest a sample of /^é+$/u holds cannot pass the 1048576 bytes of the longest sample drawn: 600000 characters were asked for, 1200000 bytes or more.'];
         yield 'a length no match has, the most the largest integer' => ['arguments' => ['/^abc$/', '--min-length=5', '--max-length=9223372036854775807'], 'message' => 'No sample of /^abc$/ holding 5 to 1048576 bytes can be drawn: its matches hold 3 bytes.'];
         yield 'fewer near misses than asked for' => ['arguments' => ['/^[ab]?$/', '--near-miss', '--count=400', '--max-length=1', '--seed=1'], 'message' => ' different near misses of /^[ab]?$/ were found, 400 were asked for.'];
     }
@@ -478,6 +481,10 @@ final class GenerateCommandTest extends TestCase
         yield 'a length that is no number' => ['arguments' => ['/a/', '--max-length=long'], 'message' => 'The --max-length value must be an integer of 0 or more.'];
         yield 'a number no integer holds' => ['arguments' => ['/a/', '--count=99999999999999999999'], 'message' => 'The --count value must be a positive integer.'];
         yield 'the most below the fewest' => ['arguments' => ['/a/', '--min-length=5', '--max-length=3'], 'message' => 'The --max-length value cannot be below the --min-length value.'];
+        yield 'a fewest one past the longest string' => ['arguments' => ['/^a+$/', '--min-length=1048577'], 'message' => 'The --min-length value cannot pass 1048576, the bytes of the longest string drawn.'];
+        yield 'a fewest no sample reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807'], 'message' => 'The --min-length value cannot pass 1048576, the bytes of the longest string drawn.'];
+        yield 'a fewest no near miss reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807', '--near-miss'], 'message' => 'The --min-length value cannot pass 1048576, the bytes of the longest string drawn.'];
+        yield 'a fewest past the longest string, of a pattern that does not parse' => ['arguments' => ['/(/', '--min-length=1048577'], 'message' => 'The --min-length value cannot pass 1048576, the bytes of the longest string drawn.'];
         yield 'an option without its value' => ['arguments' => ['/a/', '--seed'], 'message' => 'Error: '];
         yield 'a count with a sign before it' => ['arguments' => ['/a/', '--count=+2'], 'message' => 'The --count value must be a positive integer.'];
         yield 'a count with a space before it' => ['arguments' => ['/a/', '--count= 2'], 'message' => 'The --count value must be a positive integer.'];
@@ -487,6 +494,38 @@ final class GenerateCommandTest extends TestCase
         yield 'a seed that is a sign alone' => ['arguments' => ['/a/', '--seed=-'], 'message' => 'The --seed value must be an integer.'];
         yield 'a length with a sign before it' => ['arguments' => ['/a/', '--max-length=+3'], 'message' => 'The --max-length value must be an integer of 0 or more.'];
         yield 'a length that is a negative zero' => ['arguments' => ['/a/', '--min-length=-0'], 'message' => 'The --min-length value must be an integer of 0 or more.'];
+    }
+
+    /**
+     * The fewest the command takes is the fewest the library takes: the
+     * bytes of the longest sample it draws. One past it is the caller's
+     * mistake for both, and the number itself is judged with the pattern.
+     */
+    #[Test]
+    public function test_the_fewest_the_command_takes_is_the_fewest_the_library_takes(): void
+    {
+        try {
+            (new SampleGenerator())->generate('/^abc$/', 1048577);
+            $this->fail('A fewest past the longest sample was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+            $this->assertSame('The fewest a sample of /^abc$/ holds cannot pass 1048576, the bytes of the longest sample drawn: 1048577 was asked for.', $exception->getMessage());
+        }
+
+        try {
+            (new SampleGenerator())->generate('/^abc$/', 1048576);
+            $this->fail('A sample of three bytes holds no 1,048,576.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+        }
+
+        [$exitCode, , $stderr] = $this->runRegex(['generate', '/^abc$/', '--min-length=1048577']);
+        $this->assertSame(2, $exitCode);
+        $this->assertStringContainsString('The --min-length value cannot pass 1048576, the bytes of the longest string drawn.', $stderr);
+
+        [$exitCode, , $stderr] = $this->runRegex(['generate', '/^abc$/', '--min-length=1048576']);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('its matches hold 3 bytes', $stderr);
     }
 
     /**
