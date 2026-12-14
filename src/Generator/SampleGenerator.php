@@ -206,7 +206,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      * length every draw is refused at costs a few long draws, not
      * thirty-two. Once the engine gave up on a draw, the second is not
      * owed either, and is made only while those bytes are not spent: the
-     * next draw as long is given up on too.
+     * next draw as long is given up on too. Where a draw gave a match of
+     * another length, as many again are owed, each way once more with
+     * the length that draw was off by taken into account.
      */
     private const MIN_DRAWS = 2;
 
@@ -545,8 +547,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      *
      * The search is bounded by what its draws held, and reads no clock: a
      * seed gives the same answer on every machine. Thirty-two draws at
-     * most are made, and fewer of long samples: the draws end once the
-     * strings tried held 524,288 bytes, which the message then counts.
+     * most are made, and fewer of long samples: past the first two, and
+     * the two that follow a match of another length, the draws end once
+     * the strings tried held 524,288 bytes, which the message then counts.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
@@ -2101,8 +2104,11 @@ final class SampleGenerator extends AbstractNodeVisitor
         // calls. Long draws are fewer: past the first of each way, they
         // end once the strings tried held the bytes a search may hold in
         // vain, and the first is the only one where the engine gave up on
-        // a string that long.
-        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < self::MIN_DRAWS && 0 === $this->gaveUp) || !$this->spent()); $attempt++) {
+        // a string that long. A draw that gave a match of another length
+        // says what the next of its way is to be asked: that pair is
+        // owed too, the bytes of the first saying nothing against it.
+        $owed = self::MIN_DRAWS;
+        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && 0 === $this->gaveUp) || !$this->spent()); $attempt++) {
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2121,6 +2127,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 $this->triedBytes += \strlen($sample);
                 if (!$shifted) {
                     $shifts[$way] = $bounds[1] - $length;
+                    $owed = 2 * self::MIN_DRAWS;
                 }
 
                 continue;
@@ -2139,6 +2146,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                 if (!$shifted) {
                     $length = $this->textLength($sample);
                     $shifts[$way] = $length < $bounds[0] ? $bounds[0] - $length : ($bounds[1] ?? $length) - $length;
+                    $owed = 2 * self::MIN_DRAWS;
                 }
 
                 continue;

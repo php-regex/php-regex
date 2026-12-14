@@ -142,8 +142,9 @@ nothing new held 524,288 bytes, half of what the longest sample holds, or as man
 those hold more, and the message then counts those draws and their bytes. A search for nothing new so costs no
 more than what was found did, and a list that asks for every long sample a pattern has may end short of them, as
 ten samples of 100,001 bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many met before.
-The search for one sample ends the same way, once the strings tried for it held 524,288 bytes. No clock is read, so
-a seed gives the same answer on every machine:
+The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
+draws and the two that follow a match of another length. No clock is read, so a seed gives the same answer on every
+machine:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

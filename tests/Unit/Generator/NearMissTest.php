@@ -444,6 +444,41 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * Where no sample holds the length asked for, the long samples that
+     * hold a character less are the ones edited, and the search ends with
+     * them: the pattern below matches every string, its samples hold
+     * 525,000 bytes or none, and a near miss of 525,001 is a character
+     * put in one of them, which the engine matches wherever it is put.
+     * Oracle: the engine matches the strings named, and generate() has no
+     * sample of that length.
+     */
+    #[Test]
+    public function test_a_long_search_ends_where_no_sample_holds_the_length_asked_for(): void
+    {
+        $pattern = '/(?:a{52500}){10}|^/';
+        $this->assertSame([1, 1, 1], [preg_match($pattern, ''), preg_match($pattern, str_repeat('a', 525000)), preg_match($pattern, str_repeat('a', 262500).'!'.str_repeat('a', 262500))]);
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, 525001, 525001);
+            $this->fail('A sample of 525,001 bytes was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringContainsString('its matches hold 0 to 525000 bytes', $exception->getMessage());
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 525001, 525001);
+            $this->fail('A near miss was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(1, preg_match('/^No near miss of (.+) was found: it matches every string holding 525001 bytes that was tried, and the search ended at (\d+) of them\.$/', $exception->getMessage(), $said), $exception->getMessage());
+            $this->assertSame($pattern, $said[1]);
+            // The edits of two samples: the one drawn first, and the longest the pattern has.
+            $this->assertGreaterThan(16, (int) $said[2]);
+            $this->assertLessThan(128, (int) $said[2]);
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, unit: string}>
      */
     public static function providePatternsThatMatchEveryLongString(): iterable

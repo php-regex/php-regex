@@ -304,12 +304,14 @@ final class DistinctSamplesTest extends TestCase
             $this->assertSame(100001, \strlen($sample));
         }
 
-        // Asked for more than the pattern has, it ends once those draws held what the 26 found do.
+        // Asked for more than a pattern has, a list ends once those draws held what the seven found do.
+        $this->assertSame([1, 0], [preg_match('/^[a-g](?:c{50000}){2}$/', 'g'.str_repeat('c', 100000)), preg_match('/^[a-g](?:c{50000}){2}$/', 'h'.str_repeat('c', 100000))]);
+
         try {
-            (new SampleGenerator(seed: 1))->generateDistinct($pattern, 27);
+            (new SampleGenerator(seed: 1))->generateDistinct('/^[a-g](?:c{50000}){2}$/', 8);
             $this->fail('More samples were drawn than the pattern matches.');
         } catch (SampleGenerationException $exception) {
-            $this->assertSame('Only 26 different samples matching /^[a-z](?:c{50000}){2}$/ were found, 27 were asked for: the last 26 draws, 2600026 bytes in all, brought nothing new.', $exception->getMessage());
+            $this->assertSame('Only 7 different samples matching /^[a-g](?:c{50000}){2}$/ were found, 8 were asked for: the last 7 draws, 700007 bytes in all, brought nothing new.', $exception->getMessage());
             $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
         }
     }

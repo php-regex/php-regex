@@ -682,6 +682,36 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * A long sample is still drawn again with the text of its assertions
+     * taken off the length: the first two draws give a match that holds
+     * that text too many, the next two are asked the length less it, and
+     * they are owed whatever the bytes the first two held, which alone
+     * end a search of long strings no draw says anything of. Oracle: the
+     * engine matches the string named, of the length asked for, and the
+     * sample.
+     */
+    #[Test]
+    #[DataProvider('provideLongSamplesWithTextAnAssertionAdds')]
+    public function test_a_long_sample_is_drawn_again_less_the_text_an_assertion_adds(string $pattern, int $length, string $start, string $turn, string $end): void
+    {
+        $this->assertSame(1, preg_match($pattern, $start.str_repeat($turn, $length - \strlen($start) - \strlen($end)).$end));
+
+        $sample = (new SampleGenerator(seed: 1))->generate($pattern, $length, $length);
+
+        $this->assertSame($length, \strlen($sample));
+        $this->assertSame(1, preg_match($pattern, $sample));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, start: string, turn: string, end: string}>
+     */
+    public static function provideLongSamplesWithTextAnAssertionAdds(): iterable
+    {
+        yield 'the text a lookahead reads past the match' => ['pattern' => '/<svg(?=[^<>]++>)[^<>]+height="\d+"/', 'length' => 100000, 'start' => '<svg', 'turn' => 'a', 'end' => 'height="7">'];
+        yield 'the character a word boundary reads' => ['pattern' => '/^ +\b/', 'length' => 300000, 'start' => '', 'turn' => ' ', 'end' => 'a'];
+    }
+
+    /**
      * A word boundary at an end of the match reads a character past it,
      * which the sample holds: the draw gives that character as it gives
      * the text of a lookahead, and the length asked for is shared between

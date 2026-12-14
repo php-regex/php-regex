@@ -946,8 +946,12 @@ lengths asked for.
 The search for a sample is bounded by what its draws held, not by a clock,
 so a seed gives the same answer on every machine: thirty-two draws at most,
 and fewer of long samples, the draws ending once the strings tried held
-524,288 bytes, half of what the longest sample holds. The message then says
-how many strings were tried, and how many bytes they held.
+524,288 bytes, half of what the longest sample holds. While the engine
+gives up on none, the first two draws are made whatever they hold, and the
+two that follow where one gave a match of another length, as the text an
+assertion reads around the match makes it: those are asked the length with
+that text taken off. The message then says how many strings were tried, and
+how many bytes they held.
 
 ```php
 use PHPRegex\Toolkit\Regex;
