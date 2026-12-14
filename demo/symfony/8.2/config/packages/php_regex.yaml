@@ -1,0 +1,8 @@
+# PHPRegex bundle configuration for the demo application.
+php_regex:
+    redos:
+        enabled: true
+        threshold: medium
+    complexity:
+        enabled: true
+        threshold: 30

@@ -30,6 +30,7 @@ PHPRegex is developed as one family of focused packages. {% unless site.data.pro
 | Regex judgement for a coding agent | `php-regex/regex-mcp` | Serves validation, explanations, layout, translation and ReDoS verdicts to any MCP client, read-only, over stdio. |
 | Laravel commands and services | `php-regex/regex-laravel` | Adds the service, facade, and Artisan commands. |
 | Symfony commands and services | `php-regex/regex-symfony` | Adds the bundle, service, and console commands. |
+{: .package-choice}
 
 The focused analysis libraries remain available for tools that compose them directly:
 

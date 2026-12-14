@@ -298,7 +298,3 @@ echo $regex->explain('/a+?/'), PHP_EOL;
 //   'a', one or more times (as few as possible)
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 5: Groups & Alternation](05-groups-alternation.md)

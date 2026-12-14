@@ -294,7 +294,3 @@ echo $regex->explain('/\d+(?=USD)/'), PHP_EOL;
 //   End group
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 7: Backreferences & Recursion](07-backreferences-recursion.md)

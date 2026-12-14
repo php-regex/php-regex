@@ -25,16 +25,24 @@ updates:
     open-pull-requests-limit: 10
 
   # The demo applications commit their lock files: their minor and patch
-  # updates come as one pull request per application.
+  # updates come as one pull request per application. Each folder holds one
+  # release line on its lowest PHP (demo/symfony/6.4, demo/laravel/10): a
+  # major, and a Symfony minor, would leave the line the folder names, so
+  # they are ignored; a new line is a new folder.
   - package-ecosystem: composer
     directories:
-      - /demo/*
+      - /demo/*/*
     schedule:
       interval: weekly
       day: monday
     cooldown:
       default-days: 7
     versioning-strategy: increase-if-necessary
+    ignore:
+      - dependency-name: '*'
+        update-types: [ 'version-update:semver-major' ]
+      - dependency-name: 'symfony/*'
+        update-types: [ 'version-update:semver-minor' ]
     groups:
       minor-and-patch:
         update-types: [ minor, patch ]
