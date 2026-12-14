@@ -66,9 +66,10 @@ CHANGELOG
    `regex.generate.tooFew` and says how many were found, which is not how
    many the pattern has: the search ends once 8,192 draws in a row bring
    nothing new, whatever the count, and sooner for long samples, once the
-   draws in a row that brought nothing new held 524,288 bytes: a list of
-   ten samples of 50,000 bytes of `/^a+$/`, which has one, is refused after
-   eleven such draws, in a message that counts them, where it took 320.
+   draws in a row that brought nothing new held 524,288 bytes, or as many
+   as the samples found hold where those hold more: a list of ten samples
+   of 50,000 bytes of `/^a+$/`, which has one, is refused after eleven
+   such draws, in a message that counts them, where it took 320.
  * `SampleGenerator::generateNearMiss(string $regex, int $minLength = 0, ?int
    $maxLength = null)` gives a string the pattern refuses, one edit away from
    a string it matches: a character removed, added or changed, or two
@@ -88,9 +89,9 @@ CHANGELOG
    where a negative lookahead writes a word, as `/^(?!.*admin)\w+$/`, the
    sample that holds the word is the near miss when the engine refuses it
    one edit away from a string it matches. Long strings end the search
-   sooner, the samples edited holding 524,288 bytes in all and the edits
-   given to the engine 67,108,864, and under a most no draw is made
-   without it.
+   sooner, the samples edited holding 524,288 bytes in all, beside one of
+   the length asked for, and the edits given to the engine 67,108,864,
+   and under a most no draw is made without it.
  * `SampleGenerator::generateNearMisses(string $regex, int $count, int
    $minLength = 0, ?int $maxLength = null)` gives near misses no two alike,
    in the order drawn, with the contract of `generateDistinct()`. A list

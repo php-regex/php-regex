@@ -260,6 +260,61 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * A list of long samples draws wider before its bytes end it: eight
+     * draws in a row that bring nothing new make a list draw wider, and
+     * fewer of them do where they held 65,536 bytes, their share of the
+     * bytes that end a search. A letter in either case under "i" is drawn
+     * in one case until then, and six draws of 100,001 bytes held the
+     * bytes that end the search. Oracle: the engine matches both strings.
+     */
+    #[Test]
+    public function test_a_list_of_long_samples_draws_wider_before_its_bytes_end_it(): void
+    {
+        $pattern = '/^(?i:a)(?:c{50000}){2}$/';
+        $tail = str_repeat('c', 100000);
+        $this->assertSame([1, 1, 0], [preg_match($pattern, 'a'.$tail), preg_match($pattern, 'A'.$tail), preg_match($pattern, 'b'.$tail)]);
+
+        foreach ([1, 2, 3] as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 2);
+
+            sort($samples);
+            $this->assertSame(['A'.$tail, 'a'.$tail], $samples, \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * The draws in a row that bring nothing new may hold as many bytes as
+     * the samples found do, where those hold more than 524,288: the last
+     * samples of a list are met after many that were met before, and
+     * twenty of the twenty-six a pattern has were not all found while
+     * six draws of 100,001 bytes ended the search. A search for nothing
+     * new so costs no more than what was found did. Oracle: the engine
+     * matches each sample, a letter and the 100,000 "c".
+     */
+    #[Test]
+    public function test_a_list_of_long_samples_may_bring_nothing_new_for_the_bytes_it_found(): void
+    {
+        $pattern = '/^[a-z](?:c{50000}){2}$/';
+
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, 20);
+
+        $this->assertCount(20, array_unique($samples));
+        foreach ($samples as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample));
+            $this->assertSame(100001, \strlen($sample));
+        }
+
+        // Asked for more than the pattern has, it ends once those draws held what the 26 found do.
+        try {
+            (new SampleGenerator(seed: 1))->generateDistinct($pattern, 27);
+            $this->fail('More samples were drawn than the pattern matches.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('Only 26 different samples matching /^[a-z](?:c{50000}){2}$/ were found, 27 were asked for: the last 26 draws, 2600026 bytes in all, brought nothing new.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+        }
+    }
+
+    /**
      * The search does not end before every match of a pattern is drawn,
      * where they are as many as asked for: the last of them is drawn
      * after hundreds of draws that bring nothing new.

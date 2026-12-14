@@ -132,14 +132,18 @@ try {
 
 Distinct samples, in the order drawn. A seeded generator gives the same list again. A count of 0 gives none, and a
 negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws;
-a list that stalls draws wider, a class then giving any of the printable characters it holds, a letter either case
-under `i`, and an alternation each of its branches as often as the others. Where fewer different samples were
-found than asked for, `SampleGenerationException` with the code `regex.generate.tooFew` says how many were found,
-not how many the pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two
-draws for each sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row
-that brought nothing new held 524,288 bytes, half of what the longest sample holds, and the message then counts
-those draws and their bytes. The search for one sample ends the same way, once the strings tried for it held that
-many bytes. No clock is read, so a seed gives the same answer on every machine:
+a list that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a
+class then giving any of the printable characters it holds, a letter either case under `i`, and an alternation each
+of its branches as often as the others. Where fewer different samples were found than asked for,
+`SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the
+pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each
+sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
+nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
+those hold more, and the message then counts those draws and their bytes. A search for nothing new so costs no
+more than what was found did, and a list that asks for every long sample a pattern has may end short of them, as
+ten samples of 100,001 bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many met before.
+The search for one sample ends the same way, once the strings tried for it held 524,288 bytes. No clock is read, so
+a seed gives the same answer on every machine:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -183,16 +187,18 @@ No other string is given in its place: when none of these is refused, `SampleGen
 the code `regex.generate.noNearMiss`, and says whether the pattern matched every string tried, as `/.*/s` does,
 whether no string one edit away from a sample holds the length asked for, or whether the engine gave up checking
 the strings tried, sixteen of which end the search. Long strings end it sooner: the samples edited for one near miss
-hold 524,288 bytes in all, beside the shortest and the longest the pattern has, and the edits given to the engine
-67,108,864; the message then says how many strings were tried.
+hold 524,288 bytes in all, beside the shortest and the longest the pattern has and one of the length asked for,
+where a character is changed, and the edits given to the engine 67,108,864; the message then says how many strings
+were tried.
 
 `generateNearMisses()` gives as many as asked for, no two alike, the first being the one `generateNearMiss()`
 draws. A list that stalls draws wider, as a list of samples does: once eight draws in a row bring nothing new, or
 fewer that held 65,536 bytes, the near misses found are passed over and every character is put in a sample, those
 that print first, then the control characters and, without `u`, the high bytes; under `u`, a few characters past
-ASCII. Where fewer were found than asked for, the exception with the code `regex.generate.tooFew` says how many were
-found, not how many the pattern has, a near miss being an edit of a sample that was drawn, at the places the edits
-are made:
+ASCII. A wider draw that finds no near miss the list does not hold ends it. Where fewer were found than asked for,
+the exception with the code `regex.generate.tooFew` says how many were found, not how many the pattern has, a near
+miss being an edit of a sample that was drawn, at the places the edits are made; its previous exception is the
+failure of the draw that ended the list, where one did:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

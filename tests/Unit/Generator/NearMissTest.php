@@ -419,6 +419,31 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * A long sample edited alone is one that holds the length asked for:
+     * the sample drawn first may hold a character more, each edit then
+     * takes one away, and a letter repeated is matched whichever is
+     * taken. One sample more is drawn then, of the length asked for,
+     * where a character is changed, before the search says the pattern
+     * matches every string tried. Seeds 5 and 6 draw the longer sample
+     * first. Oracle: the engine matches the letter repeated, and refuses
+     * each near miss, which holds one other character.
+     */
+    #[Test]
+    public function test_a_long_near_miss_is_sought_in_a_sample_of_the_length_asked_for(): void
+    {
+        $pattern = '/^é+$/u';
+        $this->assertSame(1, preg_match($pattern, str_repeat('é', 262200)));
+        $this->assertSame(1, preg_match($pattern, str_repeat('é', 262201)));
+
+        foreach ([4, 5, 6] as $seed) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern, 262200, 262200);
+
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew a string the engine matches.', $seed));
+            $this->assertSame([262200, 262199], [mb_strlen($nearMiss, 'UTF-8'), substr_count($nearMiss, 'é')], \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
      * @return iterable<string, array{pattern: string, unit: string}>
      */
     public static function providePatternsThatMatchEveryLongString(): iterable
@@ -603,15 +628,16 @@ final class NearMissTest extends TestCase
      * over the near misses it holds, as eight short ones in a row do, so
      * that each draw that follows brings another. A character removed
      * from "a" 300,000 times is one string wherever it is removed, and
-     * two such draws held the bytes that end a search. Oracle: the engine
-     * matches the 300,000 "a" and refuses each near miss, which holds one
-     * character more or less, or one that is not "a".
+     * two such draws held the bytes that end a search; one draw of
+     * 525,000 bytes holds them alone. Oracle: the engine matches the "a"
+     * repeated and refuses each near miss, which holds one character
+     * more or less, or one that is not "a".
      */
     #[Test]
-    public function test_a_list_of_long_near_misses_passes_over_those_it_holds(): void
+    #[DataProvider('provideLongNearMissListsWithADrawThatBringsNothingNew')]
+    public function test_a_list_of_long_near_misses_passes_over_those_it_holds(string $pattern, int $length): void
     {
-        $pattern = '/^(?:a{50000}){6}$/';
-        $this->assertSame(1, preg_match($pattern, str_repeat('a', 300000)));
+        $this->assertSame(1, preg_match($pattern, str_repeat('a', $length)));
 
         $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 6);
 
@@ -619,8 +645,17 @@ final class NearMissTest extends TestCase
         foreach ($nearMisses as $nearMiss) {
             $this->assertSame(0, preg_match($pattern, $nearMiss));
             $others = \strlen($nearMiss) - substr_count($nearMiss, 'a');
-            $this->assertContains([\strlen($nearMiss), $others], [[299999, 0], [300000, 1], [300001, 0], [300001, 1]]);
+            $this->assertContains([\strlen($nearMiss) - $length, $others], [[-1, 0], [0, 1], [1, 0], [1, 1]]);
         }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int}>
+     */
+    public static function provideLongNearMissListsWithADrawThatBringsNothingNew(): iterable
+    {
+        yield 'two such draws hold the bytes that end a search' => ['pattern' => '/^(?:a{50000}){6}$/', 'length' => 300000];
+        yield 'one such draw holds them' => ['pattern' => '/^(?:a{52500}){10}$/', 'length' => 525000];
     }
 
     /**
@@ -644,6 +679,69 @@ final class NearMissTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Only 255 different near misses of /^a$/ were found, 256 were asked for.');
 
         (new SampleGenerator(seed: 1))->generateNearMisses('/^a$/', 256, 1, 1);
+    }
+
+    /**
+     * Under "u" a list drawn wider puts a few characters past ASCII in a
+     * sample, after those of ASCII: the 127 of them that are not "a" and
+     * seven others are the near misses of one character it finds, where
+     * the pattern refuses every character but one. Oracle: the engine
+     * refuses each, and matches "a" alone.
+     */
+    #[Test]
+    public function test_a_list_drawn_wider_under_u_puts_a_few_characters_past_ascii(): void
+    {
+        $this->assertSame([1, 0, 0], [preg_match('/^a$/u', 'a'), preg_match('/^a$/u', 'é'), preg_match('/^a$/u', '😀')]);
+
+        $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses('/^a$/u', 134, 1, 1);
+        $this->assertCount(134, array_unique($nearMisses));
+        $ascii = 0;
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(1, mb_strlen($nearMiss, 'UTF-8'), var_export($nearMiss, true));
+            $this->assertSame(0, preg_match('/^a$/u', $nearMiss));
+            $ascii += (int) (1 === \strlen($nearMiss));
+        }
+        $this->assertSame(127, $ascii);
+        $this->assertContains('é', $nearMisses);
+        $this->assertContains('😀', $nearMisses);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('Only 134 different near misses of /^a$/u were found, 135 were asked for.');
+
+        (new SampleGenerator(seed: 1))->generateNearMisses('/^a$/u', 135, 1, 1);
+    }
+
+    /**
+     * A list that ends before the count tells what ended the search for
+     * another near miss: the failure of the draw that found none comes
+     * with the exception, as the one before it. A list drawn wider puts
+     * every character at each place of a sample, and the strings tried
+     * for one near miss are bounded in bytes, at 67,108,864: a pattern
+     * that takes any character but one in 66,000 has the search end
+     * there, at the first string past that many bytes, where every
+     * character at every place was thousands of strings. Oracle: the
+     * engine matches 66,000 characters that are not "b", and refuses
+     * them where one is.
+     */
+    #[Test]
+    public function test_a_list_that_ends_tells_what_ended_the_search_for_another(): void
+    {
+        $pattern = '/^(?:[^b]{33000}){2}$/';
+        $this->assertSame([1, 0], [preg_match($pattern, str_repeat('a', 66000)), preg_match($pattern, str_repeat('a', 65999).'b')]);
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 50, 66000, 66000);
+            $this->fail('Fifty near misses were found.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('Only 5 different near misses of /^(?:[^b]{33000}){2}$/ were found, 50 were asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+
+            $ended = $exception->getPrevious();
+            $this->assertInstanceOf(SampleGenerationException::class, $ended);
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $ended->errorCode);
+            $this->assertSame(1, preg_match('/^No near miss of .+ was found: it matches every string holding 66000 bytes that was tried, and the search ended at (\d+) of them\.$/', $ended->getMessage(), $said), $ended->getMessage());
+            $this->assertSame(intdiv(67108864, 66000) + 1, (int) $said[1]);
+        }
     }
 
     /**

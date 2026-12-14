@@ -580,17 +580,19 @@ final class SampleGenerator extends AbstractNodeVisitor
      * asked for.
      *
      * A list that stalls draws wider: once eight draws in a row bring
-     * nothing new, a class gives any of the printable characters it
-     * holds, a letter either case under "i", and an alternation each of
-     * its branches as often as the others.
+     * nothing new, or fewer that held 65,536 bytes, a class gives any of
+     * the printable characters it holds, a letter either case under "i",
+     * and an alternation each of its branches as often as the others.
      *
      * Where fewer were found than asked for, the exception says how many
      * were found, not how many the pattern has: the search ends once
      * 8,192 draws in a row bring no new sample, and after thirty-two
      * draws for each sample asked for. Long samples end it sooner, once
-     * the draws in a row that brought nothing new held 524,288 bytes,
-     * and the message then counts those draws and their bytes. No clock
-     * is read: a seed gives the same answer on every machine.
+     * the draws in a row that brought nothing new held 524,288 bytes, or
+     * as many as the samples found hold where those hold more, and the
+     * message then counts those draws and their bytes. A list that asks
+     * for every long sample a pattern has may so end short of them.
+     * No clock is read: a seed gives the same answer on every machine.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $count     How many samples; none for a count of 0
@@ -616,12 +618,14 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // A list that stalls draws wider from then on: eight draws in a
         // row that bring nothing new say the draws of generate() have
-        // few strings left to give.
+        // few strings left to give. Long draws stall it sooner, by the
+        // share of those eight in the bytes that end a search, which
+        // would end it before a wider draw was made.
         $stalled = $this->wider;
         $refused = 0;
         $ended = '';
-        $samples = $this->distinct($count, function (int $idle) use ($pattern, $bounds, &$stalled, &$refused): string {
-            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER;
+        $samples = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$stalled, &$refused): string {
+            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
 
             return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds);
         }, $ended);
@@ -667,8 +671,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      *
      * Long strings end the search sooner: the samples edited for one near
      * miss hold 524,288 bytes in all, beside the shortest and the longest
-     * the pattern has, and the edits given to the engine 67,108,864. The
-     * message then says how many strings were tried.
+     * the pattern has and one of the length asked for, and the edits
+     * given to the engine 67,108,864. The message then says how many
+     * strings were tried.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $minLength The fewest characters the near miss holds, 1,048,576 at most
@@ -710,7 +715,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * were found, not how many the pattern has: a near miss is an edit of
      * a sample that was drawn, at the places the edits are made. The
      * search ends as that of generateDistinct() does, and once a wider
-     * draw finds no near miss the list does not hold.
+     * draw finds no near miss the list does not hold: the failure of
+     * that draw is then the previous exception of the one thrown.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $count     How many near misses; none for a count of 0
@@ -738,20 +744,33 @@ final class SampleGenerator extends AbstractNodeVisitor
         // the edits most likely to be refused have few strings left to
         // give. The near misses found are passed over then, and a draw
         // that finds no other ends the list. Long draws stall it sooner,
-        // by the share of those eight in the bytes that end a search: a
-        // draw that passes over what the list holds brings a new string
-        // or ends it, and so holds no bytes in vain.
+        // by the share of those eight in the bytes that end a search,
+        // and the draw that reaches it is made again, wider: a draw that
+        // passes over what the list holds brings a new string or ends
+        // it, and so holds no bytes in vain, where one near miss of the
+        // longest drawn twice would end the list.
         $first = true;
         $stalled = false;
         $ended = '';
-        $nearMisses = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$first, &$stalled): ?string {
-            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER || $idleBytes >= intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER);
+        $failure = null;
+        $nearMisses = $this->distinct($count, function (int $idle, array $found, int $idleBytes) use ($pattern, $bounds, &$first, &$stalled, &$failure): ?string {
+            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER;
 
             try {
-                return $this->nearMiss($pattern, $bounds, $first, $stalled ? $found : null);
+                $nearMiss = $this->nearMiss($pattern, $bounds, $first, $stalled ? $found : null);
+                if ($stalled || !isset($found[$nearMiss]) || $idleBytes + \strlen($nearMiss) < intdiv(self::MAX_IDLE_BYTES, self::IDLE_DRAWS_BEFORE_WIDER)) {
+                    return $nearMiss;
+                }
+
+                $stalled = true;
+
+                return $this->nearMiss($pattern, $bounds, false, $found);
             } catch (SampleGenerationException $exception) {
                 // No near miss at all is told as it is; none after the
-                // first ends the search with those found.
+                // first ends the search with those found, and is what
+                // the failure of the list comes with.
+                $failure = $exception;
+
                 return $first ? throw $exception : null;
             } finally {
                 $first = false;
@@ -759,7 +778,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }, $ended);
         $found = \count($nearMisses);
         if ($found < $count) {
-            throw new SampleGenerationException(\sprintf('Only %d %s of %s %s found, %d were asked for%s.', $found, 1 === $found ? 'near miss' : 'different near misses', $regex, 1 === $found ? 'was' : 'were', $count, $ended), null, ErrorCode::GenerateTooFew);
+            throw new SampleGenerationException(\sprintf('Only %d %s of %s %s found, %d were asked for%s.', $found, 1 === $found ? 'near miss' : 'different near misses', $regex, 1 === $found ? 'was' : 'were', $count, $ended), $failure, ErrorCode::GenerateTooFew);
         }
 
         return $nearMisses;
@@ -1877,7 +1896,10 @@ final class SampleGenerator extends AbstractNodeVisitor
      *
      * Long samples are fewer: once those edited held the bytes a search
      * may hold in vain, no other is drawn, but the shortest and the
-     * longest the pattern has, which no other sample stands for.
+     * longest the pattern has, which no other sample stands for, and one
+     * of the lengths asked for where none of those edited held them: a
+     * sample that holds a character more has one taken away by each edit,
+     * and none changed.
      *
      * @param array{0: int, 1: int|null} $bounds
      * @param bool                       $cut    whether the bytes of the samples ended the draws
@@ -1910,6 +1932,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         $held = \strlen($sample);
+        $within = $this->fits($sample, $bounds);
 
         yield $sample;
 
@@ -1933,6 +1956,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             $held += \strlen($sample);
+            $within = $within || $this->fits($sample, $bounds);
 
             yield $sample;
         }
@@ -1941,7 +1965,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             if ($held >= self::MAX_IDLE_BYTES) {
                 $cut = true;
 
-                return;
+                break;
             }
 
             try {
@@ -1951,9 +1975,28 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             $held += \strlen($sample);
+            $within = $within || $this->fits($sample, $bounds);
 
             yield $sample;
         }
+
+        if (!$cut || $within) {
+            return;
+        }
+
+        // The samples edited all held a character more or less than was
+        // asked for, and their edits were of one kind each, a character
+        // put in or one taken away: the search does not end before one
+        // of the lengths asked for is edited, where a character is changed.
+        try {
+            $this->refuseLengthNoMatchHas($pattern, $bounds);
+            $sample = $this->drawn($pattern, $bounds);
+        } catch (SampleGenerationException) {
+            // No match of the pattern holds those lengths, or none was drawn.
+            return;
+        }
+
+        yield $sample;
     }
 
     /**
@@ -1962,7 +2005,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * brings nothing new, and after a number of draws for each string
      * asked for, counted so that no count overflows. Long strings end it
      * sooner: once the draws in a row that brought nothing new held the
-     * bytes a search may hold in vain, which is then told.
+     * bytes a search may hold in vain, or as many as the strings found
+     * hold, which is then told.
      *
      * @param \Closure(int, array<array-key, true>, int): ?string $draw  one string, told how many draws in a row
      *                                                                   brought nothing new, the strings found, as
@@ -1977,20 +2021,36 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function distinct(int $count, \Closure $draw, string &$ended = ''): array
     {
         $found = [];
+        $foundBytes = 0;
         $idle = 0;
         $idleBytes = 0;
-        for ($draws = 0; \count($found) < $count && $idle < self::MAX_IDLE_DRAWS && $idleBytes < self::MAX_IDLE_BYTES && intdiv($draws, self::DRAWS_PER_DISTINCT_SAMPLE) < $count; $draws++) {
+        // The bytes the draws in a row that bring nothing new may hold:
+        // as many as the strings found do, where those hold more, so
+        // that the last of a list are met after many met before, and a
+        // search for nothing new costs no more than what was found did.
+        $allowed = self::MAX_IDLE_BYTES;
+        for ($draws = 0; \count($found) < $count && $idle < self::MAX_IDLE_DRAWS && $idleBytes < $allowed && intdiv($draws, self::DRAWS_PER_DISTINCT_SAMPLE) < $count; $draws++) {
             $drawn = $draw($idle, $found, $idleBytes);
             if (null === $drawn) {
                 break;
             }
 
-            [$idle, $idleBytes] = isset($found[$drawn]) ? [$idle + 1, $idleBytes + \strlen($drawn)] : [0, 0];
+            if (isset($found[$drawn])) {
+                $idle++;
+                $idleBytes += \strlen($drawn);
+
+                continue;
+            }
+
             $found[$drawn] = true;
+            $idle = 0;
+            $idleBytes = 0;
+            $foundBytes += \strlen($drawn);
+            $allowed = max(self::MAX_IDLE_BYTES, $foundBytes);
         }
 
         $ended = match (true) {
-            $idleBytes < self::MAX_IDLE_BYTES => '',
+            $idleBytes < $allowed => '',
             1 === $idle => \sprintf(': the last draw, %d bytes, brought nothing new', $idleBytes),
             default => \sprintf(': the last %d draws, %d bytes in all, brought nothing new', $idle, $idleBytes),
         };

@@ -974,9 +974,9 @@ and throws `SampleGenerationException` with the error code
 
 The first sample is the one `generate()` draws, and the others go on from
 it. A list that stalls draws wider: once eight draws in a row bring nothing
-new, a class gives any of the printable characters it holds, a letter either
-case under `i`, and an alternation each of its branches as often as the
-others.
+new, or fewer that held 65,536 bytes, a class gives any of the printable
+characters it holds, a letter either case under `i`, and an alternation each
+of its branches as often as the others.
 
 Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,
@@ -986,7 +986,12 @@ and after thirty-two draws for each sample asked for: it ends whatever the
 count. Long samples end it sooner, once the draws in a row that brought
 nothing new held 524,288 bytes: `generateDistinct('/^a+$/', 10, 50000, 50000)`
 says after eleven such draws that it found one sample, and the message
-counts them and their bytes.
+counts them and their bytes. Where the samples found hold more than that,
+those draws may hold as many bytes as they do, so that a search for nothing
+new costs no more than what was found did. A list that asks for every long
+sample a pattern has may so end short of them, as ten samples of 100,001
+bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many
+met before.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -1052,9 +1057,10 @@ them all, no string one edit away from a sample holds the length asked for,
 as ten characters for `/^abc$/`, or the engine gave up checking the strings
 tried, sixteen of which end the search. The message says which. Long strings
 end the search sooner: the samples edited for one near miss hold 524,288
-bytes in all, beside the shortest and the longest the pattern has, and the
-edits given to the engine 67,108,864, after which the message says how many
-strings were tried. A pattern the running PHP does not compile has no near
+bytes in all, beside the shortest and the longest the pattern has and one of
+the length asked for, where a character is changed, and the edits given to
+the engine 67,108,864, after which the message says how many strings were
+tried. A pattern the running PHP does not compile has no near
 miss either: the code is `regex.pcre.runtime`.
 
 ```php
@@ -1084,8 +1090,10 @@ A list that stalls draws wider, as a list of samples does: once eight draws
 in a row bring nothing new, or fewer that held 65,536 bytes, the near misses
 found are passed over and every character is put in a sample, those that
 print first, then the control characters and, without `u`, the high bytes;
-under `u`, a few characters past ASCII. `/^a$/` so has its 255 near misses of one byte found, and `/\d+/` more
-than the seven the first edits give.
+under `u`, a few characters past ASCII. `/^a$/` so has its 255 near misses
+of one byte found, and `/\d+/` more than the seven the first edits give. A
+wider draw that finds no near miss the list does not hold ends it, and the
+failure of that draw is the previous exception of the one thrown.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
