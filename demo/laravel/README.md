@@ -23,9 +23,13 @@ Laravel 10 and 11 carry security advisories that no release of theirs fixes,
 and Composer refuses to resolve an affected version by default: the
 `composer.json` of those two folders sets `config.audit.block-insecure` to
 `false`, as an application that has to stay on them would, so the package
-can be tried there. Laravel 10, 11 and 12 leave `laravel/pint` out: its
-releases that run on PHP 8.1 and 8.2 carry an advisory, and the fixed ones
-need PHP 8.3.
+can be tried there.
+
+Each application keeps what its own files, its tests and the commands of
+this page use, and leaves the skeleton's other tools out: Pint, Sail and
+Pail, and on Laravel 10 Ignition and Guzzle. Tinker stays, to try the facade
+by hand; Mockery stays on Laravel 10 to 12, where `$this->artisan()` in a
+test needs it.
 
 The [Laravel guide](https://php-regex.com/guides/laravel/) documents the
 integration; these applications are the smallest place to see it run.
@@ -86,6 +90,9 @@ php artisan regex:compare '/[a-z0-9-]+/' '/new/'
 
 # The same pattern for JavaScript, an HTML pattern attribute or Python
 php artisan regex:transpile '/(?<year>\d{4})-(?<month>\d{2})/' --dialect=js
+
+# The facade by hand, in Tinker
+php artisan tinker --execute="echo Regex::validate('/^(unclosed\$/')->error;"
 ```
 
 `php artisan help regex:lint` lists the options of a command, and the
