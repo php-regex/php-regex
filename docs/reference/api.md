@@ -825,12 +825,22 @@ Notes:
   the match found when that item can match in more than one way (`ab*b|ab*c` finds `abbc` in `abbc`, where PCRE
   finds `abb`): the first such item is written another way that matches the same, `/ab*b|ab*c/` as
   `a(?:b+)?b|ab*c`, with a note in `$result->notes` that names the item, its offset and what it was written as.
-  `X*` is `(?:X+)?`, `X+` is `XX*`, `X?` is `(?:X|)`, `X{n,m}` is `X{n}X{0,m-n}`, each lazy alike, and a group of
-  alternatives has its last one written twice. Two items are the same where the crate reads them the same: `[ab]`
-  and `[ba]`, `a` and `[a]`, an item and the group around it, but never two capturing groups. The release to name
-  is the one `Cargo.lock` holds (`cargo tree -i regex`), with `regex-syntax` and `regex-automata` as Cargo locked
-  them on its day; after `cargo update -p regex -p regex-syntax -p regex-automata` it is `'1.13.2'`.
-- Available targets: `javascript` (alias: `js`), `html_pattern` (alias: `html`) and `python` (alias: `py`).
+  `X*` is `(?:X+)?`, `X+` is `XX*`, `X?` is `(?:X|)`, `X{0,m}` is `(?:X{1,m})?`, `X{n,}` is `X{n}X*`, `X{n,m}` is
+  `X{n}X{0,m-n}`, each lazy alike, and a group of alternatives has its last one written twice. `X+`, `X{n,}` and
+  `X{n,m}` write the item twice, and no other spelling does without the copy: a large item may then pass the size
+  the crate compiles by default, which `RegexBuilder::size_limit()` raises. Two items are the same where the crate
+  reads them the same: `[ab]` and `[ba]`, `a` and `[a]`, an item and the group around it, but never two capturing
+  groups. A character and a class are told apart by what they hold, not by how they are written: a class of one
+  character, and a character under `(?i)` that has no other case, are that character. Alternatives of one
+  character or one class each are one class to the crate where it reads them all as characters, or all as classes;
+  where one of them may be either, a letter past ASCII under `(?i)`, which has another case in one Unicode and
+  none in an older one, or a negated class that may leave a single character, they get an alternative that never
+  matches in place of their last one again, `A|B|[^\x00-\x{10FFFF}]{2}`. The release to name is the one
+  `Cargo.lock` holds (`cargo tree -i regex`), with `regex-syntax` and `regex-automata` as Cargo locked them on its
+  day; `cargo update -p regex -p regex-syntax -p regex-automata` moves the three to the newest `Cargo.toml`
+  allows, and the release to name is the one the lock then holds.
+- Available targets: `javascript` (alias: `js`), `html_pattern` (alias: `html`), `python` (alias: `py`), `go`
+  (alias: `golang`) and `rust` (alias: `rs`).
 - `html_pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
   (`new RegExp("^(?:" + value + ")$", "v")`): an unanchored side is padded with `[\s\S]*`, so the attribute accepts
   what `preg_match()` finds, `\A`, `\z` and `\Z` become `^` and `$`, and classes escape what the `v` flag reserves.

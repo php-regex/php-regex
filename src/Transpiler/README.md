@@ -54,6 +54,10 @@ Configuration
 - `pythonVersion` (string or null, default `null`) — the oldest Python the pattern runs on, as `'3.11'` or
   `'3.11.4'`. Python's `re` takes atomic groups and possessive quantifiers from 3.11: from that version they are
   written, before it, or with `null`, they are refused.
+- `rustRegexVersion` (string or null, default `null`) — the oldest release of Rust's `regex` crate the pattern runs
+  on, as `'1.10'` or `'1.13.2'`, from 1.9 on; `null` is 1.9. What an older release reads otherwise is written
+  around with a note, and what it does not read is refused with the release that does: the table under
+  [Usage](#usage) lists what each release changes.
 
 ```php
 use PHPRegex\Transpiler\Dialect;
@@ -266,7 +270,29 @@ Before 1.13.2 the crate reads an item every alternative starts with once
 for all of them, `ab*b|ab*c` as `ab*(?:b|c)`, which changes the match found
 when that item can match in more than one way: in `abbc`, PCRE finds `abb`
 and the crate `abbc`. The first such item is written another way, which the
-crate does not join and which matches the same, with a note that names it.
+crate does not join and which matches the same, with a note that names it:
+
+| the item | written as |
+|----------|------------|
+| `X*` | `(?:X+)?` |
+| `X+` | `XX*` |
+| `X?` | `(?:X\|)` |
+| `X{0,m}` | `(?:X{1,m})?` |
+| `X{n,}` | `X{n}X*` |
+| `X{n,m}` | `X{n}X{0,m-n}` |
+| `A\|B` | `A\|B\|B` |
+
+A lazy repeat is written the same way and stays lazy, `X??` as `(?:|X)`.
+`X+`, `X{n,}` and `X{n,m}` write the item twice, and no other spelling does
+without the copy: a large item may then pass the size the crate compiles by
+default, which `RegexBuilder::size_limit()` raises. Alternatives of one
+character or one class each are one class to the crate where it reads them
+all as characters, or all as classes. Where one of them may be either, a
+letter past ASCII under `(?i)`, which has another case in one Unicode and
+none in an older one, or a negated class that may leave a single character,
+they get an alternative that never matches in place of their last one again,
+`A|B|[^\x00-\x{10FFFF}]{2}`.
+
 Before 1.13.1 the crate may also report a match that starts too late, which
 no spelling avoids: the result carries a note that says so, with the remedy.
 
@@ -296,7 +322,8 @@ prints, not the requirement of `Cargo.toml`. The crate reads a pattern with
 `regex-syntax` and matches it with `regex-automata`, which the lock pins
 apart from it: a release named stands for the three as Cargo locked them on
 its day. `cargo update -p regex -p regex-syntax -p regex-automata` moves the
-three to the newest, and the release to name is then `1.13.2`.
+three to the newest `Cargo.toml` allows, and the release to name is the one
+the lock then holds.
 
 Every rewrite is reported, and what a target cannot express is refused rather than approximated:
 
