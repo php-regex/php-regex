@@ -363,9 +363,12 @@ version" for the pattern as a whole: read the verdicts, or ask
 
 `validSince()` takes a PHP version and gives the PCRE2 release the pattern
 needs there: the oldest verdict of that PHP from which every later release
-of the matrix accepts the pattern, and `null` when the newest refuses it. The
-verdict just before it in `verdicts()`, when it judges the same PHP, says why
-an older release does not:
+of the matrix accepts the pattern. The verdict just before it in
+`verdicts()`, when it judges the same PHP, says why an older release does
+not. It is `null` when the newest release refuses the pattern: where every
+release does, as for `\K` in a lookaround on PHP 8.5, and where an older one
+accepts what a later one refuses, as for `/{,3}/` and for `/\x/`, which
+PCRE2 10.44 accepts on PHP 8.4 and 10.45 refuses. The verdicts tell which:
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -382,18 +385,26 @@ $before->target->pcreVersion;     // '10.32', on PHP 8.1 too
 $before->validation->errorCode;   // ErrorCode::VerbInvalid
 $before->validation->offset;      // 5
 
+$compatibility->validSince(\PHP_VERSION_ID); // on the PHP that runs this line
+
 $regex->compatibility('/\p{ ^L }/u')->validSince('8.4')?->target->pcreVersion;  // '10.45'
+$regex->compatibility('/\p{ ^L }/u')->validSince('7.4')?->target->pcreVersion;  // '10.32'
 $regex->compatibility('/a/r')->validSince('8.4')?->target->pcreVersion;         // '10.43'
 $regex->compatibility('/a/r')->validSince('8.3');                               // null: PHP 8.3 has no r flag
 $regex->compatibility('/{,3}/')->validSince('8.4');                             // null: refused from 10.43
+$regex->compatibility('/\x/')->validSince('8.4');                               // null: refused from 10.45
 $regex->compatibility('/(?<=a\Kb)c/')->validSince('8.4')?->target->pcreVersion; // '10.32': every release accepts it
 $regex->compatibility('/(?<=a\Kb)c/')->validSince('8.5');                       // null: refused on PHP 8.5
 ```
 
-The version is read as the `php_version` option reads it, `'8.4'` or
-`'8.4.25'`, and judged at the highest PHP of the matrix at or below it:
-`'8.4'` at PHP 8.4.0, `'8.4.30'` at PHP 8.4.25. What the option refuses
-throws `InvalidRegexOptionException`. The answer names a release of the
+The version is read as the `php_version` option reads it, a
+`PHP_VERSION_ID`, `'8.4'` or `'8.4.25'`, and judged at the highest PHP of
+the matrix at or below it: `'8.4'` at PHP 8.4.0, `'8.4.30'` at PHP 8.4.25. A
+PHP older than the oldest of the matrix is judged at the oldest, and one
+newer than the newest at the newest. What the option refuses throws
+`InvalidRegexOptionException`, and it refuses `\PHP_VERSION` on a build that
+adds to it, `8.5.13RC1` or `8.1.2-1ubuntu2.14`: pass `\PHP_VERSION_ID` for
+the PHP that runs the code. The answer names a release of the
 matrix: `'10.32'`, its oldest, says every release the library judges accepts
 the pattern on that PHP, and a release the library learns may turn an answer
 `null`.

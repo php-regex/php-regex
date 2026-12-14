@@ -368,6 +368,13 @@ final class CompatibilityCheckerTest extends TestCase
             if (null === $since && $running >= self::minor(self::releases()[\count(self::releases()) - 1])) {
                 $this->assertFalse($compiles, \sprintf('PHP %s with PCRE2 %s compiles %s.', \PHP_VERSION, \PCRE_VERSION, $regex));
             }
+            // No release named is not "refused everywhere": a release
+            // older than the last one that refuses may accept the pattern.
+            foreach ($row as $own) {
+                if (null === $since && $own->validation->isValid && self::minor($own->target->pcreVersion) === $running) {
+                    $this->assertTrue($compiles, \sprintf('PHP %s with PCRE2 %s refuses %s.', \PHP_VERSION, \PCRE_VERSION, $regex));
+                }
+            }
         }
     }
 
@@ -410,6 +417,15 @@ final class CompatibilityCheckerTest extends TestCase
         yield 'an open count with nothing to repeat, refused by the newest' => ['regex' => '/{,3}/', 'phpVersion' => '8.4', 'point' => 80400, 'since' => null, 'refusedWith' => null];
         yield 'an open count with nothing to repeat, on the patch point' => ['regex' => '/{,3}/', 'phpVersion' => '8.4.25', 'point' => 80425, 'since' => null, 'refusedWith' => null];
 
+        // A bare "\x" is the NUL character up to PCRE2 10.44, the release
+        // PHP 8.4 bundles, and an escape short of its digits from 10.45:
+        // no release is named though the PHP of the row, as shipped,
+        // compiles the pattern. PHP 7.4 reads it as before on every release.
+        yield 'a bare \x, accepted up to PCRE2 10.44 and refused from 10.45, on PHP 8.4' => ['regex' => '/\\x/', 'phpVersion' => '8.4', 'point' => 80400, 'since' => null, 'refusedWith' => null];
+        yield 'a bare \x, accepted up to PCRE2 10.44 and refused from 10.45, on the patch point' => ['regex' => '/\\x/', 'phpVersion' => '8.4.25', 'point' => 80425, 'since' => null, 'refusedWith' => null];
+        yield 'a bare \x, on PHP 8.1' => ['regex' => '/\\x/', 'phpVersion' => '8.1', 'point' => 80100, 'since' => null, 'refusedWith' => null];
+        yield 'a bare \x, read as before on PHP 7.4' => ['regex' => '/\\x/', 'phpVersion' => '7.4', 'point' => 70400, 'since' => '10.32', 'refusedWith' => null];
+
         // Valid on every release: the oldest verdict of that PHP.
         yield 'valid everywhere, on PHP 7.3' => ['regex' => '/[a-z]+\\d*/i', 'phpVersion' => '7.3', 'point' => 70300, 'since' => '10.32', 'refusedWith' => null];
         yield 'valid everywhere, on PHP 8.4.25' => ['regex' => '/[a-z]+\\d*/i', 'phpVersion' => '8.4.25', 'point' => 80425, 'since' => '10.32', 'refusedWith' => null];
@@ -440,7 +456,9 @@ final class CompatibilityCheckerTest extends TestCase
             }
         }
 
-        $verdict = (new CompatibilityChecker())->check($regex)->validSince((string) \PHP_VERSION_ID);
+        $compatibility = (new CompatibilityChecker())->check($regex);
+        $verdict = $compatibility->validSince(\PHP_VERSION_ID);
+        $this->assertSame($verdict, $compatibility->validSince((string) \PHP_VERSION_ID), 'A PHP_VERSION_ID reads the same as an integer and as its digits.');
 
         $this->assertSame([$expected, null === $expected ? null : $point], [$verdict?->target->pcreVersion, $verdict?->target->phpVersionId]);
 
@@ -459,15 +477,16 @@ final class CompatibilityCheckerTest extends TestCase
     }
 
     /**
-     * A PHP version is read as the "php_version" option reads it, and
-     * judged at the highest PHP of the matrix at or below it: a rule
-     * changes at each of them, and at none between two. A PHP older than
-     * the oldest is judged there. "/a/" is valid at every point, and its
-     * verdict names the PHP that judged.
+     * A PHP version is read as the "php_version" option reads it, a
+     * version or a PHP_VERSION_ID, and judged at the highest PHP of the
+     * matrix at or below it: a rule changes at each of them, and at none
+     * between two. A PHP older than the oldest is judged at the oldest, a
+     * newer one than the newest at the newest. "/a/" is valid at every
+     * point, and its verdict names the PHP that judged.
      */
     #[Test]
     #[DataProvider('providePhpVersions')]
-    public function test_valid_since_judges_a_php_at_the_highest_point_at_or_below_it(string $phpVersion, int $point): void
+    public function test_valid_since_judges_a_php_at_the_highest_point_at_or_below_it(int|string $phpVersion, int $point): void
     {
         $this->assertContains($point, PcreTarget::phpVersionBoundaries());
         $this->assertSame(1, preg_match('/a/', 'a'));
@@ -479,7 +498,7 @@ final class CompatibilityCheckerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{phpVersion: string, point: int}>
+     * @return iterable<string, array{phpVersion: int|string, point: int}>
      */
     public static function providePhpVersions(): iterable
     {
@@ -498,11 +517,17 @@ final class CompatibilityCheckerTest extends TestCase
         yield 'a PHP_VERSION_ID in digits' => ['phpVersion' => '80200', 'point' => 80200];
         yield 'spaces around the version' => ['phpVersion' => ' 8.3 ', 'point' => 80300];
         yield 'the running PHP by name' => ['phpVersion' => 'runtime', 'point' => self::runningPoint()];
+        yield 'the running PHP by its PHP_VERSION_ID' => ['phpVersion' => \PHP_VERSION_ID, 'point' => self::runningPoint()];
+        yield 'a PHP_VERSION_ID that is a point' => ['phpVersion' => 80400, 'point' => 80400];
+        yield 'a PHP_VERSION_ID past a point' => ['phpVersion' => 80430, 'point' => 80425];
+        yield 'the last PHP_VERSION_ID before a point' => ['phpVersion' => 80509, 'point' => 80500];
+        yield 'the oldest PHP_VERSION_ID the option takes' => ['phpVersion' => 70000, 'point' => 70300];
+        yield 'the newest PHP_VERSION_ID the option takes' => ['phpVersion' => 99999, 'point' => 80510];
     }
 
     #[Test]
     #[DataProvider('provideWhatNamesNoPhpVersion')]
-    public function test_valid_since_refuses_what_names_no_php_version(string $phpVersion): void
+    public function test_valid_since_refuses_what_names_no_php_version(int|string $phpVersion): void
     {
         $compatibility = (new CompatibilityChecker())->check('/a/');
 
@@ -513,7 +538,7 @@ final class CompatibilityCheckerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{phpVersion: string}>
+     * @return iterable<string, array{phpVersion: int|string}>
      */
     public static function provideWhatNamesNoPhpVersion(): iterable
     {
@@ -526,8 +551,18 @@ final class CompatibilityCheckerTest extends TestCase
         yield 'a minor of three digits' => ['phpVersion' => '8.100'];
         yield 'a sign' => ['phpVersion' => '-8.4'];
         yield 'a release candidate' => ['phpVersion' => '8.5.0RC1'];
+        yield 'the PHP_VERSION of a release candidate' => ['phpVersion' => '8.5.13RC1'];
+        yield 'the PHP_VERSION of a distribution build' => ['phpVersion' => '8.1.2-1ubuntu2.14'];
         yield 'a PHP past 9.99' => ['phpVersion' => '10.0'];
         yield 'a PHP before 7.0' => ['phpVersion' => '5.6'];
+        yield 'zero' => ['phpVersion' => 0];
+        yield 'a negative PHP_VERSION_ID' => ['phpVersion' => -80400];
+        yield 'a major alone, as a number' => ['phpVersion' => 8];
+        yield 'a major and a minor run together, as a number' => ['phpVersion' => 84];
+        yield 'the PHP_VERSION_ID of PHP 5.6' => ['phpVersion' => 50600];
+        yield 'the last PHP_VERSION_ID before PHP 7.0' => ['phpVersion' => 69999];
+        yield 'the PHP_VERSION_ID of PHP 10.0' => ['phpVersion' => 100000];
+        yield 'the largest integer' => ['phpVersion' => \PHP_INT_MAX];
     }
 
     /**
@@ -562,6 +597,8 @@ final class CompatibilityCheckerTest extends TestCase
         $this->assertSame($verdicts[0], $compatibility->validSince('8.3'));
         $this->assertSame($verdicts[4], $compatibility->validSince('8.4'));
         $this->assertSame($verdicts[4], $compatibility->validSince('8.4.30'));
+        $this->assertSame($verdicts[4], $compatibility->validSince(80430));
+        $this->assertNull($compatibility->validSince(90000), 'A PHP newer than the newest of the matrix is judged there.');
         $this->assertNull($compatibility->validSince('8.5'));
         $this->assertSame($verdicts[0], $compatibility->validSince('7.4'), 'A PHP older than the oldest of the matrix is judged there.');
         $this->assertNull((new PatternCompatibility([]))->validSince('8.4'), 'No verdict, no release.');
@@ -575,8 +612,7 @@ final class CompatibilityCheckerTest extends TestCase
      */
     private static function runningEngineVerdict(PatternCompatibility $compatibility): TargetVerdict
     {
-        // Below the lowest point, the lowest judges.
-        $php = max([self::PHP_POINTS[0], ...array_filter(self::PHP_POINTS, static fn (int $point): bool => $point <= \PHP_VERSION_ID)]);
+        $php = self::runningPoint();
         $releases = self::releases();
         $running = self::minor(PcreTarget::runtime()->pcreVersion);
         $release = '10.'.max(self::minor($releases[0]), min($running, self::minor($releases[\count($releases) - 1])));
