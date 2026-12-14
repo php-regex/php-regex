@@ -358,7 +358,45 @@ refused from PHP 8.5, which compiles without
 and 8.5.10, with every release. Along the PCRE2 axis, `/{,3}/` is valid up to
 10.42, where `{,3}` is literal text, and refused from 10.43, where it is a
 quantifier with nothing to repeat. That is why the result offers no "lowest
-version": read the verdicts.
+version" for the pattern as a whole: read the verdicts, or ask
+`validSince()` about one PHP version.
+
+`validSince()` takes a PHP version and gives the PCRE2 release the pattern
+needs there: the oldest verdict of that PHP from which every later release
+of the matrix accepts the pattern, and `null` when the newest refuses it. The
+verdict just before it in `verdicts()`, when it judges the same PHP, says why
+an older release does not:
+
+```php
+use PHPRegex\Toolkit\Regex;
+
+$regex = Regex::create();
+
+$compatibility = $regex->compatibility('/(*pla:a)b/');
+$since = $compatibility->validSince('8.1');
+$since?->target->pcreVersion;     // '10.33'
+
+$verdicts = $compatibility->verdicts();
+$before = $verdicts[array_search($since, $verdicts, true) - 1];
+$before->target->pcreVersion;     // '10.32', on PHP 8.1 too
+$before->validation->errorCode;   // ErrorCode::VerbInvalid
+$before->validation->offset;      // 5
+
+$regex->compatibility('/\p{ ^L }/u')->validSince('8.4')?->target->pcreVersion;  // '10.45'
+$regex->compatibility('/a/r')->validSince('8.4')?->target->pcreVersion;         // '10.43'
+$regex->compatibility('/a/r')->validSince('8.3');                               // null: PHP 8.3 has no r flag
+$regex->compatibility('/{,3}/')->validSince('8.4');                             // null: refused from 10.43
+$regex->compatibility('/(?<=a\Kb)c/')->validSince('8.4')?->target->pcreVersion; // '10.32': every release accepts it
+$regex->compatibility('/(?<=a\Kb)c/')->validSince('8.5');                       // null: refused on PHP 8.5
+```
+
+The version is read as the `php_version` option reads it, `'8.4'` or
+`'8.4.25'`, and judged at the highest PHP of the matrix at or below it:
+`'8.4'` at PHP 8.4.0, `'8.4.30'` at PHP 8.4.25. What the option refuses
+throws `InvalidRegexOptionException`. The answer names a release of the
+matrix: `'10.32'`, its oldest, says every release the library judges accepts
+the pattern on that PHP, and a release the library learns may turn an answer
+`null`.
 
 The library refuses `\C` under `u` at every point. PHP 8.4.25 and later 8.4
 releases, and 8.5.10 and later, compile `u` patterns with
