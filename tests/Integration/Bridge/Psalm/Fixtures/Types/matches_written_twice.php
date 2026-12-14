@@ -610,3 +610,156 @@ function written_twice_in_an_and_compared_with_true(string $s, string $t): void
      * @psalm-trace $m
      */
 }
+
+// A function written in an operand has its own variables: what an arrow
+// function or a closure writes to its $m, the condition's $m keeps, and a
+// call inside it is no call of the condition. A closure writes the
+// condition's $m where it takes it by reference. Each function below
+// returns its $m, and PsalmPluginTypesTest runs it on the engine beside the
+// type Psalm traces: for ('x', 'a'), the first three return ['x', 'x']
+// (PHP 8.4.28).
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_an_arrow_function_of_the_right_operand(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) && array_filter([$t], static fn (string $u): bool => (bool) preg_match('/(a)(b)?/', $u, $m))) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_a_closure_of_the_right_operand(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) && array_filter([$t], static function (string $u): bool {
+        return (bool) preg_match('/(a)(b)?/', $u, $m);
+    })) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function assigned_by_a_closure_of_the_right_operand(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) && array_filter([$t], static function (string $u): bool {
+        $m = $u;
+
+        return '' !== $m;
+    })) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_an_arrow_function_of_the_right_operand_of_an_or(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) || array_filter([$t], static fn (string $u): bool => (bool) preg_match('/(a)(b)?/', $u, $m))) {
+        $m = ['either'];
+    } else {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function read_by_a_closure_of_the_left_operand(string $s, string $t): array
+{
+    $m = ['before'];
+    if (array_filter([$s], static function (string $u) use (&$m): bool {
+        if (!preg_match('/(x)/', $u, $found)) {
+            return false;
+        }
+
+        /** @psalm-trace $found */
+        $m = $found;
+
+        return true;
+    }) && preg_match('/(a)(b)?/', $t, $found)) {
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_a_closure_that_takes_it_by_reference(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) && (static function () use (&$m, $t): bool {
+        $m = [$t];
+
+        return '' !== $t;
+    })()) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+// extract() and an assignment to a variable variable may write any
+// variable: for ('x', 'q'), the first and the third return ['q']; for
+// ('y', 'q'), the second does (PHP 8.4.28).
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_extract_in_the_right_operand(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) && extract(['m' => [$t]])) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_by_extract_in_the_right_operand_of_an_or(string $s, string $t): array
+{
+    if (preg_match('/(x)/', $s, $m) || !extract(['m' => [$t]])) {
+        $m = ['either'];
+    } else {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function written_through_a_variable_variable_in_the_right_operand(string $s, string $t): array
+{
+    $name = 'm';
+    if (preg_match('/(x)/', $s, $m) && ($$name = [$t])) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return ['neither'];
+}

@@ -80,10 +80,12 @@ CHANGELOG
    or as `array<never, never>`, that PHP does not leave: where the right
    operand of a `&&` or a `||` writes the variable again, as in
    `preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)`, the
-   left call's condition goes, the right one's stays; where a loop body
-   changes the pattern, the condition the pass before set goes; and on
-   Psalm 6, where `if ($found = preg_match(…))` is false, which Psalm 6
-   read as where it is true.
+   left call's condition goes, the right one's stays, and so where the
+   right operand may write any variable, through `extract()`, `eval`, an
+   `include` or a variable variable; where a loop body changes the pattern,
+   the condition the pass before set goes; and on Psalm 6, where
+   `if ($found = preg_match(…))` is false, which Psalm 6 read as where it
+   is true.
  * Psalm 7.39 and later type `$matches` themselves where a `preg_match()`
    call without flags returned 1: they count the groups of the pattern,
    `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`

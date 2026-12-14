@@ -347,6 +347,18 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm keeps, in the else of a ||, what the
+     * right operand wrote, as 7.4 and later do: the right operand ran
+     * where the else is reached, and the else holds its value. Psalm 7.3
+     * and earlier keep there what the left operand left, with or without
+     * the plugin.
+     */
+    public static function keepsInTheElseOfAnOrWhatTheRightOperandWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.4');
+    }
+
+    /**
      * Whether the installed Psalm keeps, past a while or a for, a variable
      * first written in the loop's condition, as 7.23 and later do: earlier
      * releases hold it for undefined there, with or without the plugin.

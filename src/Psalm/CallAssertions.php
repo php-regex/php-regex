@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Psalm;
 
+use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
@@ -29,14 +31,21 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\BinaryOp\SmallerOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Spaceship;
+use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
-use PhpParser\NodeFinder;
+use PhpParser\Node\Stmt\ClassLike;
+use PHPRegex\Parser\Text\Ascii;
 use Psalm\StatementsSource;
 use Psalm\Storage\Assertion\InArray;
 use Psalm\Storage\Assertion\IsType;
@@ -73,6 +82,12 @@ final class CallAssertions
     ];
 
     /**
+     * Written by an operand that may write any variable: extract(), eval,
+     * an include, an assignment to a variable variable.
+     */
+    private const ANY = '*';
+
+    /**
      * The calls the plugin set assertions on, each with the arguments they
      * speak of; null until it sets some.
      *
@@ -82,9 +97,10 @@ final class CallAssertions
 
     /**
      * The calls on the left of a && or a ||, each with the ids of what the
-     * right operand writes; null until one is marked.
+     * right operand writes, ANY among them where it may write any
+     * variable; null until one is marked.
      *
-     * @var \WeakMap<FuncCall, list<string>>|null
+     * @var \WeakMap<FuncCall, array<string, true>>|null
      */
     private static ?\WeakMap $overwritten = null;
 
@@ -202,8 +218,10 @@ final class CallAssertions
      * one leaves: where the left one is false, the right one never ran. A
      * call of the left operand says nothing of a variable the right one
      * writes: the variable keeps Psalm's type there. The right one writes
-     * the target of an assignment or of an increment, and the $matches or
-     * $count of a preg_* call.
+     * the target of an assignment or of an increment, the $matches or
+     * $count of a preg_* call, the variables a closure takes by reference,
+     * and any variable where it calls extract(), evaluates or includes code
+     * or assigns to a variable variable (read()).
      *
      * A call compared on the left is Psalm's to read, where Psalm reads
      * its $matches through the comparison (quiet()): the calls of the
@@ -212,31 +230,34 @@ final class CallAssertions
      * Marked before Psalm analyses the operands: a call that is to say
      * nothing never asserts, and Psalm, which reads an operand as soon as
      * it analysed it, a || before its right one, has nothing to read.
+     *
+     * @return int the nodes read
      */
-    public static function mark(BinaryOp $condition, StatementsSource $source, ?string $self): void
+    public static function mark(BinaryOp $condition, StatementsSource $source, ?string $self): int
     {
-        $finder = new NodeFinder();
-        $calls = $finder->findInstanceOf($condition->left, FuncCall::class);
-        $written = [] === $calls ? [] : self::writtenIds($condition->right, $source, $self);
+        $left = self::read($condition->left, $source, $self);
+        if ([] === $left['calls']) {
+            return $left['walked'];
+        }
+
+        $right = self::read($condition->right, $source, $self);
+        $written = $right['written'];
         if ([] === $written) {
-            return;
+            return $left['walked'] + $right['walked'];
         }
 
-        $compared = [];
         $overwritten = self::$overwritten ??= new \WeakMap();
-        foreach ($calls as $call) {
-            $overwritten[$call] = array_values(array_unique([...$overwritten[$call] ?? [], ...$written]));
-            $matches = self::matches($call, $source, $self);
-            $comparison = null === $matches || !self::overlaps($matches[1], $written) ? null : self::comparison($call, $condition->left);
-            if (null !== $matches && null !== $comparison) {
-                $compared[spl_object_id($comparison).$matches[1]] = [$comparison, $matches[1]];
-            }
+        foreach ($left['calls'] as $call) {
+            $overwritten[$call] = ($overwritten[$call] ?? []) + $written;
         }
 
+        $compared = array_filter($left['compared'], static fn (array $entry): bool => self::overlaps($entry[1], $written));
         $rivals = self::$compared ??= new \WeakMap();
-        foreach ([] === $compared ? [] : $finder->findInstanceOf($condition->right, FuncCall::class) as $writer) {
-            $rivals[$writer] = [...$rivals[$writer] ?? [], ...$compared];
+        foreach ([] === $compared ? [] : $right['calls'] as $writer) {
+            $rivals[$writer] = ($rivals[$writer] ?? []) + $compared;
         }
+
+        return $left['walked'] + $right['walked'];
     }
 
     /**
@@ -348,7 +369,7 @@ final class CallAssertions
         }
 
         foreach (null === self::$compared ? [] : self::$compared[$call] ?? [] as [$comparison, $theirs]) {
-            if (self::overlaps($id, [$theirs]) && ConditionAssertions::psalmReads($source, $self, $comparison, $theirs)) {
+            if (self::overlaps($id, [$theirs => true]) && ConditionAssertions::psalmReads($source, $self, $comparison, $theirs)) {
                 return true;
             }
         }
@@ -394,41 +415,78 @@ final class CallAssertions
     }
 
     /**
-     * The comparison of the expression the call is an operand of, or null
-     * for a call that is compared with nothing: Psalm reads what a call
-     * asserts through a comparison as if the call returned a boolean, and a
-     * compared call asserts nothing.
-     */
-    private static function comparison(FuncCall $call, Expr $expr): ?BinaryOp
-    {
-        foreach ((new NodeFinder())->findInstanceOf($expr, BinaryOp::class) as $operation) {
-            if (\in_array($operation::class, self::COMPARISONS, true) && ($operation->left === $call || $operation->right === $call)) {
-                return $operation;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * The ids of what the expression writes, as Psalm names them.
+     * What one operand holds, each of its nodes read once: its preg_*
+     * calls, the ids of what it writes, as Psalm names them, and the
+     * comparisons a preg_match() call of it is an operand of, each with the
+     * id of that call's $matches, by that id and the comparison.
      *
-     * @return list<string>
+     * A function written in the operand has its own variables, and is not
+     * read: its calls are no calls of the condition, and what it writes is
+     * its own. An arrow function writes nothing outside itself; a closure
+     * writes the variables it takes by reference. extract(), eval, an
+     * include and an assignment to a variable variable may write any
+     * variable (ANY).
+     *
+     * @return array{calls: list<FuncCall>, written: array<string, true>, compared: array<string, array{BinaryOp, string}>, walked: int}
      */
-    private static function writtenIds(Expr $expr, StatementsSource $source, ?string $self): array
+    private static function read(Expr $operand, StatementsSource $source, ?string $self): array
     {
+        $calls = [];
+        $written = [];
+        $compared = [];
         $targets = [];
-        foreach ((new NodeFinder())->findInstanceOf($expr, Expr::class) as $node) {
+        $walked = 0;
+        $pending = [$operand];
+        while ([] !== $pending) {
+            $node = array_pop($pending);
+            $walked++;
+            if ($node instanceof Closure) {
+                foreach ($node->uses as $use) {
+                    if ($use->byRef) {
+                        $targets[] = $use->var;
+                    }
+                }
+
+                continue;
+            }
+
+            if ($node instanceof FunctionLike || $node instanceof ClassLike) {
+                continue;
+            }
+
             if ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp || $node instanceof PreInc || $node instanceof PreDec || $node instanceof PostInc || $node instanceof PostDec) {
                 $targets[] = $node->var;
+            } elseif ($node instanceof Eval_ || $node instanceof Include_) {
+                $written[self::ANY] = true;
             } elseif ($node instanceof FuncCall && $node->name instanceof Name && !$node->isFirstClassCallable()) {
                 $function = CallArguments::globalFunction($node->name, $source);
-                $arguments = null === $function ? null : CallArguments::bind(array_values($node->getArgs()), CallArguments::PARAMETERS[$function]);
-                array_push($targets, ...array_values(array_intersect_key($arguments ?? [], ['matches' => true, 'count' => true])));
+                if (null !== $function) {
+                    $calls[] = $node;
+                    $arguments = CallArguments::bind(array_values($node->getArgs()), CallArguments::PARAMETERS[$function]);
+                    array_push($targets, ...array_values(array_intersect_key($arguments ?? [], ['matches' => true, 'count' => true])));
+                } elseif ('extract' === Ascii::lower($node->name->getLast())) {
+                    $written[self::ANY] = true;
+                }
+            } elseif ($node instanceof BinaryOp && \in_array($node::class, self::COMPARISONS, true)) {
+                // Psalm reads what a call asserts through a comparison as if the call returned a boolean.
+                foreach ([$node->left, $node->right] as $side) {
+                    $matches = $side instanceof FuncCall ? self::matches($side, $source, $self) : null;
+                    if (null !== $matches) {
+                        $compared[spl_object_id($node).$matches[1]] = [$node, $matches[1]];
+                    }
+                }
+            }
+
+            foreach ($node->getSubNodeNames() as $name) {
+                $children = $node->{$name};
+                foreach (\is_array($children) ? $children : [$children] as $child) {
+                    if ($child instanceof Node) {
+                        $pending[] = $child;
+                    }
+                }
             }
         }
 
-        $ids = [];
         while ([] !== $targets) {
             $target = array_shift($targets);
             if ($target instanceof Array_ || $target instanceof List_) {
@@ -438,23 +496,39 @@ final class CallAssertions
                         $targets[] = $item->value;
                     }
                 }
-            } elseif (null !== $id = PsalmInternals::variableId($target, $self, $source)) {
-                $ids[] = $id;
+
+                continue;
+            }
+
+            $id = PsalmInternals::variableId($target, $self, $source);
+            // The variable an element or a property is read from, as $$name in $$name[0].
+            while (null === $id && ($target instanceof ArrayDimFetch || $target instanceof PropertyFetch)) {
+                $target = $target->var;
+            }
+
+            $id ??= $target instanceof Variable && !\is_string($target->name) ? self::ANY : null;
+            if (null !== $id) {
+                $written[$id] = true;
             }
         }
 
-        return $ids;
+        return ['calls' => $calls, 'written' => $written, 'compared' => $compared, 'walked' => $walked];
     }
 
     /**
      * Whether a write of one of the ids changes the value the id names: the
-     * same, one that holds it ("$m" for "$m[1]"), or one it holds.
+     * same, one that holds it ("$m" for "$m[1]"), one it holds, or any
+     * variable (ANY).
      *
-     * @param list<string> $written
+     * @param array<string, true> $written
      */
     private static function overlaps(string $id, array $written): bool
     {
-        foreach ($written as $other) {
+        if (isset($written[self::ANY])) {
+            return true;
+        }
+
+        foreach (array_keys($written) as $other) {
             [$short, $long] = \strlen($other) <= \strlen($id) ? [$other, $id] : [$id, $other];
             if ($short === $long || str_starts_with($long, $short.'[') || str_starts_with($long, $short.'->')) {
                 return true;

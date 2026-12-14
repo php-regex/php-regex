@@ -268,7 +268,11 @@ Nor is a condition read where it would speak of another value than the one
   variable again: in `preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)`,
   `$m` is typed from the right call alone: where the left one was false,
   the right one never ran. The right operand writes what it assigns or
-  increments, and the `$matches` or `$count` of a `preg_*` call;
+  increments, the `$matches` or `$count` of a `preg_*` call, and the
+  variables a closure takes by reference; `extract()`, `eval`, an `include`
+  and an assignment to a variable variable, `$$name = …`, may write any
+  variable. A function written in the operand writes its own variables: its
+  `$m` is not the one of the condition;
 * where `if ($found = preg_match(…))` is false, and in the body of
   `if (!($found = preg_match(…)))`: there the call wrote `[]`, and `$matches`
   keeps Psalm's type on every release, the shape where it is true;

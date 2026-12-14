@@ -212,6 +212,45 @@ final class PsalmPluginTypesTest extends TestCase
     }
 
     /**
+     * A function written in an operand has its own variables: what it
+     * writes to its $m, the $m of the condition keeps, and a call inside it
+     * is no call of the condition, which a closure writes only through a
+     * variable it takes by reference. extract() and an assignment to a
+     * variable variable may write any variable, the $m of the condition
+     * too. Each fixture function returns its $m: the engine runs it, and
+     * Psalm traces the statement that reads it.
+     *
+     * @param list<array{arguments: list<string>, returns: array<array-key, mixed>}> $runs   what the function returns on the engine
+     * @param string                                                                 $traced the statement that reads the variable
+     */
+    #[Test]
+    #[DataProvider('provideOperandsThatAreOrCallAFunction')]
+    public function test_plugin_types_matches_as_a_function_of_an_operand_leaves_it(string $function, string $expected, array $runs, string $traced = 'return $m;'): void
+    {
+        $file = 'Types/matches_written_twice.php';
+        require_once PsalmRun::FIXTURES.'/'.$file;
+        $condition = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\Types\\'.$function;
+        $this->assertTrue(\function_exists($condition), \sprintf('%s declares no %s().', $file, $function));
+        foreach ($runs as ['arguments' => $arguments, 'returns' => $returns]) {
+            $this->assertSame($returns, $condition(...$arguments), \sprintf('%s(%s)', $function, json_encode($arguments)));
+        }
+
+        $lines = file(PsalmRun::FIXTURES.'/'.$file) ?: [];
+        $from = array_key_first(array_filter($lines, static fn (string $line): bool => str_starts_with($line, 'function '.$function.'(')));
+        $this->assertNotNull($from, \sprintf('%s declares no %s().', $file, $function));
+        $at = array_key_first(array_filter($lines, static fn (string $line, int $index): bool => $index > $from && $traced === trim($line), \ARRAY_FILTER_USE_BOTH));
+        $this->assertNotNull($at, \sprintf('%s() holds no "%s".', $function, $traced));
+
+        $traces = array_values(array_filter(
+            PsalmRun::inFile(self::issues(), $file),
+            static fn (IssueData $issue): bool => $issue->line_from === $at + 1 && 'Trace' === $issue->type,
+        ));
+
+        // Psalm reads a closure passed to a function more than once, and traces it each time.
+        $this->assertSame([PsalmRun::canonicalTrace($expected)], array_values(array_unique(array_map(static fn (IssueData $issue): string => PsalmRun::canonicalTrace($issue->message), $traces))));
+    }
+
+    /**
      * @return iterable<string, array{file: string, from: int, to: int, variable: string, expected: string, runs: list<array{function: 'preg_match'|'preg_match_all', pattern: string, subject: string, flags?: 2, returns: int, matches: list<string|list<string>>}>}>
      */
     public static function provideTypeChecks(): iterable
@@ -420,6 +459,69 @@ final class PsalmPluginTypesTest extends TestCase
             ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'returns' => 1, 'matches' => [['ab'], ['a'], ['b']]],
             ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'c', 'returns' => 0, 'matches' => [[], [], []]],
         ]];
+    }
+
+    /**
+     * @return iterable<string, array{function: string, expected: string, runs: list<array{arguments: list<string>, returns: array<array-key, mixed>}>, traced?: string}>
+     */
+    public static function provideOperandsThatAreOrCallAFunction(): iterable
+    {
+        yield 'an arrow function of the right operand writes its own $m: the left call keeps its shape' => [
+            'function' => 'written_by_an_arrow_function_of_the_right_operand',
+            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
+        ];
+        yield 'a closure of the right operand writes its own $m: the left call keeps its shape' => [
+            'function' => 'written_by_a_closure_of_the_right_operand',
+            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
+        ];
+        yield 'a closure of the right operand assigns its own $m: the left call keeps its shape' => [
+            'function' => 'assigned_by_a_closure_of_the_right_operand',
+            'expected' => "\$m: array{0: 'x', 1: 'x'}",
+            'runs' => [['arguments' => ['x', 'a'], 'returns' => ['x', 'x']]],
+        ];
+        yield 'an arrow function of the right operand of a ||: [] in the else, where the left call returned 0' => [
+            'function' => 'written_by_an_arrow_function_of_the_right_operand_of_an_or',
+            'expected' => '$m: array<never, never>',
+            'runs' => [
+                ['arguments' => ['y', 'c'], 'returns' => []],
+                ['arguments' => ['y', 'a'], 'returns' => ['either']],
+            ],
+        ];
+        yield 'a call inside a closure of the left operand is no call of the condition: it keeps its shape' => [
+            'function' => 'read_by_a_closure_of_the_left_operand',
+            'expected' => "\$found: array{0: 'x', 1: 'x'}",
+            'runs' => [
+                ['arguments' => ['x', 'a'], 'returns' => ['x', 'x']],
+                ['arguments' => ['y', 'a'], 'returns' => ['neither']],
+            ],
+            'traced' => '$m = $found;',
+        ];
+        yield 'a closure of the right operand takes $m by reference: the left call says nothing of it' => [
+            'function' => 'written_by_a_closure_that_takes_it_by_reference',
+            'expected' => '$m: array<array-key, string>',
+            'runs' => [['arguments' => ['x', 'q'], 'returns' => ['q']]],
+        ];
+        yield 'extract() in the right operand: the left call says nothing of $m, which Psalm types from what extract() writes' => [
+            'function' => 'written_by_extract_in_the_right_operand',
+            'expected' => '$m: list{string}',
+            'runs' => [['arguments' => ['x', 'q'], 'returns' => ['q']]],
+        ];
+        yield 'extract() in the right operand of a ||: the left call says nothing of $m in the else' => [
+            'function' => 'written_by_extract_in_the_right_operand_of_an_or',
+            // Psalm 7.3 and earlier keep in the else what the left operand left, the type of their stub.
+            'expected' => PsalmRun::keepsInTheElseOfAnOrWhatTheRightOperandWrote() ? '$m: list{string}' : '$m: array<array-key, string>',
+            'runs' => [
+                ['arguments' => ['y', 'q'], 'returns' => ['q']],
+                ['arguments' => ['x', 'q'], 'returns' => ['either']],
+            ],
+        ];
+        yield 'a variable variable assigned in the right operand: the left call says nothing of $m' => [
+            'function' => 'written_through_a_variable_variable_in_the_right_operand',
+            'expected' => '$m: array<array-key, string>',
+            'runs' => [['arguments' => ['x', 'q'], 'returns' => ['q']]],
+        ];
     }
 
     /**
