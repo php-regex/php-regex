@@ -533,7 +533,7 @@ Each value reads `regex.<area>.<problem>`. The one value without a problem segme
 | `regex.generate.invalidCount` | `GenerateInvalidCount` | The count of samples, or of near misses, asked for is negative. |
 | `regex.generate.invalidLength` | `GenerateInvalidLength` | The lengths asked of a sample cannot be: a negative one, the most below the fewest, or the fewest past the longest sample drawn. |
 | `regex.generate.noMatch` | `GenerateNoMatch` | No sample the pattern matches was found. |
-| `regex.generate.noNearMiss` | `GenerateNoNearMiss` | No near miss of the pattern was found: it matched every string tried, or no edit of a sample holds the length asked for. |
+| `regex.generate.noNearMiss` | `GenerateNoNearMiss` | No near miss of the pattern was found: it matched every string tried, no edit of a sample holds the length asked for, or the engine gave up checking the strings tried. |
 | `regex.generate.tooFew` | `GenerateTooFew` | Fewer different samples, or near misses, than asked for were found. |
 | `regex.group.duplicateName` | `GroupDuplicateName` | Two groups share a name, which needs the "J" modifier or "(?J)". |
 | `regex.group.nameConflict` | `GroupNameConflict` | Groups of the same number in a branch reset have different names. |

@@ -267,7 +267,7 @@ enum ErrorCode: string
     case GenerateNoMatch = 'regex.generate.noMatch';
 
     /**
-     * No near miss of the pattern was found: it matched every string tried, or no edit of a sample holds the length asked for.
+     * No near miss of the pattern was found: it matched every string tried, no edit of a sample holds the length asked for, or the engine gave up checking the strings tried.
      */
     case GenerateNoNearMiss = 'regex.generate.noNearMiss';
 
