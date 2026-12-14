@@ -869,7 +869,7 @@ A project that installs `php-regex/regex-linter` alone gets the same reading fro
 
 ---
 
-### generate(string $regex): string
+### generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
 
 Generates a sample string that matches the pattern. Useful for testing or documentation.
 
@@ -896,11 +896,77 @@ the sample more than 1,048,576 times over the draws of one call, as a
 reference to a group that captured nothing in `/()(?:\1{65535}){100}/`;
 repeats that add text are not counted.
 
+`$minLength` and `$maxLength` bound what the sample holds, counted as the
+pattern counts it: in characters under the `u` flag, in bytes otherwise. The
+pattern decides what its matches can hold: no text is added to reach a length
+none of them has, and such a length throws `SampleGenerationException`, whose
+message names the lengths the matches hold. A negative length, or a most
+below the fewest, throws it with the error code
+`regex.generate.invalidLength`, before the pattern is read.
+
 ```php
 use PHPRegex\Toolkit\Regex;
 
-$sample = Regex::create()->generate('/[A-Z][a-z]{3,5}\d{2}/');
+$regex = Regex::create();
+
+$sample = $regex->generate('/[A-Z][a-z]{3,5}\d{2}/');
 echo $sample, PHP_EOL; // e.g. Word12
+
+$code = $regex->generate('/^\w+$/', minLength: 12, maxLength: 12);
+echo strlen($code), PHP_EOL; // 12
+```
+{: data-run="library" }
+
+---
+
+### generateDistinct(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): list<string>
+
+Generates `$count` samples, no two alike, in the order they were drawn. Each
+one is checked as `generate()` checks its own and holds the length asked for.
+A pattern that matches fewer strings than asked for throws
+`SampleGenerationException`, whose message says how many were found; a count
+below one gives an empty list.
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Toolkit\Regex;
+
+$regex = Regex::create();
+
+$plates = $regex->generateDistinct('/^[A-Z]{3}-\d{4}$/', 5);
+echo count(array_unique($plates)), PHP_EOL; // 5
+
+try {
+    $regex->generateDistinct('/^(?:a|b|c)$/', 5);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL; // Only 3 different samples matching /^(?:a|b|c)$/ were found, 5 were asked for.
+}
+```
+{: data-run="library" }
+
+---
+
+### generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
+
+Generates a near miss: a string the pattern refuses, one edit away from a
+string it matches — a character removed, added or changed, or two neighbours
+swapped. It is the string a validation rule lets through by mistake, and the
+negative case a test of the rule needs. The running PHP checks it as it
+checks a sample: a near miss is never a string the pattern matches. The
+lengths bound the near miss itself.
+
+An edit puts in a character that prints: one of the sample, one the pattern
+writes, or a letter, a digit, a space or a punctuation mark. A line break is
+tried once every such edit was matched. When no edit of a sample is refused,
+strings made of those characters are tried; a pattern that matches every
+string, as `/.*/s`, has no near miss and throws `SampleGenerationException`.
+
+```php
+use PHPRegex\Toolkit\Regex;
+
+$nearMiss = Regex::create()->generateNearMiss('/^[A-Z]{3}-\d{4}$/');
+echo $nearMiss, PHP_EOL; // e.g. VEL-04A3
+echo preg_match('/^[A-Z]{3}-\d{4}$/', $nearMiss), PHP_EOL; // 0
 ```
 {: data-run="library" }
 
@@ -1306,6 +1372,8 @@ try {
 | `format($regex, $width)` | FormatResult           | Pretty-print with line wrapping |
 | `compact($regex)`       | FormatResult            | Minify a pattern  |
 | `generate($regex)`      | string                  | Generate sample   |
+| `generateDistinct($regex, $count)` | list<string> | Samples, no two alike |
+| `generateNearMiss($regex)` | string               | A string the pattern refuses, one edit from a match |
 | `literals($regex)`      | LiteralExtractionResult | Extract literals  |
 | `patternsIn($source)`   | list<string>            | Patterns in PHP code |
 | `parser()`              | RegexParser             | The parser the facade uses |

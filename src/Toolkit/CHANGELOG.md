@@ -35,3 +35,8 @@ CHANGELOG
    source hands to the functions the library reads, delimiters and
    modifiers included, in the order they are written; a snippet may omit
    its opening tag.
+ * `Regex::generate()` takes `int $minLength = 0` and `?int $maxLength =
+   null`, the lengths the sample holds; `Regex::generateDistinct()` gives
+   samples no two alike and `Regex::generateNearMiss()` a string the pattern
+   refuses, one edit away from a string it matches. See the changelog of
+   `php-regex/regex-generator`.

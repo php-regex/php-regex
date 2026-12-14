@@ -121,6 +121,8 @@ final class Regex
 
     private ?CompatibilityChecker $compatibilityChecker = null;
 
+    private ?SampleGenerator $sampleGenerator = null;
+
     /**
      * @param RegexParser   $parser               Reads and judges every pattern
      * @param array<string> $redosIgnoredPatterns Patterns to ignore in ReDoS analysis
@@ -508,21 +510,66 @@ final class Regex
     }
 
     /**
-     * Generate a sample string that matches the regular expression.
+     * Generate a sample string that matches the regular expression, and holds the length asked for, counted as the
+     * pattern counts it: in characters under "u", in bytes otherwise.
      *
-     * @param string $regex The regular expression to generate a sample for
+     * @param string   $regex     The regular expression to generate a sample for
+     * @param int      $minLength The fewest characters the sample holds
+     * @param int|null $maxLength The most characters it holds; any number when null
      *
      * @throws ParserException           when the pattern does not parse (a delimiter, flag or syntax fault)
-     * @throws SampleGenerationException when the pattern parses but is invalid, as a call to a group that does not
-     *                                   exist, or no sample the running engine matches was found
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException when a length is negative or the most is below the fewest; when the pattern
+     *                                   parses but is invalid, as a call to a group that does not exist, no match of
+     *                                   it has the length asked for, or no sample the running engine matches was found
      *
      * @return string Generated sample string
      */
-    public function generate(string $regex): string
+    public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        // The generator judges the pattern with this instance's parser and
-        // checks each sample with the running engine.
-        return (new SampleGenerator($this->parser))->generate($regex);
+        return $this->sampleGenerator()->generate($regex, $minLength, $maxLength);
+    }
+
+    /**
+     * Generate as many sample strings as asked for, no two alike, each matching the regular expression and holding
+     * the length asked for.
+     *
+     * @param string   $regex     The regular expression to generate samples for
+     * @param int      $count     How many samples; none for a count below one
+     * @param int      $minLength The fewest characters a sample holds
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as generate() throws it, or when fewer different samples than asked for
+     *                                   were found, as for a pattern that matches fewer strings
+     *
+     * @return list<string> The samples, in the order they were drawn
+     */
+    public function generateDistinct(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
+    {
+        return $this->sampleGenerator()->generateDistinct($regex, $count, $minLength, $maxLength);
+    }
+
+    /**
+     * Generate a near miss: a string the regular expression refuses, one edit away from a string it matches (a
+     * character removed, added or changed, or two neighbours swapped), which holds the length asked for. It is the
+     * string a validation rule lets through by mistake.
+     *
+     * @param string   $regex     The regular expression to generate a near miss for
+     * @param int      $minLength The fewest characters the near miss holds
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as generate() throws it for a pattern with no sample, or when no string the
+     *                                   pattern refuses was found, as for a pattern that matches every string
+     *
+     * @return string Generated near miss
+     */
+    public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
+    {
+        return $this->sampleGenerator()->generateNearMiss($regex, $minLength, $maxLength);
     }
 
     /**
@@ -590,6 +637,16 @@ final class Regex
     public function clearCaches(): void
     {
         $this->parser->clearCaches();
+    }
+
+    /**
+     * The generator of this instance: it judges a pattern with this
+     * instance's parser, checks each sample with the running engine, and
+     * keeps what it read of the last pattern for the samples that follow.
+     */
+    private function sampleGenerator(): SampleGenerator
+    {
+        return $this->sampleGenerator ??= new SampleGenerator($this->parser);
     }
 
     /**
