@@ -483,7 +483,7 @@ parameters:
 		-
 			rawMessage: Access to property $line_from of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
-			count: 1
+			count: 3
 			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
 
 		-
@@ -501,7 +501,7 @@ parameters:
 		-
 			rawMessage: Parameter $issue of anonymous function has typehint with internal class Psalm\Internal\Analyzer\IssueData.
 			identifier: parameter.internalClass
-			count: 2
+			count: 3
 			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
 
 		-

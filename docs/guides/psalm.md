@@ -199,14 +199,18 @@ with the pattern holding either value: `$matches` keeps Psalm's type there.
 A loop ends where its condition is false, and past it `$matches` holds what
 the call left there: `[]` past `while (preg_match(…))` and past a `for` of
 that condition, the shape past `while (!preg_match(…))`. Where the call does
-not decide alone, as in `while (preg_match(…) && $i < 2)` or in a loop a
-`break` may leave, `$matches` is never the shape alone past the loop: it is
+not decide alone, as in `while (preg_match(…) && $i < 2)`, in a loop a
+`break` may leave, or in a loop written inside a `try` statement, which a
+throw may leave with what its body held, `$matches` is never one of the two
+alone past the loop: it is
 `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, `[]` beside the
-shape, or Psalm's `array<array-key, string>`, which holds both. Inside the
-body, the condition held, and `$matches` is the shape on Psalm 7.9, 7.10,
-and 7.30 and later; it keeps Psalm's type on the other releases. Psalm 7.22
-and earlier hold a variable first written in the condition of a `while` or
-a `for` for undefined past the loop, with or without the plugin.
+shape; the two as one shape, `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`, on
+some releases up to 7.28; or Psalm's `array<array-key, string>`, which holds
+both. Inside the body, the condition held, and `$matches` is the shape on
+Psalm 7.9, 7.10, and 7.30 and later; it keeps Psalm's type on the other
+releases. Psalm 7.22 and earlier hold a variable first written in the
+condition of a `while` or a `for` for undefined past the loop, with or
+without the plugin.
 
 Psalm 7.11 to 7.29 do not read the condition a plugin sets on a
 `preg_match()` call, so the plugin hands it to Psalm through the cache Psalm

@@ -17,6 +17,9 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Loops;
 // leaves there, never what it held inside the body. Each function returns
 // its $m, and PsalmPluginLoopConditionTest runs it on the engine beside the
 // type Psalm traces on the return.
+//
+// A loop inside a try may be left by a throw, with what its body held: the
+// functions at the end return what the catch or the finally reads of $m.
 
 /**
  * @return array<array-key, mixed>
@@ -212,4 +215,210 @@ function past_a_while_compared_with_one(string $s): array
 
     /** @psalm-trace $m */
     return $m;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function in_a_try_left_by_a_throw(string $s, string $t): ?array
+{
+    $m = null;
+    try {
+        while (preg_match('/(x)/', $s, $m)) {
+            if ('' !== $t) {
+                throw new \RuntimeException('stop');
+            }
+            $s = substr($s, 1);
+        }
+    } catch (\RuntimeException) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function in_a_try_left_by_a_call_that_throws(string $s, string $t): ?array
+{
+    $m = null;
+    try {
+        while (preg_match('/(x)/', $s, $m)) {
+            $s = substr($s, 1 + \intdiv(0, \strlen($t)));
+        }
+    } catch (\DivisionByZeroError) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function negated_in_a_try_left_by_a_throw(string $s, string $t): ?array
+{
+    $m = null;
+    try {
+        while (!preg_match('/(x)/', $s, $m)) {
+            if ('' !== $t) {
+                throw new \RuntimeException('stop');
+            }
+            $s .= 'x';
+        }
+    } catch (\RuntimeException) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function in_a_try_read_in_its_finally(string $s, string $t): ?array
+{
+    $m = null;
+    $read = ['not read'];
+    try {
+        try {
+            while (preg_match('/(x)/', $s, $m)) {
+                if ('' !== $t) {
+                    throw new \RuntimeException('stop');
+                }
+                $s = substr($s, 1);
+            }
+        } finally {
+            /** @psalm-trace $m */
+            $read = $m;
+        }
+    } catch (\RuntimeException) {
+    }
+
+    return $read;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function for_in_a_try_left_by_a_throw(string $s, string $t): ?array
+{
+    $m = null;
+    try {
+        for (; preg_match('/(x)/', $s, $m); $s = substr($s, 1)) {
+            if ('' !== $t) {
+                throw new \RuntimeException('stop');
+            }
+        }
+    } catch (\RuntimeException) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>|null
+ */
+function in_a_try_inside_another_left_by_a_throw(string $s, string $t): ?array
+{
+    $m = null;
+    try {
+        try {
+            while (preg_match('/(x)/', $s, $m)) {
+                if ('' !== $t) {
+                    throw new \RuntimeException('stop');
+                }
+                $s = substr($s, 1);
+            }
+        } catch (\LogicException) {
+            $s = '';
+        }
+    } catch (\RuntimeException) {
+        /** @psalm-trace $m */
+        return $m;
+    }
+
+    return $m;
+}
+
+/**
+ * @return array<array-key, mixed>
+ */
+function past_a_while_next_to_a_try(string $s, string $t): array
+{
+    try {
+        while (preg_match('/(a)/', $t, $n)) {
+            if ('a' === $t) {
+                throw new \RuntimeException('stop');
+            }
+            $t = substr($t, 1);
+        }
+    } catch (\RuntimeException) {
+        $t = '';
+    }
+
+    while (preg_match('/(x)/', $s, $m)) {
+        $s = substr($s, 1);
+    }
+
+    /** @psalm-trace $m */
+    return $m;
+}
+
+function in_a_try_read_under_isset_in_its_catch(string $s, string $t): string
+{
+    $m = null;
+    try {
+        while (preg_match('/(x)/', $s, $m)) {
+            if ('' !== $t) {
+                throw new \RuntimeException('stop');
+            }
+            $s = substr($s, 1);
+        }
+    } catch (\RuntimeException) {
+        return isset($m[1]) ? $m[1] : 'never';
+    }
+
+    return 'done';
+}
+
+function in_a_try_left_by_a_call_that_throws_read_under_isset(string $s, string $t): string
+{
+    $m = null;
+    try {
+        while (preg_match('/(x)/', $s, $m)) {
+            $s = substr($s, 1 + \intdiv(0, \strlen($t)));
+        }
+    } catch (\DivisionByZeroError) {
+        return isset($m[1]) ? $m[1] : 'never';
+    }
+
+    return 'done';
+}
+
+function in_a_try_read_under_isset_in_its_finally(string $s, string $t): string
+{
+    $m = null;
+    $read = 'not read';
+    try {
+        try {
+            while (preg_match('/(x)/', $s, $m)) {
+                if ('' !== $t) {
+                    throw new \RuntimeException('stop');
+                }
+                $s = substr($s, 1);
+            }
+        } finally {
+            $read = isset($m[1]) ? $m[1] : 'never';
+        }
+    } catch (\RuntimeException) {
+    }
+
+    return $read;
 }

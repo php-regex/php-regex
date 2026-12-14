@@ -369,6 +369,19 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm reads, in the body of a while, the []
+     * a preg_match() call asserts where it is false and the loop's
+     * condition is its negation: 7.9 to 7.28 read it, from their own
+     * reading of the call and then from their cache of assertions, and
+     * 7.30 and later from the call's assertions. Psalm 6, 7.0 to 7.8 and
+     * 7.29 leave the body with the type of the stub.
+     */
+    public static function readsWhatANegatedCallAssertsInTheConditionOfALoop(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.9 <7.29 || >=7.30');
+    }
+
+    /**
      * Whether the installed Psalm reports every issue during a taint run:
      * Psalm 6 keeps only the taints there (IssueBuffer::add()), so a type
      * check is never reported.

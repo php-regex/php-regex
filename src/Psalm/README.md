@@ -281,10 +281,13 @@ the call left there:
 * `[]` past `while (preg_match(…))` and past a `for` of that condition, the
   shape past `while (!preg_match(…))`;
 * where the call does not decide alone, as in
-  `while (preg_match(…) && $i < 2)` or in a loop a `break` may leave, never
-  the shape alone: `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`,
-  `[]` beside the shape, or Psalm's `array<array-key, string>`, which holds
-  both;
+  `while (preg_match(…) && $i < 2)`, in a loop a `break` may leave, or in a
+  loop written inside a `try` statement, which a throw may leave with what
+  its body held, never one of the two alone:
+  `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, `[]` beside the
+  shape; the two as one shape, `array{0?: 'a'|'ab', 1?: 'a', 2?: 'b'}`, on
+  some releases up to 7.28; or Psalm's `array<array-key, string>`, which
+  holds both;
 * inside the body, where the condition held, the shape on Psalm 7.9, 7.10,
   and 7.30 and later, and Psalm's type on the other releases.
 

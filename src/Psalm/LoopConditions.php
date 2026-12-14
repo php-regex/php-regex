@@ -21,6 +21,7 @@ use PhpParser\Node\Stmt\Break_;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\Goto_;
+use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use Psalm\Codebase;
@@ -49,10 +50,23 @@ use Psalm\Type\Union;
  * goes beside them. A variable Psalm holds for undefined past the loop
  * stays so, and one no call of the condition is typed for is Psalm's.
  *
+ * A throw leaves a loop as a break does, with what its body held, and
+ * Psalm gives a catch and a finally what a variable held before the try
+ * and at its end, never what the statement that threw left. Past a loop
+ * written inside a try statement, the variable holds either as well
+ * (within()): one side alone would be all a catch reads of it.
+ *
  * @internal
  */
 final class LoopConditions
 {
+    /**
+     * The loops written inside a try statement; null until one is read.
+     *
+     * @var \WeakMap<Node, true>|null
+     */
+    private static ?\WeakMap $inATry = null;
+
     /**
      * The preg_* calls that write a variable as their $matches, each with
      * the id of the variable, the type Psalm gave it after the call, and,
@@ -99,6 +113,19 @@ final class LoopConditions
     }
 
     /**
+     * The loops of the try statement, those of its catch and finally
+     * blocks and of the functions written in it included, are loops a throw
+     * may leave. Read before Psalm analyses the statement.
+     */
+    public static function within(TryCatch $try): void
+    {
+        $loops = self::$inATry ??= new \WeakMap();
+        foreach ((new NodeFinder())->find($try, static fn (Node $node): bool => $node instanceof While_ || $node instanceof For_ || $node instanceof Do_) as $loop) {
+            $loops[$loop] = true;
+        }
+    }
+
+    /**
      * Gives each variable a call of the loop's condition is typed for what
      * the calls leave where the loop ends, in the context Psalm goes on
      * with.
@@ -121,8 +148,8 @@ final class LoopConditions
 
         // The last condition of a for decides, as the one of a while does.
         $condition = 1 === \count($conditions) ? $conditions[0] : null;
-        // A break, or a goto, leaves the loop without reading the condition again.
-        $left = null !== $finder->findFirst($loop->stmts, static fn (Node $node): bool => $node instanceof Break_ || $node instanceof Goto_);
+        // A break, a goto, or a throw a try catches, leaves the loop without reading the condition again.
+        $left = (null !== self::$inATry && isset(self::$inATry[$loop])) || null !== $finder->findFirst($loop->stmts, static fn (Node $node): bool => $node instanceof Break_ || $node instanceof Goto_);
         foreach ($writers as $variable => $calls) {
             $kept = $context->vars_in_scope[$variable] ?? null;
             if (null === $kept || !$typed[$variable]) {

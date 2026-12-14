@@ -28,6 +28,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
+use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\NodeFinder;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
@@ -109,12 +110,15 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface, AfterS
 
     public static function beforeStatementAnalysis(BeforeStatementAnalysisEvent $event): ?bool
     {
-        $loop = $event->getStmt();
-        if ($loop instanceof While_ || $loop instanceof Do_) {
+        $statement = $event->getStmt();
+        if ($statement instanceof While_ || $statement instanceof Do_) {
             // Psalm reads the operands of the && of a loop's condition one by one, and never the && itself.
-            foreach ((new NodeFinder())->findInstanceOf($loop->cond, BooleanAnd::class) as $condition) {
+            foreach ((new NodeFinder())->findInstanceOf($statement->cond, BooleanAnd::class) as $condition) {
                 CallAssertions::mark($condition, $event->getStatementsSource(), $event->getContext()->self);
             }
+        } elseif ($statement instanceof TryCatch) {
+            // A throw leaves the loops of a try with what their body held.
+            LoopConditions::within($statement);
         }
 
         return null;

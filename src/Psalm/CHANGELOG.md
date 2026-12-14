@@ -100,9 +100,10 @@ CHANGELOG
    holds Psalm's list in place of `array<array-key, string>`.
  * Past a loop, `$matches` holds what the call of its condition left where
    the loop ended: `[]` after `while (preg_match(…))`, the shape after
-   `while (!preg_match(…))`, and never the shape alone where a `break` or
-   another operand of the condition may have ended it. It was the shape of
-   the body, or `array<never, never>` after `while (!preg_match(…))`.
+   `while (!preg_match(…))`, and never one of the two alone where a `break`,
+   another operand of the condition, or a throw inside a `try` may have
+   ended it. It was the shape of the body, or `array<never, never>` after
+   `while (!preg_match(…))`.
  * The plugin drops its condition from a comparison that is itself compared,
    as an arm of `match (true)`: `match (true) { preg_match(…) !== false => $m }`
    typed `$m` as the shape where the call returned 0 and left `[]`.
