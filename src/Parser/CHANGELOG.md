@@ -27,6 +27,14 @@ CHANGELOG
  * `ErrorCode` writes a segment of several words in camelCase, as the lint
    identifiers do: `regex.backref.invalidSyntax`, `regex.controlChar.invalid`
    (1.x `regex.backref.invalid_syntax`, `regex.control_char.invalid`).
+ * `ErrorCode` names what the sample generator refuses, each with its own
+   code: `GenerateInvalidLength` (`regex.generate.invalidLength`) for a
+   length that cannot be, `GenerateInvalidCount`
+   (`regex.generate.invalidCount`) for a negative count, `GenerateNoNearMiss`
+   (`regex.generate.noNearMiss`) for a pattern no near miss was found of, and
+   `GenerateTooFew` (`regex.generate.tooFew`) for fewer different samples, or
+   near misses, than asked for. `GenerateNoMatch` stays the code of a
+   pattern no sample was found of.
  * `ParserOptions` holds no ReDoS list: `ParserOptions::fromArray()` and
    `RegexParser::create()`, which dropped `redos_ignored_patterns`, refuse
    it and name `RedosAnalyzer`'s `$ignoredPatterns`. Every argument of

@@ -530,8 +530,11 @@ Each value reads `regex.<area>.<problem>`. The one value without a problem segme
 | `regex.flag.removedE` | `FlagRemovedE` | The "e" modifier was removed in PHP 7.0. |
 | `regex.flag.unknown` | `FlagUnknown` | A modifier after the closing delimiter is not one PHP knows. |
 | `regex.formatting.unsafe` | `FormattingUnsafe` | The formatter wrote a pattern that does not read back as the one it was given. |
-| `regex.generate.invalidLength` | `GenerateInvalidLength` | The lengths asked of a sample cannot be: a negative one, or the most below the fewest. |
+| `regex.generate.invalidCount` | `GenerateInvalidCount` | The count of samples, or of near misses, asked for is negative. |
+| `regex.generate.invalidLength` | `GenerateInvalidLength` | The lengths asked of a sample cannot be: a negative one, the most below the fewest, or the fewest past the longest sample drawn. |
 | `regex.generate.noMatch` | `GenerateNoMatch` | No sample the pattern matches was found. |
+| `regex.generate.noNearMiss` | `GenerateNoNearMiss` | No near miss of the pattern was found: it matched every string tried, or no edit of a sample holds the length asked for. |
+| `regex.generate.tooFew` | `GenerateTooFew` | Fewer different samples, or near misses, than asked for were found. |
 | `regex.group.duplicateName` | `GroupDuplicateName` | Two groups share a name, which needs the "J" modifier or "(?J)". |
 | `regex.group.nameConflict` | `GroupNameConflict` | Groups of the same number in a branch reset have different names. |
 | `regex.group.nameExpected` | `GroupNameExpected` | A group name is expected where none is written. |

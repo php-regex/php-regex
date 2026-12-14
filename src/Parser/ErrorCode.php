@@ -252,7 +252,12 @@ enum ErrorCode: string
     case FormattingUnsafe = 'regex.formatting.unsafe';
 
     /**
-     * The lengths asked of a sample cannot be: a negative one, or the most below the fewest.
+     * The count of samples, or of near misses, asked for is negative.
+     */
+    case GenerateInvalidCount = 'regex.generate.invalidCount';
+
+    /**
+     * The lengths asked of a sample cannot be: a negative one, the most below the fewest, or the fewest past the longest sample drawn.
      */
     case GenerateInvalidLength = 'regex.generate.invalidLength';
 
@@ -260,6 +265,16 @@ enum ErrorCode: string
      * No sample the pattern matches was found.
      */
     case GenerateNoMatch = 'regex.generate.noMatch';
+
+    /**
+     * No near miss of the pattern was found: it matched every string tried, or no edit of a sample holds the length asked for.
+     */
+    case GenerateNoNearMiss = 'regex.generate.noNearMiss';
+
+    /**
+     * Fewer different samples, or near misses, than asked for were found.
+     */
+    case GenerateTooFew = 'regex.generate.tooFew';
 
     /**
      * Two groups share a name, which needs the "J" modifier or "(?J)".

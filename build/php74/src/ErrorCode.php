@@ -256,6 +256,11 @@ final class ErrorCode implements BackedEnum
         return self::$instances['FormattingUnsafe'] ??= new self('FormattingUnsafe', 'regex.formatting.unsafe');
     }
 
+    public static function GenerateInvalidCount(): self
+    {
+        return self::$instances['GenerateInvalidCount'] ??= new self('GenerateInvalidCount', 'regex.generate.invalidCount');
+    }
+
     public static function GenerateInvalidLength(): self
     {
         return self::$instances['GenerateInvalidLength'] ??= new self('GenerateInvalidLength', 'regex.generate.invalidLength');
@@ -264,6 +269,16 @@ final class ErrorCode implements BackedEnum
     public static function GenerateNoMatch(): self
     {
         return self::$instances['GenerateNoMatch'] ??= new self('GenerateNoMatch', 'regex.generate.noMatch');
+    }
+
+    public static function GenerateNoNearMiss(): self
+    {
+        return self::$instances['GenerateNoNearMiss'] ??= new self('GenerateNoNearMiss', 'regex.generate.noNearMiss');
+    }
+
+    public static function GenerateTooFew(): self
+    {
+        return self::$instances['GenerateTooFew'] ??= new self('GenerateTooFew', 'regex.generate.tooFew');
     }
 
     public static function GroupDuplicateName(): self
@@ -643,8 +658,11 @@ final class ErrorCode implements BackedEnum
             self::FlagRemovedE(),
             self::FlagUnknown(),
             self::FormattingUnsafe(),
+            self::GenerateInvalidCount(),
             self::GenerateInvalidLength(),
             self::GenerateNoMatch(),
+            self::GenerateNoNearMiss(),
+            self::GenerateTooFew(),
             self::GroupDuplicateName(),
             self::GroupNameConflict(),
             self::GroupNameExpected(),
