@@ -763,3 +763,20 @@ function written_through_a_variable_variable_in_the_right_operand(string $s, str
 
     return ['neither'];
 }
+
+// Past a || that returns where either call matched, both calls returned 0
+// and $m holds what the right one left: for ('y', 'c'),
+// preg_match('/(x)/', 'y', $m) -> 0 and preg_match('/(a)(b)?/', 'c', $m) -> 0
+// leave $m = [] (PHP 8.4.28).
+
+function written_twice_past_an_or_that_returns(string $s, string $t): void
+{
+    if (preg_match('/(x)/', $s, $m) || preg_match('/(a)(b)?/', $t, $m)) {
+        return;
+    }
+
+    /**
+     * @psalm-check-type-exact $m = array<never, never>
+     * @psalm-trace $m
+     */
+}

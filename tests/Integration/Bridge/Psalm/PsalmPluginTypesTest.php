@@ -35,12 +35,12 @@ final class PsalmPluginTypesTest extends TestCase
     /**
      * What the calls a fixture checks $matches after return and write, by
      * fixture: matches_written_twice.php reads two calls writing the same
-     * $m, which holds what the right one wrote where it ran, the left one's
-     * [] where it did not, and a third one, or preg_match_all(), which
-     * writes lists, three empty ones where it counts none, and under
-     * PREG_SET_ORDER one array for each match, none where it counts none;
-     * assigned_condition.php reads a call that wrote []
-     * where its result is false; loop.php a pattern the loop body replaces,
+     * $m, which holds what the right one wrote where it ran, [] where it
+     * returned 0, the left one's [] where it did not run, and a third one,
+     * or preg_match_all(), which writes lists, three empty ones where it
+     * counts none, and under PREG_SET_ORDER one array for each match, none
+     * where it counts none; assigned_condition.php reads a call that wrote
+     * [] where its result is false; loop.php a pattern the loop body replaces,
      * whose shape differs; not_narrowed.php a call that returns 0, which is
      * not false, and leaves []; match_true.php the arms of a match (true),
      * the default one where the left call of an arm's && returned 0.
@@ -50,6 +50,7 @@ final class PsalmPluginTypesTest extends TestCase
             ['function' => 'preg_match', 'pattern' => '/(x)/', 'subject' => 'x', 'returns' => 1, 'matches' => ['x', 'x']],
             ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
             ['function' => 'preg_match', 'pattern' => '/(x)/', 'subject' => 'y', 'returns' => 0, 'matches' => []],
+            ['function' => 'preg_match', 'pattern' => '/(a)(b)?/', 'subject' => 'c', 'returns' => 0, 'matches' => []],
             ['function' => 'preg_match', 'pattern' => '/(y)(z)/', 'subject' => 'yz', 'returns' => 1, 'matches' => ['yz', 'y', 'z']],
             ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'returns' => 1, 'matches' => [['ab'], ['a'], ['b']]],
             ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'c', 'returns' => 0, 'matches' => [[], [], []]],

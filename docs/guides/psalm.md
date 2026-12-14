@@ -260,8 +260,8 @@ on every release: `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`.
 
 Where the plugin types nothing, Psalm 7.39 gives its own type where earlier
 releases gave `array<array-key, string>`: after `1 === preg_match(…)` or
-`preg_match(…) == true`, when `$matches` is a property or an array element,
-as `$this->matches`, and when the shape has more keys than
+`preg_match(…) == true`, when `$matches` is a property, as
+`$this->matches`, and when the shape has more keys than
 `maxShapedArraySize`. That type is Psalm's: past
 `while (1 === preg_match(…))`, Psalm 7.39 keeps its list, although the call
 that ended the loop left `[]`.
@@ -269,8 +269,12 @@ that ended the loop left `[]`.
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.
 
-- Neither call is compared: past the condition, either may have been the
-  last to write `$m`, which is `array<array-key, string>` on every release.
+- Neither call is compared. Where one path alone leaves the condition,
+  `$m` is what that path left: past
+  `if (preg_match(…) || preg_match(…)) { return; }`, both calls failed, and
+  `$m` is `array<never, never>`. Past the `&&` below, either call may have
+  been the last to write `$m`, which is `array<array-key, string>` on every
+  release.
 
   ```php
   if (preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
