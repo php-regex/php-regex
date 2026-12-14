@@ -16,6 +16,13 @@
   of every match unread past an atomic body kept whole
   (`/a++(?>[^b]++\w)?/`), and prints `\P{ ^Lu}` as written. Then refresh
   the findings pages: nine searches of the corpus are newly reported.
+- **`regex:lint` walks a linked repository whole**: the declaration walk
+  follows a package Composer links from a path repository, so in the demo
+  applications, whose `vendor/php-regex/php-regex` links the repository
+  root, it reads 651,789 files (the repository's `vendor/`,
+  `tools/*/vendor/` and corpus included) before it lints `app/`. Skip the
+  `vendor/` of a linked package, whose dependencies Composer installs in
+  the application's own `vendor/`.
 
 ## Open questions
 
@@ -45,6 +52,17 @@
   `isEveryMatchSearchRead()` on the analysis, `assertPatternIsLinear()`
   failing on an unread first-match search, and an
   `assertPatternIsLinearForEveryMatch()` beside it.
+- **The bridge commands differ**: `regex:routes` lists and validates the
+  constraints in Laravel but finds shadowed and overlapping routes in
+  Symfony; `regex:compare --format=json` exists only in Laravel; explain,
+  compare and transpile render three ways (the CLI, Symfony's console
+  style, Laravel's own banner), and Laravel's transpile alone leaves out
+  the `new RegExp()` form; Laravel has no `regex:analyze`. Only `regex:lint`,
+  rendered by the linter, reads the same in both. Proposed: one
+  implementation per command (options, rendering, JSON) shared by the CLI
+  and both bridges, each bridge supplying only what its framework holds
+  (routes, configuration); `regex:security` and `regex:validator` stay
+  Symfony's. Names, options and JSON freeze with the tag.
 
 ## Release 2.0.0
 

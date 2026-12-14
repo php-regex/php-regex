@@ -7,9 +7,9 @@
   evergreen and undated, an article is dated content, so the byline above
   the headline is the only place an author, a publication date and a
   reading estimate appear. Below the content, the article footer stands
-  where a pager would sit if the nav's reading order carried the
-  articles: the author card, the older/newer steps and the way back to
-  the index. The reading-progress bar, the article Open Graph type in
+  where the pager sits on a docs page: the author card, the same pager
+  stepping to the older and the newer article, and the way back to the
+  index. The reading-progress bar, the article Open Graph type in
   head.html and the TechArticle schema all hang off this layout.
 {% endcomment %}
 <body>
@@ -74,20 +74,7 @@
             {% if current_index > 0 %}{% assign prev_article = sorted_articles[prev_index] %}{% endif %}
             {% if current_index < last_index %}{% assign next_article = sorted_articles[next_index] %}{% endif %}
             {% if prev_article or next_article %}
-            <nav class="article-nav" aria-label="Article navigation">
-              {% if prev_article %}
-              <a class="article-nav-link article-nav-prev" href="{{ prev_article.url }}">
-                <span class="article-nav-label"><span class="article-nav-arrow" aria-hidden="true">←</span> Older</span>
-                <span class="article-nav-title">{{ prev_article.title }}</span>
-              </a>
-              {% endif %}
-              {% if next_article %}
-              <a class="article-nav-link article-nav-next" href="{{ next_article.url }}">
-                <span class="article-nav-label">Newer <span class="article-nav-arrow" aria-hidden="true">→</span></span>
-                <span class="article-nav-title">{{ next_article.title }}</span>
-              </a>
-              {% endif %}
-            </nav>
+            {% include pager-nav.html prev_url=prev_article.url prev_title=prev_article.title next_url=next_article.url next_title=next_article.title %}
             {% endif %}
           {% endif %}
           {% assign more_articles = site.articles | sort: 'date' | reverse %}

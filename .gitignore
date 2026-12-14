@@ -63,6 +63,6 @@ __pycache__/
 /docs/.jekyll-metadata
 
 # Demo applications
-/demo/*/vendor/
-/demo/*/var/
-/demo/*/node_modules/
+/demo/*/*/vendor/
+/demo/*/*/var/
+/demo/*/*/node_modules/

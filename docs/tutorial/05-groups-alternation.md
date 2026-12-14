@@ -238,7 +238,3 @@ echo $regex->explain('/(cat|dog)/'), PHP_EOL;
 //   End group
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 6: Lookarounds & Assertions](06-lookarounds.md)

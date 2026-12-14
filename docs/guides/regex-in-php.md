@@ -451,7 +451,3 @@ echo $email, PHP_EOL; // e.g. vfd@jlbj.k (random each run)
 | Unicode not working      | Add `u` flag                       |
 | Performance issues       | Check for ReDoS, set limits        |
 | Complex pattern          | Use PHPRegex to explain it      |
-
----
-
-**Next:** [CLI Guide](cli.md)

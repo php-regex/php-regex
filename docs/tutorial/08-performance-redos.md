@@ -223,7 +223,3 @@ $regex = Regex::create();
 $analysis = $regex->redos('/(a+)+$/');
 echo $analysis->severity->value, PHP_EOL; // critical
 ```
-
----
-
-**Next:** [Chapter 9: Testing & Debugging](09-testing-debugging.md)
