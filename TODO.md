@@ -2,20 +2,20 @@
 
 ## Before the tag
 
-- **PHPStan 2.4.0**: merge #521 once its checks pass. 2.x pins PHPStan
-  2.4.0 and phpstan-phpunit 2.1.10 since the tools bump, and
-  `composer phpstan` stops there on an internal error; the pull request
-  works around the crash, registers PHPUnit's autoloader from a
-  configuration file (2.4.0 runs the bootstrap files after the PHPUnit
-  extension has looked for the installed version) and rewrites the reads
-  2.4.0 no longer follows.
-- **Searches proven safe though quadratic**: merge #523 once its checks
-  pass, after #521, whose commits it holds. It reads the search of
-  `preg_match()` over the attempts alive at each character
-  (`/aa|bcbc|(?:a|bc)+d/` and its family are reported), leaves the search
-  of every match unread past an atomic body kept whole
-  (`/a++(?>[^b]++\w)?/`), and prints `\P{ ^Lu}` as written. Then refresh
-  the findings pages: nine searches of the corpus are newly reported.
+- **Psalm 7.39**: merge #529 first. Psalm 7.39.0 types the `$matches` of
+  `preg_match()` itself, and 53 tests of the plugin fail on 2.x and on
+  every pull request until then. The pull request keeps the plugin's shape
+  alone where it types `$matches`, and adds a 7.38 cell to the Psalm job.
+- **Three pull requests wait behind it**: #526 (`rustRegexVersion`, and Go
+  output every Go from 1.21 compiles), #527 (the JSON of the solver
+  results, the linear assertions failing on a search not read,
+  `PatternCompatibility::validSince()`, and a quantifier after `[[:<:]]`
+  bound to its lookaround as PCRE2 binds it) and #528 (samples of a given
+  length, distinct samples, near misses and `regex generate`). Each
+  rebuilds the playground bundle: once one is merged, the others take 2.x
+  back in and rebuild it (`bin/playground-bundle`, then `--check`). #526
+  and #528 change the commands of the CLI and of both bridges, as the
+  branch `bridge-command-parity` does.
 - **`regex:lint` walks a linked repository whole**: the declaration walk
   follows a package Composer links from a path repository, so in the demo
   applications, whose `vendor/php-regex/php-regex` links the repository
@@ -33,25 +33,26 @@
   quadratic through `preg_match_all()` (1.0 then 13 ms on 500 then 2,000
   `aab`); the correctness contracts say so. Reading it needs the order
   PCRE2 tries the paths of an attempt in, which the sets of attempts do
-  not keep. Keep it as a documented limit until after 2.0.0, or design
-  that reading before the tag.
-- **`json_encode()` of a solver result** dumps its public properties
-  (camelCase, the target as `{pcreVersion, locale, phpVersionId}`), where
-  `regex:compare --format=json` writes snake_case keys and
-  `target{php,pcre,locale}`. Give the results (and `PcreTarget`) a
-  `jsonSerialize()` before the tag, or leave the dump. Proposed: the four
-  results and `PcreTarget` implement `\JsonSerializable` with the keys
-  the compare commands write.
-- **`PatternLab::isLinear()` and `assertPatternIsLinear()`** pass a
-  pattern whose search of every match is quadratic
-  (`IsLinearTest::test_is_linear_passes_a_search_quadratic_only_for_every_match`
-  pins it, and the bridge's docs promise only "the unanchored search"),
-  and one whose first-match search went unread (`/(?! +)[^x]/`). Failing
-  there needs a public way to tell that the search was read, such as
-  `RedosAnalysis::isSearchRead()`. Proposed: `isSearchRead()` and
-  `isEveryMatchSearchRead()` on the analysis, `assertPatternIsLinear()`
-  failing on an unread first-match search, and an
-  `assertPatternIsLinearForEveryMatch()` beside it.
+  not keep. Three more shapes are proven safe though quadratic there, and
+  both linear assertions pass them: `/^\s*|\s+$/` through `preg_replace()`
+  (a later call starts past the start of the subject, where `^` cannot
+  hold: 22 then 1,320 ms on 2,000 then 16,000 spaces between two letters,
+  linear with the JIT), `/\G(?!a+b)a/` (the body of a lookaround read
+  again at every call: 1.1 then 63 ms, with the JIT too) and `/a+b|a??/`
+  (the retry after an empty match reads the run, then matches short
+  through another branch: 2.2 then 127 ms, with the JIT too). A
+  `preg_match()` given an offset is such a later call. #527 lists them in
+  the correctness contracts. Keep them as documented limits until after
+  2.0.0, or design that reading before the tag.
+- **`$matches` as a list in the Psalm plugin**: the plugin types it
+  `array{0: …, 1: …}`, and Psalm 7.39 alone `list{…}`. Passed to a
+  `list<string>` parameter, the plugin's shape is reported
+  (`ArgumentTypeCoercion`) where Psalm alone reports nothing. Type it as a
+  list where PHP writes one, a pattern without a named group, or keep the
+  shape. Psalm 7.39 itself keeps the type of the right call past
+  `1 === preg_match(A, $s, $m) && 1 === preg_match(B, $t, $m)`, where `$m`
+  may be `[]`: the plugin's guide names it as a limit of Psalm, and nothing
+  was reported to Psalm.
 - **The bridge commands differ**: `regex:routes` lists and validates the
   constraints in Laravel but finds shadowed and overlapping routes in
   Symfony; `regex:compare --format=json` exists only in Laravel; explain,
