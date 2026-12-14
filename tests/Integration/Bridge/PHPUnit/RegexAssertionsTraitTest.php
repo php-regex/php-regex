@@ -16,7 +16,9 @@ namespace PHPRegex\Tests\Integration\Bridge\PHPUnit;
 use PHPRegex\PHPUnit\Constraint\IsLinearPattern;
 use PHPRegex\PHPUnit\RegexAssertions;
 use PHPRegex\Tests\Support\MatchesPatternCases;
+use PHPRegex\Tests\Support\PcreAttemptSteps;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PlainRegexAssert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -238,6 +240,109 @@ final class RegexAssertionsTraitTest extends TestCase
             self::assertPatternIsLinear('/(a|a)*b/');
         });
 
+        $this->assertSame($first, $rerun);
+    }
+
+    /**
+     * The assertion for the functions that look for every match fails as
+     * its twin does, the verdict first, and on a pattern its twin passes:
+     * after the empty match at each offset of a run of "a", PHP retries the
+     * offset for a match that is not empty, and the retry of "/(?:a+\d)?/"
+     * reads the rest of the run.
+     */
+    #[Test]
+    public function test_assert_pattern_is_linear_for_every_match_fails_with_the_verdict_as_the_first_line(): void
+    {
+        $failure = $this->failingMessage(static function (): void {
+            self::assertPatternIsLinearForEveryMatch('/(a+)+b/');
+        });
+
+        $this->assertStringStartsWith('proven unsafe:', $failure);
+
+        $subject = str_repeat('a', 1000).'!';
+        $this->assertSame(1002, preg_match_all(PcreInterpreter::pattern('/(?:a+\d)?/'), $subject), 'Oracle: an empty match at each offset, the end included.');
+        $retry = PcreAttemptSteps::pinned('/(*NOTEMPTY_ATSTART)(?:a+\d)?/');
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($retry, $subject, 250) - PcreAttemptSteps::steps($retry, $subject, 500), 'Oracle: the retry reads the rest of the run.');
+
+        self::assertPatternIsLinear('/(?:a+\d)?/');
+        $everyMatch = $this->failingMessage(static function (): void {
+            self::assertPatternIsLinearForEveryMatch('/(?:a+\d)?/');
+        });
+
+        $this->assertStringStartsWith('proven unsafe: quadratic search of every match.', $everyMatch);
+    }
+
+    #[Test]
+    public function test_assert_pattern_is_linear_for_every_match_works_on_a_bare_assert_subclass(): void
+    {
+        PlainRegexAssert::assertPatternIsLinearForEveryMatch('/^[a-z0-9-]{3,}$/');
+
+        $failure = $this->failingMessage(static function (): void {
+            PlainRegexAssert::assertPatternIsLinearForEveryMatch('/(a+)+b/', 'the custom note');
+        });
+
+        $this->assertStringStartsWith('proven unsafe:', $failure);
+        $this->assertStringEndsWith("\nthe custom note", $failure);
+    }
+
+    /**
+     * The same door as its twin's: the verdict the constraint reached, the
+     * caller's note after it, and the constraint's own failure kept as the
+     * previous exception, which names the search it speaks of.
+     */
+    #[Test]
+    public function test_assert_pattern_is_linear_for_every_match_leads_with_the_constraints_verdict_and_keeps_its_failure(): void
+    {
+        $constraint = new IsLinearPattern(everyMatch: true);
+        $this->assertFalse($constraint->evaluate('/(a+)+b/', '', true));
+        $verdict = $constraint->verdict();
+        $this->assertNotNull($verdict);
+
+        try {
+            self::assertPatternIsLinearForEveryMatch('/(a+)+b/', 'the custom note');
+            self::fail('Expected the assertion to fail.');
+        } catch (ExpectationFailedException $failure) {
+            $this->assertSame($verdict."\nthe custom note", $failure->getMessage());
+            $previous = $failure->getPrevious();
+            $this->assertInstanceOf(ExpectationFailedException::class, $previous);
+            $this->assertStringStartsWith("the custom note\nFailed asserting that '/(a+)+b/' is proven to find every match in linear time.\n", $previous->getMessage());
+        }
+    }
+
+    #[Test]
+    public function test_is_linear_pattern_for_every_match_holds_no_verdict_before_it_is_evaluated_nor_for_a_linear_pattern(): void
+    {
+        $constraint = new IsLinearPattern(everyMatch: true);
+        $this->assertNull($constraint->verdict());
+
+        $this->assertTrue($constraint->evaluate('/^a+$/', '', true));
+        $this->assertNull($constraint->verdict());
+    }
+
+    /**
+     * One analysis is memoized for both assertions: the rerun answers with
+     * the very message the first call built, and the twin asked in between
+     * keeps its own verdict on a pattern it passes.
+     */
+    #[Test]
+    public function test_assert_pattern_is_linear_for_every_match_answers_the_same_on_the_memoized_rerun(): void
+    {
+        $subject = str_repeat('b', 1000).'!';
+        $this->assertSame(1002, preg_match_all(PcreInterpreter::pattern('/(?:b+\d)?/'), $subject), 'Oracle: an empty match at each offset, the end included.');
+        $retry = PcreAttemptSteps::pinned('/(*NOTEMPTY_ATSTART)(?:b+\d)?/');
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($retry, $subject, 250) - PcreAttemptSteps::steps($retry, $subject, 500), 'Oracle: the retry reads the rest of the run.');
+
+        $first = $this->failingMessage(static function (): void {
+            self::assertPatternIsLinearForEveryMatch('/(?:b+\d)?/');
+        });
+
+        self::assertPatternIsLinear('/(?:b+\d)?/');
+
+        $rerun = $this->failingMessage(static function (): void {
+            self::assertPatternIsLinearForEveryMatch('/(?:b+\d)?/');
+        });
+
+        $this->assertStringStartsWith('proven unsafe: quadratic search of every match.', $first);
         $this->assertSame($first, $rerun);
     }
 
