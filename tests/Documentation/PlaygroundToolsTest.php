@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Parser\Printer\FormatRefusal;
+use PHPRegex\Tests\Support\PlainRegexAssert;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Transpiler\Dialect;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -263,6 +265,7 @@ final class PlaygroundToolsTest extends TestCase
         yield 'digits' => ['pattern' => '/^\d+$/', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'the date' => ['pattern' => '/^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/m', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'e-mail: linear attempt, costly search' => ['pattern' => '/[\w.+-]+@[\w-]+\.[\w.-]+/i', 'severity' => 'safe', 'linear' => false, 'witness' => false];
+        yield 'linear attempt, search not read' => ['pattern' => '/(?! +)[^x]/', 'severity' => 'safe', 'linear' => false, 'witness' => false];
         yield 'unicode' => ['pattern' => '/\p{Lu}\p{Ll}+/u', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'catastrophic' => ['pattern' => self::CATASTROPHIC, 'severity' => 'critical', 'linear' => false, 'witness' => true];
     }
@@ -276,7 +279,7 @@ final class PlaygroundToolsTest extends TestCase
 
         $this->assertNotNull($payload['redos']);
         $this->assertSame($severity, $payload['redos']['severity']);
-        $this->assertSame($linear, $payload['redos']['linear'], 'linear = proven safe and no search cost, the regex-phpunit rule.');
+        $this->assertSame($linear, $payload['redos']['linear'], 'linear = a linear attempt and a search read and found linear, the regex-phpunit rule.');
         $this->assertSame($witness, null !== $payload['redos']['witness']);
         $this->assertSame($witness, null !== $payload['redos']['attack']);
     }
@@ -286,7 +289,10 @@ final class PlaygroundToolsTest extends TestCase
      * linear and no quadratic unanchored search. preg_match() stops at the
      * first empty match of "/(?:a+\d)?/", whose cost is the one of the
      * functions that look for every match: linear. "/\s+$/" retries an
-     * attempt that reads the rest of a run of spaces: not linear.
+     * attempt that reads the rest of a run of spaces: not linear. Nor is
+     * "/(?! +)[^x]/", whose search the analysis could not read: no witness
+     * found is no search proven linear. The assertion itself says so here,
+     * on each of the three.
      */
     #[Test]
     #[DataProvider('provideDrivers')]
@@ -297,6 +303,11 @@ final class PlaygroundToolsTest extends TestCase
 
         $this->assertTrue(self::redos($driver, $root, '/(?:a+\d)?/')['redos']['linear'] ?? null);
         $this->assertFalse(self::redos($driver, $root, '/\s+$/')['redos']['linear'] ?? null);
+        $this->assertFalse(self::redos($driver, $root, '/(?! +)[^x]/')['redos']['linear'] ?? null);
+
+        $this->assertNull(self::linearAssertionFailure('/(?:a+\d)?/'));
+        $this->assertStringContainsString('proven unsafe: quadratic unanchored search', (string) self::linearAssertionFailure('/\s+$/'));
+        $this->assertStringContainsString('could not analyze: unanchored search not read exactly', (string) self::linearAssertionFailure('/(?! +)[^x]/'));
     }
 
     #[Test]
@@ -676,6 +687,30 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertStringContainsString('assertPatternIsLinear', self::export($driver, $root, '/^\d+$/', ['42'])['export']['method'] ?? '');
     }
 
+    /**
+     * The test the page writes is one that passes: it asserts linear time
+     * exactly where assertPatternIsLinear() holds, and never on a search
+     * the analysis could not read, as the one of "/(?! +)[^x]/" is.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_export_asserts_linear_only_where_the_assertion_passes(string $driver, string $root): void
+    {
+        $unread = self::export($driver, $root, '/(?! +)[^x]/', [' y'])['export'];
+        $this->assertNotNull($unread);
+        $this->assertFalse($unread['linear']);
+        $this->assertStringNotContainsString('assertPatternIsLinear', $unread['method']);
+        $this->assertStringContainsString('could not analyze: unanchored search not read exactly', (string) self::linearAssertionFailure('/(?! +)[^x]/'));
+
+        foreach ([self::CATASTROPHIC => 'aaa', '/[\w.+-]+@[\w-]+\.[\w.-]+/i' => 'a@b.c', '/^\d+$/' => '42', '/(?:a+\d)?/' => 'a1', '/\s+$/' => 'a '] as $pattern => $subject) {
+            $export = self::export($driver, $root, $pattern, [$subject])['export'];
+            $this->assertNotNull($export);
+            $passes = null === self::linearAssertionFailure($pattern);
+            $this->assertSame($passes, $export['linear'], $pattern);
+            $this->assertSame($passes, str_contains($export['method'], 'self::assertPatternIsLinear(self::PATTERN);'), $pattern);
+        }
+    }
+
     #[Test]
     #[DataProvider('provideDrivers')]
     #[RequiresPhp('>= 8.2.0')]
@@ -1040,6 +1075,21 @@ final class PlaygroundToolsTest extends TestCase
         $answer = PlaygroundDriver::tool($driver, $root, 'format', $regex, $fields);
 
         return $answer;
+    }
+
+    /**
+     * What regex-phpunit's assertPatternIsLinear() says against a pattern,
+     * asked of the assertion itself: null where it passes.
+     */
+    private static function linearAssertionFailure(string $pattern): ?string
+    {
+        try {
+            PlainRegexAssert::assertPatternIsLinear($pattern);
+        } catch (ExpectationFailedException $failure) {
+            return $failure->getMessage();
+        }
+
+        return null;
     }
 
     /**

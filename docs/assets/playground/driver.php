@@ -2583,11 +2583,7 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         $verdict['replay_error'] = $replayError;
-        // The rule regex-phpunit's assertPatternIsLinear() applies: a linear
-        // attempt and a linear unanchored search, whatever the functions
-        // that look for every match cost. The verdict of the attempt is read
-        // as its JSON spells it.
-        $verdict['linear'] = 'proven' === $analysis->proof->value && 'linear' === $analysis->complexity->value && null === $analysis->searchCost;
+        $verdict['linear'] = phpregex_playground_linear($analysis);
         // The witness as bytes, built here: its JSON spelling is escaped text.
         $verdict['attack'] = null;
         $witness = $analysis->witness;
@@ -2639,6 +2635,18 @@ if (!\function_exists('phpregex_playground_run')) {
         $verdict = json_decode(json_encode($analysis->jsonSerialize(), \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
 
         return $verdict;
+    }
+
+    /**
+     * The rule regex-phpunit's assertPatternIsLinear() applies: one attempt
+     * proven linear, and an unanchored search read exactly that holds no
+     * cost, whatever the functions that look for every match add. A search
+     * the analysis could not read is not linear: no witness found is no
+     * search proven.
+     */
+    function phpregex_playground_linear(object $analysis): bool
+    {
+        return null === $analysis->searchCost && $analysis->isSearchRead();
     }
 
     /**
@@ -2956,7 +2964,7 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         $analysis = $library->redos($regex);
-        $linear = 'proven' === $analysis->proof->value && 'linear' === $analysis->complexity->value && null === $analysis->searchCost;
+        $linear = phpregex_playground_linear($analysis);
 
         // A name owning two numbers, under (?J), is asserted by number alone.
         $names = phpregex_playground_group_names($library->parse($regex)->accept(new JsonDumper()));
