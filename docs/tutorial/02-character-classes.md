@@ -287,7 +287,3 @@ echo $regex->explain('/[^0-9]/'), PHP_EOL;
 //   Character Class: any character except [ Range: from '0' to '9' ]
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 3: Anchors & Boundaries](03-anchors-boundaries.md)

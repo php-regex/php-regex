@@ -222,8 +222,8 @@ final class RulePagesTest extends TestCase
 
         $pager = (string) file_get_contents(self::DOCS.'_includes/rule-pager.html');
         $this->assertStringContainsString("{% assign rule_siblings = site.pages | where: 'rule_category', page.rule_category | sort: 'rule_order' %}", $pager, 'The pager reads the section and the place each page names.');
-        $this->assertStringContainsString('rel="prev"', $pager);
-        $this->assertStringContainsString('rel="next"', $pager);
+        $this->assertStringContainsString('prev_url=rule_previous.url prev_title=rule_previous.title', $pager, 'The rule before goes to the shared pager.');
+        $this->assertStringContainsString('next_url=rule_next.url next_title=rule_next.title', $pager, 'And the rule after.');
     }
 
     /**

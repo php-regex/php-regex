@@ -281,7 +281,3 @@ echo $regex->explain('/^hello$/'), PHP_EOL;
 //   Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
 {: data-run="library" }
-
----
-
-**Next:** [Chapter 4: Quantifiers & Greediness](04-quantifiers.md)

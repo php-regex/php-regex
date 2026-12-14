@@ -43,7 +43,7 @@ final class ArticlePagerTest extends TestCase
     public function test_the_pager_is_written_only_when_there_is_an_article_to_step_to(): void
     {
         $this->assertMatchesRegularExpression(
-            '/\{% if prev_article or next_article %\}\s*<nav class="article-nav"[^>]*>.*?<\/nav>\s*\{% endif %\}/s',
+            '/\{% if prev_article or next_article %\}\s*\{% include pager-nav\.html prev_url=prev_article\.url prev_title=prev_article\.title next_url=next_article\.url next_title=next_article\.title %\}\s*\{% endif %\}/',
             $this->layout(),
         );
     }
