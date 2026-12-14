@@ -399,10 +399,12 @@ final class GoTranspilerTest extends TestCase
     }
 
     /**
-     * Go leaves the unassigned characters out of its "\p{C}", and names
-     * none. PCRE's "\p{C}" is what none of the six other categories takes,
-     * and its "\p{Cn}" what neither they nor Go's "\p{C}" take: each is
-     * written by what it leaves out, and its complement by those.
+     * Go names no unassigned character before 1.25, and its "\p{C}" holds
+     * them from 1.25 and not before. PCRE's "\p{C}" is what none of the
+     * six other categories takes, and its "\p{Cn}" what neither they nor
+     * the controls, the formats, the private use and the surrogates take:
+     * each is written by what it leaves out, and its complement by those.
+     * Nothing written holds Go's own "\p{C}".
      */
     #[Test]
     #[DataProvider('provideOtherCharacters')]
@@ -415,6 +417,8 @@ final class GoTranspilerTest extends TestCase
         $result = Regex::create(['cache' => null])->transpile($pattern, 'go');
 
         $this->assertSame($expected, $result->literal);
+        $this->assertStringNotContainsString('\p{C}', $result->literal);
+        $this->assertStringNotContainsString('\P{C}', $result->literal);
         $this->assertSame([], $result->warnings);
         $this->assertSame([], $result->notes);
     }
@@ -425,20 +429,21 @@ final class GoTranspilerTest extends TestCase
     public static function provideOtherCharacters(): iterable
     {
         $assigned = '\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}';
+        $others = '\p{Cc}\p{Cf}\p{Co}\p{Cs}';
 
         yield 'the other characters' => ['pattern' => '/\p{C}/u', 'expected' => '`[^'.$assigned.']`', 'subject' => "a\u{378}", 'match' => "\u{378}"];
         yield 'all but the other characters' => ['pattern' => '/\P{C}+/u', 'expected' => '`['.$assigned.']+`', 'subject' => "\u{1}a1 \u{378}", 'match' => 'a1 '];
         yield 'the other characters without braces' => ['pattern' => '/\pC/u', 'expected' => '`[^'.$assigned.']`', 'subject' => "a\u{1}", 'match' => "\u{1}"];
         yield 'all but the other characters without braces' => ['pattern' => '/\PC/u', 'expected' => '`['.$assigned.']`', 'subject' => "\u{378}a", 'match' => 'a'];
         yield 'all but the other characters by a caret' => ['pattern' => '/\p{^C}/u', 'expected' => '`['.$assigned.']`', 'subject' => "\u{E000}a", 'match' => 'a'];
-        yield 'the unassigned characters' => ['pattern' => '/\p{Cn}/u', 'expected' => '`[^'.$assigned.'\p{C}]`', 'subject' => "a\u{1}\u{E000}\u{378}", 'match' => "\u{378}"];
-        yield 'the assigned characters' => ['pattern' => '/\P{Cn}+/u', 'expected' => '`['.$assigned.'\p{C}]+`', 'subject' => "\u{378}a\u{1}\u{E000}\u{379}", 'match' => "a\u{1}\u{E000}"];
+        yield 'the unassigned characters' => ['pattern' => '/\p{Cn}/u', 'expected' => '`[^'.$assigned.$others.']`', 'subject' => "a\u{1}\u{E000}\u{378}", 'match' => "\u{378}"];
+        yield 'the assigned characters' => ['pattern' => '/\P{Cn}+/u', 'expected' => '`['.$assigned.$others.']+`', 'subject' => "\u{378}a\u{1}\u{E000}\u{379}", 'match' => "a\u{1}\u{E000}"];
         yield 'all but the other characters in a class' => ['pattern' => '/[\P{C}\x{378}]+/u', 'expected' => '`['.$assigned.'\x{378}]+`', 'subject' => "\u{1}a\u{378}b\u{379}", 'match' => "a\u{378}b"];
-        yield 'the assigned characters in a negated class' => ['pattern' => '/[^\P{Cn}\x{378}]+/u', 'expected' => '`[^'.$assigned.'\p{C}\x{378}]+`', 'subject' => "a\u{378}\u{379}\u{380}b", 'match' => "\u{379}\u{380}"];
+        yield 'the assigned characters in a negated class' => ['pattern' => '/[^\P{Cn}\x{378}]+/u', 'expected' => '`[^'.$assigned.$others.'\x{378}]+`', 'subject' => "a\u{378}\u{379}\u{380}b", 'match' => "\u{379}\u{380}"];
         yield 'the other characters alone in a class' => ['pattern' => '/[\p{C}]/u', 'expected' => '`[^'.$assigned.']`', 'subject' => "a\u{1}", 'match' => "\u{1}"];
         yield 'the other characters alone in a negated class' => ['pattern' => '/[^\p{C}]+/u', 'expected' => '`['.$assigned.']+`', 'subject' => "\u{1}ab\u{378}", 'match' => 'ab'];
-        yield 'the unassigned characters alone in a class' => ['pattern' => '/[\p{Cn}]+/u', 'expected' => '`[^'.$assigned.'\p{C}]+`', 'subject' => "a\u{378}\u{379}\u{1}", 'match' => "\u{378}\u{379}"];
-        yield 'the unassigned characters alone in a negated class' => ['pattern' => '/[^\p{Cn}]+/u', 'expected' => '`['.$assigned.'\p{C}]+`', 'subject' => "\u{378}a\u{1}\u{379}", 'match' => "a\u{1}"];
+        yield 'the unassigned characters alone in a class' => ['pattern' => '/[\p{Cn}]+/u', 'expected' => '`[^'.$assigned.$others.']+`', 'subject' => "a\u{378}\u{379}\u{1}", 'match' => "\u{378}\u{379}"];
+        yield 'the unassigned characters alone in a negated class' => ['pattern' => '/[^\p{Cn}]+/u', 'expected' => '`['.$assigned.$others.']+`', 'subject' => "\u{378}a\u{1}\u{379}", 'match' => "a\u{1}"];
         yield 'the other characters under i' => ['pattern' => '/\p{C}x/iu', 'expected' => '`(?i)(?-i:[^'.$assigned.'])x`', 'subject' => "a\u{1}X", 'match' => "\u{1}X"];
     }
 
@@ -474,9 +479,9 @@ final class GoTranspilerTest extends TestCase
     }
 
     /**
-     * The classes above take the characters PCRE takes for the property,
-     * every one of them: Go's "\p{C}" is the controls, the formats, the
-     * private use and the surrogates, which PCRE names one by one.
+     * The class written for each property takes the characters PCRE takes
+     * for it, every one of them: PCRE2 reads the class as Go does, each
+     * category in it being one both name.
      */
     #[Test]
     public function test_the_categories_written_for_the_other_characters_take_what_pcre_takes(): void
@@ -497,18 +502,19 @@ final class GoTranspilerTest extends TestCase
             '\p{Cn}' => '[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Cf}\p{Co}\p{Cs}]',
             '\P{Cn}' => '[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Cf}\p{Co}\p{Cs}]',
         ];
+        $regex = Regex::create(['cache' => null]);
         foreach ($classes as $property => $class) {
+            // The class compared below is the one the transpiler writes.
+            $written = $regex->transpile('/'.$property.'/u', 'go')->pattern;
+            $this->assertSame($class, $written);
+
             $left = preg_replace('/'.$property.'/u', '', $every);
             $this->assertIsString($left);
             $this->assertNotSame('', $left);
             $this->assertNotSame($every, $left);
             // Compared by their digests: a failure would otherwise print two subjects of a million characters.
-            $this->assertSame(sha1($left), sha1((string) preg_replace('/'.$class.'/u', '', $every)), $class.' takes other characters than '.$property.'.');
+            $this->assertSame(sha1($left), sha1((string) preg_replace('/'.$written.'/u', '', $every)), $written.' takes other characters than '.$property.'.');
         }
-
-        $regex = Regex::create(['cache' => null]);
-        $this->assertSame('[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]', $regex->transpile('/\p{C}/u', 'go')->pattern);
-        $this->assertSame('[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{C}]', $regex->transpile('/\p{Cn}/u', 'go')->pattern);
     }
 
     /**
@@ -652,12 +658,12 @@ final class GoTranspilerTest extends TestCase
     public static function provideRefusals(): iterable
     {
         yield 'a group named past ASCII' => ['pattern' => '/(?<année>\d+)/u', 'message' => 'Go regexp names a group with ASCII letters, digits and underscores alone: "année" cannot be carried.', 'offset' => 0];
-        // Go names no unassigned character, and leaves it out of "C": beside
-        // other items the complement of the categories has no class to stand in.
-        yield 'the other characters beside an item of a class' => ['pattern' => '/[\p{C}a]/u', 'message' => 'Go regexp has no class inside a class to write "\p{C}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', 'offset' => 1];
-        yield 'the unassigned characters beside an item of a class' => ['pattern' => '/[a\p{Cn}]/u', 'message' => 'Go regexp has no class inside a class to write "\p{Cn}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', 'offset' => 2];
-        yield 'the other characters beside an item of a negated class' => ['pattern' => '/[^\pCa]/u', 'message' => 'Go regexp has no class inside a class to write "\p{C}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', 'offset' => 2];
-        yield 'the assigned characters twice negated beside an item of a class' => ['pattern' => '/[\P{^Cn}a]/u', 'message' => 'Go regexp has no class inside a class to write "\p{Cn}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', 'offset' => 1];
+        // Go names no unassigned character before 1.25: beside other items
+        // the complement of the categories has no class to stand in.
+        yield 'the other characters beside an item of a class' => ['pattern' => '/[\p{C}a]/u', 'message' => 'Go regexp has no class inside a class to write "\p{C}" with beside other items: it names no unassigned character before 1.25, and its \p{C} holds them from 1.25 alone. Alone, the property is written by the categories it leaves out.', 'offset' => 1];
+        yield 'the unassigned characters beside an item of a class' => ['pattern' => '/[a\p{Cn}]/u', 'message' => 'Go regexp has no class inside a class to write "\p{Cn}" with beside other items: it names no unassigned character before 1.25, and its \p{C} holds them from 1.25 alone. Alone, the property is written by the categories it leaves out.', 'offset' => 2];
+        yield 'the other characters beside an item of a negated class' => ['pattern' => '/[^\pCa]/u', 'message' => 'Go regexp has no class inside a class to write "\p{C}" with beside other items: it names no unassigned character before 1.25, and its \p{C} holds them from 1.25 alone. Alone, the property is written by the categories it leaves out.', 'offset' => 2];
+        yield 'the assigned characters twice negated beside an item of a class' => ['pattern' => '/[\P{^Cn}a]/u', 'message' => 'Go regexp has no class inside a class to write "\p{Cn}" with beside other items: it names no unassigned character before 1.25, and its \p{C} holds them from 1.25 alone. Alone, the property is written by the categories it leaves out.', 'offset' => 1];
         // Go reads Unicode 15 from 1.21 to 1.26.
         yield 'a script of Unicode 16' => ['pattern' => '/\p{sc:Garay}/u', 'message' => 'The script Garay came with Unicode 16, which Go 1.21 to 1.26 do not know: they read Unicode 15.', 'offset' => 0];
         yield 'a script of Unicode 16 by its code' => ['pattern' => '/a\p{sc:Todr}/u', 'message' => 'The script Todhri came with Unicode 16, which Go 1.21 to 1.26 do not know: they read Unicode 15.', 'offset' => 1];
@@ -672,6 +678,11 @@ final class GoTranspilerTest extends TestCase
         yield 'the extensions of a script named with an underscore' => ['pattern' => '/\p{scx:Linear_B}/u', 'message' => 'Go 1.25 and 1.26 refuse the script Linear_B, as every script whose name holds an underscore, however it is written.', 'offset' => 0];
         yield 'a bare script named with an underscore' => ['pattern' => '/a\p{Linear_B}/u', 'message' => 'Go 1.25 and 1.26 refuse the script Linear_B, as every script whose name holds an underscore, however it is written.', 'offset' => 1];
         yield 'a script named with an underscore, negated in a class' => ['pattern' => '/[a\P{sc:Old_Persian}]/u', 'message' => 'Go 1.25 and 1.26 refuse the script Old_Persian, as every script whose name holds an underscore, however it is written.', 'offset' => 2];
+        // Go 1.25 and 1.26 refuse one script whose name holds no underscore.
+        foreach (['/\p{sc:SignWriting}/u' => 0, '/\p{scx:SignWriting}/u' => 0, '/a\p{SignWriting}/u' => 1, '/\P{sc:SignWriting}/u' => 0, '/\p{^sc:SignWriting}/u' => 0, '/\p{sc:Sgnw}/u' => 0, '/\p{sc:signwriting}/u' => 0, '/\p{sc:Sign_Writing}/u' => 0, '/[a\p{sc:SignWriting}]/u' => 2, '/[^\P{scx:Sgnw}a]/u' => 2] as $pattern => $offset) {
+            yield 'SignWriting as '.$pattern => ['pattern' => $pattern, 'message' => 'Go 1.25 and 1.26 refuse the script SignWriting, however it is written, as they do every script whose name holds an underscore.', 'offset' => $offset];
+        }
+
         yield 'a negated word type in a class under u' => ['pattern' => '/[\W\d]/u', 'message' => 'Go regexp has no class inside a class to write "\W" under u with.', 'offset' => 1];
         yield 'no cased letter in a class' => ['pattern' => '/[\P{L&}]/u', 'message' => 'Go regexp has no class inside a class to write "\P{L&}" with.', 'offset' => 1];
         // Read for PCRE2 10.49, which knows the three.

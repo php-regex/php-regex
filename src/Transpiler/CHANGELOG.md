@@ -49,14 +49,15 @@ CHANGELOG
    release.
  * What a Go from 1.21 to 1.26 does not compile is refused for Go: the
    scripts Unicode 16 and 17 added, which Go reads from 1.27, and every
-   script whose name holds an underscore, `\p{sc:Old_Italic}`, which Go
-   1.25 and 1.26 refuse however it is written. `\p{C}` and
-   `\p{Cn}`, which Go reads without the unassigned characters or not at
-   all, are written by the categories they leave out,
-   `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]` and
-   `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{C}]`, `\P{C}` and `\P{Cn}` by the
-   same classes without the `^`; beside other items of a class, where Go
-   has no class inside a class, `\p{C}` and `\p{Cn}` are refused.
+   script whose name holds an underscore, `\p{sc:Old_Italic}`, with
+   `\p{sc:SignWriting}`, which Go 1.25 and 1.26 refuse however they are
+   written. `\p{C}`, which holds the unassigned characters in Go from
+   1.25 alone, and `\p{Cn}`, which Go reads from 1.25 alone, are written
+   by the categories they leave out, `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`
+   and `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Cf}\p{Co}\p{Cs}]`, `\P{C}`
+   and `\P{Cn}` by the same classes without the `^`; beside other items
+   of a class, where Go has no class inside a class, `\p{C}` and `\p{Cn}`
+   are refused.
  * `Dialect::HtmlPattern` is `html_pattern`, in snake_case as every value
    of the JSON documents, where the 2.0 development snapshots said
    `html-pattern`; `Dialect::fromName()` still reads `html-pattern`.

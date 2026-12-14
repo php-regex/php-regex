@@ -715,9 +715,10 @@ Notes:
   after a newline that ends the subject, where theirs does.
   A script an engine may not know is refused: those Unicode 16 added (`\p{sc:Garay}`) for Go, whose releases up to
   1.26 read Unicode 15, and for a `regex` crate before 1.11, those Unicode 17 added (`\p{sc:Sidetic}`) for both, and
-  for Go every script whose name holds an underscore (`\p{sc:Old_Italic}`, however it is written), which Go 1.25 and
-  1.26 refuse. Go names no unassigned character and leaves them out of its `\p{C}`: `\p{C}` and `\p{Cn}` are written
-  by the categories they leave out (`[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`, and with `\p{C}` among them for `\p{Cn}`),
+  for Go every script whose name holds an underscore, and `SignWriting` (`\p{sc:Old_Italic}`, however it is
+  written), which Go 1.25 and 1.26 refuse. Go names no unassigned character before 1.25, and its `\p{C}` holds them
+  from 1.25 and not before: `\p{C}` and `\p{Cn}` are written by the categories they leave out
+  (`[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`, and with `\p{Cc}\p{Cf}\p{Co}\p{Cs}` among them for `\p{Cn}`),
   `\P{C}` and `\P{Cn}` by the same classes without the `^`; in a class the last two give their items, and the first
   two are written alone there and refused beside other items. For Rust, the start and the end of a word (`[[:<:]]`,
   `[[:>:]]`, and `\b(?=\w)`, `\b(?<=\w)`, which PCRE2 reads them as) are `(?-u:\b{start})` and `(?-u:\b{end})`

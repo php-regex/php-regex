@@ -606,7 +606,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         if (null !== $assigned) {
             // A class that holds the property and nothing else is written by
             // visitCharClass(), which negates it.
-            return $negated ? $assigned : $this->unsupported('Go regexp has no class inside a class to write "\p{'.$name.'}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', $node);
+            return $negated ? $assigned : $this->unsupported('Go regexp has no class inside a class to write "\p{'.$name.'}" with beside other items: it names no unassigned character before 1.25, and its \p{C} holds them from 1.25 alone. Alone, the property is written by the categories it leaves out.', $node);
         }
 
         $printed = ($negated ? '\P{' : '\p{').$name.'}';
@@ -1026,11 +1026,12 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      * of a class; null for another property, and for Rust, which reads
      * both as PCRE does.
      *
-     * Go leaves the unassigned characters out of its "\p{C}" and names
-     * none. PCRE's "\p{C}" is every character none of the six other
-     * categories takes, and its "\p{Cn}" every character neither they nor
-     * Go's "\p{C}", the controls, the formats, the private use and the
-     * surrogates, take.
+     * Go names no unassigned character before 1.25, and its "\p{C}" holds
+     * them from 1.25 and not before: neither name is written. PCRE's
+     * "\p{C}" is every character none of the six other categories takes,
+     * and its "\p{Cn}" every character neither they nor the controls, the
+     * formats, the private use and the surrogates take, each of which
+     * every Go names alike.
      */
     private function assignedBesides(string $name): ?string
     {
@@ -1038,7 +1039,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return null;
         }
 
-        return '\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}'.('Cn' === $name ? '\p{C}' : '');
+        return '\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}'.('Cn' === $name ? '\p{Cc}\p{Cf}\p{Co}\p{Cs}' : '');
     }
 
     /**
@@ -1098,13 +1099,15 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         // Rust regex reads Unicode 15 up to 1.10 and Unicode 16 from 1.11.
         // Go reads Unicode 15 from 1.21 to 1.26, and its releases 1.25 and
-        // 1.26 refuse a name that holds an underscore, in any spelling.
+        // 1.26 refuse, in any spelling, a name that holds an underscore and
+        // SignWriting, the one name with a capital letter past its first.
         $added = ScriptNames::addedIn($script);
         $refusal = match (true) {
             null !== $this->release && 17 === $added => 'The script '.$script.' came with Unicode 17, which no released Rust regex knows.',
             null !== $this->release && 16 === $added && !$this->release->readsUnicode16() => 'The script '.$script.' came with Unicode 16, which Rust regex reads from 1.11: write the pattern for regex 1.11 or later.',
             null === $this->release && null !== $added => \sprintf('The script %s came with Unicode %d, which Go 1.21 to 1.26 do not know: they read Unicode 15.', $script, $added),
             null === $this->release && str_contains($script, '_') => 'Go 1.25 and 1.26 refuse the script '.$script.', as every script whose name holds an underscore, however it is written.',
+            null === $this->release && 'SignWriting' === $script => 'Go 1.25 and 1.26 refuse the script SignWriting, however it is written, as they do every script whose name holds an underscore.',
             default => null,
         };
         if (null !== $refusal) {

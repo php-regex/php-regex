@@ -191,9 +191,9 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   (`Garay`, `Kirat_Rai`, `Todhri`, …) for Go, whose releases up to 1.26 read
   Unicode 15, and for a `regex` crate before 1.11; those Unicode 17 added
   (`Sidetic`, `Tai_Yo`, …) for both, no released crate reading them. Go 1.25
-  and 1.26 also refuse every script whose name holds an underscore, however
-  it is written (`Old_Italic`, `OldItalic`, `Ital`): such a script is
-  refused for Go.
+  and 1.26 also refuse every script whose name holds an underscore, and
+  `SignWriting`, however it is written (`Old_Italic`, `OldItalic`, `Ital`):
+  such a script is refused for Go.
 - The start and the end of a word. `[[:<:]]` and `[[:>:]]`, and what PCRE2
   reads them as, `\b(?=\w)` and `\b(?<=\w)`, are `(?-u:\b{start})` and
   `(?-u:\b{end})` for a `regex` crate from 1.10, without `u`. Before 1.10,
@@ -234,13 +234,14 @@ are written.
 Go compiles a count up to 1000, the counts of the repeats it stands in
 multiplied, and names a group with ASCII letters, digits and underscores:
 `/a{1001}/`, `/(?:a{500}){3}/` and `/(?<année>\d+)/u` are refused for Go and
-written for Rust. Go names no unassigned character, and leaves them out of
-its `\p{C}`: PCRE's `\p{C}` and `\p{Cn}` are written by the categories they
-leave out, `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]` and
-`[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{C}]`, and `\P{C}` and `\P{Cn}` by the
-same classes without the `^`. In a class `\P{C}` and `\P{Cn}` give their
-items; `\p{C}` and `\p{Cn}` are written alone in a class, and refused beside
-other items, Go having no class inside a class. Rust names no surrogate
+written for Rust. Go names no unassigned character before 1.25, and its
+`\p{C}` holds them from 1.25 and not before: PCRE's `\p{C}` and `\p{Cn}` are
+written by the categories they leave out, `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`
+and `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Cf}\p{Co}\p{Cs}]`, and `\P{C}`
+and `\P{Cn}` by the same classes without the `^`, which every Go reads
+alike. In a class `\P{C}` and `\P{Cn}` give their items; `\p{C}` and
+`\p{Cn}` are written alone in a class, and refused beside other items, Go
+having no class inside a class. Rust names no surrogate
 (`\p{Cs}`). Rust compiles a pattern into a program of 10 MiB at
 most, which a large count over a class of Unicode passes: `/\w{500}/u` is
 written, and takes `RegexBuilder::size_limit()` raised to compile.
