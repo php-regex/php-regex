@@ -782,6 +782,7 @@ or with `--near-miss` strings it refuses, one edit away from a match.
         "MEF-7981",
         "FDU-6238"
     ],
+    "encoding": "utf-8",
     "near_miss": false,
     "seed": 7,
     "min_length": 0,
@@ -813,20 +814,41 @@ or with `--near-miss` strings it refuses, one edit away from a match.
 }
 ```
 
+JSON holds no byte that is not UTF-8, and a pattern without the `u` flag may
+match such bytes. The document loses none of them: when one string of
+`samples` is not UTF-8, `encoding` is `hex` and every string of the list is
+written in hexadecimal, two digits a byte. `regex generate
+'/^[\x80-\xff]{3}$/' --seed=1 --json` gives the bytes `EB C8 89` as:
+
+```json
+{
+    "pattern": "/^[\\x80-\\xff]{3}$/",
+    "samples": [
+        "ebc889"
+    ],
+    "encoding": "hex"
+}
+```
+
+with the other keys as above. A reader decodes `samples` by `encoding`: as
+they are for `utf-8`, with `hex2bin()` for `hex`.
+
 A pattern the command has no strings for stops it with the envelope, stage
 `pattern`, and exits with 1: one that does not parse, one no sample was found
 for, one with fewer different strings than `--count` asks for, a length no
-match has, or with `--near-miss` a pattern that matches every string. A
-`--count`, `--seed`, `--min-length` or `--max-length` that is no whole number
-of its range, or a `--max-length` below `--min-length`, is a usage error,
-stage `usage`, exit code 2.
+match has, or with `--near-miss` a pattern no near miss was found of, as one
+that matches every string. A `--count`, `--seed`, `--min-length` or
+`--max-length` that is no whole number of its range, written in digits alone
+(after a minus sign for a negative seed), or a `--max-length` below
+`--min-length`, is a usage error, stage `usage`, exit code 2.
 
 ### Generate: `generate`
 
 | key | type | meaning |
 |---|---|---|
 | `pattern` | string | The pattern given, delimiters and flags included |
-| `samples` | list of strings | The strings drawn, no two alike, in the order drawn: each one the running PCRE2 matches, or refuses when `near_miss` is true |
+| `samples` | list of strings | The strings drawn, no two alike, in the order drawn: each one the running PCRE2 matches, or refuses when `near_miss` is true. Written as `encoding` says |
+| `encoding` | string | How every string of `samples` is written: `utf-8`, as it is, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
 | `near_miss` | bool | Whether `--near-miss` asked for strings the pattern refuses |
 | `seed` | int \| null | The `--seed` given; `null` when the strings differ from run to run |
 | `min_length` | int | The fewest characters a string holds, counted as the pattern counts them: in characters under `u`, in bytes otherwise |

@@ -113,7 +113,7 @@ final class JsonContract
         'format' => ['pattern', 'formatted', 'changed', 'refusal', 'target', 'range'],
 
         // regex generate --format=json
-        'generate' => ['pattern', 'samples', 'near_miss', 'seed', 'min_length', 'max_length', 'target', 'range'],
+        'generate' => ['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length', 'target', 'range'],
 
         // regex validate --format=json
         'validate' => ['pattern', 'validation', 'target', 'range'],

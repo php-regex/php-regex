@@ -258,8 +258,8 @@ follows is read as the pattern even when it starts with `-`.
 - `console`, the rendering for a terminal, is the default of every command
   that takes `--format`, save two: `highlight` defaults to `auto`, which
   picks `console` in a terminal, and `graph` defaults to `dot`;
-- `json`: `analyze`, `debug`, `explain`, `format`, `lint`, `redos`,
-  `transpile` and `validate`;
+- `json`: `analyze`, `debug`, `explain`, `format`, `generate`, `lint`,
+  `redos`, `transpile` and `validate`;
 - `github`, `checkstyle` and `junit`: `lint` only;
 - `html`: `explain` and `highlight`;
 - `svg`: `diagram`;
@@ -1682,9 +1682,11 @@ FDU-6238
 QTQ-3708
 ```
 
-`--near-miss` draws the strings a validation rule lets through by mistake:
-each one is refused by the pattern and one edit away from a string it
-matches, a character removed, added or changed, or two neighbours swapped.
+`--near-miss` draws the negative cases a test of a rule needs: each string
+is refused by the pattern and one edit away from a string it matches, a
+character removed, added or changed, or two neighbours swapped. It is close
+enough to a match that a rule written too loosely would take it. With
+`--count=N` they are no two alike, and a seed draws the same list again:
 
 ```bash
 vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --near-miss --count=3 --seed=7
@@ -1692,15 +1694,20 @@ vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --near-miss --count=3 --seed=7
 
 **Output:**
 ```
-MEF-798A
-TKB-76488
-CR-Q2384
+MEF-798_
+KYT8605
+GRQ3566
 ```
+
+No other string is printed in place of a near miss: a pattern that matches
+every string tried, as `/.*/s`, or a length no string one edit away from a
+match holds, is an error.
 
 `--min-length=N` and `--max-length=N` bound what a string holds, a near miss
 included, counted as the pattern counts it: in characters under the `u` flag,
-in bytes otherwise. The pattern decides what its matches can hold: a length
-none of them has is an error, which names the lengths they hold.
+in bytes otherwise. The length is the string's: the match, and the text an
+assertion reads around it. The pattern decides what its matches hold: a
+length none of them has is an error, which names the lengths they hold.
 
 ```bash
 vendor/bin/regex generate '/^\w+$/' --min-length=8 --max-length=12
@@ -1709,18 +1716,30 @@ vendor/bin/regex generate '/^abc$/' --min-length=5
 ```
 
 A dash in place of the pattern reads it from the standard input, a final line
-break left out, for a pattern a shell would mangle:
+break left out, for a pattern a shell would mangle. After `--`, which ends
+the options, a dash is a pattern as any other argument:
 
 ```bash
 vendor/bin/regex generate - --count=20 < pattern.txt > subjects.txt
 ```
 
-`--json` prints `{"pattern", "samples", "near_miss", "seed", "min_length",
-"max_length"}` with the target, and is the format to read when a string may
-hold a line break: on the console such a string spans lines. The command
-exits with 1 when it has no string to print: the pattern does not parse, it
-matches nothing, it has fewer different strings than `--count` asks for, or,
-with `--near-miss`, it matches every string, as `/.*/s` does. See the
+On the console a string is written as it is: a control character and a byte
+that is not UTF-8 go to the terminal as they are, and a string that holds a
+line break spans lines. `--json` is the form to read: it prints `{"pattern",
+"samples", "encoding", "near_miss", "seed", "min_length", "max_length"}` with
+the target, tells the strings apart, and loses no byte of them. `encoding` is
+`utf-8` when every string is UTF-8; when one is not, as for a pattern that
+matches bytes without the `u` flag, it is `hex` and every string of the
+document is written in hexadecimal, two digits a byte:
+
+```bash
+vendor/bin/regex generate '/^[\x80-\xff]{3}$/' --seed=1 --json
+# "samples": ["ebc889"], "encoding": "hex"
+```
+
+The command exits with 1 when it has no string to print: the pattern does
+not parse, it matches nothing, it has fewer different strings than `--count`
+asks for, or, with `--near-miss`, it has no near miss. See the
 [generate document](../reference/json-output.md#generate) for the JSON keys.
 
 ---
@@ -2254,7 +2273,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
-| `generate`                                   | The pattern does not parse, no string was found for it (it matches nothing, no match has the length asked for, it has fewer different strings than `--count` asks for, or with `--near-miss` it matches every string), or a later version of a range named with `--php-version` refuses it |
+| `generate`                                   | The pattern does not parse, no string was found for it (it matches nothing, no match has the length asked for, it has fewer different strings than `--count` asks for, or with `--near-miss` it has no near miss), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |

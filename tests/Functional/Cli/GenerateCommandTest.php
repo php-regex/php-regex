@@ -107,6 +107,35 @@ final class GenerateCommandTest extends TestCase
     }
 
     /**
+     * The near misses of a seed are drawn one after another from that seed:
+     * two seeds print other strings, not the same ones in another order,
+     * and a shorter list is the start of a longer one.
+     */
+    #[Test]
+    public function test_each_seed_prints_near_misses_of_its_own(): void
+    {
+        $lists = [];
+        foreach ([0, 1, 2, 3] as $seed) {
+            [$exitCode, $stdout, $stderr] = $this->runRegex(['generate', '/^[a-z]{3}-\d{4}$/', '--near-miss', '--count=4', '--seed='.$seed]);
+            $this->assertSame(0, $exitCode, $stderr);
+
+            $nearMisses = explode("\n", substr($stdout, 0, -1));
+            $this->assertCount(4, array_unique($nearMisses));
+            sort($nearMisses);
+            $lists[] = implode("\n", $nearMisses);
+        }
+
+        $this->assertCount(4, array_unique($lists), 'No two seeds print the same strings.');
+
+        [, $six] = $this->runRegex(['generate', '/^[a-z]{3}-\d{4}$/', '--near-miss', '--count=6', '--seed=3']);
+        [, $two] = $this->runRegex(['generate', '/^[a-z]{3}-\d{4}$/', '--near-miss', '--count=2', '--seed=3']);
+        [, $one] = $this->runRegex(['generate', '/^[a-z]{3}-\d{4}$/', '--near-miss', '--seed=3']);
+
+        $this->assertSame(\array_slice(explode("\n", substr($six, 0, -1)), 0, 2), explode("\n", substr($two, 0, -1)));
+        $this->assertSame(explode("\n", substr($six, 0, -1))[0]."\n", $one);
+    }
+
+    /**
      * @param list<string> $arguments
      */
     #[Test]
@@ -120,8 +149,9 @@ final class GenerateCommandTest extends TestCase
         $this->assertSame(0, $exitCode, $stderr);
         $this->assertIsArray($document);
         JsonContract::assertShape('generate', $document);
-        $this->assertSame(['pattern', 'samples', 'near_miss', 'seed', 'min_length', 'max_length', 'target', 'range'], array_keys($document));
+        $this->assertSame(['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length', 'target', 'range'], array_keys($document));
         $this->assertSame('/^[a-z]{4}$/', $document['pattern']);
+        $this->assertSame('utf-8', $document['encoding']);
         $this->assertFalse($document['near_miss']);
         $this->assertSame(5, $document['seed']);
         $this->assertSame(4, $document['min_length']);
@@ -163,6 +193,70 @@ final class GenerateCommandTest extends TestCase
         $this->assertCount(1, $document['samples']);
         $this->assertIsString($document['samples'][0]);
         $this->assertSame(0, preg_match('/^\d{4}$/', $document['samples'][0]));
+    }
+
+    /**
+     * JSON carries no byte that is not UTF-8: a document with such a
+     * sample writes every sample in hexadecimal and says so, and the bytes
+     * read back are the ones the console prints. Oracle: the engine
+     * matches the bytes read back.
+     *
+     * @param list<string> $arguments
+     */
+    #[Test]
+    #[DataProvider('provideSamplesThatAreNotUtf8')]
+    public function test_json_writes_samples_that_are_not_utf8_in_hexadecimal(string $pattern, array $arguments, int $expected): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runRegex(['generate', $pattern, ...$arguments, '--json']);
+        [, $console] = $this->runRegex(['generate', $pattern, ...$arguments]);
+
+        $document = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
+
+        $this->assertSame(0, $exitCode, $stderr);
+        $this->assertIsArray($document);
+        JsonContract::assertShape('generate', $document);
+        $this->assertSame('hex', $document['encoding']);
+        $this->assertIsArray($document['samples']);
+        $this->assertNotSame([], $document['samples']);
+
+        $samples = [];
+        foreach ($document['samples'] as $sample) {
+            $this->assertIsString($sample);
+            $this->assertMatchesRegularExpression('/^(?:[0-9a-f]{2})*$/', $sample);
+            $bytes = (string) hex2bin($sample);
+            $this->assertSame($expected, preg_match($pattern, $bytes), $sample);
+            $samples[] = $bytes;
+        }
+
+        $this->assertSame($console, implode("\n", $samples)."\n", 'The console prints the bytes as they are.');
+        $this->assertContains(false, array_map(static fn (string $bytes): bool => mb_check_encoding($bytes, 'UTF-8'), $samples));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, arguments: list<string>, expected: int}>
+     */
+    public static function provideSamplesThatAreNotUtf8(): iterable
+    {
+        yield 'bytes past ASCII' => ['pattern' => '/^[\x80-\xff]{3}$/', 'arguments' => ['--seed=1'], 'expected' => 1];
+        yield 'one sample of several' => ['pattern' => '/^(?:[a-z]{3}|\xff[a-z]{2})$/', 'arguments' => ['--seed=2', '--count=40'], 'expected' => 1];
+        yield 'a near miss cut inside a character' => ['pattern' => '/^\xc3\xa9{2}$/', 'arguments' => ['--seed=1', '--near-miss', '--count=3'], 'expected' => 0];
+    }
+
+    /**
+     * A sample that is UTF-8 is written as it is, a control character as
+     * JSON escapes it: decoding gives the sample back.
+     */
+    #[Test]
+    public function test_json_writes_a_sample_that_is_utf8_as_it_is(): void
+    {
+        [$exitCode, $stdout, $stderr] = $this->runRegex(['generate', '/^é\x01\\\\x41$/u', '--json']);
+
+        $document = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
+
+        $this->assertSame(0, $exitCode, $stderr);
+        $this->assertIsArray($document);
+        $this->assertSame('utf-8', $document['encoding']);
+        $this->assertSame(["é\x01\\x41"], $document['samples']);
     }
 
     /**
@@ -230,6 +324,38 @@ final class GenerateCommandTest extends TestCase
         $this->assertSame(2, $exitCode, $stderr);
         $this->assertSame('', $stdout);
         $this->assertStringContainsString('Missing pattern: the standard input holds none.', $stderr);
+    }
+
+    /**
+     * After "--" every argument is the pattern as written: "-" is then a
+     * pattern, which has no delimiter, and the standard input is not read.
+     */
+    #[Test]
+    public function test_a_dash_after_the_end_of_options_is_a_pattern(): void
+    {
+        $stdin = fopen('php://memory', 'w+');
+        $errors = fopen('php://memory', 'w+');
+        $this->assertIsResource($stdin);
+        $this->assertIsResource($errors);
+        fwrite($stdin, "/^piped$/\n");
+        rewind($stdin);
+
+        ob_start();
+
+        try {
+            $exitCode = (new GenerateCommand($stdin))->run(
+                new Input('generate', ['--seed=4', '--', '-'], new GlobalOptions(false, null, false, false, null, null), []),
+                new Output(false, false, '#', '-', $errors),
+            );
+        } finally {
+            $stdout = (string) ob_get_clean();
+        }
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame('', $stdout);
+        $this->assertSame(0, ftell($stdin), 'The standard input was not read.');
+        $this->assertStringContainsString('Error: ', (string) stream_get_contents($errors, -1, 0));
+        $this->assertStringNotContainsString('Missing pattern', (string) stream_get_contents($errors, -1, 0));
     }
 
     /**
@@ -350,6 +476,28 @@ final class GenerateCommandTest extends TestCase
         yield 'a number no integer holds' => ['arguments' => ['/a/', '--count=99999999999999999999'], 'message' => 'The --count value must be a positive integer.'];
         yield 'the most below the fewest' => ['arguments' => ['/a/', '--min-length=5', '--max-length=3'], 'message' => 'The --max-length value cannot be below the --min-length value.'];
         yield 'an option without its value' => ['arguments' => ['/a/', '--seed'], 'message' => 'Error: '];
+        yield 'a count with a sign before it' => ['arguments' => ['/a/', '--count=+2'], 'message' => 'The --count value must be a positive integer.'];
+        yield 'a count with a space before it' => ['arguments' => ['/a/', '--count= 2'], 'message' => 'The --count value must be a positive integer.'];
+        yield 'a count with zeros before it' => ['arguments' => ['/a/', '--count=02'], 'message' => 'The --count value must be a positive integer.'];
+        yield 'a seed with a plus sign' => ['arguments' => ['/a/', '--seed=+7'], 'message' => 'The --seed value must be an integer.'];
+        yield 'a seed past the integers' => ['arguments' => ['/a/', '--seed=-9223372036854775809'], 'message' => 'The --seed value must be an integer.'];
+        yield 'a seed that is a sign alone' => ['arguments' => ['/a/', '--seed=-'], 'message' => 'The --seed value must be an integer.'];
+        yield 'a length with a sign before it' => ['arguments' => ['/a/', '--max-length=+3'], 'message' => 'The --max-length value must be an integer of 0 or more.'];
+        yield 'a length that is a negative zero' => ['arguments' => ['/a/', '--min-length=-0'], 'message' => 'The --min-length value must be an integer of 0 or more.'];
+    }
+
+    /**
+     * A seed is any integer, a negative one and the two ends included.
+     */
+    #[Test]
+    public function test_a_seed_is_any_integer(): void
+    {
+        foreach (['-3', '0', (string) \PHP_INT_MIN, (string) \PHP_INT_MAX] as $seed) {
+            $first = $this->runRegex(['generate', '/^[a-z]{6}\d{2}$/', '--seed='.$seed]);
+
+            $this->assertSame(0, $first[0], $first[2]);
+            $this->assertSame($first, $this->runRegex(['generate', '/^[a-z]{6}\d{2}$/', '--seed='.$seed]));
+        }
     }
 
     #[Test]

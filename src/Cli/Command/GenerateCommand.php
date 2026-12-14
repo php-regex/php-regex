@@ -26,23 +26,18 @@ use PHPRegex\Parser\Exception\LexerException;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
-use PHPRegex\Parser\RegexParser;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Draws strings a pattern matches, or near misses it refuses, each checked
- * by the running engine. The strings alone go to stdout, one a line, so
- * that they can be piped into a file of test data.
+ * by the running engine. The strings alone go to stdout, one a line, as
+ * they are, so that they can be piped into a file of test data; the JSON
+ * document is the form to read, which loses no byte of them.
  *
  * @internal
  */
 final class GenerateCommand extends AbstractCommand implements JsonCommandInterface
 {
-    /**
-     * How many draws a near miss asked for may take before the command
-     * says how many different ones it found.
-     */
-    private const DRAWS_PER_NEAR_MISS = 32;
-
     /**
      * @param resource|null $stdin where "-" reads the pattern from; STDIN by default
      */
@@ -123,8 +118,9 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
         $maxLength = $arguments->has('--max-length') ? $maxLength : null;
 
         // "-" in place of the pattern: one a shell would mangle is piped.
+        // After "--" it is the pattern, as every argument there is.
         $pattern = $arguments->argument();
-        if ('-' === $pattern) {
+        if ('-' === $pattern && !$arguments->argumentIsLiteral()) {
             $pattern = $this->piped();
             if ('' === $pattern) {
                 return $this->usageError($output, 'Missing pattern: the standard input holds none.', $usage, $json);
@@ -141,11 +137,12 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
         $this->reportNotices($output, $range);
 
         $nearMiss = $arguments->has('--near-miss');
+        $generator = new SampleGenerator($regex->parser(), seed: $seed);
 
         try {
             $samples = $nearMiss
-                ? self::nearMisses($regex->parser(), $pattern, $count, $seed, $minLength, $maxLength)
-                : (new SampleGenerator($regex->parser(), seed: $seed))->generateDistinct($pattern, $count, $minLength, $maxLength);
+                ? $generator->generateNearMisses($pattern, $count, $minLength, $maxLength)
+                : $generator->generateDistinct($pattern, $count, $minLength, $maxLength);
         } catch (LexerException|LimitException|ParserException $e) {
             // The parser points into the pattern, which the display spells out.
             return self::noAnswer($output, $e->getMessage(), PatternDisplay::message($regex, $e->getMessage(), $pattern), $json);
@@ -153,18 +150,16 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
             return self::noAnswer($output, $e->getMessage(), $e->getMessage(), $json);
         }
 
-        $found = \count($samples);
-        if ($found < $count) {
-            $message = \sprintf('Only %d %s of %s %s found, %d were asked for.', $found, 1 === $found ? 'near miss' : 'different near misses', $pattern, 1 === $found ? 'was' : 'were', $count);
-
-            return self::noAnswer($output, $message, $message, $json);
-        }
-
         if ($json) {
+            // JSON carries no byte that is not UTF-8: one sample that
+            // holds such a byte, and every sample is written in
+            // hexadecimal, which reads back to its bytes.
+            $utf8 = [] === array_filter($samples, static fn (string $sample): bool => !mb_check_encoding($sample, 'UTF-8'));
             $points = $range->points($pattern);
             $output->writeDocument(JsonDocument::encode([
                 'pattern' => $pattern,
-                'samples' => $samples,
+                'samples' => $utf8 ? $samples : array_map(bin2hex(...), $samples),
+                'encoding' => $utf8 ? 'utf-8' : 'hex',
                 'near_miss' => $nearMiss,
                 'seed' => $seed,
                 'min_length' => $minLength,
@@ -179,40 +174,10 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
         }
 
         // The strings are what the command prints, not a status line: quiet
-        // mode keeps them.
+        // mode keeps them. Their bytes are written as they are.
         $output->writeDocument(implode("\n", $samples)."\n");
 
         return $this->reportRange($output, $range, $pattern, self::SUCCESS);
-    }
-
-    /**
-     * Near misses, no two alike: as many as asked for, or the fewer that
-     * were found. A seeded generator draws one near miss, always the same:
-     * each draw here is seeded from the seed and its rank, so that a seed
-     * gives the same list again.
-     *
-     * @throws ParserException           when the pattern does not parse
-     * @throws LimitException            when the pattern passes a limit of the parser
-     * @throws SampleGenerationException when the pattern has no sample, or no near miss
-     *
-     * @return list<string>
-     */
-    private static function nearMisses(RegexParser $parser, string $pattern, int $count, ?int $seed, int $minLength, ?int $maxLength): array
-    {
-        $generator = new SampleGenerator($parser);
-        $nearMisses = [];
-        for ($draw = 0; \count($nearMisses) < $count && intdiv($draw, self::DRAWS_PER_NEAR_MISS) < $count; $draw++) {
-            if (null !== $seed) {
-                $generator = new SampleGenerator($parser, seed: $seed ^ $draw);
-            }
-
-            $nearMiss = $generator->generateNearMiss($pattern, $minLength, $maxLength);
-            if (!\in_array($nearMiss, $nearMisses, true)) {
-                $nearMisses[] = $nearMiss;
-            }
-        }
-
-        return $nearMisses;
     }
 
     /**
@@ -249,13 +214,18 @@ final class GenerateCommand extends AbstractCommand implements JsonCommandInterf
     }
 
     /**
-     * The whole number a value spells, of the fewest asked for or more;
-     * null for anything else, a number no integer holds included.
+     * The whole number a value spells, of the fewest asked for or more:
+     * digits, after a minus sign for a negative one, as the integer writes
+     * itself. Null for anything else: a sign or a space before it, zeros
+     * in front, a number no integer holds.
      */
     private static function whole(string $value, int $fewest): ?int
     {
-        $number = filter_var($value, \FILTER_VALIDATE_INT);
+        $digits = str_starts_with($value, '-') ? substr($value, 1) : $value;
+        if (!Ascii::isDigit($digits) || (string) (int) $value !== $value) {
+            return null;
+        }
 
-        return false === $number || $number < $fewest ? null : $number;
+        return (int) $value < $fewest ? null : (int) $value;
     }
 }

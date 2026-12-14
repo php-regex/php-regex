@@ -47,15 +47,16 @@ final class Options
         $spellings = $this->spellings();
         $options = [];
         $arguments = [];
-        $endOfOptions = false;
+        // How many arguments stood before the "--" that ended the options.
+        $endOfOptions = null;
         $count = \count($args);
 
         for ($i = 0; $i < $count; $i++) {
             $arg = $args[$i];
 
-            if (!$endOfOptions) {
+            if (null === $endOfOptions) {
                 if ('--' === $arg && $this->arguments->endsOptions()) {
-                    $endOfOptions = true;
+                    $endOfOptions = \count($arguments);
 
                     continue;
                 }
@@ -90,7 +91,7 @@ final class Options
             return new ParsedOptions($options, $arguments, 'Missing pattern.');
         }
 
-        return new ParsedOptions($options, $arguments);
+        return new ParsedOptions($options, $arguments, null, $endOfOptions);
     }
 
     /**

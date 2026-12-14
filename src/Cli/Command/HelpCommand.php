@@ -344,9 +344,9 @@ final class HelpCommand extends AbstractCommand
                 description: 'Draw strings a pattern matches, or near misses it refuses',
                 declaration: GenerateCommand::options(),
                 notes: [
-                    'Prints the strings alone, one a line, each checked by the running PCRE2. A string that holds a line break spans lines: --json tells the strings apart.',
-                    'A length is counted as the pattern counts it: in characters under the u flag, in bytes otherwise.',
-                    'A dash in place of the pattern reads it from the standard input.',
+                    'Prints the strings alone, one a line, each checked by the running PCRE2. A string is written as it is, a control character or a byte that is not UTF-8 included, and one that holds a line break spans lines: --json is the form to read, which tells the strings apart and writes them in hexadecimal when one is not UTF-8.',
+                    'A length is that of the string, counted as the pattern counts it: in characters under the u flag, in bytes otherwise.',
+                    'A dash in place of the pattern reads it from the standard input; after -- it is a pattern.',
                 ],
                 examples: [
                     [[$this->resolveInvocation(), 'generate', "'/^[A-Z]{3}-\\d{4}$/'", '--count=5'], 'Five strings the pattern matches'],

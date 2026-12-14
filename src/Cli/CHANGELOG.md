@@ -223,4 +223,7 @@ CHANGELOG
    line, each checked by the running PCRE2: `--count`, `--seed`,
    `--min-length`, `--max-length`, `--near-miss` for strings the pattern
    refuses one edit away from a match, `--json`, and `-` to read the pattern
-   from the standard input. The package requires `php-regex/regex-generator`.
+   from the standard input (after `--` it is a pattern). The console writes
+   the strings as they are; the JSON document loses no byte of them: its
+   `encoding` is `utf-8`, or `hex` with every string in hexadecimal when one
+   is not UTF-8. The package requires `php-regex/regex-generator`.
