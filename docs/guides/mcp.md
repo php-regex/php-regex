@@ -182,6 +182,7 @@ The document of `regex format --json`: the pattern laid out or compacted, whethe
 | `pattern` | The pattern |
 | `dialect` | `javascript` or `js`, `html_pattern` or `html`, `python` or `py`, `go` or `golang`, `rust` or `rs` |
 | `python_version` | The Python release the pattern runs on, as `3.11`, which carries atomic groups |
+| `rust_regex_version` | The release of Rust's `regex` crate the pattern runs on, as `1.10` or `1.13.2`: 1.9 when left out, the oldest one written for |
 | `php_version`, `pcre_version` | The target |
 
 The document of `regex transpile --json`: the pattern in the dialect, as a literal and as a constructor call, the notes on what was rewritten to match the same, the warnings on what matches differently. A construct the dialect cannot express is refused with its reason, never approximated:
