@@ -1738,8 +1738,8 @@ vendor/bin/regex generate '/^[\x80-\xff]{3}$/' --seed=1 --json
 ```
 
 The command exits with 1 when it has no string to print: the pattern does
-not parse, it matches nothing, it has fewer different strings than `--count`
-asks for, or, with `--near-miss`, it has no near miss. See the
+not parse, no sample of it was found, fewer different strings were found
+than `--count` asks for, or, with `--near-miss`, no near miss was found. See the
 [generate document](../reference/json-output.md#generate) for the JSON keys.
 
 ---
@@ -2273,7 +2273,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
-| `generate`                                   | The pattern does not parse, no string was found for it (it matches nothing, no match has the length asked for, it has fewer different strings than `--count` asks for, or with `--near-miss` it has no near miss), or a later version of a range named with `--php-version` refuses it |
+| `generate`                                   | The pattern does not parse, no string was found for it (no sample the engine matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |

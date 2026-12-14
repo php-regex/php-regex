@@ -835,9 +835,9 @@ they are for `utf-8`, with `hex2bin()` for `hex`.
 
 A pattern the command has no strings for stops it with the envelope, stage
 `pattern`, and exits with 1: one that does not parse, one no sample was found
-for, one with fewer different strings than `--count` asks for, a length no
-match has, or with `--near-miss` a pattern no near miss was found of, as one
-that matches every string. A `--count`, `--seed`, `--min-length` or
+for, one of which fewer different strings were found than `--count` asks for,
+a length no match has, or with `--near-miss` a pattern no near miss was found
+of, as one that matches every string. A `--count`, `--seed`, `--min-length` or
 `--max-length` that is no whole number of its range, written in digits alone
 (after a minus sign for a negative seed), or a `--max-length` below
 `--min-length`, is a usage error, stage `usage`, exit code 2.

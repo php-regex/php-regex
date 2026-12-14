@@ -936,11 +936,18 @@ A count of 0 gives an empty list; a negative count is the caller's mistake,
 and throws `SampleGenerationException` with the error code
 `regex.generate.invalidCount`.
 
-A pattern that matches fewer strings than asked for throws
+The first sample is the one `generate()` draws, and the others go on from
+it. A list that stalls draws wider: once eight draws in a row bring nothing
+new, a class gives any of the printable characters it holds, a letter either
+case under `i`, and an alternation each of its branches as often as the
+others.
+
+Where fewer different samples were found than asked for, it throws
 `SampleGenerationException` with the error code `regex.generate.tooFew`,
-whose message says how many were found. The search ends once 8,192 draws in
-a row bring no new sample, and after thirty-two draws for each sample asked
-for: it ends whatever the count.
+whose message says how many were found: what the search found, not what the
+pattern has. The search ends once 8,192 draws in a row bring no new sample,
+and after thirty-two draws for each sample asked for: it ends whatever the
+count.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

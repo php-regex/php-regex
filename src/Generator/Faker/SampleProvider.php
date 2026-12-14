@@ -31,8 +31,10 @@ use PHPRegex\Parser\RegexParser;
  *
  * Each string takes one number of Faker's random source and is drawn from
  * it: a seeded Faker repeats its strings, and what it draws after one does
- * not depend on the pattern. The formatters work under unique(). A pattern
- * is read once while its strings are asked for in a row.
+ * not depend on the pattern. The formatters work under unique(): a class
+ * gives any of the printable characters it holds, and a letter either case
+ * under "i", so two strings of one pattern differ where it lets them. A
+ * pattern is read once while its strings are asked for in a row.
  *
  * It needs fakerphp/faker, which the package suggests and does not require.
  */
@@ -66,7 +68,7 @@ final class SampleProvider extends Base
      */
     public function regexSample(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        return $this->seeded()->generate($regex, $minLength, $maxLength);
+        return $this->seeded(true)->generate($regex, $minLength, $maxLength);
     }
 
     /**
@@ -89,10 +91,14 @@ final class SampleProvider extends Base
 
     /**
      * The generator of the next string, seeded with one number of Faker's
-     * random source; it keeps what the last one read of its pattern.
+     * random source; it keeps what the last one read of its pattern. A
+     * sample is drawn wider than SampleGenerator::generate() draws it: a
+     * class gives any of the printable characters it holds, a letter
+     * either case under "i", so that the strings of one pattern differ as
+     * unique() needs them to.
      */
-    private function seeded(): SampleGenerator
+    private function seeded(bool $wider = false): SampleGenerator
     {
-        return $this->samples = $this->samples->seededWith(self::numberBetween());
+        return $this->samples = $this->samples->seededWith(self::numberBetween(), $wider);
     }
 }

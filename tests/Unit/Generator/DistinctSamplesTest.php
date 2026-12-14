@@ -189,6 +189,75 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * A list that stalls draws wider: a class gives any of its members, a
+     * letter either case under "i", an alternation each of its branches as
+     * often as the others. The first entry stays the sample generate()
+     * draws for the seed, and the engine matches every entry. Each row
+     * asks for fewer strings than the pattern matches, of which the draws
+     * of generate() reach fewer than asked.
+     */
+    #[Test]
+    #[DataProvider('provideListsThatStall')]
+    public function test_a_list_that_stalls_draws_wider(string $pattern, int $count): void
+    {
+        for ($seed = 1; $seed <= 30; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, $count);
+
+            $this->assertCount($count, array_unique($samples), \sprintf('Seed %d.', $seed));
+            $this->assertSame($samples[0], (new SampleGenerator(seed: $seed))->generate($pattern), \sprintf('Seed %d.', $seed));
+            foreach ($samples as $sample) {
+                $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d drew %s.', $seed, var_export($sample, true)));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, count: int}>
+     */
+    public static function provideListsThatStall(): iterable
+    {
+        yield 'a negated class' => ['pattern' => '/^[^a]$/', 'count' => 2];
+        yield 'a word character' => ['pattern' => '/^\w$/', 'count' => 5];
+        yield 'a dot' => ['pattern' => '/^.$/', 'count' => 8];
+        yield 'a white space' => ['pattern' => '/^\s$/', 'count' => 4];
+        yield 'a letter under i' => ['pattern' => '/^a$/i', 'count' => 2];
+        yield 'two words under i' => ['pattern' => '/^(?:yes|no)$/i', 'count' => 3];
+        yield 'a class under i' => ['pattern' => '/^[a-c]$/i', 'count' => 6];
+        yield 'a negated class, repeated' => ['pattern' => '/^[^,]+$/', 'count' => 5];
+        yield 'a property' => ['pattern' => '/^\p{L}$/u', 'count' => 9];
+        yield 'a named class' => ['pattern' => '/^[[:alpha:]]$/', 'count' => 9];
+        yield 'branches in branches' => ['pattern' => '/^(?:a|(?:b|(?:c|(?:d|(?:e|(?:f|(?:g|h)))))))$/', 'count' => 8];
+        yield 'a negated class of types' => ['pattern' => '#[^\w.-]#', 'count' => 5];
+        yield 'a negated class of a type and characters' => ['pattern' => '{^[^,\s@]+$}', 'count' => 5];
+        yield 'what is no word character' => ['pattern' => '/\W/', 'count' => 5];
+        yield 'a word under i' => ['pattern' => '{^required\b}i', 'count' => 5];
+    }
+
+    /**
+     * A list that stalled says what was found, as before: wider draws add
+     * no text around a match, and none the pattern does not match.
+     * Oracle: "/^[a-c]$/i" matches the three letters in either case, and
+     * no seventh string.
+     */
+    #[Test]
+    public function test_a_list_drawn_wider_holds_what_the_pattern_matches(): void
+    {
+        $this->assertSame([1, 1, 0], [preg_match('/^[a-c]$/i', 'B'), preg_match('/^[a-c]$/i', 'c'), preg_match('/^[a-c]$/i', 'd')]);
+
+        try {
+            (new SampleGenerator(seed: 1))->generateDistinct('/^[a-c]$/i', 7);
+            $this->fail('Seven samples were drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('Only 6 different samples matching /^[a-c]$/i were found, 7 were asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+        }
+
+        $longer = (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40);
+        $this->assertSame(\array_slice($longer, 0, 12), (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 12), 'A shorter list is the start of a longer one.');
+        $this->assertSame($longer, (new SampleGenerator(seed: 2))->generateDistinct('/^[^,]+$/', 40), 'A seed draws the same list.');
+    }
+
+    /**
      * No sample is asked for with a count of none; a negative count is
      * the caller's mistake, as a negative length is.
      */

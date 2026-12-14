@@ -153,6 +153,29 @@ final class SampleProviderTest extends TestCase
     }
 
     /**
+     * A class gives any of its members, not the one generate() draws from
+     * it first: a second string under unique() is another one. Oracle:
+     * "/^[^a]$/" matches every character but "a".
+     */
+    #[Test]
+    public function test_a_class_gives_another_member_under_unique(): void
+    {
+        $this->assertSame([1, 1, 0], [preg_match('/^[^a]$/', 'b'), preg_match('/^[^a]$/', '!'), preg_match('/^[^a]$/', 'a')]);
+
+        foreach ([1, 2, 3, 4] as $seed) {
+            $faker = self::faker($seed);
+            $samples = [];
+            for ($draw = 0; $draw < 12; $draw++) {
+                $sample = self::uniqueSample($faker, '/^[^a]$/');
+                $this->assertSame(1, preg_match('/^[^a]$/', $sample), var_export($sample, true));
+                $samples[] = $sample;
+            }
+
+            $this->assertCount(12, array_unique($samples));
+        }
+    }
+
+    /**
      * The provider reads a pattern once: the strings that follow of the
      * same pattern ask its parser nothing.
      */

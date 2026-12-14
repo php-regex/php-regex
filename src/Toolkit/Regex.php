@@ -546,8 +546,8 @@ final class Regex
      * @throws ParserException           when the pattern does not parse
      * @throws LimitException            when the pattern passes a limit of the parser
      * @throws SampleGenerationException when the count is negative (ErrorCode::GenerateInvalidCount); as generate()
-     *                                   throws it; when fewer different samples than asked for were found, as for
-     *                                   a pattern that matches fewer strings (ErrorCode::GenerateTooFew)
+     *                                   throws it; when fewer different samples than asked for were found
+     *                                   (ErrorCode::GenerateTooFew)
      *
      * @return list<string> The samples, in the order they were drawn
      */

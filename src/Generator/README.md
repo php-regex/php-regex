@@ -125,10 +125,12 @@ try {
 ```
 
 Distinct samples, in the order drawn. A seeded generator gives the same list again. A count of 0 gives none, and a
-negative one throws with the code `regex.generate.invalidCount`. A pattern that matches fewer strings than asked
-for throws `SampleGenerationException` with the code `regex.generate.tooFew`, which says how many were found: the
-search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each sample asked for,
-so it ends whatever the count:
+negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws;
+a list that stalls draws wider, a class then giving any of the printable characters it holds, a letter either case
+under `i`, and an alternation each of its branches as often as the others. Where fewer different samples were
+found than asked for, `SampleGenerationException` with the code `regex.generate.tooFew` says how many were found,
+not how many the pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two
+draws for each sample asked for, so it ends whatever the count:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -186,8 +188,10 @@ try {
 
 With [Faker](https://fakerphp.org), the provider gives both as formatters. Each string takes one number of Faker's
 random source and is drawn from it, so a seeded Faker repeats its strings, and the formatters work under
-`unique()`. Which strings a seed gives depends on the release of Faker and of PHP, as for Faker's own formatters. A
-pattern is read once while its strings are asked for in a row:
+`unique()`: a sample is drawn wider than `generate()` draws it, a class giving any of the printable characters it
+holds and a letter either case under `i`, so that two strings of one pattern differ where the pattern lets them.
+Which strings a seed gives depends on the release of Faker and of PHP, as for Faker's own formatters. A pattern is
+read once while its strings are asked for in a row:
 
 ```php
 use Faker\Factory;

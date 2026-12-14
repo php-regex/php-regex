@@ -143,6 +143,27 @@ final class SampleGenerator extends AbstractNodeVisitor
     private const SAMPLES_PER_NEAR_MISS = 4;
 
     /**
+     * How many draws in a row bring a list of distinct samples nothing
+     * new before it draws wider, and how many wider draws the engine may
+     * refuse before the list draws as generate() does again.
+     */
+    private const IDLE_DRAWS_BEFORE_WIDER = 8;
+
+    private const MAX_REFUSED_WIDER_DRAWS = 8;
+
+    /**
+     * The printable characters of ASCII: a wider draw gives those of them
+     * a set holds, each as often as the others.
+     */
+    private const PRINTABLE_CHARACTERS = ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
+
+    /**
+     * How many bytes of a literal a wider draw gives in either case under
+     * "i": a longer one has cases enough in those.
+     */
+    private const MAX_BYTES_IN_EITHER_CASE = 64;
+
+    /**
      * How many checks of one sample the engine may give up on, past a
      * limit of its own, before the search for that sample ends: the check
      * of a sample, of a text against an assertion or of a padded sample,
@@ -251,6 +272,17 @@ final class SampleGenerator extends AbstractNodeVisitor
     private int $gaveUp = 0;
 
     private string $engineError = '';
+
+    /**
+     * Whether every sample of generate() is drawn wider, as the Faker
+     * provider asks, and whether the sample being drawn is: a set then
+     * gives any of the printable characters it holds, a letter either case
+     * under "i", and an alternation each of its branches as often as the
+     * others, the nested ones included.
+     */
+    private bool $wider = false;
+
+    private bool $wide = false;
 
     /**
      * Whether a "(*ACCEPT)" ended what is being generated, up to the call or
@@ -375,13 +407,19 @@ final class SampleGenerator extends AbstractNodeVisitor
      * source of its own, as the Faker provider does, reads a pattern once.
      * This one keeps its seed.
      *
+     * Its samples are drawn wider where $wider asks: a class gives any of
+     * the printable characters it holds, not the few generate() draws from
+     * it, so that strings asked for one at a time differ as those of a
+     * list do. A seed then draws another sample than generate() does.
+     *
      * @internal
      */
-    public function seededWith(int $seed): self
+    public function seededWith(int $seed, bool $wider = false): self
     {
         $seeded = clone $this;
         $seeded->seed = $seed;
         $seeded->randomizer = new MersenneTwister($seed);
+        $seeded->wider = $wider;
 
         return $seeded;
     }
@@ -430,7 +468,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->refuseLengthNoMatchHas($pattern, $bounds);
         $this->restart();
 
-        return $this->drawn($pattern, $bounds);
+        return $this->wider ? $this->drawnWider($pattern, $bounds) : $this->drawn($pattern, $bounds);
     }
 
     /**
@@ -440,9 +478,15 @@ final class SampleGenerator extends AbstractNodeVisitor
      * Each is drawn and checked as generate() draws one, of the length
      * asked for.
      *
-     * A pattern with fewer matches than asked for says how many were
-     * found: the search ends once 8,192 draws in a row bring no new
-     * sample, and after thirty-two draws for each sample asked for.
+     * A list that stalls draws wider: once eight draws in a row bring
+     * nothing new, a class gives any of the printable characters it
+     * holds, a letter either case under "i", and an alternation each of
+     * its branches as often as the others.
+     *
+     * Where fewer were found than asked for, the exception says how many
+     * were found, not how many the pattern has: the search ends once
+     * 8,192 draws in a row bring no new sample, and after thirty-two
+     * draws for each sample asked for.
      *
      * @param string   $regex     The delimited pattern
      * @param int      $count     How many samples; none for a count of 0
@@ -465,7 +509,16 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->refuseLengthNoMatchHas($pattern, $bounds);
         $this->restart();
 
-        $samples = $this->distinct($count, fn (): string => $this->drawn($pattern, $bounds));
+        // A list that stalls draws wider from then on: eight draws in a
+        // row that bring nothing new say the draws of generate() have
+        // few strings left to give.
+        $stalled = $this->wider;
+        $refused = 0;
+        $samples = $this->distinct($count, function (int $idle) use ($pattern, $bounds, &$stalled, &$refused): string {
+            $stalled = $stalled || $idle >= self::IDLE_DRAWS_BEFORE_WIDER;
+
+            return $stalled && $refused < self::MAX_REFUSED_WIDER_DRAWS ? $this->drawnWider($pattern, $bounds, $refused) : $this->drawn($pattern, $bounds);
+        });
         $found = \count($samples);
         if ($found < $count) {
             throw new SampleGenerationException(\sprintf('Only %d %s matching %s %s found, %d were asked for.', $found, 1 === $found ? 'sample' : 'different samples', $regex, 1 === $found ? 'was' : 'were', $count), null, ErrorCode::GenerateTooFew);
@@ -546,7 +599,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->restart();
 
         $first = true;
-        $nearMisses = $this->distinct($count, function () use ($pattern, $bounds, &$first): ?string {
+        $nearMisses = $this->distinct($count, function (int $idle) use ($pattern, $bounds, &$first): ?string {
             try {
                 return $this->nearMiss($pattern, $bounds);
             } catch (SampleGenerationException $exception) {
@@ -645,6 +698,18 @@ final class SampleGenerator extends AbstractNodeVisitor
                 $alternatives = $holding;
             }
         }
+        if ($this->wide && \count($alternatives) > 1) {
+            // A wider draw: each branch as often as the others, those of
+            // an alternation nested in one counted with them.
+            $branches = array_map($this->branches(...), $alternatives);
+            $drawn = $this->randomInt(1, array_sum($branches));
+            foreach ($alternatives as $index => $alternative) {
+                $drawn -= $branches[$index];
+                if ($drawn <= 0) {
+                    return $alternative->accept($this);
+                }
+            }
+        }
         $chosenAlt = $alternatives[$this->randomInt(0, \count($alternatives) - 1)];
 
         return $chosenAlt->accept($this);
@@ -682,6 +747,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitDot(DotNode $node): string
     {
+        if ($this->wide && [] !== ($members = $this->members($node))) {
+            return $this->fitting($this->getRandomChar($members), $node);
+        }
+
         // Generate a random, simple, printable ASCII char, or a newline
         // where "s" lets the dot take one.
         $characters = ['a', 'b', 'c', '1', '2', '3', ' '];
@@ -782,6 +851,9 @@ final class SampleGenerator extends AbstractNodeVisitor
         if ('' !== $value) {
             $this->nextOutside = '';
             $this->nextIsWord = null;
+            if ($this->wide && $this->caseless) {
+                $value = $this->inEitherCase($value);
+            }
         }
 
         return \strlen($value) <= self::MAX_SAMPLE_LENGTH ? $value : $this->concatenate($value);
@@ -790,7 +862,15 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitCharType(CharTypeNode $node): string
     {
-        $drawn = $this->generateForCharType($node->value);
+        if ($this->wide && $this->drawsOneCharacter($node) && [] !== ($members = $this->members($node))) {
+            return $this->fitting($this->getRandomChar($members), $node);
+        }
+
+        // Any character starts an extended grapheme cluster: a wider draw
+        // gives a printable one.
+        $drawn = $this->wide && 'X' === $node->value
+            ? self::PRINTABLE_CHARACTERS[$this->randomInt(0, \strlen(self::PRINTABLE_CHARACTERS) - 1)]
+            : $this->generateForCharType($node->value);
         if ('X' === $node->value && $this->unicode && null !== $this->wanted && $this->wanted[0] > 1) {
             // An extended grapheme cluster takes the marks that follow its
             // first character: as many as the length asks for.
@@ -829,6 +909,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitCharClass(CharClassNode $node): string
     {
+        if ($this->wide && [] !== ($members = $this->members($node))) {
+            return $this->fitting($this->getRandomChar($members), $node);
+        }
+
         if ($node->isNegated) {
             return $this->fitting($this->sampleForNegatedClass($node), $node);
         }
@@ -888,6 +972,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitExtendedCharClass(ExtendedCharClassNode $node): string
     {
+        if ($this->wide && [] !== ($members = $this->members($node))) {
+            return $this->fitting($this->getRandomChar($members), $node);
+        }
+
         // PCRE knows which characters are in the set, under "i" too: ask it,
         // when it reads "(?[".
         $written = $node->accept(PatternPrinter::asWritten());
@@ -938,6 +1026,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitUnicodeProp(UnicodePropNode $node): string
     {
+        if ($this->wide && [] !== ($members = $this->members($node))) {
+            return $this->fitting($this->getRandomChar($members), $node);
+        }
+
         // PCRE knows which characters have the property: ask it.
         $escape = $node->hasBraces
             ? '\\p'.$node->prop
@@ -1353,6 +1445,32 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
+     * One sample drawn wider: a set gives any of the printable characters
+     * it holds, a letter either case under "i", an alternation each of its
+     * branches as often as the others. Where the engine refuses what the
+     * wider draws give, the sample is drawn as generate() draws it, and
+     * the refusal is counted.
+     *
+     * @param array{0: int, 1: int|null}|null $bounds
+     *
+     * @throws SampleGenerationException when no sample the running engine matches was found
+     */
+    private function drawnWider(PreparedPattern $pattern, ?array $bounds, int &$refused = 0): string
+    {
+        $this->wide = true;
+
+        try {
+            return $this->drawn($pattern, $bounds);
+        } catch (SampleGenerationException) {
+            $refused++;
+        } finally {
+            $this->wide = false;
+        }
+
+        return $this->drawn($pattern, $bounds);
+    }
+
+    /**
      * One near miss of the pattern, drawn from where the random source
      * stands: the first string the engine refuses among the edits of a
      * sample, then among the words the pattern writes put in it.
@@ -1440,7 +1558,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * brings nothing new, and after a number of draws for each string
      * asked for, counted so that no count overflows.
      *
-     * @param \Closure(): ?string $draw one string; null where there is no other to draw
+     * @param \Closure(int): ?string $draw one string, told how many draws in a row brought nothing new; null where
+     *                                     there is no other to draw
      *
      * @return list<string>
      */
@@ -1449,7 +1568,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $found = [];
         $idle = 0;
         for ($draws = 0; \count($found) < $count && $idle < self::MAX_IDLE_DRAWS && intdiv($draws, self::DRAWS_PER_DISTINCT_SAMPLE) < $count; $draws++) {
-            $drawn = $draw();
+            $drawn = $draw($idle);
             if (null === $drawn) {
                 break;
             }
@@ -1664,13 +1783,13 @@ final class SampleGenerator extends AbstractNodeVisitor
      * bytes without UTF mode. None when the engine refuses it. The usual
      * characters come before them all where $usualFirst asks: a character
      * that must also fit what stands beside it is a printable one where
-     * one fits.
+     * one fits. A wider draw asks for more than eight.
      *
      * @return list<string>
      */
-    private function charactersWithProperty(string $escape, string $delimiter = '/', bool $usualFirst = false): array
+    private function charactersWithProperty(string $escape, string $delimiter = '/', bool $usualFirst = false, int $most = 8): array
     {
-        $key = ($this->unicode ? 'u' : 'b').($usualFirst ? '+' : '').$escape;
+        $key = ($this->unicode ? 'u' : 'b').($usualFirst ? '+' : '').(8 === $most ? '' : $most.'*').$escape;
         if (isset(self::$propertySamples[$key])) {
             return self::$propertySamples[$key];
         }
@@ -1686,7 +1805,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             foreach ($matches as $character) {
                 $found[$character] = true;
-                if (\count($found) >= 8) {
+                if (\count($found) >= $most) {
                     break 2;
                 }
             }
@@ -1860,6 +1979,84 @@ final class SampleGenerator extends AbstractNodeVisitor
         $modes = ($this->caseless ? 'i' : '').($this->dotAll ? 's' : '');
 
         return '' === $modes ? '' : '(?'.$modes.')';
+    }
+
+    /**
+     * The characters a wider draw takes one of for a set, as the set reads
+     * where it stands: the printable characters of ASCII it holds and,
+     * where they are fewer than eight, up to sixty-four the engine finds
+     * in it. None for a set that cannot be written or that the engine
+     * refuses: it is drawn as generate() draws it.
+     *
+     * @return list<string>
+     */
+    private function members(NodeInterface $set): array
+    {
+        $written = $this->written($set);
+        if (null === $written || str_contains($written, "\x01")) {
+            return [];
+        }
+
+        // The set is asked once: under the same modes it holds the same
+        // characters, whatever the pattern.
+        $asked = $this->modes().$written;
+        $key = ($this->unicode ? 'u' : 'b').'*'.$asked;
+        if (isset(self::$propertySamples[$key])) {
+            return self::$propertySamples[$key];
+        }
+
+        $found = [];
+        foreach ($this->engine->matchAll("\x01".$asked."\x01".($this->unicode ? 'u' : ''), self::PRINTABLE_CHARACTERS) ?? [] as $character) {
+            $found[$character] = true;
+        }
+        if (\count($found) < 8) {
+            foreach ($this->charactersWithProperty($asked, "\x01", false, 64) as $character) {
+                $found[$character] = true;
+            }
+        }
+
+        self::$propertySamples = StaticCaches::makeRoom(self::$propertySamples);
+        StaticCaches::register(self::class, self::clearCaches(...));
+
+        // A digit alone is a number as a key: a string again.
+        return self::$propertySamples[$key] = array_map(strval(...), array_keys($found));
+    }
+
+    /**
+     * How many branches a wider draw counts for a node: those of an
+     * alternation, the ones nested in its branches included, through the
+     * groups that only hold them; one for anything else.
+     */
+    private function branches(NodeInterface $node): int
+    {
+        while (true) {
+            if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic], true)) {
+                $node = $node->child;
+            } elseif ($node instanceof SequenceNode && 1 === \count($node->children)) {
+                $node = $node->children[0];
+            } else {
+                break;
+            }
+        }
+
+        return $node instanceof AlternationNode ? max(1, array_sum(array_map($this->branches(...), $node->alternatives))) : 1;
+    }
+
+    /**
+     * A literal read under "i", its ASCII letters each in the case drawn:
+     * those of its first bytes, a longer one having cases enough in them.
+     */
+    private function inEitherCase(string $text): string
+    {
+        $length = min(\strlen($text), self::MAX_BYTES_IN_EITHER_CASE);
+        for ($index = 0; $index < $length; $index++) {
+            if (Ascii::isAlpha($text[$index]) && 1 === $this->randomInt(0, 1)) {
+                // The two cases of an ASCII letter are one bit apart.
+                $text[$index] = \chr(\ord($text[$index]) ^ 0x20);
+            }
+        }
+
+        return $text;
     }
 
     /**
