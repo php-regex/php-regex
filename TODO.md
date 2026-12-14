@@ -5,13 +5,17 @@
 - **Psalm 7.39**: merge #529 first. Psalm 7.39.0 types the `$matches` of
   `preg_match()` itself, and 53 tests of the plugin fail on 2.x and on
   every pull request until then. The pull request keeps the plugin's shape
-  alone where it types `$matches`, and adds a 7.38 cell to the Psalm job.
+  alone where it types `$matches`, types nothing from a call another call
+  of the same `&&` or `||` writes after, reads `$matches` past a loop and
+  in an arm of `match (true)`, and adds a 7.38 cell to the Psalm job.
 - **Three pull requests wait behind it**: #526 (`rustRegexVersion`, and Go
   output every Go from 1.21 compiles), #527 (the JSON of the solver
   results, the linear assertions failing on a search not read,
   `PatternCompatibility::validSince()`, and a quantifier after `[[:<:]]`
-  bound to its lookaround as PCRE2 binds it) and #528 (samples of a given
-  length, distinct samples, near misses and `regex generate`). Each
+  bound to its lookaround as PCRE2 binds it, whose lint finding moves to
+  `regex.lint.quantifier.assertion`) and #528 (samples of a given length,
+  distinct samples, near misses with their own error codes and
+  `regex generate`). Each
   rebuilds the playground bundle: once one is merged, the others take 2.x
   back in and rebuild it (`bin/playground-bundle`, then `--check`). #526
   and #528 change the commands of the CLI and of both bridges, as the
@@ -53,6 +57,28 @@
   `1 === preg_match(A, $s, $m) && 1 === preg_match(B, $t, $m)`, where `$m`
   may be `[]`: the plugin's guide names it as a limit of Psalm, and nothing
   was reported to Psalm.
+- **A word edge under the ASCII word option**: under `(?aW)` or `(?a)`
+  with `u` (PCRE2 10.43 and later), PCRE2 narrows the `\b` of `[[:<:]]` and
+  `[[:>:]]` to ASCII and keeps their look at a word character Unicode; the
+  library reads both as ASCII. `/(?aW)a[[:<:]]é/u` matches `aé` for the
+  engine and nothing for the library, the solver's language is empty, and
+  `/(?aW)[[:<:]]{N}a/u` is valid up to 9,360 for the library where the
+  engine stops at 7,280. The tree has no node for a word character that is
+  Unicode whatever the ASCII option: the validator, the solver's
+  translation and the lint rule on Unicode properties each read a node's
+  text back from the source, so the fix touches about eleven files. #527
+  pins it in `PosixWordBoundaryTest`, with the engine in the same method.
+  The size half holds for a written `\w` too: `/(?aD)\b(?=\w){7281}a/u` is
+  valid for the library and too large for the engine.
+- **A repeat of quantified assertions is `critical`**: the ReDoS analysis
+  reports `/(?:\b(?<=\w){2,3})+?/` and `/(\b(?=\w){2} +)*a/` as `critical`,
+  as it does `/(?:[[:>:]]{2,3})+?/` and `/([[:<:]]{2} +)*a/`, where PCRE2
+  finds nothing in 16,000 bytes in under a millisecond: a repeated
+  assertion consumes nothing.
+- **A sample without a most has no time bound**: under a most, a draw and a
+  refusal are bounded since #528 (the refusals that took 20 to 65 s take
+  under 1.5 s). Without one, a fuzzed pattern of nested possessive repeats,
+  recursion and a conditional still takes 18.7 s at one seed, as before.
 - **The bridge commands differ**: explain, compare and transpile now run
   one implementation in the CLI and both bridges, with the same lines,
   colours, exit codes and JSON (branch `bridge-command-parity`, not merged
