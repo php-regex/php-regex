@@ -482,9 +482,10 @@ final class SampleOfLengthTest extends TestCase
      * bytes: once they held 524,288, half of what the longest sample
      * holds, no other is drawn, and a string the engine gave up on counts
      * twice, the next as long being given up on more often than not. One
-     * sample of a million bytes is drawn where two were, three of 100,000
-     * bytes where eight were. Oracle: the interpreter runs into a limit
-     * of its own on a subject of each length.
+     * sample of a million bytes is drawn where two were, the pattern
+     * sharing its length in one way only, three of 100,000 bytes where
+     * eight were. Oracle: the interpreter runs into a limit of its own on
+     * a subject of each length.
      */
     #[Test]
     #[DataProvider('provideLongSamplesTheEngineGivesUpOn')]
@@ -709,6 +710,40 @@ final class SampleOfLengthTest extends TestCase
     {
         yield 'the text a lookahead reads past the match' => ['pattern' => '/<svg(?=[^<>]++>)[^<>]+height="\d+"/', 'length' => 100000, 'start' => '<svg', 'turn' => 'a', 'end' => 'height="7">'];
         yield 'the character a word boundary reads' => ['pattern' => '/^ +\b/', 'length' => 300000, 'start' => '', 'turn' => ' ', 'end' => 'a'];
+    }
+
+    /**
+     * A length is shared in two ways, and a long sample the engine gives
+     * up on in one is still drawn in the other: what is to spare given to
+     * the last part leaves a greedy dot before the words to walk back
+     * through the whole subject, past the limit of the interpreter, and
+     * given to the first part it is matched at once. The second way is
+     * owed whatever the bytes the first held. Oracle: the interpreter
+     * gives up on the first string named and matches the second, each of
+     * the length asked for, and it matches the sample.
+     */
+    #[Test]
+    #[DataProvider('provideLongSamplesTheEngineGivesUpOnInOneWay')]
+    public function test_a_long_sample_the_engine_gives_up_on_in_one_way_is_drawn_in_the_other(string $pattern, int $length, string $start, string $end): void
+    {
+        $filling = str_repeat('a', $length - \strlen($start) - \strlen($end));
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), $start.$end.$filling));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $start.$filling.$end));
+
+        $sample = (new SampleGenerator(seed: 1))->generate($pattern, $length, $length);
+
+        $this->assertSame($length, \strlen($sample));
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $sample));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, start: string, end: string}>
+     */
+    public static function provideLongSamplesTheEngineGivesUpOnInOneWay(): iterable
+    {
+        yield 'words between two greedy dots, under the bytes a search may hold' => ['pattern' => '/(.*)(Debug|Info|Notice|Warning|Error|Critical|Alert|Emergency)(.*)/', 'length' => 300000, 'start' => '', 'end' => 'Debug'];
+        yield 'a port after two greedy dots, past the bytes a search may hold' => ['pattern' => '/^.*:\/\/.*(@.*)?:42((\?.*|\/.*))?$/', 'length' => 600000, 'start' => '', 'end' => '://:42'];
     }
 
     /**

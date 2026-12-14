@@ -204,11 +204,13 @@ final class SampleGenerator extends AbstractNodeVisitor
      * length once, and how many at most. Between the two, the draws end
      * once the strings tried held the bytes a search may hold in vain: a
      * length every draw is refused at costs a few long draws, not
-     * thirty-two. Once the engine gave up on a draw, the second is not
-     * owed either, and is made only while those bytes are not spent: the
-     * next draw as long is given up on too. Where a draw gave a match of
-     * another length, as many again are owed, each way once more with
-     * the length that draw was off by taken into account.
+     * thirty-two. Once the engine gave up on a draw, the second is owed
+     * only where the two ways share the length differently, as between
+     * two parts that can each take it: where one part alone takes it,
+     * the next draw is of the same shape and as long, given up on too,
+     * and is made only while those bytes are not spent. Where a draw
+     * gave a match of another length, as many again are owed, each way
+     * once more with the length that draw was off by taken into account.
      */
     private const MIN_DRAWS = 2;
 
@@ -303,6 +305,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * every second draw of a length gives it all to the first.
      */
     private bool $eager = false;
+
+    /**
+     * Whether a draw of the sample searched shared a length in a way the
+     * other would not have: some part was given another share than the
+     * one it would get with what is to spare going the other way. Where
+     * no part was, the two ways draw the same shape.
+     */
+    private bool $waysDiffer = false;
 
     private int $lookaheadDraws = 0;
 
@@ -972,7 +982,14 @@ final class SampleGenerator extends AbstractNodeVisitor
                 if (null !== $wanted) {
                     // What this turn holds, the turns after it counted.
                     $left = $repeats - 1 - $i;
-                    $this->wanted = LengthPlan::share($wanted, $done, $turn, $left * $turn[0], $this->eager || 0 === $left ? $left * $turn[0] : (null === $turn[1] ? null : $left * $turn[1]));
+                    $leftMin = $left * $turn[0];
+                    $leftMax = 0 === $left ? 0 : (null === $turn[1] ? null : $left * $turn[1]);
+                    $this->wanted = LengthPlan::share($wanted, $done, $turn, $leftMin, $this->eager ? $leftMin : $leftMax);
+                    // The other way would have given this turn another
+                    // share: the two ways draw two shapes.
+                    if (!$this->waysDiffer && $leftMin !== $leftMax) {
+                        $this->waysDiffer = $this->wanted !== LengthPlan::share($wanted, $done, $turn, $leftMin, $this->eager ? $leftMax : $leftMin);
+                    }
                     $piece = $node->node->accept($this);
                     $this->wanted = null;
                     $done += $this->textLength($piece);
@@ -2103,12 +2120,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         // A condition with one valid branch in two misses once in 2^32
         // calls. Long draws are fewer: past the first of each way, they
         // end once the strings tried held the bytes a search may hold in
-        // vain, and the first is the only one where the engine gave up on
-        // a string that long. A draw that gave a match of another length
-        // says what the next of its way is to be asked: that pair is
-        // owed too, the bytes of the first saying nothing against it.
+        // vain. Where the engine gave up on a string that long, the
+        // other way is owed its draw only if it shares the length
+        // otherwise: the same shape as long is given up on too. A draw
+        // that gave a match of another length says what the next of its
+        // way is to be asked: that pair is owed too, the bytes of the
+        // first saying nothing against it.
         $owed = self::MIN_DRAWS;
-        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && 0 === $this->gaveUp) || !$this->spent()); $attempt++) {
+        for ($attempt = 0; $attempt < self::MAX_DRAWS && (($attempt < $owed && (0 === $this->gaveUp || $this->waysDiffer)) || !$this->spent()); $attempt++) {
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
@@ -2791,7 +2810,15 @@ final class SampleGenerator extends AbstractNodeVisitor
             $restMax = null === $restMax || null === $range[1] ? null : $restMax + $range[1];
         }
 
-        return LengthPlan::share($wanted, $done, $this->plan?->range($child) ?? [0, null], $restMin, $this->eager ? $restMin : $restMax, $times);
+        $own = $this->plan?->range($child) ?? [0, null];
+        $share = LengthPlan::share($wanted, $done, $own, $restMin, $this->eager ? $restMin : $restMax, $times);
+        // The other way would have given this part another share: the
+        // two ways draw two shapes.
+        if (!$this->waysDiffer && $restMin !== $restMax) {
+            $this->waysDiffer = $share !== LengthPlan::share($wanted, $done, $own, $restMin, $this->eager ? $restMax : $restMin, $times);
+        }
+
+        return $share;
     }
 
     /**
@@ -3541,11 +3568,13 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * A sample starts with nothing counted against it: no repeat that
-     * added nothing, no check the engine gave up on, no string tried.
+     * added nothing, no check the engine gave up on, no string tried, no
+     * length shared in a way the other would not have.
      */
     private function forgetEmptyRepeats(): void
     {
         $this->emptyRepeats = 0;
+        $this->waysDiffer = false;
         $this->gaveUp = 0;
         $this->engineError = '';
         $this->triedStrings = 0;

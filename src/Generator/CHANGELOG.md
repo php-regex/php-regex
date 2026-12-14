@@ -120,11 +120,13 @@ CHANGELOG
    The strings tried for one sample hold 524,288 bytes at most past the
    first two draws, and the two that follow a match of another length,
    the texts read against a lookahead included, and the message then says
-   how many were tried; no clock is read. Under `u`, a fewest whose
-   characters take more bytes than the longest sample holds is refused with
-   `regex.generate.invalidLength` before a draw where the pattern tells, as
-   `/^é+$/u` asked for 600,000, and the sample that would pass the longest
-   names the pattern and the lengths asked for.
+   how many were tried; no clock is read. A long sample the engine gives up
+   on in one way of sharing its length is still drawn in the other, where
+   the two differ. Under `u`, a fewest whose characters take more bytes than
+   the longest sample holds is refused with `regex.generate.invalidLength`
+   before a draw where the pattern tells, as `/^é+$/u` asked for 600,000,
+   and the sample that would pass the longest names the pattern and the
+   lengths asked for.
  * A word boundary at an end of the match has the character it reads
    counted in the length, as the text of a lookahead is: `/^ {1,3}\b/`
    asked for two bytes gives a space and a letter, where it gave nothing.

@@ -143,8 +143,10 @@ those hold more, and the message then counts those draws and their bytes. A sear
 more than what was found did, and a list that asks for every long sample a pattern has may end short of them, as
 ten samples of 100,001 bytes for `/^\d(?:c{50000}){2}$/`, which has ten: the last is met after many met before.
 The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
-draws and the two that follow a match of another length. No clock is read, so a seed gives the same answer on every
-machine:
+draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
+another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
+as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. No clock is read, so a seed gives the same
+answer on every machine:
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -313,6 +315,9 @@ Known limits
   `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
   45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of
   the strings tried bound a search of long strings, not one of short strings the engine is slow on.
+- A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
+  before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
+  the engine giving up on both draws.
 - A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs
   by default (`pcre.jit=1`), is never given a drawn subject, since it
   [crashes PHP on some of them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It answers otherwise in
