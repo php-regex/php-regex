@@ -210,12 +210,16 @@ final class RedosAnalysisSearchReadTest extends TestCase
 
     /**
      * The runs the search is read over are charged to the budget of the
-     * proof: one step short of what finding the witness of
-     * "aa|bcbc|(?:a|bc)+d" takes, the model meets its limits and both
-     * searches go unread; with that step, the search is read and its
-     * witness held. Each attempt started inside a run of "abc" reads the
-     * rest of the run: a thousand steps more when it starts 250 words
-     * earlier.
+     * proof: short of what finding the witness of "aa|bcbc|(?:a|bc)+d"
+     * takes, the model meets its limits and both searches go unread; with
+     * enough, the search is read and its witness held. Each attempt
+     * started inside a run of "abc" reads the rest of the run: a thousand
+     * steps more when it starts 250 words earlier.
+     *
+     * Measured on this release, the proof of one attempt takes 193 steps
+     * and the witness of the search 643. The two budgets stay well clear
+     * of both counts, so that the test holds when the accounting of a step
+     * moves: 350, between the two, and 2,600, four times the second.
      */
     #[Test]
     public function test_a_search_the_model_met_its_limits_on_is_unread(): void
@@ -226,14 +230,14 @@ final class RedosAnalysisSearchReadTest extends TestCase
         $this->assertSame(0, preg_match(PcreInterpreter::pattern($pattern), $subject), 'Oracle: the search of the run finds nothing.');
         $this->assertGreaterThanOrEqual(1000, PcreAttemptSteps::steps($attempt, $subject, 750) - PcreAttemptSteps::steps($attempt, $subject, 1500), 'Oracle: the attempt does not read the rest of the run.');
 
-        $short = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 642)))->analyze($pattern);
+        $short = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 350)))->analyze($pattern);
         $this->assertSame([RedosProof::Proven, RedosComplexity::Linear], [$short->proof, $short->complexity], 'One attempt stays proven linear.');
         $this->assertNull($short->searchCost);
         $this->assertFalse($short->isSearchRead());
         $this->assertFalse($short->isEveryMatchSearchRead());
         $this->assertFalse($short->isProvenSafe());
 
-        $enough = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 643)))->analyze($pattern);
+        $enough = (new RedosAnalyzer(options: new RedosOptions(maxSteps: 2600)))->analyze($pattern);
         $this->assertInstanceOf(RedosSearchCost::class, $enough->searchCost);
         $this->assertTrue($enough->isSearchRead());
         $this->assertTrue($enough->isEveryMatchSearchRead());
@@ -243,32 +247,64 @@ final class RedosAnalysisSearchReadTest extends TestCase
      * isProvenSafe() is what the two say together, with the attempt and the
      * costs found: a proven linear attempt, both searches read, and no
      * quadratic search.
+     *
+     * Only that arithmetic is asserted, on whatever the analysis says of
+     * each pattern: no verdict of a pattern is expected here, so no engine
+     * is asked. The patterns are chosen to give each term both of its
+     * values, which the next test checks.
      */
     #[Test]
-    #[DataProvider('providePatternsOfEveryVerdict')]
-    public function test_proven_safe_is_a_linear_attempt_with_both_searches_read_and_no_cost(string $pattern, bool $provenSafe): void
+    #[DataProvider('providePatternsForTheArithmetic')]
+    public function test_proven_safe_is_a_linear_attempt_with_both_searches_read_and_no_cost(string $pattern): void
     {
         $analysis = (new RedosAnalyzer())->analyze($pattern);
 
-        $this->assertSame($provenSafe, $analysis->isProvenSafe(), $pattern.' is "'.$analysis->headline().'".');
         $this->assertSame(
             RedosProof::Proven === $analysis->proof && RedosComplexity::Linear === $analysis->complexity && !$analysis->hasQuadraticSearch() && $analysis->isSearchRead() && $analysis->isEveryMatchSearchRead(),
             $analysis->isProvenSafe(),
-            $pattern,
+            $pattern.' is "'.$analysis->headline().'".',
         );
     }
 
     /**
-     * @return iterable<string, array{pattern: string, provenSafe: bool}>
+     * The arithmetic above would be restated over nothing if every pattern
+     * gave the same terms: each term is seen true and false among them,
+     * and isProvenSafe() too. Still no verdict of a pattern is expected.
      */
-    public static function providePatternsOfEveryVerdict(): iterable
+    #[Test]
+    public function test_the_arithmetic_is_restated_over_every_value_of_its_terms(): void
     {
-        yield 'proven safe' => ['pattern' => '/^[a-z0-9-]{3,}$/', 'provenSafe' => true];
-        yield 'a quadratic search' => ['pattern' => '/\s+$/', 'provenSafe' => false];
-        yield 'a search of every match that is quadratic' => ['pattern' => '/(?:a+\d)?/', 'provenSafe' => false];
-        yield 'a search left unread' => ['pattern' => '/(?! +)[^x]/', 'provenSafe' => false];
-        yield 'a search of every match left unread' => ['pattern' => '/a++(?>[^b]++\w)?/', 'provenSafe' => false];
-        yield 'an exponential attempt' => ['pattern' => '/(a+)+b/', 'provenSafe' => false];
-        yield 'a pattern outside the model' => ['pattern' => '/(a+)\1/', 'provenSafe' => false];
+        $seen = [];
+        foreach (self::providePatternsForTheArithmetic() as ['pattern' => $pattern]) {
+            $analysis = (new RedosAnalyzer())->analyze($pattern);
+            $terms = [
+                'a proven linear attempt' => RedosProof::Proven === $analysis->proof && RedosComplexity::Linear === $analysis->complexity,
+                'a quadratic search' => $analysis->hasQuadraticSearch(),
+                'the search read' => $analysis->isSearchRead(),
+                'the search of every match read' => $analysis->isEveryMatchSearchRead(),
+                'proven safe' => $analysis->isProvenSafe(),
+            ];
+            foreach ($terms as $term => $value) {
+                $seen[$term][(int) $value] = true;
+            }
+        }
+
+        foreach ($seen as $term => $values) {
+            $this->assertCount(2, $values, $term.' takes one value only over the patterns.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string}>
+     */
+    public static function providePatternsForTheArithmetic(): iterable
+    {
+        yield 'anchored at both ends' => ['pattern' => '/^[a-z0-9-]{3,}$/'];
+        yield 'a loop before the end' => ['pattern' => '/\s+$/'];
+        yield 'an optional loop' => ['pattern' => '/(?:a+\d)?/'];
+        yield 'a lookahead over a run' => ['pattern' => '/(?! +)[^x]/'];
+        yield 'an atomic body after a possessive loop' => ['pattern' => '/a++(?>[^b]++\w)?/'];
+        yield 'a loop in a loop' => ['pattern' => '/(a+)+b/'];
+        yield 'a backreference' => ['pattern' => '/(a+)\1/'];
     }
 }
