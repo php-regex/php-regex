@@ -50,8 +50,8 @@ use Psalm\Type\Union;
  * subject where the call returned 1, [] where it did not, and nothing
  * through a comparison, which Psalm would read as if the call returned a
  * boolean, nor where Psalm would read it of another value than the call
- * left: on a later pass over a loop body, or beside a right operand that
- * writes the variable again.
+ * left: on a later pass over a loop body, or in a && or a || whose right
+ * operand writes the variable again (mark()).
  *
  * @internal
  */
@@ -81,6 +81,24 @@ final class CallAssertions
     private static ?\WeakMap $asserted = null;
 
     /**
+     * The calls on the left of a && or a ||, each with the ids of what the
+     * right operand writes; null until one is marked.
+     *
+     * @var \WeakMap<FuncCall, list<string>>|null
+     */
+    private static ?\WeakMap $overwritten = null;
+
+    /**
+     * The calls on the right of a && or a ||, each with the comparisons of
+     * the left operand a preg_match() call stands in whose $matches the
+     * right operand writes, by the id of that $matches and the comparison;
+     * null until one is marked.
+     *
+     * @var \WeakMap<FuncCall, array<string, array{BinaryOp, string}>>|null
+     */
+    private static ?\WeakMap $compared = null;
+
+    /**
      * The assertion that the argument holds the type, or null when the
      * argument cannot be found among the call's.
      */
@@ -103,16 +121,23 @@ final class CallAssertions
      * is false, Psalm also reads the negation of what holds where it is
      * true: "not a non-empty-string" leaves a string as it is.
      *
+     * False where nothing is asserted: the call is to say nothing of an
+     * argument they speak of (quiet()), or Psalm cannot be told.
+     *
      * @param list<Possibilities|null> $ifTrue
      * @param list<Possibilities|null> $ifFalse
      */
-    public static function assertOnResult(StatementsSource $source, FuncCall $call, array $ifTrue, array $ifFalse): void
+    public static function assertOnResult(StatementsSource $source, ?string $self, FuncCall $call, array $ifTrue, array $ifFalse): bool
     {
         $ifTrue = array_values(array_filter($ifTrue));
         $ifFalse = [] === $ifFalse ? null : array_values(array_filter($ifFalse));
-        if (PsalmInternals::assert($source, $call, $ifTrue, $ifFalse)) {
-            self::remember($call, [...$ifTrue, ...$ifFalse ?? []]);
+        if (self::quiet($source, $self, $call, [...$ifTrue, ...$ifFalse ?? []]) || !PsalmInternals::assert($source, $call, $ifTrue, $ifFalse)) {
+            return false;
         }
+
+        self::remember($call, [...$ifTrue, ...$ifFalse ?? []]);
+
+        return true;
     }
 
     /**
@@ -133,19 +158,27 @@ final class CallAssertions
      * @param list<Possibilities|null> $ifFalse
      * @param Expr|null                $typed   the argument $ifTrue gives its type, $matches, or null where it gives none
      */
-    public static function assertOnMatch(StatementsSource $source, ?string $self, FuncCall $call, array $ifTrue, array $ifFalse, ?Expr $typed = null): void
+    public static function assertOnMatch(StatementsSource $source, ?string $self, FuncCall $call, array $ifTrue, array $ifFalse, ?Expr $typed = null): bool
     {
         $ifTrue = array_values(array_filter($ifTrue));
         $ifFalse = [] === $ifFalse ? null : array_values(array_filter($ifFalse));
+        if (self::quiet($source, $self, $call, [...$ifTrue, ...$ifFalse ?? []])) {
+            return false;
+        }
+
         $reading = null === $ifFalse ? [] : ConditionAssertions::psalmReading($source, $self, $call, $typed);
         if (null === $reading) {
             $ifFalse = null;
         }
 
-        if (PsalmInternals::assert($source, $call, [...$ifTrue, ...$reading ?? []], $ifFalse)) {
-            self::remember($call, [...$ifTrue, ...$ifFalse ?? []]);
-            ConditionAssertions::cache($source, $self, $call, $ifTrue, $ifFalse, $typed);
+        if (!PsalmInternals::assert($source, $call, [...$ifTrue, ...$reading ?? []], $ifFalse)) {
+            return false;
         }
+
+        self::remember($call, [...$ifTrue, ...$ifFalse ?? []]);
+        ConditionAssertions::cache($source, $self, $call, $ifTrue, $ifFalse, $typed);
+
+        return true;
     }
 
     /**
@@ -167,57 +200,61 @@ final class CallAssertions
      * Psalm reads what the left operand of a && or a || asserts of a
      * variable the right one writes as if it spoke of the value the right
      * one leaves: where the left one is false, the right one never ran. A
-     * call of the left operand whose assertions speak of a variable the
-     * right one writes keeps none: the variable keeps Psalm's type there.
-     * The right one writes the target of an assignment or of an increment,
-     * and the $matches or $count of a preg_* call.
+     * call of the left operand says nothing of a variable the right one
+     * writes: the variable keeps Psalm's type there. The right one writes
+     * the target of an assignment or of an increment, and the $matches or
+     * $count of a preg_* call.
      *
-     * Psalm 7.39 and later type the $matches of a preg_match() call
-     * themselves, from the groups of its pattern, and where the call is
-     * false read that $matches is not of that type. Past a && whose right
-     * operand writes the variable again, they keep the right call's type
-     * alone, where the left call may have left []: $m[0] is then reported
-     * as always set. Of a $matches the right operand writes, the left call
-     * says nothing there either (assertNothingOfMatches()). A compared
-     * call is Psalm's to read, with its $matches: the calls of the right
-     * operand that write the variable again then say nothing of it, and it
-     * keeps Psalm's type.
+     * A call compared on the left is Psalm's to read, where Psalm reads
+     * its $matches through the comparison (quiet()): the calls of the
+     * right operand then say nothing of that variable.
+     *
+     * Marked before Psalm analyses the operands: a call that is to say
+     * nothing never asserts, and Psalm, which reads an operand as soon as
+     * it analysed it, a || before its right one, has nothing to read.
      */
-    public static function dropOverwritten(BinaryOp $condition, StatementsSource $source, ?string $self): void
+    public static function mark(BinaryOp $condition, StatementsSource $source, ?string $self): void
     {
-        $calls = (new NodeFinder())->findInstanceOf($condition->left, FuncCall::class);
+        $finder = new NodeFinder();
+        $calls = $finder->findInstanceOf($condition->left, FuncCall::class);
         $written = [] === $calls ? [] : self::writtenIds($condition->right, $source, $self);
         if ([] === $written) {
             return;
         }
 
+        $compared = [];
+        $overwritten = self::$overwritten ??= new \WeakMap();
         foreach ($calls as $call) {
-            foreach (null === self::$asserted ? [] : self::$asserted[$call] ?? [] as $argument) {
-                $id = PsalmInternals::variableId($argument, $self, $source);
-                if (null !== $id && self::overlaps($id, $written)) {
-                    self::forget($source, $call);
-
-                    break;
-                }
-            }
-
+            $overwritten[$call] = array_values(array_unique([...$overwritten[$call] ?? [], ...$written]));
             $matches = self::matches($call, $source, $self);
-            if (null === $matches || !self::overlaps($matches[1], $written) || !PsalmInternals::readsCallAssertionsAlone() || !ConditionAssertions::psalmReads($source, $self, $call, $matches[1])) {
-                continue;
+            $comparison = null === $matches || !self::overlaps($matches[1], $written) ? null : self::comparison($call, $condition->left);
+            if (null !== $matches && null !== $comparison) {
+                $compared[spl_object_id($comparison).$matches[1]] = [$comparison, $matches[1]];
             }
+        }
 
-            if (!self::compared($call, $condition->left)) {
-                self::assertNothingOfMatches($source, $self, $call, $matches[0]);
+        $rivals = self::$compared ??= new \WeakMap();
+        foreach ([] === $compared ? [] : $finder->findInstanceOf($condition->right, FuncCall::class) as $writer) {
+            $rivals[$writer] = [...$rivals[$writer] ?? [], ...$compared];
+        }
+    }
 
-                continue;
-            }
-
-            foreach ((new NodeFinder())->findInstanceOf($condition->right, FuncCall::class) as $writer) {
-                $theirs = self::matches($writer, $source, $self);
-                if (null !== $theirs && self::overlaps($theirs[1], [$matches[1]]) && !self::compared($writer, $condition->right)) {
-                    self::assertNothingOfMatches($source, $self, $writer, $theirs[0]);
-                }
-            }
+    /**
+     * Psalm 7.39 and later type the $matches of a preg_match() call
+     * themselves, from the groups of its pattern, and where the call is
+     * false read that $matches is not of that type. Where the call is to
+     * say nothing of its $matches (quiet()), Psalm reads nothing of it
+     * from the call either (assertNothingOfMatches()): past a && whose
+     * right operand writes the variable again, it would keep the right
+     * call's type alone, where the left call may have left [], and report
+     * $m[0] as always set. Read once Psalm analysed the call, before the
+     * plugin types it.
+     */
+    public static function leaveMatches(StatementsSource $source, ?string $self, FuncCall $call): void
+    {
+        $matches = PsalmInternals::readsCallAssertionsAlone() ? self::matches($call, $source, $self) : null;
+        if (null !== $matches && self::quietOf($source, $self, $call, $matches[1]) && ConditionAssertions::psalmReads($source, $self, $call, $matches[1])) {
+            self::assertNothingOfMatches($source, $self, $call, $matches[0]);
         }
     }
 
@@ -236,6 +273,7 @@ final class CallAssertions
             if ($operand instanceof FuncCall && $operand->name instanceof Name && \in_array(CallArguments::globalFunction($operand->name, $source), ['preg_match', 'preg_match_all'], true)) {
                 PsalmInternals::assert($source, $operand, [], []);
                 PsalmInternals::cacheAssertions($source, $operand, null);
+                LoopConditions::leftToPsalm($operand);
             }
         }
     }
@@ -244,6 +282,19 @@ final class CallAssertions
      * @param list<Possibilities> $possibilities
      */
     private static function remember(FuncCall $call, array $possibilities): void
+    {
+        $asserted = self::$asserted ??= new \WeakMap();
+        $asserted[$call] = self::spoken($call, $possibilities);
+    }
+
+    /**
+     * The arguments of the call the possibilities speak of.
+     *
+     * @param list<Possibilities> $possibilities
+     *
+     * @return list<Expr>
+     */
+    private static function spoken(FuncCall $call, array $possibilities): array
     {
         $arguments = $call->getArgs();
         $spoken = [];
@@ -254,8 +305,55 @@ final class CallAssertions
             }
         }
 
-        $asserted = self::$asserted ??= new \WeakMap();
-        $asserted[$call] = $spoken;
+        return $spoken;
+    }
+
+    /**
+     * Whether the call asserts none of the possibilities: it already
+     * asserts that Psalm reads nothing of its $matches, or one of them
+     * speaks of a value the call is to say nothing of (quietOf()).
+     *
+     * @param list<Possibilities> $possibilities
+     */
+    private static function quiet(StatementsSource $source, ?string $self, FuncCall $call, array $possibilities): bool
+    {
+        if (null !== self::$asserted && isset(self::$asserted[$call])) {
+            return true;
+        }
+
+        foreach (self::spoken($call, $possibilities) as $argument) {
+            $id = PsalmInternals::variableId($argument, $self, $source);
+            if (null !== $id && self::quietOf($source, $self, $call, $id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the call is to say nothing of the value the id names: the
+     * call stands on the left of a && or a || whose right operand writes
+     * that value again, or on the right of one whose left operand compares
+     * a preg_match() call that writes it too, in a form Psalm itself reads
+     * the $matches of that call through, as 7.39 and later read it
+     * through a comparison with 1. Psalm is asked which: through a
+     * comparison it reads nothing through, with 0 or strictly with false,
+     * the call on the right keeps its type.
+     */
+    private static function quietOf(StatementsSource $source, ?string $self, FuncCall $call, string $id): bool
+    {
+        if (self::overlaps($id, null === self::$overwritten ? [] : self::$overwritten[$call] ?? [])) {
+            return true;
+        }
+
+        foreach (null === self::$compared ? [] : self::$compared[$call] ?? [] as [$comparison, $theirs]) {
+            if (self::overlaps($id, [$theirs]) && ConditionAssertions::psalmReads($source, $self, $comparison, $theirs)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -296,19 +394,20 @@ final class CallAssertions
     }
 
     /**
-     * Whether the call is an operand of a comparison of the expression:
-     * Psalm reads what a call asserts through a comparison as if the call
-     * returned a boolean, and a compared call asserts nothing.
+     * The comparison of the expression the call is an operand of, or null
+     * for a call that is compared with nothing: Psalm reads what a call
+     * asserts through a comparison as if the call returned a boolean, and a
+     * compared call asserts nothing.
      */
-    private static function compared(FuncCall $call, Expr $expr): bool
+    private static function comparison(FuncCall $call, Expr $expr): ?BinaryOp
     {
         foreach ((new NodeFinder())->findInstanceOf($expr, BinaryOp::class) as $operation) {
             if (\in_array($operation::class, self::COMPARISONS, true) && ($operation->left === $call || $operation->right === $call)) {
-                return true;
+                return $operation;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**

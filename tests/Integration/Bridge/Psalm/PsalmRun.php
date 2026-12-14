@@ -335,6 +335,40 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm keeps, in the else of a &&, what the
+     * right operand wrote, as 7.7 and later do: where the left operand let
+     * it run and it returned false, the else holds its value. Psalm 7.6
+     * and earlier keep there what the left operand left, with or without
+     * the plugin.
+     */
+    public static function keepsInTheElseWhatTheRightOperandWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.7');
+    }
+
+    /**
+     * Whether the installed Psalm keeps, past a while or a for, a variable
+     * first written in the loop's condition, as 7.23 and later do: earlier
+     * releases hold it for undefined there, with or without the plugin.
+     */
+    public static function keepsPastALoopWhatItsConditionWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.23');
+    }
+
+    /**
+     * Whether the installed Psalm reads, in the body of a while, what a
+     * preg_match() call asserts where it is the loop's condition: 7.9 and
+     * 7.10 read it as their own reading of the call, and 7.30 and later
+     * from the call's assertions. Psalm 6, 7.0 to 7.8 and 7.11 to 7.29
+     * leave the body with the type of the stub.
+     */
+    public static function readsWhatACallAssertsInTheConditionOfALoop(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.9 <7.11 || >=7.30');
+    }
+
+    /**
      * Whether the installed Psalm reports every issue during a taint run:
      * Psalm 6 keeps only the taints there (IssueBuffer::add()), so a type
      * check is never reported.

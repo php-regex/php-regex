@@ -19,12 +19,17 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\Do_;
+use PhpParser\Node\Stmt\For_;
+use PhpParser\Node\Stmt\While_;
+use PhpParser\NodeFinder;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Parser\Exception\ExceptionInterface;
 use PHPRegex\Parser\RegexParser;
@@ -34,7 +39,13 @@ use Psalm\CodeLocation;
 use Psalm\Context;
 use Psalm\IssueBuffer;
 use Psalm\Plugin\EventHandler\AfterExpressionAnalysisInterface;
+use Psalm\Plugin\EventHandler\AfterStatementAnalysisInterface;
+use Psalm\Plugin\EventHandler\BeforeExpressionAnalysisInterface;
+use Psalm\Plugin\EventHandler\BeforeStatementAnalysisInterface;
 use Psalm\Plugin\EventHandler\Event\AfterExpressionAnalysisEvent;
+use Psalm\Plugin\EventHandler\Event\AfterStatementAnalysisEvent;
+use Psalm\Plugin\EventHandler\Event\BeforeExpressionAnalysisEvent;
+use Psalm\Plugin\EventHandler\Event\BeforeStatementAnalysisEvent;
 use Psalm\StatementsSource;
 use Psalm\Type;
 use Psalm\Type\Union;
@@ -66,33 +77,69 @@ use Psalm\Type\Union;
  * PsalmInternals: should it move, the calls are left to the stubs.
  * ConditionAssertions writes it where Psalm 7.11 and later read the
  * condition a preg_match() call stands in, its own assignment included.
- * What holds on a call goes where Psalm would read it of another value:
- * before the call is read again, on a later pass over a loop body, and on
- * the left of a && or a || whose right operand writes the variable again.
+ * What holds on a call goes before the call is read again, on a later pass
+ * over a loop body. A && or a || is read before its operands are: where two
+ * of its calls write the same variable, the one whose condition would speak
+ * of another value than the one the variable holds says nothing of it
+ * (CallAssertions::mark()). Past a loop, the variable a call of the
+ * condition wrote holds what the loop left it with (LoopConditions).
  *
  * @internal
  *
  * @phpstan-import-type PatternVerdict from PatternVerdicts
  */
-final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
+final class PregCallAnalyzer implements AfterExpressionAnalysisInterface, AfterStatementAnalysisInterface, BeforeExpressionAnalysisInterface, BeforeStatementAnalysisInterface
 {
     /**
      * The first PHP that reads the n modifier.
      */
     private const NO_AUTO_CAPTURE_FLOOR = 80200;
 
+    public static function beforeExpressionAnalysis(BeforeExpressionAnalysisEvent $event): ?bool
+    {
+        $operation = $event->getExpr();
+        foreach ($operation instanceof BinaryOp ? self::operations($operation) : [] as $condition) {
+            if ($condition instanceof BooleanAnd || $condition instanceof BooleanOr || $condition instanceof LogicalAnd || $condition instanceof LogicalOr) {
+                CallAssertions::mark($condition, $event->getStatementsSource(), $event->getContext()->self);
+            }
+        }
+
+        return null;
+    }
+
+    public static function beforeStatementAnalysis(BeforeStatementAnalysisEvent $event): ?bool
+    {
+        $loop = $event->getStmt();
+        if ($loop instanceof While_ || $loop instanceof Do_) {
+            // Psalm reads the operands of the && of a loop's condition one by one, and never the && itself.
+            foreach ((new NodeFinder())->findInstanceOf($loop->cond, BooleanAnd::class) as $condition) {
+                CallAssertions::mark($condition, $event->getStatementsSource(), $event->getContext()->self);
+            }
+        }
+
+        return null;
+    }
+
+    public static function afterStatementAnalysis(AfterStatementAnalysisEvent $event): ?bool
+    {
+        $loop = $event->getStmt();
+        if ($loop instanceof While_ || $loop instanceof For_ || $loop instanceof Do_) {
+            LoopConditions::leave($loop, $event->getContext(), $event->getCodebase());
+        }
+
+        return null;
+    }
+
     public static function afterExpressionAnalysis(AfterExpressionAnalysisEvent $event): ?bool
     {
         $call = $event->getExpr();
         $source = $event->getStatementsSource();
-        if ($call instanceof BinaryOp && \in_array($call::class, CallAssertions::COMPARISONS, true)) {
-            CallAssertions::dropAssertions($call, $source);
-
-            return null;
-        }
-
-        if ($call instanceof BooleanAnd || $call instanceof BooleanOr || $call instanceof LogicalAnd || $call instanceof LogicalOr) {
-            CallAssertions::dropOverwritten($call, $source, $event->getContext()->self);
+        if ($call instanceof BinaryOp) {
+            foreach (self::operations($call) as $comparison) {
+                if (\in_array($comparison::class, CallAssertions::COMPARISONS, true)) {
+                    CallAssertions::dropAssertions($comparison, $source);
+                }
+            }
 
             return null;
         }
@@ -111,9 +158,17 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         if (null !== $function) {
             // A loop body is read more than once: what the last pass read of the call goes.
             CallAssertions::forget($source, $call);
+            CallAssertions::leaveMatches($source, $event->getContext()->self, $call);
         }
 
         $arguments = null === $function ? null : CallArguments::bind(array_values($call->getArgs()), CallArguments::PARAMETERS[$function]);
+        $matches = $arguments['matches'] ?? null;
+        $written = $matches instanceof Variable && \is_string($matches->name) ? $event->getContext()->vars_in_scope['$'.$matches->name] ?? null : null;
+        if ($matches instanceof Variable && \is_string($matches->name) && null !== $written) {
+            // The type Psalm's stub gave the variable, before the plugin types it.
+            LoopConditions::wrote($call, '$'.$matches->name, $written);
+        }
+
         if ('preg_quote' === $function && null !== $arguments) {
             CallTypes::quote($call, $arguments, $source->getNodeTypeProvider());
 
@@ -178,6 +233,35 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
     }
 
     /**
+     * The operation and those Psalm analyses with it, without an event of
+     * their own: an operation that is the operand of another one, unless
+     * that one is a &&, a || or a ??, whose operands Psalm analyses one by
+     * one. An arm of match (true) is such an operand: Psalm compares it
+     * with true.
+     *
+     * @return list<BinaryOp>
+     */
+    private static function operations(BinaryOp $operation): array
+    {
+        $operations = [];
+        $next = [$operation];
+        while ([] !== $next) {
+            $operations[] = $operation = array_pop($next);
+            if ($operation instanceof BooleanAnd || $operation instanceof BooleanOr || $operation instanceof LogicalAnd || $operation instanceof LogicalOr || $operation instanceof Coalesce) {
+                continue;
+            }
+
+            foreach ([$operation->left, $operation->right] as $operand) {
+                if ($operand instanceof BinaryOp) {
+                    $next[] = $operand;
+                }
+            }
+        }
+
+        return $operations;
+    }
+
+    /**
      * @param array<string, Expr> $arguments the argument bound to each parameter, by name
      */
     private static function analyse(AfterExpressionAnalysisEvent $event, FuncCall $call, string $function, array $arguments): void
@@ -237,8 +321,9 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
 
                 // Where it returned a count of 1 or more, no list is empty.
                 $matched = CallTypes::matchesType($parser, $pattern, $verdict, $function, $arguments, $nodeTypes, $codebase, true);
-                if (null !== $matched && 1 === \count($matched->getAtomicTypes())) {
-                    CallAssertions::assertOnResult($source, $call, [CallAssertions::assertion($call, $matches, $matched->getSingleAtomic())], []);
+                if (null !== $matched && 1 === \count($matched->getAtomicTypes()) && CallAssertions::assertOnResult($source, $context->self, $call, [CallAssertions::assertion($call, $matches, $matched->getSingleAtomic())], [])) {
+                    // Where it counted none, the lists it writes, each of which may be empty.
+                    LoopConditions::typed($call, $matched, $type);
                 }
             }
 
@@ -254,8 +339,10 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         // $matches would lose its [] where nothing matched. A call that types
         // $matches leaves its subject as it is.
         $self = $event->getContext()->self;
-        if (null !== $type && null !== $matches && 1 === \count($type->getAtomicTypes())) {
-            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [CallAssertions::assertion($call, $matches, Type::getEmptyArrayAtomic())], $matches);
+        if (null !== $type && $matches instanceof Variable && \is_string($matches->name) && 1 === \count($type->getAtomicTypes())) {
+            if (CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [CallAssertions::assertion($call, $matches, Type::getEmptyArrayAtomic())], $matches)) {
+                LoopConditions::typed($call, $type, Type::getEmptyArray());
+            }
 
             return;
         }
@@ -311,8 +398,9 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         }
 
         $type = CallTypes::matchesType($parser, $pattern, $verdict, 'preg_match', $arguments, $nodeTypes, $codebase);
-        if (null !== $type && 1 === \count($type->getAtomicTypes())) {
-            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [], $matches);
+        if (null !== $type && 1 === \count($type->getAtomicTypes()) && CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [], $matches)) {
+            // Where it did not return 1, the type Psalm gave the variable after the call.
+            LoopConditions::typed($call, $type);
         }
     }
 }

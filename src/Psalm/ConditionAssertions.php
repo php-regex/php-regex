@@ -219,13 +219,17 @@ final class ConditionAssertions
     }
 
     /**
-     * Whether Psalm itself reads something of the variable where the call
-     * is true, as 7.39 and later read the $matches of a preg_match() call
-     * from the groups of its pattern. False where Psalm cannot be asked.
+     * Whether Psalm itself reads something of the variable where the
+     * condition is true, as 7.39 and later read the $matches of a
+     * preg_match() call from the groups of its pattern: where the call is
+     * the condition, and through its comparison with 1 or its loose one
+     * with a boolean, never through a comparison with 0 or a strict one
+     * with false, which tell nothing of a match. Asked once Psalm analysed
+     * the condition. False where Psalm cannot be asked.
      */
-    public static function psalmReads(StatementsSource $source, ?string $self, FuncCall $call, string $variable): bool
+    public static function psalmReads(StatementsSource $source, ?string $self, Expr $condition, string $variable): bool
     {
-        $scraped = PsalmInternals::scrapedAssertions($source, $call, $self) ?? [];
+        $scraped = PsalmInternals::scrapedAssertions($source, $condition, $self) ?? [];
 
         return self::without($scraped, $variable) !== $scraped;
     }

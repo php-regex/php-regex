@@ -255,10 +255,10 @@ unless Psalm reads the groups itself, as 7.39 and later do:
   `preg_match(…) !== false`, `false === preg_match(…)`, `preg_match(…) > 0`.
   Psalm reads a condition through a comparison with `true` or `false` as if
   the call returned a boolean; it returns `0` when nothing matches, so the
-  plugin drops its condition from every comparison;
+  plugin drops its condition from every comparison, in an arm of
+  `match (true)` as in an `if`;
 * a silenced call, `@preg_match(…)`;
 * a result kept in a variable and tested later: `$ok = preg_match(…); if ($ok)`;
-* the condition of a `while`, `for` or `do … while` loop;
 * `$matches` that is not a variable, as `$this->matches`.
 
 Nor is a condition read where it would speak of another value than the one
@@ -274,6 +274,22 @@ Nor is a condition read where it would speak of another value than the one
   keeps Psalm's type on every release, the shape where it is true;
 * a loop body read again with a pattern it changed: Psalm reads the body
   more than once, and the pattern then holds either value.
+
+A loop ends where its condition is false, and past it `$matches` holds what
+the call left there:
+
+* `[]` past `while (preg_match(…))` and past a `for` of that condition, the
+  shape past `while (!preg_match(…))`;
+* where the call does not decide alone, as in
+  `while (preg_match(…) && $i < 2)` or in a loop a `break` may leave, never
+  the shape alone: `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`,
+  `[]` beside the shape, or Psalm's `array<array-key, string>`, which holds
+  both;
+* inside the body, where the condition held, the shape on Psalm 7.9, 7.10,
+  and 7.30 and later, and Psalm's type on the other releases.
+
+Psalm 7.22 and earlier hold a variable first written in the condition of a
+`while` or a `for` for undefined past the loop, with or without the plugin.
 
 Psalm 7.11 to 7.29 do not read the condition a plugin sets on a
 `preg_match()` call: the plugin hands it to Psalm through the cache Psalm
@@ -308,25 +324,78 @@ function that asserts a shape where it returns true and the empty array
 where it returns false. Psalm 7.30 and later keep both branches apart,
 `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`.
 
-Psalm 7.39 and later type `$matches` themselves where a `preg_match()` call
-without flags returned 1, from the groups of a constant pattern: for
-`/(a)(b)?/`, `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`,
-whatever `maxShapedArraySize`. Where the plugin types `$matches`, its shape
-stands alone on every release, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Where
-it types nothing, `$matches` holds Psalm's list in place of
-`array<array-key, string>`: after a call compared with 1, or loosely with
-`true` or `false`, in a `$matches` that is not a variable, and for a shape
-of more keys than `maxShapedArraySize`. Such a Psalm also reads the left call
-of `preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)` itself,
-and would keep the right call's type past the condition, where the left call
-may have left `[]`: the plugin takes that reading back, and `$m` keeps
-`array<array-key, string>` there on every release. A compared call is
-Psalm's to read: from 7.39 on, beside `1 === preg_match('/(x)/', $s, $m)`,
-the right call that writes `$m` again keeps no condition either, and `$m`
-keeps `array<array-key, string>` where earlier releases type it from the
-right call. Where both calls are compared, the plugin types neither, and
-Psalm keeps the right call's list past the condition: this is a limit of
-Psalm.
+From Psalm 7.39 on, Psalm types `$matches` itself where a `preg_match()`
+call without flags returned 1 and its pattern is a literal Psalm can parse.
+It counts the groups and knows nothing of their text: for `/(a)(b)?/`,
+`list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`,
+whatever `maxShapedArraySize`. A named group makes no list:
+`/(?<year>\d{4})-(\d\d)/` gives
+`array{0: non-empty-string, 1: non-empty-string, 2: non-empty-string, year: non-empty-string}`.
+
+Wherever the plugin types `$matches`, the type is the plugin's shape alone,
+on every release: `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`.
+
+Where the plugin types nothing, Psalm 7.39 gives its own type where earlier
+releases gave `array<array-key, string>`: after `1 === preg_match(…)` or
+`preg_match(…) == true`, when `$matches` is a property or an array element,
+as `$this->matches`, and when the shape has more keys than
+`maxShapedArraySize`. That type is Psalm's: past
+`while (1 === preg_match(…))`, Psalm 7.39 keeps its list, although the call
+that ended the loop left `[]`.
+
+Two calls may write the same variable in one condition. A `&&` or a `||`
+that is returned, assigned or passed as an argument is read the same way.
+
+* Neither call is compared: past the condition, either may have been the
+  last to write `$m`, which is `array<array-key, string>` on every release.
+
+  ```php
+  if (preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) {
+      return;
+  }
+
+  /** @psalm-trace $m */
+  ```
+
+  ```
+  $m: array<array-key, string>
+  ```
+
+* The left call is compared with 1, or loosely with `true` or `false`:
+  Psalm 7.39 reads such a call itself, and from 7.39 on the plugin types
+  nothing from the right call. Inside the `if`, `$m` is
+  `array<array-key, string>`, where Psalm 7.38 and earlier give the right
+  call's shape, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Beside any other
+  comparison, as `preg_match(…) > 0`, the right call keeps its shape on
+  every release.
+
+  ```php
+  if (1 === preg_match('/(x)/', $s, $m) && preg_match('/(a)(b)?/', $t, $m)) {
+      /** @psalm-trace $m */
+  }
+  ```
+
+  ```
+  $m: array<array-key, string>
+  ```
+
+* Both calls are compared: the plugin types neither. Past the condition,
+  Psalm 7.39 types `$m` from the right call alone, although the left one
+  may have emptied it: that type is Psalm's, and can be wrong there with
+  or without the plugin. Psalm 7.38 and earlier give
+  `array<array-key, string>`.
+
+  ```php
+  if (1 === preg_match('/(x)/', $s, $m) && 1 !== preg_match('/(a)(b)?/', $t, $m)) {
+      return;
+  }
+
+  /** @psalm-trace $m */
+  ```
+
+  ```
+  $m: list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}
+  ```
 
 The plugin reads a call only when it can tell what the pattern is:
 

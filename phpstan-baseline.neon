@@ -249,7 +249,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getNodeTypeProvider() of internal class Psalm\Internal\Analyzer\StatementsAnalyzer from outside its root namespace Psalm.'
 			identifier: method.internalClass
-			count: 1
+			count: 2
 			path: tests/Integration/Bridge/Psalm/ConditionAssertionsTest.php
 
 		-
@@ -481,6 +481,30 @@ parameters:
 			path: tests/Integration/Bridge/Psalm/PsalmPluginInvalidPatternTest.php
 
 		-
+			rawMessage: Access to property $line_from of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Access to property $message of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Access to property $type of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 2
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Parameter $issue of anonymous function has typehint with internal class Psalm\Internal\Analyzer\IssueData.
+			identifier: parameter.internalClass
+			count: 2
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
 			rawMessage: Access to property $file_path of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
 			count: 1
@@ -675,7 +699,7 @@ parameters:
 		-
 			rawMessage: Access to property $line_from of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
-			count: 2
+			count: 4
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-
@@ -693,7 +717,7 @@ parameters:
 		-
 			rawMessage: Parameter $issue of anonymous function has typehint with internal class Psalm\Internal\Analyzer\IssueData.
 			identifier: parameter.internalClass
-			count: 5
+			count: 6
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-

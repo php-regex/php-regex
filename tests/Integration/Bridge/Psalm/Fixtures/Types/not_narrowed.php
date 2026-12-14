@@ -228,3 +228,40 @@ function loosely_not_equal_to_true_with_an_early_exit(string $s): void
      * @psalm-trace $m
      */
 }
+
+function not_identical_to_false_in_a_match_arm(string $s): void
+{
+    // An arm of match (true) is compared with true: the comparison is an
+    // operand of that one. preg_match('/(a)(b)?/', 'x', $m) -> 0, $m = []
+    // (PHP 8.4.28): 0 !== false, and the arm is taken.
+    $kept = match (true) {
+        preg_match('/(a)(b)?/', $s, $m) !== false => $m,
+        default => null,
+    };
+
+    /**
+     * @psalm-check-type-exact $kept = array<array-key, string>|null
+     * @psalm-trace $kept
+     */
+}
+
+function not_identical_to_false_compared_with_true(string $s): void
+{
+    // preg_match('/(a)(b)?/', 'x', $m) -> 0, $m = [] (PHP 8.4.28): (0 !== false) === true.
+    if (true === (preg_match('/(a)(b)?/', $s, $m) !== false)) {
+        /**
+         * @psalm-check-type-exact $m = array<array-key, string>
+         * @psalm-trace $m
+         */
+    }
+}
+
+function not_identical_to_false_on_the_left_of_a_comparison(string $s): void
+{
+    if ((preg_match('/(a)(b)?/', $s, $m) !== false) === true) {
+        /**
+         * @psalm-check-type-exact $m = array<array-key, string>
+         * @psalm-trace $m
+         */
+    }
+}

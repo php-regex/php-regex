@@ -17,11 +17,20 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Greater;
+use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\Cast\String_ as StringCast;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PHPRegex\Psalm\ConditionAssertions;
 use PHPRegex\Psalm\PsalmInternals;
@@ -516,6 +525,57 @@ final class ConditionAssertionsTest extends TestCase
 
         $this->assertSame(PsalmRun::typesMatchesFromThePattern(), ConditionAssertions::psalmReads($analyzer, null, $call, '$m'));
         $this->assertFalse(ConditionAssertions::psalmReads($analyzer, null, $call, '$other'));
+    }
+
+    /**
+     * @return iterable<string, array{comparison: \Closure(Expr): Expr, read: bool}>
+     */
+    public static function provideComparisonsOfACall(): iterable
+    {
+        $true = static fn (): ConstFetch => new ConstFetch(new Name('true'));
+        $false = static fn (): ConstFetch => new ConstFetch(new Name('false'));
+
+        yield '1 === call' => ['comparison' => static fn (Expr $call): Expr => new Identical(new Int_(1), $call), 'read' => true];
+        yield 'call === 1' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, new Int_(1)), 'read' => true];
+        yield '1 !== call' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical(new Int_(1), $call), 'read' => true];
+        yield '1 == call' => ['comparison' => static fn (Expr $call): Expr => new Equal(new Int_(1), $call), 'read' => true];
+        yield 'call != 1' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, new Int_(1)), 'read' => true];
+        yield 'call == true' => ['comparison' => static fn (Expr $call): Expr => new Equal($call, $true()), 'read' => true];
+        yield 'call != true' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, $true()), 'read' => true];
+        yield 'call == false' => ['comparison' => static fn (Expr $call): Expr => new Equal($call, $false()), 'read' => true];
+        yield 'call != false' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, $false()), 'read' => true];
+        yield 'call > 0' => ['comparison' => static fn (Expr $call): Expr => new Greater($call, new Int_(0)), 'read' => false];
+        yield '0 < call' => ['comparison' => static fn (Expr $call): Expr => new Smaller(new Int_(0), $call), 'read' => false];
+        yield 'call >= 1' => ['comparison' => static fn (Expr $call): Expr => new GreaterOrEqual($call, new Int_(1)), 'read' => false];
+        yield 'call < 1' => ['comparison' => static fn (Expr $call): Expr => new Smaller($call, new Int_(1)), 'read' => false];
+        yield 'call === 0' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, new Int_(0)), 'read' => false];
+        yield 'call !== 0' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical($call, new Int_(0)), 'read' => false];
+        yield 'call === false' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, $false()), 'read' => false];
+        yield 'false !== call' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical($false(), $call), 'read' => false];
+    }
+
+    /**
+     * Psalm 7.39 and later read the groups of a preg_match() call through
+     * a comparison with 1 and through a loose one with a boolean, never
+     * through a comparison with 0 or a strict one with false, which tell
+     * nothing of a match: Psalm itself says which.
+     *
+     * @param \Closure(Expr): Expr $comparison
+     */
+    #[Test]
+    #[DataProvider('provideComparisonsOfACall')]
+    public function test_condition_assertions_tell_what_psalm_reads_of_matches_through_a_comparison(\Closure $comparison, bool $read): void
+    {
+        // The call returns 1 or 0, which every comparison here tells apart or does not.
+        $this->assertSame(1, preg_match('/(x)/', 'x', $m));
+        $this->assertSame(['x', 'x'], $m);
+        $this->assertSame(0, preg_match('/(x)/', 'y', $m));
+        $this->assertSame([], $m);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(x)/', new Variable('s'));
+        $analyzer->getNodeTypeProvider()->setType($call, Type::parseString('0|1|false'));
+
+        $this->assertSame($read && PsalmRun::typesMatchesFromThePattern(), ConditionAssertions::psalmReads($analyzer, null, $comparison($call), '$m'));
     }
 
     /**

@@ -85,13 +85,24 @@ CHANGELOG
    Psalm 6, where `if ($found = preg_match(…))` is false, which Psalm 6
    read as where it is true.
  * Psalm 7.39 and later type `$matches` themselves where a `preg_match()`
-   call returned 1, as a list of strings read from the groups of the
-   pattern: where the plugin types `$matches`, its shape stands alone, where
-   Psalm kept its own list in place of it, without the literals, and under a
-   `||` reported that the shape did not contain it. On the left of a `&&` or
-   a `||` whose right operand writes the variable again, what Psalm reads of
-   the left call goes as the plugin's condition does; beside a left call
-   compared with something, which Psalm reads alone, the right call keeps
-   no condition either. Where the plugin types nothing, as after
-   `1 === preg_match(…)`, `$matches` holds Psalm's list in place of
-   `array<array-key, string>`.
+   call without flags returned 1: they count the groups of the pattern,
+   `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`
+   for `/(a)(b)?/`. Where the plugin types `$matches`, the type is the
+   plugin's shape alone, as on earlier releases: before, such a Psalm kept
+   its own list in place of the shape, without the literals, and under a
+   `||` reported a `TypeDoesNotContainType`. Where two calls write the same
+   variable in one `&&` or `||`, be it a condition, an arm of `match (true)`
+   or a value returned or assigned, the plugin types nothing from the left
+   call, since the right one may have written the variable after it, and
+   from 7.39 on nothing from the right call beside a left call compared
+   with 1 or loosely with a boolean, which such a Psalm reads itself. Where
+   the plugin types nothing, as after `1 === preg_match(…)`, `$matches`
+   holds Psalm's list in place of `array<array-key, string>`.
+ * Past a loop, `$matches` holds what the call of its condition left where
+   the loop ended: `[]` after `while (preg_match(…))`, the shape after
+   `while (!preg_match(…))`, and never the shape alone where a `break` or
+   another operand of the condition may have ended it. It was the shape of
+   the body, or `array<never, never>` after `while (!preg_match(…))`.
+ * The plugin drops its condition from a comparison that is itself compared,
+   as an arm of `match (true)`: `match (true) { preg_match(…) !== false => $m }`
+   typed `$m` as the shape where the call returned 0 and left `[]`.
