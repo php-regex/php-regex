@@ -17,7 +17,13 @@
   distinct samples, near misses with their own error codes and
   `regex generate`). Each
   rebuilds the playground bundle: once one is merged, the others take 2.x
-  back in and rebuild it (`bin/playground-bundle`, then `--check`). #526
+  back in and rebuild it (`bin/playground-bundle`, then `--check`); merged
+  together on 2.x, the four conflict in that file alone. Merge #527 before
+  #526: with the parser of #527, the Rust and Go output of #526 refuses
+  `/[[:<:]]+a/` as a lookahead. The commit that writes it (`f1963a5ca8`
+  on the local branch `rust-quantified-edge-prep`: the edge once, or the
+  word boundary where the match may skip it) needs both, and goes on #526
+  once #527 is in 2.x. #526
   and #528 change the commands of the CLI and of both bridges, as the
   branch `bridge-command-parity` does.
 - **`regex:lint` walks a linked repository whole**: the declaration walk
