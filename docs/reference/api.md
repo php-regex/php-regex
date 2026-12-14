@@ -925,12 +925,29 @@ an atomic group or `\R` at the end of one as the interpreter does: it refuses
 `/^.(?<=.{1,2}+).?$/s`. One more answer depends on the call: a sample of a
 recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is
 matched by `preg_match()` given `$matches`, and from PCRE2 10.44, which PHP
-8.4 bundles, the call given none returns `false` with "Internal error".
+8.4 bundles, the call given none returns `false` with "Internal error", or
+with "Backtrack limit exhausted" where the pattern holds a `\K` in a negative
+lookahead beside a call as `(?1)`.
 
-The longest sample drawn holds 1,048,576 bytes, so `$minLength` is 1,048,576
-at most; `$maxLength` may be any number: a most past that bound is the bound. A negative length, a most below the
-fewest or a fewest past that bound throws `SampleGenerationException` with
-the error code `regex.generate.invalidLength`, before the pattern is read.
+The longest sample drawn holds 1,048,576 bytes, whatever the unit the
+pattern counts in, so `$minLength` is 1,048,576 at most; `$maxLength` may be
+any number: a most past that bound is the bound. A negative length, a most
+below the fewest or a fewest past that bound throws
+`SampleGenerationException` with the error code
+`regex.generate.invalidLength`, before the pattern is read. Under `u`, a
+fewest within the bound whose characters take more bytes than the longest
+sample holds throws it with the same code once the pattern is read, where
+the pattern tells: its samples hold the characters it writes and no other,
+none of one byte, as `/^é+$/u` asked for 600,000 characters. Where a set, a
+dot or a letter in either case may give a character of one byte, the sample
+is refused as it is built, in a message that names the pattern and the
+lengths asked for.
+
+The search for a sample is bounded by what its draws held, not by a clock,
+so a seed gives the same answer on every machine: thirty-two draws at most,
+and fewer of long samples, the draws ending once the strings tried held
+524,288 bytes, half of what the longest sample holds. The message then says
+how many strings were tried, and how many bytes they held.
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -966,7 +983,10 @@ Where fewer different samples were found than asked for, it throws
 whose message says how many were found: what the search found, not what the
 pattern has. The search ends once 8,192 draws in a row bring no new sample,
 and after thirty-two draws for each sample asked for: it ends whatever the
-count.
+count. Long samples end it sooner, once the draws in a row that brought
+nothing new held 524,288 bytes: `generateDistinct('/^a+$/', 10, 50000, 50000)`
+says after eleven such draws that it found one sample, and the message
+counts them and their bytes.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;
@@ -1006,9 +1026,19 @@ the sample nor the pattern holds, put at a place drawn, then at the start,
 the middle and the end; a removal at each end; the characters the pattern
 writes; and last what does not print, a line break, the control characters
 and, without `u`, a high byte. A rule on what a text may hold, as
-`/^[^\x00]*$/`, so has the character it refuses as its near miss. A rule that
-forbids a word it writes, as `/^(?!.*admin)\w+$/`, has that word put in a
-sample.
+`/^[^\x00]*$/`, so has the character it refuses as its near miss.
+
+The word a rule forbids comes before those edits, since it is what the rule
+is tested with. Where a negative lookahead writes a word of two characters or
+more, as `/^(?!.*admin)\w+$/` or `/^(?!root$)[a-z]{4}$/`, the word is put at
+the start of the sample, and that string is the near miss when the engine
+refuses it and matches the same string with the last character of the word
+changed or removed, as it checks every near miss: a string as `admin_a` for
+the first, which the engine refuses where it matches `admix_a`, and `root` for
+the second, refused where `rood` is matched. When it does not, the search
+goes on with the edits of one character. A word
+the pattern writes elsewhere is put in a sample the same way once no edit of
+one character was refused.
 
 An edit is of one character as the pattern reads its subject. Under the `u`
 flag a near miss is UTF-8. Without it the pattern reads bytes and an edit is
@@ -1020,9 +1050,12 @@ is thrown with the error code `regex.generate.noNearMiss` when none was
 found: the pattern matched every string that was tried, as `/.*/s` matches
 them all, no string one edit away from a sample holds the length asked for,
 as ten characters for `/^abc$/`, or the engine gave up checking the strings
-tried, sixteen of which end the search. The message says which. A pattern the
-running PHP does not compile has no near miss either: the code is
-`regex.pcre.runtime`.
+tried, sixteen of which end the search. The message says which. Long strings
+end the search sooner: the samples edited for one near miss hold 524,288
+bytes in all, beside the shortest and the longest the pattern has, and the
+edits given to the engine 67,108,864, after which the message says how many
+strings were tried. A pattern the running PHP does not compile has no near
+miss either: the code is `regex.pcre.runtime`.
 
 ```php
 use PHPRegex\Toolkit\Regex;
@@ -1041,9 +1074,18 @@ Generates `$count` near misses, no two alike, in the order they were drawn:
 the first is the one `generateNearMiss()` gives. It is to near misses what
 `generateDistinct()` is to samples, with the same contract: a count of 0
 gives an empty list, a negative one throws with
-`regex.generate.invalidCount`, and a pattern with fewer near misses than
-asked for throws with `regex.generate.tooFew`, after a search that ends
-whatever the count.
+`regex.generate.invalidCount`, and where fewer different near misses were
+found than asked for it throws with `regex.generate.tooFew`, whose message
+says how many were found: what the search found, not what the pattern has,
+a near miss being an edit of a sample that was drawn, at the places the
+edits are made. The search ends whatever the count.
+
+A list that stalls draws wider, as a list of samples does: once eight draws
+in a row bring nothing new, or fewer that held 65,536 bytes, the near misses
+found are passed over and every character is put in a sample, those that
+print first, then the control characters and, without `u`, the high bytes;
+under `u`, a few characters past ASCII. `/^a$/` so has its 255 near misses of one byte found, and `/\d+/` more
+than the seven the first edits give.
 
 ```php
 use PHPRegex\Generator\Exception\SampleGenerationException;

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace PHPRegex\Generator;
 
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
@@ -33,6 +35,10 @@ use PHPRegex\Parser\Text\Bytes;
  * characters and, where the pattern reads bytes, a high byte. What a seed
  * draws first it draws again; what the list holds is found whatever is
  * drawn.
+ *
+ * A list of near misses that stalls asks for more: the same edits, less
+ * the strings it holds, then every other character put at the same
+ * places, those that print first.
  *
  * A character is a character of the subject as the pattern reads it: a
  * UTF-8 one under "u", a byte otherwise. A sample is not cut into its
@@ -64,6 +70,13 @@ final class NearMissEdits
     private const HIGH_BYTE = "\x80";
 
     /**
+     * Characters past ASCII a list that stalls puts in a sample under
+     * "u", after the control characters: a letter of three scripts, an
+     * ideograph, a space that is no ASCII, a line separator and an emoji.
+     */
+    private const PAST_ASCII = ['é', 'Ω', 'Ж', '中', "\u{a0}", "\u{2028}", '😀'];
+
+    /**
      * How many edits are drawn before the fixed list is tried.
      */
     private const DRAWN = 8;
@@ -85,14 +98,17 @@ final class NearMissEdits
     private readonly array $unusual;
 
     /**
-     * @param list<string> $own     the characters the pattern writes as literals
-     * @param list<string> $words   the literals of two characters or more it writes
-     * @param list<string> $refused characters outside a set of the pattern, each one character as it reads its subject
+     * @param list<string> $own       the characters the pattern writes as literals
+     * @param list<string> $words     the literals of two characters or more it writes
+     * @param list<string> $forbidden those of them a negative lookahead writes
+     * @param list<string> $refused   characters outside a set of the pattern, each one character as it reads its
+     *                                subject
      */
     private function __construct(
         private readonly bool $unicode,
         private readonly array $own,
         private readonly array $words,
+        private readonly array $forbidden,
         array $refused,
     ) {
         $prints = static fn (string $character): bool => 1 === \strlen($character) && $character >= ' ' && $character <= '~';
@@ -108,9 +124,10 @@ final class NearMissEdits
     {
         $own = [];
         $words = [];
-        self::collect($pattern->tree->pattern, $pattern->unicode, $own, $words);
+        $forbidden = [];
+        self::collect($pattern->tree->pattern, $pattern->unicode, $own, $words, $forbidden, false);
 
-        return new self($pattern->unicode, array_map(strval(...), array_keys($own)), array_map(strval(...), array_keys($words)), $refused);
+        return new self($pattern->unicode, array_map(strval(...), array_keys($own)), array_map(strval(...), array_keys($words)), array_map(strval(...), array_keys($forbidden)), $refused);
     }
 
     /**
@@ -118,18 +135,42 @@ final class NearMissEdits
      * the engine refuses; null where every edit tried is matched, or none
      * holds the length.
      *
-     * @param \Closure(int, int): int $draw    a number between two, both included
-     * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
+     * A list that stalls gives the near misses it holds: they are passed
+     * over without the engine being asked, and every character is put in
+     * the sample, not the few most likely to be refused alone.
+     *
+     * @param \Closure(int, int): int     $draw    a number between two, both included
+     * @param \Closure(string): ?bool     $matches whether the engine matches a string, null where it gave up
+     * @param array<array-key, true>|null $known   the near misses a list that stalls holds, as keys; null for the
+     *                                             edits most likely to be refused alone
      */
-    public function ofSample(string $sample, int $minLength, ?int $maxLength, \Closure $draw, \Closure $matches): ?string
+    public function ofSample(string $sample, int $minLength, ?int $maxLength, \Closure $draw, \Closure $matches, ?array $known = null): ?string
     {
-        foreach ($this->edits($sample, $minLength, $maxLength, $draw) as $edited) {
-            if ($edited !== $sample && false === $matches($edited)) {
+        foreach ($this->edits($sample, $minLength, $maxLength, $draw, null !== $known) as $edited) {
+            if ($edited !== $sample && !isset($known[$edited]) && false === $matches($edited)) {
                 return $edited;
             }
         }
 
         return null;
+    }
+
+    /**
+     * A word a negative lookahead of the pattern writes, put in the
+     * sample as withWord() puts one: the near miss a rule that forbids a
+     * word is tested with, tried before the edits of one character. Null
+     * where the pattern forbids no word so, or the engine does not refuse
+     * the sample that holds it one edit away from a string it matches.
+     * That string is the same with the word less its last character, or
+     * with that character changed: to the character of the sample the
+     * word took the place of, then to the first of the sample, where
+     * "root" took the place of a sample that ends in "t".
+     *
+     * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
+     */
+    public function withForbiddenWord(string $sample, int $minLength, ?int $maxLength, \Closure $matches): ?string
+    {
+        return $this->holding($this->forbidden, $sample, $minLength, $maxLength, $matches, null, true);
     }
 
     /**
@@ -140,12 +181,26 @@ final class NearMissEdits
      * a word, as "(?!.*admin)", no single edit of whose samples is
      * refused. Null where the pattern writes no such word.
      *
-     * @param \Closure(string): ?bool $matches whether the engine matches a string, null where it gave up
+     * @param \Closure(string): ?bool     $matches whether the engine matches a string, null where it gave up
+     * @param array<array-key, true>|null $known   the near misses a list that stalls holds, as keys
      */
-    public function withWord(string $sample, int $minLength, ?int $maxLength, \Closure $matches): ?string
+    public function withWord(string $sample, int $minLength, ?int $maxLength, \Closure $matches, ?array $known = null): ?string
+    {
+        return $this->holding($this->words, $sample, $minLength, $maxLength, $matches, $known, false);
+    }
+
+    /**
+     * @param list<string>                $words
+     * @param \Closure(string): ?bool     $matches
+     * @param array<array-key, true>|null $known
+     * @param bool                        $orFirst whether the last character of the word is also changed to the first
+     *                                             of the sample
+     */
+    private function holding(array $words, string $sample, int $minLength, ?int $maxLength, \Closure $matches, ?array $known, bool $orFirst): ?string
     {
         $count = $this->length($sample);
-        foreach (\array_slice($this->words, 0, self::OWN) as $word) {
+        $first = $orFirst && '' !== $sample ? substr($sample, 0, $this->width($sample, 0)) : null;
+        foreach (\array_slice($words, 0, self::OWN) as $word) {
             $length = $this->length($word);
             $shorter = substr($word, 0, $this->start($word, \strlen($word) - 1));
 
@@ -155,12 +210,17 @@ final class NearMissEdits
             $taken = '';
             for ($replaced = 0; $replaced <= min($count, $length + 1); $replaced++) {
                 $held = $count - $replaced + $length;
-                if ($held >= $minLength && $held <= ($maxLength ?? \PHP_INT_MAX)) {
+                $rest = substr($sample, $at);
+                $put = $word.$rest;
+                if ($held >= $minLength && $held <= ($maxLength ?? \PHP_INT_MAX) && !isset($known[$put]) && false === $matches($put)) {
                     // One edit away: the word less its last character, or
-                    // with the character of the sample it took the place of.
-                    $rest = substr($sample, $at);
-                    if (false === $matches($word.$rest) && true === $matches($shorter.$taken.$rest)) {
-                        return $word.$rest;
+                    // with the character of the sample it took the place
+                    // of; where that character ends the word, with the
+                    // first of the sample.
+                    foreach (null === $first || $taken === $first ? [$taken] : [$taken, $first] as $other) {
+                        if ($shorter.$other.$rest !== $put && true === $matches($shorter.$other.$rest)) {
+                            return $put;
+                        }
                     }
                 }
 
@@ -176,13 +236,14 @@ final class NearMissEdits
 
     /**
      * The edits of a sample that hold the length asked for, the ones most
-     * likely to be refused first.
+     * likely to be refused first; where $wider, every other character
+     * after them, at the places the list puts one.
      *
      * @param \Closure(int, int): int $draw
      *
      * @return \Generator<int, string>
      */
-    private function edits(string $sample, int $minLength, ?int $maxLength, \Closure $draw): \Generator
+    private function edits(string $sample, int $minLength, ?int $maxLength, \Closure $draw, bool $wider = false): \Generator
     {
         $count = $this->length($sample);
         $bytes = \strlen($sample);
@@ -260,6 +321,48 @@ final class NearMissEdits
         $late = [...\array_slice($this->own, 0, self::OWN), ...$this->unusual, self::LINE_BREAK, ...self::CONTROLS, ...($this->unicode ? [] : [self::HIGH_BYTE])];
         foreach (array_values(array_unique($late)) as $character) {
             yield from $this->put($sample, $character, $places, $gaps);
+        }
+
+        if (!$wider) {
+            return;
+        }
+
+        // Every other character: a list that stalls has the strings above.
+        $put = array_fill_keys([...$outside, ...$inside, ...$late], true);
+        foreach ($this->everyCharacter() as $character) {
+            if (!isset($put[$character])) {
+                yield from $this->put($sample, $character, $places, $gaps);
+            }
+        }
+    }
+
+    /**
+     * The characters a list that stalls puts in a sample: those of ASCII
+     * that print, then the control characters, then the high bytes where
+     * the pattern reads bytes, a few characters past ASCII under "u".
+     *
+     * @return \Generator<int, string>
+     */
+    private function everyCharacter(): \Generator
+    {
+        for ($byte = 0x20; $byte <= 0x7E; $byte++) {
+            yield \chr($byte);
+        }
+
+        for ($byte = 0x00; $byte <= 0x1F; $byte++) {
+            yield \chr($byte);
+        }
+
+        yield "\x7f";
+
+        if ($this->unicode) {
+            yield from self::PAST_ASCII;
+
+            return;
+        }
+
+        for ($byte = 0x80; $byte <= 0xFF; $byte++) {
+            yield \chr($byte);
         }
     }
 
@@ -357,11 +460,14 @@ final class NearMissEdits
      * The characters a tree writes as literals, and its words: the
      * literals that follow one another in a sequence, read as one.
      *
-     * @param array<int|string, true> $own   the characters met, as keys
-     * @param array<int|string, true> $words the words of two characters or more met, as keys
+     * @param array<int|string, true> $own       the characters met, as keys
+     * @param array<int|string, true> $words     the words of two characters or more met, as keys
+     * @param array<int|string, true> $forbidden those met in a negative lookahead, as keys
+     * @param bool                    $refusing  whether the tree stands in a negative lookahead
      */
-    private static function collect(NodeInterface $node, bool $unicode, array &$own, array &$words): void
+    private static function collect(NodeInterface $node, bool $unicode, array &$own, array &$words, array &$forbidden, bool $refusing): void
     {
+        $refusing = $refusing || ($node instanceof GroupNode && GroupType::LookaheadNegative === $node->type);
         // A literal alone is a sequence of one: "\Qa.b\E" is one node.
         $word = '';
         foreach ($node instanceof LiteralNode ? [$node] : $node->getChildren() as $child) {
@@ -371,20 +477,21 @@ final class NearMissEdits
                 continue;
             }
 
-            self::keep($word, $unicode, $own, $words);
+            self::keep($word, $unicode, $own, $words, $forbidden, $refusing);
             $word = '';
             // A literal elsewhere stands alone: a member of a set, or what a repeat holds.
-            self::collect($child, $unicode, $own, $words);
+            self::collect($child, $unicode, $own, $words, $forbidden, $refusing);
         }
 
-        self::keep($word, $unicode, $own, $words);
+        self::keep($word, $unicode, $own, $words, $forbidden, $refusing);
     }
 
     /**
      * @param array<int|string, true> $own
      * @param array<int|string, true> $words
+     * @param array<int|string, true> $forbidden
      */
-    private static function keep(string $text, bool $unicode, array &$own, array &$words): void
+    private static function keep(string $text, bool $unicode, array &$own, array &$words, array &$forbidden, bool $refusing): void
     {
         $characters = $unicode ? mb_str_split($text, 1, 'UTF-8') : Bytes::split($text);
         foreach ($characters as $character) {
@@ -393,6 +500,9 @@ final class NearMissEdits
 
         if (\count($characters) >= 2) {
             $words[$text] = true;
+            if ($refusing) {
+                $forbidden[$text] = true;
+            }
         }
     }
 }

@@ -163,6 +163,103 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
+     * A list of long samples that cannot be completed ends by what its
+     * draws held, whatever the count asked for: once the draws in a row
+     * that brought nothing new held 524,288 bytes, half of what the
+     * longest sample holds. Thirty-two draws for each sample asked for
+     * were 320 samples of 50,000 bytes for a count of ten, and 9,600 for
+     * a count of three hundred. Oracle: each pattern matches the strings
+     * named, and no other of their length.
+     *
+     * @param list<array{0: string, 1: string, 2: int}> $matched a start, a letter and how many times it follows
+     */
+    #[Test]
+    #[DataProvider('provideLongListsThatCannotBeCompleted')]
+    public function test_a_list_of_long_samples_ends_by_the_bytes_its_draws_held(string $pattern, int $count, int $min, ?int $max, array $matched, string $expected): void
+    {
+        foreach ($matched as [$start, $letter, $turns]) {
+            $this->assertSame(1, preg_match($pattern, $start.str_repeat($letter, $turns)));
+            $this->assertSame(0, preg_match($pattern, $start.str_repeat($letter, $turns - 1).'d'));
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generateDistinct($pattern, $count, $min, $max);
+            $this->fail('More samples were drawn than the pattern matches.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame($expected, $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, count: int, min: int, max: int|null, matched: list<array{0: string, 1: string, 2: int}>, expected: string}>
+     */
+    public static function provideLongListsThatCannotBeCompleted(): iterable
+    {
+        foreach ([10, 40, 300] as $count) {
+            yield \sprintf('one sample of 50,000 bytes, %d asked for', $count) => [
+                'pattern' => '/^a+$/',
+                'count' => $count,
+                'min' => 50000,
+                'max' => 50000,
+                'matched' => [['', 'a', 50000]],
+                'expected' => \sprintf('Only 1 sample matching /^a+$/ was found, %d were asked for: the last 11 draws, 550000 bytes in all, brought nothing new.', $count),
+            ];
+        }
+
+        yield 'one sample of 60,000 bytes, a thousand asked for' => [
+            'pattern' => '/^a{60000}$/',
+            'count' => 1000,
+            'min' => 0,
+            'max' => null,
+            'matched' => [['', 'a', 60000]],
+            'expected' => 'Only 1 sample matching /^a{60000}$/ was found, 1000 were asked for: the last 9 draws, 540000 bytes in all, brought nothing new.',
+        ];
+        yield 'two samples of 20,001 bytes, ten asked for' => [
+            'pattern' => '/^[ab]c{20000}$/',
+            'count' => 10,
+            'min' => 0,
+            'max' => null,
+            'matched' => [['a', 'c', 20000], ['b', 'c', 20000]],
+            'expected' => 'Only 2 different samples matching /^[ab]c{20000}$/ were found, 10 were asked for: the last 27 draws, 540027 bytes in all, brought nothing new.',
+        ];
+        yield 'one sample of a million bytes, ten asked for' => [
+            'pattern' => '/^a+$/',
+            'count' => 10,
+            'min' => 1000000,
+            'max' => 1000000,
+            'matched' => [['', 'a', 1000000]],
+            'expected' => 'Only 1 sample matching /^a+$/ was found, 10 were asked for: the last draw, 1000000 bytes, brought nothing new.',
+        ];
+    }
+
+    /**
+     * A list of long samples that can be completed is: the bytes that end
+     * a search are those of the draws that bring nothing new, in a row.
+     */
+    #[Test]
+    public function test_a_list_of_long_samples_is_completed_where_the_pattern_has_them(): void
+    {
+        $pattern = '/^[ab]c{20000}$/';
+        foreach ([1, 2, 3] as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 2);
+
+            $this->assertCount(2, array_unique($samples), \sprintf('Seed %d.', $seed));
+            foreach ($samples as $sample) {
+                $this->assertSame(1, preg_match($pattern, $sample));
+            }
+        }
+
+        // Three samples of 300,000 bytes, no two alike: no draw brings nothing new.
+        $pattern = '/^(?:[a-z]{30000}){10}$/';
+        $samples = (new SampleGenerator(seed: 1))->generateDistinct($pattern, 3);
+        $this->assertCount(3, array_unique($samples));
+        foreach ($samples as $sample) {
+            $this->assertSame(1, preg_match($pattern, $sample));
+        }
+    }
+
+    /**
      * The search does not end before every match of a pattern is drawn,
      * where they are as many as asked for: the last of them is drawn
      * after hundreds of draws that bring nothing new.

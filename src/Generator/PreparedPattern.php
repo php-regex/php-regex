@@ -17,12 +17,14 @@ use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
+use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
@@ -116,6 +118,11 @@ final class PreparedPattern
      * Whether the pattern reads text around its match; null until asked.
      */
     private ?bool $readsAround = null;
+
+    /**
+     * The fewest bytes a character of its samples takes; null until asked.
+     */
+    private ?int $narrowest = null;
 
     /**
      * @param RegexNode       $tree     the pattern, as the parser read it
@@ -291,6 +298,22 @@ final class PreparedPattern
     }
 
     /**
+     * The fewest bytes a character of a sample takes, as far as the
+     * pattern tells: under "u", a pattern whose samples hold the
+     * characters it writes and no other, as "/^é+$/u", takes two bytes or
+     * more for each. One byte wherever a sample may hold another
+     * character: one a set, a dot, an escape, a reference or a call
+     * gives, a letter in the other case, or the text an assertion reads
+     * around the match.
+     */
+    public function fewestBytesOfACharacter(): int
+    {
+        return $this->narrowest ??= $this->unicode && !str_contains($this->tree->flags, 'i') && !$this->readsAround()
+            ? self::narrowest($this->tree->pattern) ?? 1
+            : 1;
+    }
+
+    /**
      * How many numbered groups the pattern opens before a position in it.
      */
     public function openedBefore(int $position): int
@@ -345,6 +368,40 @@ final class PreparedPattern
         }
 
         return $kept[$key];
+    }
+
+    /**
+     * The fewest bytes of a character the tree writes as a literal; null
+     * where it writes none, and 1 where a node of it may give a character
+     * it does not write.
+     */
+    private static function narrowest(NodeInterface $node): ?int
+    {
+        if ($node instanceof LiteralNode) {
+            return '' === $node->value ? null : min(array_map(strlen(...), mb_str_split($node->value, 1, 'UTF-8')));
+        }
+
+        // The nodes that give no text of their own, and those that give
+        // what their children give: a group that sets options may set "i".
+        if ($node instanceof AnchorNode || $node instanceof AssertionNode) {
+            return null;
+        }
+
+        $holds = $node instanceof SequenceNode || $node instanceof AlternationNode || $node instanceof QuantifierNode
+            || ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic, GroupType::BranchReset], true));
+        if (!$holds) {
+            return 1;
+        }
+
+        $fewest = null;
+        foreach ($node->getChildren() as $child) {
+            $bytes = self::narrowest($child);
+            if (null !== $bytes) {
+                $fewest = min($fewest ?? $bytes, $bytes);
+            }
+        }
+
+        return $fewest;
     }
 
     private static function readsTextAround(NodeInterface $node): bool

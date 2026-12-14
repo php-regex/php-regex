@@ -19,6 +19,7 @@ use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PcreInterpreter;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -444,7 +445,10 @@ final class SampleOfLengthTest extends TestCase
      * A length every draw is refused at is refused after a few draws, the
      * fewer the longer they are: the bytes drawn in all are bounded, where
      * thirty-two draws were made whatever they held. One sample that
-     * matches is the unit; the refusal took thirty-two of them.
+     * matches is the unit; the refusal took thirty-two of them. It says
+     * how many strings were tried: two samples, each read by the
+     * lookbehind once and given to the engine with text around it nine
+     * times.
      */
     #[Test]
     public function test_a_long_refusal_takes_a_few_draws(): void
@@ -459,7 +463,7 @@ final class SampleOfLengthTest extends TestCase
             }
         };
 
-        $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ and holding 320000 bytes or more was found: its matches hold 0 bytes or more, and a sample also holds the text its assertions read around a match.', $refused());
+        $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ and holding 320000 bytes or more was found: its matches hold 0 bytes or more, and a sample also holds the text its assertions read around a match. The search ended once 22 strings were tried, 7040728 bytes in all.', $refused());
 
         $seconds = CpuClock::leastInTurn([
             'drawn' => static function () use ($generator, $word): void {
@@ -471,6 +475,81 @@ final class SampleOfLengthTest extends TestCase
         ]);
 
         $this->assertLessThan(12 * $seconds['drawn'], $seconds['refused'], \sprintf('%.3f s for a sample, %.3f s for the refusal', $seconds['drawn'], $seconds['refused']));
+    }
+
+    /**
+     * The strings the engine is given for one sample are bounded in
+     * bytes: once they held 524,288, half of what the longest sample
+     * holds, no other is drawn, and a string the engine gave up on counts
+     * twice, the next as long being given up on more often than not. One
+     * sample of a million bytes is drawn where two were, three of 100,000
+     * bytes where eight were. Oracle: the interpreter runs into a limit
+     * of its own on a subject of each length.
+     */
+    #[Test]
+    #[DataProvider('provideLongSamplesTheEngineGivesUpOn')]
+    public function test_the_long_samples_the_engine_gives_up_on_are_few(string $pattern, int $length, string $start, string $turn, string $end, int $gaveUp): void
+    {
+        $subject = $start.str_repeat($turn, $length - \strlen($start) - \strlen($end)).$end;
+        $this->assertSame($length, \strlen($subject));
+        $this->assertFalse(@preg_match(PcreInterpreter::pattern($pattern), $subject));
+        $this->assertContains(preg_last_error(), [\PREG_RECURSION_LIMIT_ERROR, \PREG_BACKTRACK_LIMIT_ERROR]);
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, $length, $length);
+            $this->fail('A sample the interpreter gives up on was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertMatchesRegularExpression(\sprintf('/^No sample matching %s was found: the engine gave up checking %d of the samples \((?:Recursion|Backtrack) limit exhausted\)\.$/', preg_quote($pattern, '/'), $gaveUp), $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, start: string, turn: string, end: string, gaveUp: int}>
+     */
+    public static function provideLongSamplesTheEngineGivesUpOn(): iterable
+    {
+        yield 'a group repeated a million times' => ['pattern' => '/^(a|b)+$/', 'length' => 1000000, 'start' => '', 'turn' => 'a', 'end' => '', 'gaveUp' => 1];
+        yield 'a call repeated 100,000 times' => ['pattern' => '/^(?<x>\[(?:(?&x)|,)*\])$/', 'length' => 100000, 'start' => '[', 'turn' => ',', 'end' => ']', 'gaveUp' => 3];
+    }
+
+    /**
+     * The texts drawn for a lookahead are given to the engine too, and
+     * count: a lookahead no long sample satisfies ends the search once
+     * the strings tried held 524,288 bytes, where each of thirty-two
+     * draws drew the lookahead thirty-three times, a hundred megabytes in
+     * all for a sample of 20,000 bytes. Oracle: the lookahead reads 128
+     * bytes at most, so no subject of the length matches.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsALookaheadRefuses')]
+    public function test_a_lookahead_no_long_sample_satisfies_ends_the_search_by_the_bytes_checked(int $length): void
+    {
+        $pattern = '/^(?=[^@]{1,64}@[^@]{1,63}$)[a-z]+@[a-z]+$/';
+        $this->assertSame(1, preg_match($pattern, 'ab@cd'));
+        $this->assertSame(0, preg_match($pattern, str_repeat('a', $length - 3).'@cd'));
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, $length, $length);
+            $this->fail('A sample the lookahead refuses was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $said = \sprintf('No sample matching %s and holding %d bytes was found: its matches hold 3 bytes or more, and a sample also holds the text its assertions read around a match. The search ended once ', $pattern, $length);
+            $this->assertStringStartsWith($said, $exception->getMessage());
+            $this->assertSame(1, preg_match('/ended once (\d+) strings were tried, (\d+) bytes in all\.$/', $exception->getMessage(), $counted), $exception->getMessage());
+            // Half of the longest sample, and what one more draw gives the engine at most.
+            $this->assertGreaterThanOrEqual(524288, (int) $counted[2]);
+            $this->assertLessThan(524288 + 16 * ($length + 128), (int) $counted[2]);
+            $this->assertLessThan(intdiv(2 * 524288, $length) + 16, (int) $counted[1]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{length: int}>
+     */
+    public static function provideLengthsALookaheadRefuses(): iterable
+    {
+        yield '2,000 bytes' => ['length' => 2000];
+        yield '20,000 bytes' => ['length' => 20000];
     }
 
     /**
@@ -603,9 +682,97 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * A word boundary at an end of the match reads a character past it,
+     * which the sample holds: the draw gives that character as it gives
+     * the text of a lookahead, and the length asked for is shared between
+     * the match and it. The whole length went to the match, and the
+     * character the boundary reads made the sample one too long. Oracle:
+     * the engine matches the string named, of the length asked for, and
+     * each sample.
+     */
+    #[Test]
+    #[DataProvider('provideBoundariesAtAnEndOfTheMatch')]
+    public function test_a_boundary_at_an_end_of_the_match_leaves_room_for_the_character_it_reads(string $pattern, int $length, string $matched): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched));
+        $this->assertSame($length, \strlen($matched));
+
+        for ($seed = 1; $seed <= 30; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern, $length, $length);
+
+            $this->assertSame($length, \strlen($sample), \sprintf('Seed %d drew %s.', $seed, var_export($sample, true)));
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('Seed %d drew %s, which the engine refuses.', $seed, var_export($sample, true)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, matched: string}>
+     */
+    public static function provideBoundariesAtAnEndOfTheMatch(): iterable
+    {
+        yield 'a boundary after spaces' => ['pattern' => '/^ {1,3}\b/', 'length' => 2, 'matched' => ' a'];
+        yield 'a boundary after spaces, three in all' => ['pattern' => '/^ {1,3}\b/', 'length' => 3, 'matched' => '  a'];
+        yield 'a boundary after hyphens' => ['pattern' => '/^-+\b/', 'length' => 2, 'matched' => '-a'];
+        yield 'a boundary after spaces, under u' => ['pattern' => '/^ {1,3}\b/u', 'length' => 2, 'matched' => ' a'];
+        yield 'a boundary before spaces' => ['pattern' => '/\b +$/', 'length' => 2, 'matched' => 'a '];
+        yield 'no boundary after a letter, which a letter follows' => ['pattern' => '/^-a{1,3}\B/', 'length' => 3, 'matched' => '-aa'];
+        yield 'no boundary before a letter, which a letter precedes' => ['pattern' => '/\Ba{1,3}-$/', 'length' => 3, 'matched' => 'aa-'];
+        yield 'a count of spaces, which had the room' => ['pattern' => '/^ {2}\b/', 'length' => 3, 'matched' => '  a'];
+        yield 'a lookahead, which had the room' => ['pattern' => '/^ {1,3}(?=\w)/', 'length' => 2, 'matched' => ' a'];
+        yield 'a boundary at each end' => ['pattern' => '/\b-{1,3}\b/', 'length' => 3, 'matched' => 'a-a'];
+    }
+
+    /**
+     * A known limit: a lookahead that only some turns of a repeat read
+     * adds another count of characters at each draw, and what is taken
+     * off the length after a draw that held too many is not what the
+     * next draw adds. An exact length is then not found, where a range
+     * of two lengths is. Oracle: the engine matches "123", three bytes.
+     */
+    #[Test]
+    public function test_an_exact_length_is_not_found_where_a_lookahead_adds_text_in_some_turns_of_a_repeat(): void
+    {
+        $pattern = '/^(?:\d(?=\d)|\d$)+$/';
+        $this->assertSame(1, preg_match($pattern, '123'));
+
+        for ($seed = 1; $seed <= 10; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern, 3, 4);
+            $this->assertContains(\strlen($sample), [3, 4]);
+            $this->assertSame(1, preg_match($pattern, $sample), var_export($sample, true));
+
+            try {
+                (new SampleGenerator(seed: $seed))->generate($pattern, 3, 3);
+                $this->fail('A sample of three bytes was drawn: the limit the documentation of the package names is gone.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame('No sample matching /^(?:\d(?=\d)|\d$)+$/ and holding 3 bytes was found: its matches hold 1 byte or more, and a sample also holds the text its assertions read around a match.', $exception->getMessage());
+            }
+        }
+    }
+
+    /**
+     * No string of the length exists where the boundary needs a character
+     * the length has no room for. Oracle: the engine refuses "a", a word
+     * character at the end of the subject being a boundary.
+     */
+    #[Test]
+    public function test_a_boundary_that_needs_a_character_the_length_has_no_room_for_is_refused(): void
+    {
+        $this->assertSame([0, 1], [preg_match('/^a{1,3}\B/', 'a'), preg_match('/^a{1,3}\B/', 'aa')]);
+        $this->assertSame('aa', (new SampleGenerator(seed: 1))->generate('/^a{1,3}\B/', 2, 2));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No sample matching /^a{1,3}\B/ and holding 1 byte was found: its matches hold 1 to 3 bytes, and a sample also holds the text its assertions read around a match.');
+
+        (new SampleGenerator(seed: 1))->generate('/^a{1,3}\B/', 1, 1);
+    }
+
+    /**
      * Under "u" a length counts characters and the longest sample is
-     * counted in bytes: a length within the bound whose characters take
-     * more bytes than it is refused as the sample is built.
+     * counted in bytes, 1,048,576 of them whatever the unit: a fewest
+     * within that number whose characters take more bytes than it is
+     * refused before a sample is drawn where the pattern tells, as a
+     * fewest past the number is. The pattern tells where its samples
+     * hold the characters it writes and no other, none of one byte.
      */
     #[Test]
     public function test_characters_of_several_bytes_reach_the_longest_sample_sooner(): void
@@ -617,10 +784,101 @@ final class SampleOfLengthTest extends TestCase
         $this->assertSame(1048576, \strlen($sample));
         $this->assertSame(1, preg_match($pattern, $sample));
 
-        $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('No sample was built: it would pass 1048576 bytes.');
+        try {
+            $generator->generate($pattern, 614400, 614400);
+            $this->fail('A sample of 1,228,800 bytes was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('The fewest a sample of '.$pattern.' holds cannot pass the 1048576 bytes of the longest sample drawn: 614400 characters were asked for, 1228800 bytes or more.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+        }
+    }
 
-        $generator->generate($pattern, 614400, 614400);
+    /**
+     * The most characters the longest sample holds are told by the
+     * narrowest character the pattern writes: 524,288 of two bytes,
+     * 349,525 of three. A fewest past that is refused by each entry
+     * before a draw, with the code of a fewest past the longest sample;
+     * a near miss is an edit of a sample, which may hold one character
+     * fewer. Oracle: the engine matches the string named, whose
+     * narrowest character takes the bytes counted.
+     */
+    #[Test]
+    #[DataProvider('provideFewestTheLongestSampleCannotHold')]
+    public function test_a_fewest_the_longest_sample_cannot_hold_is_refused_before_a_draw(string $pattern, string $matched, int $width, int $fewest): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched));
+        $narrowest = \PHP_INT_MAX;
+        foreach (mb_str_split($matched, 1, 'UTF-8') as $character) {
+            $narrowest = min($narrowest, \strlen($character));
+        }
+        $this->assertSame($width, $narrowest);
+        $bytes = $width * $fewest;
+        $this->assertGreaterThan(1048576, $bytes);
+
+        $generator = new SampleGenerator(seed: 1);
+        $draws = [
+            'sample' => static fn (): string => $generator->generate($pattern, $fewest, $fewest),
+            'samples' => static fn (): array => $generator->generateDistinct($pattern, 2, $fewest),
+            'near miss' => static fn (): string => $generator->generateNearMiss($pattern, $fewest + 1, $fewest + 1),
+            'near misses' => static fn (): array => $generator->generateNearMisses($pattern, 2, $fewest + 1),
+        ];
+        foreach ($draws as $what => $draw) {
+            $nearMiss = str_starts_with($what, 'near miss');
+
+            try {
+                $draw();
+                $this->fail('A '.$what.' was drawn.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame(\sprintf('The fewest a %s of %s holds cannot pass the 1048576 bytes of the longest sample drawn: %d characters were asked for, %d bytes or more.', $nearMiss ? 'near miss' : 'sample', $pattern, $fewest + ($nearMiss ? 1 : 0), $bytes), $exception->getMessage());
+                $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+                $this->assertSame('regex.generate.invalidLength', $exception->errorCode->value);
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, matched: string, width: int, fewest: int}>
+     */
+    public static function provideFewestTheLongestSampleCannotHold(): iterable
+    {
+        yield 'a letter of two bytes' => ['pattern' => '/^é+$/u', 'matched' => 'éé', 'width' => 2, 'fewest' => 524289];
+        yield 'a letter of two bytes, far past' => ['pattern' => '/^é+$/u', 'matched' => 'éé', 'width' => 2, 'fewest' => 600000];
+        yield 'characters of three bytes and of four' => ['pattern' => '/^(?:中|😀)+$/u', 'matched' => '中😀', 'width' => 3, 'fewest' => 349526];
+        yield 'a word of two letters, in a group that is repeated' => ['pattern' => '/^(?<word>éà){2,}$/u', 'matched' => 'éàéà', 'width' => 2, 'fewest' => 524289];
+    }
+
+    /**
+     * Where the pattern does not tell, the sample that would pass the
+     * longest is refused as it is built, and the message names the
+     * pattern and the length asked for, as those of a search do: a set, a
+     * dot or a letter in either case may give a character of one byte,
+     * and bytes are not characters without "u". Oracle: the engine
+     * matches two of the character.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsRefusedAsTheSampleIsBuilt')]
+    public function test_a_sample_that_would_pass_the_longest_names_the_pattern_and_the_length(string $pattern, int $fewest, string $holding): void
+    {
+        $this->assertSame(1, preg_match($pattern, 'éé'));
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, $fewest, $fewest);
+            $this->fail('A sample was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(\sprintf('No sample matching %s and holding %s was built: it would pass 1048576 bytes.', $pattern, $holding), $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, fewest: int, holding: string}>
+     */
+    public static function provideLengthsRefusedAsTheSampleIsBuilt(): iterable
+    {
+        yield 'a letter in either case' => ['pattern' => '/^é+$/iu', 'fewest' => 600000, 'holding' => '600000 characters'];
+        yield 'a letter in a group that ignores case' => ['pattern' => '/^(?i:é)+$/u', 'fewest' => 600000, 'holding' => '600000 characters'];
+        yield 'a set of one letter' => ['pattern' => '/^[é]+$/u', 'fewest' => 600000, 'holding' => '600000 characters'];
+        yield 'a letter written as its code' => ['pattern' => '/^\x{e9}+$/u', 'fewest' => 600000, 'holding' => '600000 characters'];
     }
 
     /**

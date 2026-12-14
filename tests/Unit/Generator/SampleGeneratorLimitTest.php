@@ -36,7 +36,8 @@ final class SampleGeneratorLimitTest extends TestCase
         $pattern = '/'.self::doublingChain(21).'/';
         $this->assertTrue(EngineProbe::compiles($pattern));
         $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('No sample was built: it would pass 1048576 bytes.');
+        // A call given the pattern names it; a tree visited alone has no spelling of it.
+        $this->expectExceptionMessageIsOrContains('visitor' === $entry ? 'No sample was built: it would pass 1048576 bytes.' : 'No sample matching '.$pattern.' was built: it would pass 1048576 bytes.');
 
         match ($entry) {
             'facade' => Regex::create()->generate($pattern),
@@ -203,7 +204,7 @@ final class SampleGeneratorLimitTest extends TestCase
         $pattern = '/'.str_replace('(a)', '(é)', self::doublingChain(19)).'/u';
         $this->assertTrue(EngineProbe::compiles($pattern));
         $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('No sample was built: it would pass 1048576 bytes.');
+        $this->expectExceptionMessageIsOrContains('No sample matching '.$pattern.' was built: it would pass 1048576 bytes.');
         (new SampleGenerator())->generate($pattern);
     }
 

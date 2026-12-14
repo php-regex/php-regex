@@ -19,6 +19,7 @@ use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
+use PHPRegex\Tests\Support\ProcessPipes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -390,6 +391,75 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * A near miss of a million bytes is searched among the edits of one
+     * sample: the samples edited in vain are bounded in bytes as the
+     * strings given to the engine for a sample are, at 524,288, where six
+     * samples of a million bytes were drawn and two hundred strings tried.
+     * The failure counts the strings tried. Oracle: each pattern matches
+     * every string.
+     */
+    #[Test]
+    #[DataProvider('providePatternsThatMatchEveryLongString')]
+    public function test_a_long_near_miss_is_searched_among_the_edits_of_one_sample(string $pattern, string $unit): void
+    {
+        $this->assertSame(1, preg_match($pattern, ''));
+        $this->assertSame(1, preg_match($pattern, str_repeat("a\n\x00é", 200000)));
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 1000000, 1000000);
+            $this->fail('A near miss was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(1, preg_match('/^No near miss of (.+) was found: it matches every string holding 1000000 (\w+) that was tried, and the search ended at (\d+) of them\.$/', $exception->getMessage(), $said), $exception->getMessage());
+            $this->assertSame([$pattern, $unit], [$said[1], $said[2]]);
+            // The edits of one sample: eight drawn, and those of the list.
+            $this->assertGreaterThan(8, (int) $said[3]);
+            $this->assertLessThan(64, (int) $said[3]);
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, unit: string}>
+     */
+    public static function providePatternsThatMatchEveryLongString(): iterable
+    {
+        yield 'any text' => ['pattern' => '/.*/s', 'unit' => 'bytes'];
+        yield 'any characters, anchored' => ['pattern' => '/^[\s\S]*$/u', 'unit' => 'characters'];
+    }
+
+    /**
+     * Under a most, every draw of a near miss stays under it: where no
+     * sample one edit away from the length is found, the failure is told
+     * from what those draws and the lengths of the matches say, and no
+     * sample is drawn without bounds to tell it. The pattern was drawn at
+     * random: at this seed a sample of it drawn without bounds holds
+     * 250,135 bytes, one check of which takes the engine minutes. The
+     * engine is watched in a PHP of its own, where preg_match() is a
+     * function of the engine's namespace that notes each subject.
+     */
+    #[Test]
+    public function test_under_a_most_no_draw_of_a_near_miss_is_without_bounds(): void
+    {
+        $pattern = '/(?|1{2}|(?>(?:[a-c]{1}?[^a]{0,2}.{3,}[^\d\s]{3,}|\B[a-c]{1,3}?|\D.)){1}(?=foo {0}\N{2}(?|foo{4,9}|c\d{4,9}?)){0}|((?>[a-c]){1,3}|(?=\1{2,5}?)){3,}[a-z0-9_-]((?=.{1,3}+)ab{2,5}[a-z0-9_-]{0,2}+)*\b)(?(1)(?<n1636>(?<n6912>[a-c]\.[a-c]|\d\d\g{-1}{2,5}){4,9}c{1,3})\x41 |1\b){3,}(?:\S[\x80-\xff]{0}+|(?(3).{2,5}(?(1)[a-c]*|\d)(?i:a{1}?.{0}\.++|_{4,9}+\xff|1[^\w-]{3,}a\B)|\s{4,9}[^\d\s]*(?<!\w{2}){2})+\R{0})?\g{-1}{2}?/';
+        $this->requiresCompile($pattern);
+        $this->assertSame('318f317a925db61e65bf2d0e908ff4fc', md5($pattern));
+
+        try {
+            (new SampleGenerator(seed: 7))->generateNearMiss($pattern, 0, 500);
+            $this->fail('A near miss was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of '.$pattern.' holding 0 to 500 bytes was found: it is one edit away from a sample, and no sample holding 0 to 501 bytes was found.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+            $this->assertInstanceOf(SampleGenerationException::class, $exception->getPrevious());
+        }
+
+        $watched = self::watched($pattern, 7, 'generateNearMiss', [0, 500]);
+        $this->assertSame('regex.generate.noNearMiss', $watched['code']);
+        $this->assertNotSame([], $watched['given']);
+        $this->assertLessThanOrEqual(501, max($watched['given']), 'The longest subject the engine was given.');
+    }
+
+    /**
      * Oracle: "/^a?$/" matches the empty string, the only one that holds
      * no character: within that length nothing is refused. One character
      * that is not "a" is refused.
@@ -436,6 +506,144 @@ final class NearMissTest extends TestCase
             $this->assertSame(0, preg_match('/^(?!.*zz).*$/s', $bounded), var_export($bounded, true));
             $this->assertTrue(self::isOneEditFromAMatch('/^(?!.*zz).*$/s', $bounded, ['a', 'z'], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($bounded, true)));
         }
+    }
+
+    /**
+     * The word a rule forbids is the near miss its author tests it with:
+     * where a negative lookahead writes a word, the sample that holds the
+     * word is tried first, and is the near miss where the engine refuses
+     * it one edit away from a string it matches, as it checks every near
+     * miss. An edit of a character alone is refused too, and came first.
+     * Oracle: each pattern refuses the string named and matches the one
+     * next to it, one edit away.
+     */
+    #[Test]
+    #[DataProvider('provideRulesThatForbidAWord')]
+    public function test_the_word_a_negative_lookahead_forbids_is_tried_first(string $pattern, string $word, string $refused, string $matched): void
+    {
+        $this->assertSame([0, 1], [preg_match($pattern, $refused), preg_match($pattern, $matched)]);
+        $this->assertSame(1, levenshtein($refused, $matched));
+
+        for ($seed = 1; $seed <= 30; $seed++) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+
+            $this->assertStringContainsString($word, $nearMiss, \sprintf('Seed %d drew %s.', $seed, var_export($nearMiss, true)));
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s, which matches.', $seed, var_export($nearMiss, true)));
+            $this->assertTrue(self::isOneEditFromAMatch($pattern, $nearMiss, ['a', 'b', 'z', '0', '_'], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($nearMiss, true)));
+
+            // The first of a list is that near miss, and the others are not the word again and again.
+            $list = (new SampleGenerator(seed: $seed))->generateNearMisses($pattern, 4);
+            $this->assertSame($nearMiss, $list[0]);
+            $this->assertCount(4, array_unique($list));
+            foreach ($list as $entry) {
+                $this->assertSame(0, preg_match($pattern, $entry), var_export($entry, true));
+                $this->assertTrue(self::isOneEditFromAMatch($pattern, $entry, ['a', 'b', 'z', '0', '_'], false), var_export($entry, true));
+            }
+            $this->assertNotSame([], array_filter($list, static fn (string $entry): bool => !str_contains($entry, $word)), 'An edit of one character is among the four.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, word: string, refused: string, matched: string}>
+     */
+    public static function provideRulesThatForbidAWord(): iterable
+    {
+        yield 'a word anywhere, among word characters' => ['pattern' => '/^(?!.*admin)\w+$/', 'word' => 'admin', 'refused' => 'xadmin', 'matched' => 'xadmn'];
+        yield 'a word anywhere, among any characters' => ['pattern' => '/^(?!.*admin).*$/', 'word' => 'admin', 'refused' => 'admin', 'matched' => 'admix'];
+        yield 'a whole word of the length' => ['pattern' => '/^(?!root$)[a-z]{4}$/', 'word' => 'root', 'refused' => 'root', 'matched' => 'rood'];
+        yield 'a whole word, of any length' => ['pattern' => '/^(?!admin$)\w+$/', 'word' => 'admin', 'refused' => 'admin', 'matched' => 'admix'];
+    }
+
+    /**
+     * A list of near misses that stalls draws wider, as a list of samples
+     * does: once eight draws in a row bring nothing new, the near misses
+     * found are passed over, each sample drawn is edited whole, and any
+     * printable character is put in it, then the control characters and,
+     * without "u", the high bytes. The entries drawn before it stalls are
+     * those generateNearMiss() draws one after the other. Each row asks
+     * for more near misses than the edits tried first give: seven of
+     * "/\d+/", nineteen of "/^a$/". Oracle: the engine refuses each
+     * entry, and matches a string one edit away.
+     */
+    #[Test]
+    #[DataProvider('provideNearMissListsThatStall')]
+    public function test_a_list_of_near_misses_that_stalls_draws_wider(string $pattern, int $count, int $min, ?int $max): void
+    {
+        for ($seed = 1; $seed <= 30; $seed++) {
+            $nearMisses = (new SampleGenerator(seed: $seed))->generateNearMisses($pattern, $count, $min, $max);
+
+            $this->assertCount($count, $nearMisses, \sprintf('Seed %d.', $seed));
+            $this->assertCount($count, array_unique($nearMisses), \sprintf('Seed %d.', $seed));
+            $this->assertSame((new SampleGenerator(seed: $seed))->generateNearMiss($pattern, $min, $max), $nearMisses[0], 'The first is the near miss drawn alone.');
+            foreach ($nearMisses as $nearMiss) {
+                $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s, which matches.', $seed, var_export($nearMiss, true)));
+                $this->assertGreaterThanOrEqual($min, \strlen($nearMiss));
+                $this->assertLessThanOrEqual($max ?? \PHP_INT_MAX, \strlen($nearMiss));
+                $this->assertTrue(self::isOneEditFromAMatch($pattern, $nearMiss, ['a', 'z', '0', '7'], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($nearMiss, true)));
+            }
+            $this->assertSame(\array_slice($nearMisses, 0, 3), (new SampleGenerator(seed: $seed))->generateNearMisses($pattern, 3, $min, $max), 'A shorter list is the start of a longer one.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, count: int, min: int, max: int|null}>
+     */
+    public static function provideNearMissListsThatStall(): iterable
+    {
+        yield 'digits, no anchor' => ['pattern' => '/\d+/', 'count' => 10, 'min' => 0, 'max' => null];
+        yield 'a letter, no anchor' => ['pattern' => '/[a-z]/', 'count' => 10, 'min' => 0, 'max' => null];
+        yield 'a word character, no anchor' => ['pattern' => '/\w/', 'count' => 10, 'min' => 0, 'max' => null];
+        yield 'one character' => ['pattern' => '/^a$/', 'count' => 50, 'min' => 0, 'max' => null];
+        yield 'two word characters' => ['pattern' => '/^\w+$/', 'count' => 50, 'min' => 2, 'max' => 2];
+    }
+
+    /**
+     * A list of long near misses is not ended by the draws that bring
+     * nothing new: the first of them that is long makes the list pass
+     * over the near misses it holds, as eight short ones in a row do, so
+     * that each draw that follows brings another. A character removed
+     * from "a" 300,000 times is one string wherever it is removed, and
+     * two such draws held the bytes that end a search. Oracle: the engine
+     * matches the 300,000 "a" and refuses each near miss, which holds one
+     * character more or less, or one that is not "a".
+     */
+    #[Test]
+    public function test_a_list_of_long_near_misses_passes_over_those_it_holds(): void
+    {
+        $pattern = '/^(?:a{50000}){6}$/';
+        $this->assertSame(1, preg_match($pattern, str_repeat('a', 300000)));
+
+        $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses($pattern, 6);
+
+        $this->assertCount(6, array_unique($nearMisses));
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(0, preg_match($pattern, $nearMiss));
+            $others = \strlen($nearMiss) - substr_count($nearMiss, 'a');
+            $this->assertContains([\strlen($nearMiss), $others], [[299999, 0], [300000, 1], [300001, 0], [300001, 1]]);
+        }
+    }
+
+    /**
+     * Every near miss of a length is found where they are few: the 255
+     * bytes that are not "a", each one edit from it. Oracle: the engine
+     * matches "a" and refuses each of them.
+     */
+    #[Test]
+    public function test_a_list_drawn_wider_finds_every_near_miss_of_one_byte(): void
+    {
+        $this->assertSame([1, 0, 0], [preg_match('/^a$/', 'a'), preg_match('/^a$/', 'b'), preg_match('/^a$/', "\n")]);
+
+        $nearMisses = (new SampleGenerator(seed: 1))->generateNearMisses('/^a$/', 255, 1, 1);
+        $this->assertCount(255, array_unique($nearMisses));
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(1, \strlen($nearMiss));
+            $this->assertSame(0, preg_match('/^a$/', $nearMiss));
+        }
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('Only 255 different near misses of /^a$/ were found, 256 were asked for.');
+
+        (new SampleGenerator(seed: 1))->generateNearMisses('/^a$/', 256, 1, 1);
     }
 
     /**
@@ -678,9 +886,9 @@ final class NearMissTest extends TestCase
     /**
      * Oracle: "/^[ab]?$/" matches the empty string, "a", "b" and each of
      * them before a line break: of the strings of one character at most,
-     * it refuses those of one character that is neither. The edits put in
-     * a handful of characters, so a handful of near misses are found, and
-     * the search ends whatever the count.
+     * it refuses those of one character that is none of the three, 253
+     * bytes. The list stalls at a handful of them, then puts every byte
+     * in: each is found, and the search ends whatever the count.
      */
     #[Test]
     public function test_fewer_near_misses_than_asked_for_says_how_many_were_found(): void
@@ -692,7 +900,7 @@ final class NearMissTest extends TestCase
                 (new SampleGenerator(seed: 1))->generateNearMisses('/^[ab]?$/', $count, 0, 1);
                 $this->fail('That many near misses were drawn.');
             } catch (SampleGenerationException $exception) {
-                $this->assertMatchesRegularExpression('{^Only [2-9] different near misses of /\^\[ab\]\?\$/ were found, '.$count.' were asked for\.$}', $exception->getMessage());
+                $this->assertSame('Only 253 different near misses of /^[ab]?$/ were found, '.$count.' were asked for.', $exception->getMessage());
                 $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
                 $this->assertSame('regex.generate.tooFew', $exception->errorCode->value);
             }
@@ -735,8 +943,9 @@ final class NearMissTest extends TestCase
 
     /**
      * No near miss is asked for with a count of none; a negative count is
-     * the caller's mistake, as a negative length is. The pattern and the
-     * bounds are judged first, whatever the count.
+     * the caller's mistake, as a negative length is. The count is judged
+     * first, then the bounds, then the pattern: a count of none still has
+     * wrong bounds told, and a pattern that does not parse.
      */
     #[Test]
     public function test_the_count_of_near_misses_is_none_or_more(): void
@@ -753,6 +962,21 @@ final class NearMissTest extends TestCase
 
         try {
             (new SampleGenerator())->generateNearMisses('/^a+$/', 0, minLength: 4, maxLength: 2);
+            $this->fail('Wrong bounds were taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+        }
+
+        // The count before the bounds, and the bounds before the pattern.
+        try {
+            (new SampleGenerator())->generateNearMisses('/(/', -4, minLength: 4, maxLength: 2);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
+        }
+
+        try {
+            (new SampleGenerator())->generateNearMisses('/(/', 0, minLength: 4, maxLength: 2);
             $this->fail('Wrong bounds were taken.');
         } catch (SampleGenerationException $exception) {
             $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
@@ -797,6 +1021,63 @@ final class NearMissTest extends TestCase
         }
 
         return false;
+    }
+
+    /**
+     * A call of the generator made in a PHP of its own, where the engine
+     * is watched: preg_match() is declared in the engine's namespace
+     * before the engine runs, and notes the length of each subject the
+     * engine gives it.
+     *
+     * @param list<int|null> $arguments what follows the pattern
+     *
+     * @return array{given: list<int>, code: string, message: string}
+     */
+    private static function watched(string $pattern, int $seed, string $method, array $arguments): array
+    {
+        $code = <<<'CHILD'
+            namespace PHPRegex\Parser\Engine {
+                function preg_match(string $pattern, string $subject, &$matches = null, int $flags = 0, int $offset = 0): int|false
+                {
+                    if (PcreEngine::class === (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['class'] ?? null)) {
+                        $GLOBALS['given'][] = \strlen($subject);
+                    }
+
+                    return \preg_match($pattern, $subject, $matches, $flags, $offset);
+                }
+            }
+
+            namespace {
+                require $argv[1];
+                $GLOBALS['given'] = [];
+                $said = ['code' => '', 'message' => ''];
+                try {
+                    (new PHPRegex\Generator\SampleGenerator(seed: (int) $argv[3]))->{$argv[4]}(base64_decode($argv[2]), ...json_decode($argv[5], true));
+                } catch (PHPRegex\Generator\Exception\SampleGenerationException $exception) {
+                    $said = ['code' => $exception->errorCode->value, 'message' => $exception->getMessage()];
+                }
+                echo json_encode(['given' => $GLOBALS['given']] + $said, \JSON_INVALID_UTF8_SUBSTITUTE);
+            }
+            CHILD;
+        $process = proc_open([\PHP_BINARY, '-d', 'auto_prepend_file=', '-r', $code, '--', \dirname(__DIR__, 3).'/vendor/autoload.php', base64_encode($pattern), (string) $seed, $method, (string) json_encode($arguments)], ProcessPipes::descriptors(), $pipes);
+        self::assertIsResource($process);
+        [$output, $error] = ProcessPipes::drain($pipes);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $answer = json_decode($output, true);
+        self::assertIsArray($answer, 'No answer from the child: '.$output.$error);
+        self::assertIsArray($answer['given'] ?? null);
+        self::assertIsString($answer['code'] ?? null);
+        self::assertIsString($answer['message'] ?? null);
+        $given = [];
+        foreach ($answer['given'] as $length) {
+            self::assertIsInt($length);
+            $given[] = $length;
+        }
+
+        return ['given' => $given, 'code' => $answer['code'], 'message' => $answer['message']];
     }
 
     /**

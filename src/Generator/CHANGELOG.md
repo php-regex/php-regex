@@ -65,7 +65,10 @@ CHANGELOG
    others. Where fewer were found than asked for, it throws with the code
    `regex.generate.tooFew` and says how many were found, which is not how
    many the pattern has: the search ends once 8,192 draws in a row bring
-   nothing new, whatever the count.
+   nothing new, whatever the count, and sooner for long samples, once the
+   draws in a row that brought nothing new held 524,288 bytes: a list of
+   ten samples of 50,000 bytes of `/^a+$/`, which has one, is refused after
+   eleven such draws, in a message that counts them, where it took 320.
  * `SampleGenerator::generateNearMiss(string $regex, int $minLength = 0, ?int
    $maxLength = null)` gives a string the pattern refuses, one edit away from
    a string it matches: a character removed, added or changed, or two
@@ -81,10 +84,19 @@ CHANGELOG
    has the character it refuses as its near miss; then the usual
    characters, and last a line break, the control characters and, without
    `u`, a high byte. Sixteen strings the engine gives up on end the search,
-   in a message that counts them.
+   in a message that counts them. The word a rule forbids comes first:
+   where a negative lookahead writes a word, as `/^(?!.*admin)\w+$/`, the
+   sample that holds the word is the near miss when the engine refuses it
+   one edit away from a string it matches. Long strings end the search
+   sooner, the samples edited holding 524,288 bytes in all and the edits
+   given to the engine 67,108,864, and under a most no draw is made
+   without it.
  * `SampleGenerator::generateNearMisses(string $regex, int $count, int
    $minLength = 0, ?int $maxLength = null)` gives near misses no two alike,
-   in the order drawn, with the contract of `generateDistinct()`.
+   in the order drawn, with the contract of `generateDistinct()`. A list
+   that stalls draws wider: the near misses found are passed over and every
+   character is put in a sample, so that `/\d+/` asked for ten has them,
+   and `/^a$/` its 255 of one byte.
  * `Faker\SampleProvider`, a provider for `fakerphp/faker` 1.17 or later,
    which the package suggests: `regexSample()` and `regexNearMiss()`, seeded
    by Faker and usable under `unique()`, a sample being drawn wider than
@@ -104,6 +116,16 @@ CHANGELOG
    took twelve, and a length with no sample is refused after a few draws,
    bounded by the bytes drawn in all: eight samples the engine gives up on
    end the search, and a draw far past the most is not given to the engine.
+   The strings tried for one sample hold 524,288 bytes at most past the
+   first two draws, the texts read against a lookahead included, and the
+   message then says how many were tried; no clock is read. Under `u`, a
+   fewest whose characters take more bytes than the longest sample holds is
+   refused with `regex.generate.invalidLength` before a draw where the
+   pattern tells, as `/^é+$/u` asked for 600,000, and the sample that would
+   pass the longest names the pattern and the lengths asked for.
+ * A word boundary at an end of the match has the character it reads
+   counted in the length, as the text of a lookahead is: `/^ {1,3}\b/`
+   asked for two bytes gives a space and a letter, where it gave nothing.
  * Under a most, the text a lookahead reads is drawn at its fewest first,
    so that `/x(?=(?:a{1,40}b){1,40}c)/` has its samples of two to eight
    characters; a recursion is drawn as deep as the length asked for, and
