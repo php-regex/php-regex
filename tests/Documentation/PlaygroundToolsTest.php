@@ -431,7 +431,7 @@ final class PlaygroundToolsTest extends TestCase
     #[DataProvider('provideDrivers')]
     public function test_transpile_refuses_a_bad_rust_regex_version(string $driver, string $root): void
     {
-        foreach (['latest', '1.8', '2.0'] as $version) {
+        foreach (['latest', '1.8', '2.0', '1.09'] as $version) {
             $answer = self::transpile($driver, $root, '/a/', 'rust', ['rustRegexVersion' => $version]);
 
             $this->assertNull($answer['transpile'], $version);
