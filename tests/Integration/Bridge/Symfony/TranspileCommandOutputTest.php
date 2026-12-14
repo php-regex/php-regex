@@ -275,6 +275,37 @@ final class TranspileCommandOutputTest extends TestCase
     }
 
     /**
+     * The release of the regex crate the pattern runs on decides what is
+     * carried, the start of a word from regex 1.10, and what is written
+     * around; a release that names none is a usage error, as the CLI reads
+     * it.
+     */
+    #[Test]
+    public function test_the_rust_regex_version_decides_what_is_carried(): void
+    {
+        // Oracle: "[[:<:]]" is the start of a word, and the first alternative gives its last "b" back.
+        $this->assertSame([1, 0], [preg_match('/[[:<:]]a/', 'b a'), preg_match('/[[:<:]]a/', 'ba')]);
+        $this->assertSame(1, preg_match('/ab*b|ab*c/', 'abbc', $match));
+        $this->assertSame('abb', $match[0]);
+
+        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+
+        $this->assertSame(1, $tester->execute(['pattern' => '/[[:<:]]a/', '--dialect' => 'rust']));
+        $this->assertSame(0, $tester->execute(['pattern' => '/[[:<:]]a/', '--dialect' => 'rust', '--rust-regex-version' => '1.10']));
+        $this->assertStringContainsString('(?-u:\b{start})a', $tester->getDisplay());
+
+        $this->assertSame(0, $tester->execute(['pattern' => '/ab*b|ab*c/', '--dialect' => 'rust']));
+        $this->assertStringContainsString('a(?:b+)?b|ab*c', $tester->getDisplay());
+        $this->assertSame(0, $tester->execute(['pattern' => '/ab*b|ab*c/', '--dialect' => 'rust', '--rust-regex-version' => '1.13.2']));
+        $this->assertStringContainsString('ab*b|ab*c', $tester->getDisplay());
+        $this->assertStringNotContainsString('Before 1.13.1', $tester->getDisplay());
+
+        $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.8']));
+        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', $tester->getDisplay());
+        $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'python', '--rust-regex-version' => 'one']));
+    }
+
+    /**
      * @param array<string, string|null> $input
      *
      * @return array{int, string}
