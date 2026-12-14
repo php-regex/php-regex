@@ -93,8 +93,10 @@ final class TestCaseGenerator extends AbstractNodeVisitor
 
     /**
      * Visits a RegexNode and generates test cases for its pattern, each one
-     * checked against the running engine: preg_match() gives 1 on every
-     * matching case and 0 on every non-matching one. A pattern the engine
+     * checked by PCRE2's interpreter, the running one: it gives 1 on every
+     * matching case and 0 on every non-matching one, where preg_match(),
+     * which runs the JIT by default, answers otherwise in the cases
+     * SampleGenerator::generate() lists. A pattern the engine
      * refuses has no case. The non-matching cases start with one near
      * miss, a matching case with one edit the engine refuses, and go on
      * with the cases built from the pattern.

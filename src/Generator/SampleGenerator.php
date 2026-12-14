@@ -404,7 +404,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     /**
      * Asks the running engine what a class or a property holds, and checks
-     * each sample.
+     * each sample: PCRE2's interpreter, never its JIT.
      */
     private readonly PcreEngine $engine;
 
@@ -451,6 +451,15 @@ final class SampleGenerator extends AbstractNodeVisitor
      * A sample the running engine matches. Visiting the tree draws a sample
      * from it alone, which an assertion, a condition or a backreference may
      * make wrong; this draws again and checks each one with the engine.
+     *
+     * The check is that of PCRE2's interpreter: its JIT, which crashes PHP
+     * on some pattern and subject pairs, is never given a drawn subject.
+     * preg_match(), which runs the JIT by default, answers otherwise in
+     * three known cases: a long sample of a group that is repeated, which
+     * exhausts the stack of the JIT; from PCRE2 10.43, a lookbehind of
+     * several lengths that ends in a possessive repeat, an atomic group
+     * or "\R"; and, from PCRE2 10.44 and given no $matches, a recursion
+     * that may match nothing.
      *
      * The engine reads the pattern as it spells what the target means: a
      * property it reads otherwise is written as it reads the target's (see
@@ -554,7 +563,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      * A near miss: a string the running engine refuses, one edit away from
      * a string it matches, a character removed, added or changed, or two
      * neighbours swapped. It holds the length asked for, counted as
-     * generate() counts it. A seed draws the same one.
+     * generate() counts it. A seed draws the same one. Both answers are
+     * those of PCRE2's interpreter, as for generate().
      *
      * The string it is one edit away from is a sample of the pattern: one
      * drawn for the near miss, then the shortest and the longest the

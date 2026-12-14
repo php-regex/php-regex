@@ -28,7 +28,7 @@ Documentation: [php-regex.com](https://php-regex.com) — the [API reference](ht
 Features
 --------
 
-- Generates a random string the pattern matches, from the parsed AST, and checks it with the running engine
+- Generates a random string the pattern matches, from the parsed AST, and checks it with PCRE2's interpreter, the running one
 - Samples of a length: a fewest and a most, counted in characters under `u`, in bytes otherwise
 - Distinct samples: as many as asked for, no two alike
 - Near misses: a string the pattern refuses, one edit away from a string it matches, for the negative cases of a test; one, or as many as asked for, no two alike
@@ -56,13 +56,14 @@ Configuration
 - `parser` (`?RegexParser`, default `null`, first argument of `SampleGenerator` and only one of `TestCaseGenerator`): reads and judges every pattern `generate()` takes, and the patterns of the samples `TestCaseGenerator` draws, with its options and its target; `null` builds `RegexParser::create()` on the first pattern
 - `maxRepetition` (int, default `3`, second argument of `SampleGenerator`): extra repetitions drawn for `*`, `+` and `{n,}`
 - `seed` (`?int`, default `null`, third argument of `SampleGenerator`): locks the random source of the instance for reproducible samples; each sample drawn starts again from it, and the draws `generate()` checks before it settles on one go on from one another
-- What a class or a property holds is asked of the running PCRE engine, which checks every sample and every case
+- What a class or a property holds is asked of the running PCRE engine, whose interpreter checks every sample and every case
 
 Usage
 -----
 
-A sample the running engine matches: `generate()` draws from the pattern and checks each draw
-with `preg_match()`, padding the sample when an assertion asks for text around it, and throws
+A sample PCRE2's interpreter matches: `generate()` draws from the pattern and checks each draw
+with the running engine, its JIT left out (the [known limits](#known-limits) say where the two differ),
+padding the sample when an assertion asks for text around it, and throws
 `SampleGenerationException` when no draw matches:
 
 ```php
@@ -95,8 +96,8 @@ characters under `u` and in bytes otherwise. The length is the sample's, the sub
 match, and the text an assertion reads around it. The pattern decides what its matches hold: no other text is
 added to reach a length none of them has, and such a length throws `SampleGenerationException`, which names the
 lengths the matches hold as far as they are known (every match holds them, or no match lies outside them) and says
-when a sample holds more than its match. `$minLength` is 1,048,576 at most, the bytes of the longest sample drawn.
-A negative length, a most below the fewest or a fewest past that bound throws it with the code
+when a sample holds more than its match. `$minLength` is 1,048,576 at most, the bytes of the longest sample drawn,
+and a most past that bound is the bound. A negative length, a most below the fewest or a fewest past that bound throws it with the code
 `regex.generate.invalidLength`:
 
 ```php
@@ -150,7 +151,7 @@ try {
 
 A near miss is a string the pattern refuses, one edit away from a string it matches: a character removed, added or
 changed, or two neighbours swapped. It is the negative case a test of a rule needs, close enough to a match that a
-rule written too loosely would take it. The running engine checks both: it refuses the near miss, and matches the
+rule written too loosely would take it. PCRE2's interpreter checks both: it refuses the near miss, and matches the
 string one edit away. The lengths bound the near miss itself.
 
 The string one edit away is a sample: one drawn for the near miss, then the shortest and the longest the pattern
@@ -223,13 +224,6 @@ Faker finds a formatter by its name when it is called, so a static analyser does
 `Faker\Generator`: where the call must be typed, call the provider itself, `(new SampleProvider($faker))->regexSample(…)`.
 The provider takes the parser that reads its patterns as a second argument, as the generators do.
 
-Two limits are known. A pattern whose lookaheads each ask for a character no later one may repeat, as the pangram
-pattern `/^(?=.*(?=(([A-Z]).*(?(1)\1)))(?!.+\2)){26}/i`, which matches the twenty-six letters and nothing less, has
-no sample: `SampleGenerationException` says none was found. And a sample of a pattern whose `\K` moves the start
-of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is one `preg_match()` matches when it is given no
-`$matches`: asked for the groups of such a match, PHP returns `false` with the warning "Get subpatterns list
-failed".
-
 Visiting the tree draws from the tree alone, unchecked; a sample, made reproducible with a seed:
 
 ```php
@@ -241,8 +235,8 @@ $generator = new SampleGenerator(seed: 42);
 echo RegexParser::create()->parse('/[A-Z]{3}-\d{4}/')->accept($generator), PHP_EOL; // VEL-0403
 ```
 
-Test cases, matching and not, each one checked against the running engine (`preg_match()`
-gives 1 on every matching case, 0 on every non-matching one). The non-matching cases start with one near
+Test cases, matching and not, each one checked by PCRE2's interpreter (it gives 1 on every
+matching case, 0 on every non-matching one). The non-matching cases start with one near
 miss, a matching case with one edit the engine refuses, and go on with the cases built from the pattern:
 
 ```php
@@ -269,7 +263,32 @@ try {
 }
 ```
 
-The [Toolkit facade](https://php-regex.com/reference/api/) checks each sample against the running engine and retries before settling.
+The [Toolkit facade](https://php-regex.com/reference/api/) checks each sample with PCRE2's interpreter and retries before settling.
+
+Known limits
+------------
+
+- A pattern whose lookaheads each ask for a character no later one may repeat, as the pangram pattern
+  `/^(?=.*(?=(([A-Z]).*(?(1)\1)))(?!.+\2)){26}/i`, which matches the twenty-six letters and nothing less, has no
+  sample: `SampleGenerationException` says none was found.
+- A length only a backreference reaches, or the text that follows an `(*ACCEPT)`, is not found: `/^(.+)\1+$/`
+  matches seven times one character and `/^(a(*ACCEPT)b)c$/` matches `ac`, and asked for seven and for two
+  characters they throw `SampleGenerationException`, whose message says that no sample of that length was drawn.
+- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs
+  by default (`pcre.jit=1`), is never given a drawn subject, since it
+  [crashes PHP on some of them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It answers otherwise in
+  two cases. A long sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)`
+  gives a sample for which `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2
+  10.43, where a lookbehind takes several lengths, the JIT does not hold a possessive repeat, an atomic group or
+  `\R` at the end of one as the interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT
+  refuses, and `a!` is a near miss of `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of
+  `TestCaseGenerator` hold the same two.
+- A sample of a recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is one `preg_match()`
+  matches when it is given `$matches`: given none, from PCRE2 10.44, which PHP 8.4 bundles, it returns `false`
+  with "Internal error", as `preg_replace()` does.
+- A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
+  the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
+  PHP returns `false` with the warning "Get subpatterns list failed".
 
 Documentation
 -------------

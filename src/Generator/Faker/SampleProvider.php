@@ -23,7 +23,7 @@ use PHPRegex\Parser\RegexParser;
 
 /**
  * A Faker provider of the strings a pattern matches, and of the near misses
- * it refuses, each checked by the running engine:
+ * it refuses, each checked by PCRE2's interpreter, the running one:
  *
  *     $faker->addProvider(new SampleProvider($faker));
  *     $faker->regexSample('/^[A-Z]{3}-\d{4}$/');   // "QKD-0482"

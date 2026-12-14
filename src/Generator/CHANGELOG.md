@@ -58,10 +58,14 @@ CHANGELOG
  * `SampleGenerator::generateDistinct(string $regex, int $count, int
    $minLength = 0, ?int $maxLength = null)` gives samples no two alike, in
    the order drawn. A count of 0 gives none, and a negative one throws with
-   the code `regex.generate.invalidCount`. A pattern that matches fewer
-   strings throws with the code `regex.generate.tooFew` and says how many
-   were found: the search ends once 8,192 draws in a row bring nothing new,
-   whatever the count.
+   the code `regex.generate.invalidCount`. The first sample is the one
+   `generate()` gives, and a list that stalls draws wider: a class then
+   gives any of the printable characters it holds, a letter either case
+   under `i`, and an alternation each of its branches as often as the
+   others. Where fewer were found than asked for, it throws with the code
+   `regex.generate.tooFew` and says how many were found, which is not how
+   many the pattern has: the search ends once 8,192 draws in a row bring
+   nothing new, whatever the count.
  * `SampleGenerator::generateNearMiss(string $regex, int $minLength = 0, ?int
    $maxLength = null)` gives a string the pattern refuses, one edit away from
    a string it matches: a character removed, added or changed, or two
@@ -71,13 +75,45 @@ CHANGELOG
    `SampleGenerationException` with the code `regex.generate.noNearMiss`; a
    pattern the engine does not compile throws it with `regex.pcre.runtime`.
    The edits most likely to be refused are tried first, on a sample drawn
-   and on the shortest and the longest the pattern has.
+   and on the shortest and the longest the pattern has: a character outside
+   a class, a character type, a property or the dot of the pattern, so that
+   a rule on what a text may hold, as `/^[^\x00]*$/` or `/^[\x20-\x7e]+$/`,
+   has the character it refuses as its near miss; then the usual
+   characters, and last a line break, the control characters and, without
+   `u`, a high byte. Sixteen strings the engine gives up on end the search,
+   in a message that counts them.
  * `SampleGenerator::generateNearMisses(string $regex, int $count, int
    $minLength = 0, ?int $maxLength = null)` gives near misses no two alike,
    in the order drawn, with the contract of `generateDistinct()`.
  * `Faker\SampleProvider`, a provider for `fakerphp/faker` 1.17 or later,
    which the package suggests: `regexSample()` and `regexNearMiss()`, seeded
-   by Faker and usable under `unique()`.
+   by Faker and usable under `unique()`, a sample being drawn wider than
+   `generate()` draws it so that two strings of one pattern differ.
+ * A sample is one PCRE2's interpreter matches, and a near miss one it
+   refuses: the JIT, which crashes PHP on some subjects, is never given a
+   drawn one. The README lists where `preg_match()`, which runs the JIT by
+   default, answers otherwise: a long sample that exhausts the stack of the
+   JIT, a lookbehind of several lengths that ends in a possessive repeat, an
+   atomic group or `\R` from PCRE2 10.43, and a recursion that may match
+   nothing, for which the call given no `$matches` returns `false` from
+   PCRE2 10.44.
+ * A length is an integer up to the longest sample: a most past 1,048,576 is
+   that bound, whatever the number, and a fewest past it is refused before
+   the pattern is read. A sample of a length is drawn in time that follows
+   the length, a million characters of `/^a*$/` in about a second where they
+   took twelve, and a length with no sample is refused after a few draws,
+   bounded by the bytes drawn in all: eight samples the engine gives up on
+   end the search, and a draw far past the most is not given to the engine.
+ * Under a most, the text a lookahead reads is drawn at its fewest first,
+   so that `/x(?=(?:a{1,40}b){1,40}c)/` has its samples of two to eight
+   characters; a recursion is drawn as deep as the length asked for, and
+   `\X` under `u` takes the marks it needs. A length only a backreference
+   reaches, or the text after an `(*ACCEPT)`, is not found, and the message
+   says that none of that length was drawn.
+ * Without `u`, a negated class that leaves out all of ASCII is drawn as a
+   single high byte: `/^[^\x00-\x7f]$/` and `/^[^[:ascii:]]$/`, which had no
+   sample, have one, and `/[^\x00-\x7f]/` gives one byte where it gave the
+   two of `é`.
  * `TestCaseGenerator` puts one near miss, a matching case with one edit
    the engine refuses, first among the non-matching cases, ahead of the
    ones it gave before: `/\d{3}-\d{4}/` gives `000-0!000`, `00.000` and
