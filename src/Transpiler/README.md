@@ -295,7 +295,13 @@ ASCII under `(?i)` that may have another case for the crate and none for the
 running PCRE2, or the reverse. Each reads its own Unicode, 16 from regex 1.11
 and from PCRE2 10.45: such a character is any one that has another case and,
 before PCRE2 10.45, any one at all, so the same pattern may be written
-otherwise there, and matches the same. With the characters around it, one
+otherwise there, and matches the same. What a property holds is the crate's
+Unicode to tell as well, a script and its extensions being one set in one
+version and two in the next: `\p{…}`, and a class that holds one, is the same
+as an item written alike and is taken for any character or class written
+otherwise, whatever the running PCRE2 reads for both
+(`/\p{sc:Thai}x*x|\p{scx:Thai}x*y/u` is written
+`\p{sc=Thai}(?:x+)?x|\p{scx=Thai}x*y`). With the characters around it, one
 that may be either is one run or several items, and a class under `(?i)` that
 holds one is the same as another class for some tables only; the crate takes
 out what alternatives start with when each is several items, as far as they
