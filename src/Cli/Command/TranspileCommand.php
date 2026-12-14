@@ -89,7 +89,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         try {
             $transpiler = new Transpiler($regex->parser());
 
-            $result = $transpiler->transpile($args['pattern'], $args['dialect'], new TranspileOptions(pythonVersion: $args['pythonVersion']));
+            $result = $transpiler->transpile($args['pattern'], $args['dialect'], new TranspileOptions(pythonVersion: $args['pythonVersion'], rustRegexVersion: $args['rustRegexVersion']));
 
             if ('json' === $args['format']) {
                 $points = $range->points($args['pattern']);
@@ -130,26 +130,28 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         return new Options(Arguments::Pattern, [
             Option::value('--dialect', '<dialect>', 'Dialect (js, html, python, go, rust)', ['-d']),
             Option::value('--python-version', '<x.y>', 'The Python release the pattern runs on (3.11 carries atomic groups)'),
+            Option::value('--rust-regex-version', '<x.y[.z]>', 'The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)'),
             Option::value('--format', '<format>', 'Output format (console, json)'),
             Option::flag('--json', 'Same as --format=json'),
-        ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--format=json]\n");
+        ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--rust-regex-version=<x.y[.z]>] [--format=json]\n");
     }
 
     /**
      * @param array<int, string> $args
      *
-     * @return array{pattern: string, dialect: string, format: string, pythonVersion: ?string, error: ?string}
+     * @return array{pattern: string, dialect: string, format: string, pythonVersion: ?string, rustRegexVersion: ?string, error: ?string}
      */
     private function parseArguments(array $args): array
     {
         $parsed = self::options()->parse($args);
         if (null !== $parsed->error) {
-            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => $parsed->error];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'rustRegexVersion' => null, 'error' => $parsed->error];
         }
 
         $dialect = 'js';
         $format = 'console';
         $pythonVersion = null;
+        $rustRegexVersion = null;
         foreach ($parsed->options as $option) {
             if ('--json' === $option->name) {
                 $format = 'json';
@@ -157,20 +159,22 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
                 $format = Ascii::lower((string) $option->value);
             } elseif ('--python-version' === $option->name) {
                 $pythonVersion = (string) $option->value;
+            } elseif ('--rust-regex-version' === $option->name) {
+                $rustRegexVersion = (string) $option->value;
             } else {
                 $dialect = Ascii::lower((string) $option->value);
             }
         }
 
         if (!\in_array($format, ['console', 'json'], true)) {
-            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => 'Invalid value for --format. Use console or json.'];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'rustRegexVersion' => null, 'error' => 'Invalid value for --format. Use console or json.'];
         }
 
         try {
             Dialect::fromName($dialect);
-            new TranspileOptions(pythonVersion: $pythonVersion);
+            new TranspileOptions(pythonVersion: $pythonVersion, rustRegexVersion: $rustRegexVersion);
         } catch (InvalidRegexOptionException $e) {
-            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'error' => $e->getMessage()];
+            return ['pattern' => '', 'dialect' => '', 'format' => '', 'pythonVersion' => null, 'rustRegexVersion' => null, 'error' => $e->getMessage()];
         }
 
         return [
@@ -178,6 +182,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
             'dialect' => $dialect,
             'format' => $format,
             'pythonVersion' => $pythonVersion,
+            'rustRegexVersion' => $rustRegexVersion,
             'error' => null,
         ];
     }
