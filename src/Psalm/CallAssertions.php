@@ -119,10 +119,11 @@ final class CallAssertions
     private static ?\WeakMap $compared = null;
 
     /**
-     * The && and || read, each with the outermost one it is an operand of;
-     * null until one is read.
+     * The && and || read, each with the outermost one it is an operand of
+     * and with the classes it was read in, "" outside one; null until one
+     * is read.
      *
-     * @var \WeakMap<BinaryOp, true>|null
+     * @var \WeakMap<BinaryOp, array<string, true>>|null
      */
     private static ?\WeakMap $marked = null;
 
@@ -247,14 +248,17 @@ final class CallAssertions
      * reaches, the outermost: the && and || it is made of, and each of
      * their operands once. A chain of calls is one condition, however long,
      * and the operations it is made of are read no more when Psalm reaches
-     * them.
+     * them. Psalm analyses a method of a trait once for each class that
+     * uses it, and self::$matches names another property in each: the
+     * condition is read once for each class.
      *
      * @return int the nodes read
      */
     public static function mark(BinaryOp $condition, StatementsSource $source, ?string $self): int
     {
         $marked = self::$marked ??= new \WeakMap();
-        if (isset($marked[$condition])) {
+        $class = $self ?? '';
+        if (isset($marked[$condition][$class])) {
             return 0;
         }
 
@@ -268,7 +272,7 @@ final class CallAssertions
         while ([] !== $pending) {
             $node = array_pop($pending);
             if ($node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr) {
-                $marked[$node] = true;
+                $marked[$node] = ($marked[$node] ?? []) + [$class => true];
                 $operations[] = $node;
                 $pending[] = $node->left;
                 $pending[] = $node->right;

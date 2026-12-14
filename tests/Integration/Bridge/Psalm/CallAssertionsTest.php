@@ -241,6 +241,32 @@ final class CallAssertionsTest extends TestCase
         yield '160 calls' => ['calls' => 160];
     }
 
+    /**
+     * Psalm analyses a method of a trait once for each class that uses it,
+     * over the same nodes, and self::$m names another property in each: a
+     * condition read for one class is read again for the next, and once
+     * for each.
+     */
+    #[Test]
+    public function test_call_assertions_read_a_condition_again_for_another_class(): void
+    {
+        $analyzer = self::analyzer();
+        $condition = self::condition("preg_match('/(x)/', \$s, self::\$m) && preg_match('/(a)/', \$t, self::\$m)");
+        $call = $condition->left;
+        $this->assertInstanceOf(FuncCall::class, $call);
+
+        $read = [];
+        foreach (['App\First', 'App\Second'] as $class) {
+            $read[$class] = [CallAssertions::mark($condition, $analyzer, $class), CallAssertions::mark($condition, $analyzer, $class)];
+
+            // The right call writes the property of that class again: the left one says nothing of it.
+            $this->assertFalse(CallAssertions::assertOnResult($analyzer, $class, $call, [new Possibilities(2, [new Truthy()])], []), $class);
+        }
+
+        $nodes = \count((new NodeFinder())->find($condition, static fn (Node $node): bool => true));
+        $this->assertSame(['App\First' => [$nodes, 0], 'App\Second' => [$nodes, 0]], $read);
+    }
+
     private static function condition(string $code): BinaryOp
     {
         $statements = (new ParserFactory())->createForHostVersion()->parse('<?php '.$code.';') ?? [];
