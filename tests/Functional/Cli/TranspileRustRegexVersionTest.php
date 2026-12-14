@@ -69,6 +69,12 @@ final class TranspileRustRegexVersionTest extends TestCase
 
         $this->assertSame(2, $code);
         $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', $errors);
+
+        // A number with a leading zero names no release: "1.09" is not 1.9.
+        [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=rust', '--rust-regex-version=1.09']);
+
+        $this->assertSame(2, $code);
+        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.09" given.', $errors);
     }
 
     #[Test]

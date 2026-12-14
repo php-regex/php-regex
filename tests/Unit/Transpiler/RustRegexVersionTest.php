@@ -664,6 +664,14 @@ final class RustRegexVersionTest extends TestCase
         yield 'a trailing newline' => ['version' => "1.10\n"];
         yield 'a fourth number' => ['version' => '1.10.0.1'];
         yield 'a leading v' => ['version' => 'v1.10'];
+        // A number is written without a leading zero: "1.09" is no way to say 1.9.
+        yield 'a minor with a leading zero' => ['version' => '1.09'];
+        yield 'a minor with a leading zero, 1.10 read as a number' => ['version' => '1.010'];
+        yield 'a patch with a leading zero' => ['version' => '1.10.01'];
+        yield 'a patch of two zeros' => ['version' => '1.10.00'];
+        yield 'a major with a leading zero' => ['version' => '01.10'];
+        yield 'a trailing carriage return' => ['version' => "1.10\r"];
+        yield 'a newline before the patch' => ['version' => "1.10\n.2"];
     }
 
     #[Test]

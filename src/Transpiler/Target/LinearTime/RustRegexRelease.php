@@ -51,11 +51,12 @@ final class RustRegexRelease
 
     /**
      * Whether the version names a release a pattern is written for: "1.x"
-     * or "1.x.y", from 1.9 on.
+     * or "1.x.y", from 1.9 on. A number is written as the crate writes it,
+     * without a leading zero: "1.09" is no 1.9, nor "1.010" a 1.10.
      */
     public static function accepts(string $version): bool
     {
-        return 1 === LibraryPcre::match('/^1\.(\d+)(?:\.\d+)?$/D', $version, $numbers) && (int) $numbers[1] >= self::OLDEST_MINOR;
+        return 1 === LibraryPcre::match('/^1\.(0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/D', $version, $numbers) && (int) $numbers[1] >= self::OLDEST_MINOR;
     }
 
     /**

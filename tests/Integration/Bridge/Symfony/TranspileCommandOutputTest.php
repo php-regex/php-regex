@@ -303,6 +303,8 @@ final class TranspileCommandOutputTest extends TestCase
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.8']));
         $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', $tester->getDisplay());
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'python', '--rust-regex-version' => 'one']));
+        $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.010']));
+        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.010" given.', $tester->getDisplay());
     }
 
     /**

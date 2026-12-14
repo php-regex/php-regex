@@ -231,10 +231,13 @@ final class TranspileToolTest extends TestCase
         $tool = ToolCatalog::create()->get('regex_transpile')->tool;
 
         foreach (['rust', 'python'] as $dialect) {
-            $result = $tool->execute(['pattern' => '/a/', 'dialect' => $dialect, 'rust_regex_version' => '1.8']);
+            // A number with a leading zero names no release: "1.09" is not 1.9.
+            foreach (['1.8', '1.09', '1.10.01'] as $version) {
+                $result = $tool->execute(['pattern' => '/a/', 'dialect' => $dialect, 'rust_regex_version' => $version]);
 
-            $this->assertTrue($result->isError, $dialect);
-            $this->assertSame(['error' => '"rust_regex_version" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', 'stage' => 'usage'], $result->structured, $dialect);
+                $this->assertTrue($result->isError, $dialect.' '.$version);
+                $this->assertSame(['error' => '"rust_regex_version" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "'.$version.'" given.', 'stage' => 'usage'], $result->structured, $dialect.' '.$version);
+            }
         }
     }
 
