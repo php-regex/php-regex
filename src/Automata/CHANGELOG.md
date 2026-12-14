@@ -31,8 +31,8 @@ CHANGELOG
    which the target need not be.
  * `IntersectionResult`, `SubsetResult`, `EquivalenceResult` and
    `MatchEquivalenceResult` implement `JsonSerializable`: `json_encode()` of
-   a result gives the document Laravel's `regex:compare --format=json`
-   writes for it, `{equivalent, counterexample, left_only_example,
+   a result writes it under the keys Laravel's `regex:compare --format=json`
+   writes it under, `{equivalent, counterexample, left_only_example,
    right_only_example, target}`, `{subset, counterexample, target}`,
    `{disjoint, example, target}` and, for a match equivalence, `{equivalent,
    counterexample, target}`, with the target as `PcreTarget::toArray()` names

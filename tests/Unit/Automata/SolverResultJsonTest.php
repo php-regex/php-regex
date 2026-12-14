@@ -25,9 +25,10 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * json_encode() of a solver result gives the document a compare command
- * writes for it: the verdict and its examples under snake_case keys, then
- * the target the patterns were read for, as PcreTarget::toArray() names it.
+ * json_encode() of a solver result writes it under the keys a compare
+ * command writes it under, which that command's document holds among
+ * others: the verdict and its examples under snake_case keys, then the
+ * target the patterns were read for, as PcreTarget::toArray() names it.
  */
 final class SolverResultJsonTest extends TestCase
 {
