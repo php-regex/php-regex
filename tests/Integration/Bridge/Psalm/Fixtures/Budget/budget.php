@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Budget;
 
 // Read with maxShapedArraySize="4": a shape of more keys than Psalm keeps is
-// left to the stub.
+// left to Psalm.
 
 function four_keys_are_kept(string $s): void
 {
@@ -28,9 +28,9 @@ function four_keys_are_kept(string $s): void
 
 function five_keys_are_left_to_the_stub(string $s): void
 {
+    // Psalm types $m itself, as its release does (PsalmPluginBudgetTest).
     if (preg_match('/(a)(b)(c)(d)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }
@@ -38,9 +38,9 @@ function five_keys_are_left_to_the_stub(string $s): void
 
 function a_name_counts_as_a_key(string $s): void
 {
+    // Psalm types $m itself, as its release does (PsalmPluginBudgetTest).
     if (preg_match('/(?<x>a)(b)(c)/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }
@@ -48,9 +48,9 @@ function a_name_counts_as_a_key(string $s): void
 
 function optional_keys_count_too(string $s): void
 {
+    // Psalm types $m itself, as its release does (PsalmPluginBudgetTest).
     if (preg_match('/(a)(b)(c)(d)?/', $s, $m)) {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }

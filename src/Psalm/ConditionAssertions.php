@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Psalm;
 
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
@@ -34,6 +35,9 @@ use Psalm\Storage\Possibilities;
  * read the condition of a call that asserts something where it is false
  * from the call's assertions alone, ahead of that cache: there the plugin
  * sets what Psalm reads of the pattern beside its own (psalmReading()).
+ * Psalm 7.39 and later read the groups of the pattern too, and type
+ * $matches from them: where the plugin types $matches, what Psalm reads of
+ * it goes neither into the cache nor beside the plugin's (without()).
  *
  * Whether the running Psalm reads the call's assertions itself is asked of
  * it once, on the first call that has some: where it does, nothing more is
@@ -91,9 +95,12 @@ final class ConditionAssertions
      * no argument names, a subject cast to a string: the call then asserts
      * nothing where it is false, and Psalm reads its own condition.
      *
+     * What Psalm reads of $typed, the argument the plugin types itself, is
+     * left out (without()).
+     *
      * @return list<Possibilities>|null
      */
-    public static function psalmReading(StatementsSource $source, ?string $self, FuncCall $call): ?array
+    public static function psalmReading(StatementsSource $source, ?string $self, FuncCall $call, ?Expr $typed = null): ?array
     {
         if (!PsalmInternals::readsCallAssertionsAlone()) {
             return [];
@@ -108,7 +115,7 @@ final class ConditionAssertions
         }
 
         $reading = [];
-        foreach (PsalmInternals::scrapedAssertions($source, $call, $self) ?? [] as $element) {
+        foreach (self::without(PsalmInternals::scrapedAssertions($source, $call, $self) ?? [], self::id($typed, $self, $source)) as $element) {
             foreach ($element as $variable => $rules) {
                 if (!isset($arguments[$variable])) {
                     return null;
@@ -121,6 +128,35 @@ final class ConditionAssertions
         }
 
         return $reading;
+    }
+
+    /**
+     * What Psalm read, without what it read of the variable the plugin
+     * types itself; an element that read of nothing else goes. Psalm 7.39
+     * and later type $matches from the groups of the pattern, as a list of
+     * strings: beside the plugin's type, Psalm keeps its own in place of
+     * it, without the literals, and under a || reports that the plugin's
+     * does not contain it. Null names no variable, and leaves every one.
+     *
+     * @param Assertions $scraped
+     *
+     * @return Assertions
+     */
+    public static function without(array $scraped, ?string $variable): array
+    {
+        if (null === $variable) {
+            return $scraped;
+        }
+
+        $kept = [];
+        foreach ($scraped as $element) {
+            unset($element[$variable]);
+            if ([] !== $element) {
+                $kept[] = $element;
+            }
+        }
+
+        return $kept;
     }
 
     /**
@@ -157,12 +193,14 @@ final class ConditionAssertions
     /**
      * Writes what holds where the preg_match() call is true in the cache
      * Psalm reads its condition from, unless Psalm reads the assertions just
-     * set on the call itself. What Psalm reads of the pattern follows.
+     * set on the call itself. What Psalm reads of the pattern follows, but
+     * what it reads of $typed, the argument the plugin types itself
+     * (without()).
      *
      * @param list<Possibilities>      $ifTrue
      * @param list<Possibilities>|null $ifFalse
      */
-    public static function cache(StatementsSource $source, ?string $self, FuncCall $call, array $ifTrue, ?array $ifFalse): void
+    public static function cache(StatementsSource $source, ?string $self, FuncCall $call, array $ifTrue, ?array $ifFalse, ?Expr $typed = null): void
     {
         if (true === self::$psalmReadsThem) {
             return;
@@ -176,8 +214,20 @@ final class ConditionAssertions
 
         self::$psalmReadsThem = self::holds($scraped, $ours);
         if (!self::$psalmReadsThem) {
-            PsalmInternals::cacheAssertions($source, $call, [...$ours, ...$scraped]);
+            PsalmInternals::cacheAssertions($source, $call, [...$ours, ...self::without($scraped, self::id($typed, $self, $source))]);
         }
+    }
+
+    /**
+     * Whether Psalm itself reads something of the variable where the call
+     * is true, as 7.39 and later read the $matches of a preg_match() call
+     * from the groups of its pattern. False where Psalm cannot be asked.
+     */
+    public static function psalmReads(StatementsSource $source, ?string $self, FuncCall $call, string $variable): bool
+    {
+        $scraped = PsalmInternals::scrapedAssertions($source, $call, $self) ?? [];
+
+        return self::without($scraped, $variable) !== $scraped;
     }
 
     /**
@@ -224,6 +274,15 @@ final class ConditionAssertions
         if (null !== $variable) {
             PsalmInternals::cacheAssertions($source, $assignment, [[$variable => [[new NestedAssertions($merged)]]]]);
         }
+    }
+
+    /**
+     * The id Psalm names the argument by, or null for no argument and for
+     * one Psalm names by none.
+     */
+    private static function id(?Expr $argument, ?string $self, StatementsSource $source): ?string
+    {
+        return null === $argument ? null : PsalmInternals::variableId($argument, $self, $source);
     }
 
     /**

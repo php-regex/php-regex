@@ -319,6 +319,22 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm types $matches itself where a
+     * preg_match() call without flags returned 1, from the groups of a
+     * constant pattern, as 7.39 and later do: a list of strings, a
+     * non-empty-string for a group that cannot be empty, a key by name
+     * making it a shape that is no list. It reads so the call that is the
+     * condition or its negation, and the call compared with 1 or loosely
+     * with a boolean; earlier releases leave $matches with the type of the
+     * stub. Where the plugin types $matches, its own type stands on every
+     * release.
+     */
+    public static function typesMatchesFromThePattern(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.39');
+    }
+
+    /**
      * Whether the installed Psalm reports every issue during a taint run:
      * Psalm 6 keeps only the taints there (IssueBuffer::add()), so a type
      * check is never reported.

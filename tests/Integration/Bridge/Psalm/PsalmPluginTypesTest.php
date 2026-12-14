@@ -116,7 +116,14 @@ final class PsalmPluginTypesTest extends TestCase
      * kept apart from 7.29 on; and where a call on a subject cast to a
      * string returned 0, [] up to 7.10, which read the plugin's condition,
      * and Psalm's type from 7.11 on, whose own reading of the pattern
-     * speaks of the value cast, which no argument holds.
+     * speaks of the value cast, which no argument holds; and where the
+     * plugin types nothing, a call compared with 1 or loosely with a
+     * boolean, the type of the stub up to 7.38 and from 7.39 on the groups
+     * of the pattern as Psalm reads them itself. Of two compared calls
+     * writing the same $m, such a Psalm keeps the right one's groups past
+     * the condition, where the left one may have left []: the plugin types
+     * neither. Beside one compared call it reads itself, the plugin's call
+     * that writes $m again says nothing of it.
      *
      * @param list<array{pattern: string, subject: string, flags: int-mask<256, 512>, offset: int, returns: int, matches: list<string|list<string|int|null>|null>}> $runs what the engine returns and writes for the call
      */
@@ -218,6 +225,75 @@ final class PsalmPluginTypesTest extends TestCase
                 ['pattern' => '/^(\d+)$/D', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
             ],
         ];
+        yield 'not_narrowed.php identical_to_one()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 30,
+            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+            ],
+        ];
+        yield 'not_narrowed.php loosely_equal_to_false_with_an_early_exit()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 216,
+            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'not_narrowed.php loosely_not_equal_to_true_with_an_early_exit()' => [
+            'file' => 'Types/not_narrowed.php',
+            'line' => 229,
+            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
+            'runs' => [
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_after_a_left_call_compared_with_one()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 85,
+            'expected' => PsalmRun::typesMatchesFromThePattern() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_with_both_calls_compared_with_one()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 99,
+            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                // Where the left call returns 0, the right one never runs: $m is [].
+                ['pattern' => '/(x)/', 'subject' => 'y', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+            ],
+        ];
+        yield 'matches_written_twice.php written_twice_with_flags_after_a_left_call_compared_with_one()' => [
+            'file' => 'Types/matches_written_twice.php',
+            'line' => 147,
+            'expected' => self::offsetPairs("array<array-key, list{'', -1}|list{string, int<0, max>}|string>", 'array<array-key, list{string, int<-1, max>}|string>'),
+            'runs' => [
+                ['pattern' => '/(x)/', 'subject' => 'y', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
+                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => \PREG_OFFSET_CAPTURE, 'offset' => 0, 'returns' => 1, 'matches' => [['ab', 0], ['a', 0], ['b', 1]]],
+            ],
+        ];
+    }
+
+    /**
+     * Where the plugin types nothing, the type of Psalm's stub, or the
+     * groups of the pattern as Psalm 7.39 and later read them themselves.
+     */
+    private static function leftToPsalm(string $groups): string
+    {
+        return PsalmRun::typesMatchesFromThePattern() ? $groups : 'array<array-key, string>';
     }
 
     /**

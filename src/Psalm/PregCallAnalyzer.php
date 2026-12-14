@@ -255,7 +255,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         // $matches leaves its subject as it is.
         $self = $event->getContext()->self;
         if (null !== $type && null !== $matches && 1 === \count($type->getAtomicTypes())) {
-            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [CallAssertions::assertion($call, $matches, Type::getEmptyArrayAtomic())]);
+            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [CallAssertions::assertion($call, $matches, Type::getEmptyArrayAtomic())], $matches);
 
             return;
         }
@@ -312,7 +312,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
 
         $type = CallTypes::matchesType($parser, $pattern, $verdict, 'preg_match', $arguments, $nodeTypes, $codebase);
         if (null !== $type && 1 === \count($type->getAtomicTypes())) {
-            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], []);
+            CallAssertions::assertOnMatch($source, $self, $call, [CallAssertions::assertion($call, $matches, $type->getSingleAtomic())], [], $matches);
         }
     }
 }

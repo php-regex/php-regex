@@ -84,3 +84,14 @@ CHANGELOG
    changes the pattern, the condition the pass before set goes; and on
    Psalm 6, where `if ($found = preg_match(…))` is false, which Psalm 6
    read as where it is true.
+ * Psalm 7.39 and later type `$matches` themselves where a `preg_match()`
+   call returned 1, as a list of strings read from the groups of the
+   pattern: where the plugin types `$matches`, its shape stands alone, where
+   Psalm kept its own list in place of it, without the literals, and under a
+   `||` reported that the shape did not contain it. On the left of a `&&` or
+   a `||` whose right operand writes the variable again, what Psalm reads of
+   the left call goes as the plugin's condition does; beside a left call
+   compared with something, which Psalm reads alone, the right call keeps
+   no condition either. Where the plugin types nothing, as after
+   `1 === preg_match(…)`, `$matches` holds Psalm's list in place of
+   `array<array-key, string>`.

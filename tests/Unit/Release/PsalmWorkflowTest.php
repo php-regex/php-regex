@@ -91,6 +91,21 @@ final class PsalmWorkflowTest extends TestCase
         $this->assertStringContainsString("- { psalm: '7.29', constraint: '7.29.*' }", $job);
     }
 
+    /**
+     * Psalm 7.39 and later type the $matches of a preg_match() call
+     * themselves, from the groups of its pattern: 7.38 is the last release
+     * that leaves it with the type of the stub, the newest the side that
+     * reads the groups.
+     */
+    #[Test]
+    public function test_psalm_job_runs_the_plugin_tests_on_either_side_of_psalm_7_39(): void
+    {
+        $job = self::job('psalm');
+
+        $this->assertStringContainsString("- { psalm: '7.38', constraint: '7.38.*' }", $job);
+        $this->assertStringContainsString("- { psalm: 'newest 7', constraint: '^7.0' }", $job);
+    }
+
     #[Test]
     public function test_psalm_job_pins_its_actions_as_the_other_jobs_do(): void
     {

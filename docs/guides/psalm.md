@@ -6,7 +6,8 @@ head_title: "Psalm and PHP regexes: the PHPRegex plugin"
 
 `php-regex/regex-psalm` is a Psalm plugin that reads the pattern of every
 `preg_*` call. Psalm types `$matches` the same way whatever the pattern,
-`array<array-key, string>`; with the plugin, where `preg_match()` returned 1,
+`array<array-key, string>`, and from Psalm 7.39 on as a list of strings where
+`preg_match()` returned 1; with the plugin, where `preg_match()` returned 1,
 `$matches` is the shape of the pattern, and after `preg_match_all()` too. The
 plugin also reports the patterns the PHP you target refuses and, when asked,
 their ReDoS risks, in the `preg_*` calls and in the static methods of the
@@ -224,6 +225,26 @@ type is right, and the merge keeps the true one. The same holds for any
 function that asserts a shape where it returns true and the empty array
 where it returns false. Psalm 7.30 and later keep both branches apart,
 `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`.
+
+Psalm 7.39 and later type `$matches` themselves where a `preg_match()` call
+without flags returned 1, from the groups of a constant pattern: for
+`/(a)(b)?/`, `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`,
+whatever `maxShapedArraySize`. Where the plugin types `$matches`, its shape
+stands alone on every release, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`. Where
+it types nothing, `$matches` holds Psalm's list in place of
+`array<array-key, string>`: after a call compared with 1, or loosely with
+`true` or `false`, in a `$matches` that is not a variable, and for a shape
+of more keys than `maxShapedArraySize`. Such a Psalm also reads the left call
+of `preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)` itself,
+and would keep the right call's type past the condition, where the left call
+may have left `[]`: the plugin takes that reading back, and `$m` keeps
+`array<array-key, string>` there on every release. A compared call is
+Psalm's to read: from 7.39 on, beside `1 === preg_match('/(x)/', $s, $m)`,
+the right call that writes `$m` again keeps no condition either, and `$m`
+keeps `array<array-key, string>` where earlier releases type it from the
+right call. Where both calls are compared, the plugin types neither, and
+Psalm keeps the right call's list past the condition: this is a limit of
+Psalm.
 
 ### The subject of `preg_match()`
 
