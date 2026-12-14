@@ -53,17 +53,19 @@
   `1 === preg_match(A, $s, $m) && 1 === preg_match(B, $t, $m)`, where `$m`
   may be `[]`: the plugin's guide names it as a limit of Psalm, and nothing
   was reported to Psalm.
-- **The bridge commands differ**: `regex:routes` lists and validates the
-  constraints in Laravel but finds shadowed and overlapping routes in
-  Symfony; `regex:compare --format=json` exists only in Laravel; explain,
-  compare and transpile render three ways (the CLI, Symfony's console
-  style, Laravel's own banner), and Laravel's transpile alone leaves out
-  the `new RegExp()` form; Laravel has no `regex:analyze`. Only `regex:lint`,
-  rendered by the linter, reads the same in both. Proposed: one
-  implementation per command (options, rendering, JSON) shared by the CLI
-  and both bridges, each bridge supplying only what its framework holds
-  (routes, configuration); `regex:security` and `regex:validator` stay
-  Symfony's. Names, options and JSON freeze with the tag.
+- **The bridge commands differ**: explain, compare and transpile now run
+  one implementation in the CLI and both bridges, with the same lines,
+  colours, exit codes and JSON (branch `bridge-command-parity`, not merged
+  yet: over 90 files, it goes in two pull requests, the move of
+  `TargetRange` and `PatternDisplay` into the toolkit first). Left:
+  `regex:routes` lists and validates the constraints in Laravel but finds
+  shadowed and overlapping routes in Symfony; the conflict analysis moves
+  to the toolkit and both bridges report it. Two small gaps stay open: an
+  error line written to stderr takes its colours from stdout (the CLI did
+  already), and an option given from code as something other than a string
+  is ignored. `regex:security` and `regex:validator` stay Symfony's, and
+  Laravel gets no `regex:analyze`. Names, options and JSON freeze with the
+  tag.
 
 ## Release 2.0.0
 
