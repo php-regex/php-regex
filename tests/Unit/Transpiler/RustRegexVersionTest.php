@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Unit\Transpiler;
 
+use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\Hir\ClassSetProvider;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Tests\Support\WrittenPatternOracle;
@@ -279,8 +281,12 @@ final class RustRegexVersionTest extends TestCase
         $notAWord = $regex->transpile('/\W/u', 'rust')->pattern;
         $this->assertStringStartsWith('[^\p{L}\p{N}_', $notAWord);
         $this->assertSame('['.$notAWord.']['.$notAWord.']*-|'.$notAWord.'+!', $regex->transpile('/[\W]+-|[^\w]+!/u', 'rust')->pattern);
-        // Classes that differ by a character are two items.
-        $this->assertSame('\p{L}*a|\p{Lu}*b', $regex->transpile('/\p{L}*a|\p{Lu}*b/u', 'rust')->pattern);
+        // Classes of listed characters that differ by one are two items.
+        $this->assertSame([[0, 1]], self::spans('/[a-c]*a|[a-d]*b/', 'ab'));
+        $this->assertSame('[a-c]*a|[a-d]*b', $regex->transpile('/[a-c]*a|[a-d]*b/', 'rust')->pattern);
+        // Two properties are the crate's to tell apart, by its own tables: the first is written another way.
+        $this->assertSame([[0, 1]], self::spans('/\p{L}*a|\p{Lu}*b/u', 'ab'));
+        $this->assertSame('(?:\p{L}+)?a|\p{Lu}*b', $regex->transpile('/\p{L}*a|\p{Lu}*b/u', 'rust')->pattern);
     }
 
     /**
@@ -485,7 +491,8 @@ final class RustRegexVersionTest extends TestCase
         yield 'a negated class, and the class with one more' => ['alternatives' => '(?:(?i:[^中]))x*x|[^中\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[^中]))(?:x+)?x|[^中\x{FDD0}]x*y', 'current' => null, 'subjects' => ['axy', '中xy', "\u{FDD0}xy"]];
         yield 'a class that names a character the tables do not know, and the class with another' => ['alternatives' => '(?:(?i:[中\x{FDD0}]))x*x|[中文\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[中\x{FDD0}]))(?:x+)?x|[中文\x{FDD0}]x*y', 'current' => null, 'subjects' => ['中xy', '文xy']];
         yield 'a class of many characters, some the tables do not know, and the class with another' => ['alternatives' => '(?:(?i:[\x{E0100}-\x{E1000}]))x*x|[\x{E0100}-\x{E1000}中]x*y', 'flags' => '', 'older' => '(?:(?i:[\x{E0100}-\x{E1000}]))(?:x+)?x|[\x{E0100}-\x{E1000}中]x*y', 'current' => null, 'subjects' => ['中xy', "\u{E0100}xy"]];
-        yield 'a property, and a class of it with one more' => ['alternatives' => '(?:(?i:\p{Zs}))x*x|[\p{Zs}\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:\p{Zs}))(?:x+)?x|[\p{Zs}\x{FDD0}]x*y', 'current' => null, 'subjects' => [' xy', "\u{FDD0}xy"]];
+        // A property is the crate's to tell, whichever tables are asked here.
+        yield 'a property, and a class of it with one more' => ['alternatives' => '(?:(?i:\p{Zs}))x*x|[\p{Zs}\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:\p{Zs}))(?:x+)?x|[\p{Zs}\x{FDD0}]x*y', 'current' => '(?:(?i:\p{Zs}))(?:x+)?x|[\p{Zs}\x{FDD0}]x*y', 'subjects' => [' xy', "\u{FDD0}xy"]];
         yield 'a class of many characters the tables know, and the class with one more' => ['alternatives' => '(?:(?i:[\x{4E00}-\x{9FEF}]))x*x|[\x{4E00}-\x{9FEF}\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[\x{4E00}-\x{9FEF}]))(?:x+)?x|[\x{4E00}-\x{9FEF}\x{FDD0}]x*y', 'current' => null, 'subjects' => ['中xy', "\u{FDD0}xy"]];
         yield 'every character but one, and a letter' => ['alternatives' => '(?:(?i:[^中]))x*x|ax*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['axy', '文xy']];
         // Such a character may be a class to the crate: among alternatives of one character each it leaves them a class or alternatives.
@@ -568,30 +575,38 @@ final class RustRegexVersionTest extends TestCase
         yield 'such alternatives after another character' => ['alternatives' => 'a(?:(?:(?i:é))1|(?:(?i:é))2)x*x|b(?:é1|é2)x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['aé1xy', 'bé2xy']];
         yield 'such alternatives alone' => ['alternatives' => '(?:(?i:é))1|(?:(?i:é))2', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['é1', 'É2']];
         yield 'such alternatives, repeated, and the runs repeated otherwise' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)*x|(?:é1|é2)+y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['é1x', 'é2é1y']];
-        // An ASCII letter has its cases in every Unicode, and a negated class of many characters is no character:
-        // alternatives that start with such ones are read in one way.
+        // An ASCII letter has its cases in every Unicode, and a negated class that lists all but many characters is
+        // no character: alternatives that start with such ones are read in one way.
         yield 'alternatives that start with an ASCII letter under i and with the class of its cases' => ['alternatives' => '(?:(?:(?i:[a]))(?:b)|[aA][b])|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['ab', 'Ab', 'z']];
         yield 'the same with every letter under i' => ['alternatives' => '(?:(?:a|a)\z|[a]\z)|z', 'flags' => 'i', 'older' => null, 'current' => null, 'subjects' => ['a', 'A', 'z']];
-        yield 'alternatives of a letter, a negated class of many characters and a digit' => ['alternatives' => '(?:A[^\P{Nd}]1|A[0-9]2)|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['A11', 'A52', 'z']];
+        yield 'alternatives that start with a counted repeat of an ASCII letter under i and of the class of its cases' => ['alternatives' => '(?:(?:(?i:a)){2}b|[aA]{2}c)|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['aAb', 'Aac', 'z']];
+        yield 'alternatives of a letter, a negated class of many characters and a digit' => ['alternatives' => '(?:A[^\x00-\x2F\x3A-\x{65F}\x{66A}-\x{10FFFF}]1|A[0-9]2)|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['A11', 'A52', "A\u{661}1", 'z']];
+        yield 'alternatives of a letter, a negated class under i that leaves many letters and a digit' => ['alternatives' => '(?:A(?:(?i:[^\x00-\x40\x5B-\x60\x7B-\x{10FFFF}]))1|A[a-z]2)|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['Ab1', 'AB1', 'Ab2', 'z']];
+        // What a negated class leaves of a property is the crate's to tell, one character or many: the tables here
+        // are not asked, and the alternatives are read in one way with any of them.
+        yield 'alternatives of a letter, a negated class of a property and a digit' => ['alternatives' => '(?:A[^\P{Nd}]1|A[0-9]2)|z', 'flags' => '', 'older' => '(?:A[^\P{Nd}]1|A[0-9]2|[^\x00-\x{10FFFF}]{2})|z', 'current' => '(?:A[^\P{Nd}]1|A[0-9]2|[^\x00-\x{10FFFF}]{2})|z', 'subjects' => ['A11', 'A52', 'z']];
     }
 
     /**
      * A property the running PCRE2 does not read is a set its tables
      * cannot tell: it is taken for any other set, and the item is written
      * another way, which matches the same, rather than left where the
-     * crate may read it once for every alternative.
+     * crate may read it once for every alternative. So is a property it
+     * reads, which the tables of the crate tell: two of them are not told
+     * apart here either. And so is a class under "(?i)" the engine refuses
+     * to fold, as one that names the code points kept for UTF-16.
      */
     #[Test]
     #[DataProvider('provideSetsTheTablesCannotTell')]
     public function test_takes_a_set_the_tables_cannot_tell_for_any_other(string $unread, string $alternatives, string $flags, string $expected): void
     {
-        // Oracle: PCRE2 does not compile the property, which the crate reads, and reads the others.
+        // Oracle: PCRE2 does not compile the property, which the crate reads, nor the class, and reads the others.
         $this->assertFalse(@preg_match($unread, ''));
         $this->assertSame(1, preg_match('/\p{Mn}/u', "\u{301}"));
 
         $this->assertSame($expected, (SharedRepeatPrefix::rewrite($alternatives, $flags, false) ?? [null])[0]);
-        // Two properties it reads are told apart.
-        $this->assertNull(SharedRepeatPrefix::rewrite('\p{Mn}*a|\p{Nd}*b', $flags, false));
+        // Two properties it reads are the crate's to tell apart as well.
+        $this->assertSame('(?:\p{Mn}+)?a|\p{Nd}*b', (SharedRepeatPrefix::rewrite('\p{Mn}*a|\p{Nd}*b', $flags, false) ?? [null])[0]);
     }
 
     /**
@@ -602,6 +617,130 @@ final class RustRegexVersionTest extends TestCase
         yield 'a property and a class that holds it' => ['unread' => '/\p{gcb:Extend}/u', 'alternatives' => '\p{gcb=Extend}*a|[\p{gcb=Extend}x]*b', 'flags' => '', 'expected' => '(?:\p{gcb=Extend}+)?a|[\p{gcb=Extend}x]*b'];
         yield 'a negated class that holds it and a letter, under i' => ['unread' => '/\p{gcb:Extend}/u', 'alternatives' => '[^\p{gcb=Extend}]*a|x*b', 'flags' => 'i', 'expected' => '(?:[^\p{gcb=Extend}]+)?a|x*b'];
         yield 'its complement and a property the tables tell, under i' => ['unread' => '/\P{wb:Numeric}/u', 'alternatives' => '\P{wb=Numeric}*a|\p{Mn}*b', 'flags' => 'i', 'expected' => '(?:\P{wb=Numeric}+)?a|\p{Mn}*b'];
+        yield 'a class under i of code points that are no characters, and another class' => ['unread' => '/[\x{D800}-\x{DFFF}a]/u', 'alternatives' => '(?:(?i:[\x{D800}-\x{DFFF}a]))x*x|[ab]x*y', 'flags' => '', 'expected' => '(?:(?i:[\x{D800}-\x{DFFF}a]))(?:x+)?x|[ab]x*y'];
+    }
+
+    /**
+     * What a property holds is read from the tables of the crate, which
+     * are of another Unicode than those of the running PCRE2 as often as
+     * not: a script and its extensions are one set in one Unicode and two
+     * in another, and the characters none assigns yet are fewer in each.
+     * A property, and a class that holds one, is therefore taken for any
+     * character or class written otherwise, whatever the tables here say
+     * of both, and the item is written another way, which matches the
+     * same. Two written alike are the same item, and classes of listed
+     * characters are told apart by what they list. The rows read the same
+     * on every PCRE2.
+     *
+     * The line and the paragraph separators are each the one character of
+     * their property in every Unicode: such a property is that character.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('providePropertiesTheCrateReadsFromItsOwnTables')]
+    public function test_takes_a_property_for_any_item_written_otherwise(string $pattern, string $before, array $subjects): void
+    {
+        // Oracle: PCRE reads the written pattern as it reads the pattern.
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $before, $subjects);
+
+        $regex = Regex::create(['cache' => null]);
+        $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+
+        $this->assertSame($before, $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'))->pattern);
+        // Whatever Unicode the tables of the running PCRE2 are taken for.
+        foreach ([true, false] as $laterCases) {
+            $this->assertSame($before, (SharedRepeatPrefix::rewrite($asItIs->pattern, $asItIs->flags, $laterCases) ?? [$asItIs->pattern])[0]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, before: string, subjects: list<string>}>
+     */
+    public static function providePropertiesTheCrateReadsFromItsOwnTables(): iterable
+    {
+        // One set in Unicode 15 and two in Unicode 16 or 17: the crate of an older Unicode reads the same class twice.
+        yield 'a script and its extensions' => ['pattern' => '/\p{sc:Thai}x*x|\p{scx:Thai}x*y/u', 'before' => '\p{sc=Thai}(?:x+)?x|\p{scx=Thai}x*y', 'subjects' => ['กxy', 'กxx', 'กy']];
+        yield 'a script and its extensions, two sets from Unicode 17' => ['pattern' => '/\p{sc:Newa}x*x|\p{scx:Newa}x*y/u', 'before' => '\p{sc=Newa}(?:x+)?x|\p{scx=Newa}x*y', 'subjects' => ["\u{11400}xy", "\u{11400}xx", "\u{11400}y"]];
+        // U+A7DC is a letter from Unicode 16, and no character before.
+        yield 'the characters no Unicode assigns, and a class of them with one Unicode 16 assigned' => ['pattern' => '/\p{Cn}x*x|[\p{Cn}\x{A7DC}]x*y/u', 'before' => '\p{Cn}(?:x+)?x|[\p{Cn}\x{A7DC}]x*y', 'subjects' => ["\u{378}xy", "\u{378}xx", "\u{378}y"]];
+        // Whatever the item written otherwise: the tables of the crate are not asked what a property cannot hold.
+        yield 'two properties' => ['pattern' => '/\p{L}x*x|\p{Lu}x*y/u', 'before' => '\p{L}(?:x+)?x|\p{Lu}x*y', 'subjects' => ['Axy', 'axy', 'Axx']];
+        yield 'a property and one of its categories, repeated' => ['pattern' => '/\p{L}+1|\p{Lu}+2/u', 'before' => '\p{L}\p{L}*1|\p{Lu}+2', 'subjects' => ['AB2', 'ab1', 'AB1']];
+        yield 'a property and a class of some of its characters' => ['pattern' => '/\dx*x|[0-9]x*y/u', 'before' => '\p{Nd}(?:x+)?x|[0-9]x*y', 'subjects' => ['1xy', '1xx', '1y']];
+        yield 'a property and a class of characters it cannot hold, not told apart either' => ['pattern' => '/\p{Nd}x*x|[a-c]x*y/u', 'before' => '\p{Nd}(?:x+)?x|[a-c]x*y', 'subjects' => ['1xy', 'axy', 'axx']];
+        yield 'a property and a character it cannot be, not told apart either' => ['pattern' => '/\p{Nd}x*x|ax*y/u', 'before' => '\p{Nd}(?:x+)?x|ax*y', 'subjects' => ['1xy', 'axy', '1xx']];
+        yield 'a class that holds a property, and the class with a character more' => ['pattern' => '/[\p{L}_]x*x|[\p{L}_-]x*y/u', 'before' => '[\p{L}_](?:x+)?x|[\p{L}_\-]x*y', 'subjects' => ['axy', '-xy', '_xx']];
+        // Among alternatives of one set each the crate makes one set of, and where a negated class may leave one character.
+        yield 'alternatives of a property and a class, and the class alone' => ['pattern' => '/(?:\p{Nd}|[ab])x*x|[ab]x*y/u', 'before' => '(?:\p{Nd}|[ab])(?:x+)?x|[ab]x*y', 'subjects' => ['axy', '1xy', 'bxx']];
+        yield 'alternatives of what a negated class leaves of a property and a character' => ['pattern' => '/(?:[^\P{Nd}]|a)x*x|[\p{Nd}a]x*y/u', 'before' => '(?:[^\P{Nd}]|a|[^\x00-\x{10FFFF}]{2})x*x|[\p{Nd}a]x*y', 'subjects' => ['1xy', 'axy', 'axx']];
+        yield 'a property under i, and a class of listed characters' => ['pattern' => '/\dx*x|[0-9]x*y/iu', 'before' => '\p{Nd}(?:x+)?x|[0-9]x*y', 'subjects' => ['1xy', '1XY', '1xx']];
+        // Written alike they are the same item; a class that leaves out all but the property is not told from it.
+        yield 'the same property twice' => ['pattern' => '/\p{L}x*x|\p{L}x*y/u', 'before' => '\p{L}(?:x+)?x|\p{L}x*y', 'subjects' => ['axy', 'axx']];
+        yield 'a property, and the class that leaves out all but it' => ['pattern' => '/\p{L}x*x|[^\P{L}]x*y/u', 'before' => '\p{L}(?:x+)?x|[^\P{L}]x*y', 'subjects' => ['axy', 'axx']];
+        // The line separator is the one character of its property in every Unicode: it is that character.
+        yield 'the line separator and the character' => ['pattern' => '/\p{Zl}x*x|\x{2028}x*y/u', 'before' => '\p{Zl}(?:x+)?x|\x{2028}x*y', 'subjects' => ["\u{2028}xy", "\u{2028}xx"]];
+        yield 'the line separator and a class that does not hold it' => ['pattern' => '/\p{Zl}x*x|[a-c]x*y/u', 'before' => '\p{Zl}x*x|[a-c]x*y', 'subjects' => ["\u{2028}xy", 'axy']];
+        yield 'every character but the line separator, and the class of them' => ['pattern' => '/\P{Zl}x*x|[^\x{2028}]x*y/u', 'before' => '\P{Zl}(?:x+)?x|[^\x{2028}]x*y', 'subjects' => ['axy', 'axx']];
+        yield 'every character but the line separator, and every one but another' => ['pattern' => '/\P{Zl}x*x|[^a]x*y/u', 'before' => '\P{Zl}x*x|[^a]x*y', 'subjects' => ["\u{2028}xy", 'bxy', 'axy']];
+        // Classes of listed characters are what the pattern lists, in every Unicode.
+        yield 'classes of listed characters that differ by one' => ['pattern' => '/[a-c]x*x|[a-d]x*y/u', 'before' => '[a-c]x*x|[a-d]x*y', 'subjects' => ['axy', 'dxy']];
+        yield 'a class of listed characters past ASCII and the class with one more' => ['pattern' => '/[\x{E01}-\x{E2E}]x*x|[\x{E01}-\x{E2F}]x*y/u', 'before' => '[\x{E01}-\x{E2E}]x*x|[\x{E01}-\x{E2F}]x*y', 'subjects' => ['กxy', "\u{E2F}xy"]];
+    }
+
+    /**
+     * The reader asks the tables of the running PCRE2 as little as it can:
+     * nothing of a property, which is the crate's to tell, under "(?i)" or
+     * not, and one question of a class of listed characters under "(?i)",
+     * whole, whatever it lists. A question the tables answer by trying
+     * every code point is a scan: the scans are counted by the files a
+     * store keeps for the next process.
+     */
+    #[Test]
+    #[DataProvider('provideQuestionsPutToTheTables')]
+    public function test_asks_the_tables_nothing_of_a_property_and_once_of_a_folded_class(string $alternatives, string $flags, ?string $expected, int $scans): void
+    {
+        // Oracle: PCRE folds the letters of the rows, and reads their properties.
+        $this->assertSame(1, preg_match('/^(?i:[\x{C0}-\x{D6}\x{100}\x{102}])+$/u', "\u{E0}\u{F6}\u{101}\u{103}"));
+        $this->assertSame(1, preg_match('/^[\p{L}\p{N}]\p{Nd}\p{Mn}\p{Pc}$/u', "a1\u{301}_"));
+
+        foreach ([false, true] as $laterCases) {
+            $root = sys_get_temp_dir().\DIRECTORY_SEPARATOR.'php-regex-rust-reader-'.bin2hex(random_bytes(6));
+            StaticCaches::clear();
+            ClassSetProvider::persistIn($root);
+
+            try {
+                $written = SharedRepeatPrefix::rewrite($alternatives, $flags, $laterCases);
+                $kept = self::filesIn($root);
+            } finally {
+                ClassSetProvider::persistIn(null);
+                StaticCaches::clear();
+                self::remove($root);
+            }
+
+            $this->assertSame($expected, $written[0] ?? null, $alternatives);
+            $this->assertCount($scans, $kept, $alternatives);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{alternatives: string, flags: string, expected: ?string, scans: int}>
+     */
+    public static function provideQuestionsPutToTheTables(): iterable
+    {
+        // As the printer writes /(?i:\p{L})x*x|(?i:\p{L})x*y/u, /\p{L}+a|\p{L}+b/iu and /[\p{L}\p{N}]+a|\w+b/iu.
+        yield 'a property twice' => ['alternatives' => '(?:\p{L})x*x|(?:\p{L})x*y', 'flags' => '', 'expected' => '(?:\p{L})(?:x+)?x|(?:\p{L})x*y', 'scans' => 0];
+        yield 'a property twice, repeated' => ['alternatives' => '(?-i:\p{L})+a|(?-i:\p{L})+b', 'flags' => 'i', 'expected' => '(?-i:\p{L})(?-i:\p{L})*a|(?-i:\p{L})+b', 'scans' => 0];
+        yield 'two classes of properties' => ['alternatives' => '(?-i:[\p{L}\p{N}])+a|(?-i:[\p{L}\p{N}_\p{Mn}\p{Pc}])+b', 'flags' => 'i', 'expected' => '(?-i:[\p{L}\p{N}])(?-i:[\p{L}\p{N}])*a|(?-i:[\p{L}\p{N}_\p{Mn}\p{Pc}])+b', 'scans' => 0];
+        // Under "(?i)", where the other cases of every letter would be asked for.
+        yield 'a property under i, and the property' => ['alternatives' => '(?:(?i:\p{L}))x*x|\p{L}x*y', 'flags' => '', 'expected' => '(?:(?i:\p{L}))(?:x+)?x|\p{L}x*y', 'scans' => 0];
+        yield 'the digits under i, and the ASCII ones' => ['alternatives' => '\p{Nd}x*x|[0-9]x*y', 'flags' => 'i', 'expected' => '\p{Nd}(?:x+)?x|[0-9]x*y', 'scans' => 0];
+        yield 'two classes of properties under i' => ['alternatives' => '[\p{L}\p{N}]+a|[\p{L}\p{N}_\p{Mn}\p{Pc}]+b', 'flags' => 'i', 'expected' => '[\p{L}\p{N}][\p{L}\p{N}]*a|[\p{L}\p{N}_\p{Mn}\p{Pc}]+b', 'scans' => 0];
+        // Five ranges past ASCII, whose other cases are asked for at once.
+        yield 'a class of listed letters under i, and the class of their cases' => ['alternatives' => '(?:(?i:[\x{C0}-\x{D6}\x{D8}-\x{DE}\x{100}\x{102}\x{104}]))x*x|[\x{C0}-\x{D6}\x{D8}-\x{DE}\x{E0}-\x{F6}\x{F8}-\x{FE}\x{100}-\x{105}]x*y', 'flags' => '', 'expected' => '(?:(?i:[\x{C0}-\x{D6}\x{D8}-\x{DE}\x{100}\x{102}\x{104}]))(?:x+)?x|[\x{C0}-\x{D6}\x{D8}-\x{DE}\x{E0}-\x{F6}\x{F8}-\x{FE}\x{100}-\x{105}]x*y', 'scans' => 1];
+        yield 'the white space under i, and two of its characters' => ['alternatives' => '[\t-\r \x85\xA0\x{1680}\x{180E}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]x*x|[ \t]x*y', 'flags' => 'i', 'expected' => null, 'scans' => 1];
+        // Nothing is asked of classes that list their characters without "(?i)".
+        yield 'classes of listed characters' => ['alternatives' => '[\x{C0}-\x{D6}\x{100}]x*x|[\x{C0}-\x{D6}\x{101}]x*y', 'flags' => '', 'expected' => null, 'scans' => 0];
     }
 
     #[Test]
@@ -652,7 +791,7 @@ final class RustRegexVersionTest extends TestCase
         yield 'a folded letter and its other case alone' => ['pattern' => '/(?i:é)x*x|Éx*y/u', 'expected' => '(?:(?i:é))x*x|Éx*y', 'subject' => 'Éxy', 'match' => 'Éx'];
         yield 'folded classes that differ' => ['pattern' => '/(?i:[a-z])+x|(?i:a)+y/u', 'expected' => '(?:(?i:[a-z]))+x|(?:(?i:a))+y', 'subject' => 'aay', 'match' => 'aay'];
         yield 'repeats of runs of another length' => ['pattern' => '/(?:ab)*a|(?:abc)*b/', 'expected' => '(?:ab)*a|(?:abc)*b', 'subject' => 'abcb', 'match' => 'a'];
-        yield 'a property and one of its categories' => ['pattern' => '/\p{L}+1|\p{Lu}+2/u', 'expected' => '\p{L}+1|\p{Lu}+2', 'subject' => 'AB2', 'match' => 'AB2'];
+        yield 'a class and one of half its characters' => ['pattern' => '/[A-Za-z]+1|[A-Z]+2/', 'expected' => '[A-Za-z]+1|[A-Z]+2', 'subject' => 'AB2', 'match' => 'AB2'];
     }
 
     #[Test]
@@ -1118,5 +1257,39 @@ final class RustRegexVersionTest extends TestCase
         }
 
         return array_values(array_map(static fn (array $match): ?array => null === $match[0] ? null : [$match[1], $match[1] + \strlen($match[0])], array_filter($matches, is_int(...), \ARRAY_FILTER_USE_KEY)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function filesIn(string $directory): array
+    {
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)) as $entry) {
+            if ($entry instanceof \SplFileInfo && $entry->isFile()) {
+                $files[] = $entry->getPathname();
+            }
+        }
+
+        return $files;
+    }
+
+    private static function remove(string $path): void
+    {
+        if (is_file($path) || is_link($path)) {
+            @unlink($path);
+
+            return;
+        }
+
+        foreach (is_dir($path) ? array_diff(scandir($path) ?: [], ['.', '..']) : [] as $entry) {
+            self::remove($path.\DIRECTORY_SEPARATOR.$entry);
+        }
+
+        @rmdir($path);
     }
 }

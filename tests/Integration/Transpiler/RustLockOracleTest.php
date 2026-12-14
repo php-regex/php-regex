@@ -364,6 +364,56 @@ final class RustLockOracleTest extends TestCase
     }
 
     /**
+     * What a property holds is what the tables of each lock say: a script
+     * and its extensions are one set to the lock of 1.9.6, of Unicode 15,
+     * and the Newa ones to the lock of 1.13.0 as well, where PCRE2 reads
+     * two; a character Unicode 16 assigned is still among the unassigned
+     * ones in the lock of 1.9.6. Left as they are, such alternatives start
+     * with the same class in those locks, which read once what follows
+     * and find a longer match; written for regex 1.9, every lock finds
+     * what preg_match() finds.
+     */
+    #[Test]
+    public function test_a_property_is_what_the_tables_of_each_lock_make_of_it(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        foreach ([
+            ['/\p{sc:Thai}x*x|\p{scx:Thai}x*y/u', "\u{E01}xy", '\p{sc=Thai}(?:x+)?x|\p{scx=Thai}x*y', ['1.9.6' => [[0, 3]], '1.13.0' => [[0, 2]], 'newest' => [[0, 2]]]],
+            ['/\p{sc:Newa}x*x|\p{scx:Newa}x*y/u', "\u{11400}xy", '\p{sc=Newa}(?:x+)?x|\p{scx=Newa}x*y', ['1.9.6' => [[0, 3]], '1.13.0' => [[0, 3]], 'newest' => [[0, 2]]]],
+            ['/\p{Cn}x*x|[\p{Cn}\x{A7DC}]x*y/u', "\u{378}xy", '\p{Cn}(?:x+)?x|[\p{Cn}\x{A7DC}]x*y', ['1.9.6' => [[0, 3]], '1.13.0' => [[0, 2]], 'newest' => [[0, 2]]]],
+        ] as [$pattern, $subject, $expected, $locks]) {
+            // Oracle: PCRE stops at the first alternative, on the character and an "x".
+            $this->assertSame([[0, 2]], self::spans($pattern, $subject), $pattern);
+
+            $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+            $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+            $this->assertStringNotContainsString('(?:x+)?', $asItIs->pattern, $pattern);
+            $this->assertSame($expected, $written->pattern, $pattern);
+
+            $cases = [
+                ['pattern' => $asItIs->pattern, 'flags' => $asItIs->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+                ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => array_map(static fn (string $drawn): array => [$drawn, 0], self::subjects([$subject]))],
+            ];
+            foreach ($locks as $lock => $found) {
+                $outcomes = $this->engine((string) $lock)->run($cases);
+
+                $this->assertSame([null, null], [$outcomes[0]['error'], $outcomes[1]['error']], $pattern.' in the lock of '.$lock);
+                $this->assertSame($found, self::found($outcomes[0]['results'][0]), $pattern.' left as it is, in the lock of '.$lock);
+
+                $differing = [];
+                foreach (self::subjects([$subject]) as $at => $drawn) {
+                    // Oracle: what preg_match() finds in the subject.
+                    if (self::found($outcomes[1]['results'][$at]) !== self::spans($pattern, $drawn)) {
+                        $differing[] = $drawn;
+                    }
+                }
+
+                $this->assertSame([], \array_slice($differing, 0, 5), $pattern.' written for regex 1.9, in the lock of '.$lock);
+            }
+        }
+    }
+
+    /**
      * The match the note of a pattern written for a release before 1.13.1
      * tells of: the older releases start it a character late, whatever
      * the pattern is written as.

@@ -45,18 +45,27 @@ use PHPRegex\Parser\Text\Utf8 as Utf8Text;
  * it. Items are therefore compared one character at a time, a run with
  * the sets and the characters that may stand for it. A character past
  * ASCII under "(?i)" is asked of the tables when it is read: one that
- * has no other case is a character as any other. Any other set is asked
- * when it is compared with an item written otherwise, and only then; one
- * that may be a single character, as a negated class may leave one, is
- * either a set or a character among alternatives.
+ * has no other case is a character as any other. Any other set read under
+ * "(?i)" is asked when it is compared with an item written otherwise, and
+ * only then, once and whole; one that may be a single character, as a
+ * negated class may leave one, is either a set or a character among
+ * alternatives.
  *
- * The tables are those of the running PCRE2, for a property and for the
- * other cases of a character under "(?i)". Those of the crate may be of
- * another Unicode version: a set read from them is taken for any set the
- * crate may read in its place (see RegexSyntaxItem), and an item is then
- * written another way where the crate may take none out. That costs
- * characters; an item left as it is where the crate takes it out would
- * change the match.
+ * The tables are those of the running PCRE2, for the other cases of a
+ * character under "(?i)". Those of the crate may be of another Unicode
+ * version: a set read from them is taken for any set the crate may read
+ * in its place (see RegexSyntaxItem), and an item is then written another
+ * way where the crate may take none out. That costs characters; an item
+ * left as it is where the crate takes it out would change the match.
+ *
+ * What a property holds is not asked of them at all. A script and its
+ * extensions are one set in one Unicode and two in the next, the
+ * characters no Unicode assigns are fewer in each, and the release the
+ * pattern is written for only names the oldest crate that reads it: a
+ * property, and a class that holds one, is the same as an item written
+ * alike and may be the same as any character or set written otherwise,
+ * under "(?i)" or not. The line and the paragraph separators alone are
+ * the one character of their property in every Unicode.
  *
  * The crate's tables may be the later ones: a release that takes items
  * out reads Unicode 16 from 1.11, and PCRE2 from 10.45. For a character
@@ -691,12 +700,8 @@ final class SharedRepeatPrefix
             $codePoints[] = [$codePoint, $codePoint];
         }
 
-        $class = '';
-        foreach (CharSet::fromRanges($codePoints)->intersect(CharSet::universe(true))->subtract(CharSet::range(0x00, 0x7F))->ranges as [$low, $high]) {
-            $class .= vsprintf(str_repeat('\x{%X}', $high - $low + 1), range($low, $high));
-        }
-
-        $folded = '' === $class ? null : ClassSetProvider::query('['.$class.']', true, 'i');
+        $named = CharSet::fromRanges($codePoints)->intersect(CharSet::universe(true))->subtract(CharSet::range(0x00, 0x7F));
+        $folded = $named->isEmpty() ? null : self::folded($named);
         $cases = '';
         foreach ($folded->ranges ?? [] as [$low, $high]) {
             $cases .= Utf8::encode(range($low, $high), true);
@@ -752,13 +757,14 @@ final class SharedRepeatPrefix
 
     /**
      * A class in brackets: its characters when it names them all, and what
-     * asks the tables for them when it holds a property or is read under
+     * asks the tables for the other cases of them when it is read under
      * "(?i)", as the fewest and the most the crate may read. The tables
      * are asked when the class is compared with an item written otherwise,
-     * and only then.
+     * and only then. A class that holds a property is the crate's to tell,
+     * as the property is: the tables are not asked for it.
      *
-     * A class that comes to the tables holds several characters when it
-     * is not negated and names two, or a property; and, negated, when it
+     * A class that is not its characters alone holds several when it is
+     * not negated and names two, or a property; and, negated, when it
      * names all its characters and leaves two ASCII ones that are no
      * letters, which no table gives another case. Any other may be one
      * character.
@@ -767,8 +773,10 @@ final class SharedRepeatPrefix
      * a crate whose tables are the later ones, cases the tables here do
      * not know.
      *
-     * @return array{CharSet|(\Closure(): (array{CharSet, CharSet}|null)), bool, bool} the class, whether it may be one character, and
-     *                                                                                 whether the crate may know later cases for it
+     * @return array{CharSet|(\Closure(): (array{CharSet, CharSet}|null))|null, bool, bool} the class, null when the crate alone tells
+     *                                                                                      it, whether it may be one character, and
+     *                                                                                      whether the crate may know later cases
+     *                                                                                      for it
      */
     private function bracketed(): array
     {
@@ -778,6 +786,7 @@ final class SharedRepeatPrefix
         $ranges = [];
         $asked = [];
         $property = false;
+        $untold = false;
         while (!\in_array($this->peek(), ['', ']'], true)) {
             if ('[' === $this->peek() && ':' === $this->peek(1)) {
                 $from = $this->at + 2;
@@ -790,36 +799,45 @@ final class SharedRepeatPrefix
             }
 
             $escaped = '\\' === $this->peek() && \in_array($this->peek(1), ['p', 'P'], true);
-            $inside = match (true) {
-                $escaped => $this->property(),
-                '[' === $this->peek() => $this->bracketed()[0],
-                default => null,
-            };
-            if ($inside instanceof \Closure) {
-                $asked[] = $inside;
-                $property = $property || $escaped;
-            } elseif (null !== $inside) {
-                $named = $named->union($inside);
-            } else {
+            if (!$escaped && '[' !== $this->peek()) {
                 $low = $this->codePoint();
                 $ranges[] = [$low, '-' === $this->peek() && ']' !== $this->peek(1) && $this->take('-') ? $this->codePoint() : $low];
+
+                continue;
             }
+
+            $inside = $escaped ? $this->property() : $this->bracketed()[0];
+            if ($inside instanceof CharSet) {
+                $named = $named->union($inside);
+
+                continue;
+            }
+
+            // A property, or a class that holds one or is read under "(?i)".
+            $property = $property || $escaped;
+            $untold = $untold || null === $inside;
+            $asked = null === $inside ? $asked : [...$asked, $inside];
         }
 
         $this->take(']');
         $named = $named->union(CharSet::fromRanges($ranges));
         $universe = CharSet::universe(true);
+        $read = $untold || [] !== $asked;
         // Under "(?i)" the engine tells the other cases, before the class
         // is negated: but for one character, read as a character is.
-        $fold = $this->fold && ($negated || [] !== $asked || !self::isOne($named));
-        if ([] === $asked && !$fold) {
+        $fold = $this->fold && ($negated || $read || !self::isOne($named));
+        if (!$read && !$fold) {
             return [$negated ? $universe->subtract($named) : $named->intersect($universe), false, false];
         }
 
         // The ASCII characters that are no letters have no other case.
         $left = $universe->subtract($named)->intersect(CharSet::fromRanges([[0x00, 0x40], [0x5B, 0x60], [0x7B, 0x7F]]));
-        $several = $negated ? [] === $asked && !$left->isEmpty() && !self::isOne($left) : $property || !($named->isEmpty() || self::isOne($named));
-        $laterCases = $fold && $this->laterCases && ([] !== $asked || !$named->subtract(CharSet::range(0x00, 0x7F))->isEmpty());
+        $several = $negated ? !$read && !$left->isEmpty() && !self::isOne($left) : $property || !($named->isEmpty() || self::isOne($named));
+        $laterCases = $fold && $this->laterCases && ($read || !$named->subtract(CharSet::range(0x00, 0x7F))->isEmpty());
+        if ($untold) {
+            // What a property holds is the crate's to tell: so is the class.
+            return [null, !$several, $laterCases];
+        }
 
         return [static function () use ($named, $asked, $negated, $fold, $laterCases, $universe): ?array {
             $set = [$named, $named];
@@ -842,41 +860,41 @@ final class SharedRepeatPrefix
     }
 
     /**
-     * A property, "\p{L}" or "\P{sc=Greek}": the tables tell its
-     * characters, by the name PCRE2 reads. Under "(?i)" the crate adds the
-     * other cases of the property, as many as it knows, before it takes
-     * its complement.
+     * A property, "\p{L}" or "\P{sc=Greek}": what it holds is read from
+     * the tables of the crate, which the tables here do not tell, under
+     * "(?i)" or not. They are not asked: a script and its extensions are
+     * one set in one Unicode and two in another, and the characters none
+     * assigns are fewer in each.
      *
-     * @return CharSet|(\Closure(): (array{CharSet, CharSet}|null))
+     * The line and the paragraph separators are each the one character of
+     * their property in every Unicode: such a property is that character,
+     * and its complement every other one.
+     *
+     * @return CharSet|(\Closure(): array{CharSet, CharSet})|null null for a property the crate alone tells
      */
-    private function property(): CharSet|\Closure
+    private function property(): CharSet|\Closure|null
     {
         $from = $this->at;
         $this->at = $this->after('}');
         $written = substr($this->pattern, $from, $this->at - $from);
-        if (isset(self::SINGLE_CHARACTERS[$written])) {
-            return CharSet::single(self::SINGLE_CHARACTERS[$written]);
+        $single = self::SINGLE_CHARACTERS['\p'.substr($written, 2)] ?? null;
+        if (null === $single) {
+            return null;
         }
 
-        $fold = $this->fold;
-        $laterCases = $fold && $this->laterCases;
+        $others = CharSet::universe(true)->subtract(CharSet::single($single));
 
-        return static function () use ($written, $fold, $laterCases): ?array {
-            $set = ClassSetProvider::query('\p'.strtr(substr($written, 2), ['=' => ':']), true, '');
-            $most = $fold && null !== $set ? self::folded($set) : $set;
-            if (null === $set || null === $most) {
-                return null;
-            }
-
-            $most = $laterCases ? self::withTheCasesOfTheUnknown($set, $most) : $most;
-            $universe = CharSet::universe(true);
-
-            return 'P' === $written[1] ? [$universe->subtract($most), $universe->subtract($set)] : [$set, $most];
-        };
+        return 'P' === $written[1] ? static fn (): array => [$others, $others] : CharSet::single($single);
     }
 
     /**
      * A set with the other cases of its characters, as PCRE2 folds them.
+     *
+     * A set that holds a character past ASCII is asked as a class under
+     * "xx" with a space, which the engine leaves out of it: the answer
+     * then comes from the class read whole, in one pass over the code
+     * points whatever it lists, where each range past ASCII of a class
+     * asked as it is costs a pass of its own.
      */
     private static function folded(CharSet $set): ?CharSet
     {
@@ -885,20 +903,22 @@ final class SharedRepeatPrefix
             $class .= \sprintf('\x{%X}-\x{%X}', $low, $high);
         }
 
-        return ClassSetProvider::query('['.$class.']', true, 'i');
+        $whole = !$set->subtract(CharSet::range(0x00, 0x7F))->isEmpty();
+
+        return ClassSetProvider::query($whole ? '[ '.$class.']' : '['.$class.']', true, $whole ? 'ixx' : 'i');
     }
 
     /**
      * A set read from the pattern, under the case rule in force: one
      * character under "(?i)" is read as a character is.
      *
-     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
-     * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
-     * @param bool                                                 $laterCases whether the crate may know later cases for the set
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null))|null $set        null for a set the crate alone tells
+     * @param bool                                                      $perhapsOne whether the set, read from the tables, may be one character
+     * @param bool                                                      $laterCases whether the crate may know later cases for the set
      *
      * @return list<RegexSyntaxItem>
      */
-    private function ofReadSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false, bool $laterCases = false): array
+    private function ofReadSet(string $written, CharSet|\Closure|null $set, bool $perhapsOne = false, bool $laterCases = false): array
     {
         if ($this->fold && $set instanceof CharSet && self::isOne($set)) {
             return $this->character($set->ranges[0][0]);
@@ -910,13 +930,13 @@ final class SharedRepeatPrefix
     /**
      * A set as the crate keeps it: one character is that character.
      *
-     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
-     * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
-     * @param bool                                                 $laterCases whether the crate may know later cases for the set
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null))|null $set        null for a set the crate alone tells
+     * @param bool                                                      $perhapsOne whether the set, read from the tables, may be one character
+     * @param bool                                                      $laterCases whether the crate may know later cases for the set
      *
      * @return list<RegexSyntaxItem>
      */
-    private static function ofSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false, bool $laterCases = false): array
+    private static function ofSet(string $written, CharSet|\Closure|null $set, bool $perhapsOne = false, bool $laterCases = false): array
     {
         if ($set instanceof CharSet && self::isOne($set)) {
             return [RegexSyntaxItem::characters(Utf8::character($set->ranges[0][0], true))];

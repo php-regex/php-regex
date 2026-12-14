@@ -24,18 +24,21 @@ use PHPRegex\Parser\Hir\Utf8;
  * assertion, a repeat, a capturing group or alternatives.
  *
  * Two items the crate takes for the same are equal here, however each is
- * written: "[ab]" and "[ba]", "(?:b)*" and "b*", "\p{L}" and the five
- * categories of letters in a class. Two capturing groups never are, each
- * having its number.
+ * written: "[ab]" and "[ba]", "(?:b)*" and "b*", "a|b" and "[ab]". Two
+ * capturing groups never are, each having its number.
  *
  * A set is its characters when the pattern names them all, and what the
- * Unicode tables give when it holds a property or is read under "(?i)".
- * The tables asked are those of the running PCRE2, and the crate has its
- * own: a letter that got another case in a later Unicode is one character
- * to an older crate. A set read from the tables is therefore kept between
- * the fewest characters the crate may read for it, those the pattern
- * names, and the most, and two sets are equal when one set of characters
- * can be both.
+ * Unicode tables give when it is read under "(?i)". The tables asked are
+ * those of the running PCRE2, and the crate has its own: a letter that got
+ * another case in a later Unicode is one character to an older crate. A
+ * set read from the tables is therefore kept between the fewest characters
+ * the crate may read for it, those the pattern names, and the most, and
+ * two sets are equal when one set of characters can be both.
+ *
+ * A set that holds a property is what the tables of the crate make of it,
+ * which those here do not tell: it is equal to one written alike, and to
+ * any character or set written otherwise, without a question to the
+ * tables.
  *
  * The tables of the crate may be the later ones as well: it then knows,
  * for a character past ASCII under "(?i)", a case the tables here do not.
@@ -114,7 +117,7 @@ final class RegexSyntaxItem
 
     /**
      * The fewest and the most characters of a set read from the tables,
-     * once asked: false before.
+     * once asked: false before, and null when they cannot tell.
      *
      * @var array{CharSet, CharSet}|false|null
      */
@@ -165,22 +168,29 @@ final class RegexSyntaxItem
     }
 
     /**
-     * @param string                                               $written    the set as it is written, with the options it is read
-     *                                                                         under
-     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set        its characters when the pattern names them all, or what
-     *                                                                         asks the tables: a property and the other cases of a
-     *                                                                         character are theirs to tell, as the fewest and the most
-     *                                                                         characters the crate may read, null when they cannot
-     * @param bool                                                 $perhapsOne whether the fewest are one character, which the crate
-     *                                                                         then keeps as a character
-     * @param bool                                                 $laterCases whether the set is read under "(?i)" by a crate whose
-     *                                                                         tables may be later than those asked: it may then
-     *                                                                         hold, besides the most, characters they leave
-     *                                                                         unassigned
+     * @param string                                                    $written    the set as it is written, with the options it is
+     *                                                                              read under
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null))|null $set        its characters when the pattern names them all, or
+     *                                                                              what asks the tables: the other cases of a
+     *                                                                              character are theirs to tell, as the fewest and
+     *                                                                              the most characters the crate may read, null when
+     *                                                                              they cannot. Null for a set that holds a property,
+     *                                                                              which the crate reads from its own tables: those
+     *                                                                              here are not asked
+     * @param bool                                                      $perhapsOne whether the fewest are one character, which the
+     *                                                                              crate then keeps as a character
+     * @param bool                                                      $laterCases whether the set is read under "(?i)" by a crate
+     *                                                                              whose tables may be later than those asked: it
+     *                                                                              may then hold, besides the most, characters they
+     *                                                                              leave unassigned
      */
-    public static function set(string $written, CharSet|\Closure $set, bool $perhapsOne = false, bool $laterCases = false): self
+    public static function set(string $written, CharSet|\Closure|null $set, bool $perhapsOne = false, bool $laterCases = false): self
     {
-        return new self(self::SET, $set instanceof CharSet ? 'S'.$set->key().';' : 'T'.\strlen($written).':'.$written, set: $set, perhapsOne: $perhapsOne, laterCases: $laterCases);
+        $item = new self(self::SET, $set instanceof CharSet ? 'S'.$set->key().';' : 'T'.\strlen($written).':'.$written, set: $set ?? static fn (): ?array => null, perhapsOne: $perhapsOne, laterCases: $laterCases);
+        // What the crate alone tells is answered before any table is asked.
+        $item->asked = null === $set ? null : false;
+
+        return $item;
     }
 
     /**
@@ -387,7 +397,8 @@ final class RegexSyntaxItem
         }
 
         if (\in_array($this->kind, [self::CHARACTERS, self::SET], true) && \in_array($other->kind, [self::CHARACTERS, self::SET], true)) {
-            $mine = $this->laterCases || $other->laterCases || !$this->isTheUnit($other) ? null : $this->characterBounds();
+            $told = null !== $this->asked && null !== $other->asked && !$this->laterCases && !$other->laterCases;
+            $mine = $told && $this->isTheUnit($other) ? $this->characterBounds() : null;
             $theirs = null === $mine ? null : $other->characterBounds();
 
             return null !== $mine && null !== $theirs && $mine[1]->subtract($mine[0])->union($theirs[1]->subtract($theirs[0]))->subtract(CharSet::fromRanges(self::CASES_OF_ASCII))->isEmpty();
@@ -559,6 +570,13 @@ final class RegexSyntaxItem
     private static function charactersOfAny(array $items): \Closure
     {
         return static function () use ($items): ?array {
+            // With one item the tables cannot tell, the others are not asked.
+            foreach ($items as $item) {
+                if (null === $item->asked) {
+                    return null;
+                }
+            }
+
             $union = [CharSet::empty(), CharSet::empty()];
             foreach ($items as $item) {
                 $characters = $item->characterBounds();
@@ -647,9 +665,10 @@ final class RegexSyntaxItem
             // One set of characters can be both when it holds the fewest of
             // each and no more than the most of each. A set the tables
             // cannot tell is taken for any other: an item written another
-            // way without need matches the same.
-            $mine = $this->characterBounds();
-            $theirs = $other->characterBounds();
+            // way without need matches the same. One known as such, as a
+            // property is, spares the other the question.
+            $mine = null === $this->asked || null === $other->asked ? null : $this->characterBounds();
+            $theirs = null === $mine ? null : $other->characterBounds();
             if (null === $mine || null === $theirs) {
                 return true;
             }
