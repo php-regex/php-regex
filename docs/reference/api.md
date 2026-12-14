@@ -506,7 +506,7 @@ var_dump($confirmed->replayed);                                         // bool(
 | `hotspots`         | array              | Problem locations                         |
 | `suggestedRewrite` | string\|null       | Suggested rewrite (verify behavior)       |
 
-`headline()` is the verdict in a few words, the one every consumer prints; `isProvenSafe()` is true only for a proven linear verdict, while `isSafe()` is true for `safe` and `low`, proven or not. `isSearchRead()` and `isEveryMatchSearchRead()` say whether the analysis read the search of `preg_match()`, and what the functions that look for every match add to it: only then does a `null` search cost say that no quadratic input was found (see [the ReDoS reference](redos-analysis.md)).
+`headline()` is the verdict in a few words, the one every consumer prints; `isProvenSafe()` is true only for a proven linear verdict, while `isSafe()` is true for `safe` and `low`, proven or not. `isSearchRead()` and `isEveryMatchSearchRead()` say whether the analysis read the search of `preg_match()`, and what the functions that look for every match add to it: only then does a `null` search cost say that no quadratic input was found. Where `searchCost` holds a witness the analysis stops there, and `everyMatchSearchCost` is `null` with `isEveryMatchSearchRead()` true (see [the ReDoS reference](redos-analysis.md)).
 
 ---
 

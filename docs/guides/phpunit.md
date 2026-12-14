@@ -198,13 +198,13 @@ two apart:
 | `proven unsafe:` | a witness is held: of an unsafe attempt (with the witness input), of a quadratic unanchored search or, for every match, of a quadratic search of every match |
 | `could not analyze:` | the analysis budget was exceeded, the pattern sits outside the analyzer's model, or a search was not read |
 
-A held witness leads: a pattern whose unanchored search was not read, and
-whose search of every match holds a witness, fails
-`assertPatternIsLinearForEveryMatch()` with `proven unsafe:`.
-
 ```text
 proven unsafe: Exponential backtracking (proven). A witness input is "a" x n . "!".
 ```
+
+A held witness leads: a pattern whose unanchored search was not read, and
+whose search of every match holds a witness, fails
+`assertPatternIsLinearForEveryMatch()` with `proven unsafe:`.
 
 A search that was not read is no search proven linear: `/(?! +)[^x]/`,
 quadratic on a run of spaces, fails both assertions with
