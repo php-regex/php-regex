@@ -515,6 +515,9 @@ final class Regex
      * engine is given: the match, and the text an assertion reads around it, so "/a(?=b)/" asked for two characters
      * gives "ab". The longest sample drawn holds 1,048,576 bytes.
      *
+     * The sample is one PCRE2's interpreter matches: the JIT, which preg_match() runs by default, is never given a
+     * drawn subject, and answers otherwise in the cases SampleGenerator::generate() lists.
+     *
      * @param string   $regex     The regular expression to generate a sample for
      * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
      * @param int|null $maxLength The most characters it holds; any number when null
@@ -560,7 +563,8 @@ final class Regex
      * Generate a near miss: a string the regular expression refuses, one edit away from a string it matches (a
      * character removed, added or changed, or two neighbours swapped), which holds the length asked for. It is the
      * negative case of a test: close enough to a match that a rule written too loosely would take it. No other
-     * string is given in its place: a pattern with no near miss says so.
+     * string is given in its place: a pattern with no near miss says so. Both answers are those of PCRE2's
+     * interpreter, as for generate().
      *
      * @param string   $regex     The regular expression to generate a near miss for
      * @param int      $minLength The fewest characters the near miss holds, 1,048,576 at most
