@@ -847,7 +847,7 @@ of, as one that matches every string. A `--count`, `--seed`, `--min-length` or
 | key | type | meaning |
 |---|---|---|
 | `pattern` | string | The pattern given, delimiters and flags included |
-| `samples` | list of strings | The strings drawn, no two alike, in the order drawn: each one the running PCRE2 matches, or refuses when `near_miss` is true. Written as `encoding` says |
+| `samples` | list of strings | The strings drawn, no two alike, in the order drawn: each one PCRE2's interpreter matches, or refuses when `near_miss` is true. Written as `encoding` says |
 | `encoding` | string | How every string of `samples` is written: `utf-8`, as it is, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
 | `near_miss` | bool | Whether `--near-miss` asked for strings the pattern refuses |
 | `seed` | int \| null | The `--seed` given; `null` when the strings differ from run to run |

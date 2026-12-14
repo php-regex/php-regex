@@ -873,9 +873,9 @@ A project that installs `php-regex/regex-linter` alone gets the same reading fro
 
 Generates a sample string that matches the pattern. Useful for testing or documentation.
 
-Each sample is checked against the running PHP, and generation is retried
-until one matches: lookaheads, lookbehinds and assertions such as `\b` are
-held where they stand. When none matches, `SampleGenerationException` is
+Each sample is checked by PCRE2's interpreter, on the running PHP, and
+generation is retried until one matches: lookaheads, lookbehinds and
+assertions such as `\b` are held where they stand. When none matches, `SampleGenerationException` is
 thrown (error code `regex.generate.noMatch`): the pattern matches nothing, as
 `a(*FAIL)` or `a^b`, or its constraints are too tangled to guess. A sample
 the engine gives up on, past `pcre.backtrack_limit` or `pcre.recursion_limit`
@@ -906,10 +906,29 @@ to reach a length none of them has, and such a length throws
 hold. It names them as far as they are known: `3 bytes` where every match
 holds three, `2 to 6 bytes` or `3 bytes or more` for bounds no match lies
 outside, a reference counted as the group it repeats; and it says so when
-the pattern reads text around its match, which a sample holds too.
+the pattern reads text around its match, which a sample holds too. A
+recursion is drawn as deep as the length asked for. A length only a
+backreference reaches, or the text that follows an `(*ACCEPT)`, is not found:
+`/^(.+)\1+$/` asked for seven characters throws, in a message that says no
+sample of that length was drawn.
+
+The check is the interpreter's, never the JIT's: the JIT, which
+`preg_match()` runs by default (`pcre.jit=1`), is not given a drawn subject,
+since it [crashes PHP on some of them](../concepts/pcre.md#a-known-jit-crash).
+The two answer alike but in two cases. A long sample of a group that is
+repeated exhausts the stack of the JIT: `preg_match()` returns `false`, with
+"JIT stack limit exhausted", for the 8,000 characters
+`generate('/^(a|b)+$/', 8000, 8000)` gives. And from PCRE2 10.43, where a
+lookbehind takes several lengths, the JIT does not hold a possessive repeat,
+an atomic group or `\R` at the end of one as the interpreter does: it refuses
+`"\r\n"`, the sample of `/^\r(?<!\R)\n$/`, and matches `a!`, a near miss of
+`/^.(?<=.{1,2}+).?$/s`. One more answer depends on the call: a sample of a
+recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is
+matched by `preg_match()` given `$matches`, and from PCRE2 10.44, which PHP
+8.4 bundles, the call given none returns `false` with "Internal error".
 
 The longest sample drawn holds 1,048,576 bytes, so `$minLength` is 1,048,576
-at most; `$maxLength` may be any number. A negative length, a most below the
+at most; `$maxLength` may be any number: a most past that bound is the bound. A negative length, a most below the
 fewest or a fewest past that bound throws `SampleGenerationException` with
 the error code `regex.generate.invalidLength`, before the pattern is read.
 
@@ -973,8 +992,9 @@ try {
 Generates a near miss: a string the pattern refuses, one edit away from a
 string it matches — a character removed, added or changed, or two neighbours
 swapped. It is the negative case a test of a rule needs: close enough to a
-match that a rule written too loosely would take it. The running PHP checks
-both: it refuses the near miss, and matches the string one edit away. The
+match that a rule written too loosely would take it. PCRE2's interpreter
+checks both, as it checks a sample: it refuses the near miss, and matches the
+string one edit away. The
 lengths bound the near miss itself, counted as `generate()` counts them.
 
 The string one edit away is a sample of the pattern: one drawn for the near
