@@ -37,6 +37,7 @@ CHANGELOG
    its opening tag.
  * `Regex::generate()` takes `int $minLength = 0` and `?int $maxLength =
    null`, the lengths the sample holds; `Regex::generateDistinct()` gives
-   samples no two alike and `Regex::generateNearMiss()` a string the pattern
-   refuses, one edit away from a string it matches. See the changelog of
-   `php-regex/regex-generator`.
+   samples no two alike, `Regex::generateNearMiss()` a string the pattern
+   refuses, one edit away from a string it matches, and
+   `Regex::generateNearMisses()` as many of those as asked for, no two
+   alike. See the changelog of `php-regex/regex-generator`.
