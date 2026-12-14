@@ -293,7 +293,7 @@ final class RegexAssertionsTraitTest extends TestCase
     #[Test]
     public function test_assert_pattern_is_linear_for_every_match_leads_with_the_constraints_verdict_and_keeps_its_failure(): void
     {
-        $constraint = new IsLinearPattern(everyMatch: true);
+        $constraint = IsLinearPattern::forEveryMatch();
         $this->assertFalse($constraint->evaluate('/(a+)+b/', '', true));
         $verdict = $constraint->verdict();
         $this->assertNotNull($verdict);
@@ -312,7 +312,7 @@ final class RegexAssertionsTraitTest extends TestCase
     #[Test]
     public function test_is_linear_pattern_for_every_match_holds_no_verdict_before_it_is_evaluated_nor_for_a_linear_pattern(): void
     {
-        $constraint = new IsLinearPattern(everyMatch: true);
+        $constraint = IsLinearPattern::forEveryMatch();
         $this->assertNull($constraint->verdict());
 
         $this->assertTrue($constraint->evaluate('/^a+$/', '', true));

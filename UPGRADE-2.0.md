@@ -921,7 +921,9 @@ A test written against a 2.0 pre-release may start failing on
 longer passes a pattern whose unanchored search the analysis did not read,
 as `/(?! +)[^x]/`, quadratic on a run of spaces, and fails it with
 `could not analyze: unanchored search not read exactly`. Nothing was proven
-of that search: anchor the pattern or bound the run it reads.
+of that search: anchor the pattern or bound the run it reads. The negated
+constraint follows: `logicalNot(new IsLinearPattern())` now passes on such a
+pattern.
 `assertPatternIsLinearForEveryMatch()` asserts a pattern run through
 `preg_match_all()`, `preg_replace()` or `preg_split()`.
 

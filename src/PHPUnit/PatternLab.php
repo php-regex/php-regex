@@ -154,7 +154,10 @@ final class PatternLab
      * and carry none either. The first line of a failure carries the
      * verdict's stable prefix: "proven unsafe:" for a held witness or a
      * quadratic search, "could not analyze:" for an unproven verdict or a
-     * search that was not read.
+     * search that was not read. A held witness leads what was not read:
+     * for every match, the witness of the attempt or of the search of
+     * preg_match(), then the one of the search of every match, then the
+     * search of preg_match() left unread, then the one of every match.
      *
      * Memoized per pattern for the process, both answers from the one
      * analysis: the analyzer is deterministic per release, so the second
@@ -167,7 +170,7 @@ final class PatternLab
         if (!\array_key_exists($pattern, self::$linearFailures)) {
             $verdict = (new RedosAnalyzer(self::parser()))->analyze($pattern);
             $failure = self::verdictFailure($verdict);
-            self::$linearFailures[$pattern] = [$failure, $failure ?? self::everyMatchFailure($verdict)];
+            self::$linearFailures[$pattern] = [$failure, self::everyMatchFailure($verdict, $failure)];
         }
 
         return self::$linearFailures[$pattern][$everyMatch ? 1 : 0];
@@ -453,13 +456,17 @@ final class PatternLab
     }
 
     /**
-     * What a verdict with no failure of its own still holds against the
-     * functions that look for every match: the quadratic cost of their
-     * search, or that search left unread. Nothing when it was read and
-     * carries no witness.
+     * What the assertion for every match says of a verdict, given what
+     * the one for preg_match() says of it: the quadratic cost of the
+     * search of every match first, then that failure, then the search of
+     * every match left unread. Nothing when both pass.
      */
-    private static function everyMatchFailure(RedosAnalysis $verdict): ?string
+    private static function everyMatchFailure(RedosAnalysis $verdict, ?string $failure): ?string
     {
+        // The analysis looks for this cost where it holds no witness
+        // against the attempt or the search of preg_match(), and may find
+        // one where it could not read that search: what is proven leads
+        // what was not read.
         if (null !== $verdict->everyMatchSearchCost) {
             return sprintf(
                 'proven unsafe: quadratic search of every match. One match attempt is linear, but preg_match_all(), preg_replace(), preg_split() and the other functions that look for every match read the rest of a run of %s again at each match, a cost the analyzer holds a degree-%d witness for.',
@@ -468,9 +475,11 @@ final class PatternLab
             );
         }
 
-        return $verdict->isEveryMatchSearchRead()
-            ? null
-            : 'could not analyze: search of every match not read exactly. One match attempt is proven linear, but the analyzer could not read what preg_match_all(), preg_replace(), preg_split() and the other functions that look for every match add to its search: their search may be quadratic.';
+        if (null !== $failure || $verdict->isEveryMatchSearchRead()) {
+            return $failure;
+        }
+
+        return 'could not analyze: search of every match not read exactly. One match attempt is proven linear, but the analyzer could not read what preg_match_all(), preg_replace(), preg_split() and the other functions that look for every match add to its search: their search may be quadratic.';
     }
 
     /**

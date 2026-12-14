@@ -175,13 +175,72 @@ final class IsLinearTest extends TestCase
         $this->assertStringStartsWith('could not analyze: search of every match not read exactly.', $failure);
     }
 
+    /**
+     * A held witness leads. The analysis does not read the search of
+     * "/(?>a+\d)|z(?:z+\d)?/", whose atomic group it approximates, and
+     * holds a witness for every match all the same: each match is one "z",
+     * found by an attempt that reads the rest of the run of "z" for a
+     * digit, 250 steps more when it starts 250 characters earlier. The
+     * assertion for every match leads with what is proven, not with what
+     * was not read.
+     */
+    #[Test]
+    public function test_is_linear_for_every_match_leads_with_its_witness_over_a_search_that_was_not_read(): void
+    {
+        $pattern = '/(?>a+\d)|z(?:z+\d)?/';
+        $subject = str_repeat('z', 1000);
+        $this->assertSame(1000, preg_match_all(PcreInterpreter::pattern($pattern), $subject, $matches), 'Oracle: one match for each "z" of the run.');
+        $this->assertSame(['z'], array_values(array_unique($matches[0])));
+        $attempt = PcreAttemptSteps::pinned($pattern);
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($attempt, $subject, 250) - PcreAttemptSteps::steps($attempt, $subject, 500), 'Oracle: the attempt that finds a short match does not read the rest of the run.');
+
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertNull($analysis->searchCost);
+        $this->assertFalse($analysis->isSearchRead());
+        $this->assertSame('z', $analysis->everyMatchSearchCost?->run);
+
+        $failure = $this->failingMessage(static function () use ($pattern): void {
+            self::assertPatternIsLinear($pattern);
+        });
+        $this->assertStringStartsWith('could not analyze: unanchored search not read exactly.', $failure);
+
+        $forEveryMatch = $this->failingMessage(static function () use ($pattern): void {
+            self::assertPatternIsLinearForEveryMatch($pattern);
+        });
+        $this->assertStringStartsWith('proven unsafe: quadratic search of every match.', $forEveryMatch);
+        $this->assertStringContainsString("a run of 'z'", $forEveryMatch);
+        $this->assertStringContainsString('degree-2 witness', $forEveryMatch);
+    }
+
+    /**
+     * With no witness held, what was not read is said in the order of the
+     * searches: the one preg_match() makes first, then the one of every
+     * match. The analysis reads neither search of the pattern below and
+     * holds no cost for either; only the order of the two refusals is
+     * asserted here.
+     */
+    #[Test]
+    public function test_is_linear_for_every_match_names_the_first_search_that_was_not_read(): void
+    {
+        $pattern = '/(?! +)[^x]|z(?:z+\d)?/';
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertFalse($analysis->hasQuadraticSearch());
+        $this->assertFalse($analysis->isSearchRead());
+        $this->assertFalse($analysis->isEveryMatchSearchRead());
+
+        $forEveryMatch = $this->failingMessage(static function () use ($pattern): void {
+            self::assertPatternIsLinearForEveryMatch($pattern);
+        });
+        $this->assertStringStartsWith('could not analyze: unanchored search not read exactly.', $forEveryMatch);
+    }
+
     #[Test]
     public function test_is_linear_for_every_match_passes_on_a_pattern_proven_safe(): void
     {
         $this->assertSame(1, preg_match_all('/^a+$/', 'aaa'));
 
         self::assertPatternIsLinearForEveryMatch('/^a+$/');
-        $this->assertThat('/^a+$/', new IsLinearPattern(everyMatch: true));
+        $this->assertThat('/^a+$/', IsLinearPattern::forEveryMatch());
         PlainRegexAssert::assertPatternIsLinearForEveryMatch('/^[a-z0-9-]{3,}$/');
     }
 
@@ -241,7 +300,7 @@ final class IsLinearTest extends TestCase
     #[Test]
     public function test_is_linear_for_every_match_carries_the_verdict_through_both_doors(): void
     {
-        $constraint = new IsLinearPattern(everyMatch: true);
+        $constraint = IsLinearPattern::forEveryMatch();
         $this->assertSame('is proven to find every match in linear time', $constraint->toString());
         $this->assertSame('is proven to match in linear time', (new IsLinearPattern())->toString());
         $this->assertFalse($constraint->evaluate('/(?:a+\d)?/', '', true));
@@ -261,9 +320,60 @@ final class IsLinearTest extends TestCase
         }
 
         $refused = $this->failingMessage(function (): void {
-            $this->assertThat(42, new IsLinearPattern(everyMatch: true));
+            $this->assertThat(42, IsLinearPattern::forEveryMatch());
         });
         $this->assertStringContainsString('the pattern must be a string, int given', $refused);
+    }
+
+    /**
+     * The scope of the constraint is in the name of its constructor, never
+     * in an argument: "new" takes none and asks for the search of
+     * preg_match(), forEveryMatch() asks for the one of every match too,
+     * and each call builds a constraint that holds its own verdict.
+     */
+    #[Test]
+    public function test_is_linear_pattern_names_its_scope_in_its_constructor(): void
+    {
+        $subject = str_repeat('a', 1000).'!';
+        $this->assertSame(1, preg_match('/(?:a+\d)?/', $subject, $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame(['', 0], $matches[0], 'Oracle: preg_match() stops at the empty match at the start.');
+        $retry = PcreAttemptSteps::pinned('/(*NOTEMPTY_ATSTART)(?:a+\d)?/');
+        $this->assertGreaterThanOrEqual(250, PcreAttemptSteps::steps($retry, $subject, 250) - PcreAttemptSteps::steps($retry, $subject, 500), 'Oracle: the retry does not read the rest of the run.');
+
+        $this->assertSame(0, (new \ReflectionClass(IsLinearPattern::class))->getConstructor()?->getNumberOfParameters() ?? 0);
+
+        $forEveryMatch = IsLinearPattern::forEveryMatch();
+        $this->assertNotSame($forEveryMatch, IsLinearPattern::forEveryMatch());
+        $this->assertFalse($forEveryMatch->evaluate('/(?:a+\d)?/', '', true));
+        $this->assertNull(IsLinearPattern::forEveryMatch()->verdict());
+
+        $firstMatch = new IsLinearPattern();
+        $this->assertTrue($firstMatch->evaluate('/(?:a+\d)?/', '', true));
+        $this->assertNull($firstMatch->verdict());
+        $this->assertNotNull($forEveryMatch->verdict());
+    }
+
+    /**
+     * The negation follows the constraint: a pattern whose search the
+     * analysis did not read is not one proven linear, so "not linear"
+     * holds for it, and for every match it holds for a pattern quadratic
+     * there alone.
+     */
+    #[Test]
+    public function test_the_negated_constraint_holds_where_the_constraint_fails(): void
+    {
+        $this->assertSame(1, preg_match('/(?! +)[^x]/', '   !', $matches, \PREG_OFFSET_CAPTURE));
+        $this->assertSame(['!', 3], $matches[0], 'Oracle: the attempts on the spaces fail, the search goes on to the "!".');
+        $this->assertFalse((new RedosAnalyzer())->analyze('/(?! +)[^x]/')->isSearchRead());
+
+        $this->assertThat('/(?! +)[^x]/', $this->logicalNot(new IsLinearPattern()));
+        $this->assertThat('/(?! +)[^x]/', $this->logicalNot(IsLinearPattern::forEveryMatch()));
+
+        $this->assertSame(1, preg_match_all('/^a+$/', 'aaa'));
+        $failure = $this->failingMessage(function (): void {
+            $this->assertThat('/^a+$/', $this->logicalNot(IsLinearPattern::forEveryMatch()));
+        });
+        $this->assertStringContainsString('/^a+$/', $failure);
     }
 
     #[DataProvider('provideUnprovenPatterns')]

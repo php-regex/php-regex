@@ -20,28 +20,48 @@ use PHPUnit\Framework\Constraint\Constraint;
  * Whether the pattern is proven to match in linear time, the name staying
  * honest: the constraint passes only when one match attempt is proven
  * linear and the unanchored search was read and carries no quadratic-cost
- * witness. For every match, it also asks that of the search of the
- * functions that look for every match, preg_match_all(), preg_replace()
- * and preg_split() among them, which retry after an empty match and start
- * again where each match ends.
+ * witness. Built by forEveryMatch(), it fails too where the analysis holds
+ * a witness of a quadratic search of the functions that look for every
+ * match, preg_match_all(), preg_replace() and preg_split() among them,
+ * which retry after an empty match and start again where each match ends,
+ * and where it did not read that search.
  *
  * The failure's first line carries the verdict's stable prefix, so a
  * quarantine can tell a held witness from an unproven verdict apart:
  * "proven unsafe:" for an unsafe attempt or a quadratic search,
  * "could not analyze:" for a budget, a model or a parse refusal, or a
- * search the analysis did not read.
+ * search the analysis did not read. A held witness leads what was not
+ * read.
  */
 final class IsLinearPattern extends Constraint
 {
     private ?string $failure = null;
 
-    /**
-     * @param bool $everyMatch whether the pattern must be linear for the functions that look for every match too
-     */
-    public function __construct(private readonly bool $everyMatch = false) {}
+    private bool $everyMatch = false;
 
     /**
-     * Returns a string representation of the constraint.
+     * The constraint for the functions that look for every match: what
+     * "new IsLinearPattern()" asks of the search of preg_match(), and that
+     * the analysis read the search of every match and holds no witness of
+     * it either.
+     */
+    public static function forEveryMatch(): self
+    {
+        $constraint = new self();
+        $constraint->everyMatch = true;
+
+        return $constraint;
+    }
+
+    /**
+     * Returns a string representation of the constraint. For every match
+     * it names what the constraint asks, which the analysis answers within
+     * its limits: the constraint fails on a witness of a quadratic search
+     * of every match, and on a search of every match the analysis did not
+     * read, and passes anything else, the shapes the analysis reads no
+     * cost in included, as "^\s*|\s+$", "\G(?!a+b)a" and "a+b|a??".
+     *
+     * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */
     public function toString(): string
     {

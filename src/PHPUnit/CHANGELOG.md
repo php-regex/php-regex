@@ -12,10 +12,10 @@ CHANGELOG
  * `assertPatternIsLinearForEveryMatch()` asserts a pattern run through
    `preg_match_all()`, `preg_replace()`, `preg_split()` or another function
    that looks for every match: it fails where `assertPatternIsLinear()`
-   does, and where the search of those functions is quadratic
-   (`proven unsafe:`, as for `/(?:a+\d)?/`) or was not read
-   (`could not analyze:`). `new IsLinearPattern(everyMatch: true)` is its
-   constraint.
+   does, and where the analysis holds a witness of a quadratic search of
+   those functions (`proven unsafe:`, as for `/(?:a+\d)?/`) or did not read
+   it (`could not analyze:`), a held witness leading a search that was not
+   read. `IsLinearPattern::forEveryMatch()` builds its constraint.
  * Each value a failure message quotes, the pattern, the subject or a
    capture, is cut at 256 values, eight levels deep and 8,192 bytes, between
    characters and ended with `…`: a large or shared array subject no longer

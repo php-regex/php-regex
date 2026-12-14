@@ -96,21 +96,31 @@ trait RegexAssertions
     }
 
     /**
-     * Asserts that the pattern is proven to find every match in linear
-     * time: what assertPatternIsLinear() asserts, and that the search of
-     * the functions that look for every match was read and carries no
-     * quadratic-cost witness either. preg_match_all(), preg_replace(),
+     * Asserts what assertPatternIsLinear() asserts, and that the analysis
+     * read the search of the functions that look for every match and holds
+     * no quadratic-cost witness of it. preg_match_all(), preg_replace(),
      * preg_split() and the others retry after an empty match and start
      * again where each match ends, which a pattern linear for preg_match()
      * may pay a run again for at each match.
      *
+     * It fails on a witness of a quadratic search of every match, and on a
+     * search of every match the analysis did not read: not on every
+     * pattern those functions search in quadratic time. The analysis reads
+     * no call that starts past the place where an assertion holds, nothing
+     * a lookaround's body reads at each call, and no retry that reads the
+     * run before it matches short: "^\s*|\s+$", "\G(?!a+b)a" and "a+b|a??"
+     * pass.
+     *
      * The failure's first line carries the same stable prefixes:
-     * "proven unsafe:" for a quadratic search of every match too,
-     * "could not analyze:" for one the analysis did not read.
+     * "proven unsafe:" for a witness of a quadratic search of every match
+     * too, "could not analyze:" for one the analysis did not read. A held
+     * witness leads what was not read.
+     *
+     * @see https://php-regex.com/reference/correctness-contracts/ the limits of the search of every match
      */
     public static function assertPatternIsLinearForEveryMatch(string $pattern, string $message = ''): void
     {
-        self::assertLinearVerdict($pattern, new IsLinearPattern(everyMatch: true), $message);
+        self::assertLinearVerdict($pattern, IsLinearPattern::forEveryMatch(), $message);
     }
 
     /**

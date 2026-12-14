@@ -49,8 +49,8 @@ only when they fail, with the messages shown in the sections below.
 The methods are static, so the trait also works in a bare `Assert` subclass
 — arrange-only helpers included. The four constraints behind the
 assertions (`MatchesPattern`, `DoesNotMatchPattern`, `CompilesPattern`,
-`IsLinearPattern`, the last one built with `everyMatch: true` for every
-match) compose with `assertThat()` and boolean composition.
+`IsLinearPattern`, the last one built by `IsLinearPattern::forEveryMatch()`
+for every match) compose with `assertThat()` and boolean composition.
 Assert no match with `DoesNotMatchPattern` rather than `LogicalNot` around
 `MatchesPattern`: the negation reads a pattern that does not parse, or an
 engine refusal, as <q>not a match</q>, where `DoesNotMatchPattern` fails with the
@@ -175,19 +175,32 @@ a run of spaces, fails too. It speaks of the search of `preg_match()`.
 
 A pattern your code runs through `preg_match_all()`, `preg_replace()`,
 `preg_split()` or another function that looks for every match is asserted
-with `assertPatternIsLinearForEveryMatch()`, which fails too when the search
-of those functions is quadratic or was not read. `/(?:a+\d)?/` passes the
-first assertion, `preg_match()` stopping at its first, empty match, and
-fails the second: the retry after each empty match in a run of `a` reads the
-rest of the run.
+with `assertPatternIsLinearForEveryMatch()`, which fails too when the
+analysis holds a witness of a quadratic search of every match, or did not
+read that search. `/(?:a+\d)?/` passes the first assertion, `preg_match()`
+stopping at its first, empty match, and fails the second: the retry after
+each empty match in a run of `a` reads the rest of the run.
+
+That is not every pattern those functions search in quadratic time. The
+analysis reads no call that starts past the place where an assertion holds,
+nothing a lookaround's body reads at each call, and no retry that reads the
+run before it matches short: `/^\s*|\s+$/`, `/\G(?!a+b)a/` and `/a+b|a??/`
+pass both assertions and are quadratic through `preg_replace()` or
+`preg_match_all()`. The
+[correctness contracts](../reference/correctness-contracts.md) list those
+limits of the search of every match, with their measures.
 
 The failure's first line is a stable prefix, so a quarantine can tell the
 two apart:
 
 | first line | verdict |
 |------------|---------|
-| `proven unsafe:` | an unsafe attempt (with the witness input), a quadratic unanchored search or, for every match, a quadratic search of every match |
-| `could not analyze:` | the analysis budget was exceeded, the pattern sits outside the analyzer's model, or the search was not read |
+| `proven unsafe:` | a witness is held: of an unsafe attempt (with the witness input), of a quadratic unanchored search or, for every match, of a quadratic search of every match |
+| `could not analyze:` | the analysis budget was exceeded, the pattern sits outside the analyzer's model, or a search was not read |
+
+A held witness leads: a pattern whose unanchored search was not read, and
+whose search of every match holds a witness, fails
+`assertPatternIsLinearForEveryMatch()` with `proven unsafe:`.
 
 ```text
 proven unsafe: Exponential backtracking (proven). A witness input is "a" x n . "!".
