@@ -788,6 +788,40 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * The character a boundary reads past an end of the match is added
+     * where a length is asked for and the engine refuses the sample
+     * without it: a sample the engine matches as it was drawn stays that
+     * one, with or without a length. An empty branch makes the engine
+     * match the letter alone, and the sample is the letter. Oracle: the
+     * engine matches the string named, and each sample.
+     *
+     * @param list<string> $samples
+     */
+    #[Test]
+    #[DataProvider('provideBoundariesTheSampleMatchesWithout')]
+    public function test_a_sample_the_engine_matches_as_drawn_holds_no_character_for_a_boundary(string $pattern, string $letter, array $samples): void
+    {
+        $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $letter));
+
+        for ($seed = 1; $seed <= 20; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+            $this->assertContains($sample, $samples, \sprintf('Seed %d.', $seed));
+            $this->assertSame(1, preg_match(PcreInterpreter::pattern($pattern), $sample));
+
+            $this->assertSame($letter, (new SampleGenerator(seed: $seed))->generate($pattern, 1, 1), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, letter: string, samples: list<string>}>
+     */
+    public static function provideBoundariesTheSampleMatchesWithout(): iterable
+    {
+        yield 'no boundary before a letter' => ['pattern' => '/\BA|/', 'letter' => 'A', 'samples' => ['', 'A']];
+        yield 'no boundary after a letter' => ['pattern' => '/x\B|/', 'letter' => 'x', 'samples' => ['', 'x']];
+    }
+
+    /**
      * A known limit: a lookahead that only some turns of a repeat read
      * adds another count of characters at each draw, and what is taken
      * off the length after a draw that held too many is not what the

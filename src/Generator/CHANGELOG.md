@@ -131,6 +131,7 @@ CHANGELOG
  * A word boundary at an end of the match has the character it reads
    counted in the length, as the text of a lookahead is: `/^ {1,3}\b/`
    asked for two bytes gives a space and a letter, where it gave nothing.
+   A sample the engine matches without that character is kept as drawn.
  * Under a most, the text a lookahead reads is drawn at its fewest first,
    so that `/x(?=(?:a{1,40}b){1,40}c)/` has its samples of two to eight
    characters; a recursion is drawn as deep as the length asked for, and

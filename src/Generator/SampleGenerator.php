@@ -462,6 +462,13 @@ final class SampleGenerator extends AbstractNodeVisitor
     private ?string $boundaryAtStart = null;
 
     /**
+     * The last sample drawn as it was before the characters its word
+     * boundaries read were put around it, where some were: the engine is
+     * asked about that one first. Null where the draw was given none.
+     */
+    private ?string $bare = null;
+
+    /**
      * Characters found to have a property, by the escape and the mode.
      *
      * @var array<string, list<string>>
@@ -868,7 +875,10 @@ final class SampleGenerator extends AbstractNodeVisitor
         $sample = $node->pattern->accept($this);
         $this->wanted = null;
 
-        return $this->applyLookaroundHints($this->withBoundaryCharacters($sample));
+        $read = $this->withBoundaryCharacters($sample);
+        $this->bare = $read === $sample ? null : $this->applyLookaroundHints($sample);
+
+        return $this->applyLookaroundHints($read);
     }
 
     #[\Override]
@@ -1378,7 +1388,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      * character after a boundary no text followed, which asked for one,
      * and one before a boundary the sample starts with a character it
      * does not stand before. A sample of a length so comes out longer
-     * than asked, and the next draws are asked that much less.
+     * than asked, and the next draws are asked that much less. Where no
+     * length is asked for, the sample is left as drawn: the engine is
+     * asked about it, and about text around it once every draw failed.
      */
     private function withBoundaryCharacters(string $sample): string
     {
@@ -1388,7 +1400,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->nextIsWord = null;
         $this->boundaryAtStart = null;
 
-        return $after || $before ? $this->concatenate($before ? 'a' : '', $sample, $after ? 'a' : '') : $sample;
+        return null !== $this->bounds && ($after || $before) ? $this->concatenate($before ? 'a' : '', $sample, $after ? 'a' : '') : $sample;
     }
 
     /**
@@ -2164,6 +2176,14 @@ final class SampleGenerator extends AbstractNodeVisitor
                 $this->bounds = [max(0, $bounds[0] + $shift), null === $bounds[1] ? null : max(0, $bounds[1] + $shift)];
             }
             $sample = $ast->accept($this);
+            // The character a word boundary reads past an end of the match
+            // is no part of a sample the engine matches without it, as one
+            // an empty branch matches: the same answer as with no length.
+            $bare = $this->bare;
+            if (null !== $bounds && null !== $bare && $this->fits($bare, $bounds) && true === $this->checked($checked, $bare)->matched) {
+                return $bare;
+            }
+
             if (null !== $bounds && null !== $bounds[1] && ($length = $this->textLength($sample)) > 2 * $bounds[1]) {
                 // More than twice the most: not the answer whatever the
                 // engine says of it, and past what the text of an
