@@ -425,7 +425,10 @@ final class RustRegexVersionTest extends TestCase
     /**
      * Under u PCRE reads a word character with UCP, which Rust's Unicode
      * word is not: the word start and end are refused as "\b" is. Go has
-     * neither assertion, and what is close to one is refused as before.
+     * neither assertion. "[[:<:]]" and "[[:>:]]" are refused as what the
+     * pattern writes, where it writes it, and never as the "\b" and the
+     * lookaround PCRE2 reads them as, which the pattern does not hold;
+     * those two written by hand are refused where they stand.
      */
     #[Test]
     #[DataProvider('provideWordEdgesNotWritten')]
@@ -434,12 +437,14 @@ final class RustRegexVersionTest extends TestCase
         // Oracle: PCRE compiles the pattern.
         $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: '.$pattern);
 
-        try {
-            Regex::create(['cache' => null])->transpile($pattern, $dialect, new TranspileOptions(rustRegexVersion: '1.13.2'));
-            $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
-        } catch (TranspileException $e) {
-            $this->assertSame($message, $e->getMessage());
-            $this->assertSame($offset, $e->offset);
+        foreach ([null, '1.9', '1.13.2'] as $version) {
+            try {
+                Regex::create(['cache' => null])->transpile($pattern, $dialect, new TranspileOptions(rustRegexVersion: $version));
+                $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
+            } catch (TranspileException $e) {
+                $this->assertSame($message, $e->getMessage(), (string) $version);
+                $this->assertSame($offset, $e->offset, (string) $version);
+            }
         }
     }
 
@@ -450,9 +455,27 @@ final class RustRegexVersionTest extends TestCase
     {
         $underU = 'Rust regex reads \b otherwise than PCRE under u, which reads a word character with UCP, and has no lookaround to write it with: without u, both read it in ASCII.';
 
-        yield 'a word start under u' => ['pattern' => '/a[[:<:]]b/u', 'dialect' => 'rust', 'message' => $underU, 'offset' => 2];
+        $startUnderU = 'Rust regex reads the start of a word, "[[:<:]]", otherwise than PCRE under u, which reads a word character with UCP: without u, both read it in ASCII.';
+        $endUnderU = 'Rust regex reads the end of a word, "[[:>:]]", otherwise than PCRE under u, which reads a word character with UCP: without u, both read it in ASCII.';
+        $startForGo = 'Go regexp has no start of a word, "[[:<:]]", and no lookaround to write it with.';
+        $endForGo = 'Go regexp has no end of a word, "[[:>:]]", and no lookaround to write it with.';
+
+        yield 'a word start under u' => ['pattern' => '/a[[:<:]]b/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 1];
+        yield 'a word end under u' => ['pattern' => '/ab[[:>:]]/u', 'dialect' => 'rust', 'message' => $endUnderU, 'offset' => 2];
+        yield 'a word start alone under u' => ['pattern' => '/[[:<:]]/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 0];
+        yield 'a word start repeated under u' => ['pattern' => '/ab[[:<:]]{2}c/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 2];
+        yield 'a word end in a group under u' => ['pattern' => '/(a|b[[:>:]])/u', 'dialect' => 'rust', 'message' => $endUnderU, 'offset' => 4];
+        yield 'a word start under an inline u' => ['pattern' => '/(*UTF)(*UCP)a[[:<:]]b/', 'dialect' => 'rust', 'message' => 'PCRE verbs are not supported in Rust regex.', 'offset' => 0];
+        yield 'a word start by hand under u' => ['pattern' => '/a\b(?=\w)/u', 'dialect' => 'rust', 'message' => $underU, 'offset' => 1];
         yield 'a word end by hand under u' => ['pattern' => '/\b(?<=\w)/u', 'dialect' => 'rust', 'message' => $underU, 'offset' => 0];
-        yield 'a word start for Go' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 1];
+        yield 'a word start by hand in a group under u' => ['pattern' => '/a(?:\b(?=\w))/u', 'dialect' => 'rust', 'message' => $underU, 'offset' => 4];
+        yield 'a word start for Go' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 0];
+        yield 'a word end for Go' => ['pattern' => '/ab[[:>:]]/', 'dialect' => 'go', 'message' => $endForGo, 'offset' => 2];
+        yield 'a word start under u for Go' => ['pattern' => '/a[[:<:]]b/u', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 1];
+        yield 'a word end under i for Go' => ['pattern' => '/a[[:>:]]/i', 'dialect' => 'go', 'message' => $endForGo, 'offset' => 1];
+        yield 'a word start by hand for Go' => ['pattern' => '/a\b(?=\w)/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 3];
+        yield 'a word end by hand for Go' => ['pattern' => '/\b(?<=\w)/', 'dialect' => 'go', 'message' => 'Lookbehinds are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 2];
+        yield 'a word start by hand in a group for Go' => ['pattern' => '/a(?:\b(?=\w))/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 6];
         // Shapes other than the two PCRE2 gives "[[:<:]]" and "[[:>:]]".
         yield 'a word boundary before what is no word' => ['pattern' => '/\b(?!\w)/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
         yield 'a word boundary before a class' => ['pattern' => '/\b(?=[\w])/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
@@ -708,7 +731,8 @@ final class RustRegexVersionTest extends TestCase
                 $this->assertSame($plain->warnings, $versioned->warnings, $dialect);
             } catch (TranspileException $e) {
                 $this->assertSame('go', $dialect);
-                $this->assertSame('Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', $e->getMessage());
+                $this->assertSame('Go regexp has no start of a word, "[[:<:]]", and no lookaround to write it with.', $e->getMessage());
+                $this->assertSame(0, $e->offset);
             }
         }
 

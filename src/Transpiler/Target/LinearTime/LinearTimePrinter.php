@@ -292,6 +292,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             if (null !== $edge) {
                 return $edge;
             }
+
+            $this->refuseAWordEdgeAsWritten($node);
         }
 
         $this->refuseNonAtomic($node, $this->engine->label());
@@ -744,6 +746,29 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         return null === $edge ? null : '(?-u:\b{'.$edge.'})';
+    }
+
+    /**
+     * Refuses "[[:<:]]" or "[[:>:]]" that wordEdge() did not write, for Go
+     * or under u, as what the pattern holds and where it holds it: the
+     * "\b" and the lookaround the parser reads it as are not in the
+     * pattern, and a refusal of either would name what nobody wrote, one
+     * character late. Those two written by hand are left to their own
+     * refusals.
+     */
+    private function refuseAWordEdgeAsWritten(GroupNode $node): void
+    {
+        $written = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
+        if ('[[:<:]]' !== $written && '[[:>:]]' !== $written) {
+            return;
+        }
+
+        $edge = '[[:<:]]' === $written ? 'start' : 'end';
+        if (LinearTimeEngine::Go === $this->engine) {
+            $this->unsupported('Go regexp has no '.$edge.' of a word, "'.$written.'", and no lookaround to write it with.', $node);
+        }
+
+        $this->unsupported('Rust regex reads the '.$edge.' of a word, "'.$written.'", otherwise than PCRE under u, which reads a word character with UCP: without u, both read it in ASCII.', $node);
     }
 
     /**
