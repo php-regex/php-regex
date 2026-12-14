@@ -721,10 +721,7 @@ Notes:
   `\P{C}` and `\P{Cn}` by the same classes without the `^`; in a class the last two give their items, and the first
   two are written alone there and refused beside other items. For Rust, the start and the end of a word (`[[:<:]]`,
   `[[:>:]]`, and `\b(?=\w)`, `\b(?<=\w)`, which PCRE2 reads them as) are `(?-u:\b{start})` and `(?-u:\b{end})`
-  without `u`, from regex 1.10, and `(*ANYCRLF)` at the start of the pattern is its CRLF mode, the flag `R`, with a
-  note (`/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`); PCRE2 also reads a line start after the `\r` of `\r\n` and a line end
-  before its `\n`, where Rust reads neither between the two, so a pattern that reads a line start or a line end
-  under `m` there carries a third warning. Go has neither, and both are refused for it.
+  without `u`, from regex 1.10. Go has neither, and both are refused for it.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match

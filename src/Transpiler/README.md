@@ -198,14 +198,6 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   reads them as, `\b(?=\w)` and `\b(?<=\w)`, are `(?-u:\b{start})` and
   `(?-u:\b{end})` for a `regex` crate from 1.10, without `u`. Before 1.10,
   under `u` and for Go, which has neither, they are refused.
-- Lines. `(*ANYCRLF)` at the start of a pattern, under which a line ends at
-  `\r\n`, `\r` or `\n` and the dot takes neither, is Rust's CRLF mode, the
-  flag `R`, with a note: `/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`. PCRE2 also
-  reads a line start after the `\r` of `\r\n` and a line end before its
-  `\n`, where Rust reads neither between the two: a pattern that reads a
-  line start or a line end under `m` is written with a warning that says so.
-  The other newline conventions are refused, and all of them for Go, which
-  has no such mode.
 
 In two places neither engine can say what PCRE says, and a refusal would
 refuse most patterns: the pattern is written, with a warning. `$` without `m`

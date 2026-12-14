@@ -54,10 +54,6 @@ final class RustRegexVersionTest extends TestCase
 
     private const ASCII_TYPES = 'Wrote \d, \w, \s and \b for ASCII: without u PCRE reads them in ASCII, where Rust regex reads Unicode.';
 
-    private const CRLF_MODE = 'Wrote (*ANYCRLF) as the flag R, the CRLF mode of Rust regex: "." takes neither "\r" nor "\n", and under m "^" and "$" read a line ended by "\r\n", "\r" or "\n".';
-
-    private const INSIDE_CRLF = 'Under (*ANYCRLF) PCRE2 also reads a line start after the "\r" of "\r\n" and a line end before its "\n", where Rust regex reads neither between the two: the two differ on a subject holding "\r\n", as "\s$" under m finds the "\r" of "a\r\nb" in PCRE2 and nothing in Rust regex.';
-
     private const MALFORMED = '"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "%s" given.';
 
     #[Test]
@@ -465,137 +461,71 @@ final class RustRegexVersionTest extends TestCase
     }
 
     /**
-     * @param list<string>                   $subjects
-     * @param list<list<array{string, int}>> $found    what preg_match_all() finds in each subject
+     * A newline convention is refused for Rust and for Go, "(*ANYCRLF)" as
+     * the others: Rust's CRLF mode is not it.
      */
     #[Test]
-    #[DataProvider('provideAnyCrLf')]
-    public function test_writes_crlf_mode_for_anycrlf(string $pattern, string $literal, array $subjects, array $found): void
-    {
-        // Oracle: a line ends at "\r\n", at "\r" or at "\n", never between
-        // the two of "\r\n".
-        foreach ($subjects as $index => $subject) {
-            preg_match_all($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE);
-            $this->assertSame($found[$index], $matches[0], 'Oracle: '.$pattern.' on '.json_encode($subject));
-        }
-
-        $regex = Regex::create(['cache' => null]);
-        foreach ([null, '1.9', '1.13.2'] as $version) {
-            $result = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: $version));
-
-            $this->assertSame($literal, $result->literal, 'Rust regex '.var_export($version, true));
-            $this->assertSame('Regex::new('.$literal.').unwrap()', $result->constructor);
-            $this->assertStringStartsWith('R', $result->flags);
-            $this->assertContains(self::CRLF_MODE, $result->notes);
-        }
-    }
-
-    /**
-     * @return iterable<string, array{pattern: string, literal: string, subjects: list<string>, found: list<list<array{string, int}>>}>
-     */
-    public static function provideAnyCrLf(): iterable
-    {
-        yield 'lines under m' => ['pattern' => '/(*ANYCRLF)^.+$/m', 'literal' => 'r"(?Rm)^.+$"', 'subjects' => ["a\r\nb", "a\rb", "a\n\rb", "a\r\r\nb"], 'found' => [[['a', 0], ['b', 3]], [['a', 0], ['b', 2]], [['a', 0], ['b', 3]], [['a', 0], ['b', 4]]]];
-        yield 'a line start under m' => ['pattern' => '/(*ANYCRLF)^b/m', 'literal' => 'r"(?Rm)^b"', 'subjects' => ["a\r\nb", "a\rb", "a\nb", 'ab'], 'found' => [[['b', 3]], [['b', 2]], [['b', 2]], []]];
-        yield 'the dot' => ['pattern' => '/(*ANYCRLF)a.?/', 'literal' => 'r"(?R)a.?"', 'subjects' => ["a\rb", "a\nb", 'ab'], 'found' => [[['a', 0]], [['a', 0]], [['ab', 0]]]];
-        yield 'the dot under s' => ['pattern' => '/(*ANYCRLF)a.b/s', 'literal' => 'r"(?Rs)a.b"', 'subjects' => ["a\rb", "a\nb", "a\r\nb"], 'found' => [[["a\rb", 0]], [["a\nb", 0]], []]];
-        yield 'the end under D' => ['pattern' => '/(*ANYCRLF)^a.$/D', 'literal' => 'r"(?R)^a.$"', 'subjects' => ['ab', "a\r", "ab\r\n"], 'found' => [[['ab', 0]], [], []]];
-        yield 'the dot under an inline s' => ['pattern' => '/(*ANYCRLF)a(?s:.)b.?/', 'literal' => 'r"(?R)a(?:(?s:.))b.?"', 'subjects' => ["a\rb\n", 'axbx'], 'found' => [[["a\rb", 0]], [['axbx', 0]]]];
-    }
-
-    #[Test]
-    public function test_keeps_the_warnings_of_an_end_and_of_a_line_start_under_anycrlf(): void
-    {
-        // Oracle: without D "$" also matches before the newline that ends the
-        // subject, and under m "^" does not match after it.
-        $this->assertSame(1, preg_match('/(*ANYCRLF)a$/', "a\r\n"));
-        $this->assertSame(1, preg_match_all('/(*ANYCRLF)^/m', "a\r"));
-
-        $regex = Regex::create(['cache' => null]);
-
-        $end = $regex->transpile('/(*ANYCRLF)a$/', 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
-        $this->assertSame('r"(?R)a$"', $end->literal);
-        $this->assertSame(['Without the D flag "$" at offset 11 also matches before a newline that ends the subject, where Rust regex reads the end alone and has no lookahead to say more: the two differ on a subject that ends with a newline. Add D, which leaves "$" the end alone, and the two agree.'], $end->warnings);
-        $this->assertSame([self::CRLF_MODE], $end->notes);
-
-        $start = $regex->transpile('/(*ANYCRLF)^a*/m', 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
-        $this->assertSame('r"(?Rm)^a*"', $start->literal);
-        $this->assertSame(['Under m "^" at offset 10 does not match after a newline that ends the subject, where Rust regex reads a line start there: the two differ on a subject that ends with a newline.', self::INSIDE_CRLF], $start->warnings);
-    }
-
-    /**
-     * PCRE2 reads a line start after any "\r" and a line end before any
-     * "\n", between the two of "\r\n" as elsewhere; Rust's CRLF mode
-     * reads neither there. A pattern under m that reads a line start or a
-     * line end says so, once.
-     *
-     * @param list<string> $warnings
-     */
-    #[Test]
-    #[DataProvider('provideLinesInsideCrLf')]
-    public function test_warns_of_a_line_start_or_end_read_between_cr_and_lf(string $pattern, string $literal, array $warnings): void
-    {
-        // Oracle: a line end before the "\n" of "\r\n", a line start after its "\r".
-        $this->assertSame(3, preg_match_all('/(*ANYCRLF)$/m', "a\r\nb", $ends, \PREG_OFFSET_CAPTURE));
-        $this->assertSame([['', 1], ['', 2], ['', 4]], $ends[0]);
-        $this->assertSame(1, preg_match('/(*ANYCRLF)\s$/m', "a\r\nb", $end, \PREG_OFFSET_CAPTURE));
-        $this->assertSame([["\r", 1]], $end);
-        $this->assertSame(1, preg_match('/(*ANYCRLF)^(?:\n|b)/m', "a\r\nb", $start, \PREG_OFFSET_CAPTURE));
-        $this->assertSame([["\n", 2]], $start);
-        $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: '.$pattern);
-
-        foreach ([null, '1.13.2'] as $version) {
-            $result = Regex::create(['cache' => null])->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: $version));
-
-            $this->assertSame($literal, $result->literal);
-            $this->assertSame($warnings, $result->warnings);
-        }
-    }
-
-    /**
-     * @return iterable<string, array{pattern: string, literal: string, warnings: list<string>}>
-     */
-    public static function provideLinesInsideCrLf(): iterable
-    {
-        yield 'a line end under m' => ['pattern' => '/(*ANYCRLF)\s$/m', 'literal' => 'r"(?Rm)[[:space:]]$"', 'warnings' => [self::INSIDE_CRLF]];
-        yield 'lines under m, once' => ['pattern' => '/(*ANYCRLF)^a+$|^b$/m', 'literal' => 'r"(?Rm)^a+$|^b$"', 'warnings' => [self::INSIDE_CRLF]];
-        yield 'a line start under an inline m' => ['pattern' => '/(*ANYCRLF)(?m)^b/', 'literal' => 'r"(?R)(?m:^)b"', 'warnings' => [self::INSIDE_CRLF]];
-        yield 'a line end in a group under m' => ['pattern' => '/(*ANYCRLF)a(?m:b$)/D', 'literal' => 'r"(?R)a(?:b(?m:$))"', 'warnings' => [self::INSIDE_CRLF]];
-        yield 'no line start or end' => ['pattern' => '/(*ANYCRLF)a[a-z]b\s/m', 'literal' => 'r"(?Rm)a[a-z]b[[:space:]]"', 'warnings' => []];
-        yield 'the start and the end of the subject' => ['pattern' => '/(*ANYCRLF)^a[a-z]b$/D', 'literal' => 'r"(?R)^a[a-z]b$"', 'warnings' => []];
-        yield 'the start and the end of the subject under m' => ['pattern' => '/(*ANYCRLF)\Aa[a-z]b\z/m', 'literal' => 'r"(?Rm)\Aa[a-z]b\z"', 'warnings' => []];
-    }
-
-    #[Test]
-    #[DataProvider('provideNewlinesRefused')]
-    public function test_writes_crlf_mode_for_anycrlf_other_conventions_refused(string $pattern, string $dialect, string $message, int $offset): void
+    #[DataProvider('provideNewlineConventions')]
+    public function test_refuses_a_newline_convention(string $pattern, string $dialect, string $message, int $offset): void
     {
         // Oracle: PCRE compiles the pattern.
         $this->assertNotFalse(preg_match($pattern, ''), 'Oracle: '.$pattern);
 
-        try {
-            Regex::create(['cache' => null])->transpile($pattern, $dialect);
-            $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
-        } catch (TranspileException $e) {
-            $this->assertSame($message, $e->getMessage());
-            $this->assertSame($offset, $e->offset);
+        foreach ([null, '1.9', '1.13.2'] as $version) {
+            try {
+                Regex::create(['cache' => null])->transpile($pattern, $dialect, new TranspileOptions(rustRegexVersion: $version));
+                $this->fail('Transpiled '.$pattern.' to '.$dialect.'.');
+            } catch (TranspileException $e) {
+                $this->assertSame($message, $e->getMessage());
+                $this->assertSame($offset, $e->offset);
+            }
         }
     }
 
     /**
      * @return iterable<string, array{pattern: string, dialect: string, message: string, offset: int}>
      */
-    public static function provideNewlinesRefused(): iterable
+    public static function provideNewlineConventions(): iterable
     {
-        foreach (['CR', 'LF', 'CRLF', 'ANY', 'NUL'] as $convention) {
-            yield '(*'.$convention.') for Rust' => ['pattern' => '/(*'.$convention.')a.b/', 'dialect' => 'rust', 'message' => 'PCRE verbs are not supported in Rust regex.', 'offset' => 0];
-        }
+        foreach (['rust' => 'Rust regex', 'go' => 'Go regexp'] as $dialect => $label) {
+            foreach (['CR', 'LF', 'CRLF', 'ANYCRLF', 'ANY', 'NUL'] as $convention) {
+                yield '(*'.$convention.') for '.$label => ['pattern' => '/(*'.$convention.')a.b/', 'dialect' => $dialect, 'message' => 'PCRE verbs are not supported in '.$label.'.', 'offset' => 0];
+            }
 
-        yield 'a newline convention after (*ANYCRLF)' => ['pattern' => '/(*ANYCRLF)(*CR)a.b/', 'dialect' => 'rust', 'message' => 'PCRE verbs are not supported in Rust regex.', 'offset' => 10];
-        yield 'what a line break is' => ['pattern' => '/(*BSR_ANYCRLF)a.b/', 'dialect' => 'rust', 'message' => 'PCRE verbs are not supported in Rust regex.', 'offset' => 0];
-        yield '\N under (*ANYCRLF)' => ['pattern' => '/(*ANYCRLF)a\Nb/', 'dialect' => 'rust', 'message' => 'Unsupported character type in Rust regex: \N.', 'offset' => 11];
-        // Go has no CRLF mode.
-        yield '(*ANYCRLF) for Go' => ['pattern' => '/(*ANYCRLF)a.b/', 'dialect' => 'go', 'message' => 'PCRE verbs are not supported in Go regexp.', 'offset' => 0];
+            yield '(*ANYCRLF) under m for '.$label => ['pattern' => '/(*ANYCRLF)^.+$/m', 'dialect' => $dialect, 'message' => 'PCRE verbs are not supported in '.$label.'.', 'offset' => 0];
+            yield 'a second convention for '.$label => ['pattern' => '/(*ANYCRLF)(*CR)a.b/', 'dialect' => $dialect, 'message' => 'PCRE verbs are not supported in '.$label.'.', 'offset' => 0];
+            yield 'what a line break is for '.$label => ['pattern' => '/(*BSR_ANYCRLF)a.b/', 'dialect' => $dialect, 'message' => 'PCRE verbs are not supported in '.$label.'.', 'offset' => 0];
+        }
+    }
+
+    /**
+     * Under (*ANYCRLF) PCRE2 looks for no match from between the "\r" and
+     * the "\n" of "\r\n", unless the pattern writes one of the two: a
+     * space before "b" stands there, and the interpreter finds none, where
+     * Rust's CRLF mode finds it. The JIT of PCRE2 does not always agree
+     * with the interpreter there, so the convention has no spelling.
+     */
+    #[Test]
+    public function test_refuses_anycrlf_which_the_crlf_mode_of_rust_is_not(): void
+    {
+        // Oracle: without the convention the "\n" before "b" is found; under
+        // it the interpreter finds nothing.
+        $this->assertSame(1, preg_match('/(*NO_JIT)[[:space:]]b/', "a\r\nb", $found, \PREG_OFFSET_CAPTURE));
+        $this->assertSame([["\nb", 2]], $found);
+        $this->assertSame(0, preg_match('/(*NO_JIT)(*ANYCRLF)[[:space:]]b/', "a\r\nb"));
+
+        $regex = Regex::create(['cache' => null]);
+        $this->assertSame('[[:space:]]b', $regex->transpile('/[[:space:]]b/', 'rust')->pattern);
+
+        foreach (['rust' => 'Rust regex', 'go' => 'Go regexp'] as $dialect => $label) {
+            try {
+                $regex->transpile('/(*ANYCRLF)[[:space:]]b/', $dialect);
+                $this->fail('Transpiled (*ANYCRLF) to '.$dialect.'.');
+            } catch (TranspileException $e) {
+                $this->assertSame('PCRE verbs are not supported in '.$label.'.', $e->getMessage());
+                $this->assertSame(0, $e->offset);
+            }
+        }
     }
 
     #[Test]

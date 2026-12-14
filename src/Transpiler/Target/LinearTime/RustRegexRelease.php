@@ -24,7 +24,7 @@ use PHPRegex\Parser\Engine\LibraryPcre;
  * oldest state a project naming the release can be in, and where the two
  * crates had their faults.
  *
- *     1.9     the oldest accepted: the CRLF mode, "(?-u:\B)", Unicode 15
+ *     1.9     the oldest accepted: "(?-u:\B)", Unicode 15
  *     1.10    "\b{start}" and "\b{end}"
  *     1.11    Unicode 16
  *     1.13.1  a match no longer reported as starting too late

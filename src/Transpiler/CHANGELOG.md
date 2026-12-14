@@ -47,13 +47,6 @@ CHANGELOG
    refused before. The scripts Unicode 16 added are written from 1.11 and
    refused before, and those Unicode 17 added are refused for every
    release.
- * `(*ANYCRLF)` at the start of a pattern is written for Rust as its CRLF
-   mode, the flag `R`, with a note: `/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`.
-   PCRE2 also reads a line start after the `\r` of `\r\n` and a line end
-   before its `\n`, where Rust reads neither between the two: a pattern
-   that reads a line start or a line end under `m` is written with a
-   warning that says so. The other newline conventions stay refused, and
-   all of them for Go.
  * What a Go from 1.21 to 1.26 does not compile is refused for Go: the
    scripts Unicode 16 and 17 added, which Go reads from 1.27, and every
    script whose name holds an underscore, `\p{sc:Old_Italic}`, which Go

@@ -96,7 +96,7 @@ final class SharedRepeatPrefix
      */
     private ?RegexSyntaxItem $lifted = null;
 
-    private function __construct(private readonly string $pattern, private readonly string $flags)
+    private function __construct(private readonly string $pattern, string $flags)
     {
         $this->fold = str_contains($flags, 'i');
         $this->dotAll = str_contains($flags, 's');
@@ -108,7 +108,7 @@ final class SharedRepeatPrefix
      * the crate takes none out that matches in more than one way.
      *
      * @param string $alternatives the alternatives as the printer wrote them, "ab*b|ab*c"
-     * @param string $flags        the flags the pattern is given, of "i", "m", "s" and "R"
+     * @param string $flags        the flags the pattern is given, of "i", "m" and "s"
      *
      * @return array{string, int, int, int}|null the alternatives rewritten, where the item started in them, its
      *                                           length there and the length of what replaces it
@@ -320,9 +320,7 @@ final class SharedRepeatPrefix
 
         $codePoint = $this->next();
         if ('.' === $character) {
-            $newlines = str_contains($this->flags, 'R') ? [[0x0A, 0x0A], [0x0D, 0x0D]] : [[0x0A, 0x0A]];
-
-            return self::ofSet('', $this->dotAll ? CharSet::universe(true) : CharSet::universe(true)->subtract(CharSet::fromRanges($newlines)));
+            return self::ofSet('', $this->dotAll ? CharSet::universe(true) : CharSet::universe(true)->subtract(CharSet::single(0x0A)));
         }
 
         if ('^' === $character || '$' === $character) {

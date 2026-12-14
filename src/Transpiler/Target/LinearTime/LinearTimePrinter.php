@@ -153,8 +153,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     private bool $warnedOfALineStart = false;
 
-    private bool $warnedOfLinesInsideCrLf = false;
-
     /**
      * @var array<int, bool> whether each repeat printed is lazy where it stands, U swapping greedy and lazy in its scope alone, keyed by its object id
      */
@@ -453,8 +451,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
                 $this->warnOfALineStart($node);
             }
 
-            $this->warnOfLinesInsideCrLf();
-
             return $this->scoped('^', 'm', $this->multiline);
         }
 
@@ -463,8 +459,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         if (!$this->multiline && !$this->dollarEndOnly) {
             $this->warnOfAnEnd($node, 'Without the D flag "$"', 'Add D, which leaves "$" the end alone, and the two agree.');
         }
-
-        $this->warnOfLinesInsideCrLf();
 
         return $this->scoped('$', 'm', $this->multiline);
     }
@@ -658,15 +652,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPcreVerb(PcreVerbNode $node): string
     {
-        if (null !== $this->release && 'ANYCRLF' === $node->verb && 0 === $node->getStartPosition()) {
-            // The CRLF mode of the crate, which every release from 1.9 has:
-            // the flag stands before the others, "(?Rm)".
-            $this->engineFlags = 'R'.$this->engineFlags;
-            $this->context->requireFlag('R', 'Wrote (*ANYCRLF) as the flag R, the CRLF mode of Rust regex: "." takes neither "\r" nor "\n", and under m "^" and "$" read a line ended by "\r\n", "\r" or "\n".');
-
-            return '';
-        }
-
         return $this->unsupported('PCRE verbs are not supported in '.$this->engine->label().'.', $node);
     }
 
@@ -1155,22 +1140,6 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $this->warnedOfALineStart = true;
         $this->context->addLastWarning(\sprintf('Under m "^" at offset %d does not match after a newline that ends the subject, where %s reads a line start there: the two differ on a subject that ends with a newline.', $node->getStartPosition(), $this->engine->label()));
-    }
-
-    /**
-     * Under (*ANYCRLF) PCRE2 reads a line start after any "\r" and a line
-     * end before any "\n", inside "\r\n" as elsewhere: a match that takes
-     * the "\r" alone, or is looked for from between the two, stands there,
-     * where Rust's CRLF mode reads neither.
-     */
-    private function warnOfLinesInsideCrLf(): void
-    {
-        if (!$this->multiline || !str_starts_with($this->engineFlags, 'R') || $this->warnedOfLinesInsideCrLf) {
-            return;
-        }
-
-        $this->warnedOfLinesInsideCrLf = true;
-        $this->context->addLastWarning('Under (*ANYCRLF) PCRE2 also reads a line start after the "\r" of "\r\n" and a line end before its "\n", where Rust regex reads neither between the two: the two differ on a subject holding "\r\n", as "\s$" under m finds the "\r" of "a\r\nb" in PCRE2 and nothing in Rust regex.');
     }
 
     private function noteCaseSpelled(): void

@@ -69,11 +69,6 @@ final class RustLockOracleTest extends TestCase
             $subjects[] = self::subjects($row['subjects']);
         }
 
-        foreach (RustRegexVersionTest::provideAnyCrLf() as $row) {
-            $patterns[] = $row['pattern'];
-            $subjects[] = self::subjects($row['subjects']);
-        }
-
         if ('1.9.6' !== $lock) {
             foreach (RustRegexVersionTest::provideWordEdges() as $row) {
                 $patterns[] = $row['pattern'];
@@ -173,8 +168,10 @@ final class RustLockOracleTest extends TestCase
     }
 
     /**
-     * What is refused for a release does not compile there, and compiles
-     * from the release the refusal names.
+     * The start and the end of a word, refused before regex 1.10, and a
+     * script of Unicode 16, refused before 1.11, do not compile in the
+     * lock of 1.9.6 and are read by the lock of 1.13.0 and by the newest
+     * crate. A script of Unicode 17 compiles in none of the three.
      */
     #[Test]
     public function test_a_release_does_not_read_what_is_refused_for_it(): void
@@ -202,33 +199,6 @@ final class RustLockOracleTest extends TestCase
 
         // Oracle: where PCRE reads the start and the end of a word.
         $this->assertSame([[[2, 3]], [[3, 4]]], [self::spans('/[[:<:]]a/', 'b a'), self::spans('/a[[:>:]]/', 'ab a')]);
-    }
-
-    /**
-     * Under (*ANYCRLF) PCRE2 reads a line end before the "\n" of "\r\n",
-     * where the CRLF mode of every release reads none: what the warning of
-     * a pattern that reads lines there tells of.
-     */
-    #[Test]
-    public function test_the_crlf_mode_reads_no_line_end_between_cr_and_lf(): void
-    {
-        // Oracle: PCRE finds the "\r", a line end after it.
-        $this->assertSame([[1, 2]], self::spans('/(*ANYCRLF)\s$/m', "a\r\nb"));
-
-        $written = Regex::create(['cache' => null])->transpile('/(*ANYCRLF)\s$/m', 'rust');
-        $this->assertSame('(?Rm)[[:space:]]$', '(?'.$written->flags.')'.$written->pattern);
-        $this->assertStringContainsString('as "\s$" under m finds the "\r" of "a\r\nb" in PCRE2 and nothing in Rust regex', implode("\n", $written->warnings));
-
-        $cases = [['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => [["a\r\nb", 0], ["a \rb", 0]]]];
-        foreach (['1.9.6', '1.13.0', 'newest'] as $lock) {
-            $outcome = $this->engine($lock)->run($cases)[0];
-
-            $this->assertNull($outcome['error'], $lock);
-            $this->assertSame([null, [[1, 2]]], $outcome['results'], $lock);
-        }
-
-        // Oracle: a "\r" alone ends a line in both.
-        $this->assertSame([[1, 2]], self::spans('/(*ANYCRLF)\s$/m', "a \rb"));
     }
 
     /**
