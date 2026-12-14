@@ -54,6 +54,10 @@ use PHPRegex\Transpiler\TranspileOptions;
  * match, the place before a newline that ends the subject, nor that "^"
  * under m does not match after one: a pattern written with the warning
  * that says so is compared on the subjects that do not end with a newline.
+ * Under (*ANYCRLF) a newline is "\r\n", "\r" or "\n", and PCRE2 reads a
+ * line start and a line end inside "\r\n" where Rust's CRLF mode reads
+ * none: a pattern written with the warning that says so is compared on
+ * the subjects that hold no "\r\n".
  *
  * A pattern the transpiler refuses is no divergence; a transpiled pattern
  * the target cannot compile is one.
@@ -84,7 +88,9 @@ final class DifferentialRun
     /**
      * Subjects left out because they end with a newline, for a pattern
      * written with the warning that the target reads its end, or its line
-     * start, otherwise there.
+     * start, otherwise there; and those that hold "\r\n", for a pattern
+     * written with the warning that the target reads no line start or end
+     * inside it.
      */
     public int $finalNewlines = 0;
 
@@ -182,6 +188,9 @@ final class DifferentialRun
             $ast = $regex->parse($pattern);
             $unicode = str_contains($ast->flags, 'u');
             $readsAFinalNewlineOtherwise = [] !== array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'a newline that ends the subject'));
+            // Rust's CRLF mode, the flag R, is written for (*ANYCRLF) alone.
+            $newline = str_starts_with($result->flags, 'R') ? '/[\r\n]\z/' : '/\n\z/';
+            $readsNoLineInsideCrLf = [] !== array_filter($result->warnings, static fn (string $warning): bool => str_contains($warning, 'reads neither between the two'));
             $subjects = [];
             $expected = [];
             foreach ($this->corpus->subjects($pattern, $unicode, $parser) as $subject) {
@@ -189,7 +198,7 @@ final class DifferentialRun
                     continue;
                 }
 
-                if ($readsAFinalNewlineOtherwise && str_ends_with($subject, "\n")) {
+                if (($readsAFinalNewlineOtherwise && 1 === preg_match($newline, $subject)) || ($readsNoLineInsideCrLf && str_contains($subject, "\r\n"))) {
                     $this->finalNewlines++;
 
                     continue;

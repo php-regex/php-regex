@@ -36,8 +36,12 @@ use PHPUnit\Framework\TestCase;
  * and TRANSPILER_ORACLE_CARGO name other binaries). Python is checked for
  * any release, for 3.11 or later, where atomic groups are written and
  * possessive quantifiers as atomic groups, and for 3.11.5 or later, where
- * possessive quantifiers are written as they are. The group runs on its
- * own, and fails on an engine missing:
+ * possessive quantifiers are written as they are. Rust is checked for any
+ * release of the crate, which is written for regex 1.9, for 1.10 or
+ * later, where the start and the end of a word are written, and for
+ * 1.13.2 or later, where nothing is written around: the crate of the lock
+ * reads the three alike. The group runs on its own, and fails on an engine
+ * missing:
  *
  *     tools/phpunit/vendor/bin/phpunit --group transpiler-oracle
  */
@@ -64,7 +68,7 @@ final class TargetEngineOracleTest extends TestCase
 
     #[Test]
     #[DataProvider('provideTargets')]
-    public function test_the_target_engine_matches_what_preg_match_matches(string $target, ?string $pythonVersion = null): void
+    public function test_the_target_engine_matches_what_preg_match_matches(string $target, ?string $pythonVersion = null, ?string $rustRegexVersion = null): void
     {
         [$engine, $needs, $variable] = match ($target) {
             'python' => [TargetEngine::python(), 'Python 3.11 or later', 'TRANSPILER_ORACLE_PYTHON'],
@@ -80,7 +84,7 @@ final class TargetEngineOracleTest extends TestCase
 
         self::$corpus ??= new OracleCorpus(\dirname(__DIR__, 3));
         self::$patterns ??= self::$corpus->patterns(self::GENERATED);
-        $run = (new DifferentialRun($target, $engine, self::$corpus, self::$patterns, new TranspileOptions(pythonVersion: $pythonVersion)))->run();
+        $run = (new DifferentialRun($target, $engine, self::$corpus, self::$patterns, new TranspileOptions(pythonVersion: $pythonVersion, rustRegexVersion: $rustRegexVersion)))->run();
 
         $summary = \sprintf(
             '%d patterns, %d transpiled, %d refused, %d warned of a repeat PCRE2 makes possessive; %d comparisons, %d differ; %d patterns unanswered by %s; %d subjects left out for a Unicode table of another version, %d for a match inside a surrogate pair, %d for a newline that ends them under a pattern warned of reading it otherwise, %d for a class PCRE2 %s compiles without some of its characters.',
@@ -104,7 +108,7 @@ final class TargetEngineOracleTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{target: string, pythonVersion?: string}>
+     * @return iterable<string, array{target: string, pythonVersion?: string, rustRegexVersion?: string}>
      */
     public static function provideTargets(): iterable
     {
@@ -115,5 +119,7 @@ final class TargetEngineOracleTest extends TestCase
         yield 'python 3.11.5' => ['target' => 'python', 'pythonVersion' => '3.11.5'];
         yield 'go' => ['target' => 'go'];
         yield 'rust' => ['target' => 'rust'];
+        yield 'rust 1.10' => ['target' => 'rust', 'rustRegexVersion' => '1.10'];
+        yield 'rust 1.13.2' => ['target' => 'rust', 'rustRegexVersion' => '1.13.2'];
     }
 }

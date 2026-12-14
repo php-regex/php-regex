@@ -99,10 +99,20 @@ final class TargetEngine
      */
     public static function rust(): self
     {
-        $binary = getenv('TRANSPILER_ORACLE_CARGO') ?: 'cargo';
-        $project = ['--quiet', '--release', '--locked', '--manifest-path', __DIR__.'/rust/Cargo.toml', '--target-dir', sys_get_temp_dir().'/php-regex-transpiler-oracle-rust'];
+        return self::cargo('rust');
+    }
 
-        return new self('rust', [$binary, 'run', ...$project], [$binary, '--version'], true, [$binary, 'build', ...$project]);
+    /**
+     * The regex crate as a project locked it on the day of an older
+     * release, "1.9.6" or "1.13.0": rust-1.9.6/Cargo.lock and
+     * rust-1.13.0/Cargo.lock name that release with regex-syntax and
+     * regex-automata at the lowest versions it asks for, where
+     * rust/Cargo.lock names the newest of each. The program is the one
+     * rust/ holds, built once per lock.
+     */
+    public static function rustLocked(string $release): self
+    {
+        return self::cargo('rust-'.$release);
     }
 
     /**
@@ -159,6 +169,17 @@ final class TargetEngine
         }
 
         return $results;
+    }
+
+    /**
+     * @param string $project the directory beside this file that holds the Cargo.toml and the Cargo.lock
+     */
+    private static function cargo(string $project): self
+    {
+        $binary = getenv('TRANSPILER_ORACLE_CARGO') ?: 'cargo';
+        $built = ['--quiet', '--release', '--locked', '--manifest-path', __DIR__.'/'.$project.'/Cargo.toml', '--target-dir', sys_get_temp_dir().'/php-regex-transpiler-oracle-'.$project];
+
+        return new self('rust', [$binary, 'run', ...$built], [$binary, '--version'], true, [$binary, 'build', ...$built]);
     }
 
     /**
