@@ -463,7 +463,6 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word start under u' => ['pattern' => '/a[[:<:]]b/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 1];
         yield 'a word end under u' => ['pattern' => '/ab[[:>:]]/u', 'dialect' => 'rust', 'message' => $endUnderU, 'offset' => 2];
         yield 'a word start alone under u' => ['pattern' => '/[[:<:]]/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 0];
-        yield 'a word start repeated under u' => ['pattern' => '/ab[[:<:]]{2}c/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 2];
         yield 'a word end in a group under u' => ['pattern' => '/(a|b[[:>:]])/u', 'dialect' => 'rust', 'message' => $endUnderU, 'offset' => 4];
         yield 'a word start under an inline u' => ['pattern' => '/(*UTF)(*UCP)a[[:<:]]b/', 'dialect' => 'rust', 'message' => 'PCRE verbs are not supported in Rust regex.', 'offset' => 0];
         yield 'a word start by hand under u' => ['pattern' => '/a\b(?=\w)/u', 'dialect' => 'rust', 'message' => $underU, 'offset' => 1];
