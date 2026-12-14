@@ -227,6 +227,7 @@ PHPRegex CLI provides these commands:
 | `validate`    | Validate pattern syntax                                  |
 | `transpile`   | Transpile a PCRE regex to JavaScript (`js`), an HTML `pattern` attribute (`html`), Python (`py`), Go (`go`) or Rust (`rust`); `--python-version=3.11` names the Python it runs on |
 | `format`      | Lay a pattern out over lines under `x`, or `--compact` it to one line |
+| `generate`    | Draw strings a pattern matches, or `--near-miss` strings it refuses, for test data |
 | `lint`        | Lint entire codebase for regex issues                    |
 | `lsp`         | Run the [language server](lsp.md) over stdio             |
 | `mcp`         | Run the [MCP server](mcp.md) over stdio, for a coding agent |
@@ -1663,6 +1664,67 @@ the layout rules, the guarantees and the refusals.
 
 ---
 
+### 11. Generate (Samples and Near Misses)
+
+`generate` draws strings a pattern matches, each one checked by the running
+PCRE2, and prints them alone, one a line, so that they can be piped into a
+file of test data. `--count=N` draws that many, no two alike, and `--seed=N`
+draws the same strings on every run:
+
+```bash
+vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --count=3 --seed=7
+```
+
+**Output:**
+```
+MEF-7981
+FDU-6238
+QTQ-3708
+```
+
+`--near-miss` draws the strings a validation rule lets through by mistake:
+each one is refused by the pattern and one edit away from a string it
+matches, a character removed, added or changed, or two neighbours swapped.
+
+```bash
+vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --near-miss --count=3 --seed=7
+```
+
+**Output:**
+```
+MEF-798A
+TKB-76488
+CR-Q2384
+```
+
+`--min-length=N` and `--max-length=N` bound what a string holds, a near miss
+included, counted as the pattern counts it: in characters under the `u` flag,
+in bytes otherwise. The pattern decides what its matches can hold: a length
+none of them has is an error, which names the lengths they hold.
+
+```bash
+vendor/bin/regex generate '/^\w+$/' --min-length=8 --max-length=12
+vendor/bin/regex generate '/^abc$/' --min-length=5
+# Error: No sample of /^abc$/ holding 5 bytes or more can be drawn: its matches hold 3 bytes.
+```
+
+A dash in place of the pattern reads it from the standard input, a final line
+break left out, for a pattern a shell would mangle:
+
+```bash
+vendor/bin/regex generate - --count=20 < pattern.txt > subjects.txt
+```
+
+`--json` prints `{"pattern", "samples", "near_miss", "seed", "min_length",
+"max_length"}` with the target, and is the format to read when a string may
+hold a line break: on the console such a string spans lines. The command
+exits with 1 when it has no string to print: the pattern does not parse, it
+matches nothing, it has fewer different strings than `--count` asks for, or,
+with `--near-miss`, it matches every string, as `/.*/s` does. See the
+[generate document](../reference/json-output.md#generate) for the JSON keys.
+
+---
+
 ## Symfony and Laravel Commands
 
 The Symfony bundle and the Laravel package expose the same engine as console
@@ -2192,6 +2254,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
+| `generate`                                   | The pattern does not parse, no string was found for it (it matches nothing, no match has the length asked for, it has fewer different strings than `--count` asks for, or with `--near-miss` it matches every string), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |

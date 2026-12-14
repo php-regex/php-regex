@@ -1,7 +1,7 @@
 {
     "name": "php-regex/regex-cli",
     "type": "library",
-    "description": "The regex console: seventeen subcommands to parse, explain, validate, lint, hunt ReDoS, transpile, diagram and debug patterns — also shipped as a self-updating regex.phar.",
+    "description": "The regex console: eighteen subcommands to parse, explain, validate, lint, hunt ReDoS, transpile, diagram and debug patterns — also shipped as a self-updating regex.phar.",
     "keywords": [
         "regex",
         "pcre",
@@ -34,6 +34,7 @@
         "ext-mbstring": "*",
         "php-regex/regex-automata": "self.version",
         "php-regex/regex-explain": "self.version",
+        "php-regex/regex-generator": "self.version",
         "php-regex/regex-linter": "self.version",
         "php-regex/regex-optimizer": "self.version",
         "php-regex/regex-parser": "self.version",

@@ -19,9 +19,9 @@
 PHPRegex CLI
 ============
 
-The regex console: seventeen subcommands to parse, explain, validate, lint, hunt ReDoS, transpile, diagram and debug patterns — also shipped as a self-updating regex.phar.
+The regex console: eighteen subcommands to parse, explain, validate, lint, hunt ReDoS, transpile, diagram and debug patterns — also shipped as a self-updating regex.phar.
 
-Documentation: [php-regex.com](https://php-regex.com) — the [CLI guide](https://php-regex.com/guides/cli/) takes the seventeen subcommands one by one.
+Documentation: [php-regex.com](https://php-regex.com) — the [CLI guide](https://php-regex.com/guides/cli/) takes the eighteen subcommands one by one.
 
 Features
 --------
@@ -65,7 +65,7 @@ Commands
 | `redos` | Benchmark patterns for ReDoS | `self-update` | Update the phar in place |
 | `diagram` | AST diagram, text or SVG | `help` | Display the help message |
 | `graph` | NFA graph, DOT or Mermaid | `format` | Lay a pattern out over lines, or compact it |
-| `lsp` | Run the language server (the phar carries it) | | |
+| `lsp` | Run the language server (the phar carries it) | `generate` | Draw strings a pattern matches, or near misses it refuses |
 
 Configuration
 -------------
