@@ -69,6 +69,11 @@ final class RustLockOracleTest extends TestCase
             $subjects[] = self::subjects($row['subjects']);
         }
 
+        foreach (RustRegexVersionTest::provideLettersTheCrateMayReadAlone() as $row) {
+            $patterns[] = $row['pattern'];
+            $subjects[] = self::subjects([$row['subject']]);
+        }
+
         if ('1.9.6' !== $lock) {
             foreach (RustRegexVersionTest::provideWordEdges() as $row) {
                 $patterns[] = $row['pattern'];
@@ -140,6 +145,42 @@ final class RustLockOracleTest extends TestCase
             }
 
             $this->assertGreaterThan(0, $differing, $label);
+        }
+    }
+
+    /**
+     * A letter that got its other case with Unicode 16 is one character to
+     * the lock of 1.9.6, whose tables are of Unicode 15, and the set of
+     * its two cases to the lock of 1.13.0. Under "(?i)" in one alternative
+     * and without it in the other, the first lock reads the same character
+     * twice and what follows it once for both, where the second reads a
+     * set and a character: the pattern left as it is finds another match
+     * in the first alone, and written for regex 1.9 the same in all.
+     */
+    #[Test]
+    public function test_a_folded_letter_of_unicode_16_is_one_character_to_the_oldest_lock(): void
+    {
+        $pattern = "/(?i:\u{19B})1*1|\u{19B}1*2/u";
+        $subject = "\u{19B}112";
+        // Oracle: PCRE stops at the first alternative, on the letter and two digits.
+        $this->assertSame([[0, 3]], self::spans($pattern, $subject));
+
+        $regex = Regex::create(['cache' => null]);
+        $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+        $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+        $this->assertSame("(?:(?i:\u{19B}))1*1|\u{19B}1*2", $asItIs->pattern);
+        $this->assertSame("(?:(?i:\u{19B}))(?:1+)?1|\u{19B}1*2", $written->pattern);
+
+        $cases = [
+            ['pattern' => $asItIs->pattern, 'flags' => $asItIs->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+            ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+        ];
+        foreach (['1.9.6' => [[0, 4]], '1.13.0' => [[0, 3]], 'newest' => [[0, 3]]] as $lock => $found) {
+            $outcomes = $this->engine((string) $lock)->run($cases);
+
+            $this->assertSame([null, null], [$outcomes[0]['error'], $outcomes[1]['error']], (string) $lock);
+            $this->assertSame($found, $outcomes[0]['results'][0], 'Left as it is, in the lock of '.$lock);
+            $this->assertSame([[0, 3]], $outcomes[1]['results'][0], 'Written for regex 1.9, in the lock of '.$lock);
         }
     }
 

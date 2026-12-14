@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Transpiler\Target\LinearTime;
 
 use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\Utf8;
 
 /**
  * An item of a pattern as regex-syntax, the parser of Rust's regex crate,
@@ -25,6 +26,15 @@ use PHPRegex\Parser\Hir\CharSet;
  * categories of letters in a class. Two capturing groups never are, each
  * having its number.
  *
+ * A set is its characters when the pattern names them all, and what the
+ * Unicode tables give when it holds a property or is read under "(?i)".
+ * The tables asked are those of the running PCRE2, and the crate has its
+ * own: a letter that got another case in a later Unicode is one character
+ * to an older crate. A set read from the tables is therefore kept between
+ * the fewest characters the crate may read for it, those the pattern
+ * names, and the most, and two sets are equal when one set of characters
+ * can be both.
+ *
  * An item that matches in more than one way, a repeat that is not counted
  * exactly or alternatives, can be written another way the crate reads as
  * another item and that matches the same, each way in the same order:
@@ -34,6 +44,22 @@ use PHPRegex\Parser\Hir\CharSet;
  *     X?       (?:X|)            X??       (?:|X)
  *     X{n,m}   X{n}X{0,m-n}      X{n,}     X{n}X*
  *     X{0,m}   (?:X{1,m})?       A|B       A|B|B
+ *
+ * Alternatives of one character or one set each are one set to the crate
+ * when it reads them all as characters, or all as sets. Where one of them
+ * may be either, a letter past ASCII under "(?i)" the tables give another
+ * case or a negated set that may leave one character, the crate may read
+ * the set or the alternatives: such alternatives are both here, and their
+ * last one again would leave the set as it is. They get an alternative
+ * that is neither a character nor a set and never matches, a set of no
+ * character twice:
+ *
+ *     A|B      A|B|[^\x00-\x{10FFFF}]{2}
+ *
+ * Among alternatives of several items, those of one character or one set
+ * each that follow each other are compared as they are and, where one of
+ * them may be either, taken together as one set as well: which a group of
+ * their own is to the crate when it reads them alike.
  *
  * @internal
  */
@@ -52,19 +78,32 @@ final class RegexSyntaxItem
     public const ALTERNATIVES = 'alternatives';
 
     /**
-     * The item as the crate keeps it, sets by their characters.
+     * The fewest and the most characters of a set read from the tables,
+     * once asked: false before.
+     *
+     * @var array{CharSet, CharSet}|false|null
      */
-    private ?string $read = null;
+    private array|false|null $asked = false;
 
     /**
-     * @param string                              $written    the item as it is written, sets by their text
-     * @param string                              $characters the characters of a run
-     * @param list<list<self>>                    $bodies     what a repeat repeats, or each of the alternatives
-     * @param CharSet|(\Closure(): ?CharSet)|null $set        the characters of a set, or what asks the engine for them
-     * @param array{int, ?int, bool}|null         $bounds     the fewest and the most times of a repeat, and whether it is lazy
-     * @param array{int, int, int}|null           $span       where a repeat starts, where what it repeats ends and where it
-     *                                                        ends; where alternatives start, where they end and where
-     *                                                        the last one starts
+     * The item one character at a time, once split.
+     *
+     * @var list<self>|null
+     */
+    private ?array $units = null;
+
+    /**
+     * @param string                                                    $written    the item as it is written, sets by their text
+     * @param string                                                    $characters the characters of a run
+     * @param list<list<self>>                                          $bodies     what a repeat repeats, or each of the alternatives
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null))|null $set        the characters of a set, or what asks the tables for
+     *                                                                              the fewest and the most it may hold
+     * @param array{int, ?int, bool}|null                               $bounds     the fewest and the most times of a repeat, and whether
+     *                                                                              it is lazy
+     * @param array{int, int, int}|null                                 $span       where a repeat starts, where what it repeats ends and
+     *                                                                              where it ends; where alternatives start, where they
+     *                                                                              end and where the last one starts
+     * @param bool                                                      $perhapsOne whether a set may be one character to the crate
      */
     private function __construct(
         public readonly string $kind,
@@ -76,6 +115,7 @@ final class RegexSyntaxItem
         private readonly CharSet|\Closure|null $set = null,
         private readonly ?array $bounds = null,
         private readonly ?array $span = null,
+        public readonly bool $perhapsOne = false,
     ) {}
 
     public static function characters(string $characters): self
@@ -84,31 +124,29 @@ final class RegexSyntaxItem
     }
 
     /**
-     * @param string                         $written the set as it is written, with the options it is read under
-     * @param CharSet|(\Closure(): ?CharSet) $set     its characters, or what asks the engine for them: a property and
-     *                                                the other cases of a character are the engine's to tell
+     * @param string                                               $written    the set as it is written, with the options it is read
+     *                                                                         under
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set        its characters when the pattern names them all, or what
+     *                                                                         asks the tables: a property and the other cases of a
+     *                                                                         character are theirs to tell, as the fewest and the most
+     *                                                                         characters the crate may read, null when they cannot
+     * @param bool                                                 $perhapsOne whether the fewest are one character, which the crate
+     *                                                                         then keeps as a character
      */
-    public static function set(string $written, CharSet|\Closure $set): self
+    public static function set(string $written, CharSet|\Closure $set, bool $perhapsOne = false): self
     {
-        return new self(self::SET, $set instanceof CharSet ? 'S'.$set->key().';' : 'T'.\strlen($written).':'.$written, set: $set);
+        return new self(self::SET, $set instanceof CharSet ? 'S'.$set->key().';' : 'T'.\strlen($written).':'.$written, set: $set, perhapsOne: $perhapsOne);
     }
 
     /**
-     * The set alternatives of sets make: the characters of any of them.
+     * The set alternatives of one set each make when one of them is read
+     * from the tables: the characters of any of them.
      *
-     * @param list<self> $sets
+     * @param list<self> $items
      */
-    public static function union(array $sets): self
+    public static function union(array $items): self
     {
-        return new self(self::SET, 'U('.self::writtenOf($sets).')', set: static function () use ($sets): ?CharSet {
-            $union = CharSet::empty();
-            foreach ($sets as $set) {
-                $characters = $set->characterSet();
-                $union = null === $union || null === $characters ? null : $union->union($characters);
-            }
-
-            return $union;
-        });
+        return new self(self::SET, 'U('.self::writtenOf($items).')', set: self::charactersOfAny($items));
     }
 
     public static function assertion(string $name): self
@@ -146,10 +184,12 @@ final class RegexSyntaxItem
 
     /**
      * @param list<list<self>> $branches
-     * @param int              $from     where the alternatives start in the pattern, $to where they end, $lastFrom
-     *                                   where the last one starts
+     * @param int              $from       where the alternatives start in the pattern, $to where they end, $lastFrom
+     *                                     where the last one starts
+     * @param bool             $perhapsSet whether the crate may read them as one set: each is one character or one
+     *                                     set, and one of them either
      */
-    public static function alternatives(array $branches, int $from, int $to, int $lastFrom): self
+    public static function alternatives(array $branches, int $from, int $to, int $lastFrom, bool $perhapsSet = false): self
     {
         $onlyEmpty = true;
         foreach ($branches as $branch) {
@@ -162,6 +202,7 @@ final class RegexSyntaxItem
             true,
             $onlyEmpty,
             bodies: $branches,
+            set: $perhapsSet ? self::charactersOfAny(array_merge(...$branches)) : null,
             span: [$from, $to, $lastFrom],
         );
     }
@@ -199,30 +240,66 @@ final class RegexSyntaxItem
     }
 
     /**
-     * Whether the crate takes both items for the same. Items written alike
-     * are; those written otherwise are compared by what they match, their
-     * sets read from the engine.
+     * Whether the crate may take both items for the same. Items written
+     * alike are; those written otherwise are compared by what they match,
+     * one character at a time: a run of characters is the same as its
+     * characters one after the other, however they are split.
      */
     public function equals(self $other): bool
     {
-        if ($this->written === $other->written) {
-            return true;
-        }
-
-        if ($this->kind !== $other->kind || $this->bounds !== $other->bounds || \count($this->bodies) !== \count($other->bodies)) {
-            return false;
-        }
-
-        return $this->read() === $other->read();
+        return self::same([$this], [$other]);
     }
 
     /**
-     * The characters of a set, null for another item or when the engine
-     * cannot tell.
+     * The item one character at a time: a run of characters is each of
+     * them, any other item is itself.
+     *
+     * @return list<self>
      */
-    public function characterSet(): ?CharSet
+    public function units(): array
     {
-        return $this->set instanceof \Closure ? ($this->set)() : $this->set;
+        if (null !== $this->units) {
+            return $this->units;
+        }
+
+        $codePoints = self::CHARACTERS === $this->kind ? Utf8::decode($this->characters, true) ?? [] : [];
+        if (\count($codePoints) < 2) {
+            return $this->units = [$this];
+        }
+
+        return $this->units = array_map(static fn (int $codePoint): self => self::characters(Utf8::character($codePoint, true)), $codePoints);
+    }
+
+    /**
+     * The characters of a set the pattern names all of, and of one
+     * character: null for a set read from the tables, and for any other
+     * item.
+     */
+    public function exactCharacters(): ?CharSet
+    {
+        if ($this->set instanceof CharSet) {
+            return $this->set;
+        }
+
+        return self::CHARACTERS === $this->kind && 1 === \count($this->units()) ? $this->named() : null;
+    }
+
+    /**
+     * The fewest and the most characters the crate may read for a set or
+     * for one character: the same ones twice when the pattern names them
+     * all. Null when the tables cannot tell.
+     *
+     * @return array{CharSet, CharSet}|null
+     */
+    public function characterBounds(): ?array
+    {
+        if ($this->set instanceof \Closure) {
+            return false === $this->asked ? $this->asked = ($this->set)() : $this->asked;
+        }
+
+        $named = $this->set ?? $this->named();
+
+        return [$named, $named];
     }
 
     /**
@@ -237,7 +314,9 @@ final class RegexSyntaxItem
         [$from, $middle, $to] = $this->span ?? [0, 0, 0];
         if (null === $this->bounds) {
             // Alternatives: $middle is where they end, $to where the last starts.
-            return [$from, $middle - $from, substr($pattern, $from, $middle - $from).'|'.substr($pattern, $to, $middle - $to)];
+            $more = null === $this->set ? substr($pattern, $to, $middle - $to) : '[^\x00-\x{10FFFF}]{2}';
+
+            return [$from, $middle - $from, substr($pattern, $from, $middle - $from).'|'.$more];
         }
 
         [$min, $max, $lazy] = $this->bounds;
@@ -279,40 +358,150 @@ final class RegexSyntaxItem
     }
 
     /**
-     * @param list<self> $items
+     * The characters of a run, as a set.
      */
-    private static function readOf(array $items): string
+    private function named(): CharSet
     {
-        $read = '';
-        foreach ($items as $item) {
-            $read .= $item->read();
-        }
-
-        return $read;
+        return CharSet::fromRanges(array_map(static fn (int $codePoint): array => [$codePoint, $codePoint], Utf8::decode($this->characters, true) ?? []));
     }
 
-    private function read(): string
+    /**
+     * What asks for the characters of any of the items, each one character
+     * or one set: the fewest and the most the crate may read.
+     *
+     * @param list<self> $items
+     *
+     * @return \Closure(): (array{CharSet, CharSet}|null)
+     */
+    private static function charactersOfAny(array $items): \Closure
     {
-        if (null !== $this->read) {
-            return $this->read;
+        return static function () use ($items): ?array {
+            $union = [CharSet::empty(), CharSet::empty()];
+            foreach ($items as $item) {
+                $characters = $item->characterBounds();
+                $union = null === $union || null === $characters ? null : [$union[0]->union($characters[0]), $union[1]->union($characters[1])];
+            }
+
+            return $union;
+        };
+    }
+
+    /**
+     * Whether the crate may take the items of one list for those of the
+     * other, one character at a time.
+     *
+     * @param list<self> $items
+     * @param list<self> $others
+     */
+    private static function same(array $items, array $others): bool
+    {
+        $units = array_merge(...array_map(static fn (self $item): array => $item->units(), $items));
+        $otherUnits = array_merge(...array_map(static fn (self $item): array => $item->units(), $others));
+        if (\count($units) !== \count($otherUnits)) {
+            return false;
         }
 
-        if (self::SET === $this->kind) {
-            // A set the engine cannot tell is taken for any other it cannot:
-            // an item written another way without need matches the same.
-            $set = $this->characterSet();
-
-            return $this->read = null === $set ? 'S?;' : 'S'.$set->key().';';
+        foreach ($units as $index => $unit) {
+            if (!$unit->isTheUnit($otherUnits[$index])) {
+                return false;
+            }
         }
 
-        if (null !== $this->bounds) {
-            return $this->read = self::repeatOf($this->bounds[0], $this->bounds[1], $this->bounds[2], self::readOf($this->bodies[0] ?? []));
+        return true;
+    }
+
+    /**
+     * Whether the crate may take both for the same, each being one
+     * character, one set or an item that is no character.
+     */
+    private function isTheUnit(self $other): bool
+    {
+        if ($this->written === $other->written) {
+            return true;
         }
 
-        if (self::ALTERNATIVES === $this->kind) {
-            return $this->read = 'A('.implode('|', array_map(self::readOf(...), $this->bodies)).')';
+        // A character, a set, and alternatives the crate may read as a set.
+        if ((self::CHARACTERS === $this->kind || null !== $this->set) && (self::CHARACTERS === $other->kind || null !== $other->set)) {
+            // One set of characters can be both when it holds the fewest of
+            // each and no more than the most of each. A set the tables
+            // cannot tell is taken for any other: an item written another
+            // way without need matches the same.
+            $mine = $this->characterBounds();
+            $theirs = $other->characterBounds();
+            if (null === $mine || null === $theirs || $mine[0]->union($theirs[0])->subtract($mine[1]->intersect($theirs[1]))->isEmpty()) {
+                return true;
+            }
         }
 
-        return $this->read = $this->written;
+        if ($this->kind !== $other->kind || $this->bounds !== $other->bounds || [] === $this->bodies) {
+            return false;
+        }
+
+        if (self::sameEach($this->bodies, $other->bodies)) {
+            return true;
+        }
+
+        // Alternatives of one character or one set each, in a group of their
+        // own among others, are one set to a crate that reads them all as
+        // characters or all as sets, and each its own to one that reads a
+        // character and a set among them. Where one of them may be either,
+        // on one side at least, both sides are compared with those taken
+        // together.
+        [$gathered, $either] = $this->gathered();
+        [$otherGathered, $otherEither] = $other->gathered();
+
+        return ($either || $otherEither) && self::sameEach($gathered, $otherGathered);
+    }
+
+    /**
+     * Whether the crate may take each body for the one that stands where
+     * it does among the others.
+     *
+     * @param list<list<self>> $bodies
+     * @param list<list<self>> $others
+     */
+    private static function sameEach(array $bodies, array $others): bool
+    {
+        if (\count($bodies) !== \count($others)) {
+            return false;
+        }
+
+        foreach ($bodies as $index => $body) {
+            if (!self::same($body, $others[$index])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The alternatives with those of one character or one set each that
+     * follow each other taken together, as one set, and whether one of
+     * those may be a character or a set to the crate. What a repeat holds
+     * is no alternative, and is left as it is.
+     *
+     * @return array{list<list<self>>, bool}
+     */
+    private function gathered(): array
+    {
+        $either = false;
+        $gathered = [];
+        $run = [];
+        foreach (null === $this->bounds ? [...$this->bodies, null] : [] as $body) {
+            $one = null !== $body && 1 === \count($body) && 1 === \count($body[0]->units()) && \in_array($body[0]->kind, [self::CHARACTERS, self::SET], true) ? $body[0] : null;
+            if (null !== $one) {
+                $run[] = $one;
+                $either = $either || $one->perhapsOne;
+
+                continue;
+            }
+
+            // The run ends on an alternative that is no character, and after the last one.
+            $gathered = [...$gathered, ...([] === $run ? [] : [[self::union($run)]]), ...(null === $body ? [] : [$body])];
+            $run = [];
+        }
+
+        return [$gathered, $either];
     }
 }

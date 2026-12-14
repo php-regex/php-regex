@@ -40,10 +40,23 @@ use PHPRegex\Parser\Text\Utf8 as Utf8Text;
  * alternatives are theirs. The text is the one the printer writes, with
  * the options it writes: nothing else is expected in it.
  *
- * Sets written otherwise are compared by their characters, as the Unicode
- * tables of the running PCRE2 give them for a property and for the other
- * cases of a character under "(?i)". Those of the crate may be of another
- * Unicode version: two sets equal in one alone would be read apart here.
+ * What a set is depends on its characters, never on how it is written:
+ * a set of one character is that character, which joins the ones around
+ * it. Items are therefore compared one character at a time, a run with
+ * the sets and the characters that may stand for it. A character past
+ * ASCII under "(?i)" is asked of the tables when it is read: one that
+ * has no other case is a character as any other. Any other set is asked
+ * when it is compared with an item written otherwise, and only then; one
+ * that may be a single character, as a negated class may leave one, is
+ * either a set or a character among alternatives.
+ *
+ * The tables are those of the running PCRE2, for a property and for the
+ * other cases of a character under "(?i)". Those of the crate may be of
+ * another Unicode version: a set read from them is taken for any set the
+ * crate may read in its place (see RegexSyntaxItem), and an item is then
+ * written another way where the crate may take none out. That costs
+ * characters; an item left as it is where the crate takes it out would
+ * change the match.
  *
  * @internal
  */
@@ -89,6 +102,12 @@ final class SharedRepeatPrefix
     private bool $lines;
 
     private bool $unicode = true;
+
+    /**
+     * The characters past ASCII the pattern names and their other cases,
+     * once the tables are asked for them.
+     */
+    private ?string $cases = null;
 
     /**
      * The first item taken out of alternatives that matches in more than
@@ -165,64 +184,124 @@ final class SharedRepeatPrefix
             return $flat[0];
         }
 
-        $set = self::oneSet($flat);
+        $set = self::oneSet($flat, $from, $to, $lastFrom);
         if (null !== $set) {
             return $set;
         }
 
-        $shared = \count($flat[0]);
-        foreach ($flat as $branch) {
-            $common = 0;
-            while (\count($branch) > 1 && $common < $shared && isset($branch[$common]) && $branch[$common]->equals($flat[0][$common])) {
-                $common++;
-            }
-
-            $shared = $common;
-        }
-
-        if (0 === $shared) {
+        $shared = self::sharedStart($flat);
+        if ([] === $shared) {
             return [RegexSyntaxItem::alternatives($flat, $from, $to, $lastFrom)];
         }
 
-        $prefix = \array_slice($flat[0], 0, $shared);
+        $prefix = \array_slice($flat[0], 0, $shared[0]);
         $this->lifted ??= RegexSyntaxItem::firstOfManyWays($prefix);
         $suffixes = [];
-        foreach ($flat as $branch) {
-            $suffixes[] = \array_slice($branch, $shared);
+        foreach ($flat as $index => $branch) {
+            $suffixes[] = \array_slice($branch, $shared[$index]);
         }
 
         return self::joined($prefix, $this->alternate($suffixes, $from, $to, $lastFrom));
     }
 
     /**
+     * The items every alternative of several starts with, which the crate
+     * takes out: for each alternative, how many of its items they are, and
+     * nothing when the alternatives share none.
+     *
+     * The items are compared one character at a time, a run and a set that
+     * may be its first character sharing that character, and what is
+     * shared ends where a run ends in every alternative: the crate takes a
+     * run for another when they are the same to their end.
+     *
+     * @param list<list<RegexSyntaxItem>> $branches
+     *
+     * @return list<int>
+     */
+    private static function sharedStart(array $branches): array
+    {
+        $units = [];
+        foreach ($branches as $branch) {
+            $units[] = array_merge(...array_map(static fn (RegexSyntaxItem $item): array => $item->units(), $branch));
+        }
+
+        $shared = \count($units[0]);
+        foreach ($branches as $index => $branch) {
+            $common = 0;
+            while (\count($branch) > 1 && $common < $shared && isset($units[$index][$common]) && $units[$index][$common]->equals($units[0][$common])) {
+                $common++;
+            }
+
+            $shared = $common;
+        }
+
+        for (; $shared > 0; $shared--) {
+            $held = [];
+            foreach ($branches as $branch) {
+                $items = 0;
+                for ($characters = 0; $characters < $shared; $items++) {
+                    $characters += \count($branch[$items]->units());
+                }
+
+                $held[] = $characters === $shared ? $items : null;
+            }
+
+            if (!\in_array(null, $held, true)) {
+                return $held;
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * Alternatives that are each one character, or each one set, as the
-     * set the crate makes of them; null for any other.
+     * set the crate makes of them; null for any other, a character and a
+     * set being left apart as the crate leaves them.
+     *
+     * A letter past ASCII under "(?i)" is a set here and may be a character
+     * to the crate: alternatives that hold one are kept as alternatives
+     * the crate may read as one set.
      *
      * @param list<list<RegexSyntaxItem>> $branches
      *
      * @return list<RegexSyntaxItem>|null
      */
-    private static function oneSet(array $branches): ?array
+    private static function oneSet(array $branches, int $from, int $to, int $lastFrom): ?array
     {
-        $characters = [];
-        $sets = [];
+        $items = [];
+        $kinds = [];
+        $either = false;
         foreach ($branches as $branch) {
-            $item = 1 === \count($branch) ? $branch[0] : null;
-            $codePoints = null !== $item && RegexSyntaxItem::CHARACTERS === $item->kind ? Utf8::decode($item->characters, true) ?? [] : [];
-            if (null !== $item && RegexSyntaxItem::SET === $item->kind) {
-                $sets[] = $item;
-            } elseif (1 === \count($codePoints)) {
-                $characters[] = [$codePoints[0], $codePoints[0]];
-            } else {
+            $item = 1 === \count($branch) && 1 === \count($branch[0]->units()) ? $branch[0] : null;
+            if (null === $item || !\in_array($item->kind, [RegexSyntaxItem::CHARACTERS, RegexSyntaxItem::SET], true)) {
                 return null;
             }
+
+            $items[] = $item;
+            $kinds[$item->kind] = true;
+            $either = $either || $item->perhapsOne;
         }
 
-        if ([] === $sets) {
-            return self::ofSet('', CharSet::fromRanges($characters));
+        if ($either) {
+            return [RegexSyntaxItem::alternatives($branches, $from, $to, $lastFrom, true)];
         }
 
-        return [] === $characters ? [RegexSyntaxItem::union($sets)] : null;
+        if (\count($kinds) > 1) {
+            return null;
+        }
+
+        $union = CharSet::empty();
+        foreach ($items as $item) {
+            $named = $item->exactCharacters();
+            if (null === $named) {
+                return [RegexSyntaxItem::union($items)];
+            }
+
+            $union = $union->union($named);
+        }
+
+        return self::ofSet('', $union);
     }
 
     /**
@@ -309,9 +388,9 @@ final class SharedRepeatPrefix
         }
 
         if ('[' === $character) {
-            $set = $this->bracketed();
+            [$set, $perhapsOne] = $this->bracketed();
 
-            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set);
+            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set, $perhapsOne);
         }
 
         if ('\\' === $character) {
@@ -393,10 +472,10 @@ final class SharedRepeatPrefix
     }
 
     /**
-     * A character: under "(?i)" a letter is the set of its cases. An ASCII
-     * letter has another case; past ASCII the engine tells, when the item
-     * is compared with one written otherwise, and a character that has no
-     * other case is the set of itself.
+     * A character: under "(?i)" a letter is the set of its cases, between
+     * the letter alone and the cases the tables give it. An ASCII letter
+     * has another case; past ASCII the tables tell, and a character that
+     * has no other case is that character, as without "(?i)".
      *
      * @return list<RegexSyntaxItem>
      */
@@ -404,11 +483,79 @@ final class SharedRepeatPrefix
     {
         $character = Utf8::character($codePoint, true);
         $letter = ($codePoint | 0x20) >= 0x61 && ($codePoint | 0x20) <= 0x7A;
-        if (!$this->fold || ($codePoint < 0x80 && !$letter)) {
+        if (!$this->fold || ($codePoint < 0x80 ? !$letter : $this->hasOneCase($codePoint))) {
             return [RegexSyntaxItem::characters($character)];
         }
 
-        return [RegexSyntaxItem::set('(?i:'.$character.')', static fn (): ?CharSet => ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i'))];
+        // An older Unicode may give a letter past ASCII no other case: every one gives an ASCII letter its own.
+        return [RegexSyntaxItem::set('(?i:'.$character.')', static function () use ($codePoint): ?array {
+            $cases = ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i');
+
+            return null === $cases ? null : [CharSet::single($codePoint), $cases];
+        }, $codePoint >= 0x80)];
+    }
+
+    /**
+     * Whether the tables give a character past ASCII no other case.
+     *
+     * A letter mostly has its other case near it, and is told from the
+     * characters around it. For the others the tables are asked once, for
+     * all the characters the pattern names: they and their other cases
+     * are where the character is then looked for, and one found there is
+     * the character alone.
+     */
+    private function hasOneCase(int $codePoint): bool
+    {
+        // The line and the paragraph separators, which a property stands for without naming them, have no case.
+        if (\in_array($codePoint, self::SINGLE_CHARACTERS, true)) {
+            return true;
+        }
+
+        $folded = \sprintf('/(?i:\x{%X})/u', $codePoint);
+        $near = '';
+        foreach (CharSet::range($codePoint - 0x80, $codePoint + 0x80)->intersect(CharSet::universe(true))->ranges as [$low, $high]) {
+            $near .= Utf8::encode(range($low, $high), true);
+        }
+
+        return 1 === LibraryPcre::matchAll($folded, $near) && 1 === LibraryPcre::matchAll($folded, $this->cases ??= self::casesOf($this->pattern));
+    }
+
+    /**
+     * The characters past ASCII a pattern names, as themselves or by their
+     * number, with every other case the tables give them. Each is asked
+     * as one character, which the answer kept for it serves, whatever
+     * asked first.
+     */
+    private static function casesOf(string $pattern): string
+    {
+        LibraryPcre::matchAll('/[^\x00-\x7F]|\\\\x(?:\{([0-9A-Fa-f]{1,6})\}|([0-9A-Fa-f]{2}))/u', $pattern, $named, \PREG_SET_ORDER);
+        $codePoints = [];
+        foreach (\is_array($named) ? $named : [] as $character) {
+            $number = ($character[1] ?? '').($character[2] ?? '');
+            $codePoint = '' === $number ? (Utf8::decode($character[0], true) ?? [0])[0] : (int) hexdec($number);
+            $codePoints[] = [$codePoint, $codePoint];
+        }
+
+        $class = '';
+        foreach (CharSet::fromRanges($codePoints)->intersect(CharSet::universe(true))->subtract(CharSet::range(0x00, 0x7F))->ranges as [$low, $high]) {
+            $class .= vsprintf(str_repeat('\x{%X}', $high - $low + 1), range($low, $high));
+        }
+
+        $folded = '' === $class ? null : ClassSetProvider::query('['.$class.']', true, 'i');
+        $cases = '';
+        foreach ($folded->ranges ?? [] as [$low, $high]) {
+            $cases .= Utf8::encode(range($low, $high), true);
+        }
+
+        return $cases;
+    }
+
+    /**
+     * Whether a set is known and holds one character.
+     */
+    private static function isOne(?CharSet $set): bool
+    {
+        return null !== $set && 1 === \count($set->ranges) && $set->ranges[0][0] === $set->ranges[0][1];
     }
 
     /**
@@ -450,17 +597,27 @@ final class SharedRepeatPrefix
 
     /**
      * A class in brackets: its characters when it names them all, and what
-     * asks the engine for them when it holds a property.
+     * asks the tables for them when it holds a property or is read under
+     * "(?i)", as the fewest and the most the crate may read. The tables
+     * are asked when the class is compared with an item written otherwise,
+     * and only then.
      *
-     * @return CharSet|(\Closure(): ?CharSet)
+     * A class that comes to the tables holds several characters when it
+     * is not negated and names two, or a property; and, negated, when it
+     * names all its characters and leaves two ASCII ones that are no
+     * letters, which no table gives another case. Any other may be one
+     * character.
+     *
+     * @return array{CharSet|(\Closure(): (array{CharSet, CharSet}|null)), bool} the class, and whether it may be one character
      */
-    private function bracketed(): CharSet|\Closure
+    private function bracketed(): array
     {
         $this->at++;
         $negated = $this->take('^');
         $named = CharSet::empty();
         $ranges = [];
         $asked = [];
+        $property = false;
         while (!\in_array($this->peek(), ['', ']'], true)) {
             if ('[' === $this->peek() && ':' === $this->peek(1)) {
                 $from = $this->at + 2;
@@ -472,13 +629,15 @@ final class SharedRepeatPrefix
                 continue;
             }
 
+            $escaped = '\\' === $this->peek() && \in_array($this->peek(1), ['p', 'P'], true);
             $inside = match (true) {
-                '[' === $this->peek() => $this->bracketed(),
-                '\\' === $this->peek() && \in_array($this->peek(1), ['p', 'P'], true) => $this->property(),
+                $escaped => $this->property(),
+                '[' === $this->peek() => $this->bracketed()[0],
                 default => null,
             };
             if ($inside instanceof \Closure) {
                 $asked[] = $inside;
+                $property = $property || $escaped;
             } elseif (null !== $inside) {
                 $named = $named->union($inside);
             } else {
@@ -492,30 +651,40 @@ final class SharedRepeatPrefix
         $universe = CharSet::universe(true);
         // Under "(?i)" the engine tells the other cases, before the class
         // is negated: but for one character, read as a character is.
-        $fold = $this->fold && ($negated || [] !== $asked || 1 !== \count($named->ranges) || $named->ranges[0][0] !== $named->ranges[0][1]);
+        $fold = $this->fold && ($negated || [] !== $asked || !self::isOne($named));
         if ([] === $asked && !$fold) {
-            return $negated ? $universe->subtract($named) : $named->intersect($universe);
+            return [$negated ? $universe->subtract($named) : $named->intersect($universe), false];
         }
 
-        return static function () use ($named, $asked, $negated, $fold, $universe): ?CharSet {
-            $set = $named;
+        // The ASCII characters that are no letters have no other case.
+        $left = $universe->subtract($named)->intersect(CharSet::fromRanges([[0x00, 0x40], [0x5B, 0x60], [0x7B, 0x7F]]));
+        $several = $negated ? [] === $asked && !$left->isEmpty() && !self::isOne($left) : $property || !($named->isEmpty() || self::isOne($named));
+
+        return [static function () use ($named, $asked, $negated, $fold, $universe): ?array {
+            $set = [$named, $named];
             foreach ($asked as $ask) {
                 $more = $ask();
-                $set = null === $set || null === $more ? null : $set->union($more);
+                $set = null === $set || null === $more ? null : [$set[0]->union($more[0]), $set[1]->union($more[1])];
             }
 
-            $set = $fold && null !== $set ? self::folded($set) : $set;
+            // The other cases are added before the class is negated: the
+            // crate may know fewer of them, and none at the least.
+            $most = $fold && null !== $set ? self::folded($set[1]) : $set[1] ?? null;
+            if (null === $set || null === $most) {
+                return null;
+            }
 
-            return $negated && null !== $set ? $universe->subtract($set) : $set?->intersect($universe);
-        };
+            return $negated ? [$universe->subtract($most), $universe->subtract($set[0])] : [$set[0]->intersect($universe), $most->intersect($universe)];
+        }, !$several];
     }
 
     /**
-     * A property, "\p{L}" or "\P{sc=Greek}": the engine tells its
+     * A property, "\p{L}" or "\P{sc=Greek}": the tables tell its
      * characters, by the name PCRE2 reads. Under "(?i)" the crate adds the
-     * other cases of the property before it takes its complement.
+     * other cases of the property, as many as it knows, before it takes
+     * its complement.
      *
-     * @return CharSet|(\Closure(): ?CharSet)
+     * @return CharSet|(\Closure(): (array{CharSet, CharSet}|null))
      */
     private function property(): CharSet|\Closure
     {
@@ -528,15 +697,16 @@ final class SharedRepeatPrefix
 
         $fold = $this->fold;
 
-        return static function () use ($written, $fold): ?CharSet {
-            if (!$fold) {
-                return ClassSetProvider::query(strtr($written, ['=' => ':']), true, '');
+        return static function () use ($written, $fold): ?array {
+            $set = ClassSetProvider::query('\p'.strtr(substr($written, 2), ['=' => ':']), true, '');
+            $most = $fold && null !== $set ? self::folded($set) : $set;
+            if (null === $set || null === $most) {
+                return null;
             }
 
-            $set = ClassSetProvider::query('\p'.strtr(substr($written, 2), ['=' => ':']), true, '');
-            $set = null === $set ? null : self::folded($set);
+            $universe = CharSet::universe(true);
 
-            return 'P' === $written[1] && null !== $set ? CharSet::universe(true)->subtract($set) : $set;
+            return 'P' === $written[1] ? [$universe->subtract($most), $universe->subtract($set)] : [$set, $most];
         };
     }
 
@@ -557,33 +727,35 @@ final class SharedRepeatPrefix
      * A set read from the pattern, under the case rule in force: one
      * character under "(?i)" is read as a character is.
      *
-     * @param CharSet|(\Closure(): ?CharSet) $set
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
+     * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
      *
      * @return list<RegexSyntaxItem>
      */
-    private function ofReadSet(string $written, CharSet|\Closure $set): array
+    private function ofReadSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false): array
     {
-        if ($this->fold && $set instanceof CharSet && 1 === \count($set->ranges) && $set->ranges[0][0] === $set->ranges[0][1]) {
+        if ($this->fold && $set instanceof CharSet && self::isOne($set)) {
             return $this->character($set->ranges[0][0]);
         }
 
-        return self::ofSet(($this->fold ? '(?i)' : '').$written, $set);
+        return self::ofSet(($this->fold ? '(?i)' : '').$written, $set, $perhapsOne);
     }
 
     /**
      * A set as the crate keeps it: one character is that character.
      *
-     * @param CharSet|(\Closure(): ?CharSet) $set
+     * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
+     * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
      *
      * @return list<RegexSyntaxItem>
      */
-    private static function ofSet(string $written, CharSet|\Closure $set): array
+    private static function ofSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false): array
     {
-        if ($set instanceof CharSet && 1 === \count($set->ranges) && $set->ranges[0][0] === $set->ranges[0][1]) {
+        if ($set instanceof CharSet && self::isOne($set)) {
             return [RegexSyntaxItem::characters(Utf8::character($set->ranges[0][0], true))];
         }
 
-        return [RegexSyntaxItem::set($written, $set)];
+        return [RegexSyntaxItem::set($written, $set, $perhapsOne)];
     }
 
     /**

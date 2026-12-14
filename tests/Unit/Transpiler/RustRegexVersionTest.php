@@ -19,6 +19,7 @@ use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPRegex\Tests\Support\WrittenPatternOracle;
 use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Exception\TranspileException;
+use PHPRegex\Transpiler\Target\LinearTime\SharedRepeatPrefix;
 use PHPRegex\Transpiler\TranspileOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -184,6 +185,38 @@ final class RustRegexVersionTest extends TestCase
         yield 'negated classes of a letter in another case under i' => ['pattern' => '/[^a]x*x|[^A]x*y/iu', 'before' => '[^a](?:x+)?x|[^A]x*y', 'from' => '[^a]x*x|[^A]x*y', 'subjects' => ['bxy', 'axy', 'by'], 'spans' => [[0, 2]], 'items' => [['x*', 4, '(?:x+)?']]];
         yield 'a property and its class under i' => ['pattern' => '/\d+1|[\d]+2/iu', 'before' => '\p{Nd}\p{Nd}*1|[\p{Nd}]+2', 'from' => '\p{Nd}+1|[\p{Nd}]+2', 'subjects' => ['112', '12', '1112'], 'spans' => [[0, 2]], 'items' => [['\d+', 0, '\p{Nd}\p{Nd}*']]];
         yield 'a negated property and its class under i' => ['pattern' => '/\D+x|[^\d]+y/iu', 'before' => '\P{Nd}\P{Nd}*x|[^\p{Nd}]+y', 'from' => '\P{Nd}+x|[^\p{Nd}]+y', 'subjects' => ['xxy', 'xy', 'xxxy'], 'spans' => [[0, 2]], 'items' => [['\D+', 0, '\P{Nd}\P{Nd}*']]];
+        // A set of one character is that character to the crate, whichever way
+        // it is written: under i a character that has no other case, a class
+        // that names or leaves one, a property of one.
+        yield 'a character with no other case, folded in the other alternative' => ['pattern' => '/中*中|(?i:中)*é/u', 'before' => '(?:中+)?中|(?:(?i:中))*é', 'from' => '中*中|(?:(?i:中))*é', 'subjects' => ['中é', '中中', '中', 'é', '中中é'], 'spans' => [[0, 3]], 'items' => [['中*', 0, '(?:中+)?']]];
+        yield 'a character with no other case, folded in the first alternative' => ['pattern' => '/(?i:€)*€|€*x/u', 'before' => '(?:(?:(?i:€))+)?€|€*x', 'from' => '(?:(?i:€))*€|€*x', 'subjects' => ['€x', '€€', '€', 'x', '€€x'], 'spans' => [[0, 3]], 'items' => [['(?i:€)*', 0, '(?:(?:(?i:€))+)?']]];
+        yield 'a pattern folded but for one alternative' => ['pattern' => '/(?i)€*€|(?-i)€*x/u', 'before' => '(?:(?i:€)+)?(?i:€)|€*x', 'from' => '(?i:€)*(?i:€)|€*x', 'subjects' => ['€x', '€€', '€', 'x', '€€x'], 'spans' => [[0, 3]], 'items' => [['€*', 4, '(?:(?i:€)+)?']]];
+        yield 'a property of one character and the character folded' => ['pattern' => '/\p{Zl}*\x{2028}|(?i:\x{2028})*x/u', 'before' => '(?:\p{Zl}+)?\x{2028}|(?:(?i:\x{2028}))*x', 'from' => '\p{Zl}*\x{2028}|(?:(?i:\x{2028}))*x', 'subjects' => ["\u{2028}x", "\u{2028}\u{2028}", 'x', "\u{2028}\u{2028}x"], 'spans' => [[0, 3]], 'items' => [['\p{Zl}*', 0, '(?:\p{Zl}+)?']]];
+        yield 'a folded character before the repeat' => ['pattern' => '/(?i:中)1*1|中1*2/u', 'before' => '(?:(?i:中))(?:1+)?1|中1*2', 'from' => '(?:(?i:中))1*1|中1*2', 'subjects' => ['中112', '中12', '中2', '中11'], 'spans' => [[0, 5]], 'items' => [['1*', 8, '(?:1+)?']]];
+        yield 'a whole alternative folded' => ['pattern' => '/(?i:中1*1)|中1*2/u', 'before' => '(?:(?i:中)(?:(?i:1)+)?(?i:1))|中1*2', 'from' => '(?:(?i:中)(?i:1)*(?i:1))|中1*2', 'subjects' => ['中112', '中12', '中2', '中11'], 'spans' => [[0, 5]], 'items' => [['1*', 7, '(?:(?i:1)+)?']]];
+        yield 'one alternative left out of i' => ['pattern' => '/中1*1|(?-i:中)1*2/iu', 'before' => '中(?:1+)?1|(?:(?-i:中))1*2', 'from' => '中1*1|(?:(?-i:中))1*2', 'subjects' => ['中112', '中12', '中2', '中11'], 'spans' => [[0, 5]], 'items' => [['1*', 3, '(?:1+)?']]];
+        yield 'a folded sign before digits' => ['pattern' => '/(?i:№)\d*1|№\d*2/u', 'before' => '(?:(?i:№))(?:\p{Nd}+)?1|№\p{Nd}*2', 'from' => '(?:(?i:№))\p{Nd}*1|№\p{Nd}*2', 'subjects' => ['№112', '№12', '№2', '№11'], 'spans' => [[0, 5]], 'items' => [['\d*', 8, '(?:\p{Nd}+)?']]];
+        yield 'the folded character repeated' => ['pattern' => '/(?i:中)*中|中*a/u', 'before' => '(?:(?:(?i:中))+)?中|中*a', 'from' => '(?:(?i:中))*中|中*a', 'subjects' => ['中a', '中中', 'a', '中中a'], 'spans' => [[0, 3]], 'items' => [['(?i:中)*', 0, '(?:(?:(?i:中))+)?']]];
+        // Characters that follow each other are one run to the crate, folded or not.
+        yield 'folded characters that follow each other' => ['pattern' => '/(?i:中1)x*x|中1x*y/u', 'before' => '(?:(?i:中)(?i:1))(?:x+)?x|中1x*y', 'from' => '(?:(?i:中)(?i:1))x*x|中1x*y', 'subjects' => ['中1xy', '中1xx', '中1y', '中1x'], 'spans' => [[0, 5]], 'items' => [['x*', 9, '(?:x+)?']]];
+        yield 'a folded character before another' => ['pattern' => '/(?i:中)a1*1|中a1*2/u', 'before' => '(?:(?i:中))a(?:1+)?1|中a1*2', 'from' => '(?:(?i:中))a1*1|中a1*2', 'subjects' => ['中a12', '中a112', '中a2', '中a11'], 'spans' => [[0, 5]], 'items' => [['1*', 9, '(?:1+)?']]];
+        yield 'a class that leaves one character, under i' => ['pattern' => '/(?i)[^\x00-0\x32-\x{10FFFF}]a*a|(?-i:1)a*b/u', 'before' => '(?i:[^\x00-0\x32-\x{10FFFF}])(?:(?i:a)+)?(?i:a)|(?:1)(?i:a)*(?i:b)', 'from' => '(?i:[^\x00-0\x32-\x{10FFFF}])(?i:a)*(?i:a)|(?:1)(?i:a)*(?i:b)', 'subjects' => ['1ab', '1aa', '1b', '1aab'], 'spans' => [[0, 2]], 'items' => [['a*', 28, '(?:(?i:a)+)?']]];
+        yield 'a class that leaves a property of one character out' => ['pattern' => '/[^\P{Zl}]a*a|\x{2028}a*b/u', 'before' => '[^\P{Zl}](?:a+)?a|\x{2028}a*b', 'from' => '[^\P{Zl}]a*a|\x{2028}a*b', 'subjects' => ["\u{2028}aab", "\u{2028}ab", "\u{2028}b", "\u{2028}aa"], 'spans' => [[0, 5]], 'items' => [['a*', 9, '(?:a+)?']]];
+        yield 'a class that leaves the paragraph separator alone' => ['pattern' => '/[^\P{Zp}]a*a|\x{2029}a*b/u', 'before' => '[^\P{Zp}](?:a+)?a|\x{2029}a*b', 'from' => '[^\P{Zp}]a*a|\x{2029}a*b', 'subjects' => ["\u{2029}aab", "\u{2029}ab", "\u{2029}b", "\u{2029}aa"], 'spans' => [[0, 5]], 'items' => [['a*', 9, '(?:a+)?']]];
+        yield 'a class of one character in a class, under i' => ['pattern' => '/(?i:[中])1*1|\x{4E2D}1*2/u', 'before' => '(?:(?i:[中]))(?:1+)?1|\x{4E2D}1*2', 'from' => '(?:(?i:[中]))1*1|\x{4E2D}1*2', 'subjects' => ['中112', '中12', '中2', '中11'], 'spans' => [[0, 5]], 'items' => [['1*', 10, '(?:1+)?']]];
+        // A folded letter is the set of its cases, near it or far from it.
+        yield 'a folded letter and the class of its cases' => ['pattern' => '/(?i:é)1*1|[éÉ]1*2/u', 'before' => '(?:(?i:é))(?:1+)?1|[éÉ]1*2', 'from' => '(?:(?i:é))1*1|[éÉ]1*2', 'subjects' => ['é112', 'É112', 'é12', 'É2', 'é11'], 'spans' => [[0, 4]], 'items' => [['1*', 7, '(?:1+)?']]];
+        yield 'a folded letter whose cases are far, and their class' => ['pattern' => '/(?i:µ)x*x|[µμΜ]x*y/u', 'before' => '(?:(?i:µ))(?:x+)?x|[µμΜ]x*y', 'from' => '(?:(?i:µ))x*x|[µμΜ]x*y', 'subjects' => ['µxy', 'μxy', 'Μxy', 'µy', 'µxx'], 'spans' => [[0, 3]], 'items' => [['x*', 7, '(?:x+)?']]];
+        // A class the tables are asked for may be one character: among alternatives of one character each it leaves
+        // them a class or alternatives, which get an alternative that never matches rather than their last one again.
+        yield 'a class that may leave one character among alternatives' => ['pattern' => '/(?:[^\P{Zl}]|a)x*x|[\x{2028}a]x*y/u', 'before' => '(?:[^\P{Zl}]|a|[^\x00-\x{10FFFF}]{2})x*x|[\x{2028}a]x*y', 'from' => '(?:[^\P{Zl}]|a)x*x|[\x{2028}a]x*y', 'subjects' => ["\u{2028}xy", 'axy', "\u{2028}y", 'axx'], 'spans' => [[0, 4]], 'items' => [['[^\P{Zl}]|a', 3, '[^\P{Zl}]|a|[^\x00-\x{10FFFF}]{2}']]];
+        // Alternatives of one character each in a group of their own are one class to the crate, where it reads them
+        // all as classes, beside the other alternatives: the class written among those is the same item.
+        yield 'a class and the group of its characters among other alternatives' => ['pattern' => '/(?:[kK\x{212A}]|K|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y/iu', 'before' => '(?:[kK\x{212A}]|K|ab|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y', 'from' => '(?:[kK\x{212A}]|K|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y', 'subjects' => ['kxy', 'abxy', "\u{212A}xx", 'Ky'], 'spans' => [[0, 2]], 'items' => [['[kK\x{212A}]|K|ab', 3, '[kK\x{212A}]|K|ab|ab']]];
+        yield 'a class and the group of its characters beside a digit' => ['pattern' => '/(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y/iu', 'before' => '(?:[kK\x{212A}]|1|1)x*x|(?:(?:k|\x{212A})|1)x*y', 'from' => '(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y', 'subjects' => ['kxy', '1xy', "\u{212A}xx", '1y'], 'spans' => [[0, 2]], 'items' => [['[kK\x{212A}]|1', 3, '[kK\x{212A}]|1|1']]];
+        yield 'the group of its characters beside a digit, and the class' => ['pattern' => '/(?:(?:k|\x{212A})|1)x*x|(?:[kK\x{212A}]|1)x*y/iu', 'before' => '(?:(?:k|\x{212A})|1|[^\x00-\x{10FFFF}]{2})x*x|(?:[kK\x{212A}]|1)x*y', 'from' => '(?:(?:k|\x{212A})|1)x*x|(?:[kK\x{212A}]|1)x*y', 'subjects' => ['kxy', '1xy', "\u{212A}xx", '1y'], 'spans' => [[0, 2]], 'items' => [['(?:k|\x{212A})|1', 3, '(?:k|\x{212A})|1|[^\x00-\x{10FFFF}]{2}']]];
+        // Alternatives of single characters are a class, folded or not.
+        yield 'alternatives of a folded character and another' => ['pattern' => '/(?:(?i:中)|a)x*x|[中a]x*y/u', 'before' => '(?:(?:(?i:中))|a)(?:x+)?x|[中a]x*y', 'from' => '(?:(?:(?i:中))|a)x*x|[中a]x*y', 'subjects' => ['中xy', 'axy', '中y', 'axx'], 'spans' => [[0, 4]], 'items' => [['x*', 14, '(?:x+)?']]];
     }
 
     /**
@@ -243,6 +276,97 @@ final class RustRegexVersionTest extends TestCase
         $this->assertSame('\p{L}*a|\p{Lu}*b', $regex->transpile('/\p{L}*a|\p{Lu}*b/u', 'rust')->pattern);
     }
 
+    /**
+     * The other cases of a letter are read from the tables of the running
+     * PCRE2, and the crate has its own, of Unicode 15 before regex 1.11:
+     * a letter that got its other case since is one character there, and
+     * the set of two here. A folded letter then counts as the letter alone
+     * and as any class between the letter and its cases: the item written
+     * another way without need matches the same, where one left as it is
+     * would not.
+     *
+     * Alternatives of one character or one set each are one set to the
+     * crate when it reads them all as characters, or all as sets, and stay
+     * alternatives otherwise: with such a letter among them it may read
+     * either. Their last one again would leave the set as it is: they get
+     * an alternative that is neither a character nor a set and never
+     * matches, which leaves them alternatives in every release.
+     *
+     * @param list<?array{int, int}> $spans what preg_match() finds in the subject, byte offsets
+     */
+    #[Test]
+    #[DataProvider('provideLettersTheCrateMayReadAlone')]
+    public function test_rewrites_where_the_crate_may_read_a_folded_letter_alone(string $pattern, string $before, string $subject, array $spans): void
+    {
+        // The capital of U+019B came with Unicode 16, which PCRE2 reads from 10.45: before, the letter is a character here too.
+        $this->requiresPcre2For($pattern, ['10.45' => ['/(?:(?i:ƛ)|1)x*x|[ƛ1]x*y/u', '/(?:(?i:ƛ)|1)x*x|(?:[ƛꟜ]|1)x*y/u', '/(?:(?i:ƛ)|1|ab)x*x|(?:[ƛꟜ]|1|ab)x*y/u']]);
+
+        // Oracle: what PCRE finds, and that it reads the written pattern alike.
+        $this->assertSame($spans, self::spans($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $before, [$subject]);
+
+        $regex = Regex::create(['cache' => null]);
+
+        $this->assertSame($before, $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'))->pattern);
+        $this->assertSame([], $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'))->notes);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, before: string, subject: string, spans: list<?array{int, int}>}>
+     */
+    public static function provideLettersTheCrateMayReadAlone(): iterable
+    {
+        // U+A7DC, the capital of U+019B, and U+1C89, the capital of U+1C8A, came with Unicode 16.
+        yield 'a letter whose capital came with Unicode 16' => ['pattern' => '/(?i:ƛ)1*1|ƛ1*2/u', 'before' => '(?:(?i:ƛ))(?:1+)?1|ƛ1*2', 'subject' => 'ƛ112', 'spans' => [[0, 4]]];
+        yield 'the same before another character' => ['pattern' => '/(?i:ƛ)a1*1|ƛa1*2/u', 'before' => '(?:(?i:ƛ))a(?:1+)?1|ƛa1*2', 'subject' => 'ƛa112', 'spans' => [[0, 5]]];
+        yield 'the same after another character' => ['pattern' => '/a(?i:ƛ)1*1|aƛ1*2/u', 'before' => 'a(?:(?i:ƛ))(?:1+)?1|aƛ1*2', 'subject' => 'aƛ112', 'spans' => [[0, 5]]];
+        yield 'the same, repeated' => ['pattern' => '/(?i:ƛ)*ƛ|ƛ*a/u', 'before' => '(?:(?:(?i:ƛ))+)?ƛ|ƛ*a', 'subject' => 'ƛa', 'spans' => [[0, 2]]];
+        yield 'a letter that came with its capital in Unicode 16' => ['pattern' => '/(?i:\x{1C8A})1*1|\x{1C8A}1*2/u', 'before' => '(?:(?i:\x{1C8A}))(?:1+)?1|\x{1C8A}1*2', 'subject' => "\u{1C8A}112", 'spans' => [[0, 5]]];
+        yield 'the letter in a class beside another' => ['pattern' => '/(?i:[ƛ1])x*x|[ƛ1]x*y/u', 'before' => '(?:(?i:[ƛ1]))(?:x+)?x|[ƛ1]x*y', 'subject' => '1xy', 'spans' => [[0, 2]]];
+        // A letter every release knows the two cases of: the crate reads a set and a character, two items.
+        yield 'a letter of two cases and the letter alone' => ['pattern' => '/(?i:é)x*x|éx*y/u', 'before' => '(?:(?i:é))(?:x+)?x|éx*y', 'subject' => 'éxy', 'spans' => [[0, 3]]];
+        // Among alternatives of one character or one set each, the letter leaves them a set or alternatives.
+        yield 'the letter among alternatives of one character' => ['pattern' => '/(?:(?i:ƛ)|1)x*x|[ƛ1]x*y/u', 'before' => '(?:(?:(?i:ƛ))|1|[^\x00-\x{10FFFF}]{2})x*x|[ƛ1]x*y', 'subject' => '1xy', 'spans' => [[0, 2]]];
+        yield 'the letter among alternatives, and the class of its cases among others' => ['pattern' => '/(?:(?i:ƛ)|1)x*x|(?:[ƛꟜ]|1)x*y/u', 'before' => '(?:(?:(?i:ƛ))|1|[^\x00-\x{10FFFF}]{2})x*x|(?:[ƛꟜ]|1)x*y', 'subject' => 'ƛxy', 'spans' => [[0, 3]]];
+        yield 'a letter of two cases among alternatives written alike' => ['pattern' => '/(?:(?i:é)|1)x*x|(?:(?i:é)|1)x*y/u', 'before' => '(?:(?:(?i:é))|1|[^\x00-\x{10FFFF}]{2})x*x|(?:(?:(?i:é))|1)x*y', 'subject' => 'éxy', 'spans' => [[0, 3]]];
+        yield 'a letter of two cases among alternatives of classes' => ['pattern' => '/(?:(?i:é)|[ab])x*x|[éÉab]x*y/u', 'before' => '(?:(?:(?i:é))|[ab]|[^\x00-\x{10FFFF}]{2})x*x|[éÉab]x*y', 'subject' => 'axy', 'spans' => [[0, 2]]];
+        // In a group of their own they are one set to a crate that reads the letter alone, beside the other alternatives.
+        yield 'the letter among alternatives of one character in a group of their own' => ['pattern' => '/(?:(?:(?i:ƛ)|1)|ab)x*x|(?:[ƛ1]|ab)x*y/u', 'before' => '(?:(?:(?:(?i:ƛ))|1)|ab|ab)x*x|(?:[ƛ1]|ab)x*y', 'subject' => '1xy', 'spans' => [[0, 2]]];
+        yield 'the same alternatives beside the class of the cases' => ['pattern' => '/(?:(?i:ƛ)|1|ab)x*x|(?:[ƛꟜ]|1|ab)x*y/u', 'before' => '(?:(?:(?i:ƛ))|1|ab|ab)x*x|(?:[ƛꟜ]|1|ab)x*y', 'subject' => 'ƛxy', 'spans' => [[0, 3]]];
+        yield 'such alternatives counted exactly' => ['pattern' => '/(?:(?i:é)|1){2}x|(?:(?i:é)|1){2}y/u', 'before' => '(?:(?:(?i:é))|1|[^\x00-\x{10FFFF}]{2}){2}x|(?:(?:(?i:é))|1){2}y', 'subject' => 'é1y', 'spans' => [[0, 4]]];
+        // An ASCII letter has its other case in every release: a set beside a character, alternatives that get their last one again.
+        yield 'an ASCII letter among alternatives of one character' => ['pattern' => '/(?:a|1)x*x|(?:a|1)x*y/iu', 'before' => '(?:a|1|1)x*x|(?:a|1)x*y', 'subject' => 'Axy', 'spans' => [[0, 2]]];
+    }
+
+    /**
+     * A property the running PCRE2 does not read is a set its tables
+     * cannot tell: it is taken for any other set, and the item is written
+     * another way, which matches the same, rather than left where the
+     * crate may read it once for every alternative.
+     */
+    #[Test]
+    #[DataProvider('provideSetsTheTablesCannotTell')]
+    public function test_takes_a_set_the_tables_cannot_tell_for_any_other(string $unread, string $alternatives, string $flags, string $expected): void
+    {
+        // Oracle: PCRE2 does not compile the property, which the crate reads, and reads the others.
+        $this->assertFalse(@preg_match($unread, ''));
+        $this->assertSame(1, preg_match('/\p{Mn}/u', "\u{301}"));
+
+        $this->assertSame($expected, (SharedRepeatPrefix::rewrite($alternatives, $flags) ?? [null])[0]);
+        // Two properties it reads are told apart.
+        $this->assertNull(SharedRepeatPrefix::rewrite('\p{Mn}*a|\p{Nd}*b', $flags));
+    }
+
+    /**
+     * @return iterable<string, array{unread: string, alternatives: string, flags: string, expected: string}>
+     */
+    public static function provideSetsTheTablesCannotTell(): iterable
+    {
+        yield 'a property and a class that holds it' => ['unread' => '/\p{gcb:Extend}/u', 'alternatives' => '\p{gcb=Extend}*a|[\p{gcb=Extend}x]*b', 'flags' => '', 'expected' => '(?:\p{gcb=Extend}+)?a|[\p{gcb=Extend}x]*b'];
+        yield 'a negated class that holds it and a letter, under i' => ['unread' => '/\p{gcb:Extend}/u', 'alternatives' => '[^\p{gcb=Extend}]*a|x*b', 'flags' => 'i', 'expected' => '(?:[^\p{gcb=Extend}]+)?a|x*b'];
+        yield 'its complement and a property the tables tell, under i' => ['unread' => '/\P{wb:Numeric}/u', 'alternatives' => '\P{wb=Numeric}*a|\p{Mn}*b', 'flags' => 'i', 'expected' => '(?:\P{wb=Numeric}+)?a|\p{Mn}*b'];
+    }
+
     #[Test]
     #[DataProvider('provideNothingLifted')]
     public function test_leaves_alone_what_regex_syntax_does_not_lift(string $pattern, string $expected, string $subject, ?string $match): void
@@ -283,6 +407,15 @@ final class RustRegexVersionTest extends TestCase
         yield 'alternatives of runs before the repeat' => ['pattern' => '/(?:ab|ac)a*a|a[bc]a*b/', 'expected' => '(?:ab|ac)a*a|a[bc]a*b', 'subject' => 'acab', 'match' => 'aca'];
         yield 'a class of several characters alone' => ['pattern' => '/[ab]|[cd]/', 'expected' => '[ab]|[cd]', 'subject' => 'd', 'match' => 'd'];
         yield 'a repeat of an assertion' => ['pattern' => '/(?:\A)*a|(?:\A)*c/', 'expected' => '(?:\A)*a|(?:\A)*c', 'subject' => 'c', 'match' => 'c'];
+        // A folded character joins the run it stands in: the runs differ.
+        yield 'runs that differ past a folded character' => ['pattern' => '/(?i:中)ab*b|中cb*c/u', 'expected' => '(?:(?i:中))ab*b|中cb*c', 'subject' => '中cbc', 'match' => '中cbc'];
+        yield 'a folded character and another one' => ['pattern' => '/(?i:中)b*b|文b*c/u', 'expected' => '(?:(?i:中))b*b|文b*c', 'subject' => '文bc', 'match' => '文bc'];
+        // The cases of a folded letter are not every class that holds them.
+        yield 'a folded letter and a wider class' => ['pattern' => '/(?i:é)x*x|[éÉe]x*y/u', 'expected' => '(?:(?i:é))x*x|[éÉe]x*y', 'subject' => 'exy', 'match' => 'exy'];
+        yield 'a folded letter and its other case alone' => ['pattern' => '/(?i:é)x*x|Éx*y/u', 'expected' => '(?:(?i:é))x*x|Éx*y', 'subject' => 'Éxy', 'match' => 'Éx'];
+        yield 'folded classes that differ' => ['pattern' => '/(?i:[a-z])+x|(?i:a)+y/u', 'expected' => '(?:(?i:[a-z]))+x|(?:(?i:a))+y', 'subject' => 'aay', 'match' => 'aay'];
+        yield 'repeats of runs of another length' => ['pattern' => '/(?:ab)*a|(?:abc)*b/', 'expected' => '(?:ab)*a|(?:abc)*b', 'subject' => 'abcb', 'match' => 'a'];
+        yield 'a property and one of its categories' => ['pattern' => '/\p{L}+1|\p{Lu}+2/u', 'expected' => '\p{L}+1|\p{Lu}+2', 'subject' => 'AB2', 'match' => 'AB2'];
     }
 
     #[Test]
