@@ -30,7 +30,7 @@ use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Draws strings a pattern matches, or near misses it refuses, each checked
- * by the running engine. The strings alone go to stdout, one a line, as
+ * by PCRE2's interpreter, the running one. The strings alone go to stdout, one a line, as
  * they are, so that they can be piped into a file of test data; the JSON
  * document is the form to read, which loses no byte of them.
  *

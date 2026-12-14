@@ -220,7 +220,7 @@ CHANGELOG
  * `regex lint --enable-rule` and `--disable-rule` take their id after a
    space too, as every other option that takes a value.
  * `regex generate <pattern>` prints strings the pattern matches, one a
-   line, each checked by the running PCRE2: `--count`, `--seed`,
+   line, each checked by PCRE2's interpreter: `--count`, `--seed`,
    `--min-length`, `--max-length`, `--near-miss` for strings the pattern
    refuses one edit away from a match, `--json`, and `-` to read the pattern
    from the standard input (after `--` it is a pattern). The console writes
