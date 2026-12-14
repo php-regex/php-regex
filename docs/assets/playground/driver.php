@@ -2662,16 +2662,20 @@ if (!\function_exists('phpregex_playground_run')) {
             return phpregex_playground_timed($answer, 'transpileMs', $started);
         }
 
-        $options = null;
+        // The page sends each release with its own dialect, and an empty
+        // string with the others: none named is the transpiler's default.
         $pythonVersion = $input['pythonVersion'] ?? null;
-        if (\is_string($pythonVersion) && '' !== $pythonVersion) {
-            try {
-                $options = new TranspileOptions(pythonVersion: $pythonVersion);
-            } catch (InvalidRegexOptionException $e) {
-                $answer['error'] = ['source' => 'transpile', 'class' => phpregex_playground_short_class($e), 'message' => $e->getMessage(), 'position' => null, 'code' => null, 'hint' => null];
+        $rustRegexVersion = $input['rustRegexVersion'] ?? null;
 
-                return phpregex_playground_timed($answer, 'transpileMs', $started);
-            }
+        try {
+            $options = new TranspileOptions(
+                pythonVersion: \is_string($pythonVersion) && '' !== $pythonVersion ? $pythonVersion : null,
+                rustRegexVersion: \is_string($rustRegexVersion) && '' !== $rustRegexVersion ? $rustRegexVersion : null,
+            );
+        } catch (InvalidRegexOptionException $e) {
+            $answer['error'] = ['source' => 'transpile', 'class' => phpregex_playground_short_class($e), 'message' => $e->getMessage(), 'position' => null, 'code' => null, 'hint' => null];
+
+            return phpregex_playground_timed($answer, 'transpileMs', $started);
         }
 
         try {

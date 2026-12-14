@@ -17,6 +17,7 @@ use PHPRegex\Parser\Printer\FormatRefusal;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Transpiler\Dialect;
+use PHPRegex\Transpiler\TranspileOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
@@ -374,8 +375,103 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertSame('Regex::new(r"^[0-9]+$").unwrap()', $rust['transpile']['constructor']);
         $this->assertCount(1, $rust['transpile']['warnings']);
         $this->assertStringContainsString('Add D', $rust['transpile']['warnings'][0]);
-        $this->assertCount(1, $rust['transpile']['notes']);
+        // No release named is regex 1.9, whose late start of a match is told.
+        $this->assertCount(2, $rust['transpile']['notes']);
         $this->assertStringStartsWith('Wrote \d, \w, \s and \b for ASCII', $rust['transpile']['notes'][0]);
+        $this->assertStringStartsWith('Before 1.13.1 the regex crate may report a match that starts too late', $rust['transpile']['notes'][1]);
+
+        $newest = self::transpile($driver, $root, '/^\d+$/', 'rust', ['rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($newest['transpile']);
+        $this->assertSame('r"^[0-9]+$"', $newest['transpile']['literal']);
+        $this->assertCount(1, $newest['transpile']['notes']);
+        $this->assertStringStartsWith('Wrote \d, \w, \s and \b for ASCII', $newest['transpile']['notes'][0]);
+    }
+
+    /**
+     * The release of the regex crate the page asks for decides what is
+     * written around and what is carried, over the library in the tree
+     * and over the bundle the page ships.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_transpile_writes_for_the_rust_regex_release_asked_for(string $driver, string $root): void
+    {
+        // Oracle: the first alternative gives its last "b" back, and "[[:<:]]" is the start of a word.
+        $this->assertSame(1, preg_match('/ab*b|ab*c/', 'abbc', $match));
+        $this->assertSame('abb', $match[0]);
+        $this->assertSame([1, 0], [preg_match('/[[:<:]]a/', 'b a'), preg_match('/[[:<:]]a/', 'ba')]);
+
+        foreach (['', '1.9', '1.13'] as $version) {
+            $older = self::transpile($driver, $root, '/ab*b|ab*c/', 'rust', ['rustRegexVersion' => $version]);
+            $this->assertNotNull($older['transpile'], $version);
+            $this->assertSame('a(?:b+)?b|ab*c', $older['transpile']['pattern'], $version);
+            $this->assertStringStartsWith('Wrote "b*" at offset 1 as "(?:b+)?"', $older['transpile']['notes'][0], $version);
+        }
+
+        $newest = self::transpile($driver, $root, '/ab*b|ab*c/', 'rust', ['rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($newest['transpile']);
+        $this->assertSame('ab*b|ab*c', $newest['transpile']['pattern']);
+        $this->assertSame([], $newest['transpile']['notes']);
+
+        $refused = self::transpile($driver, $root, '/[[:<:]]a/', 'rust', ['rustRegexVersion' => '1.9']);
+        $this->assertNull($refused['transpile']);
+        $this->assertSame(['message' => 'The start of a word is "\b{start}" in Rust regex from 1.10, and has no spelling before: write the pattern for regex 1.10 or later.'], $refused['refusal']);
+
+        $carried = self::transpile($driver, $root, '/[[:<:]]a/', 'rust', ['rustRegexVersion' => '1.10']);
+        $this->assertNotNull($carried['transpile']);
+        $this->assertSame('(?-u:\b{start})a', $carried['transpile']['pattern']);
+
+        // The release is Rust's: another dialect is written as without it.
+        $python = self::transpile($driver, $root, '/ab*b|ab*c/', 'python', ['rustRegexVersion' => '1.9']);
+        $this->assertNotNull($python['transpile']);
+        $this->assertSame('ab*b|ab*c', $python['transpile']['pattern']);
+    }
+
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_transpile_refuses_a_bad_rust_regex_version(string $driver, string $root): void
+    {
+        foreach (['latest', '1.8', '2.0'] as $version) {
+            $answer = self::transpile($driver, $root, '/a/', 'rust', ['rustRegexVersion' => $version]);
+
+            $this->assertNull($answer['transpile'], $version);
+            $this->assertNull($answer['refusal'], $version);
+            $this->assertNotNull($answer['error'], $version);
+            $this->assertSame('transpile', $answer['error']['source'], $version);
+            $this->assertSame('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "'.$version.'" given.', $answer['error']['message'], $version);
+        }
+
+        // Both releases travel in one request: the Python one is still read.
+        $both = self::transpile($driver, $root, '/(?>a+)b/', 'python', ['pythonVersion' => '3.11', 'rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($both['transpile']);
+        $this->assertSame("r'(?a)(?>a+)b'", $both['transpile']['literal']);
+    }
+
+    /**
+     * The Translate tab offers the releases of the regex crate beside
+     * Rust, as it offers Python's beside Python: each one the transpiler
+     * takes, the newest chosen, which shows the pattern with nothing
+     * written around.
+     */
+    #[Test]
+    public function test_the_translate_tab_offers_the_rust_regex_releases(): void
+    {
+        $script = (string) file_get_contents(self::SCRIPT);
+
+        $this->assertSame(1, preg_match('/var RUST_REGEX_VERSIONS = \[([^\]]*)\];/', $script, $list), 'The script names the releases in one list.');
+        $releases = array_map(static fn (string $release): string => trim($release, " '"), explode(',', $list[1]));
+        $this->assertSame(['1.9', '1.10', '1.11', '1.12', '1.13', '1.13.2'], $releases);
+        foreach ($releases as $release) {
+            $this->assertSame($release, (new TranspileOptions(rustRegexVersion: $release))->rustRegexVersion);
+        }
+
+        $this->assertStringContainsString("transpile: { target: 'js', pythonVersion: '3.11', rustRegexVersion: '1.13.2' },", $script, 'The newest release is the one chosen.');
+        $this->assertStringContainsString("request.rustRegexVersion = toolSettings.transpile.target === 'rust' ? toolSettings.transpile.rustRegexVersion : '';", $script, 'The release travels with a Rust request alone.');
+        $this->assertStringContainsString("'pythonVersion', 'rustRegexVersion',", $script, 'Another release is another request.');
+        $this->assertStringContainsString("rust: { label: 'Rust regex', setting: 'rustRegexVersion', versions: RUST_REGEX_VERSIONS, id: 'pg-transpile-rust' },", $script, 'The list stands beside Rust, labelled.');
+
+        $worker = (string) file_get_contents(PlaygroundDriver::ROOT.'/docs/assets/js/run-worker.js');
+        $this->assertStringContainsString('pythonVersion: message.pythonVersion, rustRegexVersion: message.rustRegexVersion', $worker, 'The worker hands the release to the driver.');
     }
 
     /**
