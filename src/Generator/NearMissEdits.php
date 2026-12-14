@@ -24,12 +24,15 @@ use PHPRegex\Parser\Text\Bytes;
  * judges none of them: its caller says which strings the engine matches.
  *
  * The edits most likely to be refused come first. A few are drawn, at a
- * place of the sample chosen at random, and put in a character that
- * neither the sample nor the pattern holds. A fixed list follows, tried
- * whole: each character at the start, the middle and the end of the
- * sample, a removal at each end, a swap at each end, then the characters
- * the pattern writes and a line break. What a seed draws first it draws
- * again; what the list holds is found whatever is drawn.
+ * place of the sample chosen at random, and put in a character outside a
+ * set of the pattern, or one that neither the sample nor the pattern
+ * holds. A fixed list follows, tried whole: each of those characters at
+ * the start, the middle and the end of the sample, a removal at each end,
+ * a swap at each end, then the characters the pattern writes, those
+ * outside its sets that do not print, a line break, the control
+ * characters and, where the pattern reads bytes, a high byte. What a seed
+ * draws first it draws again; what the list holds is found whatever is
+ * drawn.
  *
  * A character is a character of the subject as the pattern reads it: a
  * UTF-8 one under "u", a byte otherwise. A sample is not cut into its
@@ -52,6 +55,15 @@ final class NearMissEdits
     private const LINE_BREAK = "\n";
 
     /**
+     * The characters tried last: control characters, which a rule on what
+     * a text may hold refuses where it takes all that prints, and a byte
+     * no ASCII text holds, for a pattern that reads bytes.
+     */
+    private const CONTROLS = ["\x00", "\t", "\x7f"];
+
+    private const HIGH_BYTE = "\x80";
+
+    /**
      * How many edits are drawn before the fixed list is tried.
      */
     private const DRAWN = 8;
@@ -63,22 +75,42 @@ final class NearMissEdits
     private const OWN = 8;
 
     /**
-     * @param list<string> $own   the characters the pattern writes as literals
-     * @param list<string> $words the literals of two characters or more it writes
+     * @var list<string> the characters outside a set of the pattern that print
+     */
+    private readonly array $plain;
+
+    /**
+     * @var list<string> the others outside a set: control characters, and what is no ASCII
+     */
+    private readonly array $unusual;
+
+    /**
+     * @param list<string> $own     the characters the pattern writes as literals
+     * @param list<string> $words   the literals of two characters or more it writes
+     * @param list<string> $refused characters outside a set of the pattern, each one character as it reads its subject
      */
     private function __construct(
         private readonly bool $unicode,
         private readonly array $own,
-        private readonly array $words
-    ) {}
+        private readonly array $words,
+        array $refused,
+    ) {
+        $prints = static fn (string $character): bool => 1 === \strlen($character) && $character >= ' ' && $character <= '~';
+        $this->plain = array_values(array_filter($refused, $prints));
+        $this->unusual = array_values(array_filter($refused, static fn (string $character): bool => !$prints($character)));
+    }
 
-    public static function of(PreparedPattern $pattern): self
+    /**
+     * @param list<string> $refused characters outside a set of the pattern, a class, a character type, a property
+     *                              or a dot: the ones a rule on what a text may hold refuses, tried first
+     */
+    public static function of(PreparedPattern $pattern, array $refused = []): self
     {
         $own = [];
         $words = [];
         self::collect($pattern->tree->pattern, $pattern->unicode, $own, $words);
 
-        return new self($pattern->unicode, array_map(strval(...), array_keys($own)), array_map(strval(...), array_keys($words)));
+        return new self($pattern->unicode, array_map(strval(...), array_keys($own)), array_map(strval(...), array_keys($words)), $refused);
     }
 
     /**
@@ -165,11 +197,16 @@ final class NearMissEdits
             return;
         }
 
-        // The characters neither the sample nor the pattern holds come
-        // first: one of them is the likeliest to be refused.
-        $outside = [];
+        // The characters outside a set of the pattern come first, then
+        // those neither the sample nor the pattern holds: one of them is
+        // the likeliest to be refused.
+        $outside = $this->plain;
         $inside = [];
         foreach (self::OTHERS as $other) {
+            if (\in_array($other, $outside, true)) {
+                continue;
+            }
+
             if (str_contains($sample, $other) || \in_array($other, $this->own, true)) {
                 $inside[] = $other;
             } else {
@@ -218,7 +255,10 @@ final class NearMissEdits
             yield $this->swapped($sample, $this->start($sample, $last - 1));
         }
 
-        foreach ([...\array_slice($this->own, 0, self::OWN), self::LINE_BREAK] as $character) {
+        // What does not print comes last: a near miss prints where a
+        // character that does is refused.
+        $late = [...\array_slice($this->own, 0, self::OWN), ...$this->unusual, self::LINE_BREAK, ...self::CONTROLS, ...($this->unicode ? [] : [self::HIGH_BYTE])];
+        foreach (array_values(array_unique($late)) as $character) {
             yield from $this->put($sample, $character, $places, $gaps);
         }
     }

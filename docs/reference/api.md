@@ -980,11 +980,15 @@ lengths bound the near miss itself, counted as `generate()` counts them.
 The string one edit away is a sample of the pattern: one drawn for the near
 miss, then the shortest and the longest the pattern has, since `/^.{0,5}$/s`
 refuses six characters alone. The edits most likely to be refused are tried
-first: a letter, a digit, a space or a punctuation mark that neither the
-sample nor the pattern holds, put at a place drawn, then at the start, the
-middle and the end; a removal at each end; the characters the pattern writes;
-a line break last. A rule that forbids a word it writes, as
-`/^(?!.*admin)\w+$/`, has that word put in a sample.
+first: a character outside a class, a character type or a property of the
+pattern, then a letter, a digit, a space or a punctuation mark that neither
+the sample nor the pattern holds, put at a place drawn, then at the start,
+the middle and the end; a removal at each end; the characters the pattern
+writes; and last what does not print, a line break, the control characters
+and, without `u`, a high byte. A rule on what a text may hold, as
+`/^[^\x00]*$/`, so has the character it refuses as its near miss. A rule that
+forbids a word it writes, as `/^(?!.*admin)\w+$/`, has that word put in a
+sample.
 
 An edit is of one character as the pattern reads its subject. Under the `u`
 flag a near miss is UTF-8. Without it the pattern reads bytes and an edit is
@@ -994,8 +998,9 @@ is not UTF-8.
 No other string is given in place of a near miss. `SampleGenerationException`
 is thrown with the error code `regex.generate.noNearMiss` when none was
 found: the pattern matched every string that was tried, as `/.*/s` matches
-them all, or no string one edit away from a sample holds the length asked
-for, as ten characters for `/^abc$/`. The message says which. A pattern the
+them all, no string one edit away from a sample holds the length asked for,
+as ten characters for `/^abc$/`, or the engine gave up checking the strings
+tried, sixteen of which end the search. The message says which. A pattern the
 running PHP does not compile has no near miss either: the code is
 `regex.pcre.runtime`.
 

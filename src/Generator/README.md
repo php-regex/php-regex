@@ -155,15 +155,19 @@ string one edit away. The lengths bound the near miss itself.
 
 The string one edit away is a sample: one drawn for the near miss, then the shortest and the longest the pattern
 has, since `/^.{0,5}$/s` refuses six characters alone. The edits most likely to be refused are tried first: a
-letter, a digit, a space or a punctuation mark that neither the sample nor the pattern holds, put at a place drawn,
-then at the start, the middle and the end; a removal at each end; the characters the pattern writes; a line break
-last. A rule that forbids a word it writes, as `/^(?!.*admin).*$/`, has that word put in a sample. An edit is of
-one character as the pattern reads its subject: under `u` a near miss is UTF-8, and without it an edit is of one
-byte, which may cut a character of several bytes in two.
+character outside a class, a character type or a property of the pattern, then a letter, a digit, a space or a
+punctuation mark that neither the sample nor the pattern holds, put at a place drawn, then at the start, the middle
+and the end; a removal at each end; the characters the pattern writes; and last what does not print, a line break,
+the control characters and, without `u`, a high byte. A rule on what a text may hold, as `/^[^\x00]*$/` or
+`/^[\x20-\x7E]*$/`, so has the character it refuses as its near miss, and a rule that forbids a word it writes, as
+`/^(?!.*admin).*$/`, has that word put in a sample. An edit is of one character as the pattern reads its subject:
+under `u` a near miss is UTF-8, and without it an edit is of one byte, which may cut a character of several bytes
+in two.
 
 No other string is given in its place: when none of these is refused, `SampleGenerationException` is thrown with
-the code `regex.generate.noNearMiss`, and says whether the pattern matched every string tried, as `/.*/s` does, or
-whether no string one edit away from a sample holds the length asked for. `generateNearMisses()` gives as many as
+the code `regex.generate.noNearMiss`, and says whether the pattern matched every string tried, as `/.*/s` does,
+whether no string one edit away from a sample holds the length asked for, or whether the engine gave up checking
+the strings tried, sixteen of which end the search. `generateNearMisses()` gives as many as
 asked for, no two alike, with the contract of `generateDistinct()`:
 
 ```php
@@ -172,11 +176,11 @@ use PHPRegex\Generator\SampleGenerator;
 
 $generator = new SampleGenerator(seed: 42);
 
-echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/'), PHP_EOL;       // VEL-04_3
-echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 9, 9), PHP_EOL; // VEL-_0403
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/'), PHP_EOL;       // VEL-04!3
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 9, 9), PHP_EOL; // VEL-!0403
 echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 0, 7), PHP_EOL; // VEL-043
 
-echo implode(', ', $generator->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 4)), PHP_EOL; // VEL-04_3, JVP6-963, VFO0593, KOP-9 33
+echo implode(', ', $generator->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 4)), PHP_EOL; // VEL-04!3, JVP6-963, VFO0593, KOP-9_33
 
 try {
     $generator->generateNearMiss('/^abc$/', 10, 10);

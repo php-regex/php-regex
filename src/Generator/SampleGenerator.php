@@ -61,6 +61,7 @@ use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\PatternPrinter;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 
 /**
  * A visitor that generates a random sample string that matches the AST.
@@ -141,6 +142,28 @@ final class SampleGenerator extends AbstractNodeVisitor
      * the shortest and the longest the pattern has.
      */
     private const SAMPLES_PER_NEAR_MISS = 4;
+
+    /**
+     * How many strings the engine may give no answer for before the
+     * search for a near miss ends: the eight edits drawn, and eight of the
+     * list that follows them, whose first are the cheapest to check.
+     */
+    private const MAX_NEAR_MISS_GIVE_UPS = 16;
+
+    /**
+     * How many sets of a pattern are asked which characters they leave
+     * out, how many characters a class names are asked about, and how
+     * many are kept for each set: the edits of a near miss try them first.
+     */
+    private const MAX_SETS_ASKED = 16;
+
+    private const REFUSED_PER_SET = 2;
+
+    /**
+     * The bytes a set of a pattern that reads bytes is asked about: usual
+     * characters, control characters and high bytes.
+     */
+    private const BYTES_A_SET_MAY_REFUSE = "aZ09_ .,!+\t\n\x00\x7f\x80\xc3\xff";
 
     /**
      * How many draws in a row bring a list of distinct samples nothing
@@ -536,12 +559,16 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The string it is one edit away from is a sample of the pattern: one
      * drawn for the near miss, then the shortest and the longest the
      * pattern has, as "/^.{0,5}$/s" refuses six characters alone. The
-     * edits most likely to be refused are tried first: a character neither
-     * the sample nor the pattern holds, changed or added at a place drawn,
-     * then at the start, the middle and the end, and a removal at each
-     * end. A pattern that forbids a word it writes, as "(?!.*admin)", has
-     * that word put in a sample. No other string is given: where none of
-     * these is refused, the pattern is said to have no near miss.
+     * edits most likely to be refused are tried first: a character outside
+     * a class, a character type or a property of the pattern, then one
+     * neither the sample nor the pattern holds, changed or added at a
+     * place drawn, then at the start, the middle and the end, and a
+     * removal at each end; last what does not print, a line break, the
+     * control characters and, without "u", a high byte. A rule on what a
+     * text may hold, as "/^[^\x00]*$/", so has the character it refuses as
+     * its near miss, and a pattern that forbids a word it writes, as
+     * "(?!.*admin)", has that word put in a sample. No other string is
+     * given: where none of these is refused, no near miss is found.
      *
      * An edit is of one character as the pattern reads its subject: under
      * "u" a near miss is UTF-8, without it an edit is of one byte, and may
@@ -557,7 +584,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      *                                   sample; when the running engine does not compile the pattern
      *                                   (ErrorCode::PcreRuntime); when no near miss was found
      *                                   (ErrorCode::GenerateNoNearMiss): the pattern matches every string that
-     *                                   was tried, or no string one edit away from a sample holds the length
+     *                                   was tried, no string one edit away from a sample holds the length, or
+     *                                   the engine gave up checking sixteen of the strings tried
      */
     public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
@@ -1482,9 +1510,25 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function nearMiss(PreparedPattern $pattern, array $bounds): string
     {
         $checked = (string) $pattern->checked;
-        $edits = $this->edits ??= NearMissEdits::of($pattern);
+        $edits = $this->edits ??= NearMissEdits::of($pattern, $this->refusedBy($pattern));
         $draw = $this->randomInt(...);
-        $matches = fn (string $text): ?bool => $this->matched($checked, $text)->matched;
+        $holding = [0, null] === $bounds ? '' : ' holding '.self::lengths($bounds, $pattern->unicode);
+        // A string the engine gives no answer for is no near miss, and
+        // is not said to match: each costs what the engine's limit lets
+        // it, and sixteen of them end the search.
+        $gaveUp = 0;
+        $error = '';
+        $matches = function (string $text) use ($checked, $pattern, $holding, &$gaveUp, &$error): ?bool {
+            $match = $this->matched($checked, $text);
+            if (null === $match->matched) {
+                $error = (string) $match->error;
+                if (++$gaveUp >= self::MAX_NEAR_MISS_GIVE_UPS) {
+                    throw new SampleGenerationException(\sprintf('No near miss of %s was found: the engine gave up checking %d of the strings%s that were tried (%s).', (string) $pattern->regex, $gaveUp, $holding, $error), null, ErrorCode::GenerateNoNearMiss);
+                }
+            }
+
+            return $match->matched;
+        };
 
         foreach ($this->samplesToEdit($pattern, $bounds) as $sample) {
             $nearMiss = $edits->ofSample($sample, $bounds[0], $bounds[1], $draw, $matches) ?? $edits->withWord($sample, $bounds[0], $bounds[1], $matches);
@@ -1493,7 +1537,111 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
         }
 
-        throw new SampleGenerationException(\sprintf('No near miss of %s was found: it matches every string%s that was tried.', (string) $pattern->regex, [0, null] === $bounds ? '' : ' holding '.self::lengths($bounds, $pattern->unicode)), null, ErrorCode::GenerateNoNearMiss);
+        if ($gaveUp > 0) {
+            throw new SampleGenerationException(\sprintf('No near miss of %s was found: the engine gave up checking %d of the strings%s that were tried (%s), and matches the others.', (string) $pattern->regex, $gaveUp, $holding, $error), null, ErrorCode::GenerateNoNearMiss);
+        }
+
+        throw new SampleGenerationException(\sprintf('No near miss of %s was found: it matches every string%s that was tried.', (string) $pattern->regex, $holding), null, ErrorCode::GenerateNoNearMiss);
+    }
+
+    /**
+     * Characters outside the sets of a pattern, its classes, character
+     * types, properties and dots, two for each of the first sixteen: a
+     * rule on what a text may hold refuses them and nothing else, and the
+     * edits of a near miss put them in first. The engine is asked which of
+     * a few characters each set leaves out: those the classes name, as the
+     * ends of a range, then usual ones, control characters and, where the
+     * pattern reads bytes, high bytes. A set is read under the flags of
+     * the pattern, not those set inside it: the engine judges each edit.
+     *
+     * @return list<string>
+     */
+    private function refusedBy(PreparedPattern $pattern): array
+    {
+        $sets = [];
+        $named = [];
+        $this->setsOf($pattern->tree->pattern, $pattern->unicode, $sets, $named);
+        if ([] === $sets) {
+            return [];
+        }
+
+        $usual = $pattern->unicode ? mb_str_split(self::COMMON_CHARACTERS, 1, 'UTF-8') : Bytes::split(self::BYTES_A_SET_MAY_REFUSE);
+        $asked = implode('', array_keys($named + array_fill_keys($usual, true)));
+        $flags = $pattern->tree->flags;
+        $modes = (str_contains($flags, 'i') ? 'i' : '').(str_contains($flags, 's') ? 's' : '');
+
+        $refused = [];
+        foreach (array_keys($sets) as $written) {
+            $outside = $this->engine->matchAll("\x01(?!".('' === $modes ? '' : '(?'.$modes.')').$written.")(?s:.)\x01".($pattern->unicode ? 'u' : ''), $asked) ?? [];
+            foreach (\array_slice($outside, 0, self::REFUSED_PER_SET) as $character) {
+                $refused[$character] = true;
+            }
+        }
+
+        // A digit alone is a number as a key: a string again.
+        return array_map(strval(...), array_keys($refused));
+    }
+
+    /**
+     * The sets of a tree as the engine reads them, the first sixteen, and
+     * the characters their classes name: each literal, and both ends of
+     * each range.
+     *
+     * @param array<string, true>     $sets  the sets met, as written, as keys
+     * @param array<int|string, true> $named the characters named, as keys
+     */
+    private function setsOf(NodeInterface $node, bool $unicode, array &$sets, array &$named): void
+    {
+        if ($node instanceof CharClassNode || $node instanceof DotNode || $node instanceof UnicodePropNode
+            || $node instanceof ExtendedCharClassNode || ($node instanceof CharTypeNode && $this->drawsOneCharacter($node))) {
+            $written = \count($sets) < self::MAX_SETS_ASKED ? $this->written($node) : null;
+            if (null !== $written && !str_contains($written, "\x01")) {
+                $sets[$written] = true;
+            }
+            if ($node instanceof CharClassNode) {
+                self::nameMembers($node->expression, $unicode, $named);
+            }
+
+            return;
+        }
+
+        foreach ($node->getChildren() as $child) {
+            $this->setsOf($child, $unicode, $sets, $named);
+        }
+    }
+
+    /**
+     * The characters a member of a class names, the first sixteen met:
+     * a literal, an escape of one character, both ends of a range.
+     *
+     * @param array<int|string, true> $named the characters named, as keys
+     */
+    private static function nameMembers(NodeInterface $member, bool $unicode, array &$named): void
+    {
+        if (\count($named) >= self::MAX_SETS_ASKED) {
+            return;
+        }
+
+        if ($member instanceof LiteralNode) {
+            // A text that is no UTF-8 names nothing the engine can be asked about under "u".
+            foreach ($unicode ? (mb_check_encoding($member->value, 'UTF-8') ? mb_str_split($member->value, 1, 'UTF-8') : []) : Bytes::split($member->value) as $character) {
+                $named[$character] = true;
+            }
+        } elseif ($member instanceof CharLiteralNode || $member instanceof ControlCharNode) {
+            $codePoint = $member->codePoint;
+            if (!$unicode && $codePoint >= 0 && $codePoint <= 0xFF) {
+                $named[\chr($codePoint)] = true;
+            } elseif ($unicode && $codePoint >= 0 && $codePoint <= 0x10FFFF && ($codePoint < 0xD800 || $codePoint > 0xDFFF)) {
+                $named[mb_chr($codePoint, 'UTF-8')] = true;
+            }
+        } elseif ($member instanceof RangeNode) {
+            self::nameMembers($member->start, $unicode, $named);
+            self::nameMembers($member->end, $unicode, $named);
+        } elseif ($member instanceof AlternationNode) {
+            foreach ($member->alternatives as $alternative) {
+                self::nameMembers($alternative, $unicode, $named);
+            }
+        }
     }
 
     /**

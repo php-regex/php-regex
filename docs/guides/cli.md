@@ -1694,7 +1694,7 @@ vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --near-miss --count=3 --seed=7
 
 **Output:**
 ```
-MEF-798_
+MEF-798A
 KYT8605
 GRQ3566
 ```

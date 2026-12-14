@@ -85,6 +85,128 @@ final class NearMissTest extends TestCase
     }
 
     /**
+     * A rule that takes every character but a few has those few as its
+     * near misses: a character outside each class, character type and
+     * property of the pattern is tried first, then the control characters
+     * and, without "u", a high byte. Oracle: the engine answers 0 for the
+     * near miss, not false with an error, and under "u" it is UTF-8; the
+     * character named changed back to "a" gives a string it matches.
+     */
+    #[Test]
+    #[DataProvider('provideRulesThatRefuseAFewCharacters')]
+    public function test_a_rule_that_refuses_a_few_characters_has_them_as_near_misses(string $pattern, string $refused): void
+    {
+        $this->requiresCompile($pattern);
+        $unicode = str_ends_with($pattern, 'u');
+        $this->assertSame([1, 0], [preg_match($pattern, 'a b'), preg_match($pattern, 'a'.$refused.'b')], 'The engine refuses the character named, and it alone.');
+
+        for ($seed = 1; $seed <= 10; $seed++) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s.', $seed, bin2hex($nearMiss)));
+            $this->assertSame(\PREG_NO_ERROR, preg_last_error(), \sprintf('Seed %d drew %s.', $seed, bin2hex($nearMiss)));
+            if ($unicode) {
+                $this->assertTrue(mb_check_encoding($nearMiss, 'UTF-8'), \sprintf('Seed %d drew %s.', $seed, bin2hex($nearMiss)));
+            }
+            $this->assertTrue(self::isOneEditFromAMatch($pattern, $nearMiss, ['a', ' '], $unicode), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, bin2hex($nearMiss)));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, refused: string}>
+     */
+    public static function provideRulesThatRefuseAFewCharacters(): iterable
+    {
+        yield 'ASCII alone' => ['pattern' => '/^[\x00-\x7F]*$/', 'refused' => "\xC3"];
+        yield 'no null byte' => ['pattern' => '/^[^\x00]*$/', 'refused' => "\x00"];
+        yield 'printable ASCII and a line break' => ['pattern' => '/^[\x20-\x7E\n]*$/', 'refused' => "\t"];
+        yield 'no delete character' => ['pattern' => '/^[^\x7f]*$/', 'refused' => "\x7f"];
+        yield 'no high byte' => ['pattern' => '/^[^\x80-\xff]*$/', 'refused' => "\x80"];
+        yield 'what prints and white space' => ['pattern' => '/^[[:print:]\s]*$/', 'refused' => "\x00"];
+        yield 'no control character named by its letter' => ['pattern' => '/^[^\cA]*$/', 'refused' => "\x01"];
+        yield 'no format character' => ['pattern' => '/^\P{Cf}*$/u', 'refused' => "\u{200B}"];
+        yield 'no no-break space' => ['pattern' => '/^[^\x{00A0}]*$/u', 'refused' => "\u{A0}"];
+        yield 'letters, numbers, punctuation, separators, symbols' => ['pattern' => '/^[\p{L}\p{N}\p{P}\p{Z}\p{S}\n]*$/u', 'refused' => "\t"];
+        yield 'no character of a script' => ['pattern' => '/^[^\p{Han}]*$/u', 'refused' => '中'];
+        yield 'no emoji named by its code point' => ['pattern' => '/^[^\x{1F600}]*$/u', 'refused' => "\u{1F600}"];
+        yield 'a type with a few characters outside' => ['pattern' => '/^\N*$/', 'refused' => "\n"];
+    }
+
+    /**
+     * A string the engine gave up checking is not said to match, and
+     * sixteen of them end the search: each cost what the engine's limit
+     * lets it. Oracle: the interpreter gives up on a run of "a" with
+     * another character after it, where an edit in the middle or at the
+     * end of a sample puts one, and matches the run after the character.
+     */
+    #[Test]
+    public function test_the_edits_the_engine_gave_up_on_are_told(): void
+    {
+        $this->assertFalse(@preg_match('/(*NO_JIT)(?:a+)+$/', str_repeat('a', 40).'!'));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+        $this->assertSame(1, preg_match('/(*NO_JIT)(?:a+)+$/', '!'.str_repeat('a', 40)));
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss('/(?:a+)+$/', 40, 40);
+            $this->fail('A near miss was given.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of /(?:a+)+$/ was found: the engine gave up checking 16 of the strings holding 40 bytes that were tried (Backtrack limit exhausted).', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * The shortest match of a quoted string is two quotes, and one quote
+     * alone is one edit away: the near miss is never the empty string,
+     * two edits away. Oracle: the engine matches the two quotes and
+     * refuses one, and the empty string is no edit of a match.
+     */
+    #[Test]
+    public function test_a_near_miss_is_one_edit_from_the_shortest_match_too(): void
+    {
+        $pattern = "/'([^']*(?:''[^']*)*)'/";
+        $this->assertSame([1, 0, 0], [preg_match($pattern, "''"), preg_match($pattern, "'"), preg_match($pattern, '')]);
+        $this->assertFalse(self::isOneEditFromAMatch($pattern, '', ['a'], false), 'One character added to the empty string is no match.');
+
+        foreach ([4, 40, ...range(1, 30)] as $seed) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d drew %s.', $seed, var_export($nearMiss, true)));
+            $this->assertTrue(self::isOneEditFromAMatch($pattern, $nearMiss, ['a', "'"], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($nearMiss, true)));
+        }
+    }
+
+    /**
+     * A near miss of a long exact length is found for every seed, as one
+     * of a short one is: one character of the sample changed for one the
+     * pattern refuses. Oracle: the character that is none of the
+     * pattern's, changed back to "a", gives a string the engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideLongExactLengths')]
+    public function test_a_near_miss_of_a_long_exact_length_is_found_for_every_seed(string $pattern, int $length): void
+    {
+        for ($seed = 1; $seed <= 20; $seed++) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern, $length, $length);
+
+            $this->assertSame($length, \strlen($nearMiss), \sprintf('Seed %d.', $seed));
+            $this->assertSame(0, preg_match($pattern, $nearMiss), \sprintf('Seed %d, %d characters.', $seed, $length));
+            $this->assertSame(1, preg_match($pattern, (string) preg_replace('/[^a-z]/', 'a', $nearMiss, 1)), \sprintf('Seed %d, %d characters: more than one edit from a match.', $seed, $length));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int}>
+     */
+    public static function provideLongExactLengths(): iterable
+    {
+        foreach ([128, 512, 2048] as $length) {
+            yield 'a class repeated '.$length.' times' => ['pattern' => '/^[a-z]{'.$length.'}$/', 'length' => $length];
+            yield 'a letter repeated, at '.$length => ['pattern' => '/^a+$/', 'length' => $length];
+        }
+    }
+
+    /**
      * Oracle: "/^.{0,5}$/s" matches every string of five characters or
      * fewer, so the one string it refuses near a match holds six: a
      * sample of five with a character added. "/^.{2,}$/s" refuses one
