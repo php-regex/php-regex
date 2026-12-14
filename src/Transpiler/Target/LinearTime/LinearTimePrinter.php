@@ -49,6 +49,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Transpiler\Target\AbstractTargetPrinter;
@@ -679,27 +680,50 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      * Alternatives for a release of Rust's regex crate that reads an item
      * all of them start with once for all: the first such item that matches
      * in more than one way is written another way in the first of them,
-     * with a note that names it.
+     * with a note that names it. Alternatives the crate may read in two
+     * ways, on which it depends what it takes out, are written first so
+     * that it reads them in one: an item is written another way in its
+     * turn until the crate takes none out.
+     *
+     * The pattern runs on the release it is written for and on the later
+     * ones: of those that read so, up to 1.13.1, the ones from 1.11 read
+     * Unicode 16, which PCRE2 reads from 10.45. The tables of an older
+     * PCRE2 do not know every case such a crate knows.
      */
     private function withoutASharedRepeat(AlternationNode $node, string $alternatives): string
     {
-        $rewrite = true === $this->release?->liftsASharedRepeat() ? SharedRepeatPrefix::rewrite($alternatives, $this->engineFlags) : null;
-        if (null === $rewrite) {
+        if (true !== $this->release?->liftsASharedRepeat()) {
             return $alternatives;
         }
 
-        [$rewritten, $from, $length, $writtenLength] = $rewrite;
-        $item = $this->writtenAt($node, $from, $length);
-        // What stands in the alternatives has moved.
-        unset($this->written[spl_object_id($node)]);
-        $this->context->addNote(\sprintf(
-            'Wrote "%s" at offset %d as "%s": every alternative starts with it, and before 1.13.2 the regex crate then reads it once for all of them, which may change the match found. For regex 1.13.2 or later it is written as it is.',
-            substr($this->source, $item->getStartPosition(), $item->getEndPosition() - $item->getStartPosition()),
-            $item->getStartPosition(),
-            substr($rewritten, $from, $writtenLength),
-        ));
+        $laterCases = !PcreTarget::runtime()->pcreAtLeast('10.45');
+        $moved = [];
+        // Each item written another way is one the alternatives held: there are fewer than they have characters.
+        for ($left = \strlen($alternatives); $left > 0 && null !== ($rewrite = SharedRepeatPrefix::rewrite($alternatives, $this->engineFlags, $laterCases)); $left--) {
+            [$alternatives, $from, $length, $writtenLength] = $rewrite;
+            // Where the item stood before the ones written another way so far: inside one of them, it is that one.
+            [$start, $end] = [$from, $from + $length];
+            foreach (array_reverse($moved) as [$at, $before, $after]) {
+                $start = $start >= $at + $after ? $start - $after + $before : min($start, $at);
+                $end = $end >= $at + $after ? $end - $after + $before : ($end > $at ? $at + $before : $end);
+            }
 
-        return $rewritten;
+            $moved[] = [$from, $length, $writtenLength];
+            $item = $this->writtenAt($node, $start, $end - $start);
+            $this->context->addNote(\sprintf(
+                'Wrote "%s" at offset %d as "%s": every alternative starts with it, and before 1.13.2 the regex crate then reads it once for all of them, which may change the match found. For regex 1.13.2 or later it is written as it is.',
+                substr($this->source, $item->getStartPosition(), $item->getEndPosition() - $item->getStartPosition()),
+                $item->getStartPosition(),
+                substr($alternatives, $from, $writtenLength),
+            ));
+        }
+
+        if ([] !== $moved) {
+            // What stands in the alternatives has moved.
+            unset($this->written[spl_object_id($node)]);
+        }
+
+        return $alternatives;
     }
 
     /**

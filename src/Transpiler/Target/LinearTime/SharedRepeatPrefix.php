@@ -58,6 +58,16 @@ use PHPRegex\Parser\Text\Utf8 as Utf8Text;
  * characters; an item left as it is where the crate takes it out would
  * change the match.
  *
+ * The crate's tables may be the later ones: a release that takes items
+ * out reads Unicode 16 from 1.11, and PCRE2 from 10.45. For a character
+ * past ASCII under "(?i)" the crate may then know a case the tables here
+ * do not, which is a character they leave unassigned. With older tables
+ * such a character is a set or a character, as the crate may read it,
+ * and is taken for any set that holds it with characters the tables do
+ * not know; one they do not know themselves may be a case of any other
+ * past ASCII. An ASCII letter has, up to Unicode 16, the cases every
+ * PCRE2 knows.
+ *
  * @internal
  */
 final class SharedRepeatPrefix
@@ -115,8 +125,11 @@ final class SharedRepeatPrefix
      */
     private ?RegexSyntaxItem $lifted = null;
 
-    private function __construct(private readonly string $pattern, string $flags)
-    {
+    private function __construct(
+        private readonly string $pattern,
+        string $flags,
+        private readonly bool $laterCases
+    ) {
         $this->fold = str_contains($flags, 'i');
         $this->dotAll = str_contains($flags, 's');
         $this->lines = str_contains($flags, 'm');
@@ -128,21 +141,44 @@ final class SharedRepeatPrefix
      *
      * @param string $alternatives the alternatives as the printer wrote them, "ab*b|ab*c"
      * @param string $flags        the flags the pattern is given, of "i", "m" and "s"
+     * @param bool   $laterCases   whether the tables of the crate may be of a later Unicode than those of the
+     *                             running PCRE2, and know cases these do not
      *
      * @return array{string, int, int, int}|null the alternatives rewritten, where the item started in them, its
      *                                           length there and the length of what replaces it
      */
-    public static function rewrite(string $alternatives, string $flags): ?array
+    public static function rewrite(string $alternatives, string $flags, bool $laterCases): ?array
     {
-        $reader = new self($alternatives, $flags);
-        $reader->alternatives();
-        if (null === $reader->lifted) {
+        $lifted = self::firstTakenOut($alternatives, $flags, $laterCases);
+        if (null === $lifted) {
             return null;
         }
 
-        [$from, $length, $written] = $reader->lifted->writtenAnotherWay($alternatives);
+        [$from, $length, $written] = $lifted->writtenAnotherWay($alternatives);
+        // Alternatives with their last one again are other alternatives, and
+        // the same set of characters: where the crate may read them as that
+        // set, it takes them out still, and they get the alternative that
+        // never matches. An item left to be taken out would hide, too, the
+        // one the alternatives around it start with.
+        $never = $lifted->writtenAnotherWay($alternatives, true)[2];
+        if ($never !== $written) {
+            $again = substr_replace($alternatives, $written, $from, $length);
+            $written = $from === self::firstTakenOut($again, $flags, $laterCases)?->writtenAnotherWay($again)[0] ? $never : $written;
+        }
 
         return [substr_replace($alternatives, $written, $from, $length), $from, $length, \strlen($written)];
+    }
+
+    /**
+     * The first item the crate takes out of alternatives that matches in
+     * more than one way, null when it takes out none.
+     */
+    private static function firstTakenOut(string $alternatives, string $flags, bool $laterCases): ?RegexSyntaxItem
+    {
+        $reader = new self($alternatives, $flags, $laterCases);
+        $reader->alternatives();
+
+        return $reader->lifted;
     }
 
     /**
@@ -165,6 +201,15 @@ final class SharedRepeatPrefix
      * taken up, single characters and sets become one set, and the items
      * every alternative of several starts with are taken out.
      *
+     * What the crate takes out depends on what it reads where a set may be
+     * one character, or be another set for its tables only: a run of
+     * characters is one item, an alternative of one item has nothing taken
+     * out, and two items are shared when they are the same. Alternatives it
+     * may so read in two ways are kept as they are, one item; the first of
+     * them is written so that every crate reads it in one way where an item
+     * written otherwise is compared with it, and where its alternatives
+     * are taken up by those around it.
+     *
      * @param list<list<RegexSyntaxItem>> $branches
      *
      * @return list<RegexSyntaxItem>
@@ -172,9 +217,12 @@ final class SharedRepeatPrefix
     private function alternate(array $branches, int $from, int $to, int $lastFrom): array
     {
         $flat = [];
+        $takenUp = null;
         foreach ($branches as $branch) {
             if (1 === \count($branch) && RegexSyntaxItem::ALTERNATIVES === $branch[0]->kind) {
                 array_push($flat, ...$branch[0]->bodies);
+                // With their start taken out they are the items of one alternative, not alternatives to take up.
+                $takenUp ??= $branch[0]->twoWays ? $branch[0] : null;
             } else {
                 $flat[] = $branch;
             }
@@ -189,19 +237,27 @@ final class SharedRepeatPrefix
             return $set;
         }
 
-        $shared = self::sharedStart($flat);
+        [$shared, $readTwoWays, $perhaps] = self::sharedStart($flat);
+        $prefix = [] === $shared ? [] : \array_slice($flat[0], 0, $shared[0]);
+        // Alternatives the crate may read in two ways are written so that it
+        // reads them in one: where what is shared ends on them, with which
+        // it may take out an item that follows, and where their own are
+        // taken up, which are one alternative with their start taken out,
+        // and may start as the others do.
+        $this->lifted ??= RegexSyntaxItem::firstOfManyWays($prefix) ?? $readTwoWays ?? $takenUp;
+        $twoWays = null !== $takenUp || null !== $readTwoWays || $perhaps || ([] !== $shared && self::mayJoinARun($flat, $shared));
         if ([] === $shared) {
-            return [RegexSyntaxItem::alternatives($flat, $from, $to, $lastFrom)];
+            return [RegexSyntaxItem::alternatives($flat, $from, $to, $lastFrom, false, $twoWays)];
         }
 
-        $prefix = \array_slice($flat[0], 0, $shared[0]);
-        $this->lifted ??= RegexSyntaxItem::firstOfManyWays($prefix);
         $suffixes = [];
         foreach ($flat as $index => $branch) {
             $suffixes[] = \array_slice($branch, $shared[$index]);
         }
 
-        return self::joined($prefix, $this->alternate($suffixes, $from, $to, $lastFrom));
+        $rest = $this->alternate($suffixes, $from, $to, $lastFrom);
+
+        return $twoWays ? [RegexSyntaxItem::alternatives($flat, $from, $to, $lastFrom, false, true)] : self::joined($prefix, $rest);
     }
 
     /**
@@ -214,24 +270,50 @@ final class SharedRepeatPrefix
      * shared ends where a run ends in every alternative: the crate takes a
      * run for another when they are the same to their end.
      *
+     * Alternatives the crate may read in two ways are compared with no item
+     * written otherwise that may be the same as they are, or as what they
+     * start with: what is shared ends on them for sure, and they are told
+     * when no alternative ends it before.
+     *
      * @param list<list<RegexSyntaxItem>> $branches
      *
-     * @return list<int>
+     * @return array{list<int>, ?RegexSyntaxItem, bool} the items shared, the alternatives read in two ways they end
+     *                                                  on, and whether two of the items shared are the same for
+     *                                                  one crate only
      */
     private static function sharedStart(array $branches): array
     {
         $units = [];
         foreach ($branches as $branch) {
+            // An alternative of one item is one to every crate, which then takes nothing out.
+            if (\count($branch) < 2) {
+                return [[], null, false];
+            }
+
             $units[] = array_merge(...array_map(static fn (RegexSyntaxItem $item): array => $item->units(), $branch));
         }
 
         $shared = \count($units[0]);
-        foreach ($branches as $index => $branch) {
+        $readTwoWays = null;
+        $perhapsFrom = \PHP_INT_MAX;
+        foreach ($units as $branch) {
             $common = 0;
-            while (\count($branch) > 1 && $common < $shared && isset($units[$index][$common]) && $units[$index][$common]->equals($units[0][$common])) {
+            $met = null;
+            while ($common < $shared && isset($branch[$common])) {
+                $met = $units[0][$common]->readTwoWaysWith($branch[$common]);
+                if (null !== $met || !$branch[$common]->equals($units[0][$common])) {
+                    break;
+                }
+
+                if (!$branch[$common]->isSurelyThe($units[0][$common])) {
+                    $perhapsFrom = min($perhapsFrom, $common);
+                }
+
                 $common++;
             }
 
+            // An alternative that shares fewer items for sure ends what is shared before them.
+            $readTwoWays = $common < $shared ? $met : $readTwoWays;
             $shared = $common;
         }
 
@@ -247,11 +329,57 @@ final class SharedRepeatPrefix
             }
 
             if (!\in_array(null, $held, true)) {
-                return $held;
+                return [$held, $readTwoWays, $perhapsFrom < $shared];
             }
         }
 
-        return [];
+        return [[], $readTwoWays, false];
+    }
+
+    /**
+     * Whether the crate may read, in one of the alternatives, one run of
+     * characters where items are told apart here: the whole alternative,
+     * which is then one item, or the last item taken out with the one
+     * after it. Such items are each a character, a set that may be one or
+     * alternatives that may be one set.
+     *
+     * @param list<list<RegexSyntaxItem>> $branches
+     * @param list<int>                   $shared   how many items of each alternative are taken out
+     */
+    private static function mayJoinARun(array $branches, array $shared): bool
+    {
+        foreach ($branches as $index => $branch) {
+            // Two characters that follow each other are one item here: one of two such items is a set that may be one.
+            if (self::mayBeARun(\array_slice($branch, $shared[$index] - 1, 2), 2) || self::mayBeARun($branch, 1)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the items, so many at the least, may each be one character
+     * to the crate. The tables are asked when none of them is plainly
+     * another item, and only then.
+     *
+     * @param list<RegexSyntaxItem> $items
+     */
+    private static function mayBeARun(array $items, int $atLeast): bool
+    {
+        foreach ($items as $item) {
+            if (RegexSyntaxItem::CHARACTERS !== $item->kind && !$item->perhapsOne) {
+                return false;
+            }
+        }
+
+        foreach ($items as $item) {
+            if (!$item->mayBeOneCharacter()) {
+                return false;
+            }
+        }
+
+        return \count($items) >= $atLeast;
     }
 
     /**
@@ -388,9 +516,9 @@ final class SharedRepeatPrefix
         }
 
         if ('[' === $character) {
-            [$set, $perhapsOne] = $this->bracketed();
+            [$set, $perhapsOne, $laterCases] = $this->bracketed();
 
-            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set, $perhapsOne);
+            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set, $perhapsOne, $laterCases);
         }
 
         if ('\\' === $character) {
@@ -453,7 +581,7 @@ final class SharedRepeatPrefix
         if ('p' === $escape || 'P' === $escape) {
             $set = $this->property();
 
-            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set);
+            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set, false, $this->fold && $this->laterCases && $set instanceof \Closure);
         }
 
         if (\in_array($escape, ['A', 'z', 'b', 'B'], true)) {
@@ -477,22 +605,49 @@ final class SharedRepeatPrefix
      * has another case; past ASCII the tables tell, and a character that
      * has no other case is that character, as without "(?i)".
      *
+     * Where the crate's tables may be the later ones, it may give a
+     * character past ASCII a case the tables here do not know: the
+     * character is then a set as well, of the cases they know at the most
+     * and of the ones they do not.
+     *
      * @return list<RegexSyntaxItem>
      */
     private function character(int $codePoint): array
     {
         $character = Utf8::character($codePoint, true);
         $letter = ($codePoint | 0x20) >= 0x61 && ($codePoint | 0x20) <= 0x7A;
-        if (!$this->fold || ($codePoint < 0x80 ? !$letter : $this->hasOneCase($codePoint))) {
+        if (!$this->fold || ($codePoint < 0x80 && !$letter)) {
+            return [RegexSyntaxItem::characters($character)];
+        }
+
+        $alone = $codePoint >= 0x80 && $this->hasOneCase($codePoint);
+        $laterCases = $codePoint >= 0x80 && $this->laterCases;
+        if ($alone && !$laterCases) {
             return [RegexSyntaxItem::characters($character)];
         }
 
         // An older Unicode may give a letter past ASCII no other case: every one gives an ASCII letter its own.
-        return [RegexSyntaxItem::set('(?i:'.$character.')', static function () use ($codePoint): ?array {
-            $cases = ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i');
+        return [RegexSyntaxItem::set('(?i:'.$character.')', static function () use ($codePoint, $alone, $laterCases): ?array {
+            $named = CharSet::single($codePoint);
+            $cases = $alone ? $named : ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i');
 
-            return null === $cases ? null : [CharSet::single($codePoint), $cases];
-        }, $codePoint >= 0x80)];
+            return null === $cases ? null : [$named, $laterCases ? self::withTheCasesOfTheUnknown($named, $cases) : $cases];
+        }, $codePoint >= 0x80, $laterCases)];
+    }
+
+    /**
+     * The most a set may be under "(?i)" to a crate whose tables are the
+     * later ones, but for the characters the tables here leave unassigned:
+     * the cases they give its characters and, when it holds one they do
+     * not know, every character past ASCII, since the crate may know that
+     * one as a case of any of them.
+     *
+     * @param CharSet $set   the characters before their other cases are added
+     * @param CharSet $cases the same with the cases the tables give
+     */
+    private static function withTheCasesOfTheUnknown(CharSet $set, CharSet $cases): CharSet
+    {
+        return RegexSyntaxItem::holdsACharacter($set, false) ? $cases->union(CharSet::range(0x80, 0x10FFFF)) : $cases;
     }
 
     /**
@@ -608,7 +763,12 @@ final class SharedRepeatPrefix
      * letters, which no table gives another case. Any other may be one
      * character.
      *
-     * @return array{CharSet|(\Closure(): (array{CharSet, CharSet}|null)), bool} the class, and whether it may be one character
+     * Under "(?i)" a class that holds a character past ASCII may have, for
+     * a crate whose tables are the later ones, cases the tables here do
+     * not know.
+     *
+     * @return array{CharSet|(\Closure(): (array{CharSet, CharSet}|null)), bool, bool} the class, whether it may be one character, and
+     *                                                                                 whether the crate may know later cases for it
      */
     private function bracketed(): array
     {
@@ -653,14 +813,15 @@ final class SharedRepeatPrefix
         // is negated: but for one character, read as a character is.
         $fold = $this->fold && ($negated || [] !== $asked || !self::isOne($named));
         if ([] === $asked && !$fold) {
-            return [$negated ? $universe->subtract($named) : $named->intersect($universe), false];
+            return [$negated ? $universe->subtract($named) : $named->intersect($universe), false, false];
         }
 
         // The ASCII characters that are no letters have no other case.
         $left = $universe->subtract($named)->intersect(CharSet::fromRanges([[0x00, 0x40], [0x5B, 0x60], [0x7B, 0x7F]]));
         $several = $negated ? [] === $asked && !$left->isEmpty() && !self::isOne($left) : $property || !($named->isEmpty() || self::isOne($named));
+        $laterCases = $fold && $this->laterCases && ([] !== $asked || !$named->subtract(CharSet::range(0x00, 0x7F))->isEmpty());
 
-        return [static function () use ($named, $asked, $negated, $fold, $universe): ?array {
+        return [static function () use ($named, $asked, $negated, $fold, $laterCases, $universe): ?array {
             $set = [$named, $named];
             foreach ($asked as $ask) {
                 $more = $ask();
@@ -674,8 +835,10 @@ final class SharedRepeatPrefix
                 return null;
             }
 
+            $most = $laterCases ? self::withTheCasesOfTheUnknown($set[1], $most) : $most;
+
             return $negated ? [$universe->subtract($most), $universe->subtract($set[0])] : [$set[0]->intersect($universe), $most->intersect($universe)];
-        }, !$several];
+        }, !$several, $laterCases];
     }
 
     /**
@@ -696,14 +859,16 @@ final class SharedRepeatPrefix
         }
 
         $fold = $this->fold;
+        $laterCases = $fold && $this->laterCases;
 
-        return static function () use ($written, $fold): ?array {
+        return static function () use ($written, $fold, $laterCases): ?array {
             $set = ClassSetProvider::query('\p'.strtr(substr($written, 2), ['=' => ':']), true, '');
             $most = $fold && null !== $set ? self::folded($set) : $set;
             if (null === $set || null === $most) {
                 return null;
             }
 
+            $most = $laterCases ? self::withTheCasesOfTheUnknown($set, $most) : $most;
             $universe = CharSet::universe(true);
 
             return 'P' === $written[1] ? [$universe->subtract($most), $universe->subtract($set)] : [$set, $most];
@@ -729,16 +894,17 @@ final class SharedRepeatPrefix
      *
      * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
      * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
+     * @param bool                                                 $laterCases whether the crate may know later cases for the set
      *
      * @return list<RegexSyntaxItem>
      */
-    private function ofReadSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false): array
+    private function ofReadSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false, bool $laterCases = false): array
     {
         if ($this->fold && $set instanceof CharSet && self::isOne($set)) {
             return $this->character($set->ranges[0][0]);
         }
 
-        return self::ofSet(($this->fold ? '(?i)' : '').$written, $set, $perhapsOne);
+        return self::ofSet(($this->fold ? '(?i)' : '').$written, $set, $perhapsOne, $laterCases);
     }
 
     /**
@@ -746,16 +912,17 @@ final class SharedRepeatPrefix
      *
      * @param CharSet|(\Closure(): (array{CharSet, CharSet}|null)) $set
      * @param bool                                                 $perhapsOne whether the set, read from the tables, may be one character
+     * @param bool                                                 $laterCases whether the crate may know later cases for the set
      *
      * @return list<RegexSyntaxItem>
      */
-    private static function ofSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false): array
+    private static function ofSet(string $written, CharSet|\Closure $set, bool $perhapsOne = false, bool $laterCases = false): array
     {
         if ($set instanceof CharSet && self::isOne($set)) {
             return [RegexSyntaxItem::characters(Utf8::character($set->ranges[0][0], true))];
         }
 
-        return [RegexSyntaxItem::set($written, $set, $perhapsOne)];
+        return [RegexSyntaxItem::set($written, $set, $perhapsOne, $laterCases)];
     }
 
     /**

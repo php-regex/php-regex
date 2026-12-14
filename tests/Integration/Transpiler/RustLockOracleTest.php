@@ -185,6 +185,185 @@ final class RustLockOracleTest extends TestCase
     }
 
     /**
+     * The same letter is the set of its two cases to the lock of 1.13.0,
+     * whose tables are of Unicode 16, whatever the running PCRE2 knows of
+     * its capital. Under "(?i)" in one alternative, and with the class of
+     * the two cases in the other, that lock reads the same set twice and
+     * what follows it once for both, where the lock of 1.9.6 reads a
+     * character and a set: the pattern left as it is finds another match
+     * in the lock of 1.13.0 alone, and written for regex 1.9 the same in
+     * all.
+     */
+    #[Test]
+    public function test_a_folded_letter_of_unicode_16_is_its_two_cases_to_a_lock_of_unicode_16(): void
+    {
+        $pattern = "/(?i:\u{19B})x*x|[\u{19B}\u{A7DC}]x*y/u";
+        $subject = "\u{19B}xy";
+        // Oracle: PCRE stops at the first alternative, on the letter and an "x".
+        $this->assertSame([[0, 2]], self::spans($pattern, $subject));
+
+        $regex = Regex::create(['cache' => null]);
+        $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+        $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+        $this->assertSame("(?:(?i:\u{19B}))x*x|[\u{19B}\u{A7DC}]x*y", $asItIs->pattern);
+        $this->assertSame("(?:(?i:\u{19B}))(?:x+)?x|[\u{19B}\u{A7DC}]x*y", $written->pattern);
+
+        $cases = [
+            ['pattern' => $asItIs->pattern, 'flags' => $asItIs->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+            ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+        ];
+        foreach (['1.9.6' => [[0, 2]], '1.13.0' => [[0, 3]], 'newest' => [[0, 2]]] as $lock => $found) {
+            $outcomes = $this->engine((string) $lock)->run($cases);
+
+            $this->assertSame([null, null], [$outcomes[0]['error'], $outcomes[1]['error']], (string) $lock);
+            $this->assertSame($found, $outcomes[0]['results'][0], 'Left as it is, in the lock of '.$lock);
+            $this->assertSame([[0, 2]], $outcomes[1]['results'][0], 'Written for regex 1.9, in the lock of '.$lock);
+        }
+    }
+
+    /**
+     * Read with tables older than the crate's, a pattern has an item
+     * written another way where a character past ASCII under "(?i)" may
+     * have, there, a case the tables do not know; and alternatives the
+     * crate may read in two ways are written so that it reads them in one.
+     * As the reader leaves it with such tables, and as it leaves it with
+     * tables that know every case, the pattern finds in every lock what
+     * preg_match() finds.
+     */
+    #[Test]
+    public function test_a_pattern_read_with_older_tables_matches_what_preg_match_matches(): void
+    {
+        $patterns = [];
+        $subjects = [];
+        $cases = [];
+        foreach ([...RustRegexVersionTest::provideCasesOlderTablesDoNotKnow(), ...RustRegexVersionTest::provideAlternativesReadInTwoWays()] as $row) {
+            // An item is written another way, or the alternatives are left as they are.
+            foreach (array_unique([$row['older'] ?? $row['alternatives'], $row['current'] ?? $row['alternatives']]) as $written) {
+                $patterns[] = '/'.$row['alternatives'].'/u'.$row['flags'];
+                $subjects[] = self::subjects($row['subjects']);
+                $cases[] = ['pattern' => $written, 'flags' => $row['flags'], 'whole' => false, 'subjects' => array_map(static fn (string $subject): array => [$subject, 0], self::subjects($row['subjects']))];
+            }
+        }
+
+        $compared = 0;
+        foreach (['1.9.6', '1.13.0', 'newest'] as $lock) {
+            foreach ($this->engine($lock)->run($cases) as $index => $outcome) {
+                $label = \sprintf('%s written "%s", run by the lock of %s', $patterns[$index], $cases[$index]['pattern'], $lock);
+                $this->assertNull($outcome['error'], $label);
+                $this->assertFalse($outcome['timedOut'] ?? false, $label);
+
+                $differing = [];
+                foreach ($subjects[$index] as $at => $subject) {
+                    $compared++;
+                    // Oracle: what preg_match() finds in the subject.
+                    if (self::found($outcome['results'][$at]) !== self::spans($patterns[$index], $subject)) {
+                        $differing[] = $subject;
+                    }
+                }
+
+                $this->assertSame([], \array_slice($differing, 0, 5), $label);
+            }
+        }
+
+        $this->assertGreaterThan(3000, $compared);
+    }
+
+    /**
+     * Alternatives that start each of two others, one of them a class
+     * that leaves one character, are the same alternatives to every lock:
+     * written with one that never matches they are taken out no more, and
+     * the repeat the alternatives around them start with is written
+     * another way in its turn. Left as it is, the locks before 1.13.2 read
+     * that repeat once for both and find a longer match; written for regex
+     * 1.9, every lock finds what preg_match() finds.
+     */
+    #[Test]
+    public function test_a_repeat_before_alternatives_that_stay_one_set_is_written_another_way(): void
+    {
+        $pattern = '/[a\x{2028}]*((?:\x{2028}|[ab])x|(?:[^\P{Zl}]|[ab])y)|[a\x{2028}]*xq/u';
+        $subject = "\u{2028}\u{2028}xq";
+        // Oracle: PCRE stops at the first alternative, on a separator, then the group of one more and an "x".
+        $this->assertSame([[0, 3], [1, 3]], self::spans($pattern, $subject));
+
+        $regex = Regex::create(['cache' => null]);
+        $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+        $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+        $this->assertSame('[a\x{2028}]*((?:\x{2028}|[ab])x|(?:[^\P{Zl}]|[ab])y)|[a\x{2028}]*xq', $asItIs->pattern);
+        $this->assertSame('(?:[a\x{2028}]+)?((?:\x{2028}|[ab]|[^\x00-\x{10FFFF}]{2})x|(?:[^\P{Zl}]|[ab])y)|[a\x{2028}]*xq', $written->pattern);
+
+        $cases = [
+            ['pattern' => $asItIs->pattern, 'flags' => $asItIs->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+            ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => array_map(static fn (string $drawn): array => [$drawn, 0], self::subjects([$subject, 'aby']))],
+        ];
+        foreach (['1.9.6' => [[0, 4]], '1.13.0' => [[0, 4]], 'newest' => [[0, 3], [1, 3]]] as $lock => $found) {
+            $outcomes = $this->engine((string) $lock)->run($cases);
+
+            $this->assertSame([null, null], [$outcomes[0]['error'], $outcomes[1]['error']], (string) $lock);
+            $this->assertSame($found, self::found($outcomes[0]['results'][0]), 'Left as it is, in the lock of '.$lock);
+
+            $differing = [];
+            foreach (self::subjects([$subject, 'aby']) as $at => $drawn) {
+                // Oracle: what preg_match() finds in the subject.
+                if (self::found($outcomes[1]['results'][$at]) !== self::spans($pattern, $drawn)) {
+                    $differing[] = $drawn;
+                }
+            }
+
+            $this->assertSame([], \array_slice($differing, 0, 5), 'Written for regex 1.9, in the lock of '.$lock);
+        }
+    }
+
+    /**
+     * Alternatives the crate may read in two ways are, to the locks before
+     * 1.13.2, what stands beside them: taken up by others they start as
+     * the next alternative does, with a class under "(?i)" they are the
+     * alternatives written with the class of every case, and after an
+     * assertion their start taken out is the start of the next. Left as
+     * they are, those locks read once what follows and find a longer
+     * match; written for regex 1.9, every lock finds what preg_match()
+     * finds.
+     */
+    #[Test]
+    public function test_alternatives_read_in_two_ways_are_written_so_that_every_lock_reads_them_in_one(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+        foreach ([
+            ['/(?:(?:(?i:é)a*|(?i:é)b)|(?i:é)(?:a*|b)c)(?:a|d)/u', 'éaacd', [[0, 3]], [[0, 5]]],
+            ['/(?:[éü][0-9]1|(?i:[éü])[0-9]2)x*x|(?:[éü][0-9]1|[éüÉÜ][0-9]2)x*y/u', 'ü01xxy', [[0, 5]], [[0, 6]]],
+            ['/(?:\\A(?i:é)1|\\A(?i:é)2)x*x|\\A[éÉ][12]x*y/u', 'é1xxy', [[0, 4]], [[0, 5]]],
+        ] as [$pattern, $subject, $expected, $once]) {
+            // Oracle: PCRE stops at the first alternative that matches.
+            $this->assertSame($expected, self::spans($pattern, $subject), $pattern);
+
+            $asItIs = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+            $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+            $this->assertStringNotContainsString('[^\x00-\x{10FFFF}]{2}', $asItIs->pattern, $pattern);
+            $this->assertStringContainsString('|[^\x00-\x{10FFFF}]{2})', $written->pattern, $pattern);
+
+            $cases = [
+                ['pattern' => $asItIs->pattern, 'flags' => $asItIs->flags, 'whole' => false, 'subjects' => [[$subject, 0]]],
+                ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => array_map(static fn (string $drawn): array => [$drawn, 0], self::subjects([$subject]))],
+            ];
+            foreach (['1.9.6' => $once, '1.13.0' => $once, 'newest' => $expected] as $lock => $found) {
+                $outcomes = $this->engine((string) $lock)->run($cases);
+
+                $this->assertSame([null, null], [$outcomes[0]['error'], $outcomes[1]['error']], $pattern.' in the lock of '.$lock);
+                $this->assertSame($found, self::found($outcomes[0]['results'][0]), $pattern.' left as it is, in the lock of '.$lock);
+
+                $differing = [];
+                foreach (self::subjects([$subject]) as $at => $drawn) {
+                    // Oracle: what preg_match() finds in the subject.
+                    if (self::found($outcomes[1]['results'][$at]) !== self::spans($pattern, $drawn)) {
+                        $differing[] = $drawn;
+                    }
+                }
+
+                $this->assertSame([], \array_slice($differing, 0, 5), $pattern.' written for regex 1.9, in the lock of '.$lock);
+            }
+        }
+    }
+
+    /**
      * The match the note of a pattern written for a release before 1.13.1
      * tells of: the older releases start it a character late, whatever
      * the pattern is written as.

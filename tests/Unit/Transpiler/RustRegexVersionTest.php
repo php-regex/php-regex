@@ -92,8 +92,13 @@ final class RustRegexVersionTest extends TestCase
     #[DataProvider('provideSharedLeadingItems')]
     public function test_rewrites_a_repeat_every_branch_starts_with_before_1_13_2(string $pattern, string $before, string $from, array $subjects, array $spans, array $items): void
     {
-        // The two letters fold to each other in the PCRE2 the row was read on.
-        $this->requiresPcre2For($pattern, ['10.40' => ["/\u{DF}x*x|\\x{1E9E}x*y/iu"]]);
+        // The two letters fold to each other in the PCRE2 the row was read on. Before 10.45 the tables may be older than
+        // the crate's, which may know another case for a character past ASCII: the alternatives that hold one are then
+        // written another way, not the repeat after them (provideCasesOlderTablesDoNotKnow has both).
+        $this->requiresPcre2For($pattern, [
+            '10.40' => ["/\u{DF}x*x|\\x{1E9E}x*y/iu"],
+            '10.45' => ['/(?:\x{4E2D}|\x{6587})x*x|[\x{6587}\x{4E2D}]x*y/iu', '/(?:(?i:中)|a)x*x|[中a]x*y/u'],
+        ]);
 
         // Oracle: what PCRE finds, and that it reads both spellings alike.
         $this->assertSame($spans, self::spans($pattern, $subjects[0]), 'Oracle: '.$pattern);
@@ -213,7 +218,9 @@ final class RustRegexVersionTest extends TestCase
         // Alternatives of one character each in a group of their own are one class to the crate, where it reads them
         // all as classes, beside the other alternatives: the class written among those is the same item.
         yield 'a class and the group of its characters among other alternatives' => ['pattern' => '/(?:[kK\x{212A}]|K|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y/iu', 'before' => '(?:[kK\x{212A}]|K|ab|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y', 'from' => '(?:[kK\x{212A}]|K|ab)x*x|(?:(?:k|K|\x{212A})|K|ab)x*y', 'subjects' => ['kxy', 'abxy', "\u{212A}xx", 'Ky'], 'spans' => [[0, 2]], 'items' => [['[kK\x{212A}]|K|ab', 3, '[kK\x{212A}]|K|ab|ab']]];
-        yield 'a class and the group of its characters beside a digit' => ['pattern' => '/(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y/iu', 'before' => '(?:[kK\x{212A}]|1|1)x*x|(?:(?:k|\x{212A})|1)x*y', 'from' => '(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y', 'subjects' => ['kxy', '1xy', "\u{212A}xx", '1y'], 'spans' => [[0, 2]], 'items' => [['[kK\x{212A}]|1', 3, '[kK\x{212A}]|1|1']]];
+        // Beside a digit alone the class and the digit are, with the digit again, the set they were to a crate that
+        // reads the group as one: they get the alternative that never matches, on whichever side the group stands.
+        yield 'a class and the group of its characters beside a digit' => ['pattern' => '/(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y/iu', 'before' => '(?:[kK\x{212A}]|1|[^\x00-\x{10FFFF}]{2})x*x|(?:(?:k|\x{212A})|1)x*y', 'from' => '(?:[kK\x{212A}]|1)x*x|(?:(?:k|\x{212A})|1)x*y', 'subjects' => ['kxy', '1xy', "\u{212A}xx", '1y'], 'spans' => [[0, 2]], 'items' => [['[kK\x{212A}]|1', 3, '[kK\x{212A}]|1|[^\x00-\x{10FFFF}]{2}']]];
         yield 'the group of its characters beside a digit, and the class' => ['pattern' => '/(?:(?:k|\x{212A})|1)x*x|(?:[kK\x{212A}]|1)x*y/iu', 'before' => '(?:(?:k|\x{212A})|1|[^\x00-\x{10FFFF}]{2})x*x|(?:[kK\x{212A}]|1)x*y', 'from' => '(?:(?:k|\x{212A})|1)x*x|(?:[kK\x{212A}]|1)x*y', 'subjects' => ['kxy', '1xy', "\u{212A}xx", '1y'], 'spans' => [[0, 2]], 'items' => [['(?:k|\x{212A})|1', 3, '(?:k|\x{212A})|1|[^\x00-\x{10FFFF}]{2}']]];
         // Alternatives of single characters are a class, folded or not.
         yield 'alternatives of a folded character and another' => ['pattern' => '/(?:(?i:中)|a)x*x|[中a]x*y/u', 'before' => '(?:(?:(?i:中))|a)(?:x+)?x|[中a]x*y', 'from' => '(?:(?:(?i:中))|a)x*x|[中a]x*y', 'subjects' => ['中xy', 'axy', '中y', 'axx'], 'spans' => [[0, 4]], 'items' => [['x*', 14, '(?:x+)?']]];
@@ -285,6 +292,11 @@ final class RustRegexVersionTest extends TestCase
      * another way without need matches the same, where one left as it is
      * would not.
      *
+     * The tables may be older here as well: PCRE2 reads Unicode 16 from
+     * 10.45, and the crate from 1.11. The capital of U+019B is then a
+     * character no table here knows, which the letter may fold to there:
+     * the rows read the same on every PCRE2.
+     *
      * Alternatives of one character or one set each are one set to the
      * crate when it reads them all as characters, or all as sets, and stay
      * alternatives otherwise: with such a letter among them it may read
@@ -298,9 +310,6 @@ final class RustRegexVersionTest extends TestCase
     #[DataProvider('provideLettersTheCrateMayReadAlone')]
     public function test_rewrites_where_the_crate_may_read_a_folded_letter_alone(string $pattern, string $before, string $subject, array $spans): void
     {
-        // The capital of U+019B came with Unicode 16, which PCRE2 reads from 10.45: before, the letter is a character here too.
-        $this->requiresPcre2For($pattern, ['10.45' => ['/(?:(?i:ƛ)|1)x*x|[ƛ1]x*y/u', '/(?:(?i:ƛ)|1)x*x|(?:[ƛꟜ]|1)x*y/u', '/(?:(?i:ƛ)|1|ab)x*x|(?:[ƛꟜ]|1|ab)x*y/u']]);
-
         // Oracle: what PCRE finds, and that it reads the written pattern alike.
         $this->assertSame($spans, self::spans($pattern, $subject), 'Oracle: '.$pattern);
         $this->assertPcreReadsTheWrittenPatternAlike($pattern, $before, [$subject]);
@@ -323,6 +332,11 @@ final class RustRegexVersionTest extends TestCase
         yield 'the same, repeated' => ['pattern' => '/(?i:ƛ)*ƛ|ƛ*a/u', 'before' => '(?:(?:(?i:ƛ))+)?ƛ|ƛ*a', 'subject' => 'ƛa', 'spans' => [[0, 2]]];
         yield 'a letter that came with its capital in Unicode 16' => ['pattern' => '/(?i:\x{1C8A})1*1|\x{1C8A}1*2/u', 'before' => '(?:(?i:\x{1C8A}))(?:1+)?1|\x{1C8A}1*2', 'subject' => "\u{1C8A}112", 'spans' => [[0, 5]]];
         yield 'the letter in a class beside another' => ['pattern' => '/(?i:[ƛ1])x*x|[ƛ1]x*y/u', 'before' => '(?:(?i:[ƛ1]))(?:x+)?x|[ƛ1]x*y', 'subject' => '1xy', 'spans' => [[0, 2]]];
+        // The class of the two cases is what regex 1.11 reads for the folded letter, whatever the running PCRE2 knows of the capital.
+        yield 'the letter, and the class of its two cases' => ['pattern' => '/(?i:ƛ)x*x|[ƛꟜ]x*y/u', 'before' => '(?:(?i:ƛ))(?:x+)?x|[ƛꟜ]x*y', 'subject' => 'ƛxy', 'spans' => [[0, 3]]];
+        yield 'every character but the letter, and every one but its two cases' => ['pattern' => '/(?i:[^ƛ])x*x|[^ƛꟜ]x*y/u', 'before' => '(?:(?i:[^ƛ]))(?:x+)?x|[^ƛꟜ]x*y', 'subject' => 'axy', 'spans' => [[0, 2]]];
+        // The capital is no character to a PCRE2 before 10.45, and may be a case of any other past ASCII to the crate.
+        yield 'the capital, and the class of the two cases' => ['pattern' => '/(?i:Ƛ)x*x|[ƛꟜ]x*y/u', 'before' => '(?:(?i:Ƛ))(?:x+)?x|[ƛꟜ]x*y', 'subject' => 'Ƛxy', 'spans' => [[0, 4]]];
         // A letter every release knows the two cases of: the crate reads a set and a character, two items.
         yield 'a letter of two cases and the letter alone' => ['pattern' => '/(?i:é)x*x|éx*y/u', 'before' => '(?:(?i:é))(?:x+)?x|éx*y', 'subject' => 'éxy', 'spans' => [[0, 3]]];
         // Among alternatives of one character or one set each, the letter leaves them a set or alternatives.
@@ -339,6 +353,229 @@ final class RustRegexVersionTest extends TestCase
     }
 
     /**
+     * Alternatives every one of the alternatives around them starts with
+     * are written another way as a repeat is: with their last one again
+     * they are other alternatives to the crate. Where one of them, or of
+     * those they are compared with, may be a character or a set, the crate
+     * may read them as one set of characters, the same with their last one
+     * again: they get the alternative that never matches as well.
+     *
+     * Written so they are taken out no more, whatever stands around them:
+     * a repeat the alternatives around them start with is written another
+     * way in its turn, and nothing is left that the crate reads once for
+     * every alternative.
+     *
+     * @param list<?array{int, int}>           $spans what preg_match() finds in the subject, byte offsets
+     * @param list<array{string, int, string}> $items each item written another way: as the pattern writes it, where, and as written
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesThatStayOneSet')]
+    public function test_rewrites_alternatives_that_stay_one_set_with_their_last_one_again(string $pattern, string $before, string $subject, array $spans, array $items): void
+    {
+        // Oracle: what PCRE finds, and that it reads the written pattern alike.
+        $this->assertSame($spans, self::spans($pattern, $subject), 'Oracle: '.$pattern);
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $before, [$subject]);
+
+        $regex = Regex::create(['cache' => null]);
+        $result = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+
+        $this->assertSame($before, $result->pattern);
+        $this->assertSame(
+            array_map(static fn (array $item): string => \sprintf(self::REWRITTEN, ...$item), $items),
+            array_values(array_filter($result->notes, static fn (string $note): bool => str_starts_with($note, 'Wrote "'))),
+        );
+        // Nothing is left that the crate takes out, with tables older than its own or not.
+        $this->assertNull(SharedRepeatPrefix::rewrite($before, '', true));
+        $this->assertNull(SharedRepeatPrefix::rewrite($before, '', false));
+        $this->assertSame([], $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'))->notes);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, before: string, subject: string, spans: list<?array{int, int}>, items: list<array{string, int, string}>}>
+     */
+    public static function provideAlternativesThatStayOneSet(): iterable
+    {
+        yield 'a character and a class, beside a letter that may be either and the character' => ['pattern' => '/(?:中|[ƛꟜ])x|(?:(?i:ƛ)|中)y/u', 'before' => '(?:中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2})x|(?:(?:(?i:ƛ))|中)y', 'subject' => 'ƛy', 'spans' => [[0, 3]], 'items' => [['中|[ƛꟜ]', 3, '中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2}']]];
+        yield 'the same after a repeat the alternatives around them start with' => ['pattern' => '/[a中]*((?:中|[ƛꟜ])x|(?:(?i:ƛ)|中)y)|[a中]*xq/u', 'before' => '(?:[a中]+)?((?:中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2})x|(?:(?:(?i:ƛ))|中)y)|[a中]*xq', 'subject' => '中中xq', 'spans' => [[0, 7], [3, 7]], 'items' => [['中|[ƛꟜ]', 11, '中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2}'], ['[a中]*', 0, '(?:[a中]+)?']]];
+        yield 'the same, counted exactly' => ['pattern' => '/(?:中|[ƛꟜ]){2}x|(?:(?i:ƛ)|中){2}y/u', 'before' => '(?:中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2}){2}x|(?:(?:(?i:ƛ))|中){2}y', 'subject' => 'ƛ中y', 'spans' => [[0, 6]], 'items' => [['中|[ƛꟜ]', 3, '中|[ƛꟜ]|[^\x00-\x{10FFFF}]{2}']]];
+        yield 'a character and a class, beside a class that may leave the character and the class' => ['pattern' => '/(?:\x{2028}|[ab])x|(?:[^\P{Zl}]|[ab])y/u', 'before' => '(?:\x{2028}|[ab]|[^\x00-\x{10FFFF}]{2})x|(?:[^\P{Zl}]|[ab])y', 'subject' => "\u{2028}y", 'spans' => [[0, 4]], 'items' => [['\x{2028}|[ab]', 3, '\x{2028}|[ab]|[^\x00-\x{10FFFF}]{2}']]];
+        yield 'the same after a repeat the alternatives around them start with, no letter under i' => ['pattern' => '/[a\x{2028}]*((?:\x{2028}|[ab])x|(?:[^\P{Zl}]|[ab])y)|[a\x{2028}]*xq/u', 'before' => '(?:[a\x{2028}]+)?((?:\x{2028}|[ab]|[^\x00-\x{10FFFF}]{2})x|(?:[^\P{Zl}]|[ab])y)|[a\x{2028}]*xq', 'subject' => "\u{2028}\u{2028}xq", 'spans' => [[0, 7], [3, 7]], 'items' => [['\x{2028}|[ab]', 16, '\x{2028}|[ab]|[^\x00-\x{10FFFF}]{2}'], ['[a\x{2028}]*', 0, '(?:[a\x{2028}]+)?']]];
+        yield 'alternatives written alike, of several characters, a letter that may be either and a character' => ['pattern' => '/(?:ab|(?i:ƛ)|c)x|(?:ab|(?i:ƛ)|c)y/u', 'before' => '(?:ab|(?:(?i:ƛ))|c|[^\x00-\x{10FFFF}]{2})x|(?:ab|(?:(?i:ƛ))|c)y', 'subject' => 'ƛy', 'spans' => [[0, 3]], 'items' => [['ab|(?i:ƛ)|c', 3, 'ab|(?:(?i:ƛ))|c|[^\x00-\x{10FFFF}]{2}']]];
+        yield 'the same after a repeat the alternatives around them start with, written alike' => ['pattern' => '/a*((?:ab|(?i:ƛ)|c)x|(?:ab|(?i:ƛ)|c)y)|a*bxq/u', 'before' => '(?:a+)?((?:ab|(?:(?i:ƛ))|c|[^\x00-\x{10FFFF}]{2})x|(?:ab|(?:(?i:ƛ))|c)y)|a*bxq', 'subject' => 'aabxq', 'spans' => [[0, 4], [1, 4]], 'items' => [['ab|(?i:ƛ)|c', 6, 'ab|(?:(?i:ƛ))|c|[^\x00-\x{10FFFF}]{2}'], ['a*', 0, '(?:a+)?']]];
+        // Their last one again leaves no set where none of them may be either, or where it is several characters.
+        yield 'alternatives none of which may be either, after such a repeat' => ['pattern' => '/a*((?:ab|c)x|(?:ab|c)y)|a*bxq/', 'before' => '(?:a+)?((?:ab|c|c)x|(?:ab|c)y)|a*bxq', 'subject' => 'aabxq', 'spans' => [[0, 4], [1, 4]], 'items' => [['ab|c', 6, 'ab|c|c'], ['a*', 0, '(?:a+)?']]];
+        yield 'alternatives that end on several characters, with a letter that may be either' => ['pattern' => '/a*((?:(?i:ƛ)|c|ab)x|(?:(?i:ƛ)|c|ab)y)|a*bxq/u', 'before' => '(?:a+)?((?:(?:(?i:ƛ))|c|ab|ab)x|(?:(?:(?i:ƛ))|c|ab)y)|a*bxq', 'subject' => 'aabxq', 'spans' => [[0, 4], [1, 4]], 'items' => [['(?i:ƛ)|c|ab', 6, '(?:(?i:ƛ))|c|ab|ab'], ['a*', 0, '(?:a+)?']]];
+    }
+
+    /**
+     * Each item is written another way in its turn until the crate takes
+     * none out: alternatives it may read in two ways, which the ones
+     * around them take up, in the first alternative and then in the
+     * second. Each has its note, with the offset the item has in the
+     * pattern.
+     */
+    #[Test]
+    public function test_writes_every_item_the_crate_may_take_out_another_way(): void
+    {
+        $pattern = '/(?:(?i:é)a|(?i:é)b)|(?:(?i:é)c|(?i:é)d)/u';
+        $written = '(?:(?:(?i:é))a|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2})|(?:(?:(?i:é))c|(?:(?i:é))d|[^\x00-\x{10FFFF}]{2})';
+        // Oracle: PCRE reads the written pattern alike, and the second alternatives stand 25 bytes into the pattern.
+        $this->assertSame([[0, 3]], self::spans($pattern, 'Éd'));
+        $this->assertSame(25, strpos(substr($pattern, 1), '(?i:é)c'));
+        $this->assertPcreReadsTheWrittenPatternAlike($pattern, $written, ['Éd', 'éa', 'ébéc']);
+
+        $result = Regex::create(['cache' => null])->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: '1.9'));
+
+        $this->assertSame($written, $result->pattern);
+        $this->assertSame([
+            \sprintf(self::REWRITTEN, '(?i:é)a|(?i:é)b', 3, '(?:(?i:é))a|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2}'),
+            \sprintf(self::REWRITTEN, '(?i:é)c|(?i:é)d', 25, '(?:(?i:é))c|(?:(?i:é))d|[^\x00-\x{10FFFF}]{2}'),
+        ], array_values(array_filter($result->notes, static fn (string $note): bool => str_starts_with($note, 'Wrote "'))));
+        $this->assertNull(SharedRepeatPrefix::rewrite($written, '', true));
+        $this->assertNull(SharedRepeatPrefix::rewrite($written, '', false));
+    }
+
+    /**
+     * The crate reads Unicode 16 from 1.11, and a PCRE2 before 10.45 an
+     * older one: a character past ASCII folded under "(?i)" may have, for
+     * the crate, a case the tables here do not know. Such a case can only
+     * be a character they leave unassigned, since two characters that are
+     * no cases of each other never become so. With older tables a folded
+     * character past ASCII is therefore taken for any class that holds it
+     * and characters the tables do not know besides; one the tables do
+     * not know may be a case of any other past ASCII, and is taken for any
+     * class of it and such characters. A character the tables know still
+     * keeps two items apart, and an ASCII letter has the cases every
+     * PCRE2 knows.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideCasesOlderTablesDoNotKnow')]
+    public function test_takes_a_folded_character_past_ascii_for_the_cases_older_tables_do_not_know(string $alternatives, string $flags, ?string $older, ?string $current, array $subjects): void
+    {
+        // Oracle: U+FDD0 is no character in any Unicode and U+E1000 is none so far: the tables leave both unassigned, and know the others.
+        $this->assertSame(1, preg_match('/\p{Cn}/u', "\u{FDD0}"));
+        $this->assertSame(1, preg_match('/\p{Cn}/u', "\u{E1000}"));
+        $this->assertSame(0, preg_match('/\p{Cn}/u', '中文日本éüÉ'));
+        foreach (array_filter([$older, $current], is_string(...)) as $written) {
+            $this->assertPcreReadsTheWrittenPatternAlike('/'.$alternatives.'/u'.$flags, $written, $subjects);
+        }
+
+        $this->assertSame($older, (SharedRepeatPrefix::rewrite($alternatives, $flags, true) ?? [null])[0], 'With tables older than the crate\'s');
+        $this->assertSame($current, (SharedRepeatPrefix::rewrite($alternatives, $flags, false) ?? [null])[0], 'With tables that know every case the crate knows');
+    }
+
+    /**
+     * @return iterable<string, array{alternatives: string, flags: string, older: ?string, current: ?string, subjects: list<string>}>
+     */
+    public static function provideCasesOlderTablesDoNotKnow(): iterable
+    {
+        yield 'a character, and a class of it and one the tables do not know' => ['alternatives' => '(?:(?i:中))x*x|[中\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:中))(?:x+)?x|[中\x{FDD0}]x*y', 'current' => null, 'subjects' => ['中xy', '中xx', "\u{FDD0}xy"]];
+        yield 'a character, and a class of it and one the tables know' => ['alternatives' => '(?:(?i:中))x*x|[中文]x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['中xy']];
+        yield 'two letters the tables know' => ['alternatives' => 'éx*x|üx*y', 'flags' => 'i', 'older' => null, 'current' => null, 'subjects' => ['éxy']];
+        yield 'two repeats of letters the tables know' => ['alternatives' => 'é+a|ü+b', 'flags' => 'i', 'older' => null, 'current' => null, 'subjects' => ['éa']];
+        yield 'a letter the tables know the cases of, and a class of them and one more' => ['alternatives' => '(?:(?i:é))x*x|[éÉ\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:é))(?:x+)?x|[éÉ\x{FDD0}]x*y', 'current' => null, 'subjects' => ['éxy', 'Éxy', "\u{FDD0}xy"]];
+        // One the tables do not know may be, to the crate, a case of any character past ASCII, and of no ASCII one.
+        yield 'a character the tables do not know, and a class of it and another' => ['alternatives' => '(?:(?i:\x{FDD0}))x*x|[\x{FDD0}中]x*y', 'flags' => '', 'older' => '(?:(?i:\x{FDD0}))(?:x+)?x|[\x{FDD0}中]x*y', 'current' => null, 'subjects' => ["\u{FDD0}xy", '中xy', "\u{FDD0}xx"]];
+        yield 'a character the tables do not know, and a class of it and an ASCII letter' => ['alternatives' => '(?:(?i:\x{FDD0}))x*x|[\x{FDD0}a]x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ["\u{FDD0}xy", 'axy']];
+        yield 'a character the tables do not know, and another one' => ['alternatives' => '\x{FDD0}x*x|中x*y', 'flags' => 'i', 'older' => '\x{FDD0}(?:x+)?x|中x*y', 'current' => null, 'subjects' => ["\u{FDD0}xy", '中xy', '中xx']];
+        yield 'a character the tables do not know, and an ASCII letter' => ['alternatives' => '\x{FDD0}x*x|ax*y', 'flags' => 'i', 'older' => null, 'current' => null, 'subjects' => ["\u{FDD0}xy", 'axy']];
+        yield 'a class, and the class with one more' => ['alternatives' => '(?:(?i:[中文]))x*x|[中文\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[中文]))(?:x+)?x|[中文\x{FDD0}]x*y', 'current' => null, 'subjects' => ['文xy', "\u{FDD0}xy"]];
+        yield 'a negated class, and the class with one more' => ['alternatives' => '(?:(?i:[^中]))x*x|[^中\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[^中]))(?:x+)?x|[^中\x{FDD0}]x*y', 'current' => null, 'subjects' => ['axy', '中xy', "\u{FDD0}xy"]];
+        yield 'a class that names a character the tables do not know, and the class with another' => ['alternatives' => '(?:(?i:[中\x{FDD0}]))x*x|[中文\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[中\x{FDD0}]))(?:x+)?x|[中文\x{FDD0}]x*y', 'current' => null, 'subjects' => ['中xy', '文xy']];
+        yield 'a class of many characters, some the tables do not know, and the class with another' => ['alternatives' => '(?:(?i:[\x{E0100}-\x{E1000}]))x*x|[\x{E0100}-\x{E1000}中]x*y', 'flags' => '', 'older' => '(?:(?i:[\x{E0100}-\x{E1000}]))(?:x+)?x|[\x{E0100}-\x{E1000}中]x*y', 'current' => null, 'subjects' => ['中xy', "\u{E0100}xy"]];
+        yield 'a property, and a class of it with one more' => ['alternatives' => '(?:(?i:\p{Zs}))x*x|[\p{Zs}\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:\p{Zs}))(?:x+)?x|[\p{Zs}\x{FDD0}]x*y', 'current' => null, 'subjects' => [' xy', "\u{FDD0}xy"]];
+        yield 'a class of many characters the tables know, and the class with one more' => ['alternatives' => '(?:(?i:[\x{4E00}-\x{9FEF}]))x*x|[\x{4E00}-\x{9FEF}\x{FDD0}]x*y', 'flags' => '', 'older' => '(?:(?i:[\x{4E00}-\x{9FEF}]))(?:x+)?x|[\x{4E00}-\x{9FEF}\x{FDD0}]x*y', 'current' => null, 'subjects' => ['中xy', "\u{FDD0}xy"]];
+        yield 'every character but one, and a letter' => ['alternatives' => '(?:(?i:[^中]))x*x|ax*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['axy', '文xy']];
+        // Such a character may be a class to the crate: among alternatives of one character each it leaves them a class or alternatives.
+        yield 'a character among alternatives of one character' => ['alternatives' => '(?:(?:(?i:中))|1)x*x|(?:[中\x{FDD0}]|1)x*y', 'flags' => '', 'older' => '(?:(?:(?i:中))|1|[^\x00-\x{10FFFF}]{2})x*x|(?:[中\x{FDD0}]|1)x*y', 'current' => null, 'subjects' => ['中xy', '1xy', '1xx']];
+        yield 'characters among alternatives, and the class of them' => ['alternatives' => '(?:\x{4E2D}|\x{6587})x*x|[\x{6587}\x{4E2D}]x*y', 'flags' => 'i', 'older' => '(?:\x{4E2D}|\x{6587}|[^\x00-\x{10FFFF}]{2})x*x|[\x{6587}\x{4E2D}]x*y', 'current' => '(?:\x{4E2D}|\x{6587})(?:x+)?x|[\x{6587}\x{4E2D}]x*y', 'subjects' => ['中xy', '文xy', '中y']];
+        yield 'a character among alternatives, and the class of them' => ['alternatives' => '(?:(?:(?i:中))|a)x*x|[中a]x*y', 'flags' => '', 'older' => '(?:(?:(?i:中))|a|[^\x00-\x{10FFFF}]{2})x*x|[中a]x*y', 'current' => '(?:(?:(?i:中))|a)(?:x+)?x|[中a]x*y', 'subjects' => ['中xy', 'axy', '中y', 'axx']];
+        yield 'characters that follow each other, and the run of them' => ['alternatives' => '(?:(?i:日)(?i:本))x*x|日本x*y', 'flags' => '', 'older' => '(?:(?i:日)(?i:本))(?:x+)?x|日本x*y', 'current' => '(?:(?i:日)(?i:本))(?:x+)?x|日本x*y', 'subjects' => ['日本xy', '日本xx']];
+        // An ASCII letter has, up to Unicode 16, the cases every PCRE2 knows.
+        yield 'an ASCII letter, and a class of its cases and one more' => ['alternatives' => '(?:(?i:a))x*x|[aA\x{FDD0}]x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['axy', 'Axy']];
+        yield 'a class of ASCII letters, and the class with one more' => ['alternatives' => '(?:(?i:[ab]))x*x|[abAB\x{FDD0}]x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['axy', 'Bxy']];
+    }
+
+    /**
+     * A set that may be one character makes, with the characters around
+     * it, one run or several items, and two sets read from the tables may
+     * be the same for one crate only: what the crate takes out of
+     * alternatives that start with such ones depends on its tables. Where
+     * an item written otherwise may be what they are, or what they start
+     * with, and where the alternatives around them take theirs up, they
+     * get the alternative that never matches, with which every crate
+     * reads them as they are. Written alike, compared with nothing, or
+     * beside an item no crate takes for theirs, they are left as they
+     * are.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideAlternativesReadInTwoWays')]
+    public function test_writes_alternatives_the_crate_may_read_in_two_ways_so_that_it_reads_them_in_one(string $alternatives, string $flags, ?string $older, ?string $current, array $subjects): void
+    {
+        // Oracle: the tables give the two letters their capitals, and PCRE reads the written pattern alike.
+        $this->assertSame(1, preg_match('/^(?i:éü)$/u', 'ÉÜ'));
+        foreach (array_filter([$older, $current], is_string(...)) as $written) {
+            $this->assertPcreReadsTheWrittenPatternAlike('/'.$alternatives.'/u'.$flags, $written, $subjects);
+        }
+
+        $this->assertSame($older, (SharedRepeatPrefix::rewrite($alternatives, $flags, true) ?? [null])[0], 'With tables older than the crate\'s');
+        $this->assertSame($current, (SharedRepeatPrefix::rewrite($alternatives, $flags, false) ?? [null])[0], 'With tables that know every case the crate knows');
+    }
+
+    /**
+     * @return iterable<string, array{alternatives: string, flags: string, older: ?string, current: ?string, subjects: list<string>}>
+     */
+    public static function provideAlternativesReadInTwoWays(): iterable
+    {
+        // A character that may be a class makes, with the one after it, one run or two items: the crate takes out what
+        // alternatives start with when each is several items, and reads alternatives of such runs in two ways.
+        yield 'alternatives of a character and a digit, repeated, and the runs of them' => ['alternatives' => '(?:(?:(?i:中))1|(?:(?i:中))2)*x|(?:中1|中2)*y', 'flags' => '', 'older' => '(?:(?:(?i:中))1|(?:(?i:中))2|[^\x00-\x{10FFFF}]{2})*x|(?:中1|中2)*y', 'current' => '(?:(?:(?:(?i:中))1|(?:(?i:中))2)+)?x|(?:中1|中2)*y', 'subjects' => ['中1x', '中2中1y', '中1中2xy']];
+        yield 'the same under i, and the runs without it' => ['alternatives' => '(?:中1|中2)*x|(?:(?:(?-i:中))1|(?:(?-i:中))2)*y', 'flags' => 'i', 'older' => '(?:中1|中2|[^\x00-\x{10FFFF}]{2})*x|(?:(?:(?-i:中))1|(?:(?-i:中))2)*y', 'current' => '(?:(?:中1|中2)+)?x|(?:(?:(?-i:中))1|(?:(?-i:中))2)*y', 'subjects' => ['中1x', '中2中1y', '中1中2xy']];
+        // A letter of two cases may be one character to the tables of the crate, whichever tables are asked here.
+        yield 'alternatives of a letter and a digit, repeated, and the classes of its cases' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)*x|(?:[éÉ]1|[éÉ]2)*y', 'flags' => '', 'older' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})*x|(?:[éÉ]1|[éÉ]2)*y', 'current' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})*x|(?:[éÉ]1|[éÉ]2)*y', 'subjects' => ['é1x', 'É2é1y', 'é1É2xy']];
+        yield 'alternatives of a letter and a digit, repeated, and the runs of them' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)*x|(?:é1|é2)*y', 'flags' => '', 'older' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})*x|(?:é1|é2)*y', 'current' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})*x|(?:é1|é2)*y', 'subjects' => ['é1x', 'é2é1y', 'é1é2xy']];
+        yield 'such alternatives before a repeat, and the runs of them' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)x*x|(?:é1|é2)x*y', 'flags' => '', 'older' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|(?:é1|é2)x*y', 'current' => '(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|(?:é1|é2)x*y', 'subjects' => ['é1xy', 'é2xx', 'é1y']];
+        yield 'the runs before a repeat, and such alternatives' => ['alternatives' => '(?:é1|é2)x*x|(?:(?:(?i:é))1|(?:(?i:é))2)x*y', 'flags' => '', 'older' => '(?:é1|é2)x*x|(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*y', 'current' => '(?:é1|é2)x*x|(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*y', 'subjects' => ['é1xy', 'é2xx', 'é1y']];
+        // So are alternatives whose start is a character before such a letter, one run with it or two items; those
+        // that start with the letter and with the character it may be; and those that take up such alternatives,
+        // which are written first.
+        yield 'alternatives that start with a character before such a letter' => ['alternatives' => '(?:c(?:(?i:é))x*|cy*)*p|(?:c[éÉ]x*|cy*)*q', 'flags' => '', 'older' => '(?:c(?:(?i:é))x*|cy*|[^\x00-\x{10FFFF}]{2})*p|(?:c[éÉ]x*|cy*)*q', 'current' => '(?:c(?:(?i:é))x*|cy*|[^\x00-\x{10FFFF}]{2})*p|(?:c[éÉ]x*|cy*)*q', 'subjects' => ['céxp', 'cycÉq', 'cq']];
+        yield 'alternatives that start with such a letter, and with the letter alone' => ['alternatives' => '(?:(?:(?i:é))x*|éy*)*p|(?:[éÉ]x*|éy*)*q', 'flags' => '', 'older' => '(?:(?:(?i:é))x*|éy*|[^\x00-\x{10FFFF}]{2})*p|(?:[éÉ]x*|éy*)*q', 'current' => '(?:(?:(?i:é))x*|éy*|[^\x00-\x{10FFFF}]{2})*p|(?:[éÉ]x*|éy*)*q', 'subjects' => ['éxp', 'éyÉq', 'éq']];
+        yield 'alternatives that take up such alternatives' => ['alternatives' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2)|zx*)*p|(?:é1|é2|zx*)*q', 'flags' => '', 'older' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})|zx*)*p|(?:é1|é2|zx*)*q', 'current' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})|zx*)*p|(?:é1|é2|zx*)*q', 'subjects' => ['é1p', 'zxé2q', 'zq']];
+        yield 'alternatives that start with such alternatives, and with the runs of them' => ['alternatives' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2)a*|(?:é1|é2)b*)*p|q*r', 'flags' => '', 'older' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})a*|(?:é1|é2)b*)*p|q*r', 'current' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})a*|(?:é1|é2)b*)*p|q*r', 'subjects' => ['é1ap', 'é2bp', 'qr']];
+        // Taken up by others they are their alternatives, and with their start taken out one alternative, which may
+        // start as another does: they are written first there too, compared with it or not.
+        yield 'such alternatives, a whole alternative beside one that starts as they do' => ['alternatives' => '(?:(?:(?:(?i:é))a*|(?:(?i:é))b)|(?:(?i:é))(?:a*|b)c)(?:a|d)', 'flags' => '', 'older' => '(?:(?:(?:(?i:é))a*|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2})|(?:(?i:é))(?:a*|b)c)(?:a|d)', 'current' => '(?:(?:(?:(?i:é))a*|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2})|(?:(?i:é))(?:a*|b)c)(?:a|d)', 'subjects' => ['éaacd', 'ébd', 'ébcd', 'éaa']];
+        yield 'such alternatives, each a whole alternative' => ['alternatives' => '(?:(?:(?i:é))(?s:.)|(?:(?i:é))b)|(?:(?:(?i:é))(?s:.)|(?:(?i:é))[b])', 'flags' => '', 'older' => '(?:(?:(?i:é))(?s:.)|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2})|(?:(?:(?i:é))(?s:.)|(?:(?i:é))[b])', 'current' => '(?:(?:(?i:é))(?s:.)|(?:(?i:é))b|[^\x00-\x{10FFFF}]{2})|(?:(?:(?i:é))(?s:.)|(?:(?i:é))[b])', 'subjects' => ['éb', 'éz']];
+        // What they start with may be the same to one crate only: a letter and the letter under i, a class and the
+        // class under i. The crate that tells them apart reads the alternatives as those beside them.
+        yield 'alternatives that start with a letter and with the letter under i' => ['alternatives' => '(?:é[0-9]1|(?:(?i:é))[0-9]2)x*x|(?:é[0-9]1|[éÉ][0-9]2)x*y', 'flags' => '', 'older' => '(?:é[0-9]1|(?:(?i:é))[0-9]2|[^\x00-\x{10FFFF}]{2})x*x|(?:é[0-9]1|[éÉ][0-9]2)x*y', 'current' => '(?:é[0-9]1|(?:(?i:é))[0-9]2|[^\x00-\x{10FFFF}]{2})x*x|(?:é[0-9]1|[éÉ][0-9]2)x*y', 'subjects' => ['é01xxy', 'É02xy', 'é01y']];
+        yield 'alternatives that start with a class and with the class under i' => ['alternatives' => '(?:[éü][0-9]1|(?:(?i:[éü]))[0-9]2)x*x|(?:[éü][0-9]1|[éüÉÜ][0-9]2)x*y', 'flags' => '', 'older' => '(?:[éü][0-9]1|(?:(?i:[éü]))[0-9]2|[^\x00-\x{10FFFF}]{2})x*x|(?:[éü][0-9]1|[éüÉÜ][0-9]2)x*y', 'current' => '(?:[éü][0-9]1|(?:(?i:[éü]))[0-9]2|[^\x00-\x{10FFFF}]{2})x*x|(?:[éü][0-9]1|[éüÉÜ][0-9]2)x*y', 'subjects' => ['ü01xxy', 'Ü02xy', 'é01y']];
+        // So may two groups of as many alternatives, split otherwise: sets in one, characters in the other.
+        yield 'groups of as many alternatives split otherwise' => ['alternatives' => '(?:(?:(?i:é))|É|ab|(?:(?i:ü)))x*x|(?:(?:(?i:é))|ab|ü|Ü)x*y', 'flags' => '', 'older' => '(?:(?:(?i:é))|É|ab|(?:(?i:ü))|[^\x00-\x{10FFFF}]{2})x*x|(?:(?:(?i:é))|ab|ü|Ü)x*y', 'current' => '(?:(?:(?i:é))|É|ab|(?:(?i:ü))|[^\x00-\x{10FFFF}]{2})x*x|(?:(?:(?i:é))|ab|ü|Ü)x*y', 'subjects' => ['éxxy', 'abxxy', 'Üxxy', 'üxx']];
+        // With their start taken out they are items, the first of which stands where they did: an assertion, a
+        // counted repeat, whatever another alternative starts with.
+        yield 'such alternatives that start with an assertion, beside one that starts with it' => ['alternatives' => '(?:\A(?:(?i:é))1|\A(?:(?i:é))2)x*x|\A[éÉ][12]x*y', 'flags' => '', 'older' => '(?:\A(?:(?i:é))1|\A(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|\A[éÉ][12]x*y', 'current' => '(?:\A(?:(?i:é))1|\A(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|\A[éÉ][12]x*y', 'subjects' => ['é1xxy', 'É2xy', 'é1y']];
+        yield 'such alternatives that start with a counted repeat, beside one that starts with it' => ['alternatives' => '(?:a{2}(?:(?i:é))1|a{2}(?:(?i:é))2)x*x|a{2}[éÉ][12]x*y', 'flags' => '', 'older' => '(?:a{2}(?:(?i:é))1|a{2}(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|a{2}[éÉ][12]x*y', 'current' => '(?:a{2}(?:(?i:é))1|a{2}(?:(?i:é))2|[^\x00-\x{10FFFF}]{2})x*x|a{2}[éÉ][12]x*y', 'subjects' => ['aaé1xxy', 'aaÉ2xy', 'aaé1y']];
+        yield 'such alternatives beside one that starts otherwise' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)x*x|ab*x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['é1xxy', 'abxy']];
+        // Written alike they are read alike, and the repeat of them is written another way; compared with nothing, or
+        // with a repeat counted otherwise, they are left as they are.
+        yield 'such alternatives, repeated, written alike' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)*x|(?:(?:(?i:é))1|(?:(?i:é))2)*y', 'flags' => '', 'older' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2)+)?x|(?:(?:(?i:é))1|(?:(?i:é))2)*y', 'current' => '(?:(?:(?:(?i:é))1|(?:(?i:é))2)+)?x|(?:(?:(?i:é))1|(?:(?i:é))2)*y', 'subjects' => ['é1x', 'é2é1y']];
+        yield 'such alternatives after another character' => ['alternatives' => 'a(?:(?:(?i:é))1|(?:(?i:é))2)x*x|b(?:é1|é2)x*y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['aé1xy', 'bé2xy']];
+        yield 'such alternatives alone' => ['alternatives' => '(?:(?i:é))1|(?:(?i:é))2', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['é1', 'É2']];
+        yield 'such alternatives, repeated, and the runs repeated otherwise' => ['alternatives' => '(?:(?:(?i:é))1|(?:(?i:é))2)*x|(?:é1|é2)+y', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['é1x', 'é2é1y']];
+        // An ASCII letter has its cases in every Unicode, and a negated class of many characters is no character:
+        // alternatives that start with such ones are read in one way.
+        yield 'alternatives that start with an ASCII letter under i and with the class of its cases' => ['alternatives' => '(?:(?:(?i:[a]))(?:b)|[aA][b])|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['ab', 'Ab', 'z']];
+        yield 'the same with every letter under i' => ['alternatives' => '(?:(?:a|a)\z|[a]\z)|z', 'flags' => 'i', 'older' => null, 'current' => null, 'subjects' => ['a', 'A', 'z']];
+        yield 'alternatives of a letter, a negated class of many characters and a digit' => ['alternatives' => '(?:A[^\P{Nd}]1|A[0-9]2)|z', 'flags' => '', 'older' => null, 'current' => null, 'subjects' => ['A11', 'A52', 'z']];
+    }
+
+    /**
      * A property the running PCRE2 does not read is a set its tables
      * cannot tell: it is taken for any other set, and the item is written
      * another way, which matches the same, rather than left where the
@@ -352,9 +589,9 @@ final class RustRegexVersionTest extends TestCase
         $this->assertFalse(@preg_match($unread, ''));
         $this->assertSame(1, preg_match('/\p{Mn}/u', "\u{301}"));
 
-        $this->assertSame($expected, (SharedRepeatPrefix::rewrite($alternatives, $flags) ?? [null])[0]);
+        $this->assertSame($expected, (SharedRepeatPrefix::rewrite($alternatives, $flags, false) ?? [null])[0]);
         // Two properties it reads are told apart.
-        $this->assertNull(SharedRepeatPrefix::rewrite('\p{Mn}*a|\p{Nd}*b', $flags));
+        $this->assertNull(SharedRepeatPrefix::rewrite('\p{Mn}*a|\p{Nd}*b', $flags, false));
     }
 
     /**
