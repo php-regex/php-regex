@@ -128,9 +128,10 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
 
     /**
      * A set is asked of the engine as the pattern writes it. One that
-     * cannot be written, in a tree built by hand, is asked nothing: a
-     * negated one gives the character it always gave, and one beside a
-     * word boundary keeps the character it drew.
+     * refuses to be written with an exception of the library, in a tree
+     * built by hand, is asked nothing: a negated one gives the character
+     * it always gave, and one beside a word boundary keeps the character
+     * it drew.
      */
     #[Test]
     public function test_a_set_that_cannot_be_written_keeps_what_it_drew(): void
@@ -142,7 +143,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
                     return '-';
                 }
 
-                throw new \LogicException('This node is not written.');
+                throw new SampleGenerationException('This node is not written.');
             }
 
             public function getStartPosition(): int
@@ -171,6 +172,45 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         // "[...]\b-": the set would end with a word character, and drew none.
         $beforeBoundary = new SequenceNode([new CharClassNode($unwritten, false, 0, 3), new AssertionNode('b', 3, 5), new LiteralNode('-', 5, 6)], 0, 6);
         $this->assertSame('--', (new RegexNode($beforeBoundary, '', '/', 0, 6))->accept(new SampleGenerator(seed: 1)));
+    }
+
+    /**
+     * Any other failure of a node is no set that cannot be written: it is
+     * a fault of the tree, and is told as it is.
+     */
+    #[Test]
+    public function test_a_node_that_fails_otherwise_is_not_read_as_unwritten(): void
+    {
+        $broken = new class implements NodeInterface {
+            public function accept(NodeVisitorInterface $visitor): string
+            {
+                if ($visitor instanceof SampleGenerator) {
+                    return '-';
+                }
+
+                throw new \LogicException('This node is broken.');
+            }
+
+            public function getStartPosition(): int
+            {
+                return 0;
+            }
+
+            public function getEndPosition(): int
+            {
+                return 0;
+            }
+
+            public function getChildren(): array
+            {
+                return [];
+            }
+        };
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('This node is broken.');
+
+        (new RegexNode(new CharClassNode($broken, true, 0, 0), '', '/', 0, 0))->accept(new SampleGenerator(seed: 1));
     }
 
     #[Test]

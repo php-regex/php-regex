@@ -53,10 +53,11 @@ final class SampleProvider extends Base
     /**
      * A string the pattern matches, which holds the length asked for,
      * counted as the pattern counts it: in characters under "u", in bytes
-     * otherwise.
+     * otherwise. The length is the string's: the match, and the text an
+     * assertion reads around it.
      *
      * @param string   $regex     The delimited pattern
-     * @param int      $minLength The fewest characters the string holds
+     * @param int      $minLength The fewest characters the string holds, 1,048,576 at most
      * @param int|null $maxLength The most characters it holds; any number when null
      *
      * @throws ParserException           when the pattern does not parse
@@ -70,10 +71,11 @@ final class SampleProvider extends Base
 
     /**
      * A string the pattern refuses, one edit away from a string it matches,
-     * which holds the length asked for.
+     * which holds the length asked for. A pattern with no such string
+     * throws: no other string is given in its place.
      *
      * @param string   $regex     The delimited pattern
-     * @param int      $minLength The fewest characters the string holds
+     * @param int      $minLength The fewest characters the string holds, 1,048,576 at most
      * @param int|null $maxLength The most characters it holds; any number when null
      *
      * @throws ParserException           when the pattern does not parse

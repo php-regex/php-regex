@@ -194,10 +194,76 @@ final class SampleOfLengthTest extends TestCase
         yield 'no text is added around a match' => ['pattern' => '/\d{3}/', 'min' => 5, 'max' => 9, 'expected' => 'its matches hold 3 bytes.'];
         yield 'an open pattern' => ['pattern' => '/^\w{4,}$/', 'min' => 1, 'max' => 3, 'expected' => 'its matches hold 4 bytes or more.'];
         yield 'an empty pattern' => ['pattern' => '//', 'min' => 1, 'max' => null, 'expected' => 'its matches hold 0 bytes.'];
-        yield 'a length between two the matches have' => ['pattern' => '/^(?:ab|abcdef)$/', 'min' => 4, 'max' => 4, 'expected' => 'No sample matching /^(?:ab|abcdef)$/ and holding 4 bytes was found: its matches hold 2 to 6 bytes.'];
-        yield 'a reference that doubles its group, an odd rest' => ['pattern' => '/^(\w+)@\1$/', 'min' => 16, 'max' => 16, 'expected' => 'and holding 16 bytes was found: its matches hold 2 bytes or more.'];
-        yield 'an assertion that asks for more' => ['pattern' => '/^(?=\w{10})\w+$/', 'min' => 0, 'max' => 5, 'expected' => 'and holding 0 to 5 bytes was found'];
-        yield 'a word boundary, for which no text is added' => ['pattern' => '/a\b/', 'min' => 2, 'max' => null, 'expected' => 'No sample matching /a\b/ and holding 2 bytes or more was found: its matches hold 1 byte.'];
+        yield 'a length between two the matches have' => ['pattern' => '/^(?:ab|abcdef)$/', 'min' => 4, 'max' => 4, 'expected' => 'No sample matching /^(?:ab|abcdef)$/ and holding 4 bytes was found: its matches hold 2 to 6 bytes, and none of that length was drawn.'];
+        yield 'a reference that doubles its group, an odd rest' => ['pattern' => '/^(\w+)@\1$/', 'min' => 16, 'max' => 16, 'expected' => 'No sample matching /^(\w+)@\1$/ and holding 16 bytes was found: its matches hold 3 bytes or more, and none of that length was drawn.'];
+        yield 'a reference counted as its group, too short' => ['pattern' => '/^(..)\1$/', 'min' => 2, 'max' => 2, 'expected' => 'No sample of /^(..)\1$/ holding 2 bytes can be drawn: its matches hold 4 bytes.'];
+        yield 'a reference counted as its group, too long' => ['pattern' => '/^(..)\1$/', 'min' => 5, 'max' => null, 'expected' => 'No sample of /^(..)\1$/ holding 5 bytes or more can be drawn: its matches hold 4 bytes.'];
+        yield 'a call counted as what it runs' => ['pattern' => '/^(ab)(?1)$/', 'min' => 3, 'max' => 3, 'expected' => 'No sample of /^(ab)(?1)$/ holding 3 bytes can be drawn: its matches hold 4 bytes.'];
+        yield 'an assertion that asks for more' => ['pattern' => '/^(?=\w{10})\w+$/', 'min' => 0, 'max' => 5, 'expected' => 'No sample matching /^(?=\w{10})\w+$/ and holding 0 to 5 bytes was found: its matches hold 1 byte or more, and a sample also holds the text its assertions read around a match.'];
+        yield 'a word boundary, for which no text is added' => ['pattern' => '/a\b/', 'min' => 2, 'max' => null, 'expected' => 'No sample matching /a\b/ and holding 2 bytes or more was found: its matches hold 1 byte, and a sample also holds the text its assertions read around a match.'];
+        yield 'a lookahead alone, whose sample holds what it reads' => ['pattern' => '/(?=abc)/', 'min' => 0, 'max' => 0, 'expected' => 'No sample matching /(?=abc)/ and holding 0 bytes was found: its matches hold 0 bytes, and a sample also holds the text its assertions read around a match.'];
+        yield 'a lookahead after the match' => ['pattern' => '/a(?=b)/', 'min' => 1, 'max' => 1, 'expected' => 'No sample matching /a(?=b)/ and holding 1 byte was found: its matches hold 1 byte, and a sample also holds the text its assertions read around a match.'];
+        yield 'shorter than the match of a pattern that reads around it' => ['pattern' => '/ab(?=c)/', 'min' => 0, 'max' => 1, 'expected' => 'No sample of /ab(?=c)/ holding 0 to 1 byte can be drawn: its matches hold 2 bytes, and a sample also holds the text its assertions read around a match.'];
+    }
+
+    /**
+     * The length is the sample's: the match, and the text an assertion
+     * reads around it. Oracle: "/a(?=b)/" matches "a" in "ab" and nothing
+     * in "a"; "/(?<=x)a/" matches "a" in "xa".
+     */
+    #[Test]
+    public function test_the_length_is_that_of_the_sample_not_of_the_match(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/a(?=b)/', 'ab', $matches), preg_match('/a(?=b)/', 'a')]);
+        $this->assertSame(['a'], $matches);
+        $this->assertSame(1, preg_match('/(?<=x)a/', 'xa'));
+
+        $this->assertSame('ab', (new SampleGenerator(seed: 1))->generate('/a(?=b)/', 2, 2));
+        $this->assertSame('xa', (new SampleGenerator(seed: 1))->generate('/(?<=x)a/', 2, 2));
+        $this->assertSame('abc', (new SampleGenerator(seed: 1))->generate('/(?=abc)/', 3, 3));
+    }
+
+    /**
+     * What a failure says of the lengths of the matches is true of every
+     * match: a sample the engine matches holds no fewer characters than
+     * the fewest named, and no more than the most where the pattern reads
+     * nothing around its match.
+     *
+     * @param array{0: int, 1: int|null} $range the lengths the matches hold, null for no most
+     */
+    #[Test]
+    #[DataProvider('providePatternsAndTheLengthsOfTheirMatches')]
+    public function test_the_lengths_named_hold_every_match(string $pattern, array $range, string $named): void
+    {
+        for ($seed = 1; $seed <= 12; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern);
+
+            $this->assertSame(1, preg_match($pattern, $sample, $matches), var_export($sample, true));
+            $this->assertGreaterThanOrEqual($range[0], \strlen($matches[0]), var_export($sample, true));
+            $this->assertLessThanOrEqual($range[1] ?? \PHP_INT_MAX, \strlen($matches[0]), var_export($sample, true));
+        }
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, 0, $range[0] - 1);
+            $this->fail('A sample shorter than every match was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringContainsString(': its matches hold '.$named, $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, range: array{0: int, 1: int|null}, named: non-empty-string}>
+     */
+    public static function providePatternsAndTheLengthsOfTheirMatches(): iterable
+    {
+        yield 'a reference to a group of two' => ['pattern' => '/^(..)\1$/', 'range' => [4, 4], 'named' => '4 bytes.'];
+        yield 'a reference to an open group' => ['pattern' => '/^(\w+)@\1$/', 'range' => [3, null], 'named' => '3 bytes or more.'];
+        yield 'a reference by name' => ['pattern' => '/^(?<q>[\'"])x\k<q>$/', 'range' => [3, 3], 'named' => '3 bytes.'];
+        yield 'a relative reference' => ['pattern' => '/^(a)(bc)\g{-1}$/', 'range' => [5, 5], 'named' => '5 bytes.'];
+        yield 'a reference to one of two branches' => ['pattern' => '/^(a|bcd)-\1$/', 'range' => [3, 7], 'named' => '3 to 7 bytes.'];
+        yield 'a call' => ['pattern' => '/^(\d\d)-(?1)$/', 'range' => [5, 5], 'named' => '5 bytes.'];
+        yield 'a group in a branch reset, whose reference is not counted' => ['pattern' => '/^(?|(ab)|(cde))\1$/', 'range' => [2, null], 'named' => '2 bytes or more.'];
+        yield 'a reference to the group that holds it' => ['pattern' => '/^(a\1?b)+$/', 'range' => [2, null], 'named' => '2 bytes or more.'];
     }
 
     /**
@@ -225,9 +291,56 @@ final class SampleOfLengthTest extends TestCase
      */
     public static function provideWrongBounds(): iterable
     {
-        yield 'a negative fewest' => ['min' => -1, 'max' => null, 'expected' => 'A sample cannot hold -1 characters or more: the fewest it holds cannot be negative.'];
-        yield 'a negative most' => ['min' => 0, 'max' => -2, 'expected' => 'A sample cannot hold 0 to -2 characters: the most it holds cannot be below the fewest.'];
-        yield 'the most below the fewest' => ['min' => 5, 'max' => 3, 'expected' => 'A sample cannot hold 5 to 3 characters: the most it holds cannot be below the fewest.'];
+        yield 'a negative fewest' => ['min' => -1, 'max' => null, 'expected' => 'The fewest a sample of /a+/ holds cannot be negative: -1 was asked for.'];
+        yield 'a negative most' => ['min' => 0, 'max' => -2, 'expected' => 'The most a sample of /a+/ holds cannot be negative: -2 was asked for.'];
+        yield 'both negative' => ['min' => -3, 'max' => -2, 'expected' => 'The fewest a sample of /a+/ holds cannot be negative: -3 was asked for.'];
+        yield 'the most below the fewest' => ['min' => 5, 'max' => 3, 'expected' => 'The most a sample of /a+/ holds cannot be below the fewest: 5 to 3 was asked for.'];
+        yield 'the fewest past the longest sample' => ['min' => 1048577, 'max' => null, 'expected' => 'The fewest a sample of /a+/ holds cannot pass 1048576, the bytes of the longest sample drawn: 1048577 was asked for.'];
+        yield 'the fewest past it, the most too' => ['min' => \PHP_INT_MAX, 'max' => \PHP_INT_MAX, 'expected' => 'The fewest a sample of /a+/ holds cannot pass 1048576, the bytes of the longest sample drawn: '.\PHP_INT_MAX.' was asked for.'];
+    }
+
+    /**
+     * The longest sample drawn holds 1,048,576 bytes: the fewest asked
+     * for may be that, and the most may be any number past it. The word
+     * repeated is long, so that the sample takes few turns to build.
+     */
+    #[Test]
+    public function test_the_lengths_reach_the_longest_sample_drawn(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+        $pattern = '/^(?:\Q'.str_repeat('a', 4096).'\E)+$/';
+
+        foreach ([null, 1048576, 1048577, \PHP_INT_MAX] as $most) {
+            $sample = $generator->generate($pattern, 1048576, $most);
+
+            $this->assertSame(1048576, \strlen($sample), var_export($most, true));
+            $this->assertSame(1, preg_match($pattern, $sample), var_export($most, true));
+        }
+
+        $this->assertSame(3, \strlen($generator->generate('/^a{3}$/', 0, \PHP_INT_MAX)));
+        $this->assertGreaterThanOrEqual(20, \strlen($generator->generate('/^a+$/', 20, \PHP_INT_MAX)));
+        $this->assertSame($generator->generate('/^\w+$/', 20), $generator->generate('/^\w+$/', 20, \PHP_INT_MAX));
+    }
+
+    /**
+     * Under "u" a length counts characters and the longest sample is
+     * counted in bytes: a length within the bound whose characters take
+     * more bytes than it is refused as the sample is built.
+     */
+    #[Test]
+    public function test_characters_of_several_bytes_reach_the_longest_sample_sooner(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+        $pattern = '/^(?:\Q'.str_repeat('é', 2048).'\E)+$/u';
+
+        $sample = $generator->generate($pattern, 524288, 524288);
+        $this->assertSame(1048576, \strlen($sample));
+        $this->assertSame(1, preg_match($pattern, $sample));
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No sample was built: it would pass 1048576 bytes.');
+
+        $generator->generate($pattern, 614400, 614400);
     }
 
     /**
@@ -238,7 +351,7 @@ final class SampleOfLengthTest extends TestCase
     public function test_wrong_bounds_are_told_before_the_pattern_is_read(): void
     {
         $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('A sample cannot hold -3 characters or more');
+        $this->expectExceptionMessageIsOrContains('The fewest a sample of /(/ holds cannot be negative: -3 was asked for.');
 
         (new SampleGenerator())->generate('/(/', -3);
     }
@@ -250,7 +363,7 @@ final class SampleOfLengthTest extends TestCase
     #[Test]
     public function test_the_lengths_are_named_after_the_pattern(): void
     {
-        foreach (['generate' => ['regex', 'minLength', 'maxLength'], 'generateDistinct' => ['regex', 'count', 'minLength', 'maxLength'], 'generateNearMiss' => ['regex', 'minLength', 'maxLength']] as $method => $names) {
+        foreach (['generate' => ['regex', 'minLength', 'maxLength'], 'generateDistinct' => ['regex', 'count', 'minLength', 'maxLength'], 'generateNearMiss' => ['regex', 'minLength', 'maxLength'], 'generateNearMisses' => ['regex', 'count', 'minLength', 'maxLength']] as $method => $names) {
             $parameters = (new \ReflectionMethod(SampleGenerator::class, $method))->getParameters();
 
             $this->assertSame($names, array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters));

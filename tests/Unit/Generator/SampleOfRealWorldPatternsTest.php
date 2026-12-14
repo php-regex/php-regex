@@ -65,9 +65,28 @@ final class SampleOfRealWorldPatternsTest extends TestCase
     {
         /** @var list<array{pattern: string, origin: string}> $rows */
         $rows = require self::PATTERNS;
-        foreach ($rows as $row) {
-            yield $row['pattern'] => $row;
+        foreach ($rows as $index => $row) {
+            // Named by where it was read and its rank in the list: a
+            // pattern is no name a report or a filter can carry.
+            yield \sprintf('#%d %s', $index, $row['origin']) => $row;
         }
+    }
+
+    /**
+     * A data set is named by the file its pattern was read in and its
+     * rank, in characters a report prints as they are.
+     */
+    #[Test]
+    public function test_the_data_sets_are_named_by_their_origin(): void
+    {
+        $names = 0;
+        foreach (self::provideRealWorldPatterns() as $name => $row) {
+            $this->assertMatchesRegularExpression('{^#\d+ [\w.-]+/[\w.-]+ [\w./-]+\.php$}', $name);
+            $this->assertStringEndsWith(' '.$row['origin'], $name);
+            $names++;
+        }
+
+        $this->assertGreaterThan(600, $names);
     }
 
     #[Test]

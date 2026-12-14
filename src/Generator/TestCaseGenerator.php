@@ -67,17 +67,11 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     private const MAX_CASE_LENGTH = 1048576;
 
     /**
-     * The longest matching case a near miss is made of: an edit cuts the
-     * case into its characters, which costs a longer one more memory than
-     * a case is worth.
+     * The longest matching case a near miss is made of: each edit copies
+     * the case and has the engine read it, which costs a longer one more
+     * than a case is worth.
      */
     private const MAX_EDITED_LENGTH = 65536;
-
-    /**
-     * How many edits of a matching case are tried before it is left with
-     * no near miss.
-     */
-    private const EDITS_PER_CASE = 16;
 
     /**
      * Asks the running engine which characters a class holds, and checks
@@ -101,8 +95,9 @@ final class TestCaseGenerator extends AbstractNodeVisitor
      * Visits a RegexNode and generates test cases for its pattern, each one
      * checked against the running engine: preg_match() gives 1 on every
      * matching case and 0 on every non-matching one. A pattern the engine
-     * refuses has no case. The non-matching cases start with a near miss of
-     * each matching case, that case with one edit the engine refuses.
+     * refuses has no case. The non-matching cases start with one near
+     * miss, a matching case with one edit the engine refuses, and go on
+     * with the cases built from the pattern.
      *
      * @param RegexNode $node the `RegexNode` representing the entire regular expression
      *
@@ -136,7 +131,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             $matching = $this->kept($pattern, [...$matching, ...$samples], true);
         }
 
-        $nonMatching = $this->kept($pattern, [...$this->nearMisses($node, $pattern, $matching), ...$candidates['non_matching']], false);
+        $nonMatching = $this->kept($pattern, [...$this->nearMiss($node, $pattern, $matching, $candidates['non_matching']), ...$candidates['non_matching']], false);
         if (\count($nonMatching) < self::MAX_SAMPLES) {
             // Strings near the matching ones, each checked the same way.
             $near = [''];
@@ -637,20 +632,22 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * A near miss of each matching case: the case with one edit, a
-     * character removed, added or changed, or two neighbours swapped, which
-     * the engine refuses. They are the strings a rule lets through by
-     * mistake, and come before what the heuristics build. The edits are
-     * drawn from a fixed seed: the cases of a pattern stay the same.
+     * One near miss: the first matching case that has one, with one edit,
+     * a character removed, added or changed, or two neighbours swapped,
+     * which the engine refuses. It is the string a rule that is too loose
+     * would take, and comes before what the heuristics build, none of
+     * which it repeats. The edits are drawn from a fixed seed: the cases
+     * of a pattern stay the same.
      *
-     * A case past MAX_EDITED_LENGTH is not cut into its characters, and a
-     * case whose edits were all matched has no near miss.
+     * A case past MAX_EDITED_LENGTH is not edited, and a case whose edits
+     * were all matched has no near miss.
      *
-     * @param list<string> $matching
+     * @param list<string>  $matching
+     * @param array<string> $built    the non-matching cases the heuristics built
      *
-     * @return list<string>
+     * @return list<string> the near miss, or none
      */
-    private function nearMisses(RegexNode $node, string $pattern, array $matching): array
+    private function nearMiss(RegexNode $node, string $pattern, array $matching, array $built): array
     {
         if ([] === $matching) {
             return [];
@@ -658,25 +655,21 @@ final class TestCaseGenerator extends AbstractNodeVisitor
 
         $edits = NearMissEdits::of(new PreparedPattern($node));
         $twister = new MersenneTwister(1);
-        $draw = $twister->between(...);
-        $nearMisses = [];
+        // A case the heuristics built is no near miss to add: it is read
+        // as a match, and the next edit is tried.
+        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->engine->match($pattern, $edited)->matched;
         foreach ($matching as $case) {
             if (\strlen($case) > self::MAX_EDITED_LENGTH) {
                 continue;
             }
 
-            for ($tried = 0; $tried < self::EDITS_PER_CASE; $tried++) {
-                // The second half of the edits may put a line break in.
-                $edited = $edits->edited($case, 0, null, $draw, $tried >= self::EDITS_PER_CASE / 2);
-                if (null !== $edited && !\in_array($edited, $nearMisses, true) && false === $this->engine->match($pattern, $edited)->matched) {
-                    $nearMisses[] = $edited;
-
-                    break;
-                }
+            $nearMiss = $edits->ofSample($case, 0, null, $twister->between(...), $matches);
+            if (null !== $nearMiss) {
+                return [$nearMiss];
             }
         }
 
-        return $nearMisses;
+        return [];
     }
 
     /**

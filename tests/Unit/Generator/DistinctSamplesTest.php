@@ -100,7 +100,8 @@ final class DistinctSamplesTest extends TestCase
             $this->fail('Twenty samples were drawn.');
         } catch (SampleGenerationException $exception) {
             $this->assertSame('Only 3 different samples matching /^[a-c]$/ were found, 20 were asked for.', $exception->getMessage());
-            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+            $this->assertSame('regex.generate.tooFew', $exception->errorCode->value);
         }
 
         // No text is added around a match to tell two samples apart.
@@ -120,8 +121,8 @@ final class DistinctSamplesTest extends TestCase
     }
 
     /**
-     * The search is bounded: thirty-two draws for each sample asked for,
-     * and no more.
+     * The search is bounded twice: thirty-two draws for each sample asked
+     * for, and no more.
      */
     #[Test]
     public function test_the_search_stops_after_thirty_two_draws_a_sample(): void
@@ -137,11 +138,73 @@ final class DistinctSamplesTest extends TestCase
         (new SampleGenerator(seed: 3))->generateDistinct('/^(?:yes|no)$/', 3);
     }
 
+    /**
+     * The other bound holds whatever the count: the search ends once draw
+     * after draw brings nothing new, a number of draws that does not grow
+     * with the count asked for. Oracle: "/^\d$/" matches the ten digits,
+     * and each of them before a line break, which no sample holds.
+     */
     #[Test]
-    public function test_no_sample_is_asked_for_with_a_count_that_is_not_positive(): void
+    public function test_too_few_is_told_whatever_the_count(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^\d$/', '7'), preg_match('/^\d$/', '77')]);
+
+        foreach ([20000, 1 << 40, \PHP_INT_MAX] as $count) {
+            try {
+                (new SampleGenerator(seed: 1))->generateDistinct('/^\d$/', $count);
+                $this->fail('That many samples were drawn.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame(\sprintf('Only 10 different samples matching /^\d$/ were found, %d were asked for.', $count), $exception->getMessage());
+                $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+            }
+        }
+    }
+
+    /**
+     * The search does not end before every match of a pattern is drawn,
+     * where they are as many as asked for: the last of them is drawn
+     * after hundreds of draws that bring nothing new.
+     */
+    #[Test]
+    #[DataProvider('provideEveryMatch')]
+    public function test_every_match_of_a_pattern_is_found(string $pattern, int $count): void
+    {
+        foreach ([1, 2, 3] as $seed) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, $count);
+
+            $this->assertCount($count, array_unique($samples), \sprintf('Seed %d.', $seed));
+            foreach ($samples as $sample) {
+                $this->assertSame(1, preg_match($pattern, $sample), var_export($sample, true));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, count: int}>
+     */
+    public static function provideEveryMatch(): iterable
+    {
+        yield 'a hundred lengths' => ['pattern' => '/^a{1,100}$/', 'count' => 100];
+        yield 'two letters' => ['pattern' => '/^[a-z]{2}$/', 'count' => 676];
+    }
+
+    /**
+     * No sample is asked for with a count of none; a negative count is
+     * the caller's mistake, as a negative length is.
+     */
+    #[Test]
+    public function test_the_count_is_none_or_more(): void
     {
         $this->assertSame([], (new SampleGenerator())->generateDistinct('/a+/', 0));
-        $this->assertSame([], (new SampleGenerator())->generateDistinct('/a+/', -4));
+
+        try {
+            (new SampleGenerator())->generateDistinct('/a+/', -4);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('The count of samples of /a+/ cannot be negative: -4 was asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
+            $this->assertSame('regex.generate.invalidCount', $exception->errorCode->value);
+        }
     }
 
     /**
@@ -163,6 +226,14 @@ final class DistinctSamplesTest extends TestCase
             $this->fail('A length no match has was taken.');
         } catch (SampleGenerationException $exception) {
             $this->assertStringContainsString('its matches hold 3 bytes', $exception->getMessage());
+        }
+
+        // Of two arguments at fault, the first is told.
+        try {
+            (new SampleGenerator())->generateDistinct('/(/', -1, minLength: -1);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
         }
 
         $this->expectException(ParserException::class);

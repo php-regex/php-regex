@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Generator;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -26,7 +27,8 @@ use PHPUnit\Framework\TestCase;
  * A near miss is a string the pattern refuses, one edit away from a string
  * it matches: a character removed, added or changed, or two neighbours
  * swapped. It is what a negative test case is made of: close enough to a
- * match that only the rule under test refuses it.
+ * match that only the rule under test refuses it. A pattern that has none
+ * says so: no other string is given in its place.
  */
 final class NearMissTest extends TestCase
 {
@@ -75,6 +77,50 @@ final class NearMissTest extends TestCase
         yield 'a line that takes any character but a newline' => ['pattern' => '/^.+$/', 'alphabet' => [...$letters, ' ', '1']];
         yield 'a lookahead' => ['pattern' => '/^(?=.*\d)[a-z0-9]{6,}$/', 'alphabet' => [...$letters, ...$digits]];
         yield 'the start of the match moved past its end' => ['pattern' => '/(?(DEFINE)(?<sneaky>b\K))a(?=(?&sneaky))/', 'alphabet' => $letters];
+        yield 'word characters' => ['pattern' => '/^\w+$/', 'alphabet' => [...$letters, ...$digits, '_']];
+        yield 'one more character alone is refused' => ['pattern' => '/^.{0,5}$/s', 'alphabet' => $letters];
+        yield 'one fewer alone is refused' => ['pattern' => '/^.{2,}$/s', 'alphabet' => $letters];
+        yield 'a class that refuses what the pattern writes' => ['pattern' => '/^[^@,;]+$/', 'alphabet' => $letters];
+        yield 'a word the rule forbids' => ['pattern' => '/^(?!.*admin)[a-z]{3,}$/', 'alphabet' => [...$letters, 'd', 'm', 'i', 'n']];
+    }
+
+    /**
+     * Oracle: "/^.{0,5}$/s" matches every string of five characters or
+     * fewer, so the one string it refuses near a match holds six: a
+     * sample of five with a character added. "/^.{2,}$/s" refuses one
+     * character alone, a sample of two with one removed.
+     */
+    #[Test]
+    public function test_the_shortest_and_the_longest_samples_are_edited(): void
+    {
+        $this->assertSame([1, 0], [preg_match('/^.{0,5}$/s', "ab\n !"), preg_match('/^.{0,5}$/s', 'abcdef')]);
+        $this->assertSame([1, 0], [preg_match('/^.{2,}$/s', "a\n"), preg_match('/^.{2,}$/s', 'a')]);
+
+        for ($seed = 1; $seed <= 20; $seed++) {
+            $this->assertSame(6, \strlen((new SampleGenerator(seed: $seed))->generateNearMiss('/^.{0,5}$/s')), \sprintf('Seed %d.', $seed));
+            $this->assertSame(1, \strlen((new SampleGenerator(seed: $seed))->generateNearMiss('/^.{2,}$/s')), \sprintf('Seed %d.', $seed));
+        }
+    }
+
+    /**
+     * A near miss of an exact length is a sample of that length with one
+     * character changed for one the pattern refuses, however long the
+     * sample: the character put in is none of the sample's own. Oracle:
+     * the one character that is no word character, changed back to a
+     * letter, gives a string the engine matches.
+     */
+    #[Test]
+    public function test_a_near_miss_of_a_long_exact_length_is_one_edit_from_a_match(): void
+    {
+        foreach ([64, 1000, 4000] as $length) {
+            for ($seed = 1; $seed <= 40; $seed++) {
+                $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss('/^\w+$/', $length, $length);
+
+                $this->assertSame($length, \strlen($nearMiss), \sprintf('Seed %d.', $seed));
+                $this->assertSame(0, preg_match('/^\w+$/', $nearMiss), \sprintf('Seed %d, %d characters.', $seed, $length));
+                $this->assertSame(1, preg_match('/^\w+$/', (string) preg_replace('/\W/', 'a', $nearMiss, 1)), \sprintf('Seed %d, %d characters: more than one edit from a match.', $seed, $length));
+            }
+        }
     }
 
     /**
@@ -130,7 +176,8 @@ final class NearMissTest extends TestCase
         } catch (SampleGenerationException $exception) {
             $this->assertStringContainsString('it matches every string', $exception->getMessage());
             $this->assertStringStartsWith('No near miss of '.$pattern.' was found', $exception->getMessage());
-            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+            $this->assertSame('regex.generate.noNearMiss', $exception->errorCode->value);
         }
     }
 
@@ -162,19 +209,20 @@ final class NearMissTest extends TestCase
         $this->assertSame(0, preg_match('/^a?$/', $nearMiss));
 
         $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('No near miss of /^a?$/ was found: it matches every string');
+        $this->expectExceptionMessageIsOrContains('No near miss of /^a?$/ was found: it matches every string holding 0 bytes that was tried.');
 
         (new SampleGenerator(seed: 1))->generateNearMiss('/^a?$/', 0, 0);
     }
 
     /**
-     * Oracle: "/^(?!.*zz).*$/s" refuses a string that holds "zz" and no
-     * other, and "z" is no character its samples hold: no single edit of
-     * a sample is refused. A string of the pattern's own characters that
-     * the engine refuses is given then.
+     * A rule that forbids a word refuses no single edit of a sample that
+     * holds none of it: the near miss is the word itself, put in a sample,
+     * and the string it is one edit away from holds the word less one
+     * character. Oracle: "/^(?!.*zz).*$/s" refuses "azzb" and matches
+     * "azb".
      */
     #[Test]
-    public function test_a_refused_string_of_the_patterns_characters_where_no_edit_is_refused(): void
+    public function test_a_rule_that_forbids_a_word_has_the_word_one_edit_from_a_match(): void
     {
         $this->assertSame(0, preg_match('/^(?!.*zz).*$/s', 'azzb'));
         $this->assertSame(1, preg_match('/^(?!.*zz).*$/s', 'azb'));
@@ -184,12 +232,14 @@ final class NearMissTest extends TestCase
 
             $this->assertSame(0, preg_match('/^(?!.*zz).*$/s', $nearMiss), var_export($nearMiss, true));
             $this->assertStringContainsString('zz', $nearMiss);
+            $this->assertTrue(self::isOneEditFromAMatch('/^(?!.*zz).*$/s', $nearMiss, ['a', 'z'], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($nearMiss, true)));
             $this->assertSame($nearMiss, (new SampleGenerator(seed: $seed))->generateNearMiss('/^(?!.*zz).*$/s'));
-        }
 
-        $bounded = (new SampleGenerator(seed: 1))->generateNearMiss('/^(?!.*zz).*$/s', 6, 6);
-        $this->assertSame(6, \strlen($bounded));
-        $this->assertStringContainsString('zz', $bounded);
+            $bounded = (new SampleGenerator(seed: $seed))->generateNearMiss('/^(?!.*zz).*$/s', 6, 6);
+            $this->assertSame(6, \strlen($bounded), var_export($bounded, true));
+            $this->assertSame(0, preg_match('/^(?!.*zz).*$/s', $bounded), var_export($bounded, true));
+            $this->assertTrue(self::isOneEditFromAMatch('/^(?!.*zz).*$/s', $bounded, ['a', 'z'], false), \sprintf('Seed %d drew %s, which no edit turns into a match.', $seed, var_export($bounded, true)));
+        }
     }
 
     /**
@@ -227,6 +277,14 @@ final class NearMissTest extends TestCase
     {
         $this->assertSame(0, preg_match('/a^b/', 'ab'));
 
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss('/a^b/', 2, 2);
+            $this->fail('A near miss was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringContainsString('No sample matching /a^b/ was found', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+        }
+
         $this->expectException(SampleGenerationException::class);
         $this->expectExceptionMessageIsOrContains('No sample matching /a^b/ was found');
 
@@ -246,41 +304,245 @@ final class NearMissTest extends TestCase
         $this->requiresPcre2('10.45', $pattern);
         $this->assertFalse(@preg_match($pattern, ''));
 
-        $this->expectException(SampleGenerationException::class);
-        $this->expectExceptionMessageIsOrContains('does not compile it, and nothing else tells what it refuses.');
+        $draws = [
+            static fn (SampleGenerator $generator): string => $generator->generateNearMiss($pattern),
+            static fn (SampleGenerator $generator): array => $generator->generateNearMisses($pattern, 2),
+        ];
+        foreach ($draws as $draw) {
+            try {
+                $draw(new SampleGenerator(seed: 1));
+                $this->fail('A near miss was drawn.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertStringContainsString('does not compile it, and nothing else tells what it refuses.', $exception->getMessage());
+                // The code of a pattern PHP refuses to compile, as validate() gives it.
+                $this->assertSame(ErrorCode::PcreRuntime, $exception->errorCode);
+            }
+        }
+    }
 
-        (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
+    /**
+     * The most may be any number, the largest an integer holds included:
+     * it is counted, and named, as it was asked.
+     */
+    #[Test]
+    public function test_the_most_of_a_near_miss_may_be_any_number(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+
+        $nearMiss = $generator->generateNearMiss('/^a+$/', 2, \PHP_INT_MAX);
+        $this->assertSame(0, preg_match('/^a+$/', $nearMiss));
+        $this->assertGreaterThanOrEqual(2, \strlen($nearMiss));
+
+        try {
+            $generator->generateNearMiss('/^abc$/', 10, \PHP_INT_MAX);
+            $this->fail('No string of ten bytes or more is one edit away from "abc".');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('No near miss of /^abc$/ holding 10 to '.\PHP_INT_MAX.' bytes was found: it is one edit away from a sample, and no sample holding 9 to '.\PHP_INT_MAX.' bytes was found.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
     }
 
     /**
      * Oracle: "/^abc$/" matches three characters and no other number of
-     * them, so no edit of its sample holds ten: a string of ten characters
-     * that the engine refuses is given in its place.
+     * them, so a string one edit away holds two to four: none holds ten,
+     * and no other string of ten characters is given in its place.
      */
     #[Test]
-    public function test_a_length_no_edit_of_a_sample_holds_gives_a_refused_string_of_that_length(): void
+    public function test_a_length_no_edit_of_a_sample_holds_has_no_near_miss(): void
     {
         $this->assertSame(1, preg_match('/^abc$/', 'abc'));
         $this->assertSame(0, preg_match('/^abc$/', 'abcabcabca'));
 
-        for ($seed = 1; $seed <= 5; $seed++) {
-            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss('/^abc$/', 10, 10);
-
-            $this->assertSame(10, \strlen($nearMiss), var_export($nearMiss, true));
+        foreach ([2, 3, 4] as $length) {
+            $nearMiss = (new SampleGenerator(seed: 1))->generateNearMiss('/^abc$/', $length, $length);
+            $this->assertSame($length, \strlen($nearMiss));
             $this->assertSame(0, preg_match('/^abc$/', $nearMiss));
-            $this->assertSame($nearMiss, (new SampleGenerator(seed: $seed))->generateNearMiss('/^abc$/', 10, 10));
         }
+
+        foreach ([[10, 10, '10 bytes', '9 to 11 bytes'], [5, null, '5 bytes or more', '4 bytes or more'], [0, 1, '0 to 1 byte', '0 to 2 bytes']] as [$min, $max, $asked, $around]) {
+            try {
+                (new SampleGenerator(seed: 1))->generateNearMiss('/^abc$/', $min, $max);
+                $this->fail('A string that is no near miss was given.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame(\sprintf('No near miss of /^abc$/ holding %s was found: it is one edit away from a sample, and no sample holding %s was found.', $asked, $around), $exception->getMessage());
+                $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+            }
+        }
+    }
+
+    /**
+     * Without "u" the pattern reads bytes, and an edit is of one byte: it
+     * may cut a character of several bytes in two. Oracle: one edit of a
+     * byte of the near miss gives the five bytes the engine matches.
+     */
+    #[Test]
+    public function test_without_u_an_edit_is_of_one_byte(): void
+    {
+        $cut = 0;
+        for ($seed = 1; $seed <= 30; $seed++) {
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss('/^café$/');
+
+            $this->assertSame(0, preg_match('/^café$/', $nearMiss));
+            $this->assertTrue(self::isOneEditFromAMatch('/^café$/', $nearMiss, ['c', 'a', 'f', "\xc3", "\xa9"], false), bin2hex($nearMiss));
+            $cut += mb_check_encoding($nearMiss, 'UTF-8') ? 0 : 1;
+
+            $this->assertTrue(mb_check_encoding((new SampleGenerator(seed: $seed))->generateNearMiss('/^café$/u'), 'UTF-8'), 'Under "u" a near miss is UTF-8.');
+        }
+
+        $this->assertGreaterThan(0, $cut);
     }
 
     #[Test]
     public function test_wrong_bounds_are_the_callers_mistake(): void
     {
+        $draws = [
+            static fn (SampleGenerator $generator): string => $generator->generateNearMiss('/a+/', 3, 1),
+            static fn (SampleGenerator $generator): array => $generator->generateNearMisses('/a+/', 2, 3, 1),
+        ];
+        foreach ($draws as $draw) {
+            try {
+                $draw(new SampleGenerator());
+                $this->fail('Wrong bounds were taken.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame('The most a near miss of /a+/ holds cannot be below the fewest: 3 to 1 was asked for.', $exception->getMessage());
+                $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $alphabet characters an edit may put back, beside those of the near misses
+     */
+    #[Test]
+    #[DataProvider('provideNearMissCounts')]
+    public function test_the_near_misses_are_as_many_as_asked_and_no_two_alike(string $pattern, int $count, array $alphabet): void
+    {
+        $nearMisses = (new SampleGenerator(seed: 11))->generateNearMisses($pattern, $count);
+
+        $this->assertCount($count, $nearMisses);
+        $this->assertSame(range(0, $count - 1), array_keys($nearMisses), 'A list.');
+        $this->assertCount($count, array_unique($nearMisses));
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(0, preg_match($pattern, $nearMiss), var_export($nearMiss, true));
+            $this->assertTrue(self::isOneEditFromAMatch($pattern, $nearMiss, $alphabet, false), var_export($nearMiss, true));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, count: int, alphabet: list<string>}>
+     */
+    public static function provideNearMissCounts(): iterable
+    {
+        $digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+        yield 'one' => ['pattern' => '/^\d{4}$/', 'count' => 1, 'alphabet' => $digits];
+        yield 'a data set' => ['pattern' => '/^[A-Z]{3}-\d{4}$/', 'count' => 30, 'alphabet' => [...$digits, 'A', 'M', 'Z', '-']];
+        yield 'of a pattern with one sample' => ['pattern' => '/^abc$/', 'count' => 12, 'alphabet' => ['a', 'b', 'c']];
+        yield 'digits alone, which are numbers as keys' => ['pattern' => '/^\d{5}$/', 'count' => 40, 'alphabet' => $digits];
+    }
+
+    /**
+     * The first is the near miss generateNearMiss() draws for the seed,
+     * and the others go on from it: the same seed draws the same list.
+     */
+    #[Test]
+    public function test_a_seed_draws_the_same_near_misses(): void
+    {
+        $generator = new SampleGenerator(seed: 5);
+        $nearMisses = $generator->generateNearMisses('/^[a-z]{3}-\d{2}$/', 10);
+
+        $this->assertSame($nearMisses, $generator->generateNearMisses('/^[a-z]{3}-\d{2}$/', 10));
+        $this->assertSame($nearMisses, (new SampleGenerator(seed: 5))->generateNearMisses('/^[a-z]{3}-\d{2}$/', 10));
+        $this->assertSame($nearMisses[0], (new SampleGenerator(seed: 5))->generateNearMiss('/^[a-z]{3}-\d{2}$/'));
+        $this->assertSame(\array_slice($nearMisses, 0, 4), (new SampleGenerator(seed: 5))->generateNearMisses('/^[a-z]{3}-\d{2}$/', 4), 'A shorter list is the start of a longer one.');
+        $this->assertNotSame($nearMisses, (new SampleGenerator(seed: 6))->generateNearMisses('/^[a-z]{3}-\d{2}$/', 10));
+
+        // Seeds next to one another draw other strings, not the same ones in another order.
+        $sets = [];
+        foreach ([0, 1, 2, 3] as $seed) {
+            $drawn = (new SampleGenerator(seed: $seed))->generateNearMisses('/^[a-z]{3}-\d{2}$/', 4);
+            sort($drawn);
+            $sets[] = implode("\n", $drawn);
+        }
+        $this->assertCount(4, array_unique($sets));
+    }
+
+    #[Test]
+    public function test_the_near_misses_hold_the_length_asked_for(): void
+    {
+        $nearMisses = (new SampleGenerator(seed: 2))->generateNearMisses('/^[a-z]{3,8}$/', 12, minLength: 8, maxLength: 9);
+
+        $this->assertCount(12, array_unique($nearMisses));
+        foreach ($nearMisses as $nearMiss) {
+            $this->assertSame(0, preg_match('/^[a-z]{3,8}$/', $nearMiss), var_export($nearMiss, true));
+            $this->assertContains(\strlen($nearMiss), [8, 9]);
+        }
+    }
+
+    /**
+     * Oracle: "/^[ab]?$/" matches the empty string, "a", "b" and each of
+     * them before a line break: of the strings of one character at most,
+     * it refuses those of one character that is neither. The edits put in
+     * a handful of characters, so a handful of near misses are found, and
+     * the search ends whatever the count.
+     */
+    #[Test]
+    public function test_fewer_near_misses_than_asked_for_says_how_many_were_found(): void
+    {
+        $this->assertSame([1, 1, 1, 0, 0], [preg_match('/^[ab]?$/', ''), preg_match('/^[ab]?$/', 'a'), preg_match('/^[ab]?$/', "\n"), preg_match('/^[ab]?$/', '!'), preg_match('/^[ab]?$/', 'c')]);
+
+        foreach ([400, 100000, \PHP_INT_MAX] as $count) {
+            try {
+                (new SampleGenerator(seed: 1))->generateNearMisses('/^[ab]?$/', $count, 0, 1);
+                $this->fail('That many near misses were drawn.');
+            } catch (SampleGenerationException $exception) {
+                $this->assertMatchesRegularExpression('{^Only [2-9] different near misses of /\^\[ab\]\?\$/ were found, '.$count.' were asked for\.$}', $exception->getMessage());
+                $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+                $this->assertSame('regex.generate.tooFew', $exception->errorCode->value);
+            }
+        }
+    }
+
+    /**
+     * A pattern with no near miss says so, however many are asked for.
+     */
+    #[Test]
+    public function test_no_near_miss_at_all_is_not_too_few(): void
+    {
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No near miss of /.*/s was found: it matches every string that was tried.');
+
+        (new SampleGenerator(seed: 1))->generateNearMisses('/.*/s', 3);
+    }
+
+    /**
+     * No near miss is asked for with a count of none; a negative count is
+     * the caller's mistake, as a negative length is. The pattern and the
+     * bounds are judged first, whatever the count.
+     */
+    #[Test]
+    public function test_the_count_of_near_misses_is_none_or_more(): void
+    {
+        $this->assertSame([], (new SampleGenerator())->generateNearMisses('/^a+$/', 0));
+
         try {
-            (new SampleGenerator())->generateNearMiss('/a+/', 3, 1);
+            (new SampleGenerator())->generateNearMisses('/^a+$/', -4);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('The count of near misses of /^a+$/ cannot be negative: -4 was asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
+        }
+
+        try {
+            (new SampleGenerator())->generateNearMisses('/^a+$/', 0, minLength: 4, maxLength: 2);
             $this->fail('Wrong bounds were taken.');
         } catch (SampleGenerationException $exception) {
             $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
         }
+
+        $this->expectException(ParserException::class);
+
+        (new SampleGenerator())->generateNearMisses('/(/', 0);
     }
 
     /**
