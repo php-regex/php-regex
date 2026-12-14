@@ -153,15 +153,29 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
     private bool $warnedOfALineStart = false;
 
+    private bool $warnedOfLinesInsideCrLf = false;
+
     /**
      * @var array<int, bool> whether each repeat printed is lazy where it stands, U swapping greedy and lazy in its scope alone, keyed by its object id
      */
     private array $lazyRepeats = [];
 
+    /**
+     * The release of Rust's regex crate the pattern is written for, null
+     * for Go.
+     */
+    private readonly ?RustRegexRelease $release;
+
+    /**
+     * @var array<int, list<array{NodeInterface, int, int}>> where each node printed stands in what its parent wrote, and how long it is there, keyed by the parent's object id
+     */
+    private array $written = [];
+
     public function __construct(TranspileContext $context, private readonly LinearTimeEngine $engine)
     {
         parent::__construct($context);
         $this->inert = new InertCommitments();
+        $this->release = LinearTimeEngine::Rust === $engine ? RustRegexRelease::of($context->options->rustRegexVersion) : null;
     }
 
     /**
@@ -185,6 +199,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $this->inert = InertCommitments::of($node);
         $this->mayReadLines = $this->multiline || str_contains($this->source, '(?');
         $this->lazyRepeats = [];
+        $this->written = [];
 
         $printed = $node->pattern->accept($this);
         $divergence = EmptyRepetition::firstDivergence($node, $this->engine, $this->lazyRepeats);
@@ -198,6 +213,12 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             $this->unsupported(\sprintf('%s repeats an item %d times at most, the counts of the repeats it stands in multiplied.', $this->engine->label(), $limit), $repeat);
         }
 
+        if (true === $this->release?->mayStartAMatchLate()) {
+            // Whichever literal the crate looks for first decides: nothing
+            // in the pattern tells, and no spelling keeps it from looking.
+            $this->context->addLastNote('Before 1.13.1 the regex crate may report a match that starts too late: "(baa|a+)" finds "aa" in "xbaax", where PCRE finds "baa", and no spelling of a pattern avoids it. regex-automata 0.4.16 fixes it: run "cargo update -p regex-automata" (regex 1.10 or later), then name regex 1.13.1 or later as the version to write for, and this note goes.');
+        }
+
         return $printed;
     }
 
@@ -205,11 +226,18 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitAlternation(AlternationNode $node): string
     {
         $alternatives = [];
+        $written = [];
+        $at = 0;
         foreach ($node->alternatives as $alternative) {
-            $alternatives[] = $alternative->accept($this);
+            $printed = $alternative->accept($this);
+            $alternatives[] = $printed;
+            $written[] = [$alternative, $at, \strlen($printed)];
+            $at += \strlen($printed) + 1;
         }
 
-        return implode($this->inCharClass ? '' : '|', $alternatives);
+        $this->written[spl_object_id($node)] = $written;
+
+        return $this->inCharClass ? implode('', $alternatives) : $this->withoutASharedRepeat($node, implode('|', $alternatives));
     }
 
     #[\Override]
@@ -220,10 +248,20 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         $outer = $this->textFollows;
         $after = $this->mayReadLines ? $this->textAfterEach($node->children) : [];
         $result = '';
-        foreach ($node->children as $index => $child) {
+        $written = [];
+        for ($index = 0; $index < \count($node->children); $index++) {
+            $child = $node->children[$index];
             $this->textFollows = $outer || ($after[$index] ?? false);
-            $result .= $child->accept($this);
+            // The assertion that tells a word start from a word end is read
+            // with the "\b" before it.
+            $edge = $this->wordEdge($child, $node->children[$index + 1] ?? null, $child);
+            $printed = $edge ?? $child->accept($this);
+            $written[] = [$child, \strlen($result), \strlen($printed)];
+            $result .= $printed;
+            $index += null === $edge ? 0 : 1;
         }
+
+        $this->written[spl_object_id($node)] = $written;
 
         return $result;
     }
@@ -244,8 +282,18 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
             $child = $node->child->accept($this);
             $this->restoreScope($scope);
+            $this->written[spl_object_id($node)] = [[$node->child, 3, \strlen($child)]];
 
             return '(?:'.$child.')';
+        }
+
+        if (GroupType::NonCapturing === $node->type && $node->child instanceof SequenceNode && 2 === \count($node->child->children)) {
+            // "[[:<:]]" and "[[:>:]]", which the parser reads as PCRE2 does:
+            // "(?:\b(?=\w))" and "(?:\b(?<=\w))".
+            $edge = $this->wordEdge($node->child->children[0], $node->child->children[1], $node);
+            if (null !== $edge) {
+                return $edge;
+            }
         }
 
         $this->refuseNonAtomic($node, $this->engine->label());
@@ -268,13 +316,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $child = $node->child->accept($this);
         $this->restoreScope($scope);
-
-        return match ($node->type) {
-            GroupType::Capturing => '('.$child.')',
-            GroupType::Named => '(?P<'.(string) $node->name.'>'.$child.')',
-            GroupType::Atomic => $this->plainCommitment('(?:'.$child.')', 'the atomic group'),
-            default => '(?:'.$child.')',
+        $opening = match ($node->type) {
+            GroupType::Capturing => '(',
+            GroupType::Named => '(?P<'.(string) $node->name.'>',
+            default => '(?:',
         };
+        $this->written[spl_object_id($node)] = [[$node->child, \strlen($opening), \strlen($child)]];
+
+        return GroupType::Atomic === $node->type ? $this->plainCommitment($opening.$child.')', 'the atomic group') : $opening.$child.')';
     }
 
     #[\Override]
@@ -292,7 +341,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         $repeated = $node->node->accept($this);
-        if ($node->node instanceof SequenceNode || $node->node instanceof AlternationNode) {
+        $grouped = $node->node instanceof SequenceNode || $node->node instanceof AlternationNode;
+        $this->written[spl_object_id($node)] = [[$node->node, $grouped ? 3 : 0, \strlen($repeated)]];
+        if ($grouped) {
             $repeated = '(?:'.$repeated.')';
         }
 
@@ -402,6 +453,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
                 $this->warnOfALineStart($node);
             }
 
+            $this->warnOfLinesInsideCrLf();
+
             return $this->scoped('^', 'm', $this->multiline);
         }
 
@@ -410,6 +463,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         if (!$this->multiline && !$this->dollarEndOnly) {
             $this->warnOfAnEnd($node, 'Without the D flag "$"', 'Add D, which leaves "$" the end alone, and the two agree.');
         }
+
+        $this->warnOfLinesInsideCrLf();
 
         return $this->scoped('$', 'm', $this->multiline);
     }
@@ -463,6 +518,14 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             }
 
             $members = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+            $alone = 1 === \count($members) && $members[0] instanceof UnicodePropNode ? $this->named($members[0]) : ['', true];
+            $assigned = $this->assignedBesides($alone[0]);
+            if (null !== $assigned && !$alone[1]) {
+                // Go's "\p{C}" or "\p{Cn}" alone in a class: the class that
+                // leaves the other categories out, or holds them.
+                return $this->caseScoped('['.($node->isNegated ? '' : '^').$assigned.']', false);
+            }
+
             $written = '';
             $folded = '';
             $unfolded = '';
@@ -527,14 +590,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         // A class that holds a property has had the warning already.
         $this->warnOfASetPastAscii($node);
 
-        $prop = $node->hasBraces ? trim($node->prop, '{}') : $node->prop;
-        $negated = str_starts_with($prop, '^');
-        $prop = ltrim($prop, '^');
-        if ('' === $prop) {
-            return $this->unsupported('Empty Unicode property is not supported in '.$this->engine->label().'.', $node);
-        }
-
-        $name = $this->property($prop, $node);
+        [$name, $negated] = $this->named($node);
         if ($this->caseless && \in_array($name, ['Lu', 'Ll', 'Lt'], true)) {
             return $this->unsupported('A case property under /i cannot be carried into '.$this->engine->label().': PCRE2 reads \\p{Lu}, \\p{Ll} and \\p{Lt} as any cased letter from 10.45 and as themselves before.', $node);
         }
@@ -546,6 +602,17 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             }
 
             return $this->caseScoped('['.($negated ? '^' : '').'\p{Lu}\p{Ll}\p{Lt}]', false);
+        }
+
+        $assigned = $this->assignedBesides($name);
+        if (null !== $assigned && !$this->inCharClass) {
+            return $this->caseScoped('['.($negated ? '' : '^').$assigned.']', false);
+        }
+
+        if (null !== $assigned) {
+            // A class that holds the property and nothing else is written by
+            // visitCharClass(), which negates it.
+            return $negated ? $assigned : $this->unsupported('Go regexp has no class inside a class to write "\p{'.$name.'}" with beside other items: it names no unassigned character, and leaves them out of its own \p{C}. Alone, the property is written by the categories it leaves out.', $node);
         }
 
         $printed = ($negated ? '\P{' : '\p{').$name.'}';
@@ -591,6 +658,15 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     #[\Override]
     public function visitPcreVerb(PcreVerbNode $node): string
     {
+        if (null !== $this->release && 'ANYCRLF' === $node->verb && 0 === $node->getStartPosition()) {
+            // The CRLF mode of the crate, which every release from 1.9 has:
+            // the flag stands before the others, "(?Rm)".
+            $this->engineFlags = 'R'.$this->engineFlags;
+            $this->context->requireFlag('R', 'Wrote (*ANYCRLF) as the flag R, the CRLF mode of Rust regex: "." takes neither "\r" nor "\n", and under m "^" and "$" read a line ended by "\r\n", "\r" or "\n".');
+
+            return '';
+        }
+
         return $this->unsupported('PCRE verbs are not supported in '.$this->engine->label().'.', $node);
     }
 
@@ -610,6 +686,79 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     public function visitCallout(CalloutNode $node): string
     {
         return $this->unsupported('Callouts are not supported in '.$this->engine->label().'.', $node);
+    }
+
+    /**
+     * Alternatives for a release of Rust's regex crate that reads an item
+     * all of them start with once for all: the first such item that matches
+     * in more than one way is written another way in the first of them,
+     * with a note that names it.
+     */
+    private function withoutASharedRepeat(AlternationNode $node, string $alternatives): string
+    {
+        $rewrite = true === $this->release?->liftsASharedRepeat() ? SharedRepeatPrefix::rewrite($alternatives, $this->engineFlags) : null;
+        if (null === $rewrite) {
+            return $alternatives;
+        }
+
+        [$rewritten, $from, $length, $writtenLength] = $rewrite;
+        $item = $this->writtenAt($node, $from, $length);
+        // What stands in the alternatives has moved.
+        unset($this->written[spl_object_id($node)]);
+        $this->context->addNote(\sprintf(
+            'Wrote "%s" at offset %d as "%s": every alternative starts with it, and before 1.13.2 the regex crate then reads it once for all of them, which may change the match found. For regex 1.13.2 or later it is written as it is.',
+            substr($this->source, $item->getStartPosition(), $item->getEndPosition() - $item->getStartPosition()),
+            $item->getStartPosition(),
+            substr($rewritten, $from, $writtenLength),
+        ));
+
+        return $rewritten;
+    }
+
+    /**
+     * The innermost node whose text holds the part of what $node wrote
+     * that starts at $from and is $length long.
+     */
+    private function writtenAt(NodeInterface $node, int $from, int $length): NodeInterface
+    {
+        foreach ($this->written[spl_object_id($node)] ?? [] as [$child, $at, $size]) {
+            if ($at <= $from && $from + $length <= $at + $size) {
+                return $this->writtenAt($child, $from - $at, $length);
+            }
+        }
+
+        return $node;
+    }
+
+    /**
+     * The start or the end of a word, "\b(?=\w)" or "\b(?<=\w)", as Rust
+     * regex writes it from 1.10: "\b{start}" or "\b{end}", read in ASCII
+     * as PCRE reads "\b" and "\w" without u. Null for anything else, for
+     * Go, which has neither, and under u, where "\b" is refused.
+     *
+     * @param NodeInterface $where the node a refusal points at
+     */
+    private function wordEdge(NodeInterface $boundary, ?NodeInterface $look, NodeInterface $where): ?string
+    {
+        if (null === $this->release || $this->unicode || !$boundary instanceof AssertionNode || 'b' !== $boundary->value
+            || !$look instanceof GroupNode || null !== $look->flags || !$look->child instanceof CharTypeNode || 'w' !== $look->child->value) {
+            return null;
+        }
+
+        $edge = match ($look->type) {
+            GroupType::LookaheadPositive => 'start',
+            GroupType::LookbehindPositive => 'end',
+            default => null,
+        };
+        if (null !== $edge && !$this->release->readsWordStartAndEnd()) {
+            return $this->unsupported(\sprintf('The %1$s of a word is "\b{%1$s}" in Rust regex from 1.10, and has no spelling before: write the pattern for regex 1.10 or later.', $edge), $where);
+        }
+
+        if (null !== $edge) {
+            $this->noteAsciiTypes();
+        }
+
+        return null === $edge ? null : '(?-u:\b{'.$edge.'})';
     }
 
     /**
@@ -870,6 +1019,44 @@ final class LinearTimePrinter extends AbstractTargetPrinter
     }
 
     /**
+     * The property of a node as the engine names it, and whether the node
+     * negates it, as "\P{L}" and "\p{^L}" do.
+     *
+     * @return array{string, bool}
+     */
+    private function named(UnicodePropNode $node): array
+    {
+        $prop = $node->hasBraces ? trim($node->prop, '{}') : $node->prop;
+        $negated = str_starts_with($prop, '^');
+        $prop = ltrim($prop, '^');
+        if ('' === $prop) {
+            $this->unsupported('Empty Unicode property is not supported in '.$this->engine->label().'.', $node);
+        }
+
+        return [$this->property($prop, $node), $negated];
+    }
+
+    /**
+     * The categories Go writes PCRE's "\p{C}" or "\p{Cn}" by, as the items
+     * of a class; null for another property, and for Rust, which reads
+     * both as PCRE does.
+     *
+     * Go leaves the unassigned characters out of its "\p{C}" and names
+     * none. PCRE's "\p{C}" is every character none of the six other
+     * categories takes, and its "\p{Cn}" every character neither they nor
+     * Go's "\p{C}", the controls, the formats, the private use and the
+     * surrogates, take.
+     */
+    private function assignedBesides(string $name): ?string
+    {
+        if (LinearTimeEngine::Go !== $this->engine || !\in_array($name, ['C', 'Cn'], true)) {
+            return null;
+        }
+
+        return '\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}'.('Cn' === $name ? '\p{C}' : '');
+    }
+
+    /**
      * A property as the engine names it. PCRE2 reads a bare script name as
      * its Script_Extensions (its Script before 10.40) and "sc:" as its
      * Script, and a name loosely. Go knows the general categories by
@@ -883,9 +1070,9 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         if ($separator === \strlen($prop)) {
             $category = JavaScriptProperties::javaScriptName($prop);
             if (null !== $category) {
-                // Go names no unassigned character and leaves it out of
-                // "C"; Rust's text holds no surrogate, and it names none.
-                if (1 !== LibraryPcre::match(self::GENERAL_CATEGORIES, $category) || \in_array($category, LinearTimeEngine::Go === $this->engine ? ['C', 'Cn'] : ['Cs'], true)) {
+                // Rust's text holds no surrogate, and it names none. Go's "C"
+                // and "Cn" are written by assignedBesides().
+                if (1 !== LibraryPcre::match(self::GENERAL_CATEGORIES, $category) || (LinearTimeEngine::Rust === $this->engine && 'Cs' === $category)) {
                     return $this->unsupported('Unsupported Unicode property in '.$this->engine->label().': '.$prop.'.', $node);
                 }
 
@@ -924,6 +1111,21 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $this->unsupported('The script Unknown has no name in '.$this->engine->label().'.', $node);
         }
 
+        // Rust regex reads Unicode 15 up to 1.10 and Unicode 16 from 1.11.
+        // Go reads Unicode 15 from 1.21 to 1.26, and its releases 1.25 and
+        // 1.26 refuse a name that holds an underscore, in any spelling.
+        $added = ScriptNames::addedIn($script);
+        $refusal = match (true) {
+            null !== $this->release && 17 === $added => 'The script '.$script.' came with Unicode 17, which no released Rust regex knows.',
+            null !== $this->release && 16 === $added && !$this->release->readsUnicode16() => 'The script '.$script.' came with Unicode 16, which Rust regex reads from 1.11: write the pattern for regex 1.11 or later.',
+            null === $this->release && null !== $added => \sprintf('The script %s came with Unicode %d, which Go 1.21 to 1.26 do not know: they read Unicode 15.', $script, $added),
+            null === $this->release && str_contains($script, '_') => 'Go 1.25 and 1.26 refuse the script '.$script.', as every script whose name holds an underscore, however it is written.',
+            default => null,
+        };
+        if (null !== $refusal) {
+            return $this->unsupported($refusal, $node);
+        }
+
         if (!$extensions || \in_array($script, ['Common', 'Inherited'], true)) {
             return LinearTimeEngine::Go === $this->engine ? $script : 'sc='.$script;
         }
@@ -953,6 +1155,22 @@ final class LinearTimePrinter extends AbstractTargetPrinter
 
         $this->warnedOfALineStart = true;
         $this->context->addLastWarning(\sprintf('Under m "^" at offset %d does not match after a newline that ends the subject, where %s reads a line start there: the two differ on a subject that ends with a newline.', $node->getStartPosition(), $this->engine->label()));
+    }
+
+    /**
+     * Under (*ANYCRLF) PCRE2 reads a line start after any "\r" and a line
+     * end before any "\n", inside "\r\n" as elsewhere: a match that takes
+     * the "\r" alone, or is looked for from between the two, stands there,
+     * where Rust's CRLF mode reads neither.
+     */
+    private function warnOfLinesInsideCrLf(): void
+    {
+        if (!$this->multiline || !str_starts_with($this->engineFlags, 'R') || $this->warnedOfLinesInsideCrLf) {
+            return;
+        }
+
+        $this->warnedOfLinesInsideCrLf = true;
+        $this->context->addLastWarning('Under (*ANYCRLF) PCRE2 also reads a line start after the "\r" of "\r\n" and a line end before its "\n", where Rust regex reads neither between the two: the two differ on a subject holding "\r\n", as "\s$" under m finds the "\r" of "a\r\nb" in PCRE2 and nothing in Rust regex.');
     }
 
     private function noteCaseSpelled(): void

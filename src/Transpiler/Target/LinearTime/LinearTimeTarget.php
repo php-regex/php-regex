@@ -57,7 +57,15 @@ abstract class LinearTimeTarget implements TargetInterface
             throw new TranspileException('Unsupported PCRE flag(s) for '.$this->engine()->language().': '.implode(', ', $unsupported).'.');
         }
 
-        return LinearTimePrinter::engineFlags($flags);
+        // A flag the pattern itself asks for, as "(*ANYCRLF)" asks Rust for
+        // its CRLF mode, stands before the pattern's own.
+        $required = '';
+        foreach ($context->getRequiredFlags() as $flag => $reason) {
+            $required .= $flag;
+            $context->addNote($reason);
+        }
+
+        return $required.LinearTimePrinter::engineFlags($flags);
     }
 
     abstract protected function engine(): LinearTimeEngine;

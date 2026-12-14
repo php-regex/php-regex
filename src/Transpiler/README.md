@@ -32,6 +32,7 @@ Features
 - Flags are mapped per target: JavaScript keeps `i`, `s`, `u`, gains `u` when Unicode escapes need it, and has `/m`, `/D`, `/x` and `/U` applied while printing; Python keeps `i` and `s`, gains `re.ASCII` without `u`, has `/m`, `/D`, `/x` and `/U` applied while printing, and spells flags inline or as `re` constants; Go and Rust, which have no regex literal, get `m`, `s` and, under `u`, `i` written before the pattern, `(?ims)`; every target drops `/S`, which PHP has ignored since 7.3, with a note
 - Warnings list every rewrite to review, and the first set that takes a byte in PCRE and a character in the target when the pattern has no `u`; notes list the flags applied or dropped
 - A construct the target cannot express without matching otherwise — `\w` under `u` in Python, a possessive quantifier or an atomic group in JavaScript, and in Python unless `pythonVersion` is 3.11 or later, a backreference to a group that may not have matched in JavaScript, a backreference or a lookaround in Go and Rust, whose engines match in linear time — throws a `TranspileException` carrying the position in the pattern
+- A pattern is written for the release it runs on: `pythonVersion` names the oldest Python, `rustRegexVersion` the oldest release of Rust's `regex` crate, and what an older release reads otherwise is written around with a note, or refused with the release that reads it
 - Every target is checked against its own engine: the test suite runs the transpiled patterns in Node, Python, Go's `regexp` and Rust's `regex` crate on the subjects `preg_match()` is run on, and compares the matches and the groups
 
 Installation
@@ -186,6 +187,25 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
   there, and `/\p{Greek}/u` is refused with that advice. Neither names
   Unknown, the script of the characters no script takes: `\p{sc:Unknown}`,
   `\p{Zzzz}` and their other spellings are refused.
+  A script an engine may not know is refused: the scripts Unicode 16 added
+  (`Garay`, `Kirat_Rai`, `Todhri`, …) for Go, whose releases up to 1.26 read
+  Unicode 15, and for a `regex` crate before 1.11; those Unicode 17 added
+  (`Sidetic`, `Tai_Yo`, …) for both, no released crate reading them. Go 1.25
+  and 1.26 also refuse every script whose name holds an underscore, however
+  it is written (`Old_Italic`, `OldItalic`, `Ital`): such a script is
+  refused for Go.
+- The start and the end of a word. `[[:<:]]` and `[[:>:]]`, and what PCRE2
+  reads them as, `\b(?=\w)` and `\b(?<=\w)`, are `(?-u:\b{start})` and
+  `(?-u:\b{end})` for a `regex` crate from 1.10, without `u`. Before 1.10,
+  under `u` and for Go, which has neither, they are refused.
+- Lines. `(*ANYCRLF)` at the start of a pattern, under which a line ends at
+  `\r\n`, `\r` or `\n` and the dot takes neither, is Rust's CRLF mode, the
+  flag `R`, with a note: `/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`. PCRE2 also
+  reads a line start after the `\r` of `\r\n` and a line end before its
+  `\n`, where Rust reads neither between the two: a pattern that reads a
+  line start or a line end under `m` is written with a warning that says so.
+  The other newline conventions are refused, and all of them for Go, which
+  has no such mode.
 
 In two places neither engine can say what PCRE says, and a refusal would
 refuse most patterns: the pattern is written, with a warning. `$` without `m`
@@ -222,10 +242,68 @@ are written.
 Go compiles a count up to 1000, the counts of the repeats it stands in
 multiplied, and names a group with ASCII letters, digits and underscores:
 `/a{1001}/`, `/(?:a{500}){3}/` and `/(?<année>\d+)/u` are refused for Go and
-written for Rust. Go names no unassigned character (`\p{Cn}`), Rust no
-surrogate (`\p{Cs}`). Rust compiles a pattern into a program of 10 MiB at
+written for Rust. Go names no unassigned character, and leaves them out of
+its `\p{C}`: PCRE's `\p{C}` and `\p{Cn}` are written by the categories they
+leave out, `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]` and
+`[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{C}]`, and `\P{C}` and `\P{Cn}` by the
+same classes without the `^`. In a class `\P{C}` and `\P{Cn}` give their
+items; `\p{C}` and `\p{Cn}` are written alone in a class, and refused beside
+other items, Go having no class inside a class. Rust names no surrogate
+(`\p{Cs}`). Rust compiles a pattern into a program of 10 MiB at
 most, which a large count over a class of Unicode passes: `/\w{500}/u` is
 written, and takes `RegexBuilder::size_limit()` raised to compile.
+
+A pattern written for Rust runs on a release of the `regex` crate, which
+`TranspileOptions(rustRegexVersion: '1.10')` names as `pythonVersion` names
+Python's: the oldest release the pattern runs on, as `'1.10'` or `'1.13.2'`,
+from 1.9 on. Left out, it is 1.9. A release above the newest one known,
+1.13.2, reads as it; a string of another shape, a release before 1.9 and
+another major throw `InvalidRegexOptionException`. The other dialects ignore
+it.
+
+| from | what the pattern gains |
+|------|------------------------|
+| 1.9 | the oldest release written for |
+| 1.10 | the start and the end of a word, `\b{start}` and `\b{end}` |
+| 1.11 | the scripts Unicode 16 added |
+| 1.13.1 | no note on a match that may start late |
+| 1.13.2 | nothing written around: the pattern as it is |
+
+Before 1.13.2 the crate reads an item every alternative starts with once
+for all of them, `ab*b|ab*c` as `ab*(?:b|c)`, which changes the match found
+when that item can match in more than one way: in `abbc`, PCRE finds `abb`
+and the crate `abbc`. The first such item is written another way, which the
+crate does not join and which matches the same, with a note that names it.
+Before 1.13.1 the crate may also report a match that starts too late, which
+no spelling avoids: the result carries a note that says so, with the remedy.
+
+```php
+use PHPRegex\Transpiler\TranspileOptions;
+use PHPRegex\Transpiler\Transpiler;
+
+$transpiler = new Transpiler();
+
+// No release named is regex 1.9.
+$result = $transpiler->transpile('/ab*b|ab*c/', 'rust');
+
+echo $result->literal, PHP_EOL;   // r"a(?:b+)?b|ab*c"
+echo $result->notes[0], PHP_EOL;  // Wrote "b*" at offset 1 as "(?:b+)?": every alternative starts with it, and before 1.13.2 the regex crate then reads it once for all of them, which may change the match found. For regex 1.13.2 or later it is written as it is.
+echo $result->notes[1], PHP_EOL;  // Before 1.13.1 the regex crate may report a match that starts too late: "(baa|a+)" finds "aa" in "xbaax", where PCRE finds "baa", and no spelling of a pattern avoids it. regex-automata 0.4.16 fixes it: run "cargo update -p regex-automata" (regex 1.10 or later), then name regex 1.13.1 or later as the version to write for, and this note goes.
+
+$result = $transpiler->transpile('/ab*b|ab*c/', 'rust', new TranspileOptions(rustRegexVersion: '1.13.2'));
+
+echo $result->literal, PHP_EOL;   // r"ab*b|ab*c"
+echo count($result->notes), PHP_EOL; // 0
+
+echo $transpiler->transpile('/[[:<:]]\w+/', 'rust', new TranspileOptions(rustRegexVersion: '1.10'))->literal, PHP_EOL; // r"(?-u:\b{start})[[:word:]]+"
+```
+
+The release to name is the one `Cargo.lock` holds, which `cargo tree -i regex`
+prints, not the requirement of `Cargo.toml`. The crate reads a pattern with
+`regex-syntax` and matches it with `regex-automata`, which the lock pins
+apart from it: a release named stands for the three as Cargo locked them on
+its day. `cargo update -p regex -p regex-syntax -p regex-automata` moves the
+three to the newest, and the release to name is then `1.13.2`.
 
 Every rewrite is reported, and what a target cannot express is refused rather than approximated:
 

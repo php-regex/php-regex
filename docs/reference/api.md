@@ -713,6 +713,18 @@ Notes:
   `$` without `m` or `D` and `\Z` also match before a newline that ends the subject, where the engines read the end alone
   (`Add D`, or write `\z`, and the two agree), and under `m` a `^` that a match may end on (`/^$/m`) does not match
   after a newline that ends the subject, where theirs does.
+  A script an engine may not know is refused: those Unicode 16 added (`\p{sc:Garay}`) for Go, whose releases up to
+  1.26 read Unicode 15, and for a `regex` crate before 1.11, those Unicode 17 added (`\p{sc:Sidetic}`) for both, and
+  for Go every script whose name holds an underscore (`\p{sc:Old_Italic}`, however it is written), which Go 1.25 and
+  1.26 refuse. Go names no unassigned character and leaves them out of its `\p{C}`: `\p{C}` and `\p{Cn}` are written
+  by the categories they leave out (`[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]`, and with `\p{C}` among them for `\p{Cn}`),
+  `\P{C}` and `\P{Cn}` by the same classes without the `^`; in a class the last two give their items, and the first
+  two are written alone there and refused beside other items. For Rust, the start and the end of a word (`[[:<:]]`,
+  `[[:>:]]`, and `\b(?=\w)`, `\b(?<=\w)`, which PCRE2 reads them as) are `(?-u:\b{start})` and `(?-u:\b{end})`
+  without `u`, from regex 1.10, and `(*ANYCRLF)` at the start of the pattern is its CRLF mode, the flag `R`, with a
+  note (`/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`); PCRE2 also reads a line start after the `\r` of `\r\n` and a line end
+  before its `\n`, where Rust reads neither between the two, so a pattern that reads a line start or a line end
+  under `m` there carries a third warning. Go has neither, and both are refused for it.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match
@@ -804,6 +816,22 @@ Notes:
   and is written so where Python's own goes wrong: before 3.11.5, where a possessive repetition inside another runs
   past its end (`/a++/` is `(?>a+)` for `'3.11'`, `a++` for `'3.11.5'`), and over a group, which Python 3.11 to 3.12.7
   and 3.13.0 lose the capture of (`/(a|b)++/` is `(?>(a|b)+)`).
+- `TranspileOptions(rustRegexVersion: '1.10')` names the oldest release of Rust's `regex` crate the pattern runs on
+  (`'1.10'` or `'1.13.2'`, from 1.9 on; a string of another shape, a release before 1.9 and another major throw
+  `InvalidRegexOptionException`). The default `null` is 1.9, and a release above the newest one known, 1.13.2, reads
+  as it. The other dialects ignore it. From 1.10 the start and the end of a word are written, before it they are
+  refused; from 1.11 the scripts Unicode 16 added are written; from 1.13.1 the result no longer carries the note on
+  a match that may start too late (`(baa|a+)` finds `aa` in `xbaax` there, where PCRE finds `baa`; no spelling
+  avoids it, and the note gives the remedy, `cargo update -p regex-automata`); from 1.13.2 nothing is written
+  around. Before 1.13.2 the crate reads an item every alternative starts with once for all of them, which changes
+  the match found when that item can match in more than one way (`ab*b|ab*c` finds `abbc` in `abbc`, where PCRE
+  finds `abb`): the first such item is written another way that matches the same, `/ab*b|ab*c/` as
+  `a(?:b+)?b|ab*c`, with a note in `$result->notes` that names the item, its offset and what it was written as.
+  `X*` is `(?:X+)?`, `X+` is `XX*`, `X?` is `(?:X|)`, `X{n,m}` is `X{n}X{0,m-n}`, each lazy alike, and a group of
+  alternatives has its last one written twice. Two items are the same where the crate reads them the same: `[ab]`
+  and `[ba]`, `a` and `[a]`, an item and the group around it, but never two capturing groups. The release to name
+  is the one `Cargo.lock` holds (`cargo tree -i regex`), with `regex-syntax` and `regex-automata` as Cargo locked
+  them on its day; after `cargo update -p regex -p regex-syntax -p regex-automata` it is `'1.13.2'`.
 - Available targets: `javascript` (alias: `js`), `html_pattern` (alias: `html`) and `python` (alias: `py`).
 - `html_pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
   (`new RegExp("^(?:" + value + ")$", "v")`): an unanchored side is padded with `[\s\S]*`, so the attribute accepts

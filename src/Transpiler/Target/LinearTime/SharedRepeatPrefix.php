@@ -1,0 +1,617 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Transpiler\Target\LinearTime;
+
+use PHPRegex\Parser\Engine\LibraryPcre;
+use PHPRegex\Parser\Hir\CharSet;
+use PHPRegex\Parser\Hir\ClassSetProvider;
+use PHPRegex\Parser\Hir\Utf8;
+use PHPRegex\Parser\Text\Utf8 as Utf8Text;
+
+/**
+ * Finds, in alternatives written for Rust's regex crate, the item every
+ * one of them starts with that the crate reads once for all of them.
+ *
+ * Before regex 1.13.2 (regex-syntax 0.8.12) the crate, where each of the
+ * alternatives is several items and they start with the same ones, takes
+ * those out and keeps the alternatives for what is left: "ab*b|ab*c" is
+ * read as "ab*(?:b|c)". When one of the items taken out matches in more
+ * than one way, the alternatives are no longer tried in their order:
+ * "abbc" is found in "abbc", where "ab*b" alone finds "abb". The first
+ * such item is then written another way in the first alternative, which
+ * the crate reads as another item and leaves where it is.
+ *
+ * The pattern is read as the crate reads it, to compare the items it
+ * compares: characters that follow each other are one item, a set is its
+ * characters and one character when it has no other, a group that does
+ * not capture is what it holds, a count of exactly one is the item alone,
+ * alternatives of single characters are a set, and alternatives inside
+ * alternatives are theirs. The text is the one the printer writes, with
+ * the options it writes: nothing else is expected in it.
+ *
+ * Sets written otherwise are compared by their characters, as the Unicode
+ * tables of the running PCRE2 give them for a property and for the other
+ * cases of a character under "(?i)". Those of the crate may be of another
+ * Unicode version: two sets equal in one alone would be read apart here.
+ *
+ * @internal
+ */
+final class SharedRepeatPrefix
+{
+    /**
+     * The POSIX classes, which the crate reads in ASCII.
+     */
+    private const POSIX_CLASSES = [
+        'alnum' => [[0x30, 0x39], [0x41, 0x5A], [0x61, 0x7A]],
+        'alpha' => [[0x41, 0x5A], [0x61, 0x7A]],
+        'ascii' => [[0x00, 0x7F]],
+        'blank' => [[0x09, 0x09], [0x20, 0x20]],
+        'cntrl' => [[0x00, 0x1F], [0x7F, 0x7F]],
+        'digit' => [[0x30, 0x39]],
+        'graph' => [[0x21, 0x7E]],
+        'lower' => [[0x61, 0x7A]],
+        'print' => [[0x20, 0x7E]],
+        'punct' => [[0x21, 0x2F], [0x3A, 0x40], [0x5B, 0x60], [0x7B, 0x7E]],
+        'space' => [[0x09, 0x0D], [0x20, 0x20]],
+        'upper' => [[0x41, 0x5A]],
+        'word' => [[0x30, 0x39], [0x41, 0x5A], [0x5F, 0x5F], [0x61, 0x7A]],
+        'xdigit' => [[0x30, 0x39], [0x41, 0x46], [0x61, 0x66]],
+    ];
+
+    /**
+     * The properties of one character, which the crate keeps as it.
+     */
+    private const SINGLE_CHARACTERS = ['\p{Zl}' => 0x2028, '\p{Zp}' => 0x2029];
+
+    private const ESCAPED_CHARACTERS = ['t' => 0x09, 'n' => 0x0A, 'f' => 0x0C, 'r' => 0x0D];
+
+    private int $at = 0;
+
+    /**
+     * Whether "(?i)", "(?s)", "(?m)" and "(?u)" are in force where the
+     * reader stands.
+     */
+    private bool $fold;
+
+    private bool $dotAll;
+
+    private bool $lines;
+
+    private bool $unicode = true;
+
+    /**
+     * The first item taken out of alternatives that matches in more than
+     * one way.
+     */
+    private ?RegexSyntaxItem $lifted = null;
+
+    private function __construct(private readonly string $pattern, private readonly string $flags)
+    {
+        $this->fold = str_contains($flags, 'i');
+        $this->dotAll = str_contains($flags, 's');
+        $this->lines = str_contains($flags, 'm');
+    }
+
+    /**
+     * The alternatives with the item written another way, or null when
+     * the crate takes none out that matches in more than one way.
+     *
+     * @param string $alternatives the alternatives as the printer wrote them, "ab*b|ab*c"
+     * @param string $flags        the flags the pattern is given, of "i", "m", "s" and "R"
+     *
+     * @return array{string, int, int, int}|null the alternatives rewritten, where the item started in them, its
+     *                                           length there and the length of what replaces it
+     */
+    public static function rewrite(string $alternatives, string $flags): ?array
+    {
+        $reader = new self($alternatives, $flags);
+        $reader->alternatives();
+        if (null === $reader->lifted) {
+            return null;
+        }
+
+        [$from, $length, $written] = $reader->lifted->writtenAnotherWay($alternatives);
+
+        return [substr_replace($alternatives, $written, $from, $length), $from, $length, \strlen($written)];
+    }
+
+    /**
+     * @return list<RegexSyntaxItem>
+     */
+    private function alternatives(): array
+    {
+        $from = $this->at;
+        $branches = [];
+        do {
+            $lastFrom = $this->at;
+            $branches[] = $this->sequence();
+        } while ($this->take('|'));
+
+        return $this->alternate($branches, $from, $this->at, $lastFrom);
+    }
+
+    /**
+     * Alternatives as the crate builds them: those of an alternative are
+     * taken up, single characters and sets become one set, and the items
+     * every alternative of several starts with are taken out.
+     *
+     * @param list<list<RegexSyntaxItem>> $branches
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private function alternate(array $branches, int $from, int $to, int $lastFrom): array
+    {
+        $flat = [];
+        foreach ($branches as $branch) {
+            if (1 === \count($branch) && RegexSyntaxItem::ALTERNATIVES === $branch[0]->kind) {
+                array_push($flat, ...$branch[0]->bodies);
+            } else {
+                $flat[] = $branch;
+            }
+        }
+
+        if (1 === \count($flat)) {
+            return $flat[0];
+        }
+
+        $set = self::oneSet($flat);
+        if (null !== $set) {
+            return $set;
+        }
+
+        $shared = \count($flat[0]);
+        foreach ($flat as $branch) {
+            $common = 0;
+            while (\count($branch) > 1 && $common < $shared && isset($branch[$common]) && $branch[$common]->equals($flat[0][$common])) {
+                $common++;
+            }
+
+            $shared = $common;
+        }
+
+        if (0 === $shared) {
+            return [RegexSyntaxItem::alternatives($flat, $from, $to, $lastFrom)];
+        }
+
+        $prefix = \array_slice($flat[0], 0, $shared);
+        $this->lifted ??= RegexSyntaxItem::firstOfManyWays($prefix);
+        $suffixes = [];
+        foreach ($flat as $branch) {
+            $suffixes[] = \array_slice($branch, $shared);
+        }
+
+        return self::joined($prefix, $this->alternate($suffixes, $from, $to, $lastFrom));
+    }
+
+    /**
+     * Alternatives that are each one character, or each one set, as the
+     * set the crate makes of them; null for any other.
+     *
+     * @param list<list<RegexSyntaxItem>> $branches
+     *
+     * @return list<RegexSyntaxItem>|null
+     */
+    private static function oneSet(array $branches): ?array
+    {
+        $characters = [];
+        $sets = [];
+        foreach ($branches as $branch) {
+            $item = 1 === \count($branch) ? $branch[0] : null;
+            $codePoints = null !== $item && RegexSyntaxItem::CHARACTERS === $item->kind ? Utf8::decode($item->characters, true) ?? [] : [];
+            if (null !== $item && RegexSyntaxItem::SET === $item->kind) {
+                $sets[] = $item;
+            } elseif (1 === \count($codePoints)) {
+                $characters[] = [$codePoints[0], $codePoints[0]];
+            } else {
+                return null;
+            }
+        }
+
+        if ([] === $sets) {
+            return self::ofSet('', CharSet::fromRanges($characters));
+        }
+
+        return [] === $characters ? [RegexSyntaxItem::union($sets)] : null;
+    }
+
+    /**
+     * @return list<RegexSyntaxItem>
+     */
+    private function sequence(): array
+    {
+        $items = [];
+        while (!\in_array($this->peek(), ['', '|', ')'], true)) {
+            $from = $this->at;
+            $items = self::joined($items, $this->repeated($this->atom(), $from));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Items after others, as the crate keeps them: characters that follow
+     * characters are one run.
+     *
+     * @param list<RegexSyntaxItem> $items
+     * @param list<RegexSyntaxItem> $more
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private static function joined(array $items, array $more): array
+    {
+        foreach ($more as $item) {
+            $last = [] === $items ? null : $items[\count($items) - 1];
+            if (null !== $last && RegexSyntaxItem::CHARACTERS === $last->kind && RegexSyntaxItem::CHARACTERS === $item->kind) {
+                $items[\count($items) - 1] = RegexSyntaxItem::characters($last->characters.$item->characters);
+            } else {
+                $items[] = $item;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * What a quantifier makes of the item before it, as the crate does: an
+     * item that only matches empty is repeated once at most, one repeated
+     * no time is nothing and one repeated exactly once is itself.
+     *
+     * @param list<RegexSyntaxItem> $body
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private function repeated(array $body, int $from): array
+    {
+        $bodyEnd = $this->at;
+        if (1 !== LibraryPcre::match('/\G(?:([*+?])|\{(\d+)(,(\d*))?\})(\??)/', $this->pattern, $quantifier, \PREG_UNMATCHED_AS_NULL, $this->at)) {
+            return $body;
+        }
+
+        $this->at += \strlen((string) $quantifier[0]);
+        [$min, $max] = match ($quantifier[1]) {
+            '*' => [0, null],
+            '+' => [1, null],
+            '?' => [0, 1],
+            default => [(int) $quantifier[2], null === $quantifier[3] ? (int) $quantifier[2] : ('' === $quantifier[4] ? null : (int) $quantifier[4])],
+        };
+        if (RegexSyntaxItem::matchOnlyEmpty($body)) {
+            $min = min($min, 1);
+            $max = min($max ?? 1, 1);
+        }
+
+        if (0 === $max) {
+            return [];
+        }
+
+        return 1 === $min && 1 === $max ? $body : [RegexSyntaxItem::repeat($body, $min, $max, '?' === $quantifier[5], $from, $bodyEnd, $this->at)];
+    }
+
+    /**
+     * @return list<RegexSyntaxItem>
+     */
+    private function atom(): array
+    {
+        $from = $this->at;
+        $character = $this->peek();
+        if ('(' === $character) {
+            return $this->group();
+        }
+
+        if ('[' === $character) {
+            $set = $this->bracketed();
+
+            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set);
+        }
+
+        if ('\\' === $character) {
+            return $this->escaped();
+        }
+
+        $codePoint = $this->next();
+        if ('.' === $character) {
+            $newlines = str_contains($this->flags, 'R') ? [[0x0A, 0x0A], [0x0D, 0x0D]] : [[0x0A, 0x0A]];
+
+            return self::ofSet('', $this->dotAll ? CharSet::universe(true) : CharSet::universe(true)->subtract(CharSet::fromRanges($newlines)));
+        }
+
+        if ('^' === $character || '$' === $character) {
+            return [RegexSyntaxItem::assertion(($this->lines ? 'line ' : '').('^' === $character ? 'start' : 'end'))];
+        }
+
+        return $this->character($codePoint);
+    }
+
+    /**
+     * A group: one that captures is an item of its own, any other is the
+     * items it holds, read under the options it sets.
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private function group(): array
+    {
+        $from = $this->at++;
+        $options = [$this->fold, $this->dotAll, $this->lines, $this->unicode];
+        $captures = '?' !== $this->peek();
+        if (!$captures && 'P' === $this->peek(1)) {
+            $captures = true;
+            $this->at = $this->after('>');
+        } elseif (!$captures) {
+            $set = true;
+            for ($this->at++; !\in_array($flag = $this->peek(), ['', ':'], true); $this->at++) {
+                $set = '-' === $flag ? false : $set;
+                $this->fold = 'i' === $flag ? $set : $this->fold;
+                $this->dotAll = 's' === $flag ? $set : $this->dotAll;
+                $this->lines = 'm' === $flag ? $set : $this->lines;
+                $this->unicode = 'u' === $flag ? $set : $this->unicode;
+            }
+
+            $this->at++;
+        }
+
+        $body = $this->alternatives();
+        $this->take(')');
+        [$this->fold, $this->dotAll, $this->lines, $this->unicode] = $options;
+
+        return $captures ? [RegexSyntaxItem::capture($body, $from)] : $body;
+    }
+
+    /**
+     * @return list<RegexSyntaxItem>
+     */
+    private function escaped(): array
+    {
+        $from = $this->at;
+        $escape = $this->peek(1);
+        if ('p' === $escape || 'P' === $escape) {
+            $set = $this->property();
+
+            return $this->ofReadSet(substr($this->pattern, $from, $this->at - $from), $set);
+        }
+
+        if (\in_array($escape, ['A', 'z', 'b', 'B'], true)) {
+            $this->at += 2;
+            $edge = 'b' === $escape && 1 === LibraryPcre::match('/\G\{(?:start|end)\}/', $this->pattern, $half, 0, $this->at) ? (string) $half[0] : '';
+            $this->at += \strlen($edge);
+
+            return [RegexSyntaxItem::assertion(match ($escape) {
+                'A' => 'start',
+                'z' => 'end',
+                default => ($this->unicode ? '' : 'ASCII ').$escape.$edge,
+            })];
+        }
+
+        return $this->character($this->codePoint());
+    }
+
+    /**
+     * A character: under "(?i)" a letter is the set of its cases. An ASCII
+     * letter has another case; past ASCII the engine tells, when the item
+     * is compared with one written otherwise, and a character that has no
+     * other case is the set of itself.
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private function character(int $codePoint): array
+    {
+        $character = Utf8::character($codePoint, true);
+        $letter = ($codePoint | 0x20) >= 0x61 && ($codePoint | 0x20) <= 0x7A;
+        if (!$this->fold || ($codePoint < 0x80 && !$letter)) {
+            return [RegexSyntaxItem::characters($character)];
+        }
+
+        return [RegexSyntaxItem::set('(?i:'.$character.')', static fn (): ?CharSet => ClassSetProvider::query(\sprintf('[\x{%X}]', $codePoint), true, 'i'))];
+    }
+
+    /**
+     * The code point of the character at the reader, written as itself,
+     * after a backslash or by its number, "\x41" or "\x{1F600}".
+     */
+    private function codePoint(): int
+    {
+        if (!$this->take('\\')) {
+            return $this->next();
+        }
+
+        if (1 === LibraryPcre::match('/\Gx(?:\{([0-9A-Fa-f]+)\}|([0-9A-Fa-f]{2}))/', $this->pattern, $number, \PREG_UNMATCHED_AS_NULL, $this->at)) {
+            $this->at += \strlen((string) $number[0]);
+
+            return (int) hexdec($number[1] ?? (string) $number[2]);
+        }
+
+        $escaped = self::ESCAPED_CHARACTERS[$this->peek()] ?? null;
+        if (null === $escaped) {
+            return $this->next();
+        }
+
+        $this->at++;
+
+        return $escaped;
+    }
+
+    /**
+     * The code point of the character at the reader, which moves past it.
+     */
+    private function next(): int
+    {
+        $width = Utf8Text::width($this->pattern, $this->at);
+        $this->at += $width;
+
+        return (Utf8::decode(substr($this->pattern, $this->at - $width, $width), true) ?? [])[0] ?? 0;
+    }
+
+    /**
+     * A class in brackets: its characters when it names them all, and what
+     * asks the engine for them when it holds a property.
+     *
+     * @return CharSet|(\Closure(): ?CharSet)
+     */
+    private function bracketed(): CharSet|\Closure
+    {
+        $this->at++;
+        $negated = $this->take('^');
+        $named = CharSet::empty();
+        $ranges = [];
+        $asked = [];
+        while (!\in_array($this->peek(), ['', ']'], true)) {
+            if ('[' === $this->peek() && ':' === $this->peek(1)) {
+                $from = $this->at + 2;
+                $this->at = $this->after(':]');
+                $name = substr($this->pattern, $from, $this->at - $from - 2);
+                $class = CharSet::fromRanges(self::POSIX_CLASSES[ltrim($name, '^')] ?? []);
+                $named = $named->union(str_starts_with($name, '^') ? CharSet::universe(true)->subtract($class) : $class);
+
+                continue;
+            }
+
+            $inside = match (true) {
+                '[' === $this->peek() => $this->bracketed(),
+                '\\' === $this->peek() && \in_array($this->peek(1), ['p', 'P'], true) => $this->property(),
+                default => null,
+            };
+            if ($inside instanceof \Closure) {
+                $asked[] = $inside;
+            } elseif (null !== $inside) {
+                $named = $named->union($inside);
+            } else {
+                $low = $this->codePoint();
+                $ranges[] = [$low, '-' === $this->peek() && ']' !== $this->peek(1) && $this->take('-') ? $this->codePoint() : $low];
+            }
+        }
+
+        $this->take(']');
+        $named = $named->union(CharSet::fromRanges($ranges));
+        $universe = CharSet::universe(true);
+        // Under "(?i)" the engine tells the other cases, before the class
+        // is negated: but for one character, read as a character is.
+        $fold = $this->fold && ($negated || [] !== $asked || 1 !== \count($named->ranges) || $named->ranges[0][0] !== $named->ranges[0][1]);
+        if ([] === $asked && !$fold) {
+            return $negated ? $universe->subtract($named) : $named->intersect($universe);
+        }
+
+        return static function () use ($named, $asked, $negated, $fold, $universe): ?CharSet {
+            $set = $named;
+            foreach ($asked as $ask) {
+                $more = $ask();
+                $set = null === $set || null === $more ? null : $set->union($more);
+            }
+
+            $set = $fold && null !== $set ? self::folded($set) : $set;
+
+            return $negated && null !== $set ? $universe->subtract($set) : $set?->intersect($universe);
+        };
+    }
+
+    /**
+     * A property, "\p{L}" or "\P{sc=Greek}": the engine tells its
+     * characters, by the name PCRE2 reads. Under "(?i)" the crate adds the
+     * other cases of the property before it takes its complement.
+     *
+     * @return CharSet|(\Closure(): ?CharSet)
+     */
+    private function property(): CharSet|\Closure
+    {
+        $from = $this->at;
+        $this->at = $this->after('}');
+        $written = substr($this->pattern, $from, $this->at - $from);
+        if (isset(self::SINGLE_CHARACTERS[$written])) {
+            return CharSet::single(self::SINGLE_CHARACTERS[$written]);
+        }
+
+        $fold = $this->fold;
+
+        return static function () use ($written, $fold): ?CharSet {
+            if (!$fold) {
+                return ClassSetProvider::query(strtr($written, ['=' => ':']), true, '');
+            }
+
+            $set = ClassSetProvider::query('\p'.strtr(substr($written, 2), ['=' => ':']), true, '');
+            $set = null === $set ? null : self::folded($set);
+
+            return 'P' === $written[1] && null !== $set ? CharSet::universe(true)->subtract($set) : $set;
+        };
+    }
+
+    /**
+     * A set with the other cases of its characters, as PCRE2 folds them.
+     */
+    private static function folded(CharSet $set): ?CharSet
+    {
+        $class = '';
+        foreach ($set->ranges as [$low, $high]) {
+            $class .= \sprintf('\x{%X}-\x{%X}', $low, $high);
+        }
+
+        return ClassSetProvider::query('['.$class.']', true, 'i');
+    }
+
+    /**
+     * A set read from the pattern, under the case rule in force: one
+     * character under "(?i)" is read as a character is.
+     *
+     * @param CharSet|(\Closure(): ?CharSet) $set
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private function ofReadSet(string $written, CharSet|\Closure $set): array
+    {
+        if ($this->fold && $set instanceof CharSet && 1 === \count($set->ranges) && $set->ranges[0][0] === $set->ranges[0][1]) {
+            return $this->character($set->ranges[0][0]);
+        }
+
+        return self::ofSet(($this->fold ? '(?i)' : '').$written, $set);
+    }
+
+    /**
+     * A set as the crate keeps it: one character is that character.
+     *
+     * @param CharSet|(\Closure(): ?CharSet) $set
+     *
+     * @return list<RegexSyntaxItem>
+     */
+    private static function ofSet(string $written, CharSet|\Closure $set): array
+    {
+        if ($set instanceof CharSet && 1 === \count($set->ranges) && $set->ranges[0][0] === $set->ranges[0][1]) {
+            return [RegexSyntaxItem::characters(Utf8::character($set->ranges[0][0], true))];
+        }
+
+        return [RegexSyntaxItem::set($written, $set)];
+    }
+
+    /**
+     * Where the text ends that closes what the reader stands in, the end
+     * of the pattern when nothing does.
+     */
+    private function after(string $closing): int
+    {
+        $at = strpos($this->pattern, $closing, $this->at);
+
+        return false === $at ? \strlen($this->pattern) : $at + \strlen($closing);
+    }
+
+    private function peek(int $ahead = 0): string
+    {
+        return $this->pattern[$this->at + $ahead] ?? '';
+    }
+
+    private function take(string $character): bool
+    {
+        if ($character !== $this->peek()) {
+            return false;
+        }
+
+        $this->at++;
+
+        return true;
+    }
+}

@@ -22,13 +22,48 @@ CHANGELOG
    engines take none: such a repeat whose empty repetition sets a group,
    `/(a?)+/`, or is tried before a longer one, `/(?:a??b?)*/`, is refused.
    Go alone refuses a count past 1000, the counts of the repeats it stands
-   in multiplied, a group named past ASCII, the script extensions PCRE2
-   reads for a bare script name from 10.40, and `\p{Cn}`.
+   in multiplied, a group named past ASCII, and the script extensions PCRE2
+   reads for a bare script name from 10.40.
    Two differences neither engine has the lookahead to write are warned
    of, once per pattern: `$` without `m` or `D` and `\Z` also match before a
    newline that ends the subject, where the engines read the end alone,
    and under `m` a `^` a match may end on does not match after a newline
    that ends the subject, where theirs does.
+ * `TranspileOptions::$rustRegexVersion`, the third argument of the
+   constructor, names the oldest release of Rust's `regex` crate the
+   pattern runs on, as `'1.10'` or `'1.13.2'`, from 1.9 on, the way
+   `$pythonVersion` names Python's. `null` is 1.9; a release above 1.13.2,
+   the newest one known, reads as it; a string of another shape, a release
+   before 1.9 and another major throw `InvalidRegexOptionException`.
+   Before 1.13.2 the crate reads an item every alternative starts with
+   once for all of them, which changes the match found when the item can
+   match in more than one way, `ab*b|ab*c` finding `abbc` in `abbc`: the
+   first such item is written another way that matches the same,
+   `a(?:b+)?b|ab*c`, with a note that names it. Before 1.13.1 the crate
+   may report a match that starts too late, which no spelling avoids: the
+   result carries a note that says so, with the remedy. From 1.10 the
+   start and the end of a word, `[[:<:]]`, `[[:>:]]`, `\b(?=\w)` and
+   `\b(?<=\w)` without `u`, are `(?-u:\b{start})` and `(?-u:\b{end})`,
+   refused before. The scripts Unicode 16 added are written from 1.11 and
+   refused before, and those Unicode 17 added are refused for every
+   release.
+ * `(*ANYCRLF)` at the start of a pattern is written for Rust as its CRLF
+   mode, the flag `R`, with a note: `/(*ANYCRLF)^.+$/m` is `r"(?Rm)^.+$"`.
+   PCRE2 also reads a line start after the `\r` of `\r\n` and a line end
+   before its `\n`, where Rust reads neither between the two: a pattern
+   that reads a line start or a line end under `m` is written with a
+   warning that says so. The other newline conventions stay refused, and
+   all of them for Go.
+ * What a Go from 1.21 to 1.26 does not compile is refused for Go: the
+   scripts Unicode 16 and 17 added, which Go reads from 1.27, and every
+   script whose name holds an underscore, `\p{sc:Old_Italic}`, which Go
+   1.25 and 1.26 refuse however it is written. `\p{C}` and
+   `\p{Cn}`, which Go reads without the unassigned characters or not at
+   all, are written by the categories they leave out,
+   `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}]` and
+   `[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\p{C}]`, `\P{C}` and `\P{Cn}` by the
+   same classes without the `^`; beside other items of a class, where Go
+   has no class inside a class, `\p{C}` and `\p{Cn}` are refused.
  * `Dialect::HtmlPattern` is `html_pattern`, in snake_case as every value
    of the JSON documents, where the 2.0 development snapshots said
    `html-pattern`; `Dialect::fromName()` still reads `html-pattern`.
