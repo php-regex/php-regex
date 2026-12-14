@@ -15,11 +15,11 @@ namespace PHPRegex\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Parser\AbstractNodeVisitor;
-use PHPRegex\Parser\Analysis\GroupNumberingCollector;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Cache\StaticCaches;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Engine\PcreEngine;
+use PHPRegex\Parser\Engine\PcreMatch;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
@@ -48,6 +48,7 @@ use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\PosixClassNode;
 use PHPRegex\Parser\Node\QuantifierNode;
+use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
 use PHPRegex\Parser\Node\RegexNode;
 use PHPRegex\Parser\Node\ScriptRunNode;
@@ -102,6 +103,40 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private const COMMON_CHARACTERS = "aZ09_ .,!+\t\n\x00\u{7f}éÀÿ×αΩЖжאب٣कক中あアク한ก\u{301}\u{200b}\u{2028}\u{a0}\u{3000}€∑«»¿\u{e000}\u{378}😀Ａ\u{ff10}";
 
+    /**
+     * Printable characters, letters, digits and marks in turn: tried first
+     * where a character must also fit what stands beside it.
+     */
+    private const USUAL_CHARACTERS = "a b-c.x,Y:Z!0?1/2_9+@#=*%&~'\"()[]{}<>|\\^\$;\t\n\r";
+
+    /**
+     * What preg_match() warns of when it is given $matches and "\K" moved
+     * the start of the match past its end: the call fails, and the same
+     * call without $matches answers 1.
+     */
+    private const START_PAST_END = 'Get subpatterns list failed';
+
+    /**
+     * The most a counted repeat may ask for, as PCRE2 reads "{n}".
+     */
+    private const MAX_COUNT = 65535;
+
+    /**
+     * How many samples are drawn, at most, for each different one asked for.
+     */
+    private const DRAWS_PER_DISTINCT_SAMPLE = 32;
+
+    /**
+     * How many edits of its samples a near miss is searched among, and how
+     * many strings of the pattern's characters after them.
+     */
+    private const MAX_NEAR_MISS_EDITS = 256;
+
+    /**
+     * How many edits of one sample are tried before another is drawn.
+     */
+    private const EDITS_PER_SAMPLE = 32;
+
     private MersenneTwister $randomizer;
 
     /**
@@ -116,32 +151,46 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     private int $recursionDepth = 0;
 
-    private ?NodeInterface $rootPattern = null;
+    /**
+     * What is known of the pattern samples are drawn from, read once and
+     * kept for the last pattern alone: the next one takes its place. Null
+     * until a pattern is read: a node visited on its own before that is
+     * read with no group around it.
+     */
+    private ?PreparedPattern $pattern = null;
 
     /**
-     * @var array<int, GroupNode>
+     * The fewest and most characters the sample being drawn holds, null
+     * for no most: what generate() was asked. Null where no length is
+     * asked for, and the sample is drawn as the tree alone has it.
+     *
+     * @var array{0: int, 1: int|null}|null
      */
-    private array $groupIndexMap = [];
+    private ?array $bounds = null;
 
     /**
-     * @var array<string, GroupNode>
+     * The fewest and most characters the node about to be drawn holds, so
+     * that the sample holds the length asked for: set by the node around
+     * it, taken by a sequence, a repeat or an alternation, and passed on
+     * by a group. Null where no length is asked for.
+     *
+     * @var array{0: int, 1: int|null}|null
      */
-    private array $namedGroupMap = [];
+    private ?array $wanted = null;
 
     /**
-     * @var array<int, int>
+     * Splits the length asked for across the pattern; built with the first
+     * sample of a length drawn from it.
      */
-    private array $groupNumbers = [];
+    private ?LengthPlan $plan = null;
 
     /**
-     * @var array<string, array<int>> the numbers of the groups each name is given, as they open
+     * Which part takes the length a sequence has to spare: the last that
+     * can, or, when set, the first. A part that takes none or a lot, as an
+     * optional group, cannot take what little the parts before it left:
+     * every second draw of a length gives it all to the first.
      */
-    private array $groupNumbersByName = [];
-
-    /**
-     * @var list<GroupNode> the substring scans of the pattern
-     */
-    private array $scans = [];
+    private bool $eager = false;
 
     private int $lookaheadDraws = 0;
 
@@ -164,13 +213,6 @@ final class SampleGenerator extends AbstractNodeVisitor
      * @var array<int, true> the groups being fitted to the scans that read them
      */
     private array $fitting = [];
-
-    /**
-     * @var array<int, list<NodeInterface>> the bodies each group's capture is scanned with, by group number
-     */
-    private array $scansByGroup = [];
-
-    private int $groupDefinitionCounter = 1;
 
     private bool $unicode = false;
 
@@ -212,9 +254,20 @@ final class SampleGenerator extends AbstractNodeVisitor
     private int $textAhead = 0;
 
     /**
-     * @var array<int, array{0: int, 1: int|null}> the fewest and most characters each node matches, by node id
+     * The sets the next character drawn lies outside, each as a negative
+     * lookahead PCRE reads: "(?![a-z])" after a possessive repeat of the
+     * set, which took every character of it. The first text drawn after
+     * them ends them.
      */
-    private array $lengthRanges = [];
+    private string $nextOutside = '';
+
+    /**
+     * Whether the next character drawn is a word character, after a word
+     * boundary: one where the character before is none, none where it is
+     * one, and "\B" the reverse. Null where no boundary asks. The first
+     * text drawn after it ends it.
+     */
+    private ?bool $nextIsWord = null;
 
     /**
      * Characters found to have a property, by the escape and the mode.
@@ -261,10 +314,27 @@ final class SampleGenerator extends AbstractNodeVisitor
     public function __construct(
         private ?RegexParser $parser = null,
         private readonly int $maxRepetition = 3,
-        private readonly ?int $seed = null,
+        private ?int $seed = null,
     ) {
         $this->engine = new PcreEngine();
-        $this->resetRandomizer($seed);
+        $this->randomizer = new MersenneTwister($seed);
+    }
+
+    /**
+     * Another generator, seeded as asked, which keeps what this one read
+     * of its last pattern: a caller that seeds every sample from a random
+     * source of its own, as the Faker provider does, reads a pattern once.
+     * This one keeps its seed.
+     *
+     * @internal
+     */
+    public function seededWith(int $seed): self
+    {
+        $seeded = clone $this;
+        $seeded->seed = $seed;
+        $seeded->randomizer = new MersenneTwister($seed);
+
+        return $seeded;
     }
 
     /**
@@ -279,93 +349,187 @@ final class SampleGenerator extends AbstractNodeVisitor
      * the property can be drawn or checked.
      *
      * The pattern is read and judged with the parser the generator was
-     * built with.
+     * built with, once: the samples that follow of the same pattern are
+     * drawn from what was read.
      *
-     * @param string $regex The delimited pattern
+     * A sample holds the length asked for, counted as the pattern counts
+     * it: in characters under "u", in bytes otherwise. The pattern decides
+     * what its matches can hold, and no text is added to reach a length
+     * none of them has.
+     *
+     * @param string   $regex     The delimited pattern
+     * @param int      $minLength The fewest characters the sample holds
+     * @param int|null $maxLength The most characters it holds; any number when null
      *
      * @throws ParserException           when the pattern does not parse (a delimiter, flag or syntax fault)
      * @throws LimitException            when the pattern passes a limit of the parser
-     * @throws SampleGenerationException when the pattern parses but is invalid, as a call to a group that does not
-     *                                   exist, holds a property the running engine cannot read as the target does,
-     *                                   more repeats add nothing than a sample may hold, or no sample the running
-     *                                   engine matches was found
+     * @throws SampleGenerationException when a length is negative or the most is below the fewest
+     *                                   (ErrorCode::GenerateInvalidLength); when the pattern parses but is invalid,
+     *                                   as a call to a group that does not exist, holds a property the running
+     *                                   engine cannot read as the target does, more repeats add nothing than a
+     *                                   sample may hold, no match of it has the length asked for, or no sample the
+     *                                   running engine matches was found
      */
-    public function generate(string $regex): string
+    public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        $parser = $this->parser ??= RegexParser::create();
-        $ast = $parser->parse($regex);
-        // A pattern PCRE refuses, as a call to a group that does not exist,
-        // has no sample to draw.
-        $validation = $parser->validate($regex);
-        if (!$validation->isValid) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: %s', $regex, (string) $validation->error), null, $validation->errorCode ?? ErrorCode::GenerateNoMatch);
+        $bounds = self::bounds($minLength, $maxLength);
+        $pattern = $this->prepared($regex);
+        $this->refuseLengthNoMatchHas($pattern, $bounds);
+        $this->restart();
+
+        return $this->drawn($pattern, $bounds);
+    }
+
+    /**
+     * Samples of the pattern, no two alike, in the order drawn: the first
+     * is the one generate() draws, and the others go on from it, so a seed
+     * draws the same list and a shorter list is the start of a longer one.
+     * Each is drawn and checked as generate() draws one, of the length
+     * asked for.
+     *
+     * The search stops after thirty-two draws for each sample asked for: a
+     * pattern with fewer matches than that says how many were found.
+     *
+     * @param string   $regex     The delimited pattern
+     * @param int      $count     How many samples; none where it is not positive
+     * @param int      $minLength The fewest characters each sample holds
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as generate() throws it, or when fewer different samples than asked for
+     *                                   were found
+     *
+     * @return list<string>
+     */
+    public function generateDistinct(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
+    {
+        $bounds = self::bounds($minLength, $maxLength);
+        $pattern = $this->prepared($regex);
+        $this->refuseLengthNoMatchHas($pattern, $bounds);
+        $this->restart();
+
+        $samples = [];
+        for ($draws = 0; \count($samples) < $count && $draws < self::DRAWS_PER_DISTINCT_SAMPLE * $count; $draws++) {
+            $samples[$this->drawn($pattern, $bounds)] = true;
         }
 
-        $target = $parser->target();
-        $checked = ClassSetProvider::spelledFor($regex, $target);
-        if (null === $checked) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        $found = \count($samples);
+        if ($found < $count) {
+            throw new SampleGenerationException(\sprintf('Only %d %s matching %s %s found, %d were asked for.', $found, 1 === $found ? 'sample' : 'different samples', $regex, 1 === $found ? 'was' : 'were', $count));
         }
 
-        $this->target = $target;
-        $this->forgetEmptyRepeats();
-        if (null !== $this->seed) {
-            $this->resetRandomizer($this->seed);
+        // A sample of digits alone is a number as a key: a string again.
+        return array_map(strval(...), array_keys($samples));
+    }
+
+    /**
+     * A near miss: a string the running engine refuses, one edit away from
+     * a sample it matches, a character removed, added or changed, or two
+     * neighbours swapped. It holds the length asked for. A seed draws the
+     * same one.
+     *
+     * Where no edit of a sample is refused, a string of the pattern's own
+     * characters that the engine refuses is given, which no single edit
+     * need turn into a match.
+     *
+     * @param string   $regex     The delimited pattern
+     * @param int      $minLength The fewest characters the near miss holds
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as generate() throws it for a pattern with no sample, or when no string
+     *                                   the engine refuses was found: the pattern matches every string, or every
+     *                                   one of the length asked for
+     */
+    public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
+    {
+        $bounds = self::bounds($minLength, $maxLength) ?? [0, null];
+        $pattern = $this->prepared($regex);
+        if (!$pattern->compiles) {
+            throw new SampleGenerationException(\sprintf('No near miss of %s can be drawn: PCRE2 %s, which runs, does not compile it, and nothing else tells what it refuses.', $regex, PcreTarget::runtime()->pcreVersion));
         }
 
-        try {
-            return $this->checkedSample($regex, $checked, $ast);
-        } finally {
-            $this->target = null;
+        $this->restart();
+
+        // A sample one edit away holds one character more or less at most.
+        $around = [0, null] === $bounds ? null : [max(0, $bounds[0] - 1), null === $bounds[1] ? null : $bounds[1] + 1];
+        $edits = NearMissEdits::of($pattern);
+        $draw = $this->randomInt(...);
+        $checked = (string) $pattern->checked;
+        $sample = '';
+        for ($tried = 0; $tried < self::MAX_NEAR_MISS_EDITS; $tried++) {
+            // A sample is edited a few times, then another one is drawn.
+            if (0 === $tried % self::EDITS_PER_SAMPLE) {
+                $sample = $this->sampleToEdit($pattern, $around);
+            }
+
+            // The second half of the edits may put a line break in the
+            // sample: the first found none the pattern refuses without.
+            $edited = $edits->edited($sample, $bounds[0], $bounds[1], $draw, $tried >= self::MAX_NEAR_MISS_EDITS / 2);
+            if (null !== $edited && false === $this->matched($checked, $edited)->matched) {
+                return $edited;
+            }
         }
+
+        for ($tried = 0; $tried < self::MAX_NEAR_MISS_EDITS; $tried++) {
+            $text = $edits->text($sample, $bounds[0], $bounds[1], $draw);
+            if (false === $this->matched($checked, $text)->matched) {
+                return $text;
+            }
+        }
+
+        throw new SampleGenerationException(\sprintf('No near miss of %s was found: it matches every string%s that was tried.', $regex, [0, null] === $bounds ? '' : ' holding '.self::lengths($bounds, $pattern->unicode)));
     }
 
     #[\Override]
     public function visitRegex(RegexNode $node): string
     {
         // The draws of one generate() share the count of repeats that add
-        // nothing; a tree visited on its own counts from none.
+        // nothing, and what generate() read of the pattern; a tree visited
+        // on its own counts from none, and is read once while it is the
+        // tree visited.
         if (null === $this->target) {
             $this->forgetEmptyRepeats();
+            if (null === $this->pattern || $node !== $this->pattern->tree || null !== $this->pattern->regex) {
+                $this->pattern = new PreparedPattern($node);
+                $this->plan = null;
+            }
         }
 
         // Reset state for this run
         $this->captures = [];
         $this->groupCounter = 1;
         $this->recursionDepth = 0;
-        $this->rootPattern = $node->pattern;
-        $this->groupIndexMap = [];
-        $this->namedGroupMap = [];
-        $this->groupNumbers = [];
-        $this->scans = [];
         $this->lookaheadDraws = 0;
         $this->sequenceDepth = 0;
         $this->sequenceWork = 0;
         $this->accepted = false;
-        $this->groupDefinitionCounter = 1;
         $this->requiredPrefixes = [];
         $this->requiredSuffixes = [];
-        $this->collectGroups($node->pattern);
-        $this->numberGroupsAsPcre($node);
         $this->caseless = str_contains($node->flags, 'i');
         $this->dollarEndsLine = str_contains($node->flags, 'm');
         $this->dotAll = str_contains($node->flags, 's');
         $this->textsBefore = [];
         $this->calls = [];
         $this->textAhead = 0;
-        $this->lengthRanges = [];
-        $this->unicode = str_contains($node->flags, 'u')
-            || 1 === LibraryPcre::match('/^(?:\(\*[A-Z_=0-9]+\))*\(\*UTF8?\)/', $node->source ?? '');
+        $this->nextOutside = '';
+        $this->nextIsWord = null;
+        $this->unicode = $this->pattern->unicode ?? false;
 
         // A seeded sample starts again from the seed; the draws of one
         // generate() go on from one another, generate() seeds them once.
         if (null !== $this->seed && null === $this->target) {
-            $this->resetRandomizer($this->seed);
+            $this->randomizer = $this->randomizer->again();
         }
 
         // Note: Flags (like /i) are ignored, as we generate the sample
-        // from the literal pattern.
+        // from the literal pattern. The length generate() was asked is
+        // asked of the whole pattern.
+        $this->wanted = $this->bounds;
         $sample = $node->pattern->accept($this);
+        $this->wanted = null;
 
         return $this->applyLookaroundHints($sample);
     }
@@ -386,6 +550,19 @@ final class SampleGenerator extends AbstractNodeVisitor
         if ([] === $alternatives) {
             $alternatives = $node->alternatives;
         }
+
+        // And, where a length is asked of it, among those that can hold
+        // it: the one chosen is asked the same length.
+        $wanted = $this->wanted;
+        if (null !== $wanted) {
+            $holding = array_values(array_filter(
+                $alternatives,
+                fn (NodeInterface $alternative): bool => LengthPlan::meets($this->plan?->range($alternative) ?? [0, null], $wanted),
+            ));
+            if ([] !== $holding) {
+                $alternatives = $holding;
+            }
+        }
         $chosenAlt = $alternatives[$this->randomInt(0, \count($alternatives) - 1)];
 
         return $chosenAlt->accept($this);
@@ -394,7 +571,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitSequence(SequenceNode $node): string
     {
-        return $this->generateSequence($node->children);
+        return $this->generateSequence($node);
     }
 
     #[\Override]
@@ -427,12 +604,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         // where "s" lets the dot take one.
         $characters = ['a', 'b', 'c', '1', '2', '3', ' '];
 
-        return $this->getRandomChar($this->dotAll ? [...$characters, "\n"] : $characters);
+        return $this->fitting($this->getRandomChar($this->dotAll ? [...$characters, "\n"] : $characters), $node);
     }
 
     #[\Override]
     public function visitQuantifier(QuantifierNode $node): string
     {
+        $wanted = $this->wanted;
+        $this->wanted = null;
         [$min, $max] = $this->parseQuantifierRange($node);
 
         // What takes no text, optional, need not hold: it adds nothing. It
@@ -443,23 +622,61 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // Pick a random number of repetitions
         // $min and $max are guaranteed to be in the correct order
-        // by parseQuantifierRange()
-        $repeats = ($min === $max) ? $min : $this->randomInt($min, $max);
+        // by parseQuantifierRange(). Where a length is asked of the
+        // repeat, it takes the turns that hold it, past the usual most
+        // where the length asks for them.
+        $turn = [0, null];
+        if (null === $wanted) {
+            $repeats = ($min === $max) ? $min : $this->randomInt($min, $max);
+        } else {
+            $turn = $this->plan?->range($node->node) ?? $turn;
+            [$from, $to] = LengthPlan::turns($wanted, $turn, $min, null === $node->bounds ? 0 : $node->bounds->max, $max, $this->maxRepetition);
+            $repeats = $from === $to ? $from : $this->randomInt($from, $to);
+        }
 
+        // What the turns before added stands before each turn, as the text
+        // of a sequence stands before its children.
         $sample = '';
+        $this->textsBefore[] = &$sample;
         $ahead = $this->textAhead;
-        $each = $this->minLength($node->node);
-        for ($i = 0; $i < $repeats; $i++) {
-            $this->textAhead = $ahead + ($repeats - 1 - $i) * $each;
-            $piece = $node->node->accept($this);
-            if ('' === $piece && ++$this->emptyRepeats > self::MAX_EMPTY_REPEATS) {
-                throw new SampleGenerationException(\sprintf('No sample was built: more than %d repeats added nothing to it.', self::MAX_EMPTY_REPEATS));
-            }
+        // What the turns after one add, at the fewest: nothing after the last.
+        $each = $repeats > 1 ? $this->minLength($node->node) : 0;
+        $done = 0;
 
-            $sample = $this->concatenate($sample, $piece);
-            $this->textAhead = $ahead;
-            if ($this->accepted) {
-                break;
+        try {
+            for ($i = 0; $i < $repeats; $i++) {
+                $this->textAhead = $ahead + ($repeats - 1 - $i) * $each;
+                if (null !== $wanted) {
+                    // What this turn holds, the turns after it counted.
+                    $left = $repeats - 1 - $i;
+                    $this->wanted = LengthPlan::share($wanted, $done, $turn, $left * $turn[0], $this->eager || 0 === $left ? $left * $turn[0] : (null === $turn[1] ? null : $left * $turn[1]));
+                    $piece = $node->node->accept($this);
+                    $this->wanted = null;
+                    $done += $this->textLength($piece);
+                } else {
+                    $piece = $node->node->accept($this);
+                }
+                if ('' === $piece && ++$this->emptyRepeats > self::MAX_EMPTY_REPEATS) {
+                    throw new SampleGenerationException(\sprintf('No sample was built: more than %d repeats added nothing to it.', self::MAX_EMPTY_REPEATS));
+                }
+
+                // Joined here where it fits, which it nearly always does.
+                $sample = \strlen($piece) <= self::MAX_SAMPLE_LENGTH - \strlen($sample) ? $sample.$piece : $this->concatenate($sample, $piece);
+                $this->textAhead = $ahead;
+                if ($this->accepted) {
+                    break;
+                }
+            }
+        } finally {
+            array_pop($this->textsBefore);
+        }
+
+        // A possessive repeat of one character set, short of its most, took
+        // every character of the set it met: the next one lies outside it.
+        if (QuantifierType::Possessive === $node->type && null !== $node->bounds && $repeats < ($node->bounds->max ?? \PHP_INT_MAX) && $this->drawsOneCharacter($node->node)) {
+            $set = $this->written($node->node);
+            if (null !== $set) {
+                $this->nextOutside .= '(?!'.$this->modes().$set.')';
             }
         }
 
@@ -469,13 +686,23 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitLiteral(LiteralNode $node): string
     {
-        return $this->concatenate($node->value);
+        // Fixed text ends what was asked of the next character, as fixed()
+        // has it: a literal is the node drawn most, and spares the calls.
+        $value = $node->value;
+        if ('' !== $value) {
+            $this->nextOutside = '';
+            $this->nextIsWord = null;
+        }
+
+        return \strlen($value) <= self::MAX_SAMPLE_LENGTH ? $value : $this->concatenate($value);
     }
 
     #[\Override]
     public function visitCharType(CharTypeNode $node): string
     {
-        return $this->generateForCharType($node->value);
+        $drawn = $this->generateForCharType($node->value);
+
+        return '' === $this->nextOutside && null === $this->nextIsWord ? $drawn : $this->fitting($drawn, $node);
     }
 
     #[\Override]
@@ -488,7 +715,12 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitAssertion(AssertionNode $node): string
     {
-        // Assertions do not generate text
+        // Assertions do not generate text. A word boundary stands between
+        // a word character and none: it says which the next one is.
+        if ('b' === $node->value || 'B' === $node->value) {
+            $this->nextIsWord = ('b' === $node->value) !== $this->isWordCharacter($this->characterBefore());
+        }
+
         return '';
     }
 
@@ -503,7 +735,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     public function visitCharClass(CharClassNode $node): string
     {
         if ($node->isNegated) {
-            return $this->sampleForNegatedClass($node);
+            return $this->fitting($this->sampleForNegatedClass($node), $node);
         }
 
         $parts = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
@@ -512,10 +744,23 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException('Cannot generate sample for empty character class');
         }
 
-        // Pick one of the parts at random
+        // Pick one of the parts at random: what is asked of the next
+        // character is asked of the class, not of the part drawn.
         $randomKey = $this->randomInt(0, \count($parts) - 1);
+        $outside = $this->nextOutside;
+        $word = $this->nextIsWord;
+        if ('' === $outside && null === $word) {
+            // Nothing is asked, most of the time: the part drawn is the draw.
+            return $parts[$randomKey]->accept($this);
+        }
 
-        return $parts[$randomKey]->accept($this);
+        $this->nextOutside = '';
+        $this->nextIsWord = null;
+        $drawn = $parts[$randomKey]->accept($this);
+        $this->nextOutside = $outside;
+        $this->nextIsWord = $word;
+
+        return $this->fitting($drawn, $node);
     }
 
     #[\Override]
@@ -542,57 +787,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitBackref(BackrefNode $node): string
     {
-        $ref = $node->ref;
-
-        // Check numeric reference first
-        if (Ascii::isDigit($ref)) {
-            $key = (int) $ref;
-            if (isset($this->captures[$key])) {
-                return $this->captures[$key];
-            }
-        }
-
-        // Check numeric reference with \
-        if (LibraryPcre::match('/^\\\\(\d++)$/', $ref, $matches)) {
-            $key = (int) $matches[1];
-            if (isset($this->captures[$key])) {
-                return $this->captures[$key];
-            }
-        }
-
-        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}": relative
-        // ones count the groups opened before the reference.
-        if (LibraryPcre::match('/^\\\\g\{?([+-]?)(\d++)\}?$/', $ref, $matches)) {
-            $number = (int) $matches[2];
-            if ('' !== $matches[1]) {
-                $opened = \count(array_filter($this->groupIndexMap, static fn (GroupNode $group): bool => $group->startPosition < $node->startPosition));
-                $number = '-' === $matches[1] ? $opened - $number + 1 : $opened + $number;
-            }
-
-            return $this->captures[$number] ?? '';
-        }
-
-        // Check string/named reference (e.g. for (?&name) conditionals)
-        if (isset($this->captures[$ref])) {
-            return $this->captures[$ref];
-        }
-
-        // "\k<name>", "\k{name}", "\k'name'": several groups may share the
-        // name, and the reference matches the first of them that captured.
-        if (1 === LibraryPcre::match('/^\\\\k[<{\']([^>}\']++)[>}\']$/', $ref, $m)) {
-            foreach ($this->groupNumbersByName[$m[1]] ?? [] as $number) {
-                if (isset($this->captures[$number])) {
-                    return $this->captures[$number];
-                }
-            }
-
-            return '';
-        }
-
-        // Backreference to a group that hasn't matched yet
-        // (or doesn't exist). In a real engine, this fails the match.
-        // For generation, we must return empty string.
-        return '';
+        return $this->fixed($this->referenced($node));
     }
 
     #[\Override]
@@ -604,7 +799,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $class = ClassSetProvider::spelledFor($written, $this->target) ?? $written;
         $samples = $this->charactersWithProperty($this->caseless ? '(?i)'.$class : $class);
         if ([] !== $samples) {
-            return $this->getRandomChar($samples);
+            return $this->fitting($this->getRandomChar($samples), $node);
         }
 
         return $node->expression->accept($this);
@@ -633,34 +828,16 @@ final class SampleGenerator extends AbstractNodeVisitor
     public function visitControlChar(ControlCharNode $node): string
     {
         if ($node->codePoint < 0 || $node->codePoint > 0xFF) {
-            return '?';
+            return $this->fixed('?');
         }
 
-        return \chr($node->codePoint);
+        return $this->fixed(\chr($node->codePoint));
     }
 
     #[\Override]
     public function visitCharLiteral(CharLiteralNode $node): string
     {
-        if ($node->codePoint < 0 || $node->codePoint > 0x10FFFF) {
-            return '?';
-        }
-
-        // Without UTF mode, a character up to 255 is a byte.
-        if (!$this->unicode && $node->codePoint <= 0xFF) {
-            return \chr($node->codePoint);
-        }
-
-        try {
-            $char = mb_chr($node->codePoint, 'UTF-8');
-            if (false === $char) {
-                return '?';
-            }
-
-            return $char;
-        } catch (\Throwable) {
-            return '?';
-        }
+        return $this->fixed($this->characterOf($node));
     }
 
     #[\Override]
@@ -672,7 +849,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             : ((\strlen($node->prop) > 1 || str_starts_with($node->prop, '^')) ? '\\p{'.$node->prop.'}' : '\\p'.$node->prop);
         $samples = $this->charactersWithProperty(ClassSetProvider::spelledFor($escape, $this->target) ?? $escape);
         if ([] !== $samples) {
-            return $this->getRandomChar($samples);
+            return $this->fitting($this->getRandomChar($samples), $node);
         }
 
         // Nothing encodable has it (the surrogates): a guess.
@@ -725,17 +902,21 @@ final class SampleGenerator extends AbstractNodeVisitor
     #[\Override]
     public function visitConditional(ConditionalNode $node): string
     {
-        if ($this->isConditionSatisfied($node->condition)) {
-            return $node->yes->accept($this);
-        }
+        // A length asked of the conditional is asked of the branch taken,
+        // not of what the condition reads.
+        $wanted = $this->wanted;
+        $this->wanted = null;
+        $satisfied = $this->isConditionSatisfied($node->condition);
+        $this->wanted = $wanted;
 
-        return $node->no->accept($this);
+        return ($satisfied ? $node->yes : $node->no)->accept($this);
     }
 
     #[\Override]
     public function visitSubroutine(SubroutineNode $node): string
     {
-        if (null === $this->rootPattern || $this->rootPattern instanceof SubroutineNode) {
+        $pattern = $this->pattern;
+        if (null === $pattern || $pattern->tree->pattern instanceof SubroutineNode) {
             throw new SampleGenerationException('Sample generation for subroutines is not supported.');
         }
 
@@ -743,7 +924,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             return '';
         }
 
-        $target = $this->resolveSubroutineTarget($node);
+        $target = $pattern->called($node);
         if (null === $target) {
             throw new SampleGenerationException('Sample generation for subroutines is not supported.');
         }
@@ -751,7 +932,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->recursionDepth++;
         $this->calls[] = \in_array($node->reference, ['R', '0'], true) || !$target instanceof GroupNode
             ? 0
-            : $this->groupNumbers[spl_object_id($target)] ?? -1;
+            : $pattern->groupNumbers[spl_object_id($target)] ?? -1;
 
         try {
             return $this->acceptedIn($target instanceof GroupNode ? $target->child : $target, inPlace: true);
@@ -789,31 +970,312 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * A sample of the tree the engine matches, checked by the pattern as it
-     * spells it.
+     * The text a reference repeats: what the group it names captured, or
+     * nothing where it captured none.
+     */
+    private function referenced(BackrefNode $node): string
+    {
+        $ref = $node->ref;
+
+        // Check numeric reference first
+        if (Ascii::isDigit($ref)) {
+            $key = (int) $ref;
+            if (isset($this->captures[$key])) {
+                return $this->captures[$key];
+            }
+        }
+
+        // Check numeric reference with \
+        if (LibraryPcre::match('/^\\\\(\d++)$/', $ref, $matches)) {
+            $key = (int) $matches[1];
+            if (isset($this->captures[$key])) {
+                return $this->captures[$key];
+            }
+        }
+
+        // "\g1", "\g{1}", and relative "\g-1", "\g{-1}", "\g{+1}": relative
+        // ones count the groups opened before the reference.
+        if (LibraryPcre::match('/^\\\\g\{?([+-]?)(\d++)\}?$/', $ref, $matches)) {
+            $number = (int) $matches[2];
+            if ('' !== $matches[1]) {
+                $opened = $this->pattern?->openedBefore($node->startPosition) ?? 0;
+                $number = '-' === $matches[1] ? $opened - $number + 1 : $opened + $number;
+            }
+
+            return $this->captures[$number] ?? '';
+        }
+
+        // Check string/named reference (e.g. for (?&name) conditionals)
+        if (isset($this->captures[$ref])) {
+            return $this->captures[$ref];
+        }
+
+        // "\k<name>", "\k{name}", "\k'name'": several groups may share the
+        // name, and the reference matches the first of them that captured.
+        if (1 === LibraryPcre::match('/^\\\\k[<{\']([^>}\']++)[>}\']$/', $ref, $m)) {
+            foreach ($this->pattern?->groupNumbersByName[$m[1]] ?? [] as $number) {
+                if (isset($this->captures[$number])) {
+                    return $this->captures[$number];
+                }
+            }
+
+            return '';
+        }
+
+        // Backreference to a group that hasn't matched yet
+        // (or doesn't exist). In a real engine, this fails the match.
+        // For generation, we must return empty string.
+        return '';
+    }
+
+    /**
+     * The character an escape names: a byte without UTF mode, "?" for a
+     * code point no string holds.
+     */
+    private function characterOf(CharLiteralNode $node): string
+    {
+        if ($node->codePoint < 0 || $node->codePoint > 0x10FFFF) {
+            return '?';
+        }
+
+        // Without UTF mode, a character up to 255 is a byte.
+        if (!$this->unicode && $node->codePoint <= 0xFF) {
+            return \chr($node->codePoint);
+        }
+
+        // A surrogate is no character.
+        $char = mb_chr($node->codePoint, 'UTF-8');
+
+        return false === $char ? '?' : $char;
+    }
+
+    /**
+     * What generate() reads of a pattern before it draws from it: read
+     * once, and kept until another pattern is asked for.
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException when the pattern is invalid, or holds a property the running engine cannot
+     *                                   read as the target does
+     */
+    private function prepared(string $regex): PreparedPattern
+    {
+        if (null !== $this->pattern && $regex === $this->pattern->regex) {
+            return $this->pattern;
+        }
+
+        $this->plan = null;
+        $parser = $this->parser ??= RegexParser::create();
+        $ast = $parser->parse($regex);
+        // A pattern PCRE refuses, as a call to a group that does not exist,
+        // has no sample to draw.
+        $validation = $parser->validate($regex);
+        if (!$validation->isValid) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: %s', $regex, (string) $validation->error), null, $validation->errorCode ?? ErrorCode::GenerateNoMatch);
+        }
+
+        $target = $parser->target();
+        $checked = ClassSetProvider::spelledFor($regex, $target);
+        if (null === $checked) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s can be drawn: PCRE2 %s, which runs, has no name for a property of it as PCRE2 %s reads it.', $regex, PcreTarget::runtime()->pcreVersion, $target->pcreVersion), null, ErrorCode::GenerateNoMatch);
+        }
+
+        // Only a pattern this PHP cannot compile gets a sample nothing checks.
+        return $this->pattern = new PreparedPattern($ast, $regex, $checked, null === $this->engine->compile($checked), $target);
+    }
+
+    /**
+     * The lengths asked of a sample, judged before the pattern is read:
+     * null where none is asked, and the sample is drawn as it always was.
+     *
+     * @throws SampleGenerationException when a length is negative, or the most is below the fewest
+     *
+     * @return array{0: int, 1: int|null}|null
+     */
+    private static function bounds(int $minLength, ?int $maxLength): ?array
+    {
+        if ($minLength < 0) {
+            throw new SampleGenerationException(\sprintf('A sample cannot hold %s: the fewest it holds cannot be negative.', self::lengths([$minLength, $maxLength], true)), null, ErrorCode::GenerateInvalidLength);
+        }
+
+        if (null !== $maxLength && $maxLength < $minLength) {
+            throw new SampleGenerationException(\sprintf('A sample cannot hold %s: the most it holds cannot be below the fewest.', self::lengths([$minLength, $maxLength], true)), null, ErrorCode::GenerateInvalidLength);
+        }
+
+        return 0 === $minLength && null === $maxLength ? null : [$minLength, $maxLength];
+    }
+
+    /**
+     * A range of lengths in words, in the unit the pattern counts in.
+     *
+     * @param array{0: int, 1: int|null} $range
+     */
+    private static function lengths(array $range, bool $characters): string
+    {
+        $unit = $characters ? 'character' : 'byte';
+        $units = static fn (int $count): string => 1 === $count ? $unit : $unit.'s';
+
+        if (null === $range[1]) {
+            return \sprintf('%d %s or more', $range[0], $units($range[0]));
+        }
+
+        return $range[0] === $range[1]
+            ? \sprintf('%d %s', $range[0], $units($range[0]))
+            : \sprintf('%d to %d %s', $range[0], $range[1], $units($range[1]));
+    }
+
+    /**
+     * A length none of the pattern's matches has is refused before a
+     * sample is drawn: one below the fewest characters they hold, or above
+     * the most where the pattern reads no text around its match, and a
+     * subject it matches holds no more than the match.
+     *
+     * @param array{0: int, 1: int|null}|null $bounds
+     *
+     * @throws SampleGenerationException when no match of the pattern has the length
+     */
+    private function refuseLengthNoMatchHas(PreparedPattern $pattern, ?array $bounds): void
+    {
+        if (null === $bounds) {
+            return;
+        }
+
+        $range = $pattern->lengthRange($pattern->tree->pattern);
+        $below = null !== $bounds[1] && $bounds[1] < $range[0];
+        $above = null !== $range[1] && $bounds[0] > $range[1] && !$pattern->readsAround();
+        if ($below || $above) {
+            throw new SampleGenerationException(\sprintf('No sample of %s holding %s can be drawn: its matches hold %s.', (string) $pattern->regex, self::lengths($bounds, $pattern->unicode), self::lengths($range, $pattern->unicode)));
+        }
+    }
+
+    /**
+     * A seeded generator starts each of its answers from the seed.
+     */
+    private function restart(): void
+    {
+        if (null !== $this->seed) {
+            $this->randomizer = $this->randomizer->again();
+        }
+    }
+
+    /**
+     * One sample of the pattern the engine matches, of the length asked
+     * for, drawn from where the random source stands.
+     *
+     * @param array{0: int, 1: int|null}|null $bounds
      *
      * @throws SampleGenerationException when no sample the running engine matches was found
      */
-    private function checkedSample(string $regex, string $checked, RegexNode $ast): string
+    private function drawn(PreparedPattern $pattern, ?array $bounds): string
+    {
+        $this->target = $pattern->target;
+        $this->forgetEmptyRepeats();
+        $this->bounds = $bounds;
+        if (null !== $bounds) {
+            $this->plan ??= new LengthPlan($pattern);
+        }
+
+        try {
+            return $this->checkedSample($pattern, $bounds);
+        } finally {
+            $this->target = null;
+            $this->bounds = null;
+            $this->eager = false;
+        }
+    }
+
+    /**
+     * The sample a near miss is an edit of: one that holds the length a
+     * single edit away from the one asked for. Where the pattern has no
+     * such sample, any sample of it: no edit of it holds the length, and
+     * its characters make the strings tried in its place.
+     *
+     * @param array{0: int, 1: int|null}|null $around
+     *
+     * @throws SampleGenerationException when the pattern has no sample
+     */
+    private function sampleToEdit(PreparedPattern $pattern, ?array $around): string
+    {
+        if (null !== $around) {
+            try {
+                $this->refuseLengthNoMatchHas($pattern, $around);
+
+                return $this->drawn($pattern, $around);
+            } catch (SampleGenerationException) {
+                // No sample of that length: any sample, below.
+            }
+        }
+
+        return $this->drawn($pattern, null);
+    }
+
+    /**
+     * Whether a text holds the length asked for.
+     *
+     * @param array{0: int, 1: int|null} $bounds
+     */
+    private function fits(string $text, array $bounds): bool
+    {
+        $length = $this->textLength($text);
+
+        return $length >= $bounds[0] && (null === $bounds[1] || $length <= $bounds[1]);
+    }
+
+    /**
+     * A sample of the tree the engine matches, checked by the pattern as it
+     * spells it, which holds the length asked for.
+     *
+     * @param array{0: int, 1: int|null}|null $bounds
+     *
+     * @throws SampleGenerationException when no sample the running engine matches was found
+     */
+    private function checkedSample(PreparedPattern $pattern, ?array $bounds = null): string
     {
         // Generation is best-effort (lookaround hints, negated classes, ...):
         // verify the sample against the real engine and retry a few times
         // before settling for the last attempt. The engine checks it without
         // the JIT, which crashes PHP on some pattern and subject pairs.
-        // Only a pattern this PHP cannot compile gets a sample nothing checks.
-        $compiles = null === $this->engine->compile($checked);
+        $regex = (string) $pattern->regex;
+        $checked = (string) $pattern->checked;
+        $ast = $pattern->tree;
+        $compiles = $pattern->compiles;
         $attempts = [];
         $gaveUp = 0;
         $engineError = '';
+        // A length is shared in two ways, in turn: what is to spare goes
+        // to the last part that can take it, then to the first. Each way
+        // keeps what its last draw held too many or too few, as the text
+        // an assertion reads around the match, which no part of the
+        // pattern counts: every second pair of draws is asked the length
+        // with that taken off.
+        $shifts = [0, 0];
         // A condition with one valid branch in two misses once in 2^32 calls.
         for ($attempt = 0; $attempt < 32; $attempt++) {
+            $way = $attempt % 2;
+            $shifted = 1 === intdiv($attempt, 2) % 2;
+            if (null !== $bounds) {
+                $shift = $shifted ? $shifts[$way] : 0;
+                $this->eager = 1 === $way;
+                $this->bounds = [max(0, $bounds[0] + $shift), null === $bounds[1] ? null : max(0, $bounds[1] + $shift)];
+            }
             $sample = $ast->accept($this);
 
-            $match = $this->engine->match($checked, $sample);
+            $match = $this->matched($checked, $sample);
             // Verified, or a pattern this PCRE runtime cannot compile: what
             // we have. A limit or an error it met checks nothing: another try.
             if (true === $match->matched || !$compiles) {
-                return $sample;
+                if (null === $bounds || $this->fits($sample, $bounds)) {
+                    return $sample;
+                }
+
+                // A match of another length: the lengths of its parts hang
+                // on one another, and another draw may share them better.
+                if (!$shifted) {
+                    $length = $this->textLength($sample);
+                    $shifts[$way] = $length < $bounds[0] ? $bounds[0] - $length : ($bounds[1] ?? $length) - $length;
+                }
+
+                continue;
             }
 
             if (false === $match->matched) {
@@ -836,7 +1298,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             $attempt = (string) $attempt;
             foreach (['a', ' ', "\n"] as $padding) {
                 foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $padded) {
-                    if (true === $this->engine->match($checked, $padded)->matched) {
+                    if (true === $this->matched($checked, $padded)->matched && (null === $bounds || $this->fits($padded, $bounds))) {
                         return $padded;
                     }
                 }
@@ -845,6 +1307,10 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         if ($gaveUp > 0) {
             throw new SampleGenerationException(\sprintf('No sample matching %s was found: the engine gave up checking %d of the samples (%s).', $regex, $gaveUp, $engineError));
+        }
+
+        if (null !== $bounds) {
+            throw new SampleGenerationException(\sprintf('No sample matching %s and holding %s was found: its matches hold %s.', $regex, self::lengths($bounds, $pattern->unicode), self::lengths($pattern->lengthRange($ast->pattern), $pattern->unicode)));
         }
 
         throw new SampleGenerationException(\sprintf('No sample matching %s was found: the pattern may match nothing, or its assertions ask for more than the samples give.', $regex));
@@ -860,6 +1326,11 @@ final class SampleGenerator extends AbstractNodeVisitor
             GroupType::LookbehindNegative,
             GroupType::ScanSubstring,
         ], true)) {
+            // What is asked of the next character is asked of the text that
+            // follows the assertion, not of the text it reads.
+            [$outside, $word] = [$this->nextOutside, $this->nextIsWord];
+            $this->nextOutside = '';
+            $this->nextIsWord = null;
             if (GroupType::LookbehindPositive === $node->type) {
                 $prefix = $this->acceptedIn($node->child);
                 if ('' !== $prefix) {
@@ -871,6 +1342,7 @@ final class SampleGenerator extends AbstractNodeVisitor
                     $this->requiredSuffixes[] = $suffix;
                 }
             }
+            [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
 
             return '';
         }
@@ -879,12 +1351,12 @@ final class SampleGenerator extends AbstractNodeVisitor
 
         // Store the result if it's a capturing group
         if (GroupType::Capturing === $node->type) {
-            $groupIndex = $this->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
+            $groupIndex = $this->pattern?->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
             $result = $this->fitScans($groupIndex, $node, $result);
             $this->captures[$groupIndex] = $result;
             $this->groupCounter = max($this->groupCounter, $groupIndex + 1);
         } elseif (GroupType::Named === $node->type) {
-            $groupIndex = $this->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
+            $groupIndex = $this->pattern?->groupNumbers[spl_object_id($node)] ?? $this->groupCounter++;
             $result = $this->fitScans($groupIndex, $node, $result);
             $this->captures[$groupIndex] = $result;
             if ($node->name) {
@@ -919,21 +1391,24 @@ final class SampleGenerator extends AbstractNodeVisitor
     /**
      * Up to eight characters the escape "\p{...}", or an extended class,
      * matches: common ones first, then the whole range, one chunk at a time;
-     * bytes without UTF mode. None when the engine refuses it.
+     * bytes without UTF mode. None when the engine refuses it. The usual
+     * characters come before them all where $usualFirst asks: a character
+     * that must also fit what stands beside it is a printable one where
+     * one fits.
      *
      * @return list<string>
      */
-    private function charactersWithProperty(string $escape): array
+    private function charactersWithProperty(string $escape, string $delimiter = '/', bool $usualFirst = false): array
     {
-        $key = ($this->unicode ? 'u' : 'b').$escape;
+        $key = ($this->unicode ? 'u' : 'b').($usualFirst ? '+' : '').$escape;
         if (isset(self::$propertySamples[$key])) {
             return self::$propertySamples[$key];
         }
 
         // A written class escapes its "/", so "/" delimits it.
-        $pattern = '/'.$escape.'/'.($this->unicode ? 'u' : '');
+        $pattern = $delimiter.$escape.$delimiter.($this->unicode ? 'u' : '');
         $found = [];
-        foreach ($this->unicode ? self::codePointChunks() : [implode('', array_map(\chr(...), range(0, 255)))] as $chunk) {
+        foreach (self::chunks($this->unicode, $usualFirst) as $chunk) {
             $matches = $this->engine->matchAll($pattern, $chunk);
             if (null === $matches) {
                 break;
@@ -961,6 +1436,29 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         self::$propertySamples = [];
         self::$codePointChunks = [];
+    }
+
+    /**
+     * The texts the engine is asked about, in turn: the usual characters
+     * where asked, then every code point in UTF mode, every byte without.
+     *
+     * @return \Generator<int, string>
+     */
+    private static function chunks(bool $unicode, bool $usualFirst): \Generator
+    {
+        if ($usualFirst) {
+            yield self::USUAL_CHARACTERS;
+        }
+
+        if (!$unicode) {
+            yield implode('', array_map(\chr(...), range(0, 255)));
+
+            return;
+        }
+
+        foreach (self::codePointChunks() as $chunk) {
+            yield $chunk;
+        }
     }
 
     /**
@@ -995,20 +1493,46 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function sampleForNegatedClass(CharClassNode $node): string
     {
+        $compiled = $this->written($node);
+        if (null === $compiled) {
+            return '!';
+        }
+
+        // The class is asked once: the same class under the same modes
+        // holds the same characters, whatever the pattern.
+        $key = ($this->unicode ? 'u' : 'b').($this->caseless ? '^i' : '^').$compiled;
+        $found = self::$propertySamples[$key] ?? null;
+        if (null === $found) {
+            $found = $this->charactersOutside($compiled);
+            self::$propertySamples = StaticCaches::makeRoom(self::$propertySamples);
+            StaticCaches::register(self::class, self::clearCaches(...));
+            self::$propertySamples[$key] = $found;
+        }
+
+        // No character was found (or the class could not be compiled into
+        // a testable pattern): keep the historical fallback.
+        return match (\count($found)) {
+            0 => '!',
+            1 => $found[0],
+            default => $this->getRandomChar($found),
+        };
+    }
+
+    /**
+     * The first usual character a negated class holds; where it holds none
+     * of them, as a class of a few control characters, up to eight of the
+     * characters the engine finds in it.
+     *
+     * @return list<string>
+     */
+    private function charactersOutside(string $compiled): array
+    {
         $candidates = [
             'a', 'b', 'c', 'd', 'e',
             'A', 'B', 'C', 'D', 'E',
             '0', '1', '2', '3', '4',
             '!', '?', '_', '-', ' ', "\t", 'é', '☃',
         ];
-
-        try {
-            $written = $node->accept(PatternPrinter::asWritten());
-        } catch (\Throwable) {
-            return '!';
-        }
-
-        $compiled = ClassSetProvider::spelledFor($written, $this->target) ?? $written;
 
         foreach (['/', '~', '#', '%', '@', ';'] as $delimiter) {
             if (str_contains($compiled, $delimiter)) {
@@ -1019,16 +1543,130 @@ final class SampleGenerator extends AbstractNodeVisitor
             $classPattern = $delimiter.$compiled.$delimiter.($this->caseless ? 'i' : '').($this->unicode ? 'u' : '');
             foreach ($candidates as $candidate) {
                 if (true === $this->engine->match($classPattern, $candidate)->matched) {
-                    return $candidate;
+                    return [$candidate];
                 }
             }
 
-            break;
+            return $this->charactersWithProperty(($this->caseless ? '(?i)' : '').$compiled, $delimiter);
         }
 
-        // No printable candidate matched (or the class could not be compiled
-        // into a testable pattern): keep the historical fallback.
-        return '!';
+        return [];
+    }
+
+    /**
+     * A node as the engine reads it: written as the pattern writes it, a
+     * property the engine reads otherwise spelled as it reads the target's.
+     * Null for a node that cannot be written.
+     */
+    private function written(NodeInterface $node): ?string
+    {
+        // Written once for a node of the pattern, as each target reads it.
+        $write = function () use ($node): ?string {
+            try {
+                $written = $node->accept(PatternPrinter::asWritten());
+            } catch (\Throwable) {
+                return null;
+            }
+
+            return ClassSetProvider::spelledFor($written, $this->target) ?? $written;
+        };
+
+        return null === $this->pattern ? $write() : $this->pattern->text($node, null === $this->target ? 'written' : 'spelled', $write);
+    }
+
+    /**
+     * The modes a set is read under where it stands, as an inline setting.
+     */
+    private function modes(): string
+    {
+        $modes = ($this->caseless ? 'i' : '').($this->dotAll ? 's' : '');
+
+        return '' === $modes ? '' : '(?'.$modes.')';
+    }
+
+    /**
+     * Whether a node matches one character and nothing else.
+     */
+    private function drawsOneCharacter(NodeInterface $node): bool
+    {
+        return match (true) {
+            $node instanceof DotNode, $node instanceof CharClassNode, $node instanceof UnicodePropNode,
+            $node instanceof ExtendedCharClassNode, $node instanceof CharLiteralNode, $node instanceof ControlCharNode => true,
+            $node instanceof CharTypeNode => !\in_array($node->value, ['R', 'X'], true),
+            $node instanceof LiteralNode => 1 === $this->textLength($node->value),
+            default => false,
+        };
+    }
+
+    /**
+     * Fixed text, as a literal or what a reference repeats: it ends what
+     * was asked of the next character, which it cannot be drawn to fit.
+     */
+    private function fixed(string $text): string
+    {
+        if ('' !== $text) {
+            $this->nextOutside = '';
+            $this->nextIsWord = null;
+        }
+
+        return $text;
+    }
+
+    /**
+     * The character a set drew, or another of the set where what stands
+     * before asks otherwise: one outside the set a possessive repeat took,
+     * a word character or none after a word boundary. The character drawn
+     * stays where the set holds none that fits.
+     */
+    private function fitting(string $drawn, NodeInterface $set): string
+    {
+        if ('' === $this->nextOutside && null === $this->nextIsWord) {
+            return $drawn;
+        }
+
+        [$outside, $word] = [$this->nextOutside, $this->nextIsWord];
+        $this->nextOutside = '';
+        $this->nextIsWord = null;
+        if ('' === $outside && $word === $this->isWordCharacter($drawn)) {
+            return $drawn;
+        }
+
+        $written = $this->written($set);
+        if (null === $written) {
+            return $drawn;
+        }
+
+        $asked = $outside.(null === $word ? '' : ($word ? '(?=\\w)' : '(?!\\w)'));
+        $characters = $this->charactersWithProperty($asked.$this->modes().$written, "\x01", true);
+
+        return [] === $characters ? $drawn : $this->getRandomChar($characters);
+    }
+
+    /**
+     * Whether the text starts with a word character, as "\w" reads it in
+     * the pattern's mode. The empty text, as the ends of the subject, does
+     * not.
+     */
+    private function isWordCharacter(string $text): bool
+    {
+        return '' !== $text && 1 === LibraryPcre::match($this->unicode ? '/^\\w/u' : '/^\\w/', $text);
+    }
+
+    /**
+     * The last character of the text before the node being generated, or
+     * the empty string at the start.
+     */
+    private function characterBefore(): string
+    {
+        for ($index = \count($this->textsBefore) - 1; $index >= 0; $index--) {
+            // The last four bytes hold the last character, whatever its length.
+            $end = substr($this->textsBefore[$index], -4);
+            if ('' !== $end) {
+                return $this->unicode ? mb_substr($end, -1, 1, 'UTF-8') : $end[-1];
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -1049,13 +1687,50 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
+     * The text of a node laid out as a sequence, of its children or of
+     * itself: laid out once for a node of the pattern.
+     */
+    private function generateSequence(NodeInterface $node): string
+    {
+        $wanted = $this->wanted;
+        $this->wanted = null;
+        [$children, $after] = $this->pattern?->layout($node) ?? $this->laidOut($node);
+
+        return $this->generateLaidOut($children, $after, $wanted);
+    }
+
+    /**
+     * A node as a sequence is drawn: its children, or itself, a plain
+     * "(?:...)" among them opened where it stands, and for each the fewest
+     * characters those after it add.
+     *
+     * @return array{0: list<NodeInterface>, 1: list<int>}
+     */
+    private function laidOut(NodeInterface $node): array
+    {
+        $children = $this->withPlainGroupsOpened($node instanceof SequenceNode ? $node->children : [$node]);
+        $after = [];
+        $rest = 0;
+        foreach (array_reverse($children) as $child) {
+            $after[] = $rest;
+            $rest += $this->minLength($child);
+        }
+        $after = array_reverse($after);
+
+        return $this->pattern?->laidOut($node, [$children, $after]) ?? [$children, $after];
+    }
+
+    /**
      * A positive lookahead holds the text that follows it in the sequence,
      * and a positive lookbehind the text before it: what either generates is
      * laid over that text, not added at the ends of the sample.
      *
-     * @param array<NodeInterface> $children
+     * @param list<NodeInterface>             $children the nodes drawn in turn, the plain groups among them opened
+     * @param list<int>                       $after    the fewest characters the children after each one add
+     * @param array{0: int, 1: int|null}|null $wanted   the fewest and most characters they hold together, where a
+     *                                                  length is asked of them
      */
-    private function generateSequence(array $children): string
+    private function generateLaidOut(array $children, array $after, ?array $wanted = null): string
     {
         if ($this->sequenceDepth >= self::MAX_SEQUENCE_DEPTH) {
             throw new SampleGenerationException('No sample was built: sequence depth limit exceeded.');
@@ -1067,16 +1742,7 @@ final class SampleGenerator extends AbstractNodeVisitor
         $this->textsBefore[] = &$text;
 
         try {
-            $children = $this->withPlainGroupsOpened($children);
-            // What the children after each one add, at the fewest.
-            $after = [];
-            $rest = 0;
-            for ($index = \count($children) - 1; $index >= 0; $index--) {
-                $after[$index] = $rest;
-                $rest += $this->minLength($children[$index]);
-            }
-
-            return $this->generateChildren($children, $after, $ahead, $text);
+            return $this->generateChildren($children, $after, $ahead, $text, $wanted);
         } finally {
             $this->textAhead = $ahead;
             array_pop($this->textsBefore);
@@ -1099,13 +1765,65 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
-     * @param list<NodeInterface> $children
-     * @param array<int, int>     $after    the fewest characters the children after each one add
+     * What one child of a sequence may hold so that the sequence holds the
+     * length asked of it, the text drawn before it and what the children
+     * after it add counted as they are known now: a reference to a group
+     * that captured adds its text, and one to the child itself, a group
+     * about to capture, adds what the child will hold.
+     *
+     * @param list<NodeInterface>        $children
+     * @param array{0: int, 1: int|null} $wanted
+     *
+     * @return array{0: int, 1: int|null}
      */
-    private function generateChildren(array $children, array $after, int $ahead, string &$text): string
+    private function shareOf(array $children, int $index, array $wanted, int $done): array
     {
+        $child = $children[$index];
+        $times = 1;
+        $restMin = 0;
+        $restMax = 0;
+        for ($next = $index + 1, $count = \count($children); $next < $count; $next++) {
+            $after = $children[$next];
+            $range = null;
+            if ($after instanceof BackrefNode) {
+                if ([$child] === $this->pattern?->groupsReferenced($after)) {
+                    $times++;
+
+                    continue;
+                }
+
+                foreach ($this->pattern?->numbersReferenced($after) ?? [] as $number) {
+                    if (isset($this->captures[$number])) {
+                        $range = [$this->textLength($this->captures[$number]), $this->textLength($this->captures[$number])];
+
+                        break;
+                    }
+                }
+            }
+
+            $range ??= $this->plan?->range($after) ?? [0, null];
+            $restMin += $range[0];
+            $restMax = null === $restMax || null === $range[1] ? null : $restMax + $range[1];
+        }
+
+        return LengthPlan::share($wanted, $done, $this->plan?->range($child) ?? [0, null], $restMin, $this->eager ? $restMin : $restMax, $times);
+    }
+
+    /**
+     * @param list<NodeInterface>             $children
+     * @param list<int>                       $after    the fewest characters the children after each one add
+     * @param array{0: int, 1: int|null}|null $wanted   the fewest and most characters the children hold together
+     */
+    private function generateChildren(array $children, array $after, int $ahead, string &$text, ?array $wanted = null): string
+    {
+        // Where each child's text starts, and the word boundary the next
+        // text is read against.
+        $starts = [];
+        $boundary = null;
+        $asksBoundary = true;
         foreach ($children as $index => $child) {
             $this->textAhead = $ahead;
+            $starts[$index] = \strlen($text);
             if ($child instanceof GroupNode && GroupType::LookaheadPositive === $child->type) {
                 // Its text laid over what follows, or before it, or after it:
                 // the first that what is left of the sequence matches, as
@@ -1113,11 +1831,22 @@ final class SampleGenerator extends AbstractNodeVisitor
                 // None does: the whole is drawn again, while tries are left.
                 $this->reserveSequenceWork(\count($children) - $index);
                 $left = new SequenceNode(\array_slice($children, $index), $child->getStartPosition(), $child->getEndPosition());
+                // What is asked of the next character is asked of both
+                // texts: each starts where the lookahead stands.
+                [$outside, $word] = [$this->nextOutside, $this->nextIsWord];
                 do {
                     // The lookahead first: what it captures holds after it.
+                    [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
                     $ahead = $this->acceptedIn($child->child);
+                    [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
                     $this->reserveSequenceWork(\count($children) - $index - 1);
-                    $rest = $this->generateSequence(\array_slice($children, $index + 1));
+                    // What is left of the length is asked of what follows.
+                    $done = null === $wanted ? 0 : $this->textLength($text);
+                    $rest = $this->generateLaidOut(
+                        \array_slice($children, $index + 1),
+                        \array_slice($after, $index + 1),
+                        null === $wanted ? null : [max(0, $wanted[0] - $done), null === $wanted[1] ? null : max(0, $wanted[1] - $done)],
+                    );
                     // What the sequence built before the lookahead counts
                     // against the limit too: a layout past it is not taken.
                     $room = self::MAX_SAMPLE_LENGTH - \strlen($text);
@@ -1146,23 +1875,123 @@ final class SampleGenerator extends AbstractNodeVisitor
             }
 
             if ($child instanceof GroupNode && GroupType::LookbehindPositive === $child->type) {
-                // What the groups around hold before this one counts too.
-                if ($this->holds($child->child, $this->concatenate(...$this->textsBefore), '', '\\z')) {
-                    continue;
-                }
-
-                $behind = $this->acceptedIn($child->child);
-                $kept = max(0, $this->textLength($text) - $this->textLength($behind));
-                $text = $this->concatenate($this->textTo($text, $kept), $behind);
+                $this->layBehind($child->child);
 
                 continue;
             }
 
             $this->textAhead = $ahead + $after[$index];
-            $text = $this->concatenate($text, $child->accept($this));
+            if (null === $wanted) {
+                $piece = $child->accept($this);
+            } else {
+                $this->wanted = $this->shareOf($children, $index, $wanted, $this->textLength($text));
+                $piece = $child->accept($this);
+                $this->wanted = null;
+            }
+            if ($child instanceof AssertionNode && ('b' === $child->value || 'B' === $child->value)) {
+                [$boundary, $asksBoundary] = [$index, 'b' === $child->value];
+            } elseif (null !== $boundary && '' !== $piece) {
+                $before = $children[$boundary - 1] ?? null;
+                if (null !== $before) {
+                    $text = $this->keepingBoundary($text, $piece, $asksBoundary, $before, $starts[$boundary - 1]);
+                }
+                $boundary = null;
+            }
+
+            // Joined here where it fits, which it nearly always does.
+            $text = \strlen($piece) <= self::MAX_SAMPLE_LENGTH - \strlen($text) ? $text.$piece : $this->concatenate($text, $piece);
             if ($this->accepted) {
                 return $text;
             }
+        }
+
+        return $text;
+    }
+
+    /**
+     * A positive lookbehind reads the text before it, what the groups
+     * around hold before this one included. Text that does not satisfy it
+     * is changed: where it is shorter than what the lookbehind reads, what
+     * it lacks is put before it all; else the lookbehind's text is laid
+     * over its end.
+     */
+    private function layBehind(NodeInterface $body): void
+    {
+        $before = $this->concatenate(...$this->textsBefore);
+        if ($this->holds($body, $before, '', '\\z')) {
+            return;
+        }
+
+        // The body is drawn on its own: a lookbehind in it reads the
+        // body's text, and puts before it what it lacks. What is asked of
+        // the next character is asked of the text after the lookbehind.
+        [$texts, $outside, $word] = [$this->textsBefore, $this->nextOutside, $this->nextIsWord];
+        $this->textsBefore = [];
+        $this->nextOutside = '';
+        $this->nextIsWord = null;
+
+        try {
+            $behind = $this->acceptedIn($body);
+        } finally {
+            [$this->textsBefore, $this->nextOutside, $this->nextIsWord] = [$texts, $outside, $word];
+        }
+
+        $missing = $this->textLength($behind) - $this->textLength($before);
+        if ($missing > 0 && $this->holds($body, $this->textTo($behind, $missing).$before, '', '\\z')) {
+            $this->textsBefore[0] = $this->concatenate($this->textTo($behind, $missing), $this->textsBefore[0]);
+
+            return;
+        }
+
+        // Laid over the end of the texts before, the nearest first.
+        for ($index = \count($this->textsBefore) - 1; $index >= 0 && '' !== $behind; $index--) {
+            $own = $this->textsBefore[$index];
+            $taken = min($this->textLength($own), $this->textLength($behind));
+            $this->textsBefore[$index] = $this->textTo($own, $this->textLength($own) - $taken).$this->textFrom($behind, $this->textLength($behind) - $taken);
+            $behind = $this->textTo($behind, $this->textLength($behind) - $taken);
+        }
+
+        $this->textsBefore[0] = $this->concatenate($behind, $this->textsBefore[0]);
+    }
+
+    /**
+     * The text before a word boundary, changed where the text after it
+     * breaks the boundary: the node before it, a set of characters or a
+     * repeat of one, ends with a word character or with none as the
+     * boundary asks, its last character drawn again, or one more added
+     * where it repeated no time. Any other node keeps its text.
+     *
+     * @param bool $boundary whether "\b" asks, rather than "\B"
+     * @param int  $start    where the text of the node before starts
+     */
+    private function keepingBoundary(string $text, string $after, bool $boundary, NodeInterface $before, int $start): string
+    {
+        $wordAfter = $this->isWordCharacter($after);
+        if (($this->isWordCharacter($this->characterBefore()) !== $wordAfter) === $boundary) {
+            return $text;
+        }
+
+        $set = $before instanceof QuantifierNode ? $before->node : $before;
+        if ($set instanceof LiteralNode || !$this->drawsOneCharacter($set)) {
+            return $text;
+        }
+
+        $written = $this->written($set);
+        if (null === $written) {
+            return $text;
+        }
+
+        $characters = $this->charactersWithProperty(($boundary === $wordAfter ? '(?!\\w)' : '(?=\\w)').$this->modes().$written, "\x01", true);
+        if ([] === $characters) {
+            return $text;
+        }
+
+        if (\strlen($text) > $start) {
+            return $this->textTo($text, $this->textLength($text) - 1).$this->getRandomChar($characters);
+        }
+
+        if ($before instanceof QuantifierNode && null !== $before->bounds && 0 !== $before->bounds->max) {
+            return $this->concatenate($text, $this->getRandomChar($characters));
         }
 
         return $text;
@@ -1191,20 +2020,18 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function minLength(NodeInterface $node): int
     {
-        if ($node instanceof SubroutineNode) {
-            $target = null === $this->rootPattern ? null : $this->resolveSubroutineTarget($node);
-            $node = $target ?? $node;
-        }
-
-        return $this->lengthRange($node)[0];
+        return $this->pattern?->minLength($node) ?? $this->lengthRange($node)[0];
     }
 
     /**
+     * The fewest and most characters a node matches, counted once for a
+     * node of the pattern.
+     *
      * @return array{0: int, 1: int|null}
      */
     private function lengthRange(NodeInterface $node): array
     {
-        return $this->lengthRanges[spl_object_id($node)] ??= $node->accept(new LengthRangeCalculator($this->unicode));
+        return $this->pattern?->lengthRange($node) ?? $node->accept(new LengthRangeCalculator($this->unicode));
     }
 
     /**
@@ -1230,9 +2057,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         // room. A call's text stands in the call's place.
         $ahead = $this->textAhead;
         $this->textAhead = $inPlace ? $ahead : 0;
+        // Nor is a length asked of it: the length is the sample's, and a
+        // call alone adds its text to it.
+        if (!$inPlace) {
+            $this->wanted = null;
+        }
 
         try {
-            $text = $asSequence ? $this->generateSequence($node instanceof SequenceNode ? $node->children : [$node]) : $node->accept($this);
+            $text = $asSequence ? $this->generateSequence($node) : $node->accept($this);
         } finally {
             $this->textAhead = $ahead;
         }
@@ -1248,8 +2080,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function fitScans(int $number, GroupNode $group, string $text): string
     {
-        // A group inside the body of a scan that reads it is fitted once.
-        if (isset($this->fitting[$number])) {
+        // No scan reads most groups; a group inside the body of a scan that
+        // reads it is fitted once.
+        if (!isset($this->pattern?->scansByGroup[$number]) || isset($this->fitting[$number])) {
             return $text;
         }
 
@@ -1264,20 +2097,36 @@ final class SampleGenerator extends AbstractNodeVisitor
 
     private function fitScansOnce(int $number, GroupNode $group, string $text): string
     {
-        foreach ($this->scansByGroup[$number] ?? [] as $body) {
-            if ($this->holds($body, $text, '\\A', '')) {
-                continue;
-            }
+        foreach ($this->pattern?->scansByGroup[$number] ?? [] as $body) {
+            $captured = $this->scanned($body, $text);
 
             // Laid out as a sequence, so a lookahead in it gives its text;
-            // drawn again where the group takes none of it.
-            for ($draw = 0; $draw < self::MAX_SCAN_DRAWS; $draw++) {
+            // drawn again where the group takes none of it. What is asked
+            // of the next character is asked of the text after the group.
+            [$outside, $word] = [$this->nextOutside, $this->nextIsWord];
+            for ($draw = 0; null === $captured && $draw < self::MAX_SCAN_DRAWS; $draw++) {
+                $this->nextOutside = '';
+                $this->nextIsWord = null;
                 $prefix = $this->acceptedIn($body, true);
                 foreach ([$prefix.$text, $prefix] as $candidate) {
-                    if ($this->holds($group->child, $candidate, '\\A', '\\z') && $this->holds($body, $candidate, '\\A', '')) {
+                    $captured = $this->holds($group->child, $candidate, '\\A', '\\z') ? $this->scanned($body, $candidate) : null;
+                    if (null !== $captured) {
                         $text = $candidate;
 
-                        break 2;
+                        break;
+                    }
+                }
+            }
+            [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
+
+            // What the groups of the scan captured in the text holds for
+            // the references after it.
+            foreach ($this->pattern->groupsByNumber as $inner => $innerGroup) {
+                $held = $captured[$inner] ?? null;
+                if (\is_string($held) && $innerGroup->startPosition >= $body->getStartPosition() && $innerGroup->endPosition <= $body->getEndPosition()) {
+                    $this->captures[$inner] = $held;
+                    if (null !== $innerGroup->name) {
+                        $this->captures[$innerGroup->name] = $held;
                     }
                 }
             }
@@ -1287,15 +2136,72 @@ final class SampleGenerator extends AbstractNodeVisitor
     }
 
     /**
+     * What the groups of a scan's body capture in the text of the group it
+     * reads, by group number, or null where the body does not match it. The
+     * body matches from the start of the text to no further than its end,
+     * and a lookbehind in it reads what stands before the text.
+     *
+     * @return array<int|string, string|array{string|null, int}|null>|null
+     */
+    private function scanned(NodeInterface $body, string $text): ?array
+    {
+        $before = $this->concatenate(...$this->textsBefore);
+        $skipped = $this->textLength($before);
+        if ($skipped > self::MAX_COUNT || \strlen($before) > self::MAX_SAMPLE_LENGTH - \strlen($text)) {
+            [$before, $skipped] = ['', 0];
+        }
+
+        $match = $this->matched($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
+
+        return true === $match->matched ? $match->groups : null;
+    }
+
+    /**
      * Whether the text already satisfies a lookaround's body where it stands,
      * so it is left as it is: "red" before "\b(?<=\w)".
      */
     private function holds(NodeInterface $body, string $text, string $before, string $after): bool
     {
-        $compiled = $body->accept(PatternPrinter::asWritten());
-
         // Checked by the engine, as generate() checks its samples.
-        return true === $this->engine->match("\x01".$before.'(?:'.$compiled.')'.$after."\x01".($this->unicode ? 'u' : ''), $text)->matched;
+        return true === $this->matched($this->inContext($body, $before, $after), $text)->matched;
+    }
+
+    /**
+     * A part of the pattern as a pattern of its own, between what must
+     * stand before and after it. Its groups keep the numbers the whole
+     * pattern gives them, so a reference or a call in it names the group it
+     * names there: as many empty groups as the pattern opens before the
+     * part are defined first.
+     */
+    private function inContext(NodeInterface $body, string $before, string $after): string
+    {
+        // Written once for a node of the pattern.
+        $write = function () use ($body): string {
+            $opened = $this->pattern?->openedBefore($body->getStartPosition()) ?? 0;
+
+            return (0 === $opened ? '' : '(?(DEFINE)'.str_repeat('()', $opened).')').'(?:'.$body->accept(PatternPrinter::asWritten()).')';
+        };
+
+        return "\x01".$before.($this->pattern?->text($body, 'part', $write) ?? $write()).$after."\x01".($this->unicode ? 'u' : '');
+    }
+
+    /**
+     * What the engine answers for the pattern and the subject, as
+     * preg_match($pattern, $subject) answers it. Where "\K" moves the start
+     * of the match past its end, the call that passes $matches fails and
+     * the call that does not answers 1: that answer is the one given, with
+     * no group.
+     *
+     * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
+     */
+    private function matched(string $pattern, string $subject, int $flags = 0): PcreMatch
+    {
+        $match = $this->engine->match($pattern, $subject, $flags);
+        if (null === $match->matched && self::START_PAST_END === $match->error) {
+            return $this->engine->test($pattern, $subject);
+        }
+
+        return $match;
     }
 
     /**
@@ -1521,7 +2427,7 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             return match (true) {
                 '' !== $number => (int) $number === $latest,
-                '' !== $name => \in_array($latest, $this->groupNumbersByName[$name] ?? [], true),
+                '' !== $name => \in_array($latest, $this->pattern?->groupNumbersByName[$name] ?? [], true),
                 default => null !== $latest,
             };
         }
@@ -1581,128 +2487,8 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
     }
 
-    private function collectGroups(NodeInterface $node): void
-    {
-        if ($node instanceof GroupNode) {
-            if (GroupType::ScanSubstring === $node->type) {
-                $this->scans[] = $node;
-            }
-
-            if (\in_array($node->type, [GroupType::Capturing, GroupType::Named], true)) {
-                $index = $this->groupDefinitionCounter++;
-                $this->groupIndexMap[$index] = $node;
-                $this->groupNumbers[spl_object_id($node)] = $index;
-                if (null !== $node->name) {
-                    // A call to a name several groups share runs the first.
-                    $this->namedGroupMap[$node->name] ??= $node;
-                }
-            }
-
-            $this->collectGroups($node->child);
-
-            return;
-        }
-
-        if ($node instanceof SequenceNode) {
-            foreach ($node->children as $child) {
-                $this->collectGroups($child);
-            }
-
-            return;
-        }
-
-        if ($node instanceof AlternationNode) {
-            foreach ($node->alternatives as $alt) {
-                $this->collectGroups($alt);
-            }
-
-            return;
-        }
-
-        if ($node instanceof QuantifierNode) {
-            $this->collectGroups($node->node);
-
-            return;
-        }
-
-        if ($node instanceof ConditionalNode) {
-            $this->collectGroups($node->condition);
-            $this->collectGroups($node->yes);
-            $this->collectGroups($node->no);
-
-            return;
-        }
-
-        if ($node instanceof DefineNode) {
-            $this->collectGroups($node->content);
-        }
-
-        if ($node instanceof ScriptRunNode && null !== $node->content) {
-            $this->collectGroups($node->content);
-        }
-    }
-
-    /**
-     * The groups take the numbers PCRE gives them: in "(?|(b)|(q))" both
-     * are group 2, and a call to 2 runs the first.
-     */
-    private function numberGroupsAsPcre(RegexNode $node): void
-    {
-        // Both walk the tree in the same order, a group before what it holds.
-        $numbering = (new GroupNumberingCollector())->collect($node);
-        $numbers = $numbering->captureSequence;
-        $this->groupNumbersByName = $numbering->namedGroups;
-        $this->scansByGroup = [];
-        foreach ($this->scans as $scan) {
-            foreach ($scan->scannedGroups as $group) {
-                $number = Ascii::isDigit($group) ? [(int) $group] : ($this->groupNumbersByName[trim($group, "<>'")] ?? []);
-                foreach ($number as $scanned) {
-                    $this->scansByGroup[$scanned][] = $scan->child;
-                }
-            }
-        }
-        $groups = array_values($this->groupIndexMap);
-
-        $this->groupIndexMap = [];
-        foreach ($groups as $order => $group) {
-            $number = $numbers[$order] ?? $order + 1;
-            $this->groupNumbers[spl_object_id($group)] = $number;
-            $this->groupIndexMap[$number] ??= $group;
-        }
-    }
-
-    private function resolveSubroutineTarget(SubroutineNode $node): ?NodeInterface
-    {
-        $ref = $node->reference;
-
-        if ('R' === $ref || '0' === $ref) {
-            return $this->rootPattern;
-        }
-
-        if (Ascii::isDigit($ref)) {
-            $index = (int) $ref;
-
-            return $this->groupIndexMap[$index] ?? null;
-        }
-
-        // "(?-1)" and "(?+1)" count the groups opened before the call.
-        if (1 === LibraryPcre::match('/^([+-])(\d++)$/', $ref, $matches)) {
-            $opened = \count(array_filter($this->groupIndexMap, static fn (GroupNode $group): bool => $group->startPosition < $node->startPosition));
-            $number = '-' === $matches[1] ? $opened - (int) $matches[2] + 1 : $opened + (int) $matches[2];
-
-            return $this->groupIndexMap[$number] ?? null;
-        }
-
-        return $this->namedGroupMap[$ref] ?? null;
-    }
-
     private function forgetEmptyRepeats(): void
     {
         $this->emptyRepeats = 0;
-    }
-
-    private function resetRandomizer(?int $seed): void
-    {
-        $this->randomizer = new MersenneTwister($seed);
     }
 }

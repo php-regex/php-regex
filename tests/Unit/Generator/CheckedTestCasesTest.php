@@ -64,6 +64,51 @@ final class CheckedTestCasesTest extends TestCase
         yield 'a counted repeat' => ['pattern' => '/\d{3}-\d{4}/'];
     }
 
+    /**
+     * The non-matching cases are near misses first: for each matching
+     * case, that case with one edit, a character removed, added or changed,
+     * or two neighbours swapped, which the engine refuses. They are the
+     * strings a rule lets through by mistake.
+     */
+    #[Test]
+    #[DataProvider('providePatterns')]
+    public function test_the_non_matching_cases_are_near_misses_first(string $pattern): void
+    {
+        $cases = $this->cases($pattern);
+        $unicode = str_contains(substr($pattern, (int) strrpos($pattern, '/')), 'u');
+        $split = static fn (string $text): array => $unicode ? mb_str_split($text, 1, 'UTF-8') : ('' === $text ? [] : str_split($text));
+
+        $this->assertNotSame([], $cases['matching'], $pattern);
+        foreach (array_values($cases['matching']) as $index => $matching) {
+            $this->assertArrayHasKey($index, $cases['non_matching'], $pattern);
+            $nearMiss = $cases['non_matching'][$index];
+
+            $this->assertSame(1, preg_match($pattern, $matching));
+            $this->assertSame(0, preg_match($pattern, $nearMiss), $pattern.' matches '.json_encode($nearMiss));
+            $this->assertTrue(self::isOneEditApart($split($matching), $split($nearMiss)), \sprintf('%s is not one edit away from %s.', json_encode($nearMiss), json_encode($matching)));
+        }
+
+        $this->assertSame($cases, $this->cases($pattern), 'The same cases again.');
+    }
+
+    /**
+     * A near miss is no reason to cut a long case into its characters: a
+     * matching case past 65,536 bytes is edited by none, and its pattern
+     * keeps the cases its counts give.
+     */
+    #[Test]
+    public function test_a_long_matching_case_is_not_edited(): void
+    {
+        $cases = $this->cases('/^(?:a{1000}){70}$/');
+
+        $this->assertSame([str_repeat('a', 70000)], $cases['matching']);
+        $this->assertSame([str_repeat('a', 69000), str_repeat('a', 71000), ''], $cases['non_matching']);
+        $this->assertSame(1, preg_match('/^(?:a{1000}){70}$/', $cases['matching'][0]));
+        foreach ($cases['non_matching'] as $nonMatching) {
+            $this->assertSame(0, preg_match('/^(?:a{1000}){70}$/', $nonMatching));
+        }
+    }
+
     #[Test]
     public function test_a_case_the_engine_contradicts_is_dropped(): void
     {
@@ -115,5 +160,34 @@ final class CheckedTestCasesTest extends TestCase
     private function cases(string $pattern): array
     {
         return Regex::create(['cache' => null, 'runtime_pcre_validation' => false])->parse($pattern)->accept(new TestCaseGenerator());
+    }
+
+    /**
+     * Whether one edit turns a string into another: a character removed,
+     * added or changed, or two neighbours swapped.
+     *
+     * @param list<string> $from
+     * @param list<string> $to
+     */
+    private static function isOneEditApart(array $from, array $to): bool
+    {
+        $difference = \count($to) - \count($from);
+        if (abs($difference) > 1 || $from === $to) {
+            return false;
+        }
+
+        $start = 0;
+        while (isset($from[$start], $to[$start]) && $from[$start] === $to[$start]) {
+            $start++;
+        }
+
+        if (0 !== $difference) {
+            [$longer, $shorter] = $difference > 0 ? [$to, $from] : [$from, $to];
+
+            return \array_slice($longer, $start + 1) === \array_slice($shorter, $start);
+        }
+
+        return \array_slice($from, $start + 1) === \array_slice($to, $start + 1)
+            || (isset($from[$start + 1], $to[$start + 1]) && $from[$start] === $to[$start + 1] && $from[$start + 1] === $to[$start] && \array_slice($from, $start + 2) === \array_slice($to, $start + 2));
     }
 }

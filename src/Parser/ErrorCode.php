@@ -252,6 +252,11 @@ enum ErrorCode: string
     case FormattingUnsafe = 'regex.formatting.unsafe';
 
     /**
+     * The lengths asked of a sample cannot be: a negative one, or the most below the fewest.
+     */
+    case GenerateInvalidLength = 'regex.generate.invalidLength';
+
+    /**
      * No sample the pattern matches was found.
      */
     case GenerateNoMatch = 'regex.generate.noMatch';

@@ -256,6 +256,11 @@ final class ErrorCode implements BackedEnum
         return self::$instances['FormattingUnsafe'] ??= new self('FormattingUnsafe', 'regex.formatting.unsafe');
     }
 
+    public static function GenerateInvalidLength(): self
+    {
+        return self::$instances['GenerateInvalidLength'] ??= new self('GenerateInvalidLength', 'regex.generate.invalidLength');
+    }
+
     public static function GenerateNoMatch(): self
     {
         return self::$instances['GenerateNoMatch'] ??= new self('GenerateNoMatch', 'regex.generate.noMatch');
@@ -638,6 +643,7 @@ final class ErrorCode implements BackedEnum
             self::FlagRemovedE(),
             self::FlagUnknown(),
             self::FormattingUnsafe(),
+            self::GenerateInvalidLength(),
             self::GenerateNoMatch(),
             self::GroupDuplicateName(),
             self::GroupNameConflict(),

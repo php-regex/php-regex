@@ -1212,6 +1212,8 @@ memory, one group per subsystem:
 | `automata` | NFA construction, determinization, minimization and the language solver |
 | `optimizer` | the optimizer, with its default options and with every rewrite verified by automata (the PHPStan extension's options) |
 | `capture-shape`, `formatter` | reading a capture shape, writing lint reports |
+| `generator` | drawing samples of the patterns of `tests/Fixtures/Generator/real-world-patterns.php`: the first sample of each, read and judged, and twenty in a row of each |
+| `generator-corpus` | one more sample of a pattern already read, once per pattern of that list: the median over its variants is the cost of a sample |
 
 ```bash
 composer bench -- --group=automata

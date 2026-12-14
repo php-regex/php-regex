@@ -29,6 +29,10 @@ Features
 --------
 
 - Generates a random string the pattern matches, from the parsed AST, and checks it with the running engine
+- Samples of a length: a fewest and a most, counted in characters under `u`, in bytes otherwise
+- Distinct samples: as many as asked for, no two alike
+- Near misses: a string the pattern refuses, one edit away from a string it matches, for the negative cases of a test
+- A [Faker](https://fakerphp.org) provider, `regexSample()` and `regexNearMiss()`, seeded by Faker
 - Reproducible samples: seed the generator, reset the seed, draw again
 - Open-ended quantifiers (`*`, `+`, `{n,}`) capped by a configurable repetition limit
 - Unicode properties (`\p{Lu}`), POSIX classes (`[[:alpha:]]`) and negated classes resolved by asking the running PCRE engine
@@ -43,7 +47,8 @@ Installation
 composer require php-regex/regex-generator
 ```
 
-Requires PHP 8.1+ and `php-regex/regex-parser`. MIT licensed.
+Requires PHP 8.1+ and `php-regex/regex-parser`. MIT licensed. The Faker provider needs `fakerphp/faker` 1.17 or
+later, which the package suggests and does not require.
 
 Configuration
 -------------
@@ -85,6 +90,102 @@ to a group that captured nothing, is counted apart, 1,048,576 of them over the d
 built: more than 1048576 repeats added nothing to it.") where it went through 6,553,500 repeats of
 nothing; `/a{65535}b{65535}/` builds its 131,070 bytes as before.
 
+A sample of a length: `$minLength` and `$maxLength` bound what it holds, counted as the pattern counts it, in
+characters under `u` and in bytes otherwise. The pattern decides what its matches can hold: no text is added to
+reach a length none of them has, and such a length throws `SampleGenerationException`, which names the lengths the
+matches hold. A negative length, or a most below the fewest, throws it with the code `regex.generate.invalidLength`:
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo $generator->generate('/^\w+$/', minLength: 12, maxLength: 12), PHP_EOL; // 5_a55_aa5Z55
+echo $generator->generate('/^\p{Lu}\p{Ll}+$/u', 6, 6), PHP_EOL;              // Bαжcÿd
+
+try {
+    $generator->generate('/^abc$/', minLength: 5);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // No sample of /^abc$/ holding 5 bytes or more can be drawn: its matches hold 3 bytes.
+}
+```
+
+Distinct samples, in the order drawn. A seeded generator gives the same list again; a pattern that matches fewer
+strings than asked for throws `SampleGenerationException`, which says how many were found:
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo implode(', ', $generator->generateDistinct('/^[A-Z]{3}-\d{4}$/', 3)), PHP_EOL; // VEL-0403, CYW-5576, OBF-1979
+
+try {
+    $generator->generateDistinct('/^(?:a|b|c)$/', 5);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // Only 3 different samples matching /^(?:a|b|c)$/ were found, 5 were asked for.
+}
+```
+
+A near miss is a string the pattern refuses, one edit away from a string it matches: a character removed, added or
+changed, or two neighbours swapped. It is the string a validation rule lets through by mistake, and the running
+engine refuses each one before it is given. The lengths bound the near miss itself. An edit puts in a character
+that prints (one of the sample, one the pattern writes, a letter, a digit, a space or a punctuation mark) and a
+line break only once every such edit was matched; when no edit of a sample is refused, strings made of those
+characters are tried, and a pattern that matches every string, as `/.*/s`, throws `SampleGenerationException`:
+
+```php
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/'), PHP_EOL;       // VEL-04A3
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 9, 9), PHP_EOL; // VEL-A0403
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 0, 7), PHP_EOL; // VEL-043
+```
+
+With [Faker](https://fakerphp.org), the provider gives both as formatters. Each string takes one number of Faker's
+random source and is drawn from it, so a seeded Faker repeats its strings, and the formatters work under
+`unique()`. Which strings a seed gives depends on the release of Faker and of PHP, as for Faker's own formatters. A
+pattern is read once while its strings are asked for in a row:
+
+```php
+use Faker\Factory;
+use PHPRegex\Generator\Faker\SampleProvider;
+
+$faker = Factory::create();
+$faker->addProvider(new SampleProvider($faker));
+
+$plate = $faker->regexSample('/^[A-Z]{3}-\d{4}$/');   // a plate, as MKG-5265
+$wrong = $faker->regexNearMiss('/^[A-Z]{3}-\d{4}$/'); // one edit away from a plate, as CTR-496
+$code = $faker->unique()->regexSample('/^[a-c]\d$/'); // one of the thirty codes, never given twice
+$name = $faker->regexSample('/^\w+$/', 12, 12);
+
+var_dump(preg_match('/^[A-Z]{3}-\d{4}$/', $plate)); // int(1)
+var_dump(preg_match('/^[A-Z]{3}-\d{4}$/', $wrong)); // int(0)
+var_dump(strlen($name));                            // int(12)
+
+$faker->seed(1);
+$first = $faker->regexSample('/^[A-Z]{3}-\d{4}$/');
+$faker->seed(1);
+var_dump($first === $faker->regexSample('/^[A-Z]{3}-\d{4}$/')); // bool(true)
+```
+
+Faker finds a formatter by its name when it is called, so a static analyser does not know `regexSample()` on
+`Faker\Generator`: where the call must be typed, call the provider itself, `(new SampleProvider($faker))->regexSample(…)`.
+The provider takes the parser that reads its patterns as a second argument, as the generators do.
+
+Two limits are known. A pattern whose lookaheads each ask for a character no later one may repeat, as the pangram
+pattern `/^(?=.*(?=(([A-Z]).*(?(1)\1)))(?!.+\2)){26}/i`, which matches the twenty-six letters and nothing less, has
+no sample: `SampleGenerationException` says none was found. And a sample of a pattern whose `\K` moves the start
+of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is one `preg_match()` matches when it is given no
+`$matches`: asked for the groups of such a match, PHP returns `false` with the warning "Get subpatterns list
+failed".
+
 Visiting the tree draws from the tree alone, unchecked; a sample, made reproducible with a seed:
 
 ```php
@@ -97,7 +198,8 @@ echo RegexParser::create()->parse('/[A-Z]{3}-\d{4}/')->accept($generator), PHP_E
 ```
 
 Test cases, matching and not, each one checked against the running engine (`preg_match()`
-gives 1 on every matching case, 0 on every non-matching one):
+gives 1 on every matching case, 0 on every non-matching one). The non-matching cases start with a near
+miss of each matching case, that case with one edit the engine refuses:
 
 ```php
 use PHPRegex\Generator\TestCaseGenerator;
@@ -106,7 +208,7 @@ use PHPRegex\Parser\RegexParser;
 $cases = RegexParser::create()->parse('/\d{3}-\d{4}/')->accept(new TestCaseGenerator());
 
 echo $cases['matching'][0], PHP_EOL;      // 000-0000
-echo $cases['non_matching'][0], PHP_EOL;  // 00.000
+echo $cases['non_matching'][0], PHP_EOL;  // 000-000
 ```
 
 When no sample can be built, the visitor says why:

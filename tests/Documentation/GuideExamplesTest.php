@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Documentation;
 
+use Faker\Factory;
 use PHPRegex\Tests\Support\DocumentationPages;
 use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PlaygroundEngine;
@@ -50,7 +51,9 @@ use PHPUnit\Framework\TestCase;
  * warning of the language itself, anywhere in the fence, fails the page.
  *
  * A fence that names a class of the library runs with the autoloader of
- * the repository. A fence that holds no statement at all, a list of
+ * the repository, and one that names Faker, which the library suggests,
+ * with the autoloader of the suite as well: the repository's own holds the
+ * library alone. A fence that holds no statement at all, a list of
  * patterns, is shown to the reader and not run. A fence that printed a
  * line no comment gives fails the page: what a reader sees as the result
  * is what PHP printed.
@@ -300,7 +303,7 @@ final class GuideExamplesTest extends TestCase
     {
         $this->requiresPcre2For($page, self::PAGES_OF_A_RELEASE);
 
-        [$exit, $stdout, $stderr] = self::runProgram(self::instrumented($code), self::namesTheLibrary($code));
+        [$exit, $stdout, $stderr] = self::runProgram(self::withTheSuggestedPackages($code, self::instrumented($code)), self::namesTheLibrary($code));
         $at = $page.' line '.$line;
 
         $this->assertSame(0, $exit, $at.': the fence exits with code '.$exit.' — '.trim($stderr));
@@ -597,6 +600,22 @@ final class GuideExamplesTest extends TestCase
     private static function namesTheLibrary(string $code): bool
     {
         return str_contains($code, 'PHPRegex\\');
+    }
+
+    /**
+     * The program of a fence that names a package the library suggests:
+     * it loads first the autoloader that holds the package, the one the
+     * suite runs with.
+     */
+    private static function withTheSuggestedPackages(string $code, string $program): string
+    {
+        if (!str_contains($code, 'Faker\\')) {
+            return $program;
+        }
+
+        $autoloader = \dirname((string) (new \ReflectionClass(Factory::class))->getFileName(), 5).'/autoload.php';
+
+        return substr_replace($program, "<?php\n\nrequire ".var_export($autoloader, true).";\n", 0, \strlen("<?php\n"));
     }
 
     /**

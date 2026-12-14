@@ -530,6 +530,7 @@ Each value reads `regex.<area>.<problem>`. The one value without a problem segme
 | `regex.flag.removedE` | `FlagRemovedE` | The "e" modifier was removed in PHP 7.0. |
 | `regex.flag.unknown` | `FlagUnknown` | A modifier after the closing delimiter is not one PHP knows. |
 | `regex.formatting.unsafe` | `FormattingUnsafe` | The formatter wrote a pattern that does not read back as the one it was given. |
+| `regex.generate.invalidLength` | `GenerateInvalidLength` | The lengths asked of a sample cannot be: a negative one, or the most below the fewest. |
 | `regex.generate.noMatch` | `GenerateNoMatch` | No sample the pattern matches was found. |
 | `regex.group.duplicateName` | `GroupDuplicateName` | Two groups share a name, which needs the "J" modifier or "(?J)". |
 | `regex.group.nameConflict` | `GroupNameConflict` | Groups of the same number in a branch reset have different names. |
