@@ -22,10 +22,14 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Greater;
 use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
 use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BinaryOp\Smaller;
@@ -113,6 +117,14 @@ final class CallAssertions
      * @var \WeakMap<FuncCall, array<string, array{BinaryOp, string}>>|null
      */
     private static ?\WeakMap $compared = null;
+
+    /**
+     * The && and || read, each with the outermost one it is an operand of;
+     * null until one is read.
+     *
+     * @var \WeakMap<BinaryOp, true>|null
+     */
+    private static ?\WeakMap $marked = null;
 
     /**
      * The assertion that the argument holds the type, or null when the
@@ -231,33 +243,79 @@ final class CallAssertions
      * nothing never asserts, and Psalm, which reads an operand as soon as
      * it analysed it, a || before its right one, has nothing to read.
      *
+     * A condition is read whole on the first of its operations Psalm
+     * reaches, the outermost: the && and || it is made of, and each of
+     * their operands once. A chain of calls is one condition, however long,
+     * and the operations it is made of are read no more when Psalm reaches
+     * them.
+     *
      * @return int the nodes read
      */
     public static function mark(BinaryOp $condition, StatementsSource $source, ?string $self): int
     {
-        $left = self::read($condition->left, $source, $self);
-        if ([] === $left['calls']) {
-            return $left['walked'];
+        $marked = self::$marked ??= new \WeakMap();
+        if (isset($marked[$condition])) {
+            return 0;
         }
 
-        $right = self::read($condition->right, $source, $self);
-        $written = $right['written'];
-        if ([] === $written) {
-            return $left['walked'] + $right['walked'];
+        // The operations, each before the ones it is made of, and what their operands hold, by node.
+        $operations = [];
+        $calls = [];
+        $written = [];
+        $compared = [];
+        $read = 0;
+        $pending = [$condition];
+        while ([] !== $pending) {
+            $node = array_pop($pending);
+            if ($node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr) {
+                $marked[$node] = true;
+                $operations[] = $node;
+                $pending[] = $node->left;
+                $pending[] = $node->right;
+                $read++;
+
+                continue;
+            }
+
+            $operand = self::read($node, $source, $self);
+            $calls[spl_object_id($node)] = $operand['calls'];
+            $written[spl_object_id($node)] = $operand['written'];
+            $compared[spl_object_id($node)] = $operand['compared'];
+            $read += $operand['walked'];
         }
 
+        // An operation writes and compares what its operands do: the innermost first.
+        foreach (array_reverse($operations) as $operation) {
+            $written[spl_object_id($operation)] = $written[spl_object_id($operation->left)] + $written[spl_object_id($operation->right)];
+            $compared[spl_object_id($operation)] = $compared[spl_object_id($operation->left)] + $compared[spl_object_id($operation->right)];
+        }
+
+        // Down to each operand, with what runs after it writes, and the comparisons before it whose $matches is written again.
         $overwritten = self::$overwritten ??= new \WeakMap();
-        foreach ($left['calls'] as $call) {
-            $overwritten[$call] = ($overwritten[$call] ?? []) + $written;
-        }
-
-        $compared = array_filter($left['compared'], static fn (array $entry): bool => self::overlaps($entry[1], $written));
         $rivals = self::$compared ??= new \WeakMap();
-        foreach ([] === $compared ? [] : $right['calls'] as $writer) {
-            $rivals[$writer] = ($rivals[$writer] ?? []) + $compared;
+        $pending = [[$condition, [], []]];
+        while ([] !== $pending) {
+            [$node, $after, $before] = array_pop($pending);
+            if ($node instanceof BinaryOp && isset($marked[$node])) {
+                $later = $written[spl_object_id($node->right)];
+                $pending[] = [$node->left, $after + $later, $before];
+                $pending[] = [$node->right, $after, [] === $later ? $before : $before + array_filter($compared[spl_object_id($node->left)], static fn (array $entry): bool => self::overlaps($entry[1], $later))];
+
+                continue;
+            }
+
+            foreach ($calls[spl_object_id($node)] as $call) {
+                if ([] !== $after) {
+                    $overwritten[$call] = ($overwritten[$call] ?? []) + $after;
+                }
+
+                if ([] !== $before) {
+                    $rivals[$call] = ($rivals[$call] ?? []) + $before;
+                }
+            }
         }
 
-        return $left['walked'] + $right['walked'];
+        return $read;
     }
 
     /**

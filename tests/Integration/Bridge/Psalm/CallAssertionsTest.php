@@ -15,6 +15,10 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
+use PhpParser\Node\Expr\BinaryOp\BooleanOr;
+use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
+use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Expression;
@@ -33,8 +37,8 @@ use Psalm\Storage\Possibilities;
 
 /**
  * A call on the left of a && or a || says nothing of a variable the right
- * operand writes: the plugin reads the operands before Psalm does, and a
- * call that is to say nothing asserts nothing.
+ * operand writes: the plugin reads the operands before Psalm does, each of
+ * them once, and a call that is to say nothing asserts nothing.
  */
 final class CallAssertionsTest extends TestCase
 {
@@ -105,6 +109,136 @@ final class CallAssertionsTest extends TestCase
         CallAssertions::mark($condition, $analyzer, null);
 
         $this->assertTrue(CallAssertions::assertOnResult($analyzer, null, $call, [new Possibilities(2, [new Truthy()])], []));
+    }
+
+    /**
+     * Each call writes its third argument. Whatever the shape of the
+     * condition, a call says nothing of it where an operand that runs after
+     * the call, in an operation the call stands on the left of, writes it
+     * again.
+     *
+     * @param list<bool> $silent whether each call, in the order of the source, says nothing of its third argument
+     */
+    #[Test]
+    #[DataProvider('provideConditionsOfSeveralCalls')]
+    public function test_call_assertions_say_nothing_of_matches_a_later_operand_writes(string $condition, array $silent): void
+    {
+        $finder = new NodeFinder();
+
+        // The outermost operation first, as Psalm reaches them in a condition; then the innermost first, as it reaches a && of the condition of a loop before the || it stands in.
+        foreach (['the outermost first' => false, 'the innermost first' => true] as $order => $reversed) {
+            $analyzer = self::analyzer();
+            $root = self::condition($condition);
+            $operations = $finder->find($root, static fn (Node $node): bool => $node instanceof BooleanAnd || $node instanceof BooleanOr || $node instanceof LogicalAnd || $node instanceof LogicalOr);
+            foreach ($reversed ? array_reverse($operations) : $operations as $operation) {
+                $this->assertInstanceOf(BinaryOp::class, $operation);
+                CallAssertions::mark($operation, $analyzer, null);
+            }
+
+            $calls = $finder->findInstanceOf($root, FuncCall::class);
+            usort($calls, static fn (FuncCall $one, FuncCall $other): int => $one->getStartFilePos() <=> $other->getStartFilePos());
+
+            $this->assertSame($silent, array_map(static fn (FuncCall $call): bool => !CallAssertions::assertOnResult($analyzer, null, $call, [new Possibilities(2, [new Truthy()])], []), $calls), $order);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{condition: string, silent: list<bool>}>
+     */
+    public static function provideConditionsOfSeveralCalls(): iterable
+    {
+        yield 'three calls writing $m' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$m) && preg_match('/(b)/', \$u, \$m)",
+            'silent' => [true, true, false],
+        ];
+        yield 'the call between writes another variable' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$n) && preg_match('/(b)/', \$u, \$m)",
+            'silent' => [true, false, false],
+        ];
+        yield 'the right operand is a || whose second call writes $m' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && (preg_match('/(a)/', \$t, \$n) || preg_match('/(b)/', \$u, \$m))",
+            'silent' => [true, false, false],
+        ];
+        yield 'the left operand is a || whose second call writes what the right operand writes' => [
+            'condition' => "(preg_match('/(x)/', \$s, \$m) || preg_match('/(a)/', \$t, \$n)) && preg_match('/(b)/', \$u, \$n)",
+            'silent' => [false, true, false],
+        ];
+        yield 'a || whose right operand is a &&' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) || preg_match('/(a)/', \$t, \$m) && preg_match('/(b)/', \$u, \$n)",
+            'silent' => [true, false, false],
+        ];
+        yield 'a negated && on the left' => [
+            'condition' => "!(preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$n)) && preg_match('/(b)/', \$u, \$m)",
+            'silent' => [true, false, false],
+        ];
+        yield 'a negated && on the left, whose calls write the same variable' => [
+            'condition' => "!(preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$m)) && preg_match('/(b)/', \$u, \$n)",
+            'silent' => [true, false, false],
+        ];
+        yield 'and and or' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) and preg_match('/(a)/', \$t, \$m) or preg_match('/(b)/', \$u, \$m)",
+            'silent' => [true, true, false],
+        ];
+        yield 'a ternary on the right, one of whose calls writes $m' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && ('' === \$t ? preg_match('/(a)/', \$t, \$n) : preg_match('/(b)/', \$u, \$m))",
+            'silent' => [true, false, false],
+        ];
+        yield 'four calls, the last two in parentheses' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$n) && (preg_match('/(b)/', \$u, \$n) || preg_match('/(c)/', \$u, \$m))",
+            'silent' => [true, true, false, false],
+        ];
+        yield 'no call writes what another one wrote' => [
+            'condition' => "preg_match('/(x)/', \$s, \$m) && preg_match('/(a)/', \$t, \$n) && preg_match('/(b)/', \$u, \$o)",
+            'silent' => [false, false, false],
+        ];
+    }
+
+    /**
+     * A chain of preg_match() calls joined by && is one tree of n - 1
+     * operations, the left operand of each the chain before it. Psalm asks
+     * for each of them before it reads its operands, more than once: the
+     * whole chain is read on the first, each node once, and never again.
+     */
+    #[Test]
+    #[DataProvider('provideChainLengths')]
+    public function test_call_assertions_read_each_node_of_a_chain_once(int $calls): void
+    {
+        $analyzer = self::analyzer();
+        $operands = [];
+        for ($i = 0; $i < $calls; $i++) {
+            $operands[] = \sprintf("preg_match('/(x)(y%d)?/', \$s, \$m)", $i);
+        }
+
+        $condition = self::condition(implode(' && ', $operands));
+        $finder = new NodeFinder();
+        $operations = $finder->findInstanceOf($condition, BooleanAnd::class);
+        $this->assertCount($calls - 1, $operations);
+        $this->assertSame($condition, $operations[0]);
+
+        $read = 0;
+        // The outermost first, as Psalm reaches them, and each three times, as it asks on a condition.
+        foreach ($operations as $operation) {
+            $read += CallAssertions::mark($operation, $analyzer, null) + CallAssertions::mark($operation, $analyzer, null) + CallAssertions::mark($operation, $analyzer, null);
+        }
+
+        $this->assertSame(\count($finder->find($condition, static fn (Node $node): bool => true)), $read);
+
+        // Every call but the last has one after it that writes $m again.
+        $silent = 0;
+        foreach ($finder->findInstanceOf($condition, FuncCall::class) as $call) {
+            $silent += (int) !CallAssertions::assertOnResult($analyzer, null, $call, [new Possibilities(2, [new Truthy()])], []);
+        }
+
+        $this->assertSame($calls - 1, $silent);
+    }
+
+    /**
+     * @return iterable<string, array{calls: int}>
+     */
+    public static function provideChainLengths(): iterable
+    {
+        yield '40 calls' => ['calls' => 40];
+        yield '160 calls' => ['calls' => 160];
     }
 
     private static function condition(string $code): BinaryOp
