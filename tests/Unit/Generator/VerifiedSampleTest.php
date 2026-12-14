@@ -125,6 +125,15 @@ final class VerifiedSampleTest extends TestCase
         } catch (SampleGenerationException $e) {
             $this->assertSame('No sample matching /(?=(?:a+)+b)a{30}c/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $e->getMessage());
         }
+
+        // The visit of the tree alone checks the same parts, and ends the
+        // same way: it has no pattern to name.
+        try {
+            RegexParser::create()->parse('/(?=(?:a+)+b)a{30}c/')->accept(new SampleGenerator(seed: 1));
+            self::fail('A sample was built from a tree whose parts the engine gave up checking.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('No sample was built: the engine gave up checking 8 of its parts (Backtrack limit exhausted).', $e->getMessage());
+        }
     }
 
     /**

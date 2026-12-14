@@ -586,6 +586,23 @@ final class SampleOfLengthTest extends TestCase
     }
 
     /**
+     * A repeat whose first turn may end the match, at an "(*ACCEPT)", is
+     * counted from that turn: the one character it then holds is a length
+     * the pattern has, not one below what three turns hold. Oracle: the
+     * engine matches "a".
+     */
+    #[Test]
+    public function test_a_repeat_an_accept_ends_is_counted_from_its_first_turn(): void
+    {
+        $pattern = '/^(?:a(*ACCEPT)b){3}$/';
+        $this->assertSame(1, preg_match($pattern, 'a', $matches));
+        $this->assertSame(['a'], $matches);
+
+        $this->assertSame('a', (new SampleGenerator(seed: 1))->generate($pattern, 1, 1));
+        $this->assertSame('a', (new SampleGenerator(seed: 1))->generate($pattern, 0, 1));
+    }
+
+    /**
      * Under "u" a length counts characters and the longest sample is
      * counted in bytes: a length within the bound whose characters take
      * more bytes than it is refused as the sample is built.

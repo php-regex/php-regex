@@ -130,6 +130,7 @@ final class NearMissTest extends TestCase
         yield 'no character of a script' => ['pattern' => '/^[^\p{Han}]*$/u', 'refused' => '中'];
         yield 'no emoji named by its code point' => ['pattern' => '/^[^\x{1F600}]*$/u', 'refused' => "\u{1F600}"];
         yield 'a type with a few characters outside' => ['pattern' => '/^\N*$/', 'refused' => "\n"];
+        yield 'more characters than are asked of the engine' => ['pattern' => '/^[^<>&"=\/{}()\[\];:,!?#%*+|~^$@`.]*$/', 'refused' => '<'];
     }
 
     /**
@@ -152,6 +153,79 @@ final class NearMissTest extends TestCase
         } catch (SampleGenerationException $exception) {
             $this->assertSame('No near miss of /(?:a+)+$/ was found: the engine gave up checking 16 of the strings holding 40 bytes that were tried (Backtrack limit exhausted).', $exception->getMessage());
             $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * The strings the engine gave up on are counted beside the ones it
+     * matches, when they are fewer than end the search: the message says
+     * both. Oracle: the engine matches a run of "a", gives up on the run
+     * with a delete character after it, and matches the two with any
+     * other character among them.
+     */
+    #[Test]
+    public function test_the_edits_the_engine_gave_up_on_are_counted_beside_the_ones_it_matches(): void
+    {
+        $pattern = '/^(?:a*|[\s\S]*[^a\x7f][\s\S]*|[\s\S]*\x7f[\s\S]+|(?:a+)+\x7fb)$/';
+        $run = str_repeat('a', 29);
+        $this->assertSame([1, 1, 1], [preg_match($pattern, $run.'a'), preg_match($pattern, $run.'!'), preg_match($pattern, "\x7f".$run)]);
+        $this->assertFalse(@preg_match($pattern, $run."\x7f"));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        try {
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern, 30, 30);
+            self::fail('A string was given as a near miss of a pattern that refuses none of the strings tried.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('No near miss of '.$pattern.' was found: the engine gave up checking 2 of the strings holding 30 bytes that were tried (Backtrack limit exhausted), and matches the others.', $e->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $e->errorCode);
+        }
+    }
+
+    /**
+     * The shortest length a pattern is planned to hold may be one no
+     * sample has, as none for a lookahead that asks for two characters:
+     * the other samples are edited. Oracle: the pattern matches any two
+     * characters or more, so a near miss holds one; the seeds are those
+     * whose first sample holds three, no edit of which is refused.
+     */
+    #[Test]
+    public function test_a_shortest_length_no_sample_holds_leaves_the_others_to_edit(): void
+    {
+        $pattern = '/^(?=..).*$/s';
+        $this->assertSame([0, 0, 1, 1], [preg_match($pattern, ''), preg_match($pattern, 'a'), preg_match($pattern, "a\n"), preg_match($pattern, 'abc')]);
+
+        foreach ([4, 6, 7, 11] as $seed) {
+            $this->assertSame(3, \strlen((new SampleGenerator(seed: $seed))->generate($pattern)), \sprintf('Seed %d.', $seed));
+
+            $nearMiss = (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+            $this->assertSame(1, \strlen($nearMiss), \sprintf('Seed %d drew %s.', $seed, bin2hex($nearMiss)));
+            $this->assertSame(0, preg_match($pattern, $nearMiss));
+        }
+    }
+
+    /**
+     * A later sample that cannot be drawn ends the search with the
+     * samples it had: here every string tried matches. The first branch
+     * matches nothing and the engine gives up checking what is drawn for
+     * it, which ends the draw of a sample: the seeds are those whose first
+     * sample is drawn from the other branch. Oracle: the interpreter
+     * gives up on the text of the first branch, and matches any other.
+     */
+    #[Test]
+    public function test_a_later_sample_that_cannot_be_drawn_ends_the_search(): void
+    {
+        $pattern = '/^(?:(?=(?:a+)+b)a{30}c|[\s\S]*)$/';
+        $this->assertSame([1, 1], [preg_match($pattern, ''), preg_match($pattern, "b\n!")]);
+        $this->assertFalse(@preg_match('/(*NO_JIT)^(?:(?=(?:a+)+b)a{30}c|[\s\S]*)$/', str_repeat('a', 30).'c'));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        foreach ([1, 5, 7, 8, 10] as $seed) {
+            try {
+                (new SampleGenerator(seed: $seed))->generateNearMiss($pattern);
+                self::fail('A string was given as a near miss of a pattern that matches every string tried.');
+            } catch (SampleGenerationException $e) {
+                $this->assertSame('No near miss of '.$pattern.' was found: it matches every string that was tried.', $e->getMessage(), \sprintf('Seed %d.', $seed));
+            }
         }
     }
 
@@ -622,6 +696,28 @@ final class NearMissTest extends TestCase
                 $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
                 $this->assertSame('regex.generate.tooFew', $exception->errorCode->value);
             }
+        }
+    }
+
+    /**
+     * A later near miss that cannot be drawn ends the list with those
+     * found, and the message counts them. The second branch holds more
+     * than half the longest sample and matches nothing, so two draws of
+     * it in a row are all a sample may take: the seed is one whose third
+     * sample ends so.
+     */
+    #[Test]
+    public function test_a_later_near_miss_that_cannot_be_drawn_ends_the_list(): void
+    {
+        $pattern = '/^(?:(?:a{60000}){10}|(?:b{60000}){10}(*FAIL))$/';
+        $this->assertSame([1, 0], [preg_match($pattern, str_repeat('a', 600000)), preg_match($pattern, str_repeat('b', 600000))]);
+
+        try {
+            (new SampleGenerator(seed: 2))->generateNearMisses($pattern, 6);
+            self::fail('Six near misses were given where the third sample could not be drawn.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('Only 2 different near misses of '.$pattern.' were found, 6 were asked for.', $e->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $e->errorCode);
         }
     }
 

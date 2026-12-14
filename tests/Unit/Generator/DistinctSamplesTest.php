@@ -17,6 +17,7 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ParserException;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DistinctSamplesTest extends TestCase
 {
+    use PcreGates;
     use PhpUnitForwardCompat;
 
     #[Test]
@@ -200,6 +202,8 @@ final class DistinctSamplesTest extends TestCase
     #[DataProvider('provideListsThatStall')]
     public function test_a_list_that_stalls_draws_wider(string $pattern, int $count): void
     {
+        $this->requiresCompile($pattern);
+
         for ($seed = 1; $seed <= 30; $seed++) {
             $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, $count);
 
@@ -231,6 +235,32 @@ final class DistinctSamplesTest extends TestCase
         yield 'a negated class of a type and characters' => ['pattern' => '{^[^,\s@]+$}', 'count' => 5];
         yield 'what is no word character' => ['pattern' => '/\W/', 'count' => 5];
         yield 'a word under i' => ['pattern' => '{^required\b}i', 'count' => 5];
+        yield 'a grapheme cluster' => ['pattern' => '/^\X$/u', 'count' => 5];
+        yield 'an extended class' => ['pattern' => '/^(?[ [a-f] - [c] ])$/', 'count' => 5];
+    }
+
+    /**
+     * A class that holds the control character the generator delimits
+     * its questions to the engine with is asked as any other, the
+     * character written as its escape: the list holds every member, and
+     * asked for one more, the message counts the four.
+     */
+    #[Test]
+    public function test_a_class_that_holds_a_control_character_gives_each_of_its_members(): void
+    {
+        $pattern = "/^[\x01a-c]$/";
+
+        for ($seed = 1; $seed <= 10; $seed++) {
+            $samples = (new SampleGenerator(seed: $seed))->generateDistinct($pattern, 4);
+
+            sort($samples);
+            $this->assertSame(["\x01", 'a', 'b', 'c'], $samples, \sprintf('Seed %d.', $seed));
+        }
+        $this->assertSame([1, 0], [preg_match($pattern, "\x01"), preg_match($pattern, 'd')]);
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('Only 4 different samples matching '.$pattern.' were found, 5 were asked for.');
+        (new SampleGenerator(seed: 1))->generateDistinct($pattern, 5);
     }
 
     /**

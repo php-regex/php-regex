@@ -1604,8 +1604,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     {
         if ($node instanceof CharClassNode || $node instanceof DotNode || $node instanceof UnicodePropNode
             || $node instanceof ExtendedCharClassNode || ($node instanceof CharTypeNode && $this->drawsOneCharacter($node))) {
+            // A control character is written as its escape: none ends the
+            // question the engine is asked of the set early.
             $written = \count($sets) < self::MAX_SETS_ASKED ? $this->written($node) : null;
-            if (null !== $written && !str_contains($written, "\x01")) {
+            if (null !== $written) {
                 $sets[$written] = true;
             }
             if ($node instanceof CharClassNode) {
@@ -2151,7 +2153,10 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function members(NodeInterface $set): array
     {
         $written = $this->written($set);
-        if (null === $written || str_contains($written, "\x01")) {
+        if (null === $written) {
+            // No test reaches this: a wider draw is of a tree the parser
+            // built, each set of which can be written. A control character
+            // is written as its escape, so none ends the question early.
             return [];
         }
 
@@ -2187,14 +2192,9 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function branches(NodeInterface $node): int
     {
-        while (true) {
-            if ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic], true)) {
-                $node = $node->child;
-            } elseif ($node instanceof SequenceNode && 1 === \count($node->children)) {
-                $node = $node->children[0];
-            } else {
-                break;
-            }
+        // The parser holds one node alone as it is, in no sequence.
+        while ($node instanceof GroupNode && \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic], true)) {
+            $node = $node->child;
         }
 
         return $node instanceof AlternationNode ? max(1, array_sum(array_map($this->branches(...), $node->alternatives))) : 1;
