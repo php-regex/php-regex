@@ -524,15 +524,15 @@ final class SampleOfLengthTest extends TestCase
     public function test_a_recursion_and_a_cluster_follow_the_length(string $pattern, int $length, string $matched): void
     {
         $unicode = str_ends_with($pattern, 'u');
-        $count = static fn (string $text): int => $unicode ? mb_strlen($text, 'UTF-8') : \strlen($text);
+        $held = static fn (string $text): int => $unicode ? mb_strlen($text, 'UTF-8') : \strlen($text);
         $this->assertSame(1, preg_match($pattern, $matched), 'The engine matches the known subject.');
-        $this->assertSame($length, $count($matched));
+        $this->assertSame($length, $held($matched));
 
         for ($seed = 1; $seed <= 20; $seed++) {
             $sample = (new SampleGenerator(seed: $seed))->generate($pattern, $length, $length);
 
             $this->assertSame(1, preg_match($pattern, $sample), \sprintf('seed %d drew %s', $seed, $sample));
-            $this->assertSame($length, $count($sample), \sprintf('seed %d drew %s', $seed, $sample));
+            $this->assertSame($length, $held($sample), \sprintf('seed %d drew %s', $seed, $sample));
         }
     }
 
