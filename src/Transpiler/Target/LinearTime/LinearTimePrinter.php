@@ -289,7 +289,21 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         if (GroupType::NonCapturing === $node->type && $node->child instanceof SequenceNode && 2 === \count($node->child->children)) {
             // "[[:<:]]" and "[[:>:]]", which the parser reads as PCRE2 does:
             // "(?:\b(?=\w))" and "(?:\b(?<=\w))".
-            $edge = $this->wordEdge($node->child->children[0], $node->child->children[1], $node);
+            [$boundary, $look] = $node->child->children;
+            if ($look instanceof QuantifierNode && null !== $this->writtenWordEdge($node)) {
+                // A quantifier written after either repeats the lookaround
+                // alone. One that may be zero lets the match skip it, and
+                // the "\b" before it stays: the word boundary, which Go
+                // and every Rust regex write. Repeated once or more, the
+                // lookaround is asked once.
+                if (0 === $look->bounds?->min && !$this->unicode) {
+                    return $boundary->accept($this);
+                }
+
+                $look = $look->node;
+            }
+
+            $edge = $this->wordEdge($boundary, $look, $node);
             if (null !== $edge) {
                 return $edge;
             }
@@ -782,8 +796,8 @@ final class LinearTimePrinter extends AbstractTargetPrinter
      */
     private function refuseAWordEdgeAsWritten(GroupNode $node): void
     {
-        $written = substr($this->source, $node->getStartPosition(), $node->getEndPosition() - $node->getStartPosition());
-        if ('[[:<:]]' !== $written && '[[:>:]]' !== $written) {
+        $written = $this->writtenWordEdge($node);
+        if (null === $written) {
             return;
         }
 
@@ -793,6 +807,18 @@ final class LinearTimePrinter extends AbstractTargetPrinter
         }
 
         $this->unsupported('Rust regex reads the '.$edge.' of a word, "'.$written.'", otherwise than PCRE under u, which reads a word character with UCP: without u, both read it in ASCII.', $node);
+    }
+
+    /**
+     * "[[:<:]]" or "[[:>:]]" where the pattern writes the group, alone or
+     * before the quantifier that repeats its lookaround; null for a group
+     * the pattern wrote otherwise.
+     */
+    private function writtenWordEdge(GroupNode $node): ?string
+    {
+        $written = substr($this->source, $node->getStartPosition(), 7);
+
+        return '[[:<:]]' === $written || '[[:>:]]' === $written ? $written : null;
     }
 
     /**

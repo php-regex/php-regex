@@ -894,9 +894,61 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word start by hand' => ['pattern' => '/\b(?=\w)[a-z_]+/', 'expected' => '(?-u:\b{start})[a-z_]+', 'subject' => '-x- a_b', 'found' => [['x', 1], ['a_b', 4]]];
         yield 'a word end by hand' => ['pattern' => '/[a-z]+\b(?<=\w)/', 'expected' => '[a-z]+(?-u:\b{end})', 'subject' => 'foo bar', 'found' => [['foo', 0], ['bar', 4]]];
         yield 'both around a word' => ['pattern' => '/[[:<:]]\w+[[:>:]]/', 'expected' => '(?-u:\b{start})[[:word:]]+(?-u:\b{end})', 'subject' => 'é a_b', 'found' => [['a_b', 3]]];
-        yield 'a word start repeated' => ['pattern' => '/[[:<:]]+a/', 'expected' => '(?-u:\b{start})+a', 'subject' => 'ba a', 'found' => [['a', 3]]];
+        // A quantifier after "[[:<:]]" or "[[:>:]]" repeats the lookaround
+        // PCRE2 reads there, after a "\b" the match never skips: repeated
+        // once or more, the edge is asked once.
+        yield 'a word start repeated' => ['pattern' => '/[[:<:]]+a/', 'expected' => '(?-u:\b{start})a', 'subject' => 'ba a', 'found' => [['a', 3]]];
+        yield 'a word start repeated lazily' => ['pattern' => '/[[:<:]]+?a/', 'expected' => '(?-u:\b{start})a', 'subject' => 'ba a', 'found' => [['a', 3]]];
+        yield 'a word start counted' => ['pattern' => '/[[:<:]]{2,3}a/', 'expected' => '(?-u:\b{start})a', 'subject' => 'ba a', 'found' => [['a', 3]]];
+        // Repeated from none, the match may skip the lookaround, and the
+        // word boundary alone is left.
+        yield 'a word start the match may skip' => ['pattern' => '/a[[:<:]]*/', 'expected' => 'a(?-u:\b)', 'subject' => 'a b ab', 'found' => [['a', 0]]];
+        yield 'a word end the match may skip' => ['pattern' => '/[[:>:]]?b/', 'expected' => '(?-u:\b)b', 'subject' => 'ab b', 'found' => [['b', 3]]];
+        yield 'a word start counted from none' => ['pattern' => '/a[[:<:]]{0,2}/', 'expected' => 'a(?-u:\b)', 'subject' => 'a b ab', 'found' => [['a', 0]]];
+        yield 'a word start counted none' => ['pattern' => '/a[[:<:]]{0}/', 'expected' => 'a(?-u:\b)', 'subject' => 'a b ab', 'found' => [['a', 0]]];
+        yield 'a word end skipped possessively' => ['pattern' => '/a[[:>:]]*+/', 'expected' => 'a(?-u:\b)', 'subject' => 'ab a', 'found' => [['a', 3]]];
         yield 'a word start under x' => ['pattern' => '/\b (?=\w) a/x', 'expected' => '(?-u:\b{start})a', 'subject' => 'ba a', 'found' => [['a', 3]]];
         yield 'word ends in alternatives' => ['pattern' => '/a[[:>:]]|b\b(?<=\w)/', 'expected' => 'a(?-u:\b{end})|b(?-u:\b{end})', 'subject' => 'ab ba', 'found' => [['b', 1], ['a', 4]]];
+    }
+
+    /**
+     * An edge the match may skip is the word boundary alone, which every
+     * release of Rust regex and Go write: no release is asked for, and
+     * nothing is refused.
+     */
+    #[Test]
+    #[DataProvider('provideWordEdgesTheMatchMaySkip')]
+    public function test_writes_an_edge_the_match_may_skip_as_the_word_boundary(string $pattern, string $boundary, string $rust, string $go, string $subject): void
+    {
+        // Oracle: PCRE finds with the edge what it finds with "\b" alone.
+        $found = preg_match_all($boundary, $subject, $expected, \PREG_OFFSET_CAPTURE);
+        $this->assertGreaterThan(0, $found, 'Oracle: '.$boundary);
+        $this->assertSame($found, preg_match_all($pattern, $subject, $matches, \PREG_OFFSET_CAPTURE), 'Oracle: '.$pattern);
+        $this->assertSame($expected[0], $matches[0], 'Oracle: '.$pattern);
+
+        $regex = Regex::create(['cache' => null]);
+        foreach ([null, '1.9', '1.9.6', '1.10', '1.13.2'] as $version) {
+            $result = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: $version));
+
+            $this->assertSame($rust, $result->pattern, 'Rust regex '.var_export($version, true));
+            $this->assertContains(self::ASCII_TYPES, $result->notes, 'Rust regex '.var_export($version, true));
+            $this->assertSame([], $result->warnings, 'Rust regex '.var_export($version, true));
+        }
+
+        $result = $regex->transpile($pattern, 'go');
+        $this->assertSame($go, $result->pattern);
+        $this->assertSame([], $result->warnings);
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, boundary: string, rust: string, go: string, subject: string}>
+     */
+    public static function provideWordEdgesTheMatchMaySkip(): iterable
+    {
+        yield 'a word start repeated from none' => ['pattern' => '/a[[:<:]]*/', 'boundary' => '/a\b/', 'rust' => 'a(?-u:\b)', 'go' => 'a\b', 'subject' => 'a b ab'];
+        yield 'an optional word end' => ['pattern' => '/[[:>:]]?b/', 'boundary' => '/\bb/', 'rust' => '(?-u:\b)b', 'go' => '\bb', 'subject' => 'ab b'];
+        yield 'a word end counted from none' => ['pattern' => '/a[[:>:]]{0,3}/', 'boundary' => '/a\b/', 'rust' => 'a(?-u:\b)', 'go' => 'a\b', 'subject' => 'ab a'];
+        yield 'a word start skipped lazily' => ['pattern' => '/[[:<:]]*?b/', 'boundary' => '/\bb/', 'rust' => '(?-u:\b)b', 'go' => '\bb', 'subject' => 'ab b'];
     }
 
     #[Test]
@@ -929,6 +981,8 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word end' => ['pattern' => '/[[:>:]]/', 'message' => $end, 'offset' => 0];
         yield 'a word start by hand' => ['pattern' => '/a\b(?=\w)/', 'message' => $start, 'offset' => 1];
         yield 'a word end by hand' => ['pattern' => '/\b(?<=\w)/', 'message' => $end, 'offset' => 0];
+        yield 'a word start repeated' => ['pattern' => '/a[[:<:]]+b/', 'message' => $start, 'offset' => 1];
+        yield 'a word end counted' => ['pattern' => '/[[:>:]]{2}/', 'message' => $end, 'offset' => 0];
     }
 
     /**
@@ -984,6 +1038,14 @@ final class RustRegexVersionTest extends TestCase
         yield 'a word start by hand for Go' => ['pattern' => '/a\b(?=\w)/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 3];
         yield 'a word end by hand for Go' => ['pattern' => '/\b(?<=\w)/', 'dialect' => 'go', 'message' => 'Lookbehinds are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 2];
         yield 'a word start by hand in a group for Go' => ['pattern' => '/a(?:\b(?=\w))/', 'dialect' => 'go', 'message' => 'Lookaheads are not supported in Go regexp, which matches in linear time and never looks around.', 'offset' => 6];
+        // With a quantifier after it, the edge is still refused as what
+        // the pattern writes, where it writes it.
+        yield 'a word start repeated under u' => ['pattern' => '/a[[:<:]]+b/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 1];
+        yield 'a word start the match may skip under u' => ['pattern' => '/a[[:<:]]*b/u', 'dialect' => 'rust', 'message' => $startUnderU, 'offset' => 1];
+        yield 'a word end counted under u' => ['pattern' => '/ab[[:>:]]{2,3}/u', 'dialect' => 'rust', 'message' => $endUnderU, 'offset' => 2];
+        yield 'a word start repeated for Go' => ['pattern' => '/[[:<:]]+a/', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 0];
+        yield 'a word end counted for Go' => ['pattern' => '/ab[[:>:]]{2}/', 'dialect' => 'go', 'message' => $endForGo, 'offset' => 2];
+        yield 'a word start the match may skip under u for Go' => ['pattern' => '/a[[:<:]]*b/u', 'dialect' => 'go', 'message' => $startForGo, 'offset' => 1];
         // Shapes other than the two PCRE2 gives "[[:<:]]" and "[[:>:]]".
         yield 'a word boundary before what is no word' => ['pattern' => '/\b(?!\w)/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];
         yield 'a word boundary before a class' => ['pattern' => '/\b(?=[\w])/', 'dialect' => 'rust', 'message' => 'Lookaheads are not supported in Rust regex, which matches in linear time and never looks around.', 'offset' => 2];

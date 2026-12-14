@@ -44,9 +44,11 @@ CHANGELOG
    result carries a note that says so, with the remedy. From 1.10 the
    start and the end of a word, `[[:<:]]`, `[[:>:]]`, `\b(?=\w)` and
    `\b(?<=\w)` without `u`, are `(?-u:\b{start})` and `(?-u:\b{end})`,
-   refused before. The scripts Unicode 16 added are written from 1.11 and
-   refused before, and those Unicode 17 added are refused for every
-   release.
+   refused before; with a quantifier that may be zero after it, `[[:<:]]*`
+   or `[[:>:]]?` is the word boundary PCRE2 leaves there, written for
+   every release and for Go. The scripts Unicode 16 added are written
+   from 1.11 and refused before, and those Unicode 17 added are refused
+   for every release.
  * What a Go from 1.21 to 1.26 does not compile is refused for Go: the
    scripts Unicode 16 and 17 added, which Go reads from 1.27, and every
    script whose name holds an underscore, `\p{sc:Old_Italic}`, with

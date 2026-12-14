@@ -770,7 +770,9 @@ Notes:
   `\P{C}` and `\P{Cn}` by the same classes without the `^`; in a class the last two give their items, and the first
   two are written alone there and refused beside other items. For Rust, the start and the end of a word (`[[:<:]]`,
   `[[:>:]]`, and `\b(?=\w)`, `\b(?<=\w)`, which PCRE2 reads them as) are `(?-u:\b{start})` and `(?-u:\b{end})`
-  without `u`, from regex 1.10. Go has neither, and both are refused for it.
+  without `u`, from regex 1.10. Go has neither, and both are refused for it. A quantifier after `[[:<:]]` or
+  `[[:>:]]` repeats the lookaround alone: one that may be zero (`[[:<:]]*`, `[[:>:]]?`) leaves the word boundary,
+  `(?-u:\b)` for every regex and `\b` for Go, and any other writes the edge once.
 - A pattern the engine refuses throws what `validate()` refuses, as `info()` does: `/\N{U+41}/` without `u` has
   nothing to translate. `Transpiler`, called directly, reads the tree as it parses.
 - Unsupported PCRE constructs throw `TranspileException`, and so does a construct the target engine would match

@@ -472,6 +472,48 @@ final class RustLockOracleTest extends TestCase
     }
 
     /**
+     * A quantifier after "[[:<:]]" or "[[:>:]]" repeats the lookaround
+     * PCRE2 reads there. Asked once or more, the edge is the edge, which
+     * the crate reads from 1.10; where the match may skip it, the word
+     * boundary alone is left, which the oldest lock reads too.
+     */
+    #[Test]
+    public function test_a_quantified_word_edge_takes_what_pcre_takes(): void
+    {
+        $asked = [['/[[:<:]]+a/', 'ba a'], ['/[[:<:]]{2,3}a/', 'ba a'], ['/a[[:>:]]+?/', 'ab a']];
+        $skipped = [['/a[[:<:]]*/', 'ab a b'], ['/[[:>:]]?b/', 'ab b'], ['/a[[:>:]]{0,2}/', 'ab a']];
+
+        // Oracle: where PCRE finds each.
+        $this->assertSame([[[3, 4]], [[3, 4]], [[3, 4]]], array_map(static fn (array $row): ?array => self::spans($row[0], $row[1]), $asked));
+        $this->assertSame([[[3, 4]], [[3, 4]], [[3, 4]]], array_map(static fn (array $row): ?array => self::spans($row[0], $row[1]), $skipped));
+
+        $regex = Regex::create(['cache' => null]);
+        $cases = static function (array $rows, string $version) use ($regex): array {
+            $cases = [];
+            foreach ($rows as [$pattern, $subject]) {
+                $written = $regex->transpile($pattern, 'rust', new TranspileOptions(rustRegexVersion: $version));
+                $cases[] = ['pattern' => $written->pattern, 'flags' => $written->flags, 'whole' => false, 'subjects' => [[$subject, 0]]];
+            }
+
+            return $cases;
+        };
+
+        foreach (['1.9.6' => '1.9', '1.13.0' => '1.13.0', 'newest' => '1.13.2'] as $lock => $version) {
+            foreach ($this->engine((string) $lock)->run($cases($skipped, $version)) as $index => $outcome) {
+                $this->assertNull($outcome['error'], $skipped[$index][0].' in '.$lock);
+                $this->assertSame([[3, 4]], $outcome['results'][0], $skipped[$index][0].' in '.$lock);
+            }
+        }
+
+        foreach (['1.13.0' => '1.10', 'newest' => '1.13.2'] as $lock => $version) {
+            foreach ($this->engine((string) $lock)->run($cases($asked, $version)) as $index => $outcome) {
+                $this->assertNull($outcome['error'], $asked[$index][0].' in '.$lock);
+                $this->assertSame([[3, 4]], $outcome['results'][0], $asked[$index][0].' in '.$lock);
+            }
+        }
+    }
+
+    /**
      * The scripts Unicode 16 added, which PCRE2 reads from 10.45 and the
      * crate from regex 1.11: a character of each is found by both.
      */

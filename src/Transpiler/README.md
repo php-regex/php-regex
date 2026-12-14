@@ -201,7 +201,11 @@ What the two engines read otherwise than PCRE is written as PCRE reads it:
 - The start and the end of a word. `[[:<:]]` and `[[:>:]]`, and what PCRE2
   reads them as, `\b(?=\w)` and `\b(?<=\w)`, are `(?-u:\b{start})` and
   `(?-u:\b{end})` for a `regex` crate from 1.10, without `u`. Before 1.10,
-  under `u` and for Go, which has neither, they are refused.
+  under `u` and for Go, which has neither, they are refused. A quantifier
+  after `[[:<:]]` or `[[:>:]]` repeats the lookaround alone, as PCRE2 reads
+  it: asked once or more (`[[:<:]]+`, `[[:>:]]{2,3}`), the edge is written
+  once; where the match may skip it (`[[:<:]]*`, `[[:>:]]?`), the word
+  boundary is left, `(?-u:\b)` for every `regex` crate and `\b` for Go.
 
 In two places neither engine can say what PCRE says, and a refusal would
 refuse most patterns: the pattern is written, with a warning. `$` without `m`
