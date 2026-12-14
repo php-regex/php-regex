@@ -17,6 +17,8 @@ use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\CpuClock;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class SampleOfLengthTest extends TestCase
 {
+    use PcreGates;
     use PhpUnitForwardCompat;
 
     #[Test]
@@ -320,6 +323,266 @@ final class SampleOfLengthTest extends TestCase
         $this->assertSame(3, \strlen($generator->generate('/^a{3}$/', 0, \PHP_INT_MAX)));
         $this->assertGreaterThanOrEqual(20, \strlen($generator->generate('/^a+$/', 20, \PHP_INT_MAX)));
         $this->assertSame($generator->generate('/^\w+$/', 20), $generator->generate('/^\w+$/', 20, \PHP_INT_MAX));
+    }
+
+    /**
+     * A most past the longest sample is that sample's length: "at most"
+     * still holds, and the message of a length no match has names it.
+     */
+    #[Test]
+    public function test_a_most_past_the_longest_sample_is_the_longest_sample(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+
+        foreach ([1048577, \PHP_INT_MAX - 512, \PHP_INT_MAX - 511, \PHP_INT_MAX - 1, \PHP_INT_MAX] as $most) {
+            $sample = $generator->generate('/^a+$/', 5, $most);
+
+            $this->assertSame(1, preg_match('/^a{5,}$/', $sample), (string) $most);
+            $this->assertSame($generator->generate('/^a+$/', 5, 1048576), $sample, (string) $most);
+        }
+
+        $this->expectException(SampleGenerationException::class);
+        $this->expectExceptionMessageIsOrContains('No sample of /^abc$/ holding 5 to 1048576 bytes can be drawn: its matches hold 3 bytes.');
+
+        $generator->generate('/^abc$/', 5, \PHP_INT_MAX);
+    }
+
+    /**
+     * Whatever integers are asked, the answer is a sample or the
+     * generator's own exception: no length is counted in a number that is
+     * no integer.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsAtTheEdges')]
+    public function test_a_length_at_the_edge_of_the_integers_is_a_sample_or_a_refusal(string $pattern, int $min, ?int $max, ?string $code): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+
+        foreach (['generate', 'generateNearMiss'] as $method) {
+            try {
+                $drawn = 'generate' === $method ? $generator->generate($pattern, $min, $max) : $generator->generateNearMiss($pattern, $min, $max);
+                $this->assertNull($code, $method.' drew '.json_encode($drawn));
+                $this->assertSame('generate' === $method ? 1 : 0, preg_match($pattern, $drawn), $method);
+                $this->assertGreaterThanOrEqual($min, \strlen($drawn), $method);
+            } catch (SampleGenerationException $exception) {
+                $this->assertSame($code, $exception->errorCode->value, $method.': '.$exception->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, min: int, max: int|null, code: string|null}>
+     */
+    public static function provideLengthsAtTheEdges(): iterable
+    {
+        yield 'the largest most' => ['pattern' => '/^a+$/', 'min' => 5, 'max' => \PHP_INT_MAX, 'code' => null];
+        yield 'a most the division of which is no integer' => ['pattern' => '/^(?:ab)+$/', 'min' => 5, 'max' => \PHP_INT_MAX - 511, 'code' => null];
+        yield 'the largest most, from nothing' => ['pattern' => '/^a+$/', 'min' => 0, 'max' => \PHP_INT_MAX, 'code' => null];
+        yield 'the largest fewest and most' => ['pattern' => '/a+/', 'min' => \PHP_INT_MAX, 'max' => \PHP_INT_MAX, 'code' => 'regex.generate.invalidLength'];
+        yield 'a fewest next to the largest' => ['pattern' => '/a+/', 'min' => \PHP_INT_MAX - 7, 'max' => \PHP_INT_MAX, 'code' => 'regex.generate.invalidLength'];
+        yield 'the largest fewest, no most' => ['pattern' => '/a/', 'min' => \PHP_INT_MAX, 'max' => null, 'code' => 'regex.generate.invalidLength'];
+        yield 'one past the longest sample' => ['pattern' => '/a+/', 'min' => 1048577, 'max' => 1048578, 'code' => 'regex.generate.invalidLength'];
+    }
+
+    /**
+     * A repeat is drawn in time that follows its length: four times the
+     * turns take about four times as long, where joining each turn to a
+     * copy of the text before it took sixteen times.
+     */
+    #[Test]
+    public function test_a_long_repeat_is_drawn_in_time_that_follows_its_length(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+        $seconds = CpuClock::leastInTurn([
+            'short' => static function () use ($generator): void {
+                $generator->generate('/^a*$/', 60000, 60000);
+            },
+            'long' => static function () use ($generator): void {
+                $generator->generate('/^a*$/', 240000, 240000);
+            },
+        ]);
+
+        $this->assertSame(240000, \strlen($generator->generate('/^a*$/', 240000, 240000)));
+        $this->assertLessThan(8 * $seconds['short'], $seconds['long'], \sprintf('%.3f s for 60,000 turns, %.3f s for 240,000', $seconds['short'], $seconds['long']));
+    }
+
+    /**
+     * Where a most is asked, the text a lookahead reads is drawn at its
+     * fewest first: it lies over what follows, and counts in the sample.
+     * Each row names a subject of the length the engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideLookaheadsUnderAMost')]
+    public function test_the_text_a_lookahead_reads_is_kept_within_the_most(string $pattern, int $min, int $max, string $matched): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched), 'The engine matches the known subject.');
+        $this->assertGreaterThanOrEqual($min, \strlen($matched));
+        $this->assertLessThanOrEqual($max, \strlen($matched));
+
+        for ($seed = 1; $seed <= 60; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern, $min, $max);
+
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('seed %d drew %s', $seed, $sample));
+            $this->assertGreaterThanOrEqual($min, \strlen($sample), \sprintf('seed %d drew %s', $seed, $sample));
+            $this->assertLessThanOrEqual($max, \strlen($sample), \sprintf('seed %d drew %s', $seed, $sample));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, min: int, max: int, matched: string}>
+     */
+    public static function provideLookaheadsUnderAMost(): iterable
+    {
+        yield 'a host name, read whole by a lookahead' => ['pattern' => '/^(?=(?:[a-z]{1,40}\.){1,40}com$).{1,253}$/', 'min' => 5, 'max' => 12, 'matched' => 'a.com'];
+        yield 'a lookahead after the match' => ['pattern' => '/^\d(?=(?:[a-z]{1,40}\.){1,40}com$)/', 'min' => 6, 'max' => 12, 'matched' => '1a.com'];
+        yield 'a lookahead of repeats in a repeat' => ['pattern' => '/x(?=(?:a{1,40}b){1,40}c)/', 'min' => 2, 'max' => 8, 'matched' => 'xabc'];
+        yield 'a lookahead of branches in repeats, twice' => ['pattern' => '/x(?=(?:(?:a{1,3}|a{1,40}b){1,40}c){2})/', 'min' => 2, 'max' => 8, 'matched' => 'xacac'];
+        yield 'a lookahead of branches, one with a lookahead of its own' => ['pattern' => '/x(?=(?:(?:a{1,3}|a{1,40}b){1,40}c|d\d{1,40}(?=ee)){2})/', 'min' => 2, 'max' => 8, 'matched' => 'xacac'];
+    }
+
+    /**
+     * A length every draw is refused at is refused after a few draws, the
+     * fewer the longer they are: the bytes drawn in all are bounded, where
+     * thirty-two draws were made whatever they held. One sample that
+     * matches is the unit; the refusal took thirty-two of them.
+     */
+    #[Test]
+    public function test_a_long_refusal_takes_a_few_draws(): void
+    {
+        $generator = new SampleGenerator(seed: 1);
+        $word = str_repeat('a', 16);
+        $refused = static function () use ($generator, $word): string {
+            try {
+                return $generator->generate('/^(?:\Q'.$word.'\E)*(?<=b)$/', 320000);
+            } catch (SampleGenerationException $exception) {
+                return $exception->getMessage();
+            }
+        };
+
+        $this->assertSame('No sample matching /^(?:\Q'.$word.'\E)*(?<=b)$/ and holding 320000 bytes or more was found: its matches hold 0 bytes or more, and a sample also holds the text its assertions read around a match.', $refused());
+
+        $seconds = CpuClock::leastInTurn([
+            'drawn' => static function () use ($generator, $word): void {
+                $generator->generate('/^(?:\Q'.$word.'\E)*$/', 320000, 320000);
+            },
+            'refused' => static function () use ($refused): void {
+                $refused();
+            },
+        ]);
+
+        $this->assertLessThan(12 * $seconds['drawn'], $seconds['refused'], \sprintf('%.3f s for a sample, %.3f s for the refusal', $seconds['drawn'], $seconds['refused']));
+    }
+
+    /**
+     * A draw that holds more than twice the most asked is not the answer,
+     * whatever the engine says of it: it is not checked. The pattern is
+     * one drawn at random, whose draws under a most of eight characters
+     * held thousands, each a check of seconds: the seed that draws them
+     * answers in the time of a seed that draws none, where it took
+     * hundreds of times that.
+     */
+    #[Test]
+    public function test_a_draw_far_past_the_most_is_not_checked(): void
+    {
+        $pattern = '/(?>[a-zA-Z]{1,40}((?=a-{2}?a_{1,40}?)+\s\Za|\g1{1,40}?|(?(1)aa++\ba|[^a]{3,5}\B)*+\g1(?<!a|bc)){2,}?)/ixuU';
+        $this->requiresCompile($pattern);
+        $answered = static function (int $seed) use ($pattern): string {
+            try {
+                return (new SampleGenerator(seed: $seed))->generate($pattern, 2, 8);
+            } catch (SampleGenerationException $exception) {
+                return $exception->getMessage();
+            }
+        };
+
+        $seconds = CpuClock::leastInTurn([
+            'short draws' => static function () use ($answered): void {
+                $answered(1);
+            },
+            'long draws' => static function () use ($answered): void {
+                $answered(4);
+            },
+        ], 1);
+
+        $this->assertLessThan(20 * $seconds['short draws'], $seconds['long draws'], \sprintf('%.3f s where the draws are short, %.3f s where they are long', $seconds['short draws'], $seconds['long draws']));
+        foreach ([1, 4] as $seed) {
+            $answer = $answered($seed);
+            $this->assertTrue(
+                (1 === preg_match($pattern, $answer) && mb_strlen($answer, 'UTF-8') >= 2 && mb_strlen($answer, 'UTF-8') <= 8)
+                || str_starts_with($answer, 'No sample matching '.$pattern.' and holding 2 to 8 characters was found: '),
+                \sprintf('seed %d answered %s', $seed, $answer),
+            );
+        }
+    }
+
+    /**
+     * A recursion goes as deep as the length asks, and an extended
+     * grapheme cluster takes the marks the length asks for. Each row names
+     * a subject of the length the engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsAPartFollows')]
+    public function test_a_recursion_and_a_cluster_follow_the_length(string $pattern, int $length, string $matched): void
+    {
+        $unicode = str_ends_with($pattern, 'u');
+        $count = static fn (string $text): int => $unicode ? mb_strlen($text, 'UTF-8') : \strlen($text);
+        $this->assertSame(1, preg_match($pattern, $matched), 'The engine matches the known subject.');
+        $this->assertSame($length, $count($matched));
+
+        for ($seed = 1; $seed <= 20; $seed++) {
+            $sample = (new SampleGenerator(seed: $seed))->generate($pattern, $length, $length);
+
+            $this->assertSame(1, preg_match($pattern, $sample), \sprintf('seed %d drew %s', $seed, $sample));
+            $this->assertSame($length, $count($sample), \sprintf('seed %d drew %s', $seed, $sample));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, matched: string}>
+     */
+    public static function provideLengthsAPartFollows(): iterable
+    {
+        yield 'a recursion four deep' => ['pattern' => '/^(a(?1)?b)$/', 'length' => 8, 'matched' => 'aaaabbbb'];
+        yield 'a recursion five deep' => ['pattern' => '/^(a(?1)?b)$/', 'length' => 10, 'matched' => 'aaaaabbbbb'];
+        yield 'a recursion six deep' => ['pattern' => '/^(a(?1)?b)$/', 'length' => 12, 'matched' => 'aaaaaabbbbbb'];
+        yield 'a recursion seven deep' => ['pattern' => '/^(a(?1)?b)$/', 'length' => 14, 'matched' => 'aaaaaaabbbbbbb'];
+        yield 'a recursion of the whole pattern' => ['pattern' => '/\((?:[a-z]|(?R))*\)/', 'length' => 9, 'matched' => '((((a))))'];
+        yield 'a cluster of a letter and a mark' => ['pattern' => '/^\X$/u', 'length' => 2, 'matched' => "e\u{301}"];
+        yield 'a cluster between two characters' => ['pattern' => '/^.\X.$/u', 'length' => 4, 'matched' => "ae\u{301}b"];
+    }
+
+    /**
+     * A length only a reference, or what follows an "(*ACCEPT)", reaches
+     * is not found: the share of a group is not drawn for the references
+     * that repeat it from inside another group or in a repeat, and no text
+     * is added after a match that ended early. The message says what is
+     * known, and nothing else. Each row names a subject of the length the
+     * engine matches.
+     */
+    #[Test]
+    #[DataProvider('provideLengthsNotFound')]
+    public function test_a_length_only_a_reference_reaches_is_not_found(string $pattern, int $length, string $matched, string $expected): void
+    {
+        $this->assertSame(1, preg_match($pattern, $matched), 'The engine matches the known subject.');
+        $this->assertSame($length, \strlen($matched));
+
+        try {
+            (new SampleGenerator(seed: 1))->generate($pattern, $length, $length);
+            $this->fail('A sample of the length is found: the row and the limit the documentation lists have had their day.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame($expected, $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoMatch, $exception->errorCode);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, length: int, matched: string, expected: string}>
+     */
+    public static function provideLengthsNotFound(): iterable
+    {
+        yield 'a reference to a group inside the one before it' => ['pattern' => '/^((a+)b)\2$/', 'length' => 11, 'matched' => 'aaaaabaaaaa', 'expected' => 'No sample matching /^((a+)b)\2$/ and holding 11 bytes was found: its matches hold 3 bytes or more, and none of that length was drawn.'];
+        yield 'a reference in a repeat' => ['pattern' => '/^(.+)\1+$/', 'length' => 7, 'matched' => 'aaaaaaa', 'expected' => 'No sample matching /^(.+)\1+$/ and holding 7 bytes was found: its matches hold 2 bytes or more, and none of that length was drawn.'];
+        yield 'text after a match an accept ended' => ['pattern' => '/^(a(*ACCEPT)b)c$/', 'length' => 2, 'matched' => 'ac', 'expected' => 'No sample matching /^(a(*ACCEPT)b)c$/ and holding 2 bytes was found: its matches hold 1 byte or more, and none of that length was drawn.'];
+        yield 'text after a match an accept in a named group ended' => ['pattern' => '/^(?<n>a(*ACCEPT)b)c(?&n)$/', 'length' => 3, 'matched' => 'acb', 'expected' => 'No sample matching /^(?<n>a(*ACCEPT)b)c(?&n)$/ and holding 3 bytes was found: its matches hold 1 byte or more, and none of that length was drawn.'];
     }
 
     /**

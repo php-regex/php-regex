@@ -20,6 +20,7 @@ use PHPRegex\Parser\Node\DefineNode;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
@@ -40,6 +41,12 @@ use PHPRegex\Parser\Node\SubroutineNode;
 final class LengthPlan
 {
     /**
+     * The groups whose text is part of the match where they stand: the
+     * others are assertions, which add none.
+     */
+    private const GROUPS_OF_TEXT = [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic, GroupType::BranchReset, GroupType::InlineFlags];
+
+    /**
      * @var \WeakMap<NodeInterface, array{0: int, 1: int|null}> the fewest and most characters each node adds
      */
     private \WeakMap $ranges;
@@ -49,9 +56,15 @@ final class LengthPlan
      */
     private array $measuring = [];
 
+    /**
+     * @var \WeakMap<NodeInterface, bool> whether each node holds an "(*ACCEPT)" that ends the match
+     */
+    private \WeakMap $accepting;
+
     public function __construct(private readonly PreparedPattern $pattern)
     {
         $this->ranges = new \WeakMap();
+        $this->accepting = new \WeakMap();
     }
 
     /**
@@ -82,14 +95,20 @@ final class LengthPlan
      */
     public static function share(array $wanted, int $done, array $own, int $restMin, ?int $restMax, int $times = 1): array
     {
-        $fewest = null === $restMax ? $own[0] : max($own[0], (int) ceil(($wanted[0] - $done - $restMax) / $times));
+        // Counted in integers alone, the divisions included. What the
+        // parts after it hold past the length asked for changes nothing:
+        // it is counted up to that length, so that no difference leaves
+        // the integers.
+        $lacking = $wanted[0] - $done - min($restMax ?? 0, max(0, $wanted[0]));
+        $fewest = null === $restMax ? $own[0] : max($own[0], intdiv($lacking, $times) + ($lacking % $times > 0 ? 1 : 0));
         if (null === $wanted[1]) {
             return [min($fewest, $own[1] ?? \PHP_INT_MAX), $own[1]];
         }
 
         // A length the parts cannot hold together is no length to share:
         // the part holds what it can, the nearest to it.
-        $most = max($own[0], min($own[1] ?? \PHP_INT_MAX, (int) floor(($wanted[1] - $done - $restMin) / $times)));
+        $room = $wanted[1] - $done - min($restMin, max(0, $wanted[1]));
+        $most = max($own[0], min($own[1] ?? \PHP_INT_MAX, intdiv($room, $times) - ($room % $times < 0 ? 1 : 0)));
 
         return [min($fewest, $most), $most];
     }
@@ -125,7 +144,7 @@ final class LengthPlan
         $needed = match (true) {
             $wanted[0] <= 0, 0 === $each[1] => 0,
             null === $each[1] => 1,
-            default => (int) ceil($wanted[0] / $each[1]),
+            default => intdiv($wanted[0], $each[1]) + ($wanted[0] % $each[1] > 0 ? 1 : 0),
         };
         $from = min(max($fewest, $needed), $most ?? \PHP_INT_MAX);
         $to = min($from > $usual ? $from + $more : $usual, $most ?? \PHP_INT_MAX);
@@ -170,6 +189,12 @@ final class LengthPlan
             $range = [0, 0];
             foreach ($node->children as $child) {
                 $range = self::sum($range, $this->range($child));
+                if ($this->accepts($child)) {
+                    // "(*ACCEPT)" ends the match where it is met: what
+                    // follows it may add nothing, and what it holds is
+                    // known by its fewest alone.
+                    return [$range[0], null];
+                }
             }
 
             return $range;
@@ -181,6 +206,10 @@ final class LengthPlan
 
         if ($node instanceof QuantifierNode && null !== $node->bounds) {
             $each = $this->range($node->node);
+            if ($this->accepts($node->node)) {
+                // The first turn may end the match.
+                return [min(1, $node->bounds->min) * $each[0], null];
+            }
 
             return [
                 $node->bounds->min * $each[0],
@@ -189,7 +218,7 @@ final class LengthPlan
         }
 
         if ($node instanceof GroupNode) {
-            return \in_array($node->type, [GroupType::Capturing, GroupType::Named, GroupType::NonCapturing, GroupType::Atomic, GroupType::BranchReset, GroupType::InlineFlags], true)
+            return \in_array($node->type, self::GROUPS_OF_TEXT, true)
                 ? $this->range($node->child)
                 : $this->pattern->lengthRange($node);
         }
@@ -213,6 +242,34 @@ final class LengthPlan
         // "(?(DEFINE)...)" adds nothing, whatever it holds; every other
         // node is counted as the calculator counts it.
         return $node instanceof DefineNode ? [0, 0] : $this->pattern->lengthRange($node);
+    }
+
+    /**
+     * Whether a node holds an "(*ACCEPT)" that ends the match where it
+     * stands: one in a group that adds its text, not one in an assertion,
+     * which it ends alone, nor one in a group a call runs, which ends the
+     * call.
+     */
+    private function accepts(NodeInterface $node): bool
+    {
+        if (isset($this->accepting[$node])) {
+            return $this->accepting[$node];
+        }
+
+        $accepts = false;
+        if ($node instanceof PcreVerbNode) {
+            $accepts = 'ACCEPT' === $node->verb || str_starts_with($node->verb, 'ACCEPT:');
+        } elseif (!$node instanceof GroupNode || \in_array($node->type, self::GROUPS_OF_TEXT, true)) {
+            foreach ($node->getChildren() as $child) {
+                if ($this->accepts($child)) {
+                    $accepts = true;
+
+                    break;
+                }
+            }
+        }
+
+        return $this->accepting[$node] = $accepts;
     }
 
     /**

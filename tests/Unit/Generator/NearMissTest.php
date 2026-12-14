@@ -322,7 +322,7 @@ final class NearMissTest extends TestCase
 
     /**
      * The most may be any number, the largest an integer holds included:
-     * it is counted, and named, as it was asked.
+     * past the longest sample it is that sample's length, and named so.
      */
     #[Test]
     public function test_the_most_of_a_near_miss_may_be_any_number(): void
@@ -337,7 +337,7 @@ final class NearMissTest extends TestCase
             $generator->generateNearMiss('/^abc$/', 10, \PHP_INT_MAX);
             $this->fail('No string of ten bytes or more is one edit away from "abc".');
         } catch (SampleGenerationException $exception) {
-            $this->assertSame('No near miss of /^abc$/ holding 10 to '.\PHP_INT_MAX.' bytes was found: it is one edit away from a sample, and no sample holding 9 to '.\PHP_INT_MAX.' bytes was found.', $exception->getMessage());
+            $this->assertSame('No near miss of /^abc$/ holding 10 to 1048576 bytes was found: it is one edit away from a sample, and no sample holding 9 to 1048577 bytes was found.', $exception->getMessage());
             $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
         }
     }

@@ -64,6 +64,13 @@ final class SampleOfHardPatternsTest extends TestCase
             'pattern' => '/[^\x07-\x0D\x1B\x20-\xFF]/',
             'matched' => "\x00",
         ];
+        yield 'bytes: a class that holds no ASCII character' => ['pattern' => '/^[^\x00-\x7f]$/', 'matched' => "\x80"];
+        yield 'bytes: a class that holds no ASCII character, written as a POSIX class' => ['pattern' => '/^[^[:ascii:]]$/', 'matched' => "\x80"];
+        yield 'bytes: a class that holds no ASCII character, between literals' => ['pattern' => '/^a[^\x00-\x7f]b$/', 'matched' => "a\x80b"];
+        yield 'bytes: a class that holds no ASCII character, three times' => ['pattern' => '/^[^\x00-\x7f]{3}$/', 'matched' => "\x80\xe9\xff"];
+        yield 'bytes: a class that holds no printable character and no space' => ['pattern' => '/^[^ -~\s]$/', 'matched' => "\x80"];
+        yield 'bytes: a class of the last bytes' => ['pattern' => '/^[^\x00-\xe1]$/', 'matched' => "\xe2"];
+        yield 'bytes: a class of the one byte that starts a character of two' => ['pattern' => '/^[^\x00-\xc2\xc4-\xff]$/', 'matched' => "\xc3"];
         yield 'possessive repeats, each followed by what it cannot take' => [
             'pattern' => '{@tentative-return-type.*?[\s]function ([^(]++)[^)]++\)\s*+:\s*+([^\n;\{]++)}s',
             'matched' => '@tentative-return-type function f(int $a): int',

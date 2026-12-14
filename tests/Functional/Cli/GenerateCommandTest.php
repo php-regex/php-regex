@@ -433,6 +433,9 @@ final class GenerateCommandTest extends TestCase
         yield 'a length no match has' => ['arguments' => ['/^abc$/', '--min-length=5'], 'message' => 'its matches hold 3 bytes'];
         yield 'a pattern that matches every string' => ['arguments' => ['/.*/s', '--near-miss'], 'message' => 'it matches every string'];
         yield 'no near miss of the length' => ['arguments' => ['/^a?$/', '--near-miss', '--count=4', '--max-length=0'], 'message' => 'it matches every string'];
+        yield 'a fewest no sample reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807'], 'message' => 'The fewest a sample of /a/ holds cannot pass 1048576, the bytes of the longest sample drawn: 9223372036854775807 was asked for.'];
+        yield 'a fewest no near miss reaches' => ['arguments' => ['/a/', '--min-length=9223372036854775807', '--near-miss'], 'message' => 'The fewest a near miss of /a/ holds cannot pass 1048576, the bytes of the longest sample drawn: 9223372036854775807 was asked for.'];
+        yield 'a length no match has, the most the largest integer' => ['arguments' => ['/^abc$/', '--min-length=5', '--max-length=9223372036854775807'], 'message' => 'No sample of /^abc$/ holding 5 to 1048576 bytes can be drawn: its matches hold 3 bytes.'];
         yield 'fewer near misses than asked for' => ['arguments' => ['/^[ab]?$/', '--near-miss', '--count=400', '--max-length=1', '--seed=1'], 'message' => ' different near misses of /^[ab]?$/ were found, 400 were asked for.'];
     }
 

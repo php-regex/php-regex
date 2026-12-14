@@ -97,6 +97,27 @@ final class VerifiedSampleTest extends TestCase
         }
     }
 
+    /**
+     * The checks of a text against an assertion count with the checks of
+     * the samples: eight the engine gave up on end the search, where every
+     * one of the hundreds made ran to the backtrack limit. Oracle: the
+     * interpreter gives up on the pattern read over a text it drew, the
+     * lookahead's put after what follows it.
+     */
+    #[Test]
+    public function test_the_checks_of_an_assertion_the_engine_gave_up_on_end_the_search(): void
+    {
+        $this->assertFalse(@preg_match('/(*NO_JIT)\A(?:(?=(?:a+)+b)a{30}c)/', str_repeat('a', 30).'caab'));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        try {
+            (new SampleGenerator(seed: 1))->generate('/(?=(?:a+)+b)a{30}c/');
+            self::fail('A sample was given for a pattern nothing matches.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('No sample matching /(?=(?:a+)+b)a{30}c/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $e->getMessage());
+        }
+    }
+
     #[Test]
     public function test_a_pattern_the_parser_judges_invalid_has_no_sample(): void
     {

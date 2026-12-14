@@ -142,6 +142,36 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private const SAMPLES_PER_NEAR_MISS = 4;
 
+    /**
+     * How many checks of one sample the engine may give up on, past a
+     * limit of its own, before the search for that sample ends: the check
+     * of a sample, of a text against an assertion or of a padded sample,
+     * each of which costs what the limit lets it.
+     */
+    private const MAX_GIVE_UPS = 8;
+
+    /**
+     * The errors of the engine that are a limit it ran into.
+     */
+    private const LIMIT_ERRORS = [\PREG_BACKTRACK_LIMIT_ERROR, \PREG_RECURSION_LIMIT_ERROR, \PREG_JIT_STACKLIMIT_ERROR];
+
+    /**
+     * How many draws a sample takes at least, each way of sharing a
+     * length once, and how many at most. Between the two, the draws end
+     * once they held more bytes in all than the longest sample: a length
+     * every draw is refused at costs a few long draws, not thirty-two.
+     */
+    private const MIN_DRAWS = 2;
+
+    private const MAX_DRAWS = 32;
+
+    /**
+     * How deep a call runs what it calls where a length is asked of it:
+     * each call holds less than the one around it, so the length ends
+     * the recursion before this does.
+     */
+    private const MAX_ASKED_RECURSION_DEPTH = 32;
+
     private MersenneTwister $randomizer;
 
     /**
@@ -213,6 +243,14 @@ final class SampleGenerator extends AbstractNodeVisitor
      * The repeats that added nothing, over every draw of one sample.
      */
     private int $emptyRepeats = 0;
+
+    /**
+     * The checks the engine gave up on, over every draw of one sample, and
+     * the error it gave for the last of them.
+     */
+    private int $gaveUp = 0;
+
+    private string $engineError = '';
 
     /**
      * Whether a "(*ACCEPT)" ended what is being generated, up to the call or
@@ -706,8 +744,14 @@ final class SampleGenerator extends AbstractNodeVisitor
                     throw new SampleGenerationException(\sprintf('No sample was built: more than %d repeats added nothing to it.', self::MAX_EMPTY_REPEATS));
                 }
 
-                // Joined here where it fits, which it nearly always does.
-                $sample = \strlen($piece) <= self::MAX_SAMPLE_LENGTH - \strlen($sample) ? $sample.$piece : $this->concatenate($sample, $piece);
+                // Joined here where it fits, which it nearly always does, and
+                // added to the text in place: a copy of it for each turn
+                // would cost the square of its length.
+                if (\strlen($piece) <= self::MAX_SAMPLE_LENGTH - \strlen($sample)) {
+                    $sample .= $piece;
+                } else {
+                    $sample = $this->concatenate($sample, $piece);
+                }
                 $this->textAhead = $ahead;
                 if ($this->accepted) {
                     break;
@@ -747,6 +791,11 @@ final class SampleGenerator extends AbstractNodeVisitor
     public function visitCharType(CharTypeNode $node): string
     {
         $drawn = $this->generateForCharType($node->value);
+        if ('X' === $node->value && $this->unicode && null !== $this->wanted && $this->wanted[0] > 1) {
+            // An extended grapheme cluster takes the marks that follow its
+            // first character: as many as the length asks for.
+            return $this->fixed($this->concatenate($drawn, str_repeat("\u{301}", min($this->wanted[0] - 1, intdiv(self::MAX_SAMPLE_LENGTH, 2)))));
+        }
 
         return '' === $this->nextOutside && null === $this->nextIsWord ? $drawn : $this->fitting($drawn, $node);
     }
@@ -966,7 +1015,10 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException('Sample generation for subroutines is not supported.');
         }
 
-        if ($this->recursionDepth >= self::MAX_RECURSION_DEPTH) {
+        // A call runs what it calls two deep where nothing is asked of
+        // it; where a length is, as deep as the length asks.
+        $asked = null !== $this->wanted && $this->wanted[0] > 0;
+        if ($this->recursionDepth >= ($asked ? self::MAX_ASKED_RECURSION_DEPTH : self::MAX_RECURSION_DEPTH)) {
             return '';
         }
 
@@ -1154,7 +1206,8 @@ final class SampleGenerator extends AbstractNodeVisitor
     /**
      * The lengths asked of a sample, judged before the pattern is read, so
      * in no unit: null where none is asked, and the sample is drawn as it
-     * always was. One mistake is told, the first of them.
+     * always was. One mistake is told, the first of them. A most past the
+     * longest sample is given as that sample's length.
      *
      * @param string $what what the lengths are asked of: "sample", or "near miss"
      *
@@ -1176,7 +1229,9 @@ final class SampleGenerator extends AbstractNodeVisitor
             throw new SampleGenerationException($mistake, null, ErrorCode::GenerateInvalidLength);
         }
 
-        return 0 === $minLength && null === $maxLength ? null : [$minLength, $maxLength];
+        // A most past the longest sample is that sample's length: no sample
+        // holds more, and no length is counted past it.
+        return 0 === $minLength && null === $maxLength ? null : [$minLength, null === $maxLength ? null : min($maxLength, self::MAX_SAMPLE_LENGTH)];
     }
 
     /**
@@ -1338,9 +1393,8 @@ final class SampleGenerator extends AbstractNodeVisitor
      */
     private function samplesToEdit(PreparedPattern $pattern, array $bounds): \Generator
     {
-        // A sample one edit away holds one character more or less at most;
-        // the largest most there is has no number above it.
-        $around = [0, null] === $bounds ? null : [max(0, $bounds[0] - 1), null === $bounds[1] ? null : min($bounds[1], \PHP_INT_MAX - 1) + 1];
+        // A sample one edit away holds one character more or less at most.
+        $around = [0, null] === $bounds ? null : [max(0, $bounds[0] - 1), null === $bounds[1] ? null : $bounds[1] + 1];
 
         try {
             $this->refuseLengthNoMatchHas($pattern, $around);
@@ -1439,8 +1493,6 @@ final class SampleGenerator extends AbstractNodeVisitor
         $ast = $pattern->tree;
         $compiles = $pattern->compiles;
         $attempts = [];
-        $gaveUp = 0;
-        $engineError = '';
         // A length is shared in two ways, in turn: what is to spare goes
         // to the last part that can take it, then to the first. Each way
         // keeps what its last draw held too many or too few, as the text
@@ -1448,20 +1500,34 @@ final class SampleGenerator extends AbstractNodeVisitor
         // pattern counts: every second pair of draws is asked the length
         // with that taken off.
         $shifts = [0, 0];
-        // A condition with one valid branch in two misses once in 2^32 calls.
-        for ($attempt = 0; $attempt < 32; $attempt++) {
+        // A condition with one valid branch in two misses once in 2^32
+        // calls. Long draws are fewer: past the first of each way, they
+        // end once they held more bytes in all than the longest sample.
+        $bytes = 0;
+        for ($attempt = 0; $attempt < self::MAX_DRAWS && ($attempt < self::MIN_DRAWS || $bytes <= self::MAX_SAMPLE_LENGTH); $attempt++) {
             $way = $attempt % 2;
             $shifted = 1 === intdiv($attempt, 2) % 2;
             if (null !== $bounds) {
                 $shift = $shifted ? $shifts[$way] : 0;
                 $this->eager = 1 === $way;
-                // A most past the longest sample asks no more of a draw
-                // than that sample does: the parts share what can be held.
-                $this->bounds = [max(0, $bounds[0] + $shift), null === $bounds[1] ? null : max(0, min($bounds[1], self::MAX_SAMPLE_LENGTH) + $shift)];
+                $this->bounds = [max(0, $bounds[0] + $shift), null === $bounds[1] ? null : max(0, $bounds[1] + $shift)];
             }
             $sample = $ast->accept($this);
+            $bytes += \strlen($sample);
+            if (null !== $bounds && null !== $bounds[1] && ($length = $this->textLength($sample)) > 2 * $bounds[1]) {
+                // More than twice the most: not the answer whatever the
+                // engine says of it, and past what the text of an
+                // assertion explains. It is not checked, a check costing
+                // what the pattern makes of its length, and the next draws
+                // of its way are asked the fewest.
+                if (!$shifted) {
+                    $shifts[$way] = $bounds[1] - $length;
+                }
 
-            $match = $this->matched($checked, $sample);
+                continue;
+            }
+
+            $match = $this->checked($checked, $sample);
             // Verified, or a pattern this PCRE runtime cannot compile: what
             // we have. A limit or an error it met checks nothing: another try.
             if (true === $match->matched || !$compiles) {
@@ -1481,12 +1547,13 @@ final class SampleGenerator extends AbstractNodeVisitor
 
             if (false === $match->matched) {
                 $attempts[$sample] = true;
-            } else {
-                $gaveUp++;
-                $engineError = (string) $match->error;
+            } elseif (!\in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
                 // A sample that matches is found quickly: the samples the
-                // engine gives up on are costly misses, and eight end it.
-                if (8 === $gaveUp) {
+                // engine gives no answer for are costly misses, and eight
+                // end it. Those a limit ended are counted as they are
+                // checked, with the checks of the assertions.
+                $this->engineError = (string) $match->error;
+                if (++$this->gaveUp >= self::MAX_GIVE_UPS) {
                     break;
                 }
             }
@@ -1499,15 +1566,17 @@ final class SampleGenerator extends AbstractNodeVisitor
             $attempt = (string) $attempt;
             foreach (['a', ' ', "\n"] as $padding) {
                 foreach (self::within(self::MAX_SAMPLE_LENGTH, [$padding, $attempt], [$attempt, $padding], [$padding, $attempt, $padding]) as $padded) {
-                    if (true === $this->matched($checked, $padded)->matched && (null === $bounds || $this->fits($padded, $bounds))) {
+                    // One that does not hold the length is not the answer:
+                    // the engine is not asked about it.
+                    if ((null === $bounds || $this->fits($padded, $bounds)) && true === $this->checked($checked, $padded)->matched) {
                         return $padded;
                     }
                 }
             }
         }
 
-        if ($gaveUp > 0) {
-            throw new SampleGenerationException(\sprintf('No sample matching %s was found: the engine gave up checking %d of the samples (%s).', $regex, $gaveUp, $engineError));
+        if ($this->gaveUp > 0) {
+            throw $this->gaveUpOn();
         }
 
         if (null !== $bounds) {
@@ -1732,8 +1801,15 @@ final class SampleGenerator extends AbstractNodeVisitor
             'a', 'b', 'c', 'd', 'e',
             'A', 'B', 'C', 'D', 'E',
             '0', '1', '2', '3', '4',
-            '!', '?', '_', '-', ' ', "\t", 'é', '☃',
+            '!', '?', '_', '-', ' ', "\t",
         ];
+        if ($this->unicode) {
+            // One character each under "u" alone: read as bytes, the class
+            // would take the first of them and the others would follow it
+            // into the sample. A class of bytes that holds none of the
+            // above is asked for its bytes, the high ones included.
+            $candidates = [...$candidates, 'é', '☃'];
+        }
 
         foreach (['/', '~', '#', '%', '@', ';'] as $delimiter) {
             if (str_contains($compiled, $delimiter)) {
@@ -2038,8 +2114,14 @@ final class SampleGenerator extends AbstractNodeVisitor
                 [$outside, $word] = [$this->nextOutside, $this->nextIsWord];
                 do {
                     // The lookahead first: what it captures holds after it.
+                    // Under a most, its text is drawn at its fewest, three
+                    // draws in four: it lies over what follows and counts
+                    // in the sample, whose most a longer one would pass.
                     [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
-                    $ahead = $this->acceptedIn($child->child);
+                    $fewest = null === $wanted || null === $wanted[1] || null === $this->plan || 3 === $this->lookaheadDraws % 4
+                        ? null
+                        : $this->plan->range($child->child)[0];
+                    $ahead = $this->acceptedIn($child->child, wanted: null === $fewest ? null : [$fewest, $fewest]);
                     [$this->nextOutside, $this->nextIsWord] = [$outside, $word];
                     $this->reserveSequenceWork(\count($children) - $index - 1);
                     // What is left of the length is asked of what follows.
@@ -2251,18 +2333,22 @@ final class SampleGenerator extends AbstractNodeVisitor
     /**
      * The text of a call or an assertion: a "(*ACCEPT)" in it ends it, and
      * no more. Laid out as a sequence, a lookahead in it gives its text.
+     *
+     * @param array{0: int, 1: int|null}|null $wanted the fewest and most characters asked of a text that does not
+     *                                                stand in place: null for any
      */
-    private function acceptedIn(NodeInterface $node, bool $asSequence = false, bool $inPlace = false): string
+    private function acceptedIn(NodeInterface $node, bool $asSequence = false, bool $inPlace = false, ?array $wanted = null): string
     {
         // A lookaround's or a scan's text stands over the subject, not
         // before what follows it: nothing it holds is refused for lack of
         // room. A call's text stands in the call's place.
         $ahead = $this->textAhead;
         $this->textAhead = $inPlace ? $ahead : 0;
-        // Nor is a length asked of it: the length is the sample's, and a
-        // call alone adds its text to it.
+        // Nor is the sample's length asked of it: the length is the
+        // sample's, and a call alone adds its text to it. A lookahead
+        // under a most is asked its own fewest.
         if (!$inPlace) {
-            $this->wanted = null;
+            $this->wanted = $wanted;
         }
 
         try {
@@ -2353,7 +2439,7 @@ final class SampleGenerator extends AbstractNodeVisitor
             [$before, $skipped] = ['', 0];
         }
 
-        $match = $this->matched($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
+        $match = $this->checked($this->inContext($body, '\\A(?s:.{'.$skipped.'})', ''), $before.$text, \PREG_UNMATCHED_AS_NULL);
 
         return true === $match->matched ? $match->groups : null;
     }
@@ -2365,7 +2451,7 @@ final class SampleGenerator extends AbstractNodeVisitor
     private function holds(NodeInterface $body, string $text, string $before, string $after): bool
     {
         // Checked by the engine, as generate() checks its samples.
-        return true === $this->matched($this->inContext($body, $before, $after), $text)->matched;
+        return true === $this->checked($this->inContext($body, $before, $after), $text)->matched;
     }
 
     /**
@@ -2404,6 +2490,43 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
 
         return $match;
+    }
+
+    /**
+     * What the engine answers for a text drawn for a sample: the sample,
+     * a part of it read against an assertion, or the sample with text
+     * around it. A check the engine gives up on, past a limit of its own,
+     * is counted over every draw of the sample: one that many cost what
+     * the limit allows each, and the last a sample may take ends the
+     * search for it.
+     *
+     * @param int-mask<0, \PREG_UNMATCHED_AS_NULL> $flags
+     *
+     * @throws SampleGenerationException when the engine gave up on as many checks as a sample may take
+     */
+    private function checked(string $pattern, string $subject, int $flags = 0): PcreMatch
+    {
+        $match = $this->matched($pattern, $subject, $flags);
+        if (null === $match->matched && \in_array($match->pcreError, self::LIMIT_ERRORS, true)) {
+            $this->engineError = (string) $match->error;
+            if (++$this->gaveUp >= self::MAX_GIVE_UPS) {
+                throw $this->gaveUpOn();
+            }
+        }
+
+        return $match;
+    }
+
+    /**
+     * The failure of a sample the engine gave up checking.
+     */
+    private function gaveUpOn(): SampleGenerationException
+    {
+        $regex = $this->pattern?->regex;
+
+        return new SampleGenerationException(null === $regex
+            ? \sprintf('No sample was built: the engine gave up checking %d of its parts (%s).', $this->gaveUp, $this->engineError)
+            : \sprintf('No sample matching %s was found: the engine gave up checking %d of the samples (%s).', (string) $regex, $this->gaveUp, $this->engineError));
     }
 
     /**
@@ -2689,8 +2812,14 @@ final class SampleGenerator extends AbstractNodeVisitor
         }
     }
 
+    /**
+     * A sample starts with nothing counted against it: no repeat that
+     * added nothing, no check the engine gave up on.
+     */
     private function forgetEmptyRepeats(): void
     {
         $this->emptyRepeats = 0;
+        $this->gaveUp = 0;
+        $this->engineError = '';
     }
 }
