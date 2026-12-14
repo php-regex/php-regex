@@ -833,12 +833,20 @@ Notes:
   groups. A character and a class are told apart by what they hold, not by how they are written: a class of one
   character, and a character under `(?i)` that has no other case, are that character. Alternatives of one
   character or one class each are one class to the crate where it reads them all as characters, or all as classes;
-  where one of them may be either, a letter past ASCII under `(?i)`, which has another case in one Unicode and
-  none in an older one, or a negated class that may leave a single character, they get an alternative that never
-  matches in place of their last one again, `A|B|[^\x00-\x{10FFFF}]{2}`. The release to name is the one
-  `Cargo.lock` holds (`cargo tree -i regex`), with `regex-syntax` and `regex-automata` as Cargo locked them on its
-  day; `cargo update -p regex -p regex-syntax -p regex-automata` moves the three to the newest `Cargo.toml`
-  allows, and the release to name is the one the lock then holds.
+  where one of them may be either, there or among those another alternative starts with, they get an alternative
+  that never matches in place of their last one again, `A|B|[^\x00-\x{10FFFF}]{2}`: a negated class that may leave
+  a single character, and a character past ASCII under `(?i)` that may have another case for the crate and none
+  for the running PCRE2, or the reverse. Each reads its own Unicode, 16 from regex 1.11 and from PCRE2 10.45: such
+  a character is any one that has another case and, before PCRE2 10.45, any one at all, so the same pattern may be
+  written otherwise there, and matches the same. With the characters around it, one that may be either is one run
+  or several items, and a class under `(?i)` that holds one is the same as another class for some tables only; the
+  crate takes out what alternatives start with when each is several items, as far as they start alike.
+  Alternatives for which that depends on the crate get the one that never matches as well, where another item is
+  compared with them or other alternatives take theirs up, and more than one item may be written another way,
+  each with its note. The release to name is the one `Cargo.lock` holds
+  (`cargo tree -i regex`), with `regex-syntax` and `regex-automata` as Cargo locked them on its day;
+  `cargo update -p regex -p regex-syntax -p regex-automata` moves the three to the newest `Cargo.toml` allows, and
+  the release to name is the one the lock then holds.
 - Available targets: `javascript` (alias: `js`), `html_pattern` (alias: `html`), `python` (alias: `py`), `go`
   (alias: `golang`) and `rust` (alias: `rs`).
 - `html_pattern` gives the value of an HTML `pattern` attribute, which the browser matches whole under the `v` flag
