@@ -2,6 +2,8 @@ name: Tests
 
 # The suite on every PHP the library supports, 8.1 through 8.6, with the
 # lowest and the latest dependencies, and on the next PHP as an experiment.
+# A pull request runs the oldest and the newest PHP; every Monday and a run
+# by hand run them all.
 
 on:
   # A pull request starts ci.yml, which calls this workflow in its stage.
@@ -9,6 +11,10 @@ on:
     inputs:
       after-reference:
         description: Whether the caller has run the reference cell, PHP 8.4 with the latest dependencies on Linux, which the matrix then leaves out.
+        type: boolean
+        default: false
+      pull-request:
+        description: Whether the caller runs for a pull request, which runs the oldest and the newest PHP and leaves the PHP versions between them and the experimental cell to the weekly run and to a run by hand.
         type: boolean
         default: false
   schedule:
@@ -33,7 +39,10 @@ jobs:
     # with the stable dependencies, the floors being Composer's business,
     # not the host's. macOS is engines.yml's, on every PHP from 8.2: its
     # cells run this same suite with these same dependencies, and a cell
-    # here would run one of them twice. Every cell gates.
+    # here would run one of them twice. Every cell gates. The cells are
+    # the hosts, PHP versions and floors crossed, less the exclusions:
+    # GitHub adds an include row back after every exclusion, so none is
+    # used.
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.dependency }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -44,23 +53,26 @@ jobs:
       # pull request hold a third of them at most.
       max-parallel: 8
       matrix:
-        os: [ ubuntu-latest ]
+        os: [ ubuntu-latest, windows-latest ]
         php: [ '8.6', '8.5', '8.4', '8.3', '8.2', '8.1' ]
         dependency: [ prefer-lowest, prefer-stable ]
-        include:
-          - { os: windows-latest, php: '8.6', dependency: prefer-stable }
-          - { os: windows-latest, php: '8.5', dependency: prefer-stable }
-          - { os: windows-latest, php: '8.4', dependency: prefer-stable }
-          - { os: windows-latest, php: '8.3', dependency: prefer-stable }
-          - { os: windows-latest, php: '8.2', dependency: prefer-stable }
-          - { os: windows-latest, php: '8.1', dependency: prefer-stable }
-        # The reference cell: ci.yml runs it one stage before this workflow
-        # and says so, and it is left out; run by itself, on Mondays or by
-        # hand, the workflow runs every cell.
+        # The reference cell first: ci.yml runs it one stage before this
+        # workflow and says so, and it is left out; run by itself, on
+        # Mondays or by hand, the workflow runs every cell. Then Windows
+        # with the lowest dependencies, never run. Then, for a pull request,
+        # the PHP versions between the oldest and the newest: the reference
+        # runs 8.4, and a break that only one of them shows is found on
+        # Monday.
         exclude:
           - os: ${{ inputs.after-reference && 'ubuntu-latest' || 'no host' }}
             php: '8.4'
             dependency: prefer-stable
+          - os: windows-latest
+            dependency: prefer-lowest
+          - php: ${{ inputs.pull-request && '8.5' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.4' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.3' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.2' || 'no PHP' }}
 
     steps:
       - name: Checkout Code
@@ -147,8 +159,9 @@ jobs:
     # last one is the pcre.jit=0 ini, to be set the day the crash actually
     # fires — not before, or the signal goes dark. No static analysis: the
     # analyser range stops at 8.6. No coverage: no driver builds on this
-    # branch.
+    # branch. Not on a pull request: a signal to read once a week.
     name: Tests (PHP 8.7, experimental)
+    if: ${{ !inputs.pull-request }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     continue-on-error: true

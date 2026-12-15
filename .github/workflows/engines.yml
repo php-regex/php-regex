@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       pull-request:
-        description: Whether the caller runs for a pull request, which reads the latest PCRE2 on one PHP and leaves the other macOS cells to the weekly run and to a run by hand.
+        description: Whether the caller runs for a pull request, which reads the latest PCRE2 on one PHP and leaves the other macOS cells and the pcre2test builds to the weekly run and to a run by hand.
         type: boolean
         default: false
   schedule:
@@ -226,7 +226,10 @@ jobs:
     # oldest supported PHP) and PCRE2 10.49 (the pinned suite) do with every
     # case. Rebuild both engines from their release tarballs and re-observe the
     # committed records, so the published counts rest on real engine runs.
+    # Every Monday and on a run by hand, not on a pull request: a change to
+    # the fixture runs this workflow by hand on its branch.
     name: PCRE2 Conformance Fixture
+    if: ${{ !inputs.pull-request }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -271,7 +274,9 @@ jobs:
     # 10.32 to 10.49 does with the cases of every release's own suite, where
     # they do not all agree. Rebuild each release from its tarball and build
     # the fixture again: it must be the committed one, byte for byte.
+    # Every Monday and on a run by hand, not on a pull request, as above.
     name: PCRE2 Release Outcomes
+    if: ${{ !inputs.pull-request }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

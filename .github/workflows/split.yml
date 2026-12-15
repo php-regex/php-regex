@@ -1,15 +1,20 @@
 name: Split
 
-# Pushes each src/<Package> to its read-only repository on every push to 2.x
-# and on every tag, and .github/organization to php-regex/.github. Off until the repository
-# variable SPLIT_ENABLED is "true" and the secret SPLIT_TOKEN holds a token
-# with write access to the php-regex/regex-* repositories and
+# Pushes each src/<Package> to its read-only repository once a day, what
+# 2.x gathered since the day before in one push, and on every release tag
+# at once, and .github/organization to php-regex/.github. Off until the
+# repository variable SPLIT_ENABLED is "true" and the secret SPLIT_TOKEN
+# holds a token with write access to the php-regex/regex-* repositories and
 # php-regex/.github.
 
 on:
   push:
-    branches: ['2.x']
     tags: ['v2.*']
+  schedule:
+    # Every day, on 2.x; a day with nothing new pushes nothing.
+    - cron: '31 22 * * *'
+  # On 2.x, to publish before the day's run.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +30,9 @@ concurrency:
 jobs:
   split:
     name: Split the packages
-    if: vars.SPLIT_ENABLED == 'true'
+    # 2.x and the release tags alone: a run by hand on another branch
+    # would push that branch to every read-only repository.
+    if: vars.SPLIT_ENABLED == 'true' && (github.ref == 'refs/heads/2.x' || startsWith(github.ref, 'refs/tags/v2.'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
