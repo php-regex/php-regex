@@ -801,12 +801,12 @@ final class SecurityConfigExtractor
     /**
      * Whether the security bundle gives a rule the expression of an
      * allow_if PHP reads as false, "0" or false, as it does since
-     * symfony/security-bundle 7.4.26, 8.1.14 and 8.2.1: it takes every
-     * allow_if then but an empty one, and its configuration reads true and
-     * false as the text of the expression. Before them, it takes one PHP
-     * reads as true. Read on the configuration of the bundle installed,
-     * which changed with it: whether it reads false as "false". Where no
-     * bundle is installed, as the latest reads it.
+     * symfony/security-bundle 6.4.53, 7.4.26, 8.1.14 and 8.2.1: it takes
+     * every allow_if then but an empty one, and its configuration reads
+     * true and false as the text of the expression. Before them, it takes
+     * one PHP reads as true. Read on the configuration of the bundle
+     * installed, which changed with it: whether it reads false as "false".
+     * Where no bundle is installed, as the latest reads it.
      */
     private static function takesAFalseAllowIf(): bool
     {
