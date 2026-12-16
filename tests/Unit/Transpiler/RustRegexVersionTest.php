@@ -630,7 +630,7 @@ final class RustRegexVersionTest extends TestCase
      * of both, and the item is written another way, which matches the
      * same. Two written alike are the same item, and classes of listed
      * characters are told apart by what they list. The rows read the same
-     * on every PCRE2.
+     * on every PCRE2 that compiles them: "sc:" and "scx:" from 10.40.
      *
      * The line and the paragraph separators are each the one character of
      * their property in every Unicode: such a property is that character.
@@ -641,6 +641,8 @@ final class RustRegexVersionTest extends TestCase
     #[DataProvider('providePropertiesTheCrateReadsFromItsOwnTables')]
     public function test_takes_a_property_for_any_item_written_otherwise(string $pattern, string $before, array $subjects): void
     {
+        $this->requiresPcre2For($pattern, ['10.40' => ['/\p{sc:Thai}x*x|\p{scx:Thai}x*y/u', '/\p{sc:Newa}x*x|\p{scx:Newa}x*y/u']]);
+
         // Oracle: PCRE reads the written pattern as it reads the pattern.
         $this->assertPcreReadsTheWrittenPatternAlike($pattern, $before, $subjects);
 
