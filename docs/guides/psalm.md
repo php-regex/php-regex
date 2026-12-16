@@ -216,6 +216,17 @@ holds, as the subject of `preg_match('/^(\d+)$/D', (string) $id, $m)`, the
 plugin sets no condition where the call returned 0, and `$matches` keeps
 Psalm's type there.
 
+Psalm 7.39 and later type `$matches` from the groups of a literal pattern
+themselves, as `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`
+for `/(a)(b)?/`, ahead of the plugin's shape. The plugin leaves that reading
+out wherever it writes the condition of a call: `$matches` is the plugin's
+shape, or Psalm's stub where the plugin tells none, on every release. Past
+a `&&` whose right operand writes `$matches` again, as
+`if (preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)) { return; }`,
+Psalm 7.39 and later lose what the left call wrote where the right one never
+ran, with or without the plugin: `$m` is the right call's shape there, though
+it is `[]` where the left call returned 0.
+
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
 shape alone, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and

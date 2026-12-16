@@ -86,6 +86,25 @@ final class LanguageCountingTest extends TestCase
     }
 
     /**
+     * PCRE2 reads "[[:<:]]*" as "\b(?=\w)*": the quantifier repeats the
+     * lookahead and the boundary stays, which no "a" after a "b" stands at.
+     */
+    #[Test]
+    public function test_a_repeated_start_of_a_word_after_a_letter_matches_no_string(): void
+    {
+        $this->assertSame(0, preg_match('/^b[[:<:]]*a$/', 'ba'));
+        $this->assertSame(0, preg_match('/^b\b(?=\w)*a$/', 'ba'));
+        $this->assertSame(1, preg_match('/^b(?:\b(?=\w))*a$/', 'ba'));
+
+        $solver = new LanguageSolver();
+        $language = $solver->language('/^b[[:<:]]*a$/');
+
+        $this->assertTrue($language->isEmpty());
+        $this->assertNull($language->shortestExample());
+        $this->assertFalse($solver->acceptsPrefix('/^b[[:<:]]*a$/', 'ba'));
+    }
+
+    /**
      * 512 characters written as one range, then as 512 ranges of one
      * character with a gap after each: the same count at every length, the
      * same numbers to multiply, so about the same time. Multiplying once for

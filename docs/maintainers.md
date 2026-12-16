@@ -914,8 +914,9 @@ files to be the pinned ones. The worker loads PHP 8.6 from there,
 same-origin, with the module API of 0.2.0, and every other version from
 jsDelivr. The engine reports PHP 8.6.0 and PCRE2 10.44, so the step debugger
 traces it with the `pcre2-10.44` module and the 8.6.0 options row. The
-`PHP Engine` workflow rebuilds the engine when its recipe or its served
-files change and compares every sha256 with the manifest;
+`PHP Engine` workflow, run by hand on the branch of a change to the recipe
+or the served files, rebuilds the engine and compares every sha256 with the
+manifest;
 `bin/playground-check` runs the served build on every outcome, every probe
 witness, and three answers that tell 8.6.0 from the 8.5.2 engine (`\C`
 under `u`, one `MARK` key, `preg_grep()` on a malformed subject).
@@ -1281,7 +1282,11 @@ under the limits.
 counts instead of timing: it runs each case once under a simulation of the
 CPU and counts its instructions, its cycles and the memory it allocates.
 The counts repeat from run to run, so they are checked like the expected
-output of a test, and the `Benchmarks (counted)` job of CI gates on them.
+output of a test, and the `Benchmarks (counted)` job gates on them, every
+Monday on 2.x and on a run of the `Benchmarks` workflow by hand. A pull
+request does not run it: a change meant to move the counts counts them with
+`task tally`, or runs the workflow by hand on its branch, and accepts the
+new numbers in the change.
 Two kinds of benchmark live there:
 
 - **Growth** (`*GrowthBench.php`): one method per input the library once

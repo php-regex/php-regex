@@ -209,6 +209,20 @@ final class PsalmPluginTypesTest extends TestCase
                 ['pattern' => '/(\d)/', 'subject' => '7', 'flags' => \PREG_OFFSET_CAPTURE | \PREG_UNMATCHED_AS_NULL, 'offset' => 0, 'returns' => 1, 'matches' => [['7', 0], ['7', 0]]],
             ],
         ];
+        // Where the left call returned 0, the right one never ran and $m is
+        // []: Psalm 7.39 and later lose that branch past the &&, with or
+        // without the plugin, where earlier releases keep Psalm's type.
+        foreach (['written_twice_past_an_early_return()' => 35, 'written_twice_in_the_else_of_an_and()' => 45] as $function => $line) {
+            yield 'matches_written_twice.php '.$function => [
+                'file' => 'Types/matches_written_twice.php',
+                'line' => $line,
+                'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}" : 'array<array-key, string>',
+                'runs' => [
+                    ['pattern' => '/(x)/', 'subject' => 'y', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
+                    ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
+                ],
+            ];
+        }
         yield 'anchored_pattern.php anchored_pattern_on_a_subject_cast_to_a_string(), where the call returned 0' => [
             'file' => 'Types/anchored_pattern.php',
             'line' => 68,

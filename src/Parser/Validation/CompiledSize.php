@@ -350,6 +350,10 @@ final class CompiledSize
 
     private function groupFrameCeiling(GroupNode $node): int
     {
+        if (CompiledLength::isWordEdge($node, $this->source)) {
+            return 0;
+        }
+
         $capture = GroupType::Capturing === $node->type || GroupType::Named === $node->type;
         $branches = $node->child instanceof AlternationNode ? \count($node->child->alternatives) : 1;
 
@@ -701,6 +705,8 @@ final class CompiledSize
             // "(?i)" sets options for the rest of the group; "(?i:)" is a
             // group, and so is "(?x: )", whose space "x" skips.
             GroupType::InlineFlags === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value && (null === $this->source || InlineFlags::setOptionsOnly($this->source, $node->startPosition)) => 0,
+            // "[[:<:]]" is a "\b" and a lookaround, with no brackets of its own.
+            CompiledLength::isWordEdge($node, $this->source) => 0,
             GroupType::Capturing === $node->type, GroupType::Named === $node->type => CompiledLength::BRACKETS + 2,
             default => CompiledLength::BRACKETS,
         };

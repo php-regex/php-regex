@@ -905,7 +905,8 @@ request, and a rule is public only for `PUBLIC_ACCESS` written so and alone
 (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0). An
 `allow_if` is read as the installed security bundle reads it: `true` is an
 expression everywhere, and `"0"`, `0` or `false`, written so or held by a
-parameter, is one since Symfony 7.4.26, 8.1.14 and 8.2.1, and none before.
+parameter, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none
+before.
 Addresses, a route and attributes are compared as written: an earlier rule
 holding a route or an attribute the later one does not require the same way
 leaves it the other requests, so `{ route: app_login }` before

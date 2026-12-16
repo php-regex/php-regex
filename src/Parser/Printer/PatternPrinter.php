@@ -203,6 +203,19 @@ final class PatternPrinter extends AbstractNodeVisitor
     private ?string $source = null;
 
     /**
+     * The body "[[:<:]]" and "[[:>:]]" are read back from: the source the
+     * printer writes back, or, where it writes from the tree, the source of
+     * a pattern whose delimiter the two parts of an edge spelled out would
+     * end. Null where an edge is spelled out.
+     */
+    private ?string $edgeSource = null;
+
+    /**
+     * The group a quantifier being written repeats.
+     */
+    private ?GroupNode $repeatedGroup = null;
+
+    /**
      * Cached \Q...\E regions of $source.
      *
      * @var list<array{int, int}>|null
@@ -447,6 +460,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->flags = '';
         $this->utfVerb = false;
         $this->source = null;
+        $this->edgeSource = null;
         $this->quotedSpans = null;
         $this->sourcePattern = null;
         $this->layout = null;
@@ -560,6 +574,7 @@ final class PatternPrinter extends AbstractNodeVisitor
         $this->source = $this->collapseExtendedComments || !$this->preserveSpelling
             ? null
             : $node->source;
+        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;
         // A "\Q...\E" run holding a bracket of the delimiter that pairs with
@@ -658,9 +673,9 @@ final class PatternPrinter extends AbstractNodeVisitor
     public function visitGroup(GroupNode $node): string
     {
         // "[[:<:]]" and "[[:>:]]" stand for "\b(?=\w)" and "\b(?<=\w)".
-        $written = $this->writtenText($node);
-        if ('[[:<:]]' === $written || '[[:>:]]' === $written) {
-            return $written;
+        $edge = $this->writtenWordEdge($node);
+        if (null !== $edge) {
+            return $edge;
         }
 
         $flags = $node->flags ?? '';
@@ -827,8 +842,9 @@ final class PatternPrinter extends AbstractNodeVisitor
 
         try {
             $negation = $node->isNegated ? '^' : '';
+            $members = $node->expression->accept($this);
 
-            return '['.$negation.$node->expression->accept($this).']';
+            return '['.$negation.$members.$this->beforeClassEnd($node, $members).']';
         } finally {
             [$this->inCharClass, $this->inExtendedClass, $this->inClassOfExtendedClass] = [$wasInCharClass, $inExtendedClass, $inClassOfExtendedClass];
         }
@@ -1436,7 +1452,17 @@ final class PatternPrinter extends AbstractNodeVisitor
      */
     private function quantified(QuantifierNode $node, string $between): string
     {
-        $nodeCompiled = $node->node->accept($this);
+        // A quantifier after "[[:<:]]" repeats the lookaround inside it: a
+        // tree that repeats the whole group is written from its nodes, as
+        // the group it is.
+        $repeatedGroup = $this->repeatedGroup;
+        $this->repeatedGroup = $node->node instanceof GroupNode ? $node->node : null;
+
+        try {
+            $nodeCompiled = $node->node->accept($this);
+        } finally {
+            $this->repeatedGroup = $repeatedGroup;
+        }
 
         // A group compact dropped, "(?:#c\n)*", still carries the quantifier.
         if ('' === $nodeCompiled && $node->node instanceof GroupNode) {
@@ -1447,15 +1473,57 @@ final class PatternPrinter extends AbstractNodeVisitor
             $nodeCompiled = '(?:'.$nodeCompiled.')';
         }
 
+        return $nodeCompiled.$between.$this->quantifierText($node);
+    }
+
+    /**
+     * A quantifier as it is written after its item, with the mark that makes
+     * it lazy or possessive.
+     */
+    private function quantifierText(QuantifierNode $node): string
+    {
         $suffix = match ($node->type) {
             QuantifierType::Lazy => '?',
             QuantifierType::Possessive => '+',
             default => '',
         };
 
-        $quantifier = $this->normalizeQuantifier($node->quantifier);
+        return $this->normalizeQuantifier($node->quantifier).$suffix;
+    }
 
-        return $nodeCompiled.$between.$quantifier.$suffix;
+    /**
+     * "[[:<:]]" or "[[:>:]]" where the source spells the group so and the
+     * tree still says what they say: "\b", then the lookaround of that side
+     * on "\w". A quantifier on the lookaround is the one written after the
+     * edge, which PCRE2 reads after the lookaround too: it follows the edge
+     * again. Null for any other group.
+     */
+    private function writtenWordEdge(GroupNode $node): ?string
+    {
+        if (null === $this->edgeSource || $node === $this->repeatedGroup || GroupType::NonCapturing !== $node->type
+            || !$node->child instanceof SequenceNode || 2 !== \count($node->child->children)) {
+            return null;
+        }
+
+        $start = $node->getStartPosition();
+        $written = $start < 0 ? '' : substr($this->edgeSource, $start, 7);
+        $side = ['[[:<:]]' => GroupType::LookaheadPositive, '[[:>:]]' => GroupType::LookbehindPositive][$written] ?? null;
+
+        [$boundary, $lookaround] = $node->child->children;
+        $repeat = null;
+        if ($lookaround instanceof QuantifierNode) {
+            $repeat = $lookaround;
+            $lookaround = $repeat->node;
+        }
+
+        if (null === $side || $this->overlapsQuotedSpan($start, $start + 7)
+            || !$boundary instanceof AssertionNode || 'b' !== $boundary->value
+            || !$lookaround instanceof GroupNode || $side !== $lookaround->type
+            || !$lookaround->child instanceof CharTypeNode || 'w' !== $lookaround->child->value) {
+            return null;
+        }
+
+        return null === $repeat ? $written : $written.$this->quantifierText($repeat);
     }
 
     /**
@@ -1779,7 +1847,18 @@ final class PatternPrinter extends AbstractNodeVisitor
      */
     private function quotedSpans(): array
     {
-        return $this->quotedSpans ??= DelimiterBrackets::quotedSpans((string) $this->source, $this->sourcePattern);
+        return $this->quotedSpans ??= DelimiterBrackets::quotedSpans((string) ($this->source ?? $this->edgeSource), $this->sourcePattern);
+    }
+
+    /**
+     * Whether the delimiter is a character the two parts of an edge hold
+     * once spelled out, "(?:\b(?=\w))": written there it would end the
+     * pattern. "(" pairs with ")", which that text balances, and "<" with
+     * ">", under which a lookbehind is written by its name.
+     */
+    private function endsOnASpelledEdge(): bool
+    {
+        return $this->delimiter === $this->closingDelimiter && str_contains('?:=)', $this->delimiter);
     }
 
     /**
@@ -2161,6 +2240,79 @@ final class PatternPrinter extends AbstractNodeVisitor
     }
 
     /**
+     * What stands before the "]" of a class so that it ends no POSIX name.
+     * A "[" written unescaped before ":", "." or "=" is a member while no
+     * ":]", ".]" or "=]" follows it, as in "[[:<:\E]", where the "\E", the
+     * empty quote or the space xx skips before the "]" is dropped like any
+     * other no-op: without it the text is the class of "[:<:]", and outside
+     * a class the start of a word. It stays there, as written or as "\E".
+     */
+    private function beforeClassEnd(CharClassNode $node, string $members): string
+    {
+        // A "[" of the delimiter marked before ":", "." or "=" comes back
+        // escaped or quoted, never bare: it opens no name.
+        if (!self::closesPosixName(null === $this->bracketMark ? $members : str_replace($this->bracketMark.'Q[', '\\[', $members))) {
+            return '';
+        }
+
+        // Written so in the source, the class ends the name PCRE2 read
+        // there, and refused: it is kept as it was, not made another one.
+        $from = $node->getStartPosition();
+        if (null !== $this->source && $from >= 0
+            && '['.($node->isNegated ? '^' : '').$members.']' === substr($this->source, $from, $node->getEndPosition() - $from)) {
+            return '';
+        }
+
+        $parts = $node->expression instanceof AlternationNode ? $node->expression->alternatives : [$node->expression];
+        $start = $parts[\count($parts) - 1]->getEndPosition();
+        $end = $node->getEndPosition() - 1;
+        $written = $this->writtenSeparator($start, $end);
+        if (null !== $written) {
+            return $written;
+        }
+
+        $skipped = $this->ignorableText($start, $end);
+
+        return '' === $skipped ? '\\E' : $skipped;
+    }
+
+    /**
+     * Whether the "]" that closes a class would end a POSIX name its text
+     * opens: PCRE2 reads "[:", "[." or "[=" in a class as one where the same
+     * character and "]" follow it, before any other "]" and any other such
+     * opening. An escaped "]" and an escaped backslash are stepped over, and
+     * nothing else is: "[[:a\:]" holds the name "a\".
+     */
+    private static function closesPosixName(string $members): bool
+    {
+        $last = \strlen($members) - 1;
+        if ($last < 2 || !str_contains(':.=', $members[$last])) {
+            return false;
+        }
+
+        $terminator = $members[$last];
+        $from = 0;
+        while (false !== ($open = strpos($members, '['.$terminator, $from)) && $open + 1 < $last) {
+            $from = $open + 1;
+            if (!self::isUnescapedAt($members, $open)) {
+                continue;
+            }
+
+            for ($at = $open + 2; $at < $last; $at++) {
+                if ('\\' === $members[$at] && (']' === $members[$at + 1] || '\\' === $members[$at + 1])) {
+                    $at++;
+                } elseif (']' === $members[$at] || ('[' === $members[$at] && $terminator === $members[$at + 1])) {
+                    continue 2;
+                }
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Whether a "[" in a class goes before ":", "." or "=", where unescaped
      * it would open a POSIX class: the next member, or the start of the
      * range it opens, "[\[:-;:]" for one.
@@ -2233,6 +2385,7 @@ final class PatternPrinter extends AbstractNodeVisitor
             : null;
         // Pretty printing normalizes the spelling: it writes from the tree.
         $this->source = self::MODE_PRETTY === $this->mode ? null : $node->source;
+        $this->edgeSource = $this->source ?? ($this->endsOnASpelledEdge() ? $node->source : null);
         $this->quotedSpans = null;
         $this->sourcePattern = $node->pattern;
         $options = self::startOptions($node->pattern);

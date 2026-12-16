@@ -72,9 +72,10 @@ final class PatternInfoAnalyzer
      * Rises when a sound bound narrows, or when a fact changes for the same
      * pattern: the same pattern may then get a tighter length range, a
      * proven anchor or a proven sure match it did not have, or another
-     * longest lookbehind.
+     * longest lookbehind; or lose a sure match that was not one, as the
+     * pattern "[[:<:]]*" did, which finds nothing in an empty subject.
      */
-    public const ANALYSIS_VERSION = '3';
+    public const ANALYSIS_VERSION = '4';
 
     /**
      * A path through the pattern that consumes nothing and asserts nothing.

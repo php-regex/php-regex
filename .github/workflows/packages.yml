@@ -129,7 +129,7 @@ jobs:
   phpunit-matrix:
     # The assertion package runs on five PHPUnit majors the monorepo suite
     # never runs together: each cell installs it alone, with the cell's
-    # PHPUnit, in a bare project, and asks the four assertions to answer
+    # PHPUnit, in a bare project, and asks the five assertions to answer
     # and to fail — a failing assertion that stops failing, or a passing
     # one that starts failing, is what this job is here to catch.
     name: PHPUnit bridge (PHPUnit ${{ matrix.phpunit }}, PHP ${{ matrix.php }})
@@ -174,7 +174,7 @@ jobs:
           composer install -d "$project" --no-interaction --no-progress
           echo "project=$project" >> "$GITHUB_ENV"
 
-      - name: Check the four assertions answer and fail
+      - name: Check the five assertions answer and fail
         run: php tests/Tools/phpunit_bridge_selfcheck.php "$project"
 
   infection-e2e:

@@ -12,7 +12,7 @@ declare(strict_types=1);
  */
 
 /*
- * Runs the PHPUnit bridge's four assertions once, end to end, against the
+ * Runs the PHPUnit bridge's five assertions once, end to end, against the
  * PHPUnit release a bare project installed: every assertion is asked to
  * pass where it must pass and to fail where it must fail, so a PHPUnit
  * major that changed how a constraint fails or renders is caught here,
@@ -96,6 +96,24 @@ $checks = [
     'assertPatternIsLinear fails proven unsafe' => [true, static function () use ($bridge): void {
         $bridge::assertPatternIsLinear('/^(a+)+$/');
     }],
+    'assertPatternIsLinear fails on a search that was not read' => [true, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinear('/(?! +)[^x]/');
+    }],
+    'assertPatternIsLinear passes a search quadratic only for every match' => [false, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinear('/(?:a+\d)?/');
+    }],
+    'assertPatternIsLinearForEveryMatch passes a proven-linear pattern' => [false, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinearForEveryMatch('/^[a-z0-9-]{3,}$/');
+    }],
+    'assertPatternIsLinearForEveryMatch fails proven unsafe' => [true, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinearForEveryMatch('/^(a+)+$/');
+    }],
+    'assertPatternIsLinearForEveryMatch fails a search quadratic for every match' => [true, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinearForEveryMatch('/(?:a+\d)?/');
+    }],
+    'assertPatternIsLinearForEveryMatch fails on a search that was not read' => [true, static function () use ($bridge): void {
+        $bridge::assertPatternIsLinearForEveryMatch('/(?! +)[^x]/');
+    }],
 ];
 
 foreach ($checks as $name => [$mustFail, $run]) {
@@ -115,4 +133,4 @@ foreach ($checks as $name => [$mustFail, $run]) {
     }
 }
 
-echo "the four assertions answer and fail as asked under the installed release.\n";
+echo "the five assertions answer and fail as asked under the installed release.\n";
