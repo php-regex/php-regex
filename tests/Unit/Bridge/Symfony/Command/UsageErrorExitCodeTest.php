@@ -59,8 +59,8 @@ final class UsageErrorExitCodeTest extends TestCase
     {
         $analyze = static fn (): Command => self::analyzeCommand();
         $security = static fn (): Command => self::securityCommand();
-        $transpile = static fn (): Command => new TranspileCommand(Regex::create());
-        $compare = static fn (): Command => new CompareCommand(Regex::create());
+        $transpile = static fn (): Command => new TranspileCommand();
+        $compare = static fn (): Command => new CompareCommand();
 
         yield 'regex:analyze with an unknown --format' => [$analyze, ['--format' => 'xml']];
         yield 'regex:analyze with an unknown analyzer' => [$analyze, ['--only' => ['nosuch']]];
@@ -70,8 +70,8 @@ final class UsageErrorExitCodeTest extends TestCase
         yield 'regex:security with an unknown --redos-threshold' => [$security, ['--redos-threshold' => 'severe']];
         yield 'regex:security with --config files that do not exist' => [$security, ['--config' => ['missing/security.yaml']]];
         yield 'regex:transpile with an unknown --dialect' => [$transpile, ['pattern' => '/a/', '--dialect' => 'perl']];
-        yield 'regex:explain with an unknown --format' => [static fn (): Command => new ExplainCommand(Regex::create()), ['pattern' => '/a/', '--format' => 'text']];
-        yield 'regex:explain with a pattern that is not a string' => [static fn (): Command => new ExplainCommand(Regex::create()), ['pattern' => ['/a/']]];
+        yield 'regex:explain with an unknown --format' => [static fn (): Command => new ExplainCommand(), ['pattern' => '/a/', '--format' => 'text']];
+        yield 'regex:explain with a pattern that is not a string' => [static fn (): Command => new ExplainCommand(), ['pattern' => ['/a/']]];
         yield 'regex:compare with an unknown --method' => [$compare, ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'nosuch']];
         yield 'regex:compare with an unknown --minimizer' => [$compare, ['pattern1' => '/a/', 'pattern2' => '/b/', '--minimizer' => 'nosuch']];
         yield 'regex:compare with an unknown --determinizer' => [$compare, ['pattern1' => '/a/', 'pattern2' => '/b/', '--determinizer' => 'nosuch']];
@@ -85,7 +85,7 @@ final class UsageErrorExitCodeTest extends TestCase
     #[Test]
     public function test_a_pattern_the_command_judges_still_exits_failure(): void
     {
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
 
         $this->assertSame(Command::FAILURE, $tester->execute(['pattern' => '/(/']));
     }
@@ -93,7 +93,7 @@ final class UsageErrorExitCodeTest extends TestCase
     #[Test]
     public function test_patterns_that_differ_still_exit_failure(): void
     {
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
 
         $this->assertSame(Command::FAILURE, $tester->execute(['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'equivalence']));
     }
@@ -101,7 +101,7 @@ final class UsageErrorExitCodeTest extends TestCase
     #[Test]
     public function test_a_pattern_the_solver_cannot_read_exits_failure(): void
     {
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
 
         $this->assertSame(Command::FAILURE, $tester->execute(['pattern1' => '/(a)\1/', 'pattern2' => '/a/']));
         $this->assertStringContainsString('Comparison not supported', $tester->getDisplay());
@@ -110,10 +110,10 @@ final class UsageErrorExitCodeTest extends TestCase
     #[Test]
     public function test_a_pattern_the_parser_refuses_exits_failure_with_its_reason(): void
     {
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
 
         $this->assertSame(Command::FAILURE, $tester->execute(['pattern1' => '/(a/', 'pattern2' => '/a/']));
-        $this->assertStringContainsString('Comparison failed: ', $tester->getDisplay());
+        $this->assertStringContainsString('FAIL Invalid pattern 1: ', $tester->getDisplay());
     }
 
     /**

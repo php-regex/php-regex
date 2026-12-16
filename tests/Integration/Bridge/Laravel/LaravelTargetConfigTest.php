@@ -13,17 +13,17 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
-use PHPRegex\Linter\Config\TargetSpec;
-use PHPRegex\Parser\Exception\InvalidRegexOptionException;
-use PHPRegex\Laravel\PHPRegexServiceProvider;
-use PHPRegex\Toolkit\Regex;
-use PHPRegex\Parser\PcreTarget;
-use PHPRegex\Parser\RegexParser;
-use PHPRegex\Tests\Support\PcreRule;
-use PHPRegex\Tests\Support\InstalledLocales;
 use Illuminate\Support\Facades\Artisan;
 use Orchestra\Testbench\Attributes\WithConfig;
 use Orchestra\Testbench\Attributes\WithEnv;
+use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPRegex\Linter\Config\TargetSpec;
+use PHPRegex\Parser\Exception\InvalidRegexOptionException;
+use PHPRegex\Parser\PcreTarget;
+use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\InstalledLocales;
+use PHPRegex\Tests\Support\PcreRule;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -37,8 +37,8 @@ use PHPUnit\Framework\Attributes\Test;
 #[WithConfig('php-regex.cache.store', null)]
 final class LaravelTargetConfigTest extends LaravelTestCase
 {
-    use PcreRule;
     use InstalledLocales;
+    use PcreRule;
 
     /**
      * Valid from PCRE2 10.43 (variable-length lookbehind, PcreFeature::
@@ -360,6 +360,65 @@ final class LaravelTargetConfigTest extends LaravelTestCase
         $this->assertSame(['minimizer' => 'hopcroft', 'determinizer' => 'subset_indexed'], $json['algorithms'] ?? null);
     }
 
+    /**
+     * An algorithm the configuration names wrong is a setting to fix, not
+     * an option the command line never gave: stage config, exit 2, in JSON
+     * and in the console; an option given wins over it.
+     */
+    #[Test]
+    #[WithConfig('php-regex.automata.minimization_algorithm', 'bogus')]
+    #[WithConfig('php-regex.automata.determinization_algorithm', 'powerset')]
+    public function test_an_unknown_configured_algorithm_is_a_configuration_error(): void
+    {
+        $status = Artisan::call('regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--format' => 'json']);
+        $json = json_decode(Artisan::output(), true);
+
+        $this->assertSame(2, $status);
+        $this->assertSame(['error' => 'Invalid config/php-regex.php: "automata.minimization_algorithm" must be hopcroft or moore, not \'bogus\'.', 'stage' => 'config'], $json);
+
+        $status = Artisan::call('regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--minimizer' => 'moore']);
+        $this->assertSame(2, $status);
+        $this->assertStringContainsString('Error: Invalid config/php-regex.php: "automata.determinization_algorithm" must be subset or subset_indexed, not \'powerset\'.', Artisan::output());
+
+        $status = Artisan::call('regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--minimizer' => 'moore', '--determinizer' => 'subset', '--format' => 'json']);
+        $json = json_decode(Artisan::output(), true);
+
+        $this->assertSame(0, $status);
+        $this->assertIsArray($json);
+        $this->assertSame(['minimizer' => 'moore', 'determinizer' => 'subset'], $json['algorithms'] ?? null);
+    }
+
+    /**
+     * A setting the target cannot use stops the command before the pattern:
+     * stage target for a PHP the library does not judge, stage config for a
+     * value of the wrong type.
+     *
+     * @param array<string, mixed> $config
+     */
+    #[Test]
+    #[DataProvider('provideUnusableTargets')]
+    public function test_an_unusable_target_stops_the_shared_commands(array $config, string $stage, string $error): void
+    {
+        foreach ($config as $key => $value) {
+            config()->set($key, $value);
+        }
+
+        foreach (['regex:explain' => ['pattern' => '/a/'], 'regex:compare' => ['pattern1' => '/a/', 'pattern2' => '/b/'], 'regex:transpile' => ['pattern' => '/a/']] as $command => $arguments) {
+            $this->assertSame(2, Artisan::call($command, $arguments + ['--format' => 'json']), $command);
+            $this->assertSame(['error' => $error, 'stage' => $stage], json_decode(Artisan::output(), true), $command);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{config: array<string, mixed>, stage: string, error: string}>
+     */
+    public static function provideUnusableTargets(): iterable
+    {
+        yield 'a PHP with PCRE1' => ['config' => ['php-regex.php_version' => '7.2'], 'stage' => 'target', 'error' => 'config php-regex.php_version names PHP 7.2: PHP 7.2 and earlier ship PCRE1, which this library does not judge. Name a PHP version of 7.3 or later to judge for.'];
+        yield 'a PCRE2 release as a number' => ['config' => ['php-regex.pcre_version' => 10.42], 'stage' => 'config', 'error' => 'Invalid config/php-regex.php: "pcre_version" must be a PCRE2 release string like "10.42", not a float.'];
+        yield 'a locale as a number' => ['config' => ['php-regex.locale' => 5], 'stage' => 'config', 'error' => 'Invalid config/php-regex.php: "locale" must be a locale name like "tr_TR.UTF-8", not a int.'];
+    }
+
     #[Test]
     public function test_an_unknown_determinizer_names_the_two_algorithms(): void
     {
@@ -368,7 +427,7 @@ final class LaravelTargetConfigTest extends LaravelTestCase
 
         $this->assertSame(2, $status);
         $this->assertIsArray($json);
-        $this->assertSame("Invalid determinizer 'powerset'. Supported: subset, subset_indexed", $json['error'] ?? null);
+        $this->assertSame("Invalid value for --determinizer: 'powerset'. Use subset or subset_indexed.", $json['error'] ?? null);
     }
 
     /**
@@ -408,10 +467,10 @@ final class LaravelTargetConfigTest extends LaravelTestCase
             '--jobs' => '1',
         ]);
         $output = Artisan::output();
+        /** @var array{target?: array<string, mixed>, stats?: array<string, mixed>}|null $json */
         $json = json_decode($output, true);
         $this->assertIsArray($json, 'regex:lint did not print JSON: '.$output);
 
-        /** @var array{target?: array<string, mixed>, stats?: array<string, mixed>} $json */
         return [$status, $json];
     }
 }

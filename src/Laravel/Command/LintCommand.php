@@ -17,8 +17,6 @@ use Illuminate\Console\Command;
 use PHPRegex\Laravel\Extractor\ValidationRulePatternSource;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
 use PHPRegex\Linter\AnalysisService;
-use PHPRegex\Linter\Config\ProjectTarget;
-use PHPRegex\Linter\Config\TargetSpec;
 use PHPRegex\Linter\Console\ConsoleLintRequest;
 use PHPRegex\Linter\Console\ConsoleLintRunner;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
@@ -145,13 +143,7 @@ final class LintCommand extends Command
             // PHP. The services are resolved here, so that a setting they
             // cannot use is reported as one.
             setup: function (): LintSetup {
-                $target = ProjectTarget::fromSources(
-                    ['config php-regex.php_version' => $this->configVersion('php_version')],
-                    ['config php-regex.pcre_version' => $this->configRelease('pcre_version')],
-                    base_path(),
-                    getenv(),
-                    ['config php-regex.locale' => $this->configLocale()],
-                );
+                $target = ApplicationTarget::project();
                 // Read again: a setting the run cannot use stops it here,
                 // as the others do.
                 self::optimizations();
@@ -202,42 +194,6 @@ final class LintCommand extends Command
         }
 
         return $results;
-    }
-
-    /**
-     * A version of config/php-regex.php, as written: an int or a string
-     * naming one version, or a Composer constraint the lint judges as the
-     * range it allows. ProjectTarget reads it, and refuses what it cannot.
-     */
-    private function configVersion(string $key): string|int|null
-    {
-        $value = config('php-regex.'.$key);
-        if (null === $value || \is_string($value) || \is_int($value)) {
-            return $value;
-        }
-
-        // In lint's words, as for a text it cannot read.
-        throw new InvalidRegexOptionException(\sprintf('%s, not a %s.', str_replace('"php_version"', '"'.$key.'"', rtrim(TargetSpec::RANGE_EXPECTED, '.')), get_debug_type($value)), $key);
-    }
-
-    private function configRelease(string $key): ?string
-    {
-        $value = config('php-regex.'.$key);
-        if (null === $value || \is_string($value)) {
-            return $value;
-        }
-
-        throw new InvalidRegexOptionException(\sprintf('"%s" must be a PCRE2 release string like "10.42", not a %s.', $key, get_debug_type($value)), $key);
-    }
-
-    private function configLocale(): ?string
-    {
-        $value = config('php-regex.locale');
-        if (null === $value || \is_string($value)) {
-            return $value;
-        }
-
-        throw new InvalidRegexOptionException(\sprintf('"locale" must be a locale name like "tr_TR.UTF-8", not a %s.', get_debug_type($value)), 'locale');
     }
 
     /**

@@ -26,6 +26,7 @@ use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;
 use PHPRegex\Parser\Validation\ValidationResult;
+use PHPRegex\Toolkit\Console\PatternDisplay;
 use PHPRegex\Toolkit\Regex;
 
 /**

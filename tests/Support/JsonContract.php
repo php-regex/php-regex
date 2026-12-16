@@ -23,9 +23,9 @@ use PHPUnit\Framework\Assert;
  * drift apart.
  *
  * An address is the document kind for its top level (lint, analyze, debug,
- * redos, transpile, format, error for the error envelope, baseline for a
- * baseline file, symfony_analyze, laravel_routes and laravel_compare for the
- * bridges' own reports), then ".key" for a nested object and "[]" for the
+ * redos, transpile, compare, format, error for the error envelope, baseline
+ * for a baseline file, symfony_analyze and laravel_routes for the bridges'
+ * own reports), then ".key" for a nested object and "[]" for the
  * elements of a list.
  * An object several documents embed has an address of its own (runtime,
  * validation, redos_analysis, benchmark, range_point) and is described once.
@@ -105,8 +105,7 @@ final class JsonContract
         'redos.bench' => ['pattern', 'safe'],
         'redos.summary' => ['result_parity', 'speedup', 'delta_ms'],
 
-        // regex transpile --format=json, and the Symfony and Laravel commands
-        // without the target and the range.
+        // regex transpile --format=json, and regex:transpile in both bridges
         'transpile' => ['dialect', 'source', 'pattern', 'flags', 'literal', 'constructor', 'warnings', 'notes', 'target', 'range'],
 
         // regex format --format=json
@@ -137,12 +136,12 @@ final class JsonContract
         'laravel_routes.issues[]' => ['route', 'parameter', 'pattern', 'error'],
         'laravel_routes.summary' => ['total_routes', 'routes_with_constraints', 'total_issues'],
 
-        // Laravel's regex:compare --format=json
-        'laravel_compare' => [
+        // regex compare --format=json, and regex:compare in both bridges
+        'compare' => [
             'pattern1', 'pattern2', 'method', 'disjoint', 'subset', 'equivalent', 'example', 'counterexample',
-            'left_only_example', 'right_only_example', 'target', 'algorithms', 'elapsed_ms',
+            'left_only_example', 'right_only_example', 'target', 'pattern1_range', 'pattern2_range', 'algorithms', 'elapsed_ms',
         ],
-        'laravel_compare.algorithms' => ['minimizer', 'determinizer'],
+        'compare.algorithms' => ['minimizer', 'determinizer'],
     ];
 
     /**
@@ -196,9 +195,11 @@ final class JsonContract
         // its debug rows as its meta rows.
         'symfony_analyze.sections[].warnings[]' => 'symfony_analyze.sections[].summary[]',
         'symfony_analyze.sections[].debug[]' => 'symfony_analyze.sections[].meta[]',
-        // Laravel's regex:compare names the target of its verdict as a
-        // ReDoS analysis names its own.
-        'laravel_compare.target' => 'redos_analysis.target',
+        // compare names its target as the other single-pattern commands
+        // do, and gives the verdict of each version on each pattern.
+        'compare.target' => 'lint.target',
+        'compare.pattern1_range[]' => 'range_point',
+        'compare.pattern2_range[]' => 'range_point',
     ];
 
     /**

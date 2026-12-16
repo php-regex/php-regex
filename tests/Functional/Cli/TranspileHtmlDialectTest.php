@@ -40,7 +40,7 @@ final class TranspileHtmlDialectTest extends TestCase
     #[Test]
     public function test_the_command_names_the_html_dialect(): void
     {
-        $this->assertSame('Transpile PCRE regex to other dialects (js, html, python, go, rust)', (new TranspileCommand())->getDescription());
+        $this->assertSame('Transpile a regex pattern to another dialect (js, html, python, go, rust)', (new TranspileCommand())->getDescription());
 
         [$code, , $errors] = $this->runRegex(['transpile']);
 

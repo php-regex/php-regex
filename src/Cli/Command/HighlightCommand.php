@@ -20,6 +20,8 @@ use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
+use PHPRegex\Toolkit\Console\PatternDisplay;
+use PHPRegex\Toolkit\Console\TargetRange;
 use PHPRegex\Toolkit\HighlightFormat;
 use PHPRegex\Toolkit\HighlightTheme;
 

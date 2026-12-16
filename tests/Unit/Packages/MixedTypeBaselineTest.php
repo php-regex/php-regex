@@ -42,7 +42,7 @@ final class MixedTypeBaselineTest extends TestCase
         'PHPStan' => 2,
         'PHPUnit' => 21,
         'Parser' => 62,
-        'Symfony' => 20,
+        'Symfony' => 18,
     ];
 
     #[Test]

@@ -30,22 +30,26 @@ This page lists every key of every document.
 | `regex debug` | the [debug document](#debug) |
 | `regex redos` | the [benchmark document](#redos) |
 | `regex transpile` | the [transpile document](#transpile) |
+| `regex compare` | the [compare document](#compare) |
 | `regex format` | the [format document](#format) |
 | `regex validate` | the [validate document](#validate) |
 | `regex explain` | the [explain document](#explain) |
 
-Symfony's and Laravel's `regex:lint` print the same lint report, and their
-`regex:transpile` the same transpile document without `target` and
-`range` (the bridges judge one PHP version), with the same error envelope —
-the commands come with their bundles ([Symfony](../guides/symfony.md),
-[Laravel](../guides/laravel.md)). Three bridge commands print a report of
-their own, under the same rules and the same promise:
+Symfony's and Laravel's `regex:lint`, `regex:explain`, `regex:compare` and
+`regex:transpile` print the documents of `regex lint`, `regex explain`,
+`regex compare` and `regex transpile`, with the same error envelope. Their
+`target` is the project's, the one `regex:lint` judges for: the PHP version
+the bundle configuration or `config/php-regex.php` names, else the one
+`composer.json` sets (`config.platform.php`, else `require.php`), else the
+running PHP. The commands come with their bundles
+([Symfony](../guides/symfony.md), [Laravel](../guides/laravel.md)). Two
+bridge commands print a report of their own, under the same rules and the
+same promise:
 
 | command | document |
 |---|---|
 | Symfony's `regex:analyze` | the [Symfony analyze report](#symfony-analyze) |
 | Laravel's `regex:routes` | the [Laravel routes report](#laravel-routes) |
-| Laravel's `regex:compare` | the [Laravel compare document](#laravel-compare) |
 
 An argument error their console framework catches before the command runs,
 such as an unknown option or a missing argument, is reported by the framework
@@ -632,8 +636,7 @@ One measurement, under `redos.bench.pattern` and `redos.bench.safe`.
 
 `regex transpile <pattern> --format=json` rewrites a pattern for another
 regex dialect. Symfony's and Laravel's `regex:transpile --format=json` print
-the same document, without `target` and `range`: the bridges judge one
-PHP version.
+the same document, for the project's target.
 
 The pattern is validated first. An invalid pattern stops the command with the
 envelope, stage `pattern`, carrying `validation`, a semantic error such as
@@ -837,6 +840,8 @@ structured content.
 `regex explain <pattern> --format=json` prints the pattern explained in
 plain language, the text the console prints. `--json` is short for
 `--format=json`; `--format=html` keeps printing the HTML fragment, as before.
+Symfony's and Laravel's `regex:explain --format=json` print the same
+document, for the project's target.
 
 ```json
 {
@@ -1064,19 +1069,19 @@ a regex constraint, with `--validate` a verdict on each. It ships in
 | `routes_with_constraints` | int | The routes that have a regex constraint |
 | `total_issues` | int | The invalid constraints |
 
-## Laravel Compare
+## Compare
 
-Laravel's `php artisan regex:compare <pattern1> <pattern2> --format=json`
-compares two patterns as languages: `--method=intersection` (the default)
-asks whether they share a string, `subset` whether every string of the first
-is one of the second, `equivalence` whether they match the same strings.
-Every key is printed whatever the method, `null` where the method fills none.
-`target` names what the verdict is a verdict of, the PHP, the PCRE2 and the
-locale the patterns were read for, as the result of `LanguageSolver` carries
-it: `/a{,2}/` and `/a\{,2\}/` are equivalent for PCRE2 10.42, where `{,2}` is
-text, and not from 10.43 on, where it repeats.
-The exit code is 0 when the check passes (disjoint, a subset, equivalent)
-and 1 when it fails:
+`regex compare <pattern1> <pattern2> --format=json` compares two patterns as
+languages: `--method=intersection` (the default) asks whether they share a
+string, `subset` whether every string of the first is one of the second,
+`equivalence` whether they match the same strings. Symfony's and Laravel's
+`regex:compare --format=json` print the same document, for the project's
+target. Every key is printed whatever the method, `null` where the method
+fills none. The verdict holds for the floor of `target`: `/a{,2}/` and
+`/a\{,2\}/` are equivalent for PHP 8.3 and its PCRE2 10.42, where `{,2}` is
+text, and not from PCRE2 10.43 on, where it repeats. The exit code is 0 when
+the check passes (disjoint, a subset, equivalent) and 1 when it fails, or
+when a later version of the range refuses a pattern the floor accepts:
 
 ```json
 {
@@ -1090,19 +1095,58 @@ and 1 when it fails:
     "counterexample": "ab",
     "left_only_example": "ab",
     "right_only_example": null,
-    "target": {"php": "8.4.27", "pcre": "10.49", "locale": "C"},
-    "algorithms": {"minimizer": "hopcroft", "determinizer": "subset_indexed"},
+    "target": {
+        "php": "8.4.27",
+        "pcre": "10.49",
+        "locale": "C",
+        "php_source": "running PHP",
+        "pcre_source": null,
+        "locale_source": null,
+        "range": [
+            {
+                "php": "8.4.27",
+                "pcre": "10.49"
+            }
+        ]
+    },
+    "pattern1_range": [
+        {
+            "php": "8.4.27",
+            "pcre": "10.49",
+            "is_valid": true,
+            "error": null,
+            "error_code": null,
+            "parses_differently": false
+        }
+    ],
+    "pattern2_range": [
+        {
+            "php": "8.4.27",
+            "pcre": "10.49",
+            "is_valid": true,
+            "error": null,
+            "error_code": null,
+            "parses_differently": false
+        }
+    ],
+    "algorithms": {
+        "minimizer": "hopcroft",
+        "determinizer": "subset_indexed"
+    },
     "elapsed_ms": 1.52
 }
 ```
 
 An unknown `--method`, `--minimizer` or `--determinizer` prints the
-[error envelope](#the-error-envelope), stage `usage`, exit code 2. An invalid
-pattern prints it with stage `pattern` and a `validation` object, exit code 1;
-so does a valid pattern the automata cannot read, such as one with a
-backreference, without `validation`.
+[error envelope](#the-error-envelope), stage `usage`, exit code 2; an
+algorithm Laravel's `config/php-regex.php` names wrong prints it with stage
+`config`. An invalid pattern prints it with stage `pattern` and a
+`validation` object, exit code 1, its `error` naming the pattern as the
+console does, `Pattern 2: Expected ) at end of input (found eof).`; so does a
+valid pattern the automata cannot read, such as one with a backreference,
+without `validation`.
 
-### Laravel compare: `laravel_compare`
+### Compare: `compare`
 
 | key | type | meaning |
 |---|---|---|
@@ -1116,11 +1160,13 @@ backreference, without `validation`.
 | `counterexample` | string \| null | Under `subset` and `equivalence`: a string that proves the check fails; `null` when it passes or under `intersection` |
 | `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
 | `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
-| `target` | object | The PHP, the PCRE2 and the locale the verdict was computed for, those of the application's `Regex` service: an [analysis target](#analysis-target-redos_analysistarget) |
+| `target` | object | The PHP versions the patterns were judged for, as [lint's target](#target-linttarget): the verdict is the floor's |
+| `pattern1_range` | list of objects | The verdict on `pattern1` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
+| `pattern2_range` | list of objects | The verdict on `pattern2` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 | `algorithms` | object | The automata algorithms used, below |
 | `elapsed_ms` | float | How long the comparison took; differs between two runs |
 
-### Algorithms: `laravel_compare.algorithms`
+### Algorithms: `compare.algorithms`
 
 | key | type | meaning |
 |---|---|---|
@@ -1131,8 +1177,8 @@ backreference, without `validation`.
 
 ### Range point: `range_point`
 
-`regex validate`, `analyze`, `explain`, `redos`, `format`, `transpile` and
-`debug` judge their pattern for the PHP versions `--php-version` names, a
+`regex validate`, `analyze`, `explain`, `redos`, `format`, `transpile`,
+`compare` and `debug` judge their pattern for the PHP versions `--php-version` names, a
 range included, read as `regex lint` reads it; else for the running PHP
 alone. They read no `composer.json`, and no `regex.json` for their target
 (`debug` reads it for its ReDoS defaults only). Their own output is
@@ -1273,9 +1319,7 @@ the analysis, which `runtime` names: under one running
 engine, `/^(?:a{,3}b?)+$/` is exponential for PHP 8.4, where `{,3}` repeats,
 and linear for PHP 8.2, where it is text. In the documents of the `regex`
 command it is the floor of the document's own
-[`target`](#target-linttarget). Laravel's
-[`regex:compare`](#laravel-compare) names the target of its comparison with
-the same keys.
+[`target`](#target-linttarget).
 
 | key | type | meaning |
 |---|---|---|

@@ -28,7 +28,7 @@ Documentation: [php-regex.com](https://php-regex.com) — the [quick start](http
 Features
 --------
 
-* One facade, `Regex::create()`, over the seven analysis packages it installs: parser, explain, generator, linter, optimizer, redos, transpiler.
+* One facade, `Regex::create()`, over the eight analysis packages it installs: parser, explain, generator, automata, linter, optimizer, redos, transpiler.
 * Parse strictly (errors throw) or tolerantly (errors come back in the result), with byte-offset tokens; validation reports the error offset, a caret snippet and a hint.
 * Explain a pattern in plain English, as text or HTML; highlight it for console or HTML output.
 * Check for ReDoS: a verdict proven on a model of PCRE's backtracking, with the attack input when the pattern is vulnerable; theoretical by default, or replayed on the running PCRE.
@@ -41,7 +41,7 @@ Installation
 composer require php-regex/regex-toolkit
 ```
 
-The seven libraries behind the facade come with it; nothing else to install. To drive the same analyses from the terminal, add `php-regex/regex-cli`. Upgrading from `yoeunes/regex-parser` 1.3? The `RegexSetList::UPGRADE_2_0` Rector set of `php-regex/regex-rector` moves your code to the 2.0 names; the [upgrade guide](https://github.com/php-regex/php-regex/blob/2.x/UPGRADE-2.0.md) shows how to run it.
+The eight libraries behind the facade come with it; nothing else to install. To drive the same analyses from the terminal, add `php-regex/regex-cli`. Upgrading from `yoeunes/regex-parser` 1.3? The `RegexSetList::UPGRADE_2_0` Rector set of `php-regex/regex-rector` moves your code to the 2.0 names; the [upgrade guide](https://github.com/php-regex/php-regex/blob/2.x/UPGRADE-2.0.md) shows how to run it.
 
 Configuration
 -------------

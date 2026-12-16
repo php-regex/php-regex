@@ -402,6 +402,14 @@ final class PHPRegexSymfonyBundle extends AbstractBundle
             ->setArgument('$warnings', $warnings)
             ->setArgument('$reportUnmatchedIgnores', $config['report_unmatched_ignores']);
 
+        // explain, compare and transpile judge for the target lint judges for.
+        $builder->getDefinition('php_regex.console.target')
+            ->setArgument('$regexOptions', $readOptions)
+            ->setArgument('$phpVersion', $config['php_version'])
+            ->setArgument('$pcreVersion', $config['pcre_version'])
+            ->setArgument('$locale', $config['locale'])
+            ->setArgument('$projectDir', $builder->hasParameter('kernel.project_dir') ? '%kernel.project_dir%' : null);
+
         $builder->getDefinition('php_regex.command.compare')
             ->setArgument('$defaultMinimizer', $minimization)
             ->setArgument('$defaultDeterminizer', $determinization);

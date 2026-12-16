@@ -13,19 +13,18 @@ declare(strict_types=1);
 
 namespace PHPRegex\Cli\Command;
 
-use PHPRegex\Cli\ConsoleStyle;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\JsonRequest;
 use PHPRegex\Cli\Option\Arguments;
 use PHPRegex\Cli\Option\Option;
 use PHPRegex\Cli\Option\Options;
 use PHPRegex\Cli\Output;
-use PHPRegex\Parser\Exception\LexerException;
-use PHPRegex\Parser\Exception\LimitException;
-use PHPRegex\Parser\Exception\ParserException;
-use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Toolkit\Console\ExplainCommandRunner;
 
 /**
+ * regex explain, as regex:explain runs in the Symfony and the Laravel
+ * consoles.
+ *
  * @internal
  */
 final class ExplainCommand extends AbstractCommand implements JsonCommandInterface
@@ -42,7 +41,7 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
 
     public function getDescription(): string
     {
-        return 'Explain a regex pattern in plain language';
+        return ExplainCommandRunner::DESCRIPTION;
     }
 
     /**
@@ -58,95 +57,17 @@ final class ExplainCommand extends AbstractCommand implements JsonCommandInterfa
 
     public function run(Input $input, Output $output): int
     {
-        $json = JsonRequest::in($input->args);
-        $usage = self::options()->usage;
         $arguments = self::options()->parse($input->args);
         if (null !== $arguments->error) {
-            return $this->usageError($output, $arguments->error, $usage, $json);
+            return $this->usageError($output, $arguments->error, self::options()->usage, JsonRequest::in($input->args));
         }
 
-        $pattern = $arguments->argument();
         // --json and --format name the same thing: the last one wins.
-        $format = JsonRequest::format($input->args) ?? 'console';
-        if (!\in_array($format, ['console', 'html', 'json'], true)) {
-            return $this->usageError($output, \sprintf("Unsupported format '%s'. Use --format=console, --format=html or --format=json.", $format), $usage);
-        }
-
-        $range = $this->resolveTarget($input, $output, $json);
-        if (null === $range) {
-            return self::INVALID;
-        }
-
-        // The console banner says what resolving the target noticed; stderr
-        // does beside a document.
-        if ('console' !== $format) {
-            $this->reportNotices($output, $range);
-        }
-
-        if ($json) {
-            return $this->runJson($output, $range, $pattern);
-        }
-
-        return $this->reportRange($output, $range, $pattern, $this->explain($input, $output, $range, $pattern, $format));
-    }
-
-    /**
-     * The explanation, at the floor, with its banner.
-     */
-    private function explain(Input $input, Output $output, TargetRange $range, string $pattern, string $format): int
-    {
-        $regex = $range->regex;
-        $meta = $this->targetMeta($output, $range);
-        $style = new ConsoleStyle($output, $input->globalOptions->visuals);
-        if ('console' === $format && $style->visualsEnabled()) {
-            $meta['Format'] = $output->warning('console');
-        }
-
-        if ('console' === $format) {
-            $style->renderBanner('explain', $meta, notes: $range->target->notices());
-        }
-
-        try {
-            $explanation = $regex->explain($pattern, 'console' === $format ? 'text' : 'html');
-
-            if ('console' === $format && $style->visualsEnabled()) {
-                $style->renderSection('Pattern', 1, 2);
-                $style->renderPattern(PatternDisplay::of($regex, $pattern, $output->isAnsi()));
-                $output->write("\n");
-                $style->renderSection('Explanation', 2, 2);
-            }
-
-            $output->write($explanation."\n");
-        } catch (LexerException|LimitException|ParserException $e) {
-            $output->write('  '.$output->badge('FAIL', Output::WHITE, Output::BG_RED).' '.$output->error('Explain failed: '.PatternDisplay::message($regex, $e->getMessage(), $pattern))."\n");
-
-            return self::FAILURE;
-        }
-
-        return self::SUCCESS;
-    }
-
-    /**
-     * The document: the pattern and its explanation. Only a valid pattern
-     * is explained: a semantic error parses, and would otherwise be
-     * explained as what PHP never runs.
-     */
-    private function runJson(Output $output, TargetRange $range, string $pattern): int
-    {
-        $regex = $range->regex;
-        $validation = $regex->validate($pattern);
-        if (!$validation->isValid) {
-            $output->writeDocument(JsonDocument::error($validation->error ?? 'Invalid pattern.', JsonDocument::STAGE_PATTERN, ['validation' => $validation]));
-
-            return self::FAILURE;
-        }
-
-        // A pattern the target compiles is one the explainer reads.
-        $points = $range->points($pattern);
-        $output->writeDocument(JsonDocument::encode(['pattern' => $pattern, 'explanation' => $regex->explain($pattern), 'target' => $range->target->toArray(), 'range' => $points]));
-
-        // stdout holds the document alone: what the range finds goes to
-        // stderr, as on the console.
-        return $this->reportRange($output, $range, $pattern, self::exitCodeOverRange($points, self::SUCCESS));
+        return self::writeResult($output, ExplainCommandRunner::run(
+            $arguments->argument(),
+            JsonRequest::requested($input->args),
+            $this->targetResolver($input, $output),
+            self::console($input, $output),
+        ));
     }
 }

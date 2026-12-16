@@ -271,10 +271,44 @@ final class AbstractCommandTargetTest extends TestCase
      */
     public static function provideCommandsWithABanner(): iterable
     {
-        foreach (['validate', 'analyze', 'explain', 'parse', 'diagram', 'debug'] as $command) {
+        foreach (['validate', 'analyze', 'parse', 'diagram', 'debug'] as $command) {
             yield $command => ['command' => [$command, '/a/']];
         }
+    }
+
+    /**
+     * The commands the Symfony and Laravel consoles run too have lint's
+     * banner: a Target row always, naming the running PHP without a flag,
+     * and the target resolved, where it came from and the later versions
+     * judged with one, never the raw text of the flag.
+     *
+     * @param list<string> $command
+     */
+    #[Test]
+    #[DataProvider('provideCommandsWithLintsBanner')]
+    public function test_the_target_row_names_the_target_and_its_points(array $command): void
+    {
+        $this->enterProject(['composer.json' => self::COMPOSER]);
+
+        [, $stdout] = $this->runWithBanner($command);
+
+        $running = ProjectTarget::fromSources([], [], null, []);
+        $this->assertMatchesRegularExpression('/^Target *: '.preg_quote($running->label().' (running PHP)', '/').'$/m', $stdout);
+
+        [, $stdout] = $this->runWithBanner(['--php-version=>=8.3', ...$command]);
+
+        $this->assertMatchesRegularExpression('/^Target *: '.preg_quote(self::bannerValue(ProjectTarget::fromSources(['--php-version' => '>=8.3'], [], null, [])), '/').'$/m', $stdout);
+        $this->assertStringNotContainsString('>=8.3', $stdout);
+    }
+
+    /**
+     * @return iterable<string, array{command: list<string>}>
+     */
+    public static function provideCommandsWithLintsBanner(): iterable
+    {
+        yield 'explain' => ['command' => ['explain', '/a/']];
         yield 'compare' => ['command' => ['compare', '/a/', '/b/']];
+        yield 'transpile' => ['command' => ['transpile', '/a/']];
     }
 
     /**

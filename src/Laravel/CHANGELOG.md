@@ -11,11 +11,19 @@ CHANGELOG
    default, and still read `subset-indexed`; the JSON `algorithms` names it
    `subset_indexed`.
  * `regex:transpile` names the dialect `--dialect` or `-d`, as `regex
-   transpile` does: `--target` and `-t` are unknown options. The console
-   output heads the translation with the dialect's display name,
-   `Transpiled (JavaScript):` (`HTML pattern attribute`, `Python`, `Go`,
-   `Rust`), the pair of `Source (PCRE):`, where it said
-   `Target (Javascript):`.
+   transpile` does: `--target` and `-t` are unknown options.
+ * `regex:explain`, `regex:compare` and `regex:transpile` run the commands
+   of `vendor/bin/regex` and of the Symfony bundle, and print the same
+   lines, colours, exit codes and JSON: `regex:lint`'s banner with the
+   `Target` judged, numbered steps, a `PASS`, `FAIL` or `WARN` verdict (a
+   `WARN` exits with 0), the dialect by its display name, `Dialect :
+   JavaScript`, where 1.x said `Target (Javascript):`. They judge the
+   patterns for the project's target, the one `regex:lint` judges for, and
+   `regex:lint`'s `Target` row ends with the later PHP versions of a range,
+   `; also PHP 8.3, 8.4`, as `vendor/bin/regex lint` prints it.
+   `regex:explain` prints the explanation alone, without the optimization,
+   ReDoS, lint and sample blocks (`vendor/bin/regex analyze` prints them for
+   one pattern), loses `--highlight`, and takes `--format=json`.
  * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
    as the toolkit's `Regex` does, where 1.x said `getCache()` and
    `getCacheStats()`.
@@ -46,8 +54,9 @@ CHANGELOG
    at run time, which no rule could verify: `Not verifiable: 3 pattern
    arguments (1 dynamic, 1 around a dynamic part, 1 around preg_quote())`.
  * `regex:explain --format=html` HTML-encodes every text it takes from the
-   pattern, so a pattern holding `<img onerror=…>` no longer writes a tag
-   into the page; `--highlight` colours the console format only.
+   pattern, the message and the snippet of an invalid pattern included, so
+   a pattern holding `<img onerror=…>` no longer writes a tag into the
+   page; the fragment is never coloured.
  * `regex:lint` reads `paths` and `exclude` of `config/php-regex.php` from
    `base_path()`, whatever directory it runs from; the paths given on the
    command line are read from the working directory.
@@ -147,8 +156,6 @@ CHANGELOG
  * `regex:lint` reads the name of a validation rule as Laravel does, without
    case, and `notregex:` as `not_regex:`: `REGEX:/^a$/`, `Regex:` and
    `notregex:` run `preg_match()` and were not linted.
- * `regex:explain` no longer stops with an error on a pattern the optimizer
-   shortens.
  * A route constraint is judged as the router compiles it: between braces,
    in a group named after the parameter, its own groups non-capturing.
    `[{]`, `a\$` and `(a)(b)\2`, which break the route, are invalid.
@@ -157,13 +164,15 @@ CHANGELOG
    the backward compatibility promise, listed key by key in the JSON output
    reference: one document ending with a newline, Unicode and slashes
    unescaped, a byte that is not valid UTF-8 written `\xNN`. `regex:compare`
-   prints every key whatever the method (`left_only_example` and
-   `right_only_example` in snake_case), and a failure as the error envelope:
-   stage `usage` for an option, `pattern` for an invalid pattern (with its
-   `validation`) or one the automata cannot read. Its `target` names what
-   the verdict is a verdict of, as the solver's result carries it: the PHP,
-   the PCRE2 and the locale the application's `Regex` service read the two
-   patterns for, `{"php": "8.4.27", "pcre": "10.49", "locale": "C"}`.
+   prints the document of `regex compare`, every key whatever the method
+   (`left_only_example` and `right_only_example` in snake_case), and a
+   failure as the error envelope: stage `usage` for an option, `pattern`
+   for an invalid pattern (with its `validation`) or one the automata cannot
+   read, its `error` naming the invalid pattern, `Pattern 2: …`, and a
+   minimizer or determinizer `config/php-regex.php` names wrong is a
+   configuration error, stage `config`. Its `target` is the project's, as
+   `regex:lint` writes it, and `pattern1_range` and `pattern2_range` give
+   the verdict of each PHP version on each pattern.
  * The `ValidRegex` rule validates a pattern a user submits, with the
    application's `Regex` service and the library's message; with
    `redos: true` a ReDoS severity from `redosThreshold` (`high`) up is

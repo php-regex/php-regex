@@ -19,6 +19,7 @@ use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Linter\PcreRuntimeInfo;
 use PHPRegex\Linter\RangePoints;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Toolkit\Console\PatternDisplay;
 use PHPRegex\Toolkit\Regex;
 
 /**

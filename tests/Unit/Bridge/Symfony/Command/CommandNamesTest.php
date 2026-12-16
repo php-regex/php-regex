@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 
 use PHPRegex\Symfony\Command\CompareCommand;
-use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +26,7 @@ final class CommandNamesTest extends TestCase
     #[Test]
     public function test_compare_has_no_alias(): void
     {
-        $command = new CompareCommand(Regex::create());
+        $command = new CompareCommand();
 
         $this->assertSame('regex:compare', $command->getName());
         $this->assertSame([], $command->getAliases());

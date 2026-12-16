@@ -12,8 +12,18 @@ CHANGELOG
  * `regex transpile` names the dialect `--dialect` or `-d`, where 1.x read
    `--target`: `--target` is an unknown option, the PHP target being
    `--php-version`. The console output shows the dialect under its display
-   name, `Dialect: JavaScript` (`HTML pattern attribute`, `Python`, `Go`,
+   name, `Dialect : JavaScript` (`HTML pattern attribute`, `Python`, `Go`,
    `Rust`), where it said `Target: JAVASCRIPT`.
+ * `explain`, `compare` and `transpile` print `lint`'s banner, with the
+   `Target` judged, numbered steps and a `PASS`, `FAIL` or `WARN` verdict (a
+   `WARN` exits with 0), as the Symfony and Laravel `regex:explain`,
+   `regex:compare` and `regex:transpile` print them. `compare` takes
+   `--format=json` (or `--json`); `explain` refuses a pattern PHP refuses
+   with exit code 1, where it explained it, and its `--format=html` fragment
+   is printed under `--quiet`, as a JSON document is.
+ * Without `--ansi` or `--no-ansi`, colour follows `NO_COLOR` (off),
+   `FORCE_COLOR` (on, a pipe included) and `TERM=dumb` (off), as in Symfony's
+   console; a terminal gets colour otherwise and a pipe does not.
  * `regex transpile --dialect=go` and `--dialect=rust` write a pattern for
    Go's `regexp` package and for Rust's `regex` crate.
  * The `target` of the JSON documents names where the PHP came from

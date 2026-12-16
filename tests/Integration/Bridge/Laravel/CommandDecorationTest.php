@@ -15,6 +15,8 @@ namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
 use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPRegex\Toolkit\HighlightFormat;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -37,7 +39,7 @@ final class CommandDecorationTest extends LaravelTestCase
         $output = $this->commandOutput($command, $arguments, false);
 
         $this->assertStringNotContainsString("\e[", $output);
-        $this->assertStringContainsString('  '.$pattern, $output);
+        $this->assertStringContainsString("\u{2192} ".$pattern."\n", $output);
     }
 
     /**
@@ -49,8 +51,9 @@ final class CommandDecorationTest extends LaravelTestCase
     {
         $output = $this->commandOutput($command, $arguments, true);
 
-        $this->assertStringContainsString("\e[", $output);
-        $this->assertStringNotContainsString('  '.$pattern, $output);
+        // The banner is coloured too: the pattern line is the highlighter's.
+        $this->assertStringContainsString(' '.Regex::create()->highlight($pattern, HighlightFormat::Console)."\n", $output);
+        $this->assertStringNotContainsString("\u{2192}\e[0m ".$pattern, $output);
     }
 
     /**
@@ -61,7 +64,7 @@ final class CommandDecorationTest extends LaravelTestCase
         yield 'compare, first pattern' => ['command' => 'regex:compare', 'arguments' => ['pattern1' => '/(?<d>[0-9])+/', 'pattern2' => '/\d+/'], 'pattern' => '/(?<d>[0-9])+/'];
         yield 'compare, second pattern' => ['command' => 'regex:compare', 'arguments' => ['pattern1' => '/[0-9]+/', 'pattern2' => '/(?<d>\d)+/'], 'pattern' => '/(?<d>\d)+/'];
         yield 'transpile' => ['command' => 'regex:transpile', 'arguments' => ['pattern' => '/(?<d>\d)+/', '--dialect' => 'javascript'], 'pattern' => '/(?<d>\d)+/'];
-        yield 'explain' => ['command' => 'regex:explain', 'arguments' => ['pattern' => '/(?<d>\d)+/', '--highlight' => true], 'pattern' => '/(?<d>\d)+/'];
+        yield 'explain' => ['command' => 'regex:explain', 'arguments' => ['pattern' => '/(?<d>\d)+/'], 'pattern' => '/(?<d>\d)+/'];
     }
 
     /**

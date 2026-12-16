@@ -20,9 +20,9 @@ vendor/bin/regex compare '/edit/' '/[a-z]+/'
 ```
 
 ```
-  FAIL Conflict detected!
-
-  Example:           "edit"
+  [2/2] Comparison
+      FAIL Conflict detected!
+      Example : "edit"
 ```
 
 ## Use Case 1: Route Conflict Detection (The <q>Intersection</q> Problem)
@@ -38,9 +38,9 @@ vendor/bin/regex compare '/order\/\d+/' '/order\/[a-z0-9]+/'
 Result:
 
 ```
-  FAIL Conflict detected!
-
-  Example:           "order/0"
+  [2/2] Comparison
+      FAIL Conflict detected!
+      Example : "order/0"
 ```
 
 Interpretation: conflict detected on input `order/0`.
@@ -60,12 +60,12 @@ vendor/bin/regex compare '/\w+/' '/[a-zA-Z0-9]+/' --method=subset
 Result:
 
 ```
-  FAIL Pattern 1 allows strings that Pattern 2 forbids.
-
-  Counter-example:   "_"
+  [2/2] Comparison
+      FAIL Pattern 1 allows strings that Pattern 2 forbids.
+      Counterexample : "_"
 ```
 
-Interpretation: FAIL. Counter-example: `_`.
+Interpretation: FAIL. Counterexample: `_`.
 
 **Subset** asks <q>does pattern 1 allow ONLY what pattern 2 allows?</q> If not, the counter-example shows the exact violation.
 
@@ -82,7 +82,8 @@ vendor/bin/regex compare '/[0-9]+/' '/\d+/' --method=equivalence
 Result:
 
 ```
-  PASS Patterns are mathematically equivalent.
+  [2/2] Comparison
+      PASS Patterns are mathematically equivalent.
 ```
 
 **Equivalence** asks <q>do these patterns accept the exact same set of strings?</q> `regex compare` judges whole strings (`MatchMode::Full`); the playground of [php-regex.com](https://php-regex.com/) compares two patterns the way `preg_match()` searches (`MatchMode::Partial`). A pair can therefore be equivalent for one and different for the other: `/^\d+$/` and `/\d+/` match the same whole strings, yet `"a1"` holds a match of the second alone.
@@ -447,9 +448,9 @@ vendor/bin/regex compare '/[[:alpha:]]/u' '/[a-zA-Z]/u'
 ```
 
 ```
-  FAIL Conflict detected!
-
-  Example:           "A"
+  [2/2] Comparison
+      FAIL Conflict detected!
+      Example : "A"
 ```
 
 That only proves the languages meet — `A` is a letter either way. The interesting
@@ -788,10 +789,12 @@ which is not allowed in Unicode mode.` A range that straddles the block with
 both endpoints outside it (`[\x{D7FF}-\x{E000}]`) is legal, and its set keeps
 the two real ends with the hole out.
 
-On the command line the same refusal is summarized as
-`Comparison not supported: Pattern contains advanced features (e.g., backreferences).`
-and the command exits with code 1. A pattern the engine refuses prints its
-validation error instead, `Comparison failed: Invalid quantifier range "{2,1}": min > max.`
+On the command line a refusal prints `FAIL Comparison not supported:` and
+its message, `FAIL Comparison not supported: Backreferences, subroutines,
+callouts and control verbs carry match state the automata solver cannot read
+as a pure language.` for `/(a)\1/`, and the command exits with code 1. A
+pattern the engine refuses prints its validation error instead, with the place
+it points at: `FAIL Invalid pattern 1: Invalid quantifier range "{2,1}": min > max.`
 
 ## How it Works (Under the Hood)
 

@@ -36,7 +36,6 @@
         "illuminate/routing": "^10.37|^11.0|^12.0|^13.0",
         "illuminate/support": "^10.37|^11.0|^12.0|^13.0",
         "symfony/console": "^6.4|^7.4|^8.0",
-        "php-regex/regex-automata": "self.version",
         "php-regex/regex-linter": "self.version",
         "php-regex/regex-optimizer": "self.version",
         "php-regex/regex-parser": "self.version",
