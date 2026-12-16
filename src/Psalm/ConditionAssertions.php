@@ -35,9 +35,13 @@ use Psalm\Storage\Possibilities;
  * read the condition of a call that asserts something where it is false
  * from the call's assertions alone, ahead of that cache: there the plugin
  * sets what Psalm reads of the pattern beside its own (psalmReading()).
- * Psalm 7.39 and later read the groups of the pattern too, and type
- * $matches from them: where the plugin types $matches, what Psalm reads of
- * it goes neither into the cache nor beside the plugin's (without()).
+ *
+ * Psalm 7.39 and later type $matches from the groups of a literal pattern
+ * in their own reading of the call. The plugin types $matches itself, or
+ * leaves it to the stub where it cannot tell a shape: what it hands Psalm
+ * of Psalm's reading leaves the groups out (withoutGroups()), and so does
+ * the cache of a condition it writes nothing else for (leaveGroupsOut()),
+ * so that $matches is the same on every release.
  *
  * Whether the running Psalm reads the call's assertions itself is asked of
  * it once, on the first call that has some: where it does, nothing more is
@@ -95,8 +99,9 @@ final class ConditionAssertions
      * no argument names, a subject cast to a string: the call then asserts
      * nothing where it is false, and Psalm reads its own condition.
      *
-     * What Psalm reads of $typed, the argument the plugin types itself, is
-     * left out (without()).
+     * What Psalm reads of the groups of the pattern is left out, and so is
+     * what it reads of $typed, the argument the plugin types itself
+     * (leftOut()).
      *
      * @return list<Possibilities>|null
      */
@@ -115,7 +120,7 @@ final class ConditionAssertions
         }
 
         $reading = [];
-        foreach (self::without(PsalmInternals::scrapedAssertions($source, $call, $self) ?? [], self::id($typed, $self, $source)) as $element) {
+        foreach (self::leftOut(PsalmInternals::scrapedAssertions($source, $call, $self) ?? [], $source, $self, $call, $typed) as $element) {
             foreach ($element as $variable => $rules) {
                 if (!isset($arguments[$variable])) {
                     return null;
@@ -194,8 +199,8 @@ final class ConditionAssertions
      * Writes what holds where the preg_match() call is true in the cache
      * Psalm reads its condition from, unless Psalm reads the assertions just
      * set on the call itself. What Psalm reads of the pattern follows, but
-     * what it reads of $typed, the argument the plugin types itself
-     * (without()).
+     * what it reads of its groups and of $typed, the argument the plugin
+     * types itself (leftOut()).
      *
      * @param list<Possibilities>      $ifTrue
      * @param list<Possibilities>|null $ifFalse
@@ -214,7 +219,7 @@ final class ConditionAssertions
 
         self::$psalmReadsThem = self::holds($scraped, $ours);
         if (!self::$psalmReadsThem) {
-            PsalmInternals::cacheAssertions($source, $call, [...$ours, ...self::without($scraped, self::id($typed, $self, $source))]);
+            PsalmInternals::cacheAssertions($source, $call, [...$ours, ...self::leftOut($scraped, $source, $self, $call, $typed)]);
         }
     }
 
@@ -281,12 +286,86 @@ final class ConditionAssertions
     }
 
     /**
+     * Where Psalm reads the groups of a pattern itself, writes in the cache
+     * of the condition what Psalm reads of it, less what it reads of the
+     * groups of each call's pattern, unless the cache holds something for
+     * the condition already: a call whose shape the plugin leaves to the
+     * stub, or whose assertions it dropped, and a comparison that holds
+     * one. Psalm keeps no such cache in the body of a switch: Psalm's
+     * reading of the groups stays there.
+     */
+    public static function leaveGroupsOut(StatementsSource $source, ?string $self, Expr $condition, FuncCall ...$calls): void
+    {
+        if (!PsalmInternals::readsPatternGroups() || null !== PsalmInternals::cachedAssertions($source, $condition)) {
+            return;
+        }
+
+        $scraped = PsalmInternals::scrapedAssertions($source, $condition, $self);
+        $kept = null === $scraped ? null : self::withoutGroups($scraped, $source, $self, ...$calls);
+        if (null !== $kept && $kept !== $scraped) {
+            PsalmInternals::cacheAssertions($source, $condition, $kept);
+        }
+    }
+
+    /**
+     * What Psalm read of the call, less its reading of the groups of the
+     * pattern (withoutGroups()) and less what it read of $typed, the
+     * argument the plugin types itself: a release whose reading of the
+     * groups cannot be told apart keeps it beside the plugin's type, which
+     * Psalm would put in place of the plugin's.
+     *
+     * @param Assertions $scraped
+     *
+     * @return Assertions
+     */
+    private static function leftOut(array $scraped, StatementsSource $source, ?string $self, FuncCall $call, ?Expr $typed): array
+    {
+        return self::without(self::withoutGroups($scraped, $source, $self, $call), self::id($typed, $self, $source));
+    }
+
+    /**
      * The id Psalm names the argument by, or null for no argument and for
      * one Psalm names by none.
      */
     private static function id(?Expr $argument, ?string $self, StatementsSource $source): ?string
     {
         return null === $argument ? null : PsalmInternals::variableId($argument, $self, $source);
+    }
+
+    /**
+     * What Psalm read of a condition, less what it read of the variable each
+     * call writes its matches in, where Psalm reads the groups of a pattern
+     * itself: before, its reading of a call speaks of the subject alone, or
+     * holds the plugin's own assertions, as up to 7.10.
+     *
+     * @param Assertions $assertions
+     *
+     * @return Assertions
+     */
+    private static function withoutGroups(array $assertions, StatementsSource $source, ?string $self, FuncCall ...$calls): array
+    {
+        if (!PsalmInternals::readsPatternGroups()) {
+            return $assertions;
+        }
+
+        $written = [];
+        foreach ($calls as $call) {
+            $matches = CallArguments::bind(array_values($call->getArgs()), CallArguments::PARAMETERS['preg_match'])['matches'] ?? null;
+            $variable = null === $matches ? null : PsalmInternals::variableId($matches, $self, $source);
+            if (null !== $variable) {
+                $written[$variable] = true;
+            }
+        }
+
+        $kept = [];
+        foreach ($assertions as $element) {
+            $element = array_diff_key($element, $written);
+            if ([] !== $element) {
+                $kept[] = $element;
+            }
+        }
+
+        return $kept;
     }
 
     /**

@@ -259,7 +259,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
             'function' => 'past_a_while_compared_with_one',
             // Psalm 7.39 and later read the groups themselves, and keep past
             // the loop what held in its body, although the call left [].
-            'expected' => PsalmRun::typesMatchesFromThePattern() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}' : 'array<array-key, string>',
             'knownPastTheLoop' => false,
             'runs' => [
                 ['arguments' => ['ab'], 'leaves' => []],

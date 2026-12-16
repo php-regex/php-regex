@@ -238,6 +238,23 @@ holds, as the subject of `preg_match('/^(\d+)$/D', (string) $id, $m)`, the
 plugin sets no condition where the call returned 0, and `$matches` keeps
 Psalm's type there.
 
+Psalm 7.39 and later type `$matches` from the groups of a literal pattern
+themselves: they count the groups and know nothing of their text,
+`list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}` for
+`/(a)(b)?/` whatever `maxShapedArraySize`, and a named group makes no list:
+`/(?<year>\d{4})-(\d\d)/` gives
+`array{0: non-empty-string, 1: non-empty-string, 2: non-empty-string, year: non-empty-string}`.
+That reading comes ahead of the plugin's shape, and the plugin leaves it out
+wherever it writes the condition of a call. Where the plugin types
+`$matches`, the type is its shape alone on every release,
+`array{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`. Where it types
+nothing, as after `1 === preg_match(…)` or `preg_match(…) == true`, and for
+a shape of more keys than `maxShapedArraySize`, `$matches` keeps the stub's
+`array<array-key, string>`. Psalm 7.39 still types it from the groups in two
+places the plugin does not reach: past `while (1 === preg_match(…))`, where
+its list stands although the call that ended the loop left `[]`, and past a
+condition of two compared calls (below).
+
 Psalm 7.23 to 7.29 drop the false branch of such a condition once the if
 is behind: after `if (preg_match('/(a)(b)?/', $s, $m)) { … }`, `$m` is the
 shape alone, `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`, where Psalm 7.22 and
@@ -246,25 +263,6 @@ type is right, and the merge keeps the true one. The same holds for any
 function that asserts a shape where it returns true and the empty array
 where it returns false. Psalm 7.30 and later keep both branches apart,
 `array<never, never>|array{0: 'a'|'ab', 1: 'a', 2?: 'b'}`.
-
-From Psalm 7.39 on, Psalm types `$matches` itself where a `preg_match()`
-call without flags returned 1 and its pattern is a literal Psalm can parse.
-It counts the groups and knows nothing of their text: for `/(a)(b)?/`,
-`list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`,
-whatever `maxShapedArraySize`. A named group makes no list:
-`/(?<year>\d{4})-(\d\d)/` gives
-`array{0: non-empty-string, 1: non-empty-string, 2: non-empty-string, year: non-empty-string}`.
-
-Wherever the plugin types `$matches`, the type is the plugin's shape alone,
-on every release: `array{0: 'a'|'ab', 1: 'a', 2?: 'b'}` for `/(a)(b)?/`.
-
-Where the plugin types nothing, Psalm 7.39 gives its own type where earlier
-releases gave `array<array-key, string>`: after `1 === preg_match(…)` or
-`preg_match(…) == true`, when `$matches` is a property, as
-`$this->matches`, and when the shape has more keys than
-`maxShapedArraySize`. That type is Psalm's: past
-`while (1 === preg_match(…))`, Psalm 7.39 keeps its list, although the call
-that ended the loop left `[]`.
 
 Two calls may write the same variable in one condition. A `&&` or a `||`
 that is returned, assigned or passed as an argument is read the same way.

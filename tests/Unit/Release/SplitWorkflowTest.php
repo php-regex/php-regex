@@ -37,6 +37,35 @@ final class SplitWorkflowTest extends TestCase
     }
 
     /**
+     * The read-only repositories receive what 2.x gathered once a day, in
+     * one push each, not one push each after every merge; a release tag is
+     * split as soon as it is pushed, for Packagist.
+     */
+    #[Test]
+    public function test_the_split_runs_once_a_day_and_on_every_release_tag(): void
+    {
+        $this->assertSame(1, preg_match('~^on:\n((?:  .*\n|\n)+?)(?=^\S)~m', self::workflow(), $on));
+
+        $this->assertMatchesRegularExpression("~^  push:\n    tags: \\['v2\\.\\*'\\]\n~m", $on[1]);
+        $this->assertStringNotContainsString('branches:', $on[1], 'A push to a branch splits nothing.');
+        $this->assertMatchesRegularExpression("~^  schedule:\n(?:    #.*\n)*    - cron: '\\d{1,2} \\d{1,2} \\* \\* \\*'\n~m", $on[1]);
+        $this->assertMatchesRegularExpression('~^  workflow_dispatch:$~m', $on[1]);
+    }
+
+    /**
+     * A run by hand on another branch would push that branch to every
+     * read-only repository: only 2.x and the release tags are split.
+     */
+    #[Test]
+    public function test_only_2x_and_the_release_tags_are_split(): void
+    {
+        $this->assertMatchesRegularExpression(
+            "~^    if: vars\\.SPLIT_ENABLED == 'true' && \\(github\\.ref == 'refs/heads/2\\.x' \\|\\| startsWith\\(github\\.ref, 'refs/tags/v2\\.'\\)\\)$~m",
+            self::workflow(),
+        );
+    }
+
+    /**
      * splitsh-lite runs with the token in reach: the archive is checked
      * against the checksum pinned here before anything of it runs.
      */

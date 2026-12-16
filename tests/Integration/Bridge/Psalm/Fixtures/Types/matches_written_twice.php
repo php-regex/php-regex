@@ -586,13 +586,13 @@ function written_twice_in_an_or_passed_on(string $s, string $t): string
 
 // An assertion is a condition as well. For ('a', 'x'), both run and the right
 // one leaves $m = ['x', 'x'] (PHP 8.4.28). The right call is compared with
-// 1: the plugin types nothing from it, and the type is the one of the Psalm
-// release (PsalmPluginTypesTest).
+// 1: the plugin types nothing from it, and $m keeps the type of the stub.
 function written_twice_in_an_assertion_with_the_left_call_assigned(string $s, string $t): void
 {
     \assert(($found = preg_match('/(a)(b)?/', $s, $m)) && 1 === preg_match('/(x)/', $t, $m));
 
     /**
+     * @psalm-check-type-exact $m = array<array-key, string>
      * @psalm-trace $m
      */
 }

@@ -75,6 +75,20 @@ CHANGELOG
    reaches a sink as tainted, as `TaintedHtml` reported it. Where that
    reading speaks of a value no argument holds, as a subject cast to a
    string, the plugin sets no condition where the call returned 0.
+ * Psalm 7.39 and later type `$matches` from the groups of a literal pattern
+   in their own reading of a `preg_match()` call, ahead of the plugin's
+   shape: the plugin leaves that reading out wherever it writes the
+   condition of a call, so that `$matches` is the plugin's shape, or Psalm's
+   stub where the plugin tells none (a shape past `maxShapedArraySize`, a
+   call compared with a value), on every release. Before, such a Psalm kept
+   its own list in place of the shape, without the literals, and under a
+   `||` reported a `TypeDoesNotContainType`. Where two calls write the same
+   variable in one `&&` or `||`, be it a condition, an arm of
+   `match (true)` or a value returned or assigned, the plugin types nothing
+   from the left call, since the right one may have written the variable
+   after it, and from 7.39 on nothing from the right call beside a left
+   call compared with 1 or loosely with a boolean, which such a Psalm reads
+   itself.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right
@@ -86,20 +100,6 @@ CHANGELOG
    the condition the pass before set goes; and on Psalm 6, where
    `if ($found = preg_match(…))` is false, which Psalm 6 read as where it
    is true.
- * Psalm 7.39 and later type `$matches` themselves where a `preg_match()`
-   call without flags returned 1: they count the groups of the pattern,
-   `list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}`
-   for `/(a)(b)?/`. Where the plugin types `$matches`, the type is the
-   plugin's shape alone, as on earlier releases: before, such a Psalm kept
-   its own list in place of the shape, without the literals, and under a
-   `||` reported a `TypeDoesNotContainType`. Where two calls write the same
-   variable in one `&&` or `||`, be it a condition, an arm of `match (true)`
-   or a value returned or assigned, the plugin types nothing from the left
-   call, since the right one may have written the variable after it, and
-   from 7.39 on nothing from the right call beside a left call compared
-   with 1 or loosely with a boolean, which such a Psalm reads itself. Where
-   the plugin types nothing, as after `1 === preg_match(…)`, `$matches`
-   holds Psalm's list in place of `array<array-key, string>`.
  * Past a loop, `$matches` holds what the call of its condition left where
    the loop ended: `[]` after `while (preg_match(…))`, the shape after
    `while (!preg_match(…))`, and never one of the two alone where a `break`,

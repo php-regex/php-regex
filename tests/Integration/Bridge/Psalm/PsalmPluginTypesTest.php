@@ -327,39 +327,10 @@ final class PsalmPluginTypesTest extends TestCase
                 ['pattern' => '/^(\d+)$/D', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
             ],
         ];
-        yield 'not_narrowed.php identical_to_one()' => [
-            'file' => 'Types/not_narrowed.php',
-            'line' => 30,
-            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
-            'runs' => [
-                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
-                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
-            ],
-        ];
-        yield 'not_narrowed.php loosely_equal_to_false_with_an_early_exit()' => [
-            'file' => 'Types/not_narrowed.php',
-            'line' => 216,
-            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
-            'runs' => [
-                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
-                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
-                ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
-            ],
-        ];
-        yield 'not_narrowed.php loosely_not_equal_to_true_with_an_early_exit()' => [
-            'file' => 'Types/not_narrowed.php',
-            'line' => 229,
-            'expected' => self::leftToPsalm('list{0: non-empty-string, 1: non-empty-string, 2?: non-empty-string}'),
-            'runs' => [
-                ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
-                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
-                ['pattern' => '/(a)(b)?/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
-            ],
-        ];
         yield 'matches_written_twice.php written_twice_after_a_left_call_compared_with_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 85,
-            'expected' => PsalmRun::typesMatchesFromThePattern() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -390,7 +361,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_twice_after_a_left_call_loosely_equal_to_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 447,
-            'expected' => PsalmRun::typesMatchesFromThePattern() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -400,7 +371,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_twice_after_a_left_call_loosely_not_equal_to_false()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 456,
-            'expected' => PsalmRun::typesMatchesFromThePattern() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? 'array<array-key, string>' : "array{0: 'a'|'ab', 1: 'a', 2?: 'b'}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['ab', 'a', 'b']],
@@ -410,7 +381,7 @@ final class PsalmPluginTypesTest extends TestCase
         yield 'matches_written_twice.php written_again_by_all_matches_after_a_left_call_compared_with_one()' => [
             'file' => 'Types/matches_written_twice.php',
             'line' => 468,
-            'expected' => PsalmRun::typesMatchesFromThePattern() ? "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}" : "array{0: non-empty-list<'a'|'ab'>, 1: non-empty-list<'a'>, 2: non-empty-list<''|'b'>}",
+            'expected' => PsalmRun::readsTheGroupsOfAPatternItself() ? "array{0: list<'a'|'ab'>, 1: list<'a'>, 2: list<''|'b'>}" : "array{0: non-empty-list<'a'|'ab'>, 1: non-empty-list<'a'>, 2: non-empty-list<''|'b'>}",
             'runs' => [
                 ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
                 ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'ab', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => [['ab'], ['a'], ['b']]],
@@ -426,15 +397,6 @@ final class PsalmPluginTypesTest extends TestCase
                 // Where the left call returns 0 and the right one counts none, the else holds three empty lists.
                 ['pattern' => '/(x)/', 'subject' => 'y', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => []],
                 ['function' => 'preg_match_all', 'pattern' => '/(a)(b)?/', 'subject' => 'c', 'flags' => 0, 'offset' => 0, 'returns' => 0, 'matches' => [[], [], []]],
-            ],
-        ];
-        yield 'matches_written_twice.php written_twice_in_an_assertion_with_the_left_call_assigned()' => [
-            'file' => 'Types/matches_written_twice.php',
-            'line' => 597,
-            'expected' => self::leftToPsalm('list{non-empty-string, non-empty-string}'),
-            'runs' => [
-                ['pattern' => '/(a)(b)?/', 'subject' => 'a', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['a', 'a']],
-                ['pattern' => '/(x)/', 'subject' => 'x', 'flags' => 0, 'offset' => 0, 'returns' => 1, 'matches' => ['x', 'x']],
             ],
         ];
     }
@@ -531,7 +493,7 @@ final class PsalmPluginTypesTest extends TestCase
      */
     private static function leftToPsalm(string $groups): string
     {
-        return PsalmRun::typesMatchesFromThePattern() ? $groups : 'array<array-key, string>';
+        return PsalmRun::readsTheGroupsOfAPatternItself() ? $groups : 'array<array-key, string>';
     }
 
     /**

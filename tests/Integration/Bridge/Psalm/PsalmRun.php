@@ -296,6 +296,21 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm's own reading of a preg_match() call
+     * types $matches from the groups of a literal pattern, as 7.39 and later
+     * do (vimeo/psalm#17085): a list of strings, a non-empty-string for a
+     * group that cannot be empty, a key by name making it a shape that is no
+     * list. It reads so the call that is the condition or its negation, and
+     * the call compared with 1 or loosely with a boolean. The plugin leaves
+     * that reading out wherever it writes the condition of a call, so that
+     * $matches is the plugin's or the stub's on every release.
+     */
+    public static function readsTheGroupsOfAPatternItself(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.39');
+    }
+
+    /**
      * Whether the installed Psalm drops the false branch of a preg_match()
      * condition once the if is behind, as 7.23 to 7.29 do: in the OR group
      * of the else, the negation of the shape the call asserts where it is
@@ -316,22 +331,6 @@ final class PsalmRun
     public static function splitsTheOffsetOfAGroupThatDidNotMatch(): bool
     {
         return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.29');
-    }
-
-    /**
-     * Whether the installed Psalm types $matches itself where a
-     * preg_match() call without flags returned 1, from the groups of a
-     * constant pattern, as 7.39 and later do: a list of strings, a
-     * non-empty-string for a group that cannot be empty, a key by name
-     * making it a shape that is no list. It reads so the call that is the
-     * condition or its negation, and the call compared with 1 or loosely
-     * with a boolean; earlier releases leave $matches with the type of the
-     * stub. Where the plugin types $matches, its own type stands on every
-     * release.
-     */
-    public static function typesMatchesFromThePattern(): bool
-    {
-        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.39');
     }
 
     /**

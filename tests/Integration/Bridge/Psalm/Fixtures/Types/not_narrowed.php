@@ -23,9 +23,9 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Types;
 
 function identical_to_one(string $s): void
 {
-    // Psalm types $m itself, as its release does (PsalmPluginTypesTest).
     if (1 === preg_match('/(a)(b)?/', $s, $m)) {
         /**
+         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }
@@ -206,12 +206,12 @@ function loosely_equal_to_false_with_an_early_exit(string $s): void
     // Psalm reads "== false" as the negation of the call, yet the plugin reads
     // no comparison, a loose one included: preg_match('/(a)(b)?/', 'x', $m) -> 0,
     // 0 == false; on 'ab' -> 1, $m = ['ab', 'a', 'b'] (PHP 8.4.28).
-    // Psalm types $m itself, as its release does (PsalmPluginTypesTest).
     if (preg_match('/(a)(b)?/', $s, $m) == false) {
         return;
     }
 
     /**
+     * @psalm-check-type-exact $m = array<array-key, string>
      * @psalm-trace $m
      */
 }
@@ -219,12 +219,12 @@ function loosely_equal_to_false_with_an_early_exit(string $s): void
 function loosely_not_equal_to_true_with_an_early_exit(string $s): void
 {
     // preg_match('/(a)(b)?/', 'x', $m) -> 0, 0 != true; on 'ab' -> 1, 1 == true (PHP 8.4.28).
-    // Psalm types $m itself, as its release does (PsalmPluginTypesTest).
     if (preg_match('/(a)(b)?/', $s, $m) != true) {
         return;
     }
 
     /**
+     * @psalm-check-type-exact $m = array<array-key, string>
      * @psalm-trace $m
      */
 }

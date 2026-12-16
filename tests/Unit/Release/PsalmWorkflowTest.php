@@ -92,10 +92,9 @@ final class PsalmWorkflowTest extends TestCase
     }
 
     /**
-     * Psalm 7.39 and later type the $matches of a preg_match() call
-     * themselves, from the groups of its pattern: 7.38 is the last release
-     * that leaves it with the type of the stub, the newest the side that
-     * reads the groups.
+     * Psalm 7.39 reads the groups of a literal pattern itself, which the
+     * plugin leaves out: 7.38 is the last release that does not, the newest
+     * one that does.
      */
     #[Test]
     public function test_psalm_job_runs_the_plugin_tests_on_either_side_of_psalm_7_39(): void
