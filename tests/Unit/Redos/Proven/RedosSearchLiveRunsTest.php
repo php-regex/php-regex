@@ -60,9 +60,11 @@ final class RedosSearchLiveRunsTest extends TestCase
      * "(?:[ab][xy]z)+!" on "ayz" beside "axz" and "byz" (5.1 then 82 ms on
      * 700 then 2,800), and "[ab]+c" on "aab" beside "aaa", "bbb", "abab"
      * and "baba" (1.4 then 19 ms). Anchored to a line start, an attempt
-     * starts after each newline, and the run holds one: 0.45 then 6.5 ms
-     * on "aa\n", and 0.65 then 9.2 ms on 400 then 1,600 "a\naa\n" before a
-     * "$" no line anchors. Ninety loops of "[ab]", each before a letter of
+     * starts after each newline, and the run holds one: 1.7 then 25 ms on
+     * 1,400 then 5,600 "aa\n", and 1.8 then 28 ms on 800 then 3,200
+     * "a\naa\n" before a "$" no line anchors; a shorter run reads in under
+     * a millisecond, which a busy machine does not time to within the
+     * ratio asked. Ninety loops of "[ab]", each before a letter of
      * its own, read the run ninety times at each attempt: 4.4 then 63 ms
      * on 100 then 400 "aba". The oracle asks for eight times as long on
      * four times the run, of the run given and of the witness the analysis
@@ -103,10 +105,10 @@ final class RedosSearchLiveRunsTest extends TestCase
         yield 'caseless' => ['pattern' => '/aa|bcbc|(?:a|bc)+d/i', 'run' => 'aBc', 'words' => 350, 'witness' => 'ABC'];
         yield 'characters of two bytes, read as characters' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/u', 'run' => 'éßç', 'words' => 350, 'witness' => 'ßçé'];
         yield 'characters of two bytes, read as bytes' => ['pattern' => '/éé|ßçßç|(?:é|ßç)+d/', 'run' => 'éßç', 'words' => 350, 'witness' => 'ßçé'];
-        yield 'attempts that start at each line' => ['pattern' => '/^(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c)/m', 'run' => "aa\n", 'words' => 700, 'witness' => "a\naa\n"];
+        yield 'attempts that start at each line' => ['pattern' => '/^(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c)/m', 'run' => "aa\n", 'words' => 1400, 'witness' => "a\naa\n"];
         // The breaker must not end the witness with a newline "$" would
         // match before: the run ends with one, and "!" comes after it.
-        yield 'a run that ends on a newline, before a dollar' => ['pattern' => '/(?m:^)(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c$)/', 'run' => "a\naa\n", 'words' => 400, 'witness' => "a\naa\n", 'breaker' => '!'];
+        yield 'a run that ends on a newline, before a dollar' => ['pattern' => '/(?m:^)(?:aaa|\n\n\n|a\na\n|\na\na|[a\n]+c$)/', 'run' => "a\naa\n", 'words' => 800, 'witness' => "a\naa\n", 'breaker' => '!'];
         // The attempt reads five characters before its loop, two rounds of
         // the three the sets go through: the word found is "abaaba", and
         // the run the word it repeats.

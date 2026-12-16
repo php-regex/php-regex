@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Psalm;
+
+use PhpParser\Node;
+use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Stmt\Break_;
+use PhpParser\Node\Stmt\Do_;
+use PhpParser\Node\Stmt\For_;
+use PhpParser\Node\Stmt\Goto_;
+use PhpParser\Node\Stmt\TryCatch;
+use PhpParser\Node\Stmt\While_;
+use PhpParser\NodeFinder;
+use Psalm\Codebase;
+use Psalm\Context;
+use Psalm\Type;
+use Psalm\Type\Union;
+
+/**
+ * What a preg_* call in the condition of a loop leaves of its $matches once
+ * the loop is behind.
+ *
+ * A loop ends where its condition is false. Past a while or a for, Psalm
+ * keeps of a variable written in the condition the type it has at the end
+ * of the body, where the condition held: the shape the plugin asserts where
+ * preg_match() returned 1, although the call that ended the loop left [].
+ * Psalm narrows that type by the negation of the condition where the
+ * condition is one operand, and not on every release.
+ *
+ * Past the loop, the variable holds what the call leaves where the
+ * condition is false: [] past "while (preg_match(…))", the shape past
+ * "while (!preg_match(…))". Past any other condition, as
+ * "preg_match(…) && $i < 2", and past a loop a break may leave, the call
+ * may have left either, and the variable holds both beside the type Psalm
+ * kept; another preg_* call of the condition that writes the variable may
+ * have been the last to run, and the type Psalm gave the variable after it
+ * goes beside them. A variable Psalm holds for undefined past the loop
+ * stays so, and one no call of the condition is typed for is Psalm's.
+ *
+ * A throw leaves a loop as a break does, with what its body held, and
+ * Psalm gives a catch and a finally what a variable held before the try
+ * and at its end, never what the statement that threw left. Past a loop
+ * written inside a try statement, the variable holds either as well
+ * (within()): one side alone would be all a catch reads of it.
+ *
+ * @internal
+ */
+final class LoopConditions
+{
+    /**
+     * The loops written inside a try statement; null until one is read.
+     *
+     * @var \WeakMap<Node, true>|null
+     */
+    private static ?\WeakMap $inATry = null;
+
+    /**
+     * The preg_* calls that write a variable as their $matches, each with
+     * the id of the variable, the type Psalm gave it after the call, and,
+     * where the plugin types it, its type where the call is true and where
+     * it is false; null until one is read.
+     *
+     * @var \WeakMap<FuncCall, array{string, Union, Union|null, Union|null}>|null
+     */
+    private static ?\WeakMap $written = null;
+
+    /**
+     * The call wrote the variable, which Psalm gave the type $written.
+     * Whatever an earlier pass over the call typed goes.
+     */
+    public static function wrote(FuncCall $call, string $variable, Union $written): void
+    {
+        $calls = self::$written ??= new \WeakMap();
+        $calls[$call] = [$variable, $written, null, null];
+    }
+
+    /**
+     * The plugin types the variable the call wrote: where the call is
+     * true, it holds $whereTrue, and where it is false, $whereFalse, or
+     * the type Psalm gave it where the plugin knows none.
+     */
+    public static function typed(FuncCall $call, Union $whereTrue, ?Union $whereFalse = null): void
+    {
+        $known = null === self::$written ? null : self::$written[$call] ?? null;
+        if (null !== self::$written && null !== $known) {
+            self::$written[$call] = [$known[0], $known[1], $whereTrue, $whereFalse ?? $known[1]];
+        }
+    }
+
+    /**
+     * The plugin types nothing from the call, which is compared with
+     * something: what it wrote is Psalm's to type.
+     */
+    public static function leftToPsalm(FuncCall $call): void
+    {
+        $known = null === self::$written ? null : self::$written[$call] ?? null;
+        if (null !== self::$written && null !== $known) {
+            self::$written[$call] = [$known[0], $known[1], null, null];
+        }
+    }
+
+    /**
+     * The loops of the try statement, those of its catch and finally
+     * blocks and of the functions written in it included, are loops a throw
+     * may leave. Read before Psalm analyses the statement.
+     */
+    public static function within(TryCatch $try): void
+    {
+        $loops = self::$inATry ??= new \WeakMap();
+        foreach ((new NodeFinder())->find($try, static fn (Node $node): bool => $node instanceof While_ || $node instanceof For_ || $node instanceof Do_) as $loop) {
+            $loops[$loop] = true;
+        }
+    }
+
+    /**
+     * Gives each variable a call of the loop's condition is typed for what
+     * the calls leave where the loop ends, in the context Psalm goes on
+     * with.
+     */
+    public static function leave(Do_|For_|While_ $loop, Context $context, Codebase $codebase): void
+    {
+        $conditions = $loop instanceof For_ ? $loop->cond : [$loop->cond];
+        $finder = new NodeFinder();
+        // A call inside a closure of the condition writes a variable of the closure.
+        $enclosed = $finder->findInstanceOf($finder->findInstanceOf($conditions, FunctionLike::class), FuncCall::class);
+        $writers = [];
+        $typed = [];
+        foreach (null === self::$written ? [] : $finder->findInstanceOf($conditions, FuncCall::class) as $call) {
+            $known = self::$written[$call] ?? null;
+            if (null !== $known && !\in_array($call, $enclosed, true)) {
+                $writers[$known[0]][] = [$call, $known[1], $known[2], $known[3]];
+                $typed[$known[0]] = ($typed[$known[0]] ?? false) || null !== $known[2];
+            }
+        }
+
+        // The last condition of a for decides, as the one of a while does.
+        $condition = 1 === \count($conditions) ? $conditions[0] : null;
+        // A break, a goto, or a throw a try catches, leaves the loop without reading the condition again.
+        $left = (null !== self::$inATry && isset(self::$inATry[$loop])) || null !== $finder->findFirst($loop->stmts, static fn (Node $node): bool => $node instanceof Break_ || $node instanceof Goto_);
+        foreach ($writers as $variable => $calls) {
+            $kept = $context->vars_in_scope[$variable] ?? null;
+            if (null === $kept || !$typed[$variable]) {
+                continue;
+            }
+
+            $last = null;
+            $either = $kept;
+            foreach ($calls as [$call, $written, $whereTrue, $whereFalse]) {
+                $either = Type::combineUnionTypes($either, null === $whereTrue ? $written : Type::combineUnionTypes($whereTrue, $whereFalse, $codebase), $codebase);
+                if ($condition === $call) {
+                    $last = $whereFalse;
+                } elseif ($condition instanceof BooleanNot && $condition->expr === $call) {
+                    $last = $whereTrue;
+                }
+            }
+
+            // The variable Psalm kept, its data flow included, holding the new types.
+            $context->vars_in_scope[$variable] = $kept->setTypes(($left ? $either : $last ?? $either)->getAtomicTypes());
+        }
+    }
+}

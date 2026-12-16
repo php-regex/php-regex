@@ -298,9 +298,12 @@ final class PsalmRun
     /**
      * Whether the installed Psalm's own reading of a preg_match() call
      * types $matches from the groups of a literal pattern, as 7.39 and later
-     * do (vimeo/psalm#17085): the plugin leaves that reading out wherever it
-     * writes the condition of a call, so that $matches is the plugin's or
-     * the stub's on every release.
+     * do (vimeo/psalm#17085): a list of strings, a non-empty-string for a
+     * group that cannot be empty, a key by name making it a shape that is no
+     * list. It reads so the call that is the condition or its negation, and
+     * the call compared with 1 or loosely with a boolean. The plugin leaves
+     * that reading out wherever it writes the condition of a call, so that
+     * $matches is the plugin's or the stub's on every release.
      */
     public static function readsTheGroupsOfAPatternItself(): bool
     {
@@ -328,6 +331,65 @@ final class PsalmRun
     public static function splitsTheOffsetOfAGroupThatDidNotMatch(): bool
     {
         return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.29');
+    }
+
+    /**
+     * Whether the installed Psalm keeps, in the else of a &&, what the
+     * right operand wrote, as 7.7 and later do: where the left operand let
+     * it run and it returned false, the else holds its value. Psalm 7.6
+     * and earlier keep there what the left operand left, with or without
+     * the plugin.
+     */
+    public static function keepsInTheElseWhatTheRightOperandWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.7');
+    }
+
+    /**
+     * Whether the installed Psalm keeps, in the else of a ||, what the
+     * right operand wrote, as 7.4 and later do: the right operand ran
+     * where the else is reached, and the else holds its value. Psalm 7.3
+     * and earlier keep there what the left operand left, with or without
+     * the plugin.
+     */
+    public static function keepsInTheElseOfAnOrWhatTheRightOperandWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.4');
+    }
+
+    /**
+     * Whether the installed Psalm keeps, past a while or a for, a variable
+     * first written in the loop's condition, as 7.23 and later do: earlier
+     * releases hold it for undefined there, with or without the plugin.
+     */
+    public static function keepsPastALoopWhatItsConditionWrote(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.23');
+    }
+
+    /**
+     * Whether the installed Psalm reads, in the body of a while, what a
+     * preg_match() call asserts where it is the loop's condition: 7.9 and
+     * 7.10 read it as their own reading of the call, and 7.30 and later
+     * from the call's assertions. Psalm 6, 7.0 to 7.8 and 7.11 to 7.29
+     * leave the body with the type of the stub.
+     */
+    public static function readsWhatACallAssertsInTheConditionOfALoop(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.9 <7.11 || >=7.30');
+    }
+
+    /**
+     * Whether the installed Psalm reads, in the body of a while, the []
+     * a preg_match() call asserts where it is false and the loop's
+     * condition is its negation: 7.9 to 7.28 read it, from their own
+     * reading of the call and then from their cache of assertions, and
+     * 7.30 and later from the call's assertions. Psalm 6, 7.0 to 7.8 and
+     * 7.29 leave the body with the type of the stub.
+     */
+    public static function readsWhatANegatedCallAssertsInTheConditionOfALoop(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.9 <7.29 || >=7.30');
     }
 
     /**
