@@ -79,6 +79,30 @@ final class CoverageWorkflowTest extends TestCase
         $this->assertStringNotContainsString("github.event_name != 'schedule'", $workflow);
     }
 
+    /**
+     * A pull request measures the coverage and mutates nothing: its lines
+     * are mutated by a run by hand of its branch, and the whole parser every
+     * Monday.
+     */
+    #[Test]
+    public function test_a_pull_request_mutates_nothing(): void
+    {
+        $workflow = self::workflow();
+
+        $this->assertMatchesRegularExpression('~^            pull_request\\) mutate=none ;;$~m', $workflow);
+        $this->assertStringNotContainsString('BASE_REF', $workflow, 'No pull request base is read.');
+        $this->assertStringContainsString('echo "mutate=$mutate" >> "$GITHUB_OUTPUT"', $workflow);
+
+        // Every step that reduces, mutates or hands the coverage over runs on
+        // the scope the step above chose, and the shards on the parser alone.
+        $this->assertStringContainsString("- name: Reduce the Coverage to What Is Mutated\n        if: steps.scope.outputs.mutate != 'none'\n", $workflow);
+        $this->assertStringContainsString("- name: Mutate the Changed Lines\n        if: steps.scope.outputs.mutate == 'lines'\n", $workflow);
+        $this->assertStringContainsString("- name: Hand the Parser Coverage to the Mutation Shards\n        if: steps.scope.outputs.mutate == 'parser'\n", $workflow);
+        $this->assertMatchesRegularExpression("~^    if: needs\\.coverage\\.outputs\\.mutate == 'parser'$~m", $workflow);
+        $this->assertMatchesRegularExpression('~^      mutate: \$\{\{ steps\.scope\.outputs\.mutate \}\}$~m', $workflow);
+        $this->assertStringNotContainsString('needs.coverage.outputs.base', $workflow);
+    }
+
     #[Test]
     public function test_the_parser_shards_cover_every_share(): void
     {

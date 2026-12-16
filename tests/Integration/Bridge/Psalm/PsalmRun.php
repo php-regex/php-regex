@@ -296,6 +296,18 @@ final class PsalmRun
     }
 
     /**
+     * Whether the installed Psalm's own reading of a preg_match() call
+     * types $matches from the groups of a literal pattern, as 7.39 and later
+     * do (vimeo/psalm#17085): the plugin leaves that reading out wherever it
+     * writes the condition of a call, so that $matches is the plugin's or
+     * the stub's on every release.
+     */
+    public static function readsTheGroupsOfAPatternItself(): bool
+    {
+        return InstalledVersions::satisfies(new VersionParser(), 'vimeo/psalm', '>=7.39');
+    }
+
+    /**
      * Whether the installed Psalm drops the false branch of a preg_match()
      * condition once the if is behind, as 7.23 to 7.29 do: in the OR group
      * of the else, the negation of the shape the call asserts where it is

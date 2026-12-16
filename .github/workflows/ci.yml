@@ -7,24 +7,28 @@ name: CI
 #   1. The quick checks, minutes of a few runners: the static analysis and
 #      the public API.
 #   2. The reference: the suite once, on PHP 8.4 and Linux. Beside it, what
-#      needs no matrix: the packages, the benchmarks, the coverage and the
-#      mutations of the changed lines.
-#   3. The matrix: the suite on every other PHP, host and engine, and the
-#      PHP 7.4 twin when the pull request changes what the twin reads.
+#      needs no matrix: the packages and the coverage.
+#   3. The matrix: the suite on the oldest and the newest PHP, on Linux and
+#      Windows, on the engines, and the PHP 7.4 twin when the pull request
+#      changes what the twin reads.
 #
 # A stage runs every one of its jobs to the end, so that it says all it has
 # to say at once; the last job names the stage that stopped the run. The
 # workflows called here hold the jobs, and keep their run by hand and, for
 # those that have one, their weekly run.
 #
-# The coverage and the mutation score stop nothing: the matrix waits for
-# the reference alone. Their job is the longest of a pull request, and a
-# stage that waited for it would hold every pull request for a number that
-# fails the last job all the same.
+# The coverage stops nothing: the matrix waits for the reference alone. Its
+# job is the longest of a pull request, and a stage that waited for it
+# would hold every pull request for a number that fails the last job all
+# the same.
 #
-# The runners are shared by every open pull request: the matrices run a
-# part of their cells at once, and a pull request reads the latest PCRE2 on
-# one PHP, the macOS runners being the fewest.
+# A pull request runs the part of each matrix that says the most for its
+# minutes: the oldest and the newest PHP, the latest PCRE2 on one PHP, the
+# twin on two. The PHP versions between them, the other macOS cells, the
+# pcre2test builds and the mutations run every Monday, and on a run of this
+# workflow by hand on the branch, which runs every cell and mutates the
+# lines the branch changes. The benchmarks run every Monday and by hand, in
+# benchmarks.yml.
 #
 # The last job is the check to require of a pull request, CI. One that
 # changes nothing but what is ignored below does not start this workflow:
@@ -121,7 +125,8 @@ jobs:
           echo "twin=$twin" >> "$GITHUB_OUTPUT"
           echo "The PHP 7.4 twin runs: $twin."
 
-  # Stage 2, the reference and what needs no matrix.
+  # Stage 2, the reference and what needs no matrix. The benchmarks are
+  # not run here: they run every Monday and by hand (benchmarks.yml).
 
   reference:
     # The suite once, where most changes are written and where a break of
@@ -160,11 +165,6 @@ jobs:
     needs: [ static-analysis, backward-compatibility ]
     uses: ./.github/workflows/packages.yml
 
-  benchmarks:
-    name: Benchmarks
-    needs: [ static-analysis, backward-compatibility ]
-    uses: ./.github/workflows/benchmarks.yml
-
   coverage:
     # The longest answer of a pull request, and the one that most often
     # says no: it starts with the reference and waits for nothing else,
@@ -181,6 +181,9 @@ jobs:
     uses: ./.github/workflows/tests.yml
     with:
       after-reference: true
+      # A pull request runs the oldest and the newest PHP; a run by hand
+      # runs every PHP.
+      pull-request: ${{ github.event_name == 'pull_request' }}
 
   engines:
     name: Engines
@@ -196,6 +199,10 @@ jobs:
     needs: [ reference, scope ]
     if: needs.scope.outputs.twin == 'true'
     uses: ./.github/workflows/php74-twin.yml
+    with:
+      # A pull request compares the twin on the oldest and the newest PHP;
+      # a run by hand on every PHP.
+      pull-request: ${{ github.event_name == 'pull_request' }}
 
   verdict:
     # The one answer of the run. A job the stage before it stopped is
@@ -205,7 +212,7 @@ jobs:
     # run's page name the stage that stopped the run. A newer push cancels
     # the run, and nothing is left to say about it.
     name: CI
-    needs: [ static-analysis, backward-compatibility, scope, reference, packages, benchmarks, coverage, tests, engines, twin ]
+    needs: [ static-analysis, backward-compatibility, scope, reference, packages, coverage, tests, engines, twin ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -218,7 +225,6 @@ jobs:
           SCOPE: ${{ needs.scope.result }}
           REFERENCE: ${{ needs.reference.result }}
           PACKAGES: ${{ needs.packages.result }}
-          BENCHMARKS: ${{ needs.benchmarks.result }}
           COVERAGE: ${{ needs.coverage.result }}
           TESTS: ${{ needs.tests.result }}
           ENGINES: ${{ needs.engines.result }}
@@ -258,7 +264,6 @@ jobs:
           read_check 1 'Scope' "$SCOPE"
           read_check 2 'Reference' "$REFERENCE" gate
           read_check 2 'Packages' "$PACKAGES"
-          read_check 2 'Benchmarks' "$BENCHMARKS"
           read_check 2 'Coverage' "$COVERAGE"
           read_check 3 'Tests' "$TESTS"
           read_check 3 'Engines' "$ENGINES"
