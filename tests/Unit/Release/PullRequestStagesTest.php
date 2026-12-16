@@ -38,7 +38,6 @@ final class PullRequestStagesTest extends TestCase
         'static-analysis' => 'static-analysis.yml',
         'backward-compatibility' => 'backward-compatibility.yml',
         'packages' => 'packages.yml',
-        'benchmarks' => 'benchmarks.yml',
         'coverage' => 'coverage.yml',
         'tests' => 'tests.yml',
         'engines' => 'engines.yml',
@@ -61,7 +60,7 @@ final class PullRequestStagesTest extends TestCase
     public function test_the_jobs_are_the_three_stages_and_the_verdict(): void
     {
         $this->assertSame(
-            ['static-analysis', 'backward-compatibility', 'scope', 'reference', 'packages', 'benchmarks', 'coverage', 'tests', 'engines', 'twin', 'verdict'],
+            ['static-analysis', 'backward-compatibility', 'scope', 'reference', 'packages', 'coverage', 'tests', 'engines', 'twin', 'verdict'],
             array_keys(self::jobs()),
         );
     }
@@ -79,7 +78,7 @@ final class PullRequestStagesTest extends TestCase
      */
     public static function provideSecondStageJobs(): iterable
     {
-        foreach (['reference', 'packages', 'benchmarks', 'coverage'] as $job) {
+        foreach (['reference', 'packages', 'coverage'] as $job) {
             yield $job => ['job' => $job];
         }
     }
@@ -194,6 +193,21 @@ final class PullRequestStagesTest extends TestCase
         );
     }
 
+    /**
+     * A pull request runs a part of each matrix and a run of ci.yml by hand
+     * runs all of it: the matrices learn which from the caller, as no input
+     * a run by hand gives can say it.
+     */
+    #[Test]
+    public function test_the_matrices_are_told_whether_a_pull_request_runs_them(): void
+    {
+        $jobs = self::jobs();
+        foreach (['tests' => 'tests.yml', 'engines' => 'engines.yml', 'twin' => 'php74-twin.yml'] as $job => $workflow) {
+            $this->assertMatchesRegularExpression("~^    with:\n(?:      .*\n)*?      pull-request: \\$\\{\\{ github\\.event_name == 'pull_request' \\}\\}$~m", $jobs[$job], $job);
+            $this->assertMatchesRegularExpression('~^  workflow_call:\n    inputs:\n(?:      .*\n)*?      pull-request:\n(?:        .*\n)*?        type: boolean\n(?:        .*\n)*?        default: false$~m', self::workflow($workflow), $workflow);
+        }
+    }
+
     #[Test]
     public function test_the_verdict_reads_every_other_job_unless_the_run_was_cancelled(): void
     {
@@ -214,7 +228,7 @@ final class PullRequestStagesTest extends TestCase
      */
     public static function provideRuns(): iterable
     {
-        $passed = array_fill_keys(['static-analysis', 'backward-compatibility', 'scope', 'reference', 'packages', 'benchmarks', 'coverage', 'tests', 'engines', 'twin'], 'success');
+        $passed = array_fill_keys(['static-analysis', 'backward-compatibility', 'scope', 'reference', 'packages', 'coverage', 'tests', 'engines', 'twin'], 'success');
         $stoppedAfter = static fn (array $ran): array => $ran + array_fill_keys(array_keys($passed), 'skipped');
 
         yield 'every stage passed' => ['results' => $passed, 'twin' => 'true', 'exit' => 0, 'said' => ['Every stage passed.']];

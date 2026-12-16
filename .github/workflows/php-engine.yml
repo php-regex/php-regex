@@ -7,18 +7,12 @@ name: PHP Engine
 # by digest, then compared with wasm/php-wasm/manifest.json file by file, so
 # the site never serves an engine nobody can rebuild.
 #
-# The rebuild takes about an hour, so it runs when the recipe, the served
-# files or this workflow change; on every other change to the site, the
-# documentation tests compare the served files with the manifest.
+# The rebuild takes about an hour, so it runs by hand: run it on the branch
+# of a change to the recipe, the served files or this workflow before it is
+# merged. On every change to the site, the documentation tests compare the
+# served files with the manifest.
 
 on:
-  pull_request:
-    branches: [ 2.x ]
-    paths:
-      - 'wasm/php-wasm/**'
-      - 'docs/assets/php-wasm/**'
-      - 'docs/assets/php-wasm-mbstring/**'
-      - '.github/workflows/php-engine.yml'
   workflow_dispatch:
 
 permissions:

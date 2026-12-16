@@ -44,6 +44,25 @@ final class BenchmarksWorkflowTest extends TestCase
         $this->assertSame(['benchmarks', 'counted'], $keys[1], 'The counts measure a change: no timed table is drawn beside them.');
     }
 
+    /**
+     * A pull request does not run the benchmarks: they run every Monday, on
+     * 2.x, and by hand on the branch of a change meant to move the counts,
+     * whose numbers that run counts.
+     */
+    #[Test]
+    public function test_the_benchmarks_run_every_monday_and_by_hand_not_on_a_pull_request(): void
+    {
+        $this->assertSame(1, preg_match('~^on:\n((?:  .*\n|\n)+?)(?=^\S)~m', self::workflow(), $on));
+        preg_match_all('~^  ([a-z_]+):~m', $on[1], $events);
+
+        $this->assertSame(['schedule', 'workflow_dispatch'], $events[1]);
+        $this->assertStringNotContainsString(
+            'uses: ./.github/workflows/benchmarks.yml',
+            (string) file_get_contents(\dirname(__DIR__, 3).'/.github/workflows/ci.yml'),
+            'The run of a pull request does not call them.',
+        );
+    }
+
     #[Test]
     public function test_the_workflow_only_reads_the_repository(): void
     {

@@ -1,8 +1,10 @@
 name: Benchmarks
 
+# Every Monday on 2.x, and by hand: a pull request does not run them. A
+# change meant to move the counts runs this workflow by hand on its branch,
+# or counts them with `task tally`, and accepts the numbers in the change.
+
 on:
-  # A pull request starts ci.yml, which calls this workflow in its stage.
-  workflow_call:
   schedule:
     # Every Monday, against the week's tool releases, which no lock file pins.
     - cron: '53 5 * * 1'
@@ -13,9 +15,7 @@ permissions:
 
 concurrency:
   # The event in the key: a scheduled run on 2.x neither cancels a manual
-  # run nor is cancelled by one. The name is written out: called from
-  # ci.yml, github.workflow is the caller's, and the group would be the
-  # caller's own.
+  # run nor is cancelled by one.
   group: benchmarks-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 

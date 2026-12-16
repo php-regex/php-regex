@@ -300,11 +300,12 @@ php -d pcov.enabled=1 tools/phpunit/vendor/bin/phpunit --coverage-clover var/cov
 php tests/Tools/check_coverage.php var/coverage/clover.xml .github/coverage-threshold
 ```
 
-On that same coverage, CI mutates the lines a pull request changes,
-held to the scores `infection.json.dist` declares, and every Monday the whole
-parser. Run mutation testing on your machine with `composer infection`,
-pointed at what you are working on (`composer infection src/Parser/Lexer.php`,
-or `--git-diff-lines --git-diff-base=origin/2.x` for your branch).
+On that same coverage, CI mutates the whole parser every Monday, held to the
+scores `infection.json.dist` declares. A pull request is not mutated: run the
+`CI` workflow by hand on its branch to mutate the lines it changes from 2.x.
+Run mutation testing on your machine with `composer infection`, pointed at
+what you are working on (`composer infection src/Parser/Lexer.php`, or
+`--git-diff-lines --git-diff-base=origin/2.x` for your branch).
 
 ## Submitting Changes
 
@@ -380,8 +381,9 @@ repository; Packagist picks the versions up from there. A pre-release
 GitHub pre-release, its notes a link to the CHANGELOG and, when the tree holds
 one, to the upgrade guide of its major version (`UPGRADE-2.0.md` for any 2.x).
 
-Every push to 2.x also splits `.github/organization` to the `main` branch of
-`php-regex/.github`: the organization's profile (`.github/organization/profile/README.md`) and
+Every day, the split workflow pushes what 2.x gathered since the day before
+to every `php-regex/regex-*` repository, and `.github/organization` to the
+`main` branch of `php-regex/.github`: the organization's profile (`.github/organization/profile/README.md`) and
 the community files GitHub shows in every repository that has none of its
 own, the read-only ones among them. Edit them here, never in that repository:
 the next split replaces what it holds. The community files are copies of the

@@ -401,8 +401,8 @@ final class SecurityConfigExtractorTest extends TestCase
      * The security bundle splits a string of roles or methods on its
      * commas, wraps a string of addresses whole, and trims nothing; it
      * gives a rule its allow_if as the release installed takes it ("0" is
-     * one since 7.4.26, 8.1.14 and 8.2.1, and none before them), and its
-     * request_matcher and requires_channel as written. Each rule is read
+     * one since 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none before them), and
+     * its request_matcher and requires_channel as written. Each rule is read
      * as SecurityExtension::load() hands it to the AccessMap; an allow_if
      * it takes needs symfony/expression-language to load.
      */
@@ -447,8 +447,8 @@ final class SecurityConfigExtractorTest extends TestCase
     /**
      * The bundle tests an allow_if once MergeExtensionConfigurationPass has
      * resolved its parameters: one holding "0" gives the rule the
-     * expression "0" since symfony/security-bundle 7.4.26, 8.1.14 and
-     * 8.2.1, and none before them.
+     * expression "0" since symfony/security-bundle 6.4.53, 7.4.26, 8.1.14
+     * and 8.2.1, and none before them.
      */
     #[Test]
     public function test_an_allow_if_held_by_a_parameter_is_tested_once_resolved(): void
@@ -465,11 +465,11 @@ final class SecurityConfigExtractorTest extends TestCase
     /**
      * The bundle gives a rule an expression for its allow_if once
      * MergeExtensionConfigurationPass has resolved it: for every allow_if
-     * but an empty one since symfony/security-bundle 7.4.26, 8.1.14 and
-     * 8.2.1, where its configuration reads true and false as the text of
-     * an expression, and for one PHP reads as true before them. A security
-     * file and the configuration the kernel processes are each read as the
-     * bundle installed loads the rule.
+     * but an empty one since symfony/security-bundle 6.4.53, 7.4.26,
+     * 8.1.14 and 8.2.1, where its configuration reads true and false as
+     * the text of an expression, and for one PHP reads as true before
+     * them. A security file and the configuration the kernel processes are
+     * each read as the bundle installed loads the rule.
      */
     #[Test]
     #[DataProvider('provideAllowIfs')]
@@ -792,7 +792,7 @@ final class SecurityConfigExtractorTest extends TestCase
 
     /**
      * Whether the security bundle installed takes an allow_if PHP reads as
-     * false, as it does since 7.4.26, 8.1.14 and 8.2.1.
+     * false, as it does since 6.4.53, 7.4.26, 8.1.14 and 8.2.1.
      */
     private static function bundleTakesAFalseAllowIf(): bool
     {
@@ -800,7 +800,8 @@ final class SecurityConfigExtractorTest extends TestCase
 
         return version_compare($version, '8.2.1', '>=')
             || (version_compare($version, '8.1.14', '>=') && version_compare($version, '8.2', '<'))
-            || (version_compare($version, '7.4.26', '>=') && version_compare($version, '8.0', '<'));
+            || (version_compare($version, '7.4.26', '>=') && version_compare($version, '8.0', '<'))
+            || (version_compare($version, '6.4.53', '>=') && version_compare($version, '7.0', '<'));
     }
 
     /**
