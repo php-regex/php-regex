@@ -48,7 +48,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
     #[DataProvider('provideLoops')]
     public function test_plugin_types_matches_past_a_loop_as_its_condition_leaves_it(string $function, string $expected, bool $knownPastTheLoop, array $runs, string $traced = 'return $m;'): void
     {
-        require_once PsalmRun::FIXTURES.'/'.self::FILE;
+        self::load();
         $loop = self::NAMESPACE.$function;
         $this->assertTrue(\function_exists($loop), \sprintf('%s declares no %s().', self::FILE, $function));
         foreach ($runs as ['arguments' => $arguments, 'leaves' => $leaves]) {
@@ -91,7 +91,7 @@ final class PsalmPluginLoopConditionTest extends TestCase
     #[DataProvider('provideLoopsInATryReadUnderIsset')]
     public function test_plugin_reports_nothing_where_matches_is_read_past_a_loop_a_throw_left(string $function, array $runs): void
     {
-        require_once PsalmRun::FIXTURES.'/'.self::FILE;
+        self::load();
         $loop = self::NAMESPACE.$function;
         $this->assertTrue(\function_exists($loop), \sprintf('%s declares no %s().', self::FILE, $function));
         foreach ($runs as ['arguments' => $arguments, 'returns' => $returns]) {
@@ -373,6 +373,19 @@ final class PsalmPluginLoopConditionTest extends TestCase
             $readInTheBody => (string) preg_replace('/(\d): /', '$1?: ', $shape),
             default => 'array<array-key, string>',
         };
+    }
+
+    /**
+     * Declares the fixture's functions for the engine to run, once Psalm
+     * read the file: Psalm takes a function declared before its run for a
+     * core one unless the path it was declared from is spelled as Psalm's,
+     * which it is not on Windows, and reports a DuplicateFunction. Psalm's
+     * reading is kept for every test of the class.
+     */
+    private static function load(): void
+    {
+        PsalmRun::issues([self::FILE]);
+        require_once PsalmRun::FIXTURES.'/'.self::FILE;
     }
 
     /**
