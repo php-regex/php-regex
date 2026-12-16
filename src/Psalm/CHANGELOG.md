@@ -80,16 +80,32 @@ CHANGELOG
    shape: the plugin leaves that reading out wherever it writes the
    condition of a call, so that `$matches` is the plugin's shape, or Psalm's
    stub where the plugin tells none (a shape past `maxShapedArraySize`, a
-   call compared with a value), on every release. Past a `&&` whose right
-   operand writes `$matches` again, Psalm 7.39 and later lose what the left
-   call wrote where the right one never ran, with or without the plugin:
-   `$matches` is the right call's shape there.
+   call compared with a value), on every release. Before, such a Psalm kept
+   its own list in place of the shape, without the literals, and under a
+   `||` reported a `TypeDoesNotContainType`. Where two calls write the same
+   variable in one `&&` or `||`, be it a condition, an arm of
+   `match (true)` or a value returned or assigned, the plugin types nothing
+   from the left call, since the right one may have written the variable
+   after it, and from 7.39 on nothing from the right call beside a left
+   call compared with 1 or loosely with a boolean, which such a Psalm reads
+   itself.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right
    operand of a `&&` or a `||` writes the variable again, as in
    `preg_match('/(x)/', $s, $m) && !preg_match('/(a)(b)?/', $t, $m)`, the
-   left call's condition goes, the right one's stays; where a loop body
-   changes the pattern, the condition the pass before set goes; and on
-   Psalm 6, where `if ($found = preg_match(…))` is false, which Psalm 6
-   read as where it is true.
+   left call's condition goes, the right one's stays, and so where the
+   right operand may write any variable, through `extract()`, `eval`, an
+   `include` or a variable variable; where a loop body changes the pattern,
+   the condition the pass before set goes; and on Psalm 6, where
+   `if ($found = preg_match(…))` is false, which Psalm 6 read as where it
+   is true.
+ * Past a loop, `$matches` holds what the call of its condition left where
+   the loop ended: `[]` after `while (preg_match(…))`, the shape after
+   `while (!preg_match(…))`, and never one of the two alone where a `break`,
+   another operand of the condition, or a throw inside a `try` may have
+   ended it. It was the shape of the body, or `array<never, never>` after
+   `while (!preg_match(…))`.
+ * The plugin drops its condition from a comparison that is itself compared,
+   as an arm of `match (true)`: `match (true) { preg_match(…) !== false => $m }`
+   typed `$m` as the shape where the call returned 0 and left `[]`.
