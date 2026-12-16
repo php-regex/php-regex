@@ -229,6 +229,10 @@ final class PsalmPluginTypesTest extends TestCase
     public function test_plugin_types_matches_as_a_function_of_an_operand_leaves_it(string $function, string $expected, array $runs, string $traced = 'return $m;'): void
     {
         $file = 'Types/matches_written_twice.php';
+        // Psalm reads the fixture before the engine declares its functions:
+        // one declared first is taken for a core function, where the path
+        // it was declared from is not spelled as Psalm's, as on Windows.
+        self::issues();
         require_once PsalmRun::FIXTURES.'/'.$file;
         $condition = 'PHPRegex\\Tests\\Integration\\Bridge\\Psalm\\Fixtures\\Types\\'.$function;
         $this->assertTrue(\function_exists($condition), \sprintf('%s declares no %s().', $file, $function));
