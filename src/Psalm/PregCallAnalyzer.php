@@ -86,7 +86,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         $call = $event->getExpr();
         $source = $event->getStatementsSource();
         if ($call instanceof BinaryOp && \in_array($call::class, CallAssertions::COMPARISONS, true)) {
-            CallAssertions::dropAssertions($call, $source);
+            CallAssertions::dropAssertions($call, $source, $event->getContext()->self);
 
             return null;
         }
@@ -110,7 +110,7 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
         $function = CallArguments::globalFunction($call->name, $source);
         if (null !== $function) {
             // A loop body is read more than once: what the last pass read of the call goes.
-            CallAssertions::forget($source, $call);
+            CallAssertions::forget($source, $event->getContext()->self, $call);
         }
 
         $arguments = null === $function ? null : CallArguments::bind(array_values($call->getArgs()), CallArguments::PARAMETERS[$function]);
@@ -132,6 +132,11 @@ final class PregCallAnalyzer implements AfterExpressionAnalysisInterface
             throw $e;
         } catch (ExceptionInterface) {
             // The library could not read the call: Psalm's stub decides.
+        }
+
+        if ('preg_match' === $function) {
+            // $matches is the plugin's, or the stub's where it tells no shape.
+            ConditionAssertions::leaveGroupsOut($source, $event->getContext()->self, $call, $call);
         }
 
         return null;

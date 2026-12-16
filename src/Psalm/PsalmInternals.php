@@ -93,6 +93,8 @@ final class PsalmInternals
 
     private static ?bool $readsCallAssertionsAlone = null;
 
+    private static ?bool $readsPatternGroups = null;
+
     /**
      * Whether the running Psalm has every internal method the plugin calls
      * and every internal property it reads.
@@ -160,7 +162,20 @@ final class PsalmInternals
      */
     public static function readsCallAssertionsAlone(): bool
     {
-        return self::$readsCallAssertionsAlone ??= (new \ReflectionClass(AssertionFinder::class))->hasMethod('getConditionalCallAssertions');
+        return self::$readsCallAssertionsAlone ??= self::findsAssertionsWith('getConditionalCallAssertions');
+    }
+
+    /**
+     * Whether the running Psalm's own reading of a preg_match() call types
+     * $matches from the groups of a literal pattern, as 7.39 and later do
+     * in a method of their own (vimeo/psalm#17085): the plugin types
+     * $matches itself, or leaves it to the stub, and leaves that reading
+     * out. A release that moves the method is read as 7.38, whose reading
+     * of the groups then stays beside the plugin's.
+     */
+    public static function readsPatternGroups(): bool
+    {
+        return self::$readsPatternGroups ??= self::findsAssertionsWith('getMatchedGroupsAssertions');
     }
 
     /**
@@ -367,5 +382,14 @@ final class PsalmInternals
         } catch (\UnexpectedValueException) {
             return null; // Never for a function the stubs declare.
         }
+    }
+
+    /**
+     * Whether the running Psalm finds the assertions of a condition with a
+     * method of this name, which tells which way it reads them.
+     */
+    private static function findsAssertionsWith(string $method): bool
+    {
+        return (new \ReflectionClass(AssertionFinder::class))->hasMethod($method);
     }
 }

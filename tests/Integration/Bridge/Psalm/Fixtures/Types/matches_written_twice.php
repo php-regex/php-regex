@@ -20,7 +20,9 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm\Fixtures\Types;
 // ('y', 'ab'), preg_match('/(x)/', 'y', $m) -> 0 leaves $m = [] (PHP 8.4.28).
 // Psalm reads the left one's condition of the value the right one replaces:
 // past the condition, and where the right one may not have run, $m keeps
-// Psalm's type.
+// Psalm's type. Past a && whose right operand writes $m, Psalm 7.39 and
+// later lose what the left one wrote, with or without the plugin: $m is
+// the right one's shape there (PsalmPluginTypesTest).
 
 function written_twice_past_an_early_return(string $s, string $t): void
 {
@@ -29,7 +31,6 @@ function written_twice_past_an_early_return(string $s, string $t): void
     }
 
     /**
-     * @psalm-check-type-exact $m = array<array-key, string>
      * @psalm-trace $m
      */
 }
@@ -40,7 +41,6 @@ function written_twice_in_the_else_of_an_and(string $s, string $t): void
         // Both ran: $m is [].
     } else {
         /**
-         * @psalm-check-type-exact $m = array<array-key, string>
          * @psalm-trace $m
          */
     }
