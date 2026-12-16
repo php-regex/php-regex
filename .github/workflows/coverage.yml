@@ -24,16 +24,17 @@ jobs:
     # The suite under PCOV on one engine: line coverage must not drop below
     # the percentage in .github/coverage-threshold, raised by hand as the
     # coverage grows. The mutations run on that same coverage: those of the
-    # lines a pull request or a push changes here, held to the scores
+    # lines a branch run by hand changes here, held to the scores
     # infection.json.dist declares; those of the whole parser in the
-    # parser-mutations job.
+    # parser-mutations job. A pull request measures the coverage and
+    # mutates nothing.
     name: Coverage and Mutations
     # Pinned as the oracle is: the PHP a newer image installs bundles a
     # newer PCRE2, whose tables the suite below has not judged yet.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     outputs:
-      base: ${{ steps.scope.outputs.base }}
+      mutate: ${{ steps.scope.outputs.mutate }}
 
     steps:
       - name: Checkout Code
@@ -64,31 +65,37 @@ jobs:
         run: php tests/Tools/check_coverage.php var/coverage/clover.xml .github/coverage-threshold
 
       - name: Choose What to Mutate
-        # The lines a pull request changes from its base; on a manual run
-        # of a branch, the lines it changes from 2.x. The whole parser on
-        # Mondays and on a manual run of 2.x itself, which has no base to
-        # read changes against.
+        # Nothing on a pull request: a run by hand of its branch mutates the
+        # lines it changes from 2.x. The whole parser on Mondays and on a
+        # manual run of 2.x itself, which has no base to read changes
+        # against.
         id: scope
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          BASE_REF: ${{ github.base_ref }}
         run: |
           case "$EVENT" in
-            pull_request) base="origin/$BASE_REF" ;;
+            pull_request) mutate=none ;;
             workflow_dispatch) if [ "$REF" = refs/heads/2.x ]; then base=''; else base=origin/2.x; fi ;;
             *) base='' ;;
           esac
-          if [ -n "$base" ]; then
+          if [ "${mutate:-}" = none ]; then
+            echo 'A pull request mutates nothing: run this workflow by hand on its branch to mutate the lines it changes.'
+          elif [ -n "$base" ]; then
+            mutate=lines
             base=$(git merge-base "$base" HEAD)
             git diff "$base" --diff-filter=AM --name-only -- src > var/coverage/mutated-paths
             echo "base=$base" >> "$GITHUB_OUTPUT"
+            echo "Mutating $(wc -l < var/coverage/mutated-paths) path(s) from $base"
           else
+            mutate=parser
             echo 'src/Parser/' > var/coverage/mutated-paths
+            echo 'Mutating the whole parser'
           fi
-          echo "Mutating $(wc -l < var/coverage/mutated-paths) path(s) from ${base:-no base: the whole parser}"
+          echo "mutate=$mutate" >> "$GITHUB_OUTPUT"
 
       - name: Reduce the Coverage to What Is Mutated
+        if: steps.scope.outputs.mutate != 'none'
         # The report of the whole suite names every data set of every test
         # that reached a line, a gigabyte for some parser files, and the
         # mutation tool keeps the report of each file it reads in memory:
@@ -99,7 +106,7 @@ jobs:
           php tests/Tools/reduce_mutation_coverage.php var/coverage/coverage-xml "${paths[@]}"
 
       - name: Mutate the Changed Lines
-        if: steps.scope.outputs.base != ''
+        if: steps.scope.outputs.mutate == 'lines'
         timeout-minutes: 60
         env:
           BASE: ${{ steps.scope.outputs.base }}
@@ -111,7 +118,7 @@ jobs:
           --only-covering-test-cases --threads=3
 
       - name: Hand the Parser Coverage to the Mutation Shards
-        if: steps.scope.outputs.base == ''
+        if: steps.scope.outputs.mutate == 'parser'
         uses: actions/upload-artifact@v7
         with:
           name: parser-coverage
@@ -143,7 +150,7 @@ jobs:
     # scores infection.json.dist declares.
     name: Parser Mutations (${{ matrix.shard }}/8)
     needs: coverage
-    if: needs.coverage.outputs.base == ''
+    if: needs.coverage.outputs.mutate == 'parser'
     # The same engine as the coverage above: the mutations' scores answer
     # the PCRE2 the suite was calibrated on.
     runs-on: ubuntu-24.04

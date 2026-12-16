@@ -3,6 +3,14 @@ name: php74 twin
 on:
   # A pull request starts ci.yml, which calls this workflow in its stage.
   workflow_call:
+    inputs:
+      pull-request:
+        description: Whether the caller runs for a pull request, which compares the twin on the oldest and the newest PHP the original runs on and leaves the PHP versions between them to the weekly run and to a run by hand.
+        type: boolean
+        default: false
+  schedule:
+    # Every Monday: the twin on every PHP the original runs on.
+    - cron: '41 7 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -137,6 +145,14 @@ jobs:
       max-parallel: 3
       matrix:
         php: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
+        # A pull request compares the twin on the oldest and the newest PHP,
+        # the floor's PCRE2 and the latest bundled one; every Monday and a
+        # run by hand compare it on every PHP.
+        exclude:
+          - php: ${{ inputs.pull-request && '8.2' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.3' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.4' || 'no PHP' }}
+          - php: ${{ inputs.pull-request && '8.5' || 'no PHP' }}
     steps:
       - name: Install multibyte support
         # an image without mbstring, as the official images of 8.6 ship,
@@ -208,5 +224,5 @@ jobs:
         run: php -d memory_limit=2G build/smoke/vendor/bin/phpunit -c build/phpunit.xml.dist
 
   # Release: bin/split publishes the committed build/php74 to
-  # php-regex/regex-parser-php74 on every push to 2.x, and tags it with
-  # every release, as it does the packages.
+  # php-regex/regex-parser-php74 once a day, and tags it with every
+  # release, as it does the packages.

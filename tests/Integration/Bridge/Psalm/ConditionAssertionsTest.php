@@ -194,8 +194,9 @@ final class ConditionAssertionsTest extends TestCase
      * it is false from the call's assertions alone, as 7.30 and later do, is
      * handed what it reads of the call itself, named by the argument it
      * speaks of: from 7.11 on, that a pattern anchored at both ends holds
-     * the subject to its characters. preg_match('/^(\d+)$/D', '42', $m) -> 1,
-     * on '<b>' -> 0 (PHP 8.4.28).
+     * the subject to its characters. What 7.39 and later read of the groups
+     * of the pattern is left out: $matches is the plugin's.
+     * preg_match('/^(\d+)$/D', '42', $m) -> 1, on '<b>' -> 0 (PHP 8.4.28).
      */
     #[Test]
     public function test_condition_assertions_hand_psalms_reading_by_the_argument_it_speaks_of(): void
@@ -216,7 +217,7 @@ final class ConditionAssertionsTest extends TestCase
 
             return;
         }
-        $this->assertSame([['$s']], array_map(array_keys(...), $scraped));
+        $this->assertSame([PsalmRun::readsTheGroupsOfAPatternItself() ? ['$s', '$m'] : ['$s']], array_map(array_keys(...), $scraped));
         $this->assertCount(1, $scraped[0]['$s']);
         $this->assertEquals([new Possibilities(1, $scraped[0]['$s'][0])], $reading);
     }
@@ -234,15 +235,16 @@ final class ConditionAssertionsTest extends TestCase
         $subject = new Variable('s');
         $call = self::typedCall($analyzer, '/^(\d+)$/D', new StringCast($subject), $subject);
 
-        // From 7.11 on, Psalm reads the pattern itself.
-        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : [['$s']], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
+        // From 7.11 on, Psalm reads the pattern itself, and from 7.39 on its groups too.
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : [PsalmRun::readsTheGroupsOfAPatternItself() ? ['$s', '$m'] : ['$s']], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
         $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : null, ConditionAssertions::psalmReading($analyzer, null, $call));
     }
 
     /**
-     * A pattern Psalm reads nothing of hands nothing, and the call keeps
-     * what it asserts where it is false: one not anchored holds the subject
-     * to nothing. preg_match('/(a)/', '<a>', $m) -> 1 (PHP 8.4.28).
+     * A pattern Psalm reads nothing of but its groups hands nothing, and
+     * the call keeps what it asserts where it is false: one not anchored
+     * holds the subject to nothing, and the groups Psalm 7.39 and later read
+     * are left out. preg_match('/(a)/', '<a>', $m) -> 1 (PHP 8.4.28).
      */
     #[Test]
     public function test_condition_assertions_hand_nothing_of_a_pattern_psalm_reads_nothing_of(): void
@@ -252,7 +254,7 @@ final class ConditionAssertionsTest extends TestCase
         $analyzer = self::analyzer();
         $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
 
-        $this->assertSame([], PsalmInternals::scrapedAssertions($analyzer, $call, null));
+        $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself() ? [['$m']] : [], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
         $this->assertSame([], ConditionAssertions::psalmReading($analyzer, null, $call));
     }
 
@@ -367,6 +369,93 @@ final class ConditionAssertionsTest extends TestCase
         $this->assertSame(['$m'], array_keys($cached[0]));
         $this->assertSame('non-empty-string', (string) $cached[0]['$m'][0][0]);
         $this->assertFalse(self::psalmReadsThem());
+    }
+
+    /**
+     * What Psalm reads of the call goes in the cache after the plugin's
+     * assertions, less what Psalm 7.39 and later read of the groups of the
+     * pattern: $matches is the plugin's. Psalm 7.10 and earlier read nothing
+     * of the pattern itself. preg_match('/^(\d+)$/D', '42', $m) -> 1
+     * (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_cache_psalms_reading_less_its_groups(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42'));
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+
+        ConditionAssertions::cache($analyzer, null, $call, [new Possibilities(2, [new IsType(new TNonEmptyString())])], null);
+
+        $cached = PsalmInternals::cachedAssertions($analyzer, $call);
+        $this->assertNotNull($cached);
+        $this->assertSame([['$m'], ...(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : [['$s']])], array_map(array_keys(...), $cached));
+        $this->assertSame('non-empty-string', (string) $cached[0]['$m'][0][0]);
+        $this->assertFalse(self::psalmReadsThem());
+    }
+
+    /**
+     * Where the plugin wrote nothing in the cache for a condition, as for a
+     * call whose shape it leaves to the stub or a comparison whose call's
+     * assertions it dropped, Psalm's reading of the condition goes there
+     * less the groups Psalm 7.39 and later read of the call's pattern: a
+     * pattern not anchored leaves nothing. Nothing is written where Psalm
+     * reads no groups, and Psalm reads the condition as it always did.
+     * preg_match('/(a)/', '<a>', $m) -> 1 (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_leave_psalms_groups_out_of_a_condition_the_plugin_wrote_nothing_for(): void
+    {
+        $this->assertSame(1, preg_match('/(a)/', '<a>'));
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
+
+        ConditionAssertions::leaveGroupsOut($analyzer, null, $call, $call);
+
+        $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself() ? [] : null, PsalmInternals::cachedAssertions($analyzer, $call));
+    }
+
+    /**
+     * A Psalm whose reading of the groups is not where the plugin looks for
+     * it is read as 7.38: what it reads of the call is handed as it is, its
+     * reading of the groups included, and no cache is written for a
+     * condition the plugin wrote nothing for. preg_match('/(a)/', '<a>', $m)
+     * -> 1 (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_hand_psalms_whole_reading_where_its_groups_cannot_be_told_apart(): void
+    {
+        $this->assertSame(1, preg_match('/(a)/', '<a>'));
+        self::forceReadingAlone(true);
+        self::forceGroupsReading(false);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
+
+        $reading = ConditionAssertions::psalmReading($analyzer, null, $call);
+        ConditionAssertions::leaveGroupsOut($analyzer, null, $call, $call);
+
+        $this->assertNotNull($reading);
+        $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself() ? [2] : [], array_map(static fn (Possibilities $possibility): int|string => $possibility->var_id, $reading));
+        $this->assertNull(PsalmInternals::cachedAssertions($analyzer, $call));
+    }
+
+    /**
+     * What the plugin wrote in the cache for a condition stays: it already
+     * leaves Psalm's groups out.
+     */
+    #[Test]
+    public function test_condition_assertions_leave_what_the_plugin_cached_as_it_is(): void
+    {
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
+        PsalmInternals::cacheAssertions($analyzer, $call, [['$m' => [[new Truthy()]]]]);
+
+        ConditionAssertions::leaveGroupsOut($analyzer, null, $call, $call);
+
+        $cached = PsalmInternals::cachedAssertions($analyzer, $call);
+        $this->assertNotNull($cached);
+        $this->assertSame([['$m']], array_map(array_keys(...), $cached));
+        $this->assertInstanceOf(Truthy::class, $cached[0]['$m'][0][0]);
     }
 
     /**
@@ -553,11 +642,17 @@ final class ConditionAssertionsTest extends TestCase
         (new \ReflectionProperty(PsalmInternals::class, 'readsCallAssertionsAlone'))->setValue(null, $alone);
     }
 
+    private static function forceGroupsReading(?bool $reads): void
+    {
+        (new \ReflectionProperty(PsalmInternals::class, 'readsPatternGroups'))->setValue(null, $reads);
+    }
+
     private static function forget(): void
     {
         self::forceCaching(null);
         self::forceNegation(null);
         self::forceReadingAlone(null);
+        self::forceGroupsReading(null);
         (new \ReflectionProperty(ConditionAssertions::class, 'psalmReadsThem'))->setValue(null, null);
     }
 }

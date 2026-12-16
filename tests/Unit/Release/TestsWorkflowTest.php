@@ -25,38 +25,80 @@ use PHPUnit\Framework\TestCase;
 final class TestsWorkflowTest extends TestCase
 {
     #[Test]
-    public function test_the_linux_matrix_keeps_every_php_and_both_dependency_floors(): void
+    public function test_the_matrix_crosses_linux_and_windows_with_every_php_and_both_dependency_floors(): void
     {
         $job = self::job('tests');
 
-        $this->assertMatchesRegularExpression('~^        os: \[ ubuntu-latest \]$~m', $job);
+        $this->assertMatchesRegularExpression('~^        os: \[ ubuntu-latest, windows-latest \]$~m', $job);
         $this->assertMatchesRegularExpression("~^        php: \\[ '8\\.6', '8\\.5', '8\\.4', '8\\.3', '8\\.2', '8\\.1' \\]$~m", $job);
         $this->assertMatchesRegularExpression('~^        dependency: \[ prefer-lowest, prefer-stable \]$~m', $job);
+        $this->assertStringNotContainsString('include:', $job, 'A row an include adds back is one no exclusion takes out.');
         $this->assertStringContainsString('runs-on: ${{ matrix.os }}', $job);
         $this->assertStringContainsString('name: Tests (PHP ${{ matrix.php }}, ${{ matrix.dependency }}, ${{ matrix.os }})', $job);
     }
 
+    /**
+     * Run by itself, every Monday or by hand, the workflow runs Linux on
+     * every PHP with both dependency floors and Windows on every PHP with
+     * the stable dependencies, the floors being Composer's business, not
+     * the host's.
+     */
     #[Test]
-    public function test_windows_runs_every_php_on_the_stable_dependencies(): void
+    public function test_the_weekly_run_and_a_run_by_hand_run_every_cell(): void
     {
-        $job = self::job('tests');
-        $this->assertSame(1, preg_match('~^        include:\n((?:          .*\n)+)~m', $job, $include), 'The matrix has include rows.');
+        $cells = self::cells(pullRequest: false, afterReference: false);
 
-        $rows = [];
-        preg_match_all('~^          - \{ os: ([\w-]+), php: \'([\d.]+)\', dependency: ([\w-]+) \}$~m', $include[1], $matches, \PREG_SET_ORDER);
-        foreach ($matches as [, $os, $php, $dependency]) {
-            $rows[] = [$os, $php, $dependency];
+        $expected = [];
+        foreach (['8.6', '8.5', '8.4', '8.3', '8.2', '8.1'] as $php) {
+            $expected[] = 'ubuntu-latest '.$php.' prefer-lowest';
+            $expected[] = 'ubuntu-latest '.$php.' prefer-stable';
+            $expected[] = 'windows-latest '.$php.' prefer-stable';
         }
+        sort($expected);
 
+        $this->assertSame($expected, $cells);
+    }
+
+    /**
+     * ci.yml runs the reference cell one stage before, on a pull request as
+     * by hand: the matrix leaves it out, and a run of ci.yml by hand runs
+     * every other cell.
+     */
+    #[Test]
+    public function test_a_run_of_ci_by_hand_runs_every_cell_but_the_reference(): void
+    {
+        $this->assertSame(
+            array_values(array_diff(self::cells(pullRequest: false, afterReference: false), ['ubuntu-latest 8.4 prefer-stable'])),
+            self::cells(pullRequest: false, afterReference: true),
+        );
+    }
+
+    /**
+     * A pull request runs the oldest and the newest PHP, the reference
+     * between them, with both floors on Linux and on Windows: the PHP
+     * versions between them run every Monday and on a run by hand.
+     */
+    #[Test]
+    public function test_a_pull_request_runs_the_oldest_and_the_newest_php(): void
+    {
         $this->assertSame([
-            ['windows-latest', '8.6', 'prefer-stable'],
-            ['windows-latest', '8.5', 'prefer-stable'],
-            ['windows-latest', '8.4', 'prefer-stable'],
-            ['windows-latest', '8.3', 'prefer-stable'],
-            ['windows-latest', '8.2', 'prefer-stable'],
-            ['windows-latest', '8.1', 'prefer-stable'],
-        ], $rows);
-        $this->assertSame(6, substr_count($include[1], "\n"), 'Nothing but these rows.');
+            'ubuntu-latest 8.1 prefer-lowest',
+            'ubuntu-latest 8.1 prefer-stable',
+            'ubuntu-latest 8.6 prefer-lowest',
+            'ubuntu-latest 8.6 prefer-stable',
+            'windows-latest 8.1 prefer-stable',
+            'windows-latest 8.6 prefer-stable',
+        ], self::cells(pullRequest: true, afterReference: true));
+    }
+
+    /**
+     * The next PHP is a watchtower that never gates: it is read every Monday
+     * and on a run by hand.
+     */
+    #[Test]
+    public function test_the_experimental_cell_is_left_out_of_a_pull_request(): void
+    {
+        $this->assertMatchesRegularExpression('~^    if: \$\{\{ !inputs\.pull-request \}\}$~m', self::job('tests-experimental'));
     }
 
     /**
@@ -96,6 +138,73 @@ final class TestsWorkflowTest extends TestCase
             }
             $this->assertStringContainsString('shell: bash', $body, $name.' runs under the bash of the runner, on Windows as elsewhere.');
         }
+    }
+
+    /**
+     * The cells the matrix runs, as "os php dependency", once its
+     * exclusions are read for these inputs.
+     *
+     * @return list<string>
+     */
+    private static function cells(bool $pullRequest, bool $afterReference): array
+    {
+        $job = self::job('tests');
+        $axes = [];
+        foreach (['os', 'php', 'dependency'] as $axis) {
+            self::assertSame(1, preg_match('~^        '.$axis.': \[ (.+) \]$~m', $job, $list), $axis);
+            $axes[$axis] = array_map(static fn (string $value): string => trim($value, "'"), explode(', ', $list[1]));
+        }
+
+        self::assertSame(1, preg_match('~^        exclude:\n((?:          .*\n)+)~m', $job, $exclude), 'The matrix leaves cells out.');
+        $rows = preg_split('~^          - ~m', $exclude[1], -1, \PREG_SPLIT_NO_EMPTY);
+        self::assertIsArray($rows);
+        $exclusions = [];
+        foreach ($rows as $row) {
+            $exclusion = [];
+            foreach (explode("\n", trim($row)) as $line) {
+                $line = trim($line);
+                if ('' === $line || str_starts_with($line, '#')) {
+                    continue;
+                }
+                self::assertSame(1, preg_match('~^(os|php|dependency): (.+)$~', $line, $pair), $line);
+                $exclusion[$pair[1]] = self::value($pair[2], $pullRequest, $afterReference);
+            }
+            self::assertNotSame([], $exclusion, 'An exclusion names what it leaves out.');
+            $exclusions[] = $exclusion;
+        }
+
+        $cells = [];
+        foreach ($axes['os'] as $os) {
+            foreach ($axes['php'] as $php) {
+                foreach ($axes['dependency'] as $dependency) {
+                    $cell = ['os' => $os, 'php' => $php, 'dependency' => $dependency];
+                    foreach ($exclusions as $exclusion) {
+                        if ($exclusion === array_intersect_assoc($exclusion, $cell)) {
+                            continue 2;
+                        }
+                    }
+                    $cells[] = $os.' '.$php.' '.$dependency;
+                }
+            }
+        }
+        sort($cells);
+
+        return $cells;
+    }
+
+    /**
+     * The value of an exclusion, its expression read for these inputs.
+     */
+    private static function value(string $value, bool $pullRequest, bool $afterReference): string
+    {
+        if (1 === preg_match("~^\\$\\{\\{ inputs\\.(pull-request|after-reference) && '([^']+)' \\|\\| '(no [a-zA-Z]+)' \\}\\}$~", $value, $expression)) {
+            $on = 'pull-request' === $expression[1] ? $pullRequest : $afterReference;
+
+            return $on ? $expression[2] : $expression[3];
+        }
+        self::assertStringNotContainsString('${{', $value);
+
+        return trim($value, "'");
     }
 
     /**

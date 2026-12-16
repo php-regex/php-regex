@@ -75,6 +75,15 @@ CHANGELOG
    reaches a sink as tainted, as `TaintedHtml` reported it. Where that
    reading speaks of a value no argument holds, as a subject cast to a
    string, the plugin sets no condition where the call returned 0.
+ * Psalm 7.39 and later type `$matches` from the groups of a literal pattern
+   in their own reading of a `preg_match()` call, ahead of the plugin's
+   shape: the plugin leaves that reading out wherever it writes the
+   condition of a call, so that `$matches` is the plugin's shape, or Psalm's
+   stub where the plugin tells none (a shape past `maxShapedArraySize`, a
+   call compared with a value), on every release. Past a `&&` whose right
+   operand writes `$matches` again, Psalm 7.39 and later lose what the left
+   call wrote where the right one never ran, with or without the plugin:
+   `$matches` is the right call's shape there.
  * `$matches` keeps Psalm's type where the plugin's condition would speak of
    another value than the one the variable holds, and typed it as a shape,
    or as `array<never, never>`, that PHP does not leave: where the right

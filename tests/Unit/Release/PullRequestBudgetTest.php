@@ -149,6 +149,58 @@ final class PullRequestBudgetTest extends TestCase
     }
 
     /**
+     * pcre2test is built from the release tarballs of every PCRE2 the
+     * fixtures record: those jobs run every Monday and on a run by hand,
+     * not on a pull request.
+     */
+    #[Test]
+    public function test_a_pull_request_leaves_the_pcre2_builds_to_the_weekly_run_and_a_run_by_hand(): void
+    {
+        $jobs = self::jobs('engines.yml');
+        foreach (['pcre2-fixture', 'pcre2-release-outcomes'] as $job) {
+            $this->assertStringContainsString('./configure --disable-shared --enable-unicode && make pcre2test', $jobs[$job], $job);
+            $this->assertMatchesRegularExpression('~^    if: \$\{\{ !inputs\.pull-request \}\}$~m', $jobs[$job], $job);
+        }
+        $built = array_filter($jobs, static fn (string $body): bool => str_contains($body, 'make pcre2test'));
+        $this->assertSame(['pcre2-fixture', 'pcre2-release-outcomes'], array_keys($built), 'No other job builds an engine.');
+    }
+
+    /**
+     * The twin is compared with the original on the oldest and the newest
+     * PHP the original runs on, and below it on 7.4 and 8.0, for a pull
+     * request; on every PHP every Monday and on a run by hand.
+     */
+    #[Test]
+    public function test_a_pull_request_compares_the_twin_on_the_oldest_and_the_newest_php(): void
+    {
+        $this->assertSame(['8.1', '8.6'], self::twinCells(true));
+        $this->assertSame(['8.1', '8.2', '8.3', '8.4', '8.5', '8.6'], self::twinCells(false));
+
+        $twin = self::workflow('php74-twin.yml');
+        $this->assertMatchesRegularExpression('~^  schedule:$~m', $twin);
+        $this->assertMatchesRegularExpression('~^  workflow_dispatch:$~m', $twin);
+    }
+
+    /**
+     * The PHP versions of the twin's cells, as the matrix leaves them once
+     * its exclusions are read for a pull request or for another run.
+     *
+     * @return list<string>
+     */
+    private static function twinCells(bool $pullRequest): array
+    {
+        $job = self::jobs('php74-twin.yml')['twin'];
+        self::assertSame(1, preg_match('~^        php: \\[(.+)\\]$~m', $job, $list));
+        $cells = array_map(static fn (string $php): string => trim($php, " '"), explode(',', $list[1]));
+
+        self::assertSame(1, preg_match('~^        exclude:\n((?:          .*\n)+)~m', $job, $exclude), 'The matrix leaves cells out.');
+        preg_match_all("~^          - php: \\$\\{\\{ inputs\\.pull-request && '([\\d.]+)' \\|\\| 'no PHP' \\}\\}$~m", $exclude[1], $rows);
+        self::assertCount(substr_count($exclude[1], "\n"), $rows[1], 'Every exclusion is read here.');
+
+        return array_values(array_diff($cells, $pullRequest ? $rows[1] : []));
+    }
+
+    /**
      * The PHP versions of the macOS cells, as the matrix leaves them once
      * its exclusions are read for a pull request or for another run.
      *

@@ -146,13 +146,17 @@ final class CallAssertions
      * the cache it reads a condition from, never the assertions set on a
      * call: what the plugin set on the call goes, before the call is read
      * again, as on a pass where its pattern is no longer one constant.
+     * Psalm's reading of a preg_match() call is left there, but the groups.
      */
-    public static function forget(StatementsSource $source, FuncCall $call): void
+    public static function forget(StatementsSource $source, ?string $self, FuncCall $call): void
     {
         if (null !== self::$asserted && isset(self::$asserted[$call])) {
             unset(self::$asserted[$call]);
             PsalmInternals::assert($source, $call, [], []);
             PsalmInternals::cacheAssertions($source, $call, null);
+            if ($call->name instanceof Name && 'preg_match' === CallArguments::globalFunction($call->name, $source)) {
+                ConditionAssertions::leaveGroupsOut($source, $self, $call, $call);
+            }
         }
     }
 
@@ -177,7 +181,7 @@ final class CallAssertions
             foreach ($asserted[$call] ?? [] as $argument) {
                 $id = PsalmInternals::variableId($argument, $self, $source);
                 if (null !== $id && self::overlaps($id, $written)) {
-                    self::forget($source, $call);
+                    self::forget($source, $self, $call);
 
                     break;
                 }
@@ -192,15 +196,27 @@ final class CallAssertions
      * call is an operand, its assertions go: Psalm analyses the comparison
      * before it reads them, and so does what the cache of assertions holds
      * for the call, which Psalm reads through a loose comparison with a
-     * boolean. The stub asserts nothing on the call.
+     * boolean. The stub asserts nothing on the call. Psalm's reading of the
+     * comparison and of a preg_match() call there is left, but the groups:
+     * "1 === preg_match(…)" keeps $matches as the stub types it.
      */
-    public static function dropAssertions(BinaryOp $comparison, StatementsSource $source): void
+    public static function dropAssertions(BinaryOp $comparison, StatementsSource $source, ?string $self): void
     {
+        $calls = [];
         foreach ([$comparison->left, $comparison->right] as $operand) {
-            if ($operand instanceof FuncCall && $operand->name instanceof Name && \in_array(CallArguments::globalFunction($operand->name, $source), ['preg_match', 'preg_match_all'], true)) {
+            $function = $operand instanceof FuncCall && $operand->name instanceof Name ? CallArguments::globalFunction($operand->name, $source) : null;
+            if ($operand instanceof FuncCall && \in_array($function, ['preg_match', 'preg_match_all'], true)) {
                 PsalmInternals::assert($source, $operand, [], []);
                 PsalmInternals::cacheAssertions($source, $operand, null);
+                if ('preg_match' === $function) {
+                    ConditionAssertions::leaveGroupsOut($source, $self, $operand, $operand);
+                    $calls[] = $operand;
+                }
             }
+        }
+
+        if ([] !== $calls) {
+            ConditionAssertions::leaveGroupsOut($source, $self, $comparison, ...$calls);
         }
     }
 
