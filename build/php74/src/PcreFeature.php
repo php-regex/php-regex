@@ -280,6 +280,11 @@ final class PcreFeature implements UnitEnum
         return self::$instances['AssertedFirstCharacterCheckedAgainstRequired'] ??= new self('AssertedFirstCharacterCheckedAgainstRequired');
     }
 
+    public static function UnicodeSixteenTables(): self
+    {
+        return self::$instances['UnicodeSixteenTables'] ??= new self('UnicodeSixteenTables');
+    }
+
     public static function VersionConditionWholeNumbers(): self
     {
         return self::$instances['VersionConditionWholeNumbers'] ??= new self('VersionConditionWholeNumbers');
@@ -423,6 +428,7 @@ final class PcreFeature implements UnitEnum
             self::CaselessReferenceHoldsItsCaseRules(),
             self::CaselessCasePropertiesMatchCasedLetters(),
             self::AssertedFirstCharacterCheckedAgainstRequired(),
+            self::UnicodeSixteenTables(),
             self::VersionConditionWholeNumbers(),
             self::CallsReturnCaptureGroups(),
             self::GroupListErrors(),
@@ -498,6 +504,7 @@ final class PcreFeature implements UnitEnum
             'CaselessReferenceHoldsItsCaseRules' => '10.45',
             'CaselessCasePropertiesMatchCasedLetters' => '10.45',
             'AssertedFirstCharacterCheckedAgainstRequired' => '10.45',
+            'UnicodeSixteenTables' => '10.45',
             'VersionConditionWholeNumbers' => '10.47',
             'CallsReturnCaptureGroups' => '10.47',
             'GroupListErrors' => '10.47',

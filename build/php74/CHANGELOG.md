@@ -83,6 +83,8 @@ CHANGELOG
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
+   of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
    possessive or atomic repeat of the dot under s or of `\p{Any}` with no
    upper bound to the end of the subject in one step (a bounded one stops at

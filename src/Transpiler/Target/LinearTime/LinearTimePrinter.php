@@ -49,6 +49,7 @@ use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\PcreFeature;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Text\Bytes;
@@ -710,7 +711,7 @@ final class LinearTimePrinter extends AbstractTargetPrinter
             return $alternatives;
         }
 
-        $laterCases = !PcreTarget::runtime()->pcreAtLeast('10.45');
+        $laterCases = !PcreTarget::runtime()->supports(PcreFeature::UnicodeSixteenTables);
         $moved = [];
         // Each item written another way is one the alternatives held: there are fewer than they have characters.
         for ($left = \strlen($alternatives); $left > 0 && null !== ($rewrite = SharedRepeatPrefix::rewrite($alternatives, $this->engineFlags, $laterCases)); $left--) {

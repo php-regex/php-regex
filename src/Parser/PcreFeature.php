@@ -300,6 +300,11 @@ enum PcreFeature
     case AssertedFirstCharacterCheckedAgainstRequired;
 
     /**
+     * The Unicode tables are those of Unicode 16: a character it added has its properties and its cases, and "/\x{A7CB}/iu" finds "ɤ", which 10.44 does not.
+     */
+    case UnicodeSixteenTables;
+
+    /**
      * The minor of "(?(VERSION>=10.xx)" is read whole, not as two digits.
      */
     case VersionConditionWholeNumbers;
@@ -465,7 +470,8 @@ enum PcreFeature
             self::ClassesCompiledFromMergedRanges,
             self::CaselessReferenceHoldsItsCaseRules,
             self::CaselessCasePropertiesMatchCasedLetters,
-            self::AssertedFirstCharacterCheckedAgainstRequired => '10.45',
+            self::AssertedFirstCharacterCheckedAgainstRequired,
+            self::UnicodeSixteenTables => '10.45',
             self::VersionConditionWholeNumbers,
             self::CallsReturnCaptureGroups,
             self::GroupListErrors,
