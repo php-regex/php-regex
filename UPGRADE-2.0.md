@@ -916,6 +916,17 @@ parameters are trailing and defaulted, and such a result says
 `proof: heuristic`. `isSafe()` keeps its meaning; use `isProvenSafe()` to
 require a proof.
 
+A test written against a 2.0 pre-release may start failing on
+`assertPatternIsLinear()`, of `php-regex/regex-phpunit`: the assertion no
+longer passes a pattern whose unanchored search the analysis did not read,
+as `/(?! +)[^x]/`, quadratic on a run of spaces, and fails it with
+`could not analyze: unanchored search not read exactly`. Nothing was proven
+of that search: anchor the pattern or bound the run it reads. The negated
+constraint follows: `logicalNot(new IsLinearPattern())` now passes on such a
+pattern.
+`assertPatternIsLinearForEveryMatch()` asserts a pattern run through
+`preg_match_all()`, `preg_replace()` or `preg_split()`.
+
 #### The PHPStan ReDoS threshold is `high` by default
 
 With `checks.redos.enabled` (or `rules.neon`) and no `threshold`, the
@@ -990,7 +1001,9 @@ Pass `$regex->parser()` where you passed a `Regex`, or build one with
 
 `RegexParser\Automata\Solver\RegexSolver` and `RegexParser\Automata\Api\RegexLanguageSolver` offered the same
 questions under two sets of names. Both are gone, with `RegexSolverInterface` and `RegexSolverCompilerInterface`;
-`PHPRegex\Automata\LanguageSolver` answers every question they did. The result classes are unchanged.
+`PHPRegex\Automata\LanguageSolver` answers every question they did. The result classes keep their properties;
+`json_encode()` of one now writes `equivalent`, `subset` or `disjoint`, its examples in snake_case and `target`,
+where it dumped the properties (`isEquivalent`, `leftOnlyExample`, …).
 
 | 1.x | 2.0 |
 |---|---|

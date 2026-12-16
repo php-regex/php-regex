@@ -58,9 +58,9 @@ final class PatternInfoAnalyzerTest extends TestCase
     private const SUBJECTS = ['', 'a', "a\nb", "\n", "ab\n", ' DESC', '0', "\xff"];
 
     #[Test]
-    public function test_analysis_version_is_3(): void
+    public function test_analysis_version_is_4(): void
     {
-        $this->assertSame('3', PatternInfoAnalyzer::ANALYSIS_VERSION);
+        $this->assertSame('4', PatternInfoAnalyzer::ANALYSIS_VERSION);
     }
 
     #[Test]
@@ -1131,6 +1131,13 @@ final class PatternInfoAnalyzerTest extends TestCase
         // pcre.jit=1); the interpreter and pcre2test return 0.
         yield 'NOTEMPTY' => ['pattern' => '/(*NOTEMPTY)a*/', 'subject' => '', 'jit' => false];
         yield 'NOTEMPTY_ATSTART' => ['pattern' => '/(*NOTEMPTY_ATSTART)a*/', 'subject' => '', 'jit' => false];
+
+        // A quantifier after "[[:<:]]" or "[[:>:]]" repeats the lookaround
+        // PCRE2 reads there, and the "\b" before it stays: nothing is a word
+        // boundary in a subject that holds no word character.
+        yield 'a start of a word any number of times' => ['pattern' => '/[[:<:]]*/', 'subject' => ''];
+        yield 'an optional end of a word' => ['pattern' => '/[[:>:]]?/', 'subject' => ' '];
+        yield 'a start of a word any number of times in an alternative' => ['pattern' => '/x|[[:<:]]*/', 'subject' => ''];
     }
 
     /**

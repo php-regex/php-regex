@@ -121,7 +121,7 @@ final class CompareCommand extends Command
 
             if ($json) {
                 // Every key whatever the method, in the same order, null
-                // where the method fills none.
+                // where the method fills none: the result writes its own.
                 DocumentWriter::document($this->output, JsonDocument::encode(array_replace([
                     'pattern1' => $pattern1,
                     'pattern2' => $pattern2,
@@ -135,7 +135,7 @@ final class CompareCommand extends Command
                     'right_only_example' => null,
                     // What the verdict is a verdict of: the PHP, the PCRE2
                     // and the locale the solver read both patterns for.
-                    'target' => $outcome['target'],
+                    'target' => null,
                     'algorithms' => [
                         'minimizer' => $minimizer,
                         'determinizer' => $determinizer,
@@ -226,7 +226,7 @@ final class CompareCommand extends Command
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{disjoint: bool, example: string|null}, target: TargetArray}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{disjoint: bool, example: string|null, target: TargetArray}}
      */
     private function intersection(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -238,13 +238,12 @@ final class CompareCommand extends Command
                 ? '<bg=green;fg=white;options=bold> DISJOINT </> No intersection found. These regexes are disjoint.'
                 : '<bg=red;fg=white;options=bold> CONFLICT </> Conflict detected!',
             'example' => null === $result->example ? null : ['Example', $result->example],
-            'json' => ['disjoint' => $result->isEmpty, 'example' => $result->example],
-            'target' => $result->target->toArray(),
+            'json' => $result->jsonSerialize(),
         ];
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{subset: bool, counterexample: string|null}, target: TargetArray}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{subset: bool, counterexample: string|null, target: TargetArray}}
      */
     private function subset(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -259,13 +258,12 @@ final class CompareCommand extends Command
                 default => '<bg=green;fg=white;options=bold> SUBSET </> Pattern 1 is a strict subset of Pattern 2.',
             },
             'example' => null === $result->counterExample ? null : ['Counterexample', $result->counterExample],
-            'json' => ['subset' => $result->isSubset, 'counterexample' => $result->counterExample],
-            'target' => $result->target->toArray(),
+            'json' => $result->jsonSerialize(),
         ];
     }
 
     /**
-     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{equivalent: bool, counterexample: string|null, left_only_example: string|null, right_only_example: string|null}, target: TargetArray}
+     * @return array{passed: bool, verdict: string, example: array{string, string}|null, json: array{equivalent: bool, counterexample: string|null, left_only_example: string|null, right_only_example: string|null, target: TargetArray}}
      */
     private function equivalence(LanguageSolver $solver, SolverOptions $options, string $pattern1, string $pattern2): array
     {
@@ -278,13 +276,7 @@ final class CompareCommand extends Command
                 ? '<bg=green;fg=white;options=bold> EQUIVALENT </> The patterns match the same strings.'
                 : '<bg=red;fg=white;options=bold> NOT EQUIVALENT </> The patterns match different strings.',
             'example' => null === $counterexample ? null : ['Counterexample', $counterexample],
-            'json' => [
-                'equivalent' => $result->isEquivalent,
-                'counterexample' => $counterexample,
-                'left_only_example' => $result->leftOnlyExample,
-                'right_only_example' => $result->rightOnlyExample,
-            ],
-            'target' => $result->target->toArray(),
+            'json' => $result->jsonSerialize(),
         ];
     }
 

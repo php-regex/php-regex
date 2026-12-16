@@ -296,7 +296,7 @@ The JIT does not avoid it. PCRE2's JIT takes no `PCRE2_ANCHORED` at match time, 
 
 When the search of `preg_match()` has no witness, the analysis looks for this one. It is `RedosAnalysis::$everyMatchSearchCost`, a `RedosSearchCost`, and `every_match_search_cost` in the JSON output. The analysis reads the pattern as each retry runs it: every attempt refuses an empty match at its own start. The pattern must also match the empty string inside the run, so that `preg_match()` stops there.
 
-Each search of the loop starts where the last match ended, so `\G`, the `A` modifier and a leading `.*` tie nothing there. `/\G(?:a+\d)?/` and `/(?:a+\d)?/A` are quadratic in `preg_match_all()`: 2.5, 9.5, 37, 144 ms and 2.3, 8.8, 35, 136 ms. They do tie each call to the offset it is given: where the first call fails, the loop ends before it reaches the run. `/\B(?:a+\d)?/A` and `/\G\B(?:a+\d)?/`, whose `\B` fails before a letter that starts the subject, find no match and are not reported, where `/\B(?:a+\d)?/`, whose search goes on, is. `^` without `m` and `\A` hold at the subject's start alone, and protect.
+Each search of the loop starts where the last match ended, so `\G`, the `A` modifier and a leading `.*` tie nothing there. `/\G(?:a+\d)?/` and `/(?:a+\d)?/A` are quadratic in `preg_match_all()`: 2.5, 9.5, 37, 144 ms and 2.3, 8.8, 35, 136 ms. They do tie each call to the offset it is given: where the first call fails, the loop ends before it reaches the run. `/\B(?:a+\d)?/A` and `/\G\B(?:a+\d)?/`, whose `\B` fails before a letter that starts the subject, find no match and are not reported, where `/\B(?:a+\d)?/`, whose search goes on, is. `^` without `m` and `\A` hold at the subject's start alone. Before every alternative of the pattern they protect: nothing matches past the start, and `/^(?:a+\d)?/` takes 0.02 ms on 16,000 `a`. Before one alternative among others, or after a loop, they do not: each call past the first starts where they fail, and searches the run with what is left of the pattern. `/a*\A/` is quadratic in `preg_match_all()`, 19, 77, 310, 1,240 ms, and so is `/^\s*|\s+$/` in `preg_replace()` on `"x" . " " x n . "x"`, 22, 82, 330, 1,320 ms, with `pcre.jit=0`. The analysis reads the search from the subject's start and holds no witness for them: it is one of [the limits of this search](correctness-contracts.md).
 
 The patterns that stay linear are those whose retry does one of these:
 
@@ -497,7 +497,7 @@ Next to `severity`, `score`, `confidence`, `findings`, `hotspots`, `recommendati
 
 `findings` and `hotspots` come from the structural heuristics, `severity` from the proof when there is one. A proof that one attempt is linear settles the verdict, so the result carries none of the heuristics' output: no `findings`, `hotspots` or `recommendations`, and no `vulnerablePart`, `trigger`, `falsePositiveRisk`, `suggestedRewrite` or `culpritNode`. `/a+/` and `/^(?:a|ab)+c/`, which the heuristics alone call `medium` and `critical`, are `safe (proven)` with none of them, so `analyze` and `debug` print no hotspot, culprit or finding and generate no attack subject. A proven vulnerable verdict and a heuristic one keep them: they point at the loop at fault.
 
-`isSafe()` keeps its meaning (`safe` or `low`); `isProvenSafe()` is true only for a proven linear attempt whose search has no quadratic witness. A witness of the search of `preg_match()`, or of that of every match, that the model does not read exactly, and that no replay confirms, leaves that search unread: `isProvenSafe()` is then false, and `abstractions` lists `unanchored search not read exactly`, or `search of every match not read exactly`, while `proof`, `severity` and the headline keep the verdict of the attempt (see [The cost of an unanchored search](#the-cost-of-an-unanchored-search) and [The search of the functions that look for every match](#the-search-of-the-functions-that-look-for-every-match)). `hasQuadraticSearch()` says whether `searchCost` or `everyMatchSearchCost` holds one; `severity` and `headline()` speak of one attempt:
+`isSafe()` keeps its meaning (`safe` or `low`); `isProvenSafe()` is true only for a proven linear attempt whose search has no quadratic witness. A witness of the search of `preg_match()`, or of that of every match, that the model does not read exactly, and that no replay confirms, leaves that search unread: `isSearchRead()`, or `isEveryMatchSearchRead()`, is then false and so is `isProvenSafe()`, and `abstractions` lists `unanchored search not read exactly`, or `search of every match not read exactly`, while `proof`, `severity` and the headline keep the verdict of the attempt (see [The cost of an unanchored search](#the-cost-of-an-unanchored-search) and [The search of the functions that look for every match](#the-search-of-the-functions-that-look-for-every-match)). `hasQuadraticSearch()` says whether `searchCost` or `everyMatchSearchCost` holds one; `severity` and `headline()` speak of one attempt:
 
 ```php
 use PHPRegex\Redos\RedosAnalyzer;
@@ -510,6 +510,23 @@ $analyzer->analyze('/\s*$/')->hasQuadraticSearch();      // true:  " " x n . "!"
 $analyzer->analyze('/\s*$/')->isProvenSafe();            // false
 $analyzer->analyze('/(a)?(?(1)a|b)/')->isSafe();         // true:  no risk found (heuristic)
 $analyzer->analyze('/(a)?(?(1)a|b)/')->isProvenSafe();   // false
+```
+
+`isSearchRead()` and `isEveryMatchSearchRead()` say what a `null` cost means. `searchCost` is `null` when the search of `preg_match()` was looked at and no quadratic input found, and when that search was not read: `isSearchRead()` is true in the first case only. `isEveryMatchSearchRead()` says the same of `everyMatchSearchCost`, which is what the functions that look for every match add to that search, and nothing of the search itself: the search of every match is covered when both are true. It has a third case: where `searchCost` holds a witness the analysis stops there, every match paying that cost already, so `everyMatchSearchCost` is `null` and `isEveryMatchSearchRead()` true, as for `/a+b/`. Both are false when no attempt is proven linear, since the search is looked at only then. A search read is not a search proven linear, `/a+b/` is read and quadratic: `isProvenSafe()` is both searches read and `hasQuadraticSearch()` false. Nor is a search read every search the functions make: the analysis reads no call that starts past the place where an assertion holds, nothing a lookaround's body reads at each call, and no retry that reads the run before it matches short, so `/^\s*|\s+$/`, `/\G(?!a+b)a/` and `/a+b|a??/` are read, hold no cost and are quadratic through `preg_replace()` or `preg_match_all()` (see [the limits of that search](correctness-contracts.md)).
+
+```php
+use PHPRegex\Redos\RedosAnalyzer;
+
+$analyzer = new RedosAnalyzer();
+
+$analyzer->analyze('/a+b/')->isSearchRead();                           // true:  read, and quadratic on "a" x n . "!b"
+$analyzer->analyze('/a+b/')->everyMatchSearchCost;                     // null: the analysis stopped at that witness
+$analyzer->analyze('/a+b/')->isEveryMatchSearchRead();                 // true:  nothing is left unread
+$analyzer->analyze('/(?! +)[^x]/')->searchCost;                        // null, and quadratic on a run of spaces
+$analyzer->analyze('/(?! +)[^x]/')->isSearchRead();                    // false: that null says nothing
+$analyzer->analyze('/a(?:a+\d|a{1,100})?/')->isSearchRead();           // true
+$analyzer->analyze('/a(?:a+\d|a{1,100})?/')->isEveryMatchSearchRead(); // false
+$analyzer->analyze('/(a+)+b/')->isSearchRead();                        // false: no attempt proven linear
 ```
 
 The JSON output (`vendor/bin/regex analyze --format=json`, `debug --format=json`, `lint --format=json`) carries the same fields in snake case (`target`, `analysis_version`, `search_cost`, `upper_bound_degree`), `$phpVersion` and `$pcreVersion` as `runtime`, keyed as the target is, and the witness as its three escaped parts; the [JSON output reference](json-output.md#redos-analysis-redos_analysis) lists every key:

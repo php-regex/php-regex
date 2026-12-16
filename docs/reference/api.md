@@ -181,6 +181,27 @@ $solver->subsetOf('/\w+/', '/[a-zA-Z0-9]+/')->counterExample; // "_"
 $solver->equivalent('/[0-9]+/', '/\d+/')->isEquivalent; // true
 ```
 
+`json_encode()` writes a result under the keys Laravel's `regex:compare
+--format=json` writes it under, with the target as `PcreTarget::toArray()`
+names it:
+
+```php
+use PHPRegex\Automata\LanguageSolver;
+use PHPRegex\Parser\RegexParser;
+
+$solver = new LanguageSolver(RegexParser::create(['php_version' => '8.4']));
+
+json_encode($solver->equivalent('/ab?/', '/a/'));
+// {"equivalent":false,"counterexample":"ab","left_only_example":"ab","right_only_example":null,"target":{"php":"8.4","pcre":"10.44","locale":"C"}}
+```
+
+A `SubsetResult` writes `subset`, `counterexample` and `target`, an
+`IntersectionResult` `disjoint`, `example` and `target`, and a
+`MatchEquivalenceResult` `equivalent`, `counterexample` and `target`. An
+example is written as the solver found it: one of a pattern without `u` may
+hold bytes that are not UTF-8, which `json_encode()` refuses unless it is
+given `JSON_INVALID_UTF8_SUBSTITUTE`.
+
 A pattern the target refuses has no language to compare: every method throws
 what `validate()` refuses, as `info()` does, the exception `parse()` throws or
 a `SemanticErrorException` carrying the validation error. A pattern outside
@@ -237,7 +258,8 @@ bundled PCRE2, and `new PcreTarget(80400, '10.42', 'tr_TR.UTF-8')` any of them,
 under the runtime's locale when the third is left out. `withLocale()` gives the
 same PHP and PCRE2 under another locale, and `key()` tells two targets apart,
 as `'80400/10.42/tr_TR.UTF-8'`; `toArray()` writes it as the JSON documents
-do, `['php' => '8.4', 'pcre' => '10.42', 'locale' => 'tr_TR.UTF-8']`, and a
+do, `['php' => '8.4', 'pcre' => '10.42', 'locale' => 'tr_TR.UTF-8']`, which is
+what `json_encode()` of a target writes too, and a
 ReDoS analysis and the solver's results carry the one they were computed for
 in `$target`. `RegexParser` judges for one too (its
 `target()`), and `ParserOptions` carries the one the `php_version`,
@@ -484,7 +506,7 @@ var_dump($confirmed->replayed);                                         // bool(
 | `hotspots`         | array              | Problem locations                         |
 | `suggestedRewrite` | string\|null       | Suggested rewrite (verify behavior)       |
 
-`headline()` is the verdict in a few words, the one every consumer prints; `isProvenSafe()` is true only for a proven linear verdict, while `isSafe()` is true for `safe` and `low`, proven or not.
+`headline()` is the verdict in a few words, the one every consumer prints; `isProvenSafe()` is true only for a proven linear verdict, while `isSafe()` is true for `safe` and `low`, proven or not. `isSearchRead()` and `isEveryMatchSearchRead()` say whether the analysis read the search of `preg_match()`, and what the functions that look for every match add to it: only then does a `null` search cost say that no quadratic input was found. Where `searchCost` holds a witness the analysis stops there, and `everyMatchSearchCost` is `null` with `isEveryMatchSearchRead()` true (see [the ReDoS reference](redos-analysis.md)).
 
 ---
 
@@ -563,6 +585,32 @@ Validity is not monotone, and the matrix widens when the library learns a PHP or
 add verdicts. `new CompatibilityChecker($parser)` gives the same answer from `php-regex/regex-parser`, each point judged
 by `$parser->withTarget()`. See
 [Pattern Info](pattern-info.md#compatibility-where-a-pattern-is-valid).
+
+`validSince(int|string $phpVersion): ?TargetVerdict` gives the PCRE2 release the pattern needs on a PHP version: the
+oldest verdict of that PHP from which every later release of the matrix accepts the pattern. The verdict just before it
+in `$verdicts`, when it judges the same PHP, says why an older release does not. It is `null` when the newest release
+refuses the pattern: where every release does, and where an older one accepts what a later one refuses, as for `/\x/`
+on PHP 8.4, which PCRE2 10.44 accepts and 10.45 refuses. The verdicts tell which.
+
+```php
+use PHPRegex\Toolkit\Regex;
+
+$regex = Regex::create();
+
+$regex->compatibility('/(*pla:a)b/')->validSince(\PHP_VERSION_ID);             // on the PHP that runs this line
+$regex->compatibility('/(*pla:a)b/')->validSince('8.4')?->target->pcreVersion; // '10.33'
+$regex->compatibility('/\p{ ^L }/u')->validSince('8.4')?->target->pcreVersion; // '10.45'
+$regex->compatibility('/\p{ ^L }/u')->validSince('7.4')?->target->pcreVersion; // '10.32': every release accepts it
+$regex->compatibility('/(?=a\K)b/')->validSince('8.4')?->target->pcreVersion;  // '10.32'
+$regex->compatibility('/(?=a\K)b/')->validSince('8.5');                        // null: PHP 8.5 refuses \K in a lookaround
+$regex->compatibility('/\x/')->validSince('8.4');                              // null: refused from 10.45
+```
+
+The version is a `PHP_VERSION_ID` or a version, read as the `php_version` option reads it, and judged at the highest
+PHP of the matrix at or below it: `'8.4'` at PHP 8.4.0, `'8.4.30'` at PHP 8.4.25. A PHP older than the oldest of the
+matrix is judged at the oldest, and one newer than the newest at the newest. What the option refuses throws
+`InvalidRegexOptionException`, and it refuses `\PHP_VERSION` on a build that adds to it, `8.5.13RC1` or
+`8.1.2-1ubuntu2.14`: pass `\PHP_VERSION_ID` for the PHP that runs the code.
 
 ---
 

@@ -434,6 +434,10 @@ final class CompiledSize
 
     private function groupFrameCeiling(GroupNode $node): int
     {
+        if (CompiledLength::isWordEdge($node, $this->source)) {
+            return 0;
+        }
+
         $capture = GroupType::Capturing() === $node->type || GroupType::Named() === $node->type;
         $branches = $node->child instanceof AlternationNode ? \count($node->child->alternatives) : 1;
 
@@ -795,6 +799,8 @@ final class CompiledSize
             case true === (self::isLookaround($node) && 0 === $body):
                 return 0;
             case true === (GroupType::InlineFlags() === $node->type && $node->child instanceof LiteralNode && '' === $node->child->value && (null === $this->source || InlineFlags::setOptionsOnly($this->source, $node->startPosition))):
+                return 0;
+            case true === CompiledLength::isWordEdge($node, $this->source):
                 return 0;
             case true === (GroupType::Capturing() === $node->type):
             case true === (GroupType::Named() === $node->type):
