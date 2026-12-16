@@ -36,7 +36,7 @@ use PHPRegex\Parser\Text\Ascii;
  *
  * @phpstan-type TargetArray array{php: string, pcre: string, locale: string}
  */
-final class PcreTarget
+final class PcreTarget implements \JsonSerializable
 {
     /**
      * The oldest release whose rules the library knows in full, 10.39.
@@ -344,6 +344,16 @@ final class PcreTarget
             'pcre' => $this->pcreVersion,
             'locale' => $this->locale,
         ];
+    }
+
+    /**
+     * What json_encode() writes for a target: toArray().
+     *
+     * @return TargetArray
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 
     /**

@@ -23,6 +23,7 @@ use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleBadge;
 use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -37,7 +38,9 @@ use Symfony\Component\Console\Input\InputOption;
  *
  * @internal
  *
- * @phpstan-type Outcome array{passed: bool, badge: ConsoleBadge, sentence: string, rows: list<array{string, string}>, keys: array<string, bool|string|null>}
+ * @phpstan-import-type TargetArray from PcreTarget
+ *
+ * @phpstan-type Outcome array{passed: bool, badge: ConsoleBadge, sentence: string, rows: list<array{string, string}>, keys: array<string, bool|string|TargetArray|null>}
  */
 final class CompareCommandRunner
 {
@@ -201,7 +204,8 @@ final class CompareCommandRunner
 
         if ($json) {
             // Every key whatever the method, in the same order, null where
-            // the method fills none.
+            // the method fills none: the result writes its verdict, and the
+            // target is the range's, the project's, in place of the solver's.
             return new CommandResult($exitCode, JsonDocument::encode([
                 'pattern1' => $pattern1,
                 'pattern2' => $pattern2,
@@ -242,7 +246,7 @@ final class CompareCommandRunner
             'badge' => $result->isEmpty ? ConsoleBadge::Pass : ConsoleBadge::Fail,
             'sentence' => $result->isEmpty ? 'No intersection found. These regexes are disjoint.' : 'Conflict detected!',
             'rows' => self::example($layout, 'Example', $result->example),
-            'keys' => ['disjoint' => $result->isEmpty, 'example' => $result->example],
+            'keys' => $result->jsonSerialize(),
         ];
     }
 
@@ -263,7 +267,7 @@ final class CompareCommandRunner
                 default => 'Pattern 1 is a strict subset of Pattern 2.',
             },
             'rows' => self::example($layout, 'Counterexample', $result->counterExample),
-            'keys' => ['subset' => $result->isSubset, 'counterexample' => $result->counterExample],
+            'keys' => $result->jsonSerialize(),
         ];
     }
 
@@ -279,12 +283,7 @@ final class CompareCommandRunner
             'badge' => $result->isEquivalent ? ConsoleBadge::Pass : ConsoleBadge::Fail,
             'sentence' => $result->isEquivalent ? 'Patterns are mathematically equivalent.' : 'Patterns are different.',
             'rows' => [...self::example($layout, 'Pattern 1 only', $result->leftOnlyExample), ...self::example($layout, 'Pattern 2 only', $result->rightOnlyExample)],
-            'keys' => [
-                'equivalent' => $result->isEquivalent,
-                'counterexample' => $result->leftOnlyExample ?? $result->rightOnlyExample,
-                'left_only_example' => $result->leftOnlyExample,
-                'right_only_example' => $result->rightOnlyExample,
-            ],
+            'keys' => $result->jsonSerialize(),
         ];
     }
 

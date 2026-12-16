@@ -137,7 +137,8 @@ not take: which product the solver searches is its own
 choice, which a DFA cache already makes the eager one.
 
 In `regex-redos`, the promise covers `RedosAnalyzer::ANALYSIS_VERSION`,
-`RedosAnalysis::isProvenSafe()`, `hasQuadraticSearch()` and `headline()`,
+`RedosAnalysis::isProvenSafe()`, `hasQuadraticSearch()`, `isSearchRead()`,
+`isEveryMatchSearchRead()` and `headline()`,
 `RedosSeverity::rank()`, and `Confirmation::wasSkipped()` and
 `Confirmation::LIMITS_UNAVAILABLE`. `headline()` and the severity speak of one
 match attempt: a pattern whose unanchored search is quadratic stays
@@ -149,7 +150,10 @@ empty match or the attempt that finds each short match
 (`RedosSearchCost::$cause` names which), carries that cost in
 `RedosAnalysis::$everyMatchSearchCost` instead, and `$searchCost` stays
 `null`. `hasQuadraticSearch()` says whether either cost was found;
-`isProvenSafe()` holds for a proven linear attempt without one.
+`isSearchRead()` and `isEveryMatchSearchRead()` say whether the analysis read
+each search exactly, a search it could not read holding no cost and proving
+none; `isProvenSafe()` holds for a proven linear attempt without a cost,
+both searches read.
 
 The bridges and tools carry more than their classes:
 
@@ -284,7 +288,8 @@ add one to yet.
   every PHP version a rule of the library changes at, with every PCRE2 release
   it knows. Each PHP or PCRE2 release the library learns adds points, so the
   number of verdicts `PatternCompatibility::verdicts()` lists may grow, and
-  `isValidEverywhere()` may turn false for a pattern a new point refuses.
+  `isValidEverywhere()` may turn false, and `validSince()` `null`, for a
+  pattern a new point refuses.
   `regex lint` validates over the same points when it reads the PHP range of
   `composer.json`, so a new point may fail a project that passed. See
   [Pattern Info](pattern-info.md#compatibility-where-a-pattern-is-valid).

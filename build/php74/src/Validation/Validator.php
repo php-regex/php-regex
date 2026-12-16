@@ -467,7 +467,9 @@ final class Validator extends AbstractNodeVisitor
 
         $source = $this->source;
         $positionOffset = $this->positionOffset;
-        $readApart = $node->child->getStartPosition() <= $node->startPosition;
+        // A quantified "[[:<:]]" holds its boundary and its repeat from its
+        // own first character on: it opens nothing and is no payload.
+        $readApart = $node->child->getStartPosition() <= $node->startPosition && !$this->classes->isWordBoundary($node->startPosition);
         if ($readApart) {
             $this->enterPayload($node->startPosition, $node->endPosition);
             $this->readText();

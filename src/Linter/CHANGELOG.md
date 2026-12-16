@@ -22,6 +22,17 @@ CHANGELOG
    `regex.lint.group.redundant` report a group in such a pattern:
    `/(?:)(?:x|.*){0}a/` finds `a` in `ba`, where `/(?:x|.*){0}a/` finds
    nothing.
+ * `regex.lint.quantifier.assertion` reports a quantifier written after
+   `[[:<:]]` or `[[:>:]]`, which repeats the lookaround of the `\b(?=\w)`
+   or `\b(?<=\w)` PCRE2 reads there, and shows the edge and its
+   quantifier, `[[:<:]]*`. `regex.lint.quantifier.emptyRepeat` reported
+   `[[:<:]]*` and `[[:<:]]+`, and no longer does: a baseline keyed on that
+   identifier no longer matches the finding. Where the match may skip the
+   repeat, the message says that the word boundary stays, and the hint
+   names `\b`, which the pattern matches as, then the edge without its
+   quantifier, which requires the start or the end of a word. Removing the
+   assertion, as the hint of a skipped lookaround advises, changes the
+   matches here: `/[[:<:]]*a/` finds nothing in `ba`, where `/a/` finds `a`.
  * The JSON report names the engine that ran the lint `runtime`, as the
    documents of `regex analyze`, `debug` and `redos` do: `{php, pcre, jit,
    backtrack_limit, recursion_limit}`, the engine's settings included.
