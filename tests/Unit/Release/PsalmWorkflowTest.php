@@ -91,6 +91,20 @@ final class PsalmWorkflowTest extends TestCase
         $this->assertStringContainsString("- { psalm: '7.29', constraint: '7.29.*' }", $job);
     }
 
+    /**
+     * Psalm 7.39 reads the groups of a literal pattern itself, which the
+     * plugin leaves out: 7.38 is the last release that does not, the newest
+     * one that does.
+     */
+    #[Test]
+    public function test_psalm_job_runs_the_plugin_tests_on_either_side_of_psalm_7_39(): void
+    {
+        $job = self::job('psalm');
+
+        $this->assertStringContainsString("- { psalm: '7.38', constraint: '7.38.*' }", $job);
+        $this->assertStringContainsString("- { psalm: 'newest 7', constraint: '^7.0' }", $job);
+    }
+
     #[Test]
     public function test_psalm_job_pins_its_actions_as_the_other_jobs_do(): void
     {

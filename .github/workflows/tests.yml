@@ -255,7 +255,8 @@ jobs:
     # how Psalm reads a preg_match() condition: 7.10 and 7.12 around 7.11,
     # which reads it from its cache alone; 7.22 and 7.29 around 7.23 to 7.29,
     # which drop its false branch after the if; 7.29 and the newest around
-    # 7.30, which reads the call's own assertions again.
+    # 7.30, which reads the call's own assertions again; 7.38 and the newest
+    # around 7.39, which reads the groups of a literal pattern itself.
     name: Psalm plugin (Psalm ${{ matrix.psalm }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -271,6 +272,7 @@ jobs:
           - { psalm: '7.12', constraint: '7.12.*' }
           - { psalm: '7.22', constraint: '7.22.*' }
           - { psalm: '7.29', constraint: '7.29.*' }
+          - { psalm: '7.38', constraint: '7.38.*' }
           - { psalm: 'newest 7', constraint: '^7.0' }
 
     steps:
