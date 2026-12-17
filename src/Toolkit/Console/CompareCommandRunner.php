@@ -25,6 +25,7 @@ use PHPRegex\Parser\Exception\RegexException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\PcreTarget;
 use PHPRegex\Parser\Printer\DisplayEscaper;
+use PHPRegex\Parser\Text\Ascii;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
@@ -100,11 +101,11 @@ final class CompareCommandRunner
         string $settings = 'the settings',
     ): CommandResult {
         $format ??= 'console';
-        if (!\in_array(strtolower($format), self::FORMATS, true)) {
+        if (!\in_array(Ascii::lower($format), self::FORMATS, true)) {
             return CommandResult::usage(CommandScreen::invalidValue('format', $format, CommandScreen::choices(self::FORMATS)), false, $console);
         }
 
-        $json = 'json' === strtolower($format);
+        $json = 'json' === Ascii::lower($format);
         if (null === $pattern1 || null === $pattern2) {
             return CommandResult::usage('Pattern must be a string.', $json, $console);
         }
@@ -121,12 +122,12 @@ final class CompareCommandRunner
         $minimizer = $minimizerGiven ? (string) $minimizer : $defaultMinimizer;
         $determinizer = $determinizerGiven ? (string) $determinizer : $defaultDeterminizer;
 
-        $chosen = strtolower(trim($method));
+        $chosen = Ascii::lower(trim($method));
         if (!\in_array($chosen, self::METHODS, true)) {
             return CommandResult::usage(CommandScreen::invalidValue('method', $method, CommandScreen::choices(self::METHODS)), $json, $console);
         }
         // An unknown default is a setting to fix, not an option to retype.
-        $minimization = MinimizationAlgorithm::tryFrom(strtolower(trim($minimizer)));
+        $minimization = MinimizationAlgorithm::tryFrom(Ascii::lower(trim($minimizer)));
         if (null === $minimization) {
             $choices = CommandScreen::choices(array_map(static fn (MinimizationAlgorithm $algorithm): string => $algorithm->value, MinimizationAlgorithm::cases()));
 
@@ -295,10 +296,6 @@ final class CompareCommandRunner
         return null === $example ? [] : [[$label, $layout->value(DisplayEscaper::quote($example))]];
     }
 
-    /**
-     * A comparison the solver cannot make: the envelope in JSON, a failed
-     * verdict on the console.
-     */
     /**
      * An algorithm the settings name and the solver does not know: the run
      * stops on the settings, as an unusable target does; exit 2.
