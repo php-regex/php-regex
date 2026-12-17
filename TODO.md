@@ -9,6 +9,14 @@
   `tools/*/vendor/` and corpus included) before it lints `app/`. Skip the
   `vendor/` of a linked package, whose dependencies Composer installs in
   the application's own `vendor/`.
+- **Findings name their place, in two pull requests**: the corpus log
+  showed one rule's message thirteen times for one pattern
+  (`PhpdocNullableTypeFixer.php:135`, "Alternation contains an empty
+  alternative." ×13), each at its own offset. The first pull request gives
+  the 22 rules that repeat a quote and `at offset N`, and PHPStan the
+  message without its offset; the second gives the ~24 other per-node rules
+  their offset and a test that holds every id to it. Both merge before the
+  tag, then `task corpus` refreshes the findings pages.
 
 ## Open questions
 
