@@ -39,12 +39,24 @@ final class NearMissTest extends TestCase
 
     /**
      * @param list<string> $alphabet characters an edit may put back, beside those of the near miss
+     * @param string|null  $matched  a subject the engine matches, for a pattern some engines answer with an internal error
      */
     #[Test]
     #[DataProvider('provideNearMisses')]
-    public function test_a_near_miss_is_refused_one_edit_from_a_match(string $pattern, array $alphabet): void
+    public function test_a_near_miss_is_refused_one_edit_from_a_match(string $pattern, array $alphabet, ?string $matched = null): void
     {
         $this->requiresCompile($pattern);
+        if (null !== $matched && false === @preg_match($pattern, $matched) && \PREG_INTERNAL_ERROR === preg_last_error()) {
+            // A match whose start a "\K" moved past its end may be answered
+            // with an internal error, as the PHP 8.6 linked to Ubuntu 26.04's
+            // PCRE2 10.46 answers it: no string can be checked there, and the
+            // generator says so.
+            $this->expectException(SampleGenerationException::class);
+            $this->expectExceptionMessageIsOrContains('the engine gave up checking');
+
+            (new SampleGenerator(seed: 1))->generateNearMiss($pattern);
+        }
+
         $unicode = str_contains(substr($pattern, (int) strrpos($pattern, $pattern[0])), 'u');
 
         for ($seed = 1; $seed <= 15; $seed++) {
@@ -58,7 +70,7 @@ final class NearMissTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{pattern: string, alphabet: list<string>}>
+     * @return iterable<string, array{pattern: string, alphabet: list<string>, matched?: string}>
      */
     public static function provideNearMisses(): iterable
     {
@@ -77,7 +89,7 @@ final class NearMissTest extends TestCase
         yield 'under u' => ['pattern' => '/^\p{Lu}\p{Ll}+$/u', 'alphabet' => [...$letters, 'É', 'é']];
         yield 'a line that takes any character but a newline' => ['pattern' => '/^.+$/', 'alphabet' => [...$letters, ' ', '1']];
         yield 'a lookahead' => ['pattern' => '/^(?=.*\d)[a-z0-9]{6,}$/', 'alphabet' => [...$letters, ...$digits]];
-        yield 'the start of the match moved past its end' => ['pattern' => '/(?(DEFINE)(?<sneaky>b\K))a(?=(?&sneaky))/', 'alphabet' => $letters];
+        yield 'the start of the match moved past its end' => ['pattern' => '/(?(DEFINE)(?<sneaky>b\K))a(?=(?&sneaky))/', 'alphabet' => $letters, 'matched' => 'ab'];
         yield 'word characters' => ['pattern' => '/^\w+$/', 'alphabet' => [...$letters, ...$digits, '_']];
         yield 'one more character alone is refused' => ['pattern' => '/^.{0,5}$/s', 'alphabet' => $letters];
         yield 'one fewer alone is refused' => ['pattern' => '/^.{2,}$/s', 'alphabet' => $letters];
