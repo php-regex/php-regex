@@ -2,30 +2,6 @@
 
 ## Before the tag
 
-- **Psalm 7.39**: merge #529 first. Psalm 7.39.0 types the `$matches` of
-  `preg_match()` itself, and 53 tests of the plugin fail on 2.x and on
-  every pull request until then. The pull request keeps the plugin's shape
-  alone where it types `$matches`, types nothing from a call another call
-  of the same `&&` or `||` writes after, reads `$matches` past a loop and
-  in an arm of `match (true)`, and adds a 7.38 cell to the Psalm job.
-- **Three pull requests wait behind it**: #526 (`rustRegexVersion`, and Go
-  output every Go from 1.21 compiles), #527 (the JSON of the solver
-  results, the linear assertions failing on a search not read,
-  `PatternCompatibility::validSince()`, and a quantifier after `[[:<:]]`
-  bound to its lookaround as PCRE2 binds it, whose lint finding moves to
-  `regex.lint.quantifier.assertion`) and #528 (samples of a given length,
-  distinct samples, near misses with their own error codes and
-  `regex generate`). Each
-  rebuilds the playground bundle: once one is merged, the others take 2.x
-  back in and rebuild it (`bin/playground-bundle`, then `--check`); merged
-  together on 2.x, the four conflict in that file alone. Merge #527 before
-  #526: with the parser of #527, the Rust and Go output of #526 refuses
-  `/[[:<:]]+a/` as a lookahead. The commit that writes it (`f1963a5ca8`
-  on the local branch `rust-quantified-edge-prep`: the edge once, or the
-  word boundary where the match may skip it) needs both, and goes on #526
-  once #527 is in 2.x. #526
-  and #528 change the commands of the CLI and of both bridges, as the
-  branch `bridge-command-parity` does.
 - **`regex:lint` walks a linked repository whole**: the declaration walk
   follows a package Composer links from a path repository, so in the demo
   applications, whose `vendor/php-regex/php-regex` links the repository
@@ -94,11 +70,9 @@
   `array<array-key, string>|null`; 7.39 is right. #529 no longer sharpens
   `$matches` past a loop written inside a `try`; an `if` there is as it
   was. Decide what a call inside a `try` may assert.
-- **The bridge commands differ**: explain, compare and transpile now run
-  one implementation in the CLI and both bridges, with the same lines,
-  colours, exit codes and JSON (branch `bridge-command-parity`, not merged
-  yet: over 90 files, it goes in two pull requests, the move of
-  `TargetRange` and `PatternDisplay` into the toolkit first). Left:
+- **The bridge commands differ**: explain, compare and transpile run one
+  implementation in the CLI and both bridges, with the same lines,
+  colours, exit codes and JSON (#532, #533). Left:
   `regex:routes` lists and validates the constraints in Laravel but finds
   shadowed and overlapping routes in Symfony; the conflict analysis moves
   to the toolkit and both bridges report it. Two small gaps stay open: an
