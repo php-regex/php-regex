@@ -26,9 +26,9 @@ use Symfony\Component\Console\Output\StreamOutput;
  * Colour follows --ansi or --no-ansi when either is given, and the
  * standard output otherwise: a terminal gets colour, a pipe does not, and
  * NO_COLOR, FORCE_COLOR and TERM=dumb say what they say to Symfony's
- * console. The last row proves the default is decided by the stream at
- * each run, not inherited from the output's state, whatever the stream of
- * the suite is.
+ * console (FORCE_COLOR from Symfony 7.2 on). The last row proves the
+ * default is decided by the stream at each run, not inherited from the
+ * output's state, whatever the stream of the suite is.
  */
 final class AnsiDefaultTest extends TestCase
 {
@@ -125,26 +125,29 @@ final class AnsiDefaultTest extends TestCase
      * The same standard output, the same environment: the CLI colours it
      * when Symfony's console does, so a command prints the same bytes in
      * both. TERM is set on every row, and the terminal names Symfony
-     * reads beyond the three settings are unset.
+     * reads beyond the three settings are unset. Symfony reads FORCE_COLOR
+     * from 7.2 on, the CLI on every version: where FORCE_COLOR decides,
+     * the CLI colours under Symfony 6.4 too.
      *
-     * @return iterable<string, array{environment: array<string, string|false>}>
+     * @return iterable<string, array{environment: array<string, string|false>, forced: bool}>
      */
     public static function provideSharedEnvironments(): iterable
     {
-        yield 'nothing set' => ['environment' => ['TERM' => 'xterm-256color']];
-        yield 'NO_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1']];
-        yield 'FORCE_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'FORCE_COLOR' => '1']];
-        yield 'both' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1', 'FORCE_COLOR' => '1']];
-        yield 'TERM=dumb' => ['environment' => ['TERM' => 'dumb']];
-        yield 'TERM=dumb and FORCE_COLOR' => ['environment' => ['TERM' => 'dumb', 'FORCE_COLOR' => '1']];
+        yield 'nothing set' => ['environment' => ['TERM' => 'xterm-256color'], 'forced' => false];
+        yield 'NO_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1'], 'forced' => false];
+        yield 'FORCE_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'FORCE_COLOR' => '1'], 'forced' => true];
+        yield 'both' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1', 'FORCE_COLOR' => '1'], 'forced' => false];
+        yield 'TERM=dumb' => ['environment' => ['TERM' => 'dumb'], 'forced' => false];
+        yield 'TERM=dumb and FORCE_COLOR' => ['environment' => ['TERM' => 'dumb', 'FORCE_COLOR' => '1'], 'forced' => true];
     }
 
     /**
      * @param array<string, string|false> $environment
+     * @param bool                        $forced      whether FORCE_COLOR decides
      */
     #[Test]
     #[DataProvider('provideSharedEnvironments')]
-    public function test_the_cli_colours_the_standard_output_when_symfony_does(array $environment): void
+    public function test_the_cli_colours_the_standard_output_when_symfony_does(array $environment, bool $forced): void
     {
         // Symfony reads the others too: a Git Bash (MSYSTEM), Hyper, ANSICON, ConEmu.
         $names = ['NO_COLOR', 'FORCE_COLOR', 'TERM', 'COLORTERM', 'MSYSTEM', 'TERM_PROGRAM', 'ANSICON', 'ConEmuANSI'];
@@ -169,7 +172,7 @@ final class AnsiDefaultTest extends TestCase
             }
 
             $this->assertSame(0, $exitCode);
-            $this->assertSame($symfony, $output->isAnsi());
+            $this->assertSame($symfony || $forced, $output->isAnsi());
         } finally {
             foreach ($saved as $name => [$value, $server]) {
                 putenv(false === $value ? $name : $name.'='.$value);
