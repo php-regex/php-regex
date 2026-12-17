@@ -20,12 +20,15 @@ use PHPRegex\Tests\TestUtils\OutputFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Output\StreamOutput;
 
 /**
  * Colour follows --ansi or --no-ansi when either is given, and the
- * standard output otherwise: a terminal gets colour, a pipe does not. The
- * last row proves the default is decided by the stream at each run, not
- * inherited from the output's state, whatever the stream of the suite is.
+ * standard output otherwise: a terminal gets colour, a pipe does not, and
+ * NO_COLOR, FORCE_COLOR and TERM=dumb say what they say to Symfony's
+ * console. The last row proves the default is decided by the stream at
+ * each run, not inherited from the output's state, whatever the stream of
+ * the suite is.
  */
 final class AnsiDefaultTest extends TestCase
 {
@@ -47,7 +50,7 @@ final class AnsiDefaultTest extends TestCase
     public function test_colour_follows_the_option_or_the_standard_output(array $args, ?bool $ansi): void
     {
         // starts in the opposite state of each expectation, so that the run is what sets it
-        $terminal = Application::colourOnTerminal(stream_isatty(\STDOUT), Path::onWindows(), \function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support(\STDOUT));
+        $terminal = Application::colourByDefault(self::environment(), stream_isatty(\STDOUT), Path::onWindows(), \function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support(\STDOUT));
         $output = OutputFactory::create(ansi: !($ansi ?? $terminal));
 
         ob_start();
@@ -85,5 +88,103 @@ final class AnsiDefaultTest extends TestCase
     public function test_a_terminal_gets_colour_unless_it_is_a_windows_console_without_vt100(bool $terminal, bool $windows, bool $vt100, bool $colour): void
     {
         $this->assertSame($colour, Application::colourOnTerminal($terminal, $windows, $vt100));
+    }
+
+    /**
+     * The settings of the environment, on a pipe and on a terminal: NO_COLOR
+     * turns colour off, FORCE_COLOR on, NO_COLOR first; TERM=dumb has none.
+     * An empty value is no value.
+     *
+     * @return iterable<string, array{environment: array<string, string|false>, terminal: bool, colour: bool}>
+     */
+    public static function provideEnvironments(): iterable
+    {
+        yield 'nothing set, a terminal' => ['environment' => [], 'terminal' => true, 'colour' => true];
+        yield 'nothing set, a pipe' => ['environment' => [], 'terminal' => false, 'colour' => false];
+        yield 'NO_COLOR, a terminal' => ['environment' => ['NO_COLOR' => '1'], 'terminal' => true, 'colour' => false];
+        yield 'NO_COLOR empty, a terminal' => ['environment' => ['NO_COLOR' => ''], 'terminal' => true, 'colour' => true];
+        yield 'FORCE_COLOR, a pipe' => ['environment' => ['FORCE_COLOR' => '1'], 'terminal' => false, 'colour' => true];
+        yield 'FORCE_COLOR empty, a pipe' => ['environment' => ['FORCE_COLOR' => ''], 'terminal' => false, 'colour' => false];
+        yield 'NO_COLOR and FORCE_COLOR, a terminal' => ['environment' => ['NO_COLOR' => '1', 'FORCE_COLOR' => '1'], 'terminal' => true, 'colour' => false];
+        yield 'TERM=dumb, a terminal' => ['environment' => ['TERM' => 'dumb'], 'terminal' => true, 'colour' => false];
+        yield 'TERM=dumb and FORCE_COLOR, a pipe' => ['environment' => ['TERM' => 'dumb', 'FORCE_COLOR' => '1'], 'terminal' => false, 'colour' => true];
+        yield 'another TERM, a terminal' => ['environment' => ['TERM' => 'xterm-256color'], 'terminal' => true, 'colour' => true];
+    }
+
+    /**
+     * @param array<string, string|false> $environment
+     */
+    #[Test]
+    #[DataProvider('provideEnvironments')]
+    public function test_the_environment_says_what_it_says_to_symfony(array $environment, bool $terminal, bool $colour): void
+    {
+        $this->assertSame($colour, Application::colourByDefault($environment, $terminal, false, false));
+    }
+
+    /**
+     * The same standard output, the same environment: the CLI colours it
+     * when Symfony's console does, so a command prints the same bytes in
+     * both. TERM is set on every row, and the terminal names Symfony
+     * reads beyond the three settings are unset.
+     *
+     * @return iterable<string, array{environment: array<string, string|false>}>
+     */
+    public static function provideSharedEnvironments(): iterable
+    {
+        yield 'nothing set' => ['environment' => ['TERM' => 'xterm-256color']];
+        yield 'NO_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1']];
+        yield 'FORCE_COLOR' => ['environment' => ['TERM' => 'xterm-256color', 'FORCE_COLOR' => '1']];
+        yield 'both' => ['environment' => ['TERM' => 'xterm-256color', 'NO_COLOR' => '1', 'FORCE_COLOR' => '1']];
+        yield 'TERM=dumb' => ['environment' => ['TERM' => 'dumb']];
+        yield 'TERM=dumb and FORCE_COLOR' => ['environment' => ['TERM' => 'dumb', 'FORCE_COLOR' => '1']];
+    }
+
+    /**
+     * @param array<string, string|false> $environment
+     */
+    #[Test]
+    #[DataProvider('provideSharedEnvironments')]
+    public function test_the_cli_colours_the_standard_output_when_symfony_does(array $environment): void
+    {
+        // Symfony reads the others too: a Git Bash (MSYSTEM), Hyper, ANSICON, ConEmu.
+        $names = ['NO_COLOR', 'FORCE_COLOR', 'TERM', 'COLORTERM', 'MSYSTEM', 'TERM_PROGRAM', 'ANSICON', 'ConEmuANSI'];
+        $saved = [];
+        foreach ($names as $name) {
+            $saved[$name] = [getenv($name), $_SERVER[$name] ?? null];
+            unset($_SERVER[$name]);
+            $value = $environment[$name] ?? false;
+            putenv(false === $value ? $name : $name.'='.$value);
+        }
+
+        try {
+            $symfony = (new StreamOutput(\STDOUT))->isDecorated();
+            $output = OutputFactory::create(ansi: !$symfony);
+
+            ob_start();
+
+            try {
+                $exitCode = ApplicationFactory::create($output)->run(['regex', '--version']);
+            } finally {
+                ob_end_clean();
+            }
+
+            $this->assertSame(0, $exitCode);
+            $this->assertSame($symfony, $output->isAnsi());
+        } finally {
+            foreach ($saved as $name => [$value, $server]) {
+                putenv(false === $value ? $name : $name.'='.$value);
+                if (null !== $server) {
+                    $_SERVER[$name] = $server;
+                }
+            }
+        }
+    }
+
+    /**
+     * @return array<string, string|false>
+     */
+    private static function environment(): array
+    {
+        return ['NO_COLOR' => getenv('NO_COLOR'), 'FORCE_COLOR' => getenv('FORCE_COLOR'), 'TERM' => getenv('TERM')];
     }
 }

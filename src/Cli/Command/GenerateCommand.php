@@ -27,6 +27,7 @@ use PHPRegex\Parser\Exception\LimitException;
 use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Toolkit\Console\PatternDisplay;
 
 /**
  * Draws strings a pattern matches, or near misses it refuses, each checked

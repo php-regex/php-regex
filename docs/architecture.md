@@ -239,8 +239,8 @@ does not require, or requires one it does not import:
 | transpiler | JavaScript, HTML `pattern` attribute, Python, Go and Rust output | core, automata |
 | optimizer | `Optimizer`, the optimizing visitors and the ReDoS repair | core, automata, ReDoS |
 | linter | lint rules, pattern extraction, reports | core, explain, optimizer, automata, ReDoS |
-| toolkit | the `Regex` facade | every library above but automata |
-| CLI | the `regex` command | the toolkit and every library but generator |
+| toolkit | the `Regex` facade and the commands' shared screens | every library above |
+| CLI | the `regex` command | the toolkit and every library but generator and transpiler |
 | language server | the `regex-lsp` server | the toolkit, core, explain, ReDoS, linter |
 | PHPUnit bridge | the regex assertions | the toolkit, core, ReDoS |
 | Symfony and Laravel bridges | the bundle, the service provider, the validation rules | the toolkit and every library but explain and generator |

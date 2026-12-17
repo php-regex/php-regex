@@ -181,9 +181,8 @@ $solver->subsetOf('/\w+/', '/[a-zA-Z0-9]+/')->counterExample; // "_"
 $solver->equivalent('/[0-9]+/', '/\d+/')->isEquivalent; // true
 ```
 
-`json_encode()` writes a result under the keys Laravel's `regex:compare
---format=json` writes it under, with the target as `PcreTarget::toArray()`
-names it:
+`json_encode()` writes a result under the verdict keys of `regex compare
+--format=json`, with the target as `PcreTarget::toArray()` names it:
 
 ```php
 use PHPRegex\Automata\LanguageSolver;

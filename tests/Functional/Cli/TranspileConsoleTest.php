@@ -39,14 +39,14 @@ final class TranspileConsoleTest extends TestCase
         [$code, $stdout] = $this->runRegex(['transpile', '/\77\h/m']);
 
         $this->assertSame(0, $code);
-        $this->assertStringContainsString("  Literal:\n    /\\x3F[\\x09\\x20\\xA0]/\n", $stdout);
-        $this->assertStringEndsWith(
-            "\n  Warnings:\n"
-            ."   - Converted octal escape to hex/Unicode escape for JavaScript.\n"
-            ."   - Without the u flag \"\h\" at offset 3 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.\n"
-            ."\n  Notes:\n"
-            ."   - Converted \\h (horizontal whitespace) to character class.\n"
-            ."   - Applied /m: \"^\" and \"$\" are written for lines ended by \"\\n\" alone, as PCRE reads them.\n",
+        $this->assertSame(
+            "WARN Transpiled to JavaScript with 2 warnings.\n"
+            ."Literal     : /\\x3F[\\x09\\x20\\xA0]/\n"
+            ."Constructor : new RegExp(\"\\\\x3F[\\\\x09\\\\x20\\\\xA0]\", \"\")\n"
+            ."Warning     : Converted octal escape to hex/Unicode escape for JavaScript.\n"
+            ."Warning     : Without the u flag \"\h\" at offset 3 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.\n"
+            ."Note        : Converted \\h (horizontal whitespace) to character class.\n"
+            ."Note        : Applied /m: \"^\" and \"$\" are written for lines ended by \"\\n\" alone, as PCRE reads them.\n",
             $stdout,
         );
     }
@@ -81,14 +81,14 @@ final class TranspileConsoleTest extends TestCase
     }
 
     #[Test]
-    public function test_transpile_prints_neither_heading_for_a_plain_translation(): void
+    public function test_transpile_prints_neither_warning_nor_note_for_a_plain_translation(): void
     {
         [$code, $stdout] = $this->runRegex(['transpile', '/ab/']);
 
         $this->assertSame(0, $code);
-        $this->assertStringContainsString("  Constructor:\n    new RegExp(\"ab\", \"\")\n", $stdout);
-        $this->assertStringNotContainsString('Warnings:', $stdout);
-        $this->assertStringNotContainsString('Notes:', $stdout);
+        $this->assertSame("PASS Transpiled to JavaScript.\nLiteral     : /ab/\nConstructor : new RegExp(\"ab\", \"\")\n", $stdout);
+        $this->assertStringNotContainsString('Warning', $stdout);
+        $this->assertStringNotContainsString('Note', $stdout);
     }
 
     #[Test]
@@ -100,7 +100,7 @@ final class TranspileConsoleTest extends TestCase
         [$code, $stdout] = $this->runRegex(['transpile', '/(a)\g{-1}/']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("  Transpile failed: Relative backreferences are not supported in JavaScript: \\g{-1}.\n  At offset 3\n", $stdout);
+        $this->assertSame("FAIL Transpile failed: Relative backreferences are not supported in JavaScript: \\g{-1}.\nOffset : 3\n", $stdout);
     }
 
     #[Test]
@@ -109,6 +109,6 @@ final class TranspileConsoleTest extends TestCase
         [$code, $stdout] = $this->runRegex(['transpile', '/a/A']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("  Transpile failed: Unsupported PCRE flag(s) for JavaScript: A.\n", $stdout);
+        $this->assertSame("FAIL Transpile failed: Unsupported PCRE flag(s) for JavaScript: A.\n", $stdout);
     }
 }

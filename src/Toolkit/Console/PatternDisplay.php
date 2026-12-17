@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Cli\Command;
+namespace PHPRegex\Toolkit\Console;
 
 use PHPRegex\Explain\Highlighter\Highlighter;
 use PHPRegex\Toolkit\HighlightFormat;

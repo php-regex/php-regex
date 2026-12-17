@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Cli;
 
 use PHPRegex\Cli\Command\AbstractCommand;
-use PHPRegex\Cli\Command\TargetRange;
 use PHPRegex\Cli\Input;
 use PHPRegex\Cli\Output;
 use PHPRegex\Linter\Config\ProjectTarget;
 use PHPRegex\Tests\Support\PcreRule;
 use PHPRegex\Tests\TestUtils\OutputFactory;
+use PHPRegex\Toolkit\Console\TargetRange;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

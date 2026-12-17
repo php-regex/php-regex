@@ -481,13 +481,14 @@ release came from there, and `locale_source` `php_regex.locale` when the
 locale did.
 
 The report is the one `vendor/bin/regex lint --format=json` prints, and
-`regex:transpile --format=json` prints the same document as
-`vendor/bin/regex transpile`; the [JSON output reference](../reference/json-output.md)
-lists every key.
+`regex:explain`, `regex:compare` and `regex:transpile --format=json` print
+the same documents as `vendor/bin/regex explain`, `compare` and `transpile`;
+the [JSON output reference](../reference/json-output.md) lists every key.
 
 `runtime_pcre_validation` compiles with the PHP that runs, which cannot tell
 whether an older PHP accepts a pattern: the lint never uses it, whatever the
-bundle says.
+bundle says, and neither do `regex:explain`, `regex:compare` and
+`regex:transpile`, which judge for the lint's target.
 
 ## Commands
 
@@ -543,23 +544,44 @@ exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
 | `regex:security` | | `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high` |
 | `regex:validator` | `[classes]...` | `--format=console\|json` |
 | `regex:analyze` | | `--only=routes\|security\|validator...`, `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high`, `--format=console\|json`, `--debug`, `--fail-on=shadowed,redos,critical` (also `overlap`, `validator`, `any`, `none`) |
-| `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`) |
-| `regex:explain` | `<pattern>` | `--format=console\|html`, `--highlight` |
+| `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`), `--format=console\|json` |
+| `regex:explain` | `<pattern>` | `--format=console\|html\|json` |
 | `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`, `go`, `golang`, `rust`, `rs`), `--python-version=<x.y>` (3.11 carries atomic groups), `--rust-regex-version=<x.y[.z]>` (the release of Rust's `regex` crate: 1.9 when left out, 1.13.2 needs nothing written around), `--format=console\|json` |
 
 `regex:compare --method=subset` calls the first pattern a strict subset of
 the second only when the second matches more strings; when the subset holds
 both ways, it says the patterns are equivalent.
 
-`regex:lint`, `regex:explain` and `regex:transpile` take the options of the
-Laravel package's command of the same name, under the same names and short
-forms; `regex:compare` takes them but `--format`, which the Laravel command
-adds for a JSON report. The standalone `vendor/bin/regex` takes more:
-`regex lint` its baseline and check switches, `regex compare` a target
-(`--php-version`, `--pcre-version`, `--locale`), while `regex explain` has
-no `--highlight`. `regex:explain` prints the
-optimization, the ReDoS risk, the lint issues and a sample beside the
-explanation. What stays the bundle's own: `regex:routes`, `regex:security`
+`regex:explain`, `regex:compare` and `regex:transpile` are the `explain`,
+`compare` and `transpile` commands of `vendor/bin/regex`: the same options,
+lines, colours, exit codes and JSON. They judge the patterns for the
+project's target, the one `regex:lint` judges for, which their banner names:
+
+```
+PHPRegex 2.0.0
+
+Runtime : PHP 8.4.28
+Target  : PHP 8.4.28, PCRE2 10.49 (running PHP)
+
+  [1/2] Pattern
+      → /^[a-z]+$/
+
+  [2/2] Explanation
+      Regex matches
+        Anchor: the start of the subject
+        Character Class: any character in [ Range: from 'a' to 'z' ], one or more times
+        Anchor: the end of the subject, or just before a newline (\n) that ends it
+```
+
+A verdict is `PASS`, `FAIL` or `WARN`, and a `WARN`, such as a translation
+with a warning, exits with 0. `regex:explain` prints the explanation alone;
+the ReDoS verdict of one pattern is what `vendor/bin/regex analyze` prints.
+The standalone `vendor/bin/regex` takes more: `regex lint` its baseline
+and check switches, and the commands that read one pattern a target
+(`--php-version`, `--pcre-version`, `--locale`), where the bundle reads the
+project's. `regex:lint` takes the options of the Laravel package's command
+of the same name, under the same names and short forms. What stays the
+bundle's own: `regex:routes`, `regex:security`
 and `regex:analyze` read Symfony's router and security configuration, where
 Laravel's `regex:routes` lists and validates route constraints.
 

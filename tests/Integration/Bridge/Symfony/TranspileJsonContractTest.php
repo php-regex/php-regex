@@ -16,7 +16,6 @@ namespace PHPRegex\Tests\Integration\Bridge\Symfony;
 use PHPRegex\Symfony\Command\TranspileCommand;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\RunsRegexCli;
-use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,16 +35,15 @@ final class TranspileJsonContractTest extends TestCase
     {
         [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$dialect, '--format=json']);
 
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $status = $tester->execute(['pattern' => $pattern, '--dialect' => $dialect, '--format' => 'json']);
         $symfony = $tester->getDisplay();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
         $this->assertSame($exitCode, $status, $symfony);
         JsonContract::assertShape($address, JsonContract::decodeDocument($cli));
-        // The bridge judges one PHP version until it reads a range: its document
-        // is the command line's without the range the command line judged.
-        $this->assertSame(self::withoutRange(JsonContract::decodeDocument($cli)), JsonContract::decodeDocument($symfony));
+        // The same target, the running PHP: the same document.
+        $this->assertSame(JsonContract::decodeDocument($cli), JsonContract::decodeDocument($symfony));
     }
 
     /**
@@ -77,16 +75,15 @@ final class TranspileJsonContractTest extends TestCase
     {
         [$cliExitCode, $cli] = $this->runRegex(['transpile', $pattern, '--dialect='.$dialect, '--format='.$format]);
 
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $status = $tester->execute(['pattern' => $pattern, '--dialect' => $dialect, '--format' => $format]);
         $bridge = $tester->getDisplay();
 
         $this->assertSame($exitCode, $cliExitCode, $cli);
         $this->assertSame($exitCode, $status, $bridge);
         JsonContract::assertShape($address, JsonContract::decodeDocument($cli));
-        // The bridge judges one PHP version until it reads a range: its document
-        // is the command line's without the range the command line judged.
-        $this->assertSame(self::withoutRange(JsonContract::decodeDocument($cli)), JsonContract::decodeDocument($bridge));
+        // The same target, the running PHP: the same document.
+        $this->assertSame(JsonContract::decodeDocument($cli), JsonContract::decodeDocument($bridge));
     }
 
     /**
@@ -111,7 +108,7 @@ final class TranspileJsonContractTest extends TestCase
         $this->assertSame(0, preg_match('/^.,[^,]+$/', 'é,b'));
         $this->assertSame(1, preg_match('/^.,[^,]+$/u', 'é,b'));
 
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $tester->execute(['pattern' => '/^.,[^,]+$/', '--dialect' => 'javascript', '--format' => 'json']);
         $document = JsonContract::decodeDocument($tester->getDisplay());
         $this->assertSame(['Without the u flag "." at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.'], $document['warnings'] ?? null);
@@ -124,7 +121,7 @@ final class TranspileJsonContractTest extends TestCase
     #[Test]
     public function test_transpile_invalid_pattern_prints_the_envelope(): void
     {
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $status = $tester->execute(['pattern' => '/(?<=a+)b/', '--format' => 'json']);
 
         $this->assertSame(1, $status);
@@ -135,19 +132,5 @@ final class TranspileJsonContractTest extends TestCase
         $this->assertIsArray($validation);
         $this->assertSame('regex.lookbehind.unbounded', $validation['error_code'] ?? null);
         $this->assertSame(0, $validation['offset'] ?? null);
-    }
-
-    /**
-     * A command-line transpile document without the PHP range it judged.
-     *
-     * @param array<mixed> $document
-     *
-     * @return array<mixed>
-     */
-    private static function withoutRange(array $document): array
-    {
-        unset($document['target'], $document['range']);
-
-        return $document;
     }
 }

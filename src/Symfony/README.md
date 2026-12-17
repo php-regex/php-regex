@@ -28,7 +28,7 @@ Features
 
 * A `Regex` service, autowired as `PHPRegex\Toolkit\Regex`, to validate, parse, optimize, transpile and ReDoS-check patterns from your own code
 * A `ValidRegex` constraint for a pattern your users submit: valid as `regex validate` judges it, and optionally free of ReDoS
-* Eight console commands: `regex:lint`, `regex:routes`, `regex:security`, `regex:validator`, `regex:analyze`, `regex:compare`, `regex:explain` and `regex:transpile`; `regex:lint`, `regex:explain` and `regex:transpile` take the options of the Laravel package's commands of the same name, `regex:compare` all but `--format`, and the [Symfony guide](https://php-regex.com/guides/symfony/#commands) lists every option
+* Eight console commands: `regex:lint`, `regex:routes`, `regex:security`, `regex:validator`, `regex:analyze`, `regex:compare`, `regex:explain` and `regex:transpile`; `regex:lint` takes the options of the Laravel package's command of the same name, `regex:compare`, `regex:explain` and `regex:transpile` those of `vendor/bin/regex` and print its output, and the [Symfony guide](https://php-regex.com/guides/symfony/#commands) lists every option
 * `regex:lint` reads your PHP files, your route requirements and the `Regex` constraints of your validator mapping files (`config/validator/*.yaml`, `*.xml`) in one pass, each reported at the line that writes it
 * In PHP files, `regex:lint` reads the calls `regex lint` reads: `preg_*`, `RegexIterator`, `filter_var()`, `new Regex()` and `#[Assert\Regex]`, the wrapper libraries, PHPUnit's regex assertions, and a pattern held in a constant, a variable or a property of the same file
 * Reports in console, JSON, GitHub, Checkstyle and JUnit formats, with clickable editor links
@@ -168,7 +168,7 @@ Documentation
 * [The Symfony guide](https://php-regex.com/guides/symfony/) — configuration, lint targets, the commands, upgrading from 1.x
 * [The CLI guide](https://php-regex.com/guides/cli/) — `regex:lint` in depth, exit codes
 * [The ReDoS guide](https://php-regex.com/guides/redos/) — how the risk analysis reaches its verdicts
-* [JSON output](https://php-regex.com/reference/json-output/) — every key of the `regex:lint`, `regex:transpile` and `regex:analyze` reports
+* [JSON output](https://php-regex.com/reference/json-output/) — every key of the `regex:lint`, `regex:analyze`, `regex:explain`, `regex:compare` and `regex:transpile` reports
 * [Backward compatibility promise](https://php-regex.com/reference/backward-compatibility/) — what stays stable across releases
 
 Resources

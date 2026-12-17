@@ -27,6 +27,7 @@ use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Parser\Printer\PatternFormatter;
 use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Toolkit\Console\PatternDisplay;
 
 /**
  * Lays a pattern out over lines under x, or compacts it to one line. The

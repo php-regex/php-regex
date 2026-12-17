@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 
 use PHPRegex\Symfony\Command\CompareCommand;
-use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +27,24 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class CompareCommandTest extends TestCase
 {
+    /**
+     * A pattern given from code that is no string, first or second, is a
+     * usage error, as it is for regex:explain and regex:transpile.
+     */
+    #[Test]
+    public function test_a_pattern_that_is_no_string_is_a_usage_error(): void
+    {
+        $tester = new CommandTester(new CompareCommand());
+
+        foreach ([['pattern1' => ['/a/'], 'pattern2' => '/b/'], ['pattern1' => '/a/', 'pattern2' => ['/b/']]] as $arguments) {
+            $this->assertSame(2, $tester->execute($arguments + ['--format' => 'json']));
+            $this->assertSame(['error' => 'Pattern must be a string.', 'stage' => 'usage'], json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR));
+
+            $this->assertSame(2, $tester->execute($arguments));
+            $this->assertSame("Error: Pattern must be a string.\n", $tester->getDisplay());
+        }
+    }
+
     /**
      * @param array<string, string>           $options
      * @param list<string>                    $lines   the lines the display holds
@@ -44,7 +61,7 @@ final class CompareCommandTest extends TestCase
             }
         }
 
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
 
         $this->assertSame($status, $tester->execute(['pattern1' => $pattern1, 'pattern2' => $pattern2] + $options));
         $display = $tester->getDisplay();
@@ -71,7 +88,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/edit/',
             'options' => [],
             'status' => Command::FAILURE,
-            'lines' => ['Conflict detected!', 'Example: "edit"'],
+            'lines' => ['Conflict detected!', 'Example : "edit"'],
             'matches' => ['edit' => ['1', '2']],
         ];
         yield 'a subset, the method in capitals' => [
@@ -87,7 +104,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/edit/',
             'options' => ['--method' => 'subset'],
             'status' => Command::FAILURE,
-            'lines' => ['Pattern 1 allows strings that Pattern 2 forbids.', 'Counter-example: "a"'],
+            'lines' => ['Pattern 1 allows strings that Pattern 2 forbids.', 'Counterexample : "a"'],
             'matches' => ['a' => ['1']],
         ];
         yield 'equivalent patterns, the minimizer spelled loosely and no determinizer' => [
@@ -103,7 +120,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/b|c/',
             'options' => ['--method' => 'equivalence'],
             'status' => Command::FAILURE,
-            'lines' => ['Patterns are different.', 'Pattern 1 only: "a"', 'Pattern 2 only: "c"'],
+            'lines' => ['Patterns are different.', 'Pattern 1 only : "a"', 'Pattern 2 only : "c"'],
             'matches' => ['a' => ['1'], 'c' => ['2'], 'b' => ['1', '2']],
         ];
         yield 'a first pattern wider than the second, no minimizer' => [
@@ -111,7 +128,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/a/',
             'options' => ['--method' => 'equivalence', '--minimizer' => '', '--determinizer' => 'subset'],
             'status' => Command::FAILURE,
-            'lines' => ['Patterns are different.', 'Pattern 1 only: "b"'],
+            'lines' => ['Patterns are different.', 'Pattern 1 only : "b"'],
             'matches' => ['b' => ['1']],
         ];
         yield 'an intersection, the indexed determinizer by its name' => [
@@ -119,7 +136,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/edit/',
             'options' => ['--determinizer' => 'subset_indexed'],
             'status' => Command::FAILURE,
-            'lines' => ['Conflict detected!', 'Example: "edit"'],
+            'lines' => ['Conflict detected!', 'Example : "edit"'],
             'matches' => ['edit' => ['1', '2']],
         ];
         yield 'an intersection, the indexed determinizer spelled with a dash' => [
@@ -127,7 +144,7 @@ final class CompareCommandTest extends TestCase
             'pattern2' => '/edit/',
             'options' => ['--determinizer' => 'Subset-Indexed'],
             'status' => Command::FAILURE,
-            'lines' => ['Conflict detected!', 'Example: "edit"'],
+            'lines' => ['Conflict detected!', 'Example : "edit"'],
             'matches' => ['edit' => ['1', '2']],
         ];
     }
@@ -138,13 +155,13 @@ final class CompareCommandTest extends TestCase
     #[Test]
     public function test_a_difference_one_way_prints_only_that_way(): void
     {
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
         $tester->execute(['pattern1' => '/a/', 'pattern2' => '/a|b/', '--method' => 'equivalence']);
         $display = $tester->getDisplay();
 
         $this->assertSame(0, preg_match('/^(?:a)$/', 'b'));
         $this->assertSame(1, preg_match('/^(?:a|b)$/', 'b'));
-        $this->assertStringContainsString('Pattern 2 only: "b"', $display);
+        $this->assertStringContainsString('Pattern 2 only : "b"', $display);
         $this->assertStringNotContainsString('Pattern 1 only', $display);
     }
 
@@ -159,7 +176,7 @@ final class CompareCommandTest extends TestCase
             $this->assertSame(preg_match('/^(?:foo|bar)$/', $subject), preg_match('/^(?:bar|foo)$/', $subject), 'Oracle: "'.$subject.'"');
         }
 
-        $tester = new CommandTester(new CompareCommand(Regex::create()));
+        $tester = new CommandTester(new CompareCommand());
 
         $this->assertSame(Command::SUCCESS, $tester->execute(['pattern1' => '/foo|bar/', 'pattern2' => '/bar|foo/', '--method' => 'subset']));
         $display = $tester->getDisplay();

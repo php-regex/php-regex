@@ -236,10 +236,6 @@ return [
     'src/Symfony/Command/LintCommand.php' => [
         'PHPRegex\Symfony\Command\LintCommand::stringList()' => ['host-return', 1],
     ],
-    'src/Symfony/Command/CompareCommand.php' => [
-        'PHPRegex\Symfony\Command\CompareCommand::resolveDeterminizationAlgorithm()' => ['host-return', 1],
-        'PHPRegex\Symfony\Command\CompareCommand::resolveMinimizationAlgorithm()' => ['host-return', 1],
-    ],
     'src/Symfony/Extractor/ValidatorPatternSource.php' => [
         'PHPRegex\Symfony\Extractor\ValidatorPatternSource::patterns()' => ['reflection-sink', 1],
     ],

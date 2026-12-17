@@ -31,6 +31,7 @@
     ],
     "require": {
         "php": ">=8.1",
+        "php-regex/regex-automata": "self.version",
         "php-regex/regex-explain": "self.version",
         "php-regex/regex-generator": "self.version",
         "php-regex/regex-linter": "self.version",
@@ -38,6 +39,9 @@
         "php-regex/regex-parser": "self.version",
         "php-regex/regex-redos": "self.version",
         "php-regex/regex-transpiler": "self.version"
+    },
+    "suggest": {
+        "symfony/console": "To declare regex:explain, regex:compare and regex:transpile in a Symfony console, as the Symfony bridge does."
     },
     "autoload": {
         "psr-4": {

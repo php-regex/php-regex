@@ -68,7 +68,7 @@ final class CompareDeterminizerNameTest extends TestCase
         [$exitCode, $display] = self::compare(['--determinizer=powerset']);
 
         $this->assertSame(2, $exitCode);
-        $this->assertStringContainsString('Invalid value for --determinizer. Use subset or subset_indexed.', $display);
+        $this->assertStringContainsString("Invalid value for --determinizer: 'powerset'. Use subset or subset_indexed.", $display);
     }
 
     #[Test]

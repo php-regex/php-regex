@@ -32,26 +32,29 @@ vendor/bin/regex explain '/^\d{4}-\d{2}-\d{2}$/'
 
 **Output:**
 ```
-PHPRegex {{ site.data.product.version }} by Younes ENNAJI
+PHPRegex {{ site.data.product.version }}
 
 Runtime : PHP 8.4.27
-Command : explain
-Format  : console
+Target  : PHP 8.4.27, PCRE2 10.49 (running PHP)
 
   [1/2] Pattern
-  Pattern
       → /^\d{4}-\d{2}-\d{2}$/
 
   [2/2] Explanation
-Regex matches
-  Anchor: the start of the subject
-  Character Type: A digit [0-9], exactly 4 times
-  '-'
-  Character Type: A digit [0-9], exactly 2 times
-  '-'
-  Character Type: A digit [0-9], exactly 2 times
-  Anchor: the end of the subject, or just before a newline (\n) that ends it
+      Regex matches
+        Anchor: the start of the subject
+        Character Type: A digit [0-9], exactly 4 times
+        '-'
+        Character Type: A digit [0-9], exactly 2 times
+        '-'
+        Character Type: A digit [0-9], exactly 2 times
+        Anchor: the end of the subject, or just before a newline (\n) that ends it
 ```
+
+`explain`, `compare` and `transpile` print the banner of `lint`, the
+`Target` it judges for included, and their verdict as `lint` prints one:
+`PASS`, `FAIL` or `WARN`, a `WARN` exiting with 0. Symfony's `regex:explain`,
+`regex:compare` and `regex:transpile` print the same lines.
 
 ### Analyze a pattern
 
@@ -240,8 +243,8 @@ PHPRegex CLI provides these commands:
 | Option                | Description                       |
 |-----------------------|-----------------------------------|
 | `--ansi`              | Force ANSI colors                 |
-| `--no-ansi`           | Disable ANSI colors               |
-| `-q, --quiet`         | Suppress output; a JSON, GitHub, Checkstyle or JUnit report is still printed |
+| `--no-ansi`           | Disable ANSI colors; without either, a terminal gets colors, a pipe does not, and `NO_COLOR` turns them off, `FORCE_COLOR` on, `TERM=dumb` off, as in Symfony's console |
+| `-q, --quiet`         | Suppress output; a JSON, GitHub, Checkstyle or JUnit report, or `explain`'s HTML fragment, is still printed |
 | `--silent`            | Same as `--quiet`                 |
 | `--php-version <ver>` | Target PHP version for validation |
 | `--pcre-version <ver>` | Target [PCRE2](regex-in-php.md#what-is-pcre) release (the regex engine PHP bundles) for validation, as `10.42` |
@@ -258,15 +261,15 @@ follows is read as the pattern even when it starts with `-`.
 - `console`, the rendering for a terminal, is the default of every command
   that takes `--format`, save two: `highlight` defaults to `auto`, which
   picks `console` in a terminal, and `graph` defaults to `dot`;
-- `json`: `analyze`, `debug`, `explain`, `format`, `generate`, `lint`,
-  `redos`, `transpile` and `validate`;
+- `json`: `analyze`, `compare`, `debug`, `explain`, `format`, `generate`,
+  `lint`, `redos`, `transpile` and `validate`;
 - `github`, `checkstyle` and `junit`: `lint` only;
 - `html`: `explain` and `highlight`;
 - `svg`: `diagram`;
 - `dot` (the default), `graphviz` or `mermaid`: `graph`.
 
-`parse` and `compare` print one rendering and take no `--format`: giving them
-one is a usage error. So is an unknown value, and the error names the values
+`parse` prints one rendering and takes no `--format`: giving it one is a
+usage error. So is an unknown value, and the error names the values
 the command takes.
 
 ### Exit Codes
@@ -2270,8 +2273,8 @@ pattern.
 | Command                                      | Exits with 1 when                                                                  |
 |----------------------------------------------|------------------------------------------------------------------------------------|
 | `lint`                                       | A pattern does not compile, a ReDoS verdict reproduced at high or above, or a lint rule of error severity fires (warnings and infos alone leave 0), unless `--generate-baseline` writes them to a baseline, which leaves 0; or the files cannot be read; or a worker fails or exits |
-| `validate`, `parse --validate`, `analyze`    | The pattern is invalid, or a later version of a range named with `--php-version` refuses it |
-| `parse`, `explain`, `diagram`, `highlight`   | The pattern does not parse, or a later version of a range named with `--php-version` refuses it |
+| `validate`, `parse --validate`, `analyze`, `explain` | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, or a later version of a range named with `--php-version` refuses it |
+| `parse`, `diagram`, `highlight`              | The pattern does not parse, or a later version of a range named with `--php-version` refuses it |
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |

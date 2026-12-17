@@ -6,6 +6,9 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * Requires `php-regex/regex-automata`, and suggests `symfony/console`: the
+   package holds the console commands `explain`, `compare` and `transpile`
+   the `regex` command and the Symfony bridge run.
  * `highlight()` shows the pattern as it is written, an invalid one included,
    takes a `HighlightTheme` (`auto`, `dark`, `light`) for the console, and
    writes `rx-*` HTML classes, which `highlightStylesheet()` colours.
