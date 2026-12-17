@@ -111,6 +111,9 @@ final class JsonContract
         // regex format --format=json
         'format' => ['pattern', 'formatted', 'changed', 'refusal', 'target', 'range'],
 
+        // regex generate --format=json
+        'generate' => ['pattern', 'samples', 'encoding', 'near_miss', 'seed', 'min_length', 'max_length', 'target', 'range'],
+
         // regex validate --format=json
         'validate' => ['pattern', 'validation', 'target', 'range'],
 
@@ -180,6 +183,7 @@ final class JsonContract
         'debug.target' => 'lint.target',
         'explain.target' => 'lint.target',
         'format.target' => 'lint.target',
+        'generate.target' => 'lint.target',
         'redos.target' => 'lint.target',
         'validate.target' => 'lint.target',
         'transpile.target' => 'lint.target',
@@ -187,6 +191,7 @@ final class JsonContract
         'debug.range[]' => 'range_point',
         'explain.range[]' => 'range_point',
         'format.range[]' => 'range_point',
+        'generate.range[]' => 'range_point',
         'redos.range[]' => 'range_point',
         'redos.safe_range[]' => 'range_point',
         'transpile.range[]' => 'range_point',

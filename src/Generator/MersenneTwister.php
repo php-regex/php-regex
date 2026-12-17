@@ -67,6 +67,14 @@ final class MersenneTwister
 
     private int $next = self::N;
 
+    /**
+     * The words a seed starts from, kept by the own engine so that it
+     * starts again without computing them.
+     *
+     * @var array<int, int>|null
+     */
+    private ?array $first = null;
+
     private readonly string $engine;
 
     private readonly ?Randomizer $randomizer;
@@ -78,7 +86,7 @@ final class MersenneTwister
      *                            on a PHP whose integers hold 32 bits the
      *                            RANDOMIZER when it has one, else the HOST
      */
-    public function __construct(?int $seed = null, ?string $engine = null)
+    public function __construct(private readonly ?int $seed = null, ?string $engine = null)
     {
         $engine ??= \PHP_INT_SIZE >= 8 ? self::OWN : (class_exists(Randomizer::class) ? self::RANDOMIZER : self::HOST);
         if (!\in_array($engine, [self::OWN, self::RANDOMIZER, self::HOST], true)) {
@@ -88,21 +96,44 @@ final class MersenneTwister
             throw new \LogicException('The own engine holds 32-bit words, which an integer of this PHP cannot: ask for the randomizer or the host.');
         }
         $this->engine = $engine;
-        $this->randomizer = self::RANDOMIZER === $engine ? new Randomizer(new Mt19937($seed)) : null;
+        $this->randomizer = self::RANDOMIZER === $engine ? new Randomizer(new Mt19937($this->seed)) : null;
         if (self::HOST === $engine) {
-            null === $seed ? mt_srand() : mt_srand($seed, \MT_RAND_MT19937);
+            null === $this->seed ? mt_srand() : mt_srand($this->seed, \MT_RAND_MT19937);
         }
         if (self::OWN !== $engine) {
             return;
         }
 
-        $this->state[0] = ($seed ?? random_int(0, self::WORD)) & self::WORD;
+        $this->state[0] = ($this->seed ?? random_int(0, self::WORD)) & self::WORD;
         for ($i = 1; $i < self::N; $i++) {
             $previous = $this->state[$i - 1];
             $this->state[$i] = (1812433253 * ($previous ^ ($previous >> 30)) + $i) & self::WORD;
         }
 
         $this->reload();
+        if (null !== $this->seed) {
+            $this->first = $this->state;
+        }
+    }
+
+    /**
+     * A twister that starts again from the seed this one was built with,
+     * and draws the numbers this one drew first; this one goes on from
+     * where it stands. The own engine copies the words the seed starts
+     * from, where a new twister computes them. Built with no seed, there is
+     * none to start again from: another random twister is given.
+     */
+    public function again(): self
+    {
+        if (null === $this->first) {
+            return new self($this->seed, $this->engine);
+        }
+
+        $again = clone $this;
+        $again->state = $this->first;
+        $again->next = 0;
+
+        return $again;
     }
 
     /**
@@ -116,22 +147,29 @@ final class MersenneTwister
             throw new SampleGenerationException(\sprintf('Cannot draw a number among more than 2^32 values, from %d to %d.', $min, $max));
         }
 
-        if (null !== $this->randomizer) {
-            return $this->randomizer->getInt($min, $max);
-        }
-        if (self::HOST === $this->engine) {
-            return mt_rand($min, $max);
+        if (self::OWN !== $this->engine) {
+            return $this->randomizer?->getInt($min, $max) ?? mt_rand($min, $max);
         }
 
+        // The next word, tempered, as word() gives it: every sample draws
+        // here, and the call is most of what a draw costs.
+        if ($this->next >= self::N) {
+            $this->reload();
+        }
+        $word = $this->state[$this->next++];
+        $word ^= $word >> 11;
+        $word ^= ($word << 7) & 0x9D2C5680;
+        $word ^= ($word << 15) & 0xEFC60000;
+        $word ^= $word >> 18;
+
         $span = $max - $min;
-        $word = $this->word();
         if (self::WORD === $span) {
             return $min + $word;
         }
 
         $count = $span + 1;
-        if (0 === ($count & ($count - 1))) {
-            return $min + ($word & ($count - 1));
+        if (0 === ($count & $span)) {
+            return $min + ($word & $span);
         }
 
         $limit = self::WORD - (self::WORD % $count) - 1;
@@ -169,11 +207,23 @@ final class MersenneTwister
      */
     private function reload(): void
     {
-        for ($i = 0; $i < self::N; $i++) {
-            $mixed = ($this->state[$i] & 0x80000000) | ($this->state[($i + 1) % self::N] & 0x7FFFFFFF);
-            $this->state[$i] = $this->state[($i + self::M) % self::N] ^ ($mixed >> 1) ^ (0 === ($mixed & 1) ? 0 : 0x9908B0DF);
+        // In three runs, so that no place is counted round the end: the
+        // word 397 places on lies ahead for the first 227, behind for the
+        // rest, and the last word mixes with the first.
+        $state = $this->state;
+        $ahead = self::N - self::M;
+        for ($i = 0; $i < $ahead; $i++) {
+            $mixed = ($state[$i] & 0x80000000) | ($state[$i + 1] & 0x7FFFFFFF);
+            $state[$i] = $state[$i + self::M] ^ ($mixed >> 1) ^ (0 === ($mixed & 1) ? 0 : 0x9908B0DF);
         }
+        for (; $i < self::N - 1; $i++) {
+            $mixed = ($state[$i] & 0x80000000) | ($state[$i + 1] & 0x7FFFFFFF);
+            $state[$i] = $state[$i - $ahead] ^ ($mixed >> 1) ^ (0 === ($mixed & 1) ? 0 : 0x9908B0DF);
+        }
+        $mixed = ($state[self::N - 1] & 0x80000000) | ($state[0] & 0x7FFFFFFF);
+        $state[self::N - 1] = $state[self::M - 1] ^ ($mixed >> 1) ^ (0 === ($mixed & 1) ? 0 : 0x9908B0DF);
 
+        $this->state = $state;
         $this->next = 0;
     }
 }

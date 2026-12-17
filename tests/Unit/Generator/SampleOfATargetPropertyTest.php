@@ -63,4 +63,31 @@ final class SampleOfATargetPropertyTest extends TestCase
 
         $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
     }
+
+    /**
+     * A name the running engine reads otherwise is spelled again for it,
+     * but not beside a quoted text, where the name may be the quoted one.
+     * PHP 8.1 reads "\p{Han}" as the script alone, and an engine from
+     * PCRE2 10.40 as the script extensions: it has no sample to check.
+     */
+    #[Test]
+    public function test_a_property_beside_a_quoted_text_is_not_spelled_for_another_engine(): void
+    {
+        $pattern = '/\p{Han}\Qab\E/u';
+        $regex = Regex::create(['cache' => null, 'php_version' => '8.1', 'pcre_version' => '10.39']);
+        $readsOtherwise = PcreTarget::runtime()->supports(PcreFeature::LoosePropertyNames);
+
+        try {
+            $sample = $regex->generate($pattern);
+        } catch (SampleGenerationException $e) {
+            $this->assertSame(ErrorCode::GenerateNoMatch, $e->errorCode);
+            $this->assertStringContainsString('has no name for a property of it as PCRE2 10.39 reads it.', $e->getMessage());
+            $this->assertTrue($readsOtherwise, 'Only an engine that reads the name otherwise gives no sample.');
+
+            return;
+        }
+
+        $this->assertFalse($readsOtherwise);
+        $this->assertSame(1, preg_match($pattern, $sample), json_encode($sample, \JSON_THROW_ON_ERROR));
+    }
 }

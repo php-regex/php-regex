@@ -37,7 +37,7 @@ final class PublicSurface
         'Explain' => [
             'TextExplainer', 'HtmlExplainer', 'AsciiTreeRenderer', 'MermaidRenderer', 'RailroadSvgRenderer',
         ],
-        'Generator' => ['SampleGenerator', 'TestCaseGenerator', 'Exception/SampleGenerationException'],
+        'Generator' => ['SampleGenerator', 'TestCaseGenerator', 'Faker/SampleProvider', 'Exception/SampleGenerationException'],
         'Infection' => ['Mutator/RegexQuantifier', 'Mutator/RegexAnchor', 'Mutator/RegexCharClass', 'Mutator/RegexAlternation', 'Mutator/RegexFlag', 'Mutator/RegexEscape'],
         'LanguageServer' => [],
         'Mcp' => [

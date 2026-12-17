@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit;
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\Exception\SyntaxErrorException;
 use PHPRegex\Tests\Support\CpuClock;
 use PHPRegex\Tests\Support\PcreGates;
@@ -272,6 +273,178 @@ final class RegexGenerateTest extends TestCase
 
         $this->expectException(SampleGenerationException::class);
         Regex::create()->generate('/(?1)a/');
+    }
+
+    /**
+     * The lengths bound the sample, counted as the pattern counts them: in
+     * characters under "u", in bytes otherwise.
+     */
+    #[Test]
+    public function test_a_sample_holds_the_length_asked_for(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+
+        $sample = $regex->generate('/^\w+$/', 12, 12);
+        $short = $regex->generate('/^[a-z]*$/', maxLength: 2);
+        $letters = $regex->generate('/^\p{Lu}+$/u', 5, 5);
+
+        $this->assertSame(1, preg_match('/^\w+$/', $sample));
+        $this->assertSame(12, \strlen($sample));
+        $this->assertSame(1, preg_match('/^[a-z]*$/', $short));
+        $this->assertLessThanOrEqual(2, \strlen($short));
+        $this->assertSame(1, preg_match('/^\p{Lu}+$/u', $letters));
+        $this->assertSame(5, mb_strlen($letters, 'UTF-8'));
+
+        try {
+            $regex->generate('/a+/', 5, 2);
+            $this->fail('Wrong lengths were taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidLength, $exception->errorCode);
+            $this->assertSame('The most a sample of /a+/ holds cannot be below the fewest: 5 to 2 was asked for.', $exception->getMessage());
+        }
+    }
+
+    /**
+     * Oracle: "/^(?:a|b|c)$/" matches three strings and no other.
+     */
+    #[Test]
+    public function test_distinct_samples_are_no_two_alike(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+
+        $samples = $regex->generateDistinct('/^\d{2}$/', 10);
+        $bounded = $regex->generateDistinct('/^[a-z]+$/', 4, 3, 3);
+
+        $this->assertCount(10, $samples);
+        $this->assertSame($samples, array_values(array_unique($samples)));
+        foreach ($samples as $sample) {
+            $this->assertSame(1, preg_match('/^\d{2}$/', $sample));
+        }
+        $this->assertCount(4, array_unique($bounded));
+        foreach ($bounded as $sample) {
+            $this->assertSame(1, preg_match('/^[a-z]{3}$/', $sample));
+        }
+        $this->assertSame([], $regex->generateDistinct('/^\d{2}$/', 0));
+
+        foreach (['a', 'b', 'c'] as $only) {
+            $this->assertSame(1, preg_match('/^(?:a|b|c)$/', $only));
+        }
+        $this->assertSame(0, preg_match('/^(?:a|b|c)$/', 'd'));
+
+        try {
+            $regex->generateDistinct('/^\d{2}$/', -1);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
+        }
+
+        try {
+            $regex->generateDistinct('/^(?:a|b|c)$/', 5);
+            $this->fail('Five samples were drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame('Only 3 different samples matching /^(?:a|b|c)$/ were found, 5 were asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+        }
+    }
+
+    /**
+     * Oracle: "/.*\/s" matches every string, so it has no near miss.
+     */
+    #[Test]
+    public function test_a_near_miss_is_a_string_the_pattern_refuses(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+
+        $nearMiss = $regex->generateNearMiss('/^[A-Z]{3}-\d{4}$/');
+        $ofALength = $regex->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 8, 8);
+
+        $this->assertSame(0, preg_match('/^[A-Z]{3}-\d{4}$/', $nearMiss), var_export($nearMiss, true));
+        $this->assertSame(0, preg_match('/^[A-Z]{3}-\d{4}$/', $ofALength), var_export($ofALength, true));
+        $this->assertSame(8, \strlen($ofALength));
+
+        $this->assertSame(1, preg_match('/.*/s', "\n"));
+
+        try {
+            $regex->generateNearMiss('/.*/s');
+            $this->fail('A near miss was drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringContainsString('No near miss of /.*/s was found: it matches every string', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateNoNearMiss, $exception->errorCode);
+        }
+    }
+
+    /**
+     * Oracle: "/^(?:a|b)$/" matches "a" and "b"; one edit away, it
+     * refuses a handful of strings and not four hundred.
+     */
+    #[Test]
+    public function test_near_misses_are_no_two_alike(): void
+    {
+        $regex = Regex::create(['cache' => null]);
+
+        $nearMisses = $regex->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 10);
+        $bounded = $regex->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 4, 9, 9);
+
+        $this->assertCount(10, $nearMisses);
+        $this->assertSame($nearMisses, array_values(array_unique($nearMisses)));
+        foreach ([...$nearMisses, ...$bounded] as $nearMiss) {
+            $this->assertSame(0, preg_match('/^[A-Z]{3}-\d{4}$/', $nearMiss), var_export($nearMiss, true));
+        }
+        $this->assertCount(4, array_unique($bounded));
+        $this->assertSame([9, 9, 9, 9], array_map(strlen(...), $bounded));
+        $this->assertSame([], $regex->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 0));
+
+        try {
+            $regex->generateNearMisses('/^[A-Z]{3}-\d{4}$/', -1);
+            $this->fail('A negative count was taken.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertSame(ErrorCode::GenerateInvalidCount, $exception->errorCode);
+        }
+
+        $this->assertSame([1, 1, 0], [preg_match('/^(?:a|b)$/', 'a'), preg_match('/^(?:a|b)$/', 'b'), preg_match('/^(?:a|b)$/', 'ab')]);
+
+        try {
+            $regex->generateNearMisses('/^(?:a|b)$/', 400, 0, 1);
+            $this->fail('Four hundred near misses were drawn.');
+        } catch (SampleGenerationException $exception) {
+            $this->assertStringEndsWith('of /^(?:a|b)$/ were found, 400 were asked for.', $exception->getMessage());
+            $this->assertSame(ErrorCode::GenerateTooFew, $exception->errorCode);
+        }
+    }
+
+    /**
+     * Each entry point reads the pattern with the parser of the instance,
+     * for its target: a limit set on the instance stops all three, and so
+     * does a target that has no such syntax, as PCRE2 10.44 has no
+     * "(?[...])".
+     *
+     * @param \Closure(Regex, string): mixed $draw
+     */
+    #[Test]
+    #[DataProvider('provideEntryPoints')]
+    public function test_every_entry_point_reads_the_pattern_as_the_instance_does(\Closure $draw): void
+    {
+        try {
+            $draw(Regex::create(['cache' => null, 'max_pattern_length' => 8]), '/^[a-z]{3}$/');
+            $this->fail('The limit of the instance was not applied.');
+        } catch (ResourceLimitException $exception) {
+            $this->assertStringContainsString('exceeds the maximum length of 8 bytes', $exception->getMessage());
+        }
+
+        $this->expectException(SyntaxErrorException::class);
+
+        $draw(Regex::create(['cache' => null, 'pcre_version' => '10.44']), '/(?[ [ab] - [a] ])/');
+    }
+
+    /**
+     * @return iterable<string, array{draw: \Closure(Regex, string): mixed}>
+     */
+    public static function provideEntryPoints(): iterable
+    {
+        yield 'generate()' => ['draw' => static fn (Regex $regex, string $pattern): string => $regex->generate($pattern)];
+        yield 'generateDistinct()' => ['draw' => static fn (Regex $regex, string $pattern): array => $regex->generateDistinct($pattern, 2)];
+        yield 'generateNearMiss()' => ['draw' => static fn (Regex $regex, string $pattern): string => $regex->generateNearMiss($pattern)];
+        yield 'generateNearMisses()' => ['draw' => static fn (Regex $regex, string $pattern): array => $regex->generateNearMisses($pattern, 2)];
     }
 
     /**

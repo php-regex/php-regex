@@ -542,7 +542,7 @@ echo $sample, PHP_EOL; // e.g. Word12
 
 Visiting the tree draws a sample from the tree alone: an assertion, a condition or a
 backreference can make it one the engine does not match (`/(?!^)a/` draws `a`). `generate()`
-draws again and checks each sample with the running engine, as `Regex::generate()` does, and
+draws again and checks each sample with PCRE2's interpreter, as `Regex::generate()` does, and
 throws `SampleGenerationException` when none matches. It reads and judges the pattern with the
 parser the generator was built with, the first argument of
 `new SampleGenerator(?RegexParser $parser = null, int $maxRepetition = 3, ?int $seed = null)`,
@@ -560,9 +560,12 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 ### TestCaseGenerator
 
 **Purpose:** Generates test cases for the pattern, useful for QA tooling. Every case is
-checked against the running engine: `preg_match()` gives 1 on each matching case and 0 on each
-non-matching one. A pattern the engine refuses has no case, and one that matches every subject
-(`/a*/`) has no non-matching case. No case is longer than 1,048,576 bytes, the longest sample
+checked by PCRE2's interpreter, the running one: it gives 1 on each matching case and 0 on each
+non-matching one, and the JIT, which `preg_match()` runs by default, answers otherwise in the
+cases the [API reference](../reference/api.md) lists for `generate()`. A pattern the engine refuses has no case, and one that matches every subject
+(`/a*/`) has no non-matching case. The non-matching cases start with one near miss, a matching
+case with one edit (a character removed, added or changed, or two neighbours swapped) which the
+engine refuses, ahead of the cases built from the pattern. No case is longer than 1,048,576 bytes, the longest sample
 `SampleGenerator` builds: `/^(?:a{65535}){100}$/` has no matching case. A matching case its
 heuristics miss, as `/^(a)\1$/`, is a sample `SampleGenerator::generate()` draws with the parser
 of `new TestCaseGenerator(?RegexParser $parser = null)`.
@@ -574,7 +577,7 @@ use PHPRegex\Generator\TestCaseGenerator;
 $ast = Regex::create()->parse('/\d{3}-\d{4}/');
 $cases = $ast->accept(new TestCaseGenerator());
 
-// ['matching' => ['000-0000'], 'non_matching' => ['00.000', '00.00000', '0000.000']]
+// ['matching' => ['000-0000'], 'non_matching' => ['000-000', '00.000', '00.00000']]
 ```
 
 ---

@@ -67,6 +67,13 @@ final class TestCaseGenerator extends AbstractNodeVisitor
     private const MAX_CASE_LENGTH = 1048576;
 
     /**
+     * The longest matching case a near miss is made of: each edit copies
+     * the case and has the engine read it, which costs a longer one more
+     * than a case is worth.
+     */
+    private const MAX_EDITED_LENGTH = 65536;
+
+    /**
      * Asks the running engine which characters a class holds, and checks
      * each case.
      */
@@ -86,9 +93,13 @@ final class TestCaseGenerator extends AbstractNodeVisitor
 
     /**
      * Visits a RegexNode and generates test cases for its pattern, each one
-     * checked against the running engine: preg_match() gives 1 on every
-     * matching case and 0 on every non-matching one. A pattern the engine
-     * refuses has no case.
+     * checked by PCRE2's interpreter, the running one: it gives 1 on every
+     * matching case and 0 on every non-matching one, where preg_match(),
+     * which runs the JIT by default, answers otherwise in the cases
+     * SampleGenerator::generate() lists. A pattern the engine
+     * refuses has no case. The non-matching cases start with one near
+     * miss, a matching case with one edit the engine refuses, and go on
+     * with the cases built from the pattern.
      *
      * @param RegexNode $node the `RegexNode` representing the entire regular expression
      *
@@ -122,7 +133,7 @@ final class TestCaseGenerator extends AbstractNodeVisitor
             $matching = $this->kept($pattern, [...$matching, ...$samples], true);
         }
 
-        $nonMatching = $this->kept($pattern, $candidates['non_matching'], false);
+        $nonMatching = $this->kept($pattern, [...$this->nearMiss($node, $pattern, $matching, $candidates['non_matching']), ...$candidates['non_matching']], false);
         if (\count($nonMatching) < self::MAX_SAMPLES) {
             // Strings near the matching ones, each checked the same way.
             $near = [''];
@@ -620,6 +631,47 @@ final class TestCaseGenerator extends AbstractNodeVisitor
         }
 
         return $joined;
+    }
+
+    /**
+     * One near miss: the first matching case that has one, with one edit,
+     * a character removed, added or changed, or two neighbours swapped,
+     * which the engine refuses. It is the string a rule that is too loose
+     * would take, and comes before what the heuristics build, none of
+     * which it repeats. The edits are drawn from a fixed seed: the cases
+     * of a pattern stay the same.
+     *
+     * A case past MAX_EDITED_LENGTH is not edited, and a case whose edits
+     * were all matched has no near miss.
+     *
+     * @param list<string>  $matching
+     * @param array<string> $built    the non-matching cases the heuristics built
+     *
+     * @return list<string> the near miss, or none
+     */
+    private function nearMiss(RegexNode $node, string $pattern, array $matching, array $built): array
+    {
+        if ([] === $matching) {
+            return [];
+        }
+
+        $edits = NearMissEdits::of(new PreparedPattern($node));
+        $twister = new MersenneTwister(1);
+        // A case the heuristics built is no near miss to add: it is read
+        // as a match, and the next edit is tried.
+        $matches = fn (string $edited): ?bool => \in_array($edited, $built, true) ? true : $this->engine->match($pattern, $edited)->matched;
+        foreach ($matching as $case) {
+            if (\strlen($case) > self::MAX_EDITED_LENGTH) {
+                continue;
+            }
+
+            $nearMiss = $edits->ofSample($case, 0, null, $twister->between(...), $matches);
+            if (null !== $nearMiss) {
+                return [$nearMiss];
+            }
+        }
+
+        return [];
     }
 
     /**

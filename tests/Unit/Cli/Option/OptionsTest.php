@@ -166,6 +166,27 @@ final class OptionsTest extends TestCase
         $this->assertSame('', self::declaration(Arguments::Pattern)->parse([])->argument());
     }
 
+    /**
+     * A command that reads "-" as the standard input reads it as a
+     * pattern after "--": the parsed command line says whether its first
+     * argument stood after the end of the options.
+     */
+    #[Test]
+    public function test_the_parsed_command_line_says_whether_its_argument_stood_after_the_end_of_the_options(): void
+    {
+        $declaration = self::declaration(Arguments::LoosePattern);
+
+        $this->assertSame('-', $declaration->parse(['-'])->argument());
+        $this->assertFalse($declaration->parse(['-'])->argumentIsLiteral());
+        $this->assertFalse($declaration->parse(['-', '--json'])->argumentIsLiteral());
+        $this->assertTrue($declaration->parse(['--', '-'])->argumentIsLiteral());
+        $this->assertTrue($declaration->parse(['--json', '--', '-'])->argumentIsLiteral());
+        $this->assertFalse($declaration->parse([])->argumentIsLiteral());
+        $this->assertFalse($declaration->parse(['--'])->argumentIsLiteral());
+        $this->assertFalse(self::declaration(Arguments::Patterns)->parse(['/a/', '--', '-'])->argumentIsLiteral(), 'The first argument stood before the end.');
+        $this->assertFalse(self::declaration(Arguments::Paths)->parse(['--', 'src'])->argumentIsLiteral(), 'No end of the options for paths.');
+    }
+
     #[Test]
     public function test_an_option_describes_how_it_is_spelled(): void
     {

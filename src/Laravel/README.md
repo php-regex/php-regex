@@ -127,7 +127,8 @@ echo $result->constructor, PHP_EOL; // new RegExp("^[a-z]+(?=\\d)(?=\\n?$)", "i"
 
 The facade mirrors the whole service: `create`, `fromOptions`, `parse`, `parseTolerant`, `parsePattern`, `parser`, `validate`,
 `analyze`, `lint`, `redos`, `optimize`, `transpile`, `explain`, `highlight`, `literals`, `captureShape`, `info`,
-`compatibility`, `generate`, `tokenize`, `target`, `cache`, `cacheStats` and `clearCaches`.
+`compatibility`, `generate`, `generateDistinct`, `generateNearMiss`, `generateNearMisses`, `patternsIn`, `tokenize`,
+`target`, `cache`, `cacheStats` and `clearCaches`.
 
 One of those calls bypasses the configured singleton: `Regex::create()` returns a fresh instance, so the cache
 store and the ReDoS ignore-list from `config/php-regex.php` do not apply to it.

@@ -27,12 +27,25 @@ final class ParsedOptions
     /**
      * @param list<ParsedOption> $options
      * @param list<string>       $arguments
+     * @param int|null           $endOfOptions how many arguments stood before the "--" that ended the options; null
+     *                                         where none did
      */
     public function __construct(
         public readonly array $options,
         public readonly array $arguments,
         public readonly ?string $error = null,
+        public readonly ?int $endOfOptions = null,
     ) {}
+
+    /**
+     * Whether the first argument stood after "--": it is then read as it
+     * is written, whatever a command reads into it elsewhere, as "-" for
+     * the standard input.
+     */
+    public function argumentIsLiteral(): bool
+    {
+        return 0 === $this->endOfOptions && [] !== $this->arguments;
+    }
 
     public function has(string $name): bool
     {

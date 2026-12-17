@@ -14,10 +14,12 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Unit\NodeVisitor;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\PreparedPattern;
 use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\CalloutNode;
+use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\CharLiteralNode;
 use PHPRegex\Parser\Node\CharLiteralType;
 use PHPRegex\Parser\Node\CharTypeNode;
@@ -27,12 +29,16 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\RangeNode;
+use PHPRegex\Parser\Node\RegexNode;
+use PHPRegex\Parser\Node\SequenceNode;
 use PHPRegex\Parser\Node\SubroutineNode;
 use PHPRegex\Parser\Node\VersionConditionNode;
+use PHPRegex\Parser\NodeVisitorInterface;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -107,6 +113,106 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         $this->assertSame('?', $result);
     }
 
+    /**
+     * Oracle: a surrogate is no character, mb_chr() gives none for it.
+     */
+    #[Test]
+    public function test_char_literal_of_a_surrogate_returns_question(): void
+    {
+        $this->assertFalse(mb_chr(0xD800, 'UTF-8'));
+
+        $result = (new CharLiteralNode('\\x{D800}', 0xD800, CharLiteralType::Unicode, 0, 0))->accept(new SampleGenerator());
+
+        $this->assertSame('?', $result);
+    }
+
+    /**
+     * A set is asked of the engine as the pattern writes it. One that
+     * refuses to be written with an exception of the library, in a tree
+     * built by hand, is asked nothing: a negated one gives the character
+     * it always gave, and one beside a word boundary keeps the character
+     * it drew.
+     */
+    #[Test]
+    public function test_a_set_that_cannot_be_written_keeps_what_it_drew(): void
+    {
+        $unwritten = new class implements NodeInterface {
+            public function accept(NodeVisitorInterface $visitor): string
+            {
+                if ($visitor instanceof SampleGenerator) {
+                    return '-';
+                }
+
+                throw new SampleGenerationException('This node is not written.');
+            }
+
+            public function getStartPosition(): int
+            {
+                return 0;
+            }
+
+            public function getEndPosition(): int
+            {
+                return 0;
+            }
+
+            public function getChildren(): array
+            {
+                return [];
+            }
+        };
+
+        $negated = new RegexNode(new CharClassNode($unwritten, true, 0, 0), '', '/', 0, 0);
+        $this->assertSame('!', $negated->accept(new SampleGenerator(seed: 1)));
+
+        // "-\b[...]": a word character is asked of the set, which drew none.
+        $afterBoundary = new SequenceNode([new LiteralNode('-', 0, 1), new AssertionNode('b', 1, 3), new CharClassNode($unwritten, false, 3, 6)], 0, 6);
+        $this->assertSame('--', (new RegexNode($afterBoundary, '', '/', 0, 6))->accept(new SampleGenerator(seed: 1)));
+
+        // "[...]\b-": the set would end with a word character, and drew none.
+        $beforeBoundary = new SequenceNode([new CharClassNode($unwritten, false, 0, 3), new AssertionNode('b', 3, 5), new LiteralNode('-', 5, 6)], 0, 6);
+        $this->assertSame('--', (new RegexNode($beforeBoundary, '', '/', 0, 6))->accept(new SampleGenerator(seed: 1)));
+    }
+
+    /**
+     * Any other failure of a node is no set that cannot be written: it is
+     * a fault of the tree, and is told as it is.
+     */
+    #[Test]
+    public function test_a_node_that_fails_otherwise_is_not_read_as_unwritten(): void
+    {
+        $broken = new class implements NodeInterface {
+            public function accept(NodeVisitorInterface $visitor): string
+            {
+                if ($visitor instanceof SampleGenerator) {
+                    return '-';
+                }
+
+                throw new \LogicException('This node is broken.');
+            }
+
+            public function getStartPosition(): int
+            {
+                return 0;
+            }
+
+            public function getEndPosition(): int
+            {
+                return 0;
+            }
+
+            public function getChildren(): array
+            {
+                return [];
+            }
+        };
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('This node is broken.');
+
+        (new RegexNode(new CharClassNode($broken, true, 0, 0), '', '/', 0, 0))->accept(new SampleGenerator(seed: 1));
+    }
+
     #[Test]
     public function test_subroutine_recursion_depth_returns_empty(): void
     {
@@ -114,7 +220,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
         $maxDepth = (new \ReflectionClass(SampleGenerator::class))->getConstant('MAX_RECURSION_DEPTH');
 
         $this->setPrivate($generator, 'recursionDepth', $maxDepth);
-        $this->setPrivate($generator, 'rootPattern', new LiteralNode('a', 0, 0));
+        $this->setPrivate($generator, 'pattern', new PreparedPattern(new RegexNode(new LiteralNode('a', 0, 0), '', '/', 0, 0)));
 
         $result = (new SubroutineNode('1', '1', 0, 0))->accept($generator);
 
@@ -125,7 +231,7 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     public function test_subroutine_unresolved_reference_throws(): void
     {
         $generator = new SampleGenerator();
-        $this->setPrivate($generator, 'rootPattern', new LiteralNode('a', 0, 0));
+        $this->setPrivate($generator, 'pattern', new PreparedPattern(new RegexNode(new LiteralNode('a', 0, 0), '', '/', 0, 0)));
 
         $this->expectException(SampleGenerationException::class);
         $this->expectExceptionMessageIsOrContains('Sample generation for subroutines is not supported.');
@@ -241,39 +347,33 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     #[Test]
     public function test_collect_groups_handles_define(): void
     {
-        $generator = new SampleGenerator();
         $group = new GroupNode(new LiteralNode('a', 0, 0), GroupType::Capturing, null, null, 0, 0);
         $define = new DefineNode($group, 0, 0);
 
-        $this->invokePrivate($generator, 'collectGroups', [$define]);
-
-        $map = $this->getPrivate($generator, 'groupIndexMap');
+        $map = (new PreparedPattern(new RegexNode($define, '', '/', 0, 0)))->groupsByNumber;
         $this->assertNotEmpty($map);
     }
 
     #[Test]
     public function test_resolve_subroutine_target_reference_cases(): void
     {
-        $generator = new SampleGenerator();
-        $root = new LiteralNode('root', 0, 4);
-        $this->setPrivate($generator, 'rootPattern', $root);
-
         // "(x)(a)(b)(?-1)": a relative call counts the groups opened before it.
         $groupFirst = new GroupNode(new LiteralNode('x', 1, 2), GroupType::Capturing, null, null, 0, 3);
         $groupOne = new GroupNode(new LiteralNode('a', 4, 5), GroupType::Capturing, null, null, 3, 6);
         $groupThree = new GroupNode(new LiteralNode('b', 7, 8), GroupType::Capturing, null, null, 6, 9);
-        $this->setPrivate($generator, 'groupIndexMap', [1 => $groupFirst, 2 => $groupOne, 3 => $groupThree]);
+        $root = new SequenceNode([$groupFirst, $groupOne, $groupThree], 0, 9);
+        $pattern = new PreparedPattern(new RegexNode($root, '', '/', 0, 9));
 
-        $numeric = $this->invokePrivate($generator, 'resolveSubroutineTarget', [new SubroutineNode('2', '2', 9, 13)]);
+        $numeric = $pattern->called(new SubroutineNode('2', '2', 9, 13));
         $this->assertSame($groupOne, $numeric);
 
-        $negative = $this->invokePrivate($generator, 'resolveSubroutineTarget', [new SubroutineNode('-1', '-1', 9, 13)]);
+        $negative = $pattern->called(new SubroutineNode('-1', '-1', 9, 13));
         $this->assertSame($groupThree, $negative);
 
-        $nullNegative = $this->invokePrivate($generator, 'resolveSubroutineTarget', [new SubroutineNode('-1', '-1', 0, 0)]);
+        $nullNegative = $pattern->called(new SubroutineNode('-1', '-1', 0, 0));
         $this->assertNull($nullNegative);
 
-        $rootReturn = $this->invokePrivate($generator, 'resolveSubroutineTarget', [new SubroutineNode('R', 'R', 0, 0)]);
+        $rootReturn = $pattern->called(new SubroutineNode('R', 'R', 0, 0));
         $this->assertSame($root, $rootReturn);
     }
 
@@ -292,12 +392,5 @@ final class SampleGeneratorEdgeCasesTest extends TestCase
     {
         $ref = new \ReflectionProperty($target, $property);
         $ref->setValue($target, $value);
-    }
-
-    private function getPrivate(object $target, string $property): mixed
-    {
-        $ref = new \ReflectionProperty($target, $property);
-
-        return $ref->getValue($target);
     }
 }
