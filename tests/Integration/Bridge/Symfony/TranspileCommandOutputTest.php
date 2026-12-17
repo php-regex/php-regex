@@ -15,7 +15,6 @@ namespace PHPRegex\Tests\Integration\Bridge\Symfony;
 
 use PHPRegex\Symfony\Command\TranspileCommand;
 use PHPRegex\Tests\Support\Newlines;
-use PHPRegex\Toolkit\Regex;
 use PHPRegex\Transpiler\Dialect;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,13 +34,13 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a+b/i', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('Transpilation Result', $display);
-        $this->assertStringContainsString('new RegExp("a+b", "i")', $display);
+        $this->assertStringContainsString("\n  [2/2] Transpilation\n      PASS Transpiled to JavaScript.\n", $display);
+        $this->assertStringContainsString('Constructor : new RegExp("a+b", "i")', $display);
     }
 
     /**
-     * The dialect is shown under its display name: "Target" is the PHP and
-     * the PCRE2 a pattern is checked for.
+     * The dialect is shown under its display name, in the banner's Dialect
+     * row: "Target" is the PHP and the PCRE2 a pattern is checked for.
      */
     #[Test]
     #[DataProvider('provideDialects')]
@@ -51,7 +50,7 @@ final class TranspileCommandOutputTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertStringContainsString("\n".$line."\n", Newlines::lf($display));
-        $this->assertStringNotContainsString('Target', $display);
+        $this->assertMatchesRegularExpression('/^Target  : PHP /m', Newlines::lf($display));
     }
 
     /**
@@ -59,14 +58,14 @@ final class TranspileCommandOutputTest extends TestCase
      */
     public static function provideDialects(): iterable
     {
-        yield 'JavaScript' => ['dialect' => 'js', 'line' => ' Dialect: JavaScript'];
-        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'line' => ' Dialect: HTML pattern attribute'];
-        yield 'Python' => ['dialect' => 'python', 'line' => ' Dialect: Python'];
+        yield 'JavaScript' => ['dialect' => 'js', 'line' => 'Dialect : JavaScript'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'line' => 'Dialect : HTML pattern attribute'];
+        yield 'Python' => ['dialect' => 'python', 'line' => 'Dialect : Python'];
     }
 
     /**
-     * The warnings and the notes of a translation each get their block, and
-     * a translation without one prints no empty block.
+     * The warnings and the notes of a translation each get their rows, and
+     * a translation without one prints no empty row.
      */
     #[Test]
     #[DataProvider('provideTranslationRemarks')]
@@ -87,21 +86,21 @@ final class TranspileCommandOutputTest extends TestCase
     {
         yield 'an octal escape converted, a warning' => [
             'pattern' => '/\o{101}/',
-            'block' => '[WARNING]',
-            'remark' => 'Converted octal escape to hex/Unicode escape for JavaScript.',
-            'absentBlock' => '[NOTE]',
+            'block' => 'WARN Transpiled to JavaScript with 1 warning.',
+            'remark' => 'Warning     : Converted octal escape to hex/Unicode escape for JavaScript.',
+            'absentBlock' => 'Note ',
         ];
         yield 'extended mode applied, a note' => [
             'pattern' => '/a b/x',
-            'block' => '[NOTE]',
-            'remark' => 'Applied /x (extended mode)',
-            'absentBlock' => '[WARNING]',
+            'block' => 'PASS Transpiled to JavaScript.',
+            'remark' => 'Note        : Applied /x (extended mode)',
+            'absentBlock' => 'Warning ',
         ];
     }
 
     /**
      * Without u "\S" takes one byte in PCRE and one character in JavaScript:
-     * the warning gets its block, and under u there is none.
+     * the warning gets its row, and under u there is none.
      */
     #[Test]
     public function test_console_warns_of_a_set_that_takes_a_byte_without_u(): void
@@ -113,12 +112,13 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/^\S$/D', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('[WARNING] Without the u flag "\S" at offset 1 takes one byte in PCRE', $display);
+        $this->assertStringContainsString('Warning     : Without the u flag "\S" at offset 1 takes one byte in PCRE', $display);
 
         [$status, $display] = $this->transpile(['pattern' => '/^\S$/Du', '--dialect' => 'javascript']);
 
         $this->assertSame(0, $status);
-        $this->assertStringNotContainsString('[WARNING]', $display);
+        $this->assertStringNotContainsString('Warning ', $display);
+        $this->assertStringContainsString('PASS Transpiled to JavaScript.', $display);
     }
 
     /**
@@ -129,7 +129,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[DataProvider('provideFormats')]
     public function test_a_pattern_that_is_no_string_is_a_usage_error(string $format): void
     {
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $status = $tester->execute(['pattern' => ['/a/'], '--format' => $format]);
 
         $this->assertSame(2, $status);
@@ -160,7 +160,7 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/(?<=a+)b/']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('Lookbehind is unbounded. PCRE requires a bounded maximum length.', $display);
+        $this->assertStringContainsString('FAIL Invalid pattern: Lookbehind is unbounded. PCRE requires a bounded maximum length.', $display);
         $this->assertStringContainsString('Line 1: (?<=a+)b', $display);
         $this->assertStringContainsString('Hint: Use a bounded quantifier instead of "+".', $display);
     }
@@ -171,7 +171,7 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('Possessive quantifiers are not supported in JavaScript.', $display);
+        $this->assertStringContainsString('FAIL Transpile failed: Possessive quantifiers are not supported in JavaScript.', $display);
     }
 
     #[Test]
@@ -180,7 +180,7 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => 'perl']);
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString('perl', $display);
+        $this->assertSame("Error: Invalid value for --dialect: 'perl'. Use javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust or rs.\n", $display);
     }
 
     #[Test]
@@ -190,8 +190,8 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--format' => 'xml']);
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString('xml', $display);
-        $this->assertStringNotContainsString('Dialect:', $display);
+        $this->assertSame("Error: Invalid value for --format: 'xml'. Use console or json.\n", $display);
+        $this->assertStringNotContainsString('Dialect', $display);
     }
 
     #[Test]
@@ -228,8 +228,8 @@ final class TranspileCommandOutputTest extends TestCase
         [$status, $display] = $this->transpile(['pattern' => '/a/', '--dialect' => null]);
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString('Missing value for --dialect.', $display);
-        $this->assertStringNotContainsString('Transpilation Result', $display);
+        $this->assertSame("Error: Missing value for --dialect.\n", $display);
+        $this->assertStringNotContainsString('Transpilation', $display);
     }
 
     #[Test]
@@ -251,7 +251,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_the_dialect_option_lists_every_dialect(): void
     {
-        $definition = (new TranspileCommand(Regex::create()))->getDefinition();
+        $definition = (new TranspileCommand())->getDefinition();
 
         $this->assertSame('Dialect ('.implode(', ', Dialect::names()).')', $definition->getOption('dialect')->getDescription());
         $this->assertSame('d', $definition->getOption('dialect')->getShortcut());
@@ -266,7 +266,7 @@ final class TranspileCommandOutputTest extends TestCase
     #[Test]
     public function test_the_python_version_decides_what_is_carried(): void
     {
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
 
         $this->assertSame(1, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python']));
         $this->assertSame(0, $tester->execute(['pattern' => '/(?>a)b/', '--dialect' => 'python', '--python-version' => '3.11']));
@@ -288,7 +288,7 @@ final class TranspileCommandOutputTest extends TestCase
         $this->assertSame(1, preg_match('/ab*b|ab*c/', 'abbc', $match));
         $this->assertSame('abb', $match[0]);
 
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
 
         $this->assertSame(1, $tester->execute(['pattern' => '/[[:<:]]a/', '--dialect' => 'rust']));
         $this->assertSame(0, $tester->execute(['pattern' => '/[[:<:]]a/', '--dialect' => 'rust', '--rust-regex-version' => '1.10']));
@@ -301,10 +301,10 @@ final class TranspileCommandOutputTest extends TestCase
         $this->assertStringNotContainsString('Before 1.13.1', $tester->getDisplay());
 
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.8']));
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', $tester->getDisplay());
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.8'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", $tester->getDisplay());
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'python', '--rust-regex-version' => 'one']));
         $this->assertSame(2, $tester->execute(['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.010']));
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.010" given.', $tester->getDisplay());
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.010'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", $tester->getDisplay());
     }
 
     /**
@@ -314,7 +314,7 @@ final class TranspileCommandOutputTest extends TestCase
      */
     private function transpile(array $input, int $verbosity = OutputInterface::VERBOSITY_NORMAL): array
     {
-        $tester = new CommandTester(new TranspileCommand(Regex::create()));
+        $tester = new CommandTester(new TranspileCommand());
         $status = $tester->execute($input, ['verbosity' => $verbosity]);
 
         return [$status, $tester->getDisplay()];

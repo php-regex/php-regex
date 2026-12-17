@@ -212,6 +212,31 @@ final class Application
     }
 
     /**
+     * Whether the standard output gets colour when neither --ansi nor
+     * --no-ansi says, the environment read as Symfony's console reads it,
+     * so a command prints the same bytes in both (Symfony reads FORCE_COLOR
+     * from 7.2 on): NO_COLOR turns colour off, FORCE_COLOR turns it on, a
+     * pipe included; otherwise a terminal gets colour (see
+     * colourOnTerminal()), except under TERM=dumb. An empty value is no
+     * value.
+     *
+     * @internal
+     *
+     * @param array<string, string|false> $environment NO_COLOR, FORCE_COLOR and TERM, false when unset
+     */
+    public static function colourByDefault(array $environment, bool $terminal, bool $windows, bool $vt100): bool
+    {
+        if ('' !== (string) ($environment['NO_COLOR'] ?? '')) {
+            return false;
+        }
+        if ('' !== (string) ($environment['FORCE_COLOR'] ?? '')) {
+            return true;
+        }
+
+        return 'dumb' !== ($environment['TERM'] ?? false) && self::colourOnTerminal($terminal, $windows, $vt100);
+    }
+
+    /**
      * Whether the command line asks for JSON of a command that has a JSON
      * mode, or of a command it does not name: a command without one reports
      * in text whatever the command line holds.
@@ -319,7 +344,16 @@ final class Application
 
     private function shouldUseAnsi(?bool $forced): bool
     {
-        return $forced ?? self::colourOnTerminal(
+        // Where Symfony's console reads each: the two settings in $_SERVER
+        // first, TERM in the environment.
+        $environment = ['TERM' => getenv('TERM')];
+        foreach (['NO_COLOR', 'FORCE_COLOR'] as $name) {
+            $value = $_SERVER[$name] ?? getenv($name);
+            $environment[$name] = \is_string($value) ? $value : false;
+        }
+
+        return $forced ?? self::colourByDefault(
+            $environment,
             stream_isatty(\STDOUT),
             Path::onWindows(),
             \function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support(\STDOUT),

@@ -76,12 +76,14 @@ final class TranspileCommand extends Command
         }
 
         // The transpiler's own dialects, aliases included, as the regex
-        // command reads them; the JSON envelope carries its very message.
+        // command reads them; the JSON envelope carries its message.
         try {
             Dialect::fromName($dialect);
-        } catch (InvalidRegexOptionException $e) {
+        } catch (InvalidRegexOptionException) {
             if ('json' === $format) {
-                DocumentWriter::document($this->output, JsonDocument::error($e->getMessage(), JsonDocument::STAGE_USAGE));
+                $names = Dialect::names();
+                $last = array_pop($names);
+                DocumentWriter::document($this->output, JsonDocument::error(\sprintf("Invalid value for --dialect: '%s'. Use %s.", $dialect, [] === $names ? $last : implode(', ', $names).' or '.$last), JsonDocument::STAGE_USAGE));
             } else {
                 $this->error(\sprintf(
                     "Invalid dialect '%s'. Supported dialects: %s",

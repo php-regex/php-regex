@@ -112,9 +112,9 @@ final class ExitCodeContractTest extends TestCase
         yield 'transpile with an unknown --dialect' => [['transpile', '/a/', '--dialect=perl']];
         yield 'format with --width=0' => [['format', '/a/', '--width=0']];
         yield 'format with a --width that is not a number' => [['format', '/a/', '--width=abc']];
-        // Each prints its one rendering: --format is not an option of theirs.
+        // parse prints its one rendering: --format is not one of its options.
         yield 'parse with --format' => [['parse', '/a/', '--format=console']];
-        yield 'compare with --format' => [['compare', '/a/', '/b/', '--format=console']];
+        yield 'compare with an unknown --format' => [['compare', '/a/', '/b/', '--format=yaml']];
         yield 'diagram with an --output it cannot write' => [['diagram', '/a/', '--output=missing/dir/a.txt']];
         yield 'diagram with an SVG --output it cannot write' => [['diagram', '/a/', '--format=svg', '--output=missing/dir/a.svg']];
         yield 'graph with an --output it cannot write' => [['graph', '/a/', '--output=missing/dir/a.dot']];
@@ -261,6 +261,9 @@ final class ExitCodeContractTest extends TestCase
         // "a{2,1}" is refused by every PCRE2: the benchmark cannot compile
         // it, at the floor of a range as at a single version.
         yield 'redos on a pattern the target refuses' => [['redos', '/a{2,1}/']];
+        // explain only explains what PHP runs, as in its JSON document.
+        yield 'explain on a pattern the target refuses' => [['explain', '/a{2,1}/']];
+        yield 'explain on a pattern the floor of a --php-version range refuses' => [['--php-version=>=8.1', 'explain', '/a{2,1}/']];
         yield 'redos on a pattern the floor of a --php-version range refuses' => [['--php-version=>=8.1', 'redos', '/a{2,1}/']];
         yield 'validate on a pattern a later PHP of the --php-version range refuses, as JSON' => [['--php-version=>=8.1', 'validate', '/(?<=a\\Kb)c/', '--format=json']];
     }
@@ -318,13 +321,15 @@ final class ExitCodeContractTest extends TestCase
         yield 'validate on a pattern a later PHP of the range parses differently' => [['--php-version=>=8.1', 'validate', '/a{,3}/']];
         // A pattern the floor refuses keeps the exit code these commands
         // give it at a single version: they print what they read of it.
-        foreach (['explain', 'parse', 'diagram', 'format', 'highlight', 'graph'] as $command) {
+        foreach (['parse', 'diagram', 'format', 'highlight', 'graph'] as $command) {
             yield $command.' on a pattern the target refuses' => [[$command, '/a{2,1}/']];
             yield $command.' on a pattern the floor of a --php-version range refuses' => [['--php-version=>=8.1', $command, '/a{2,1}/']];
         }
         yield 'format on a pattern the floor of a --php-version range refuses, as JSON' => [['--php-version=>=8.1', 'format', '/a{2,1}/', '--format=json']];
         yield 'compare --method=subset on a subset' => [['compare', '/a/', '/a|b/', '--method=subset']];
         yield 'compare --method=equivalence on equivalent patterns' => [['compare', '/a/', '/a/', '--method=equivalence']];
+        yield 'compare as JSON' => [['compare', '/a/', '/b/', '--format=json']];
+        yield 'compare with --format=console' => [['compare', '/a/', '/b/', '--format=console']];
         yield 'diagram written to a file' => [['diagram', '/a/', '--output=a.txt']];
         yield 'graph written to a file' => [['graph', '/a/', '--output=a.dot']];
         yield 'transpile as JSON' => [['transpile', '/a/', '--format=json']];

@@ -136,16 +136,12 @@ final class PackageManifestTest extends TestCase
         // CLI spells its stderr warnings and errors as the console report,
         // and a caret snippet for the terminal, its caret kept aligned.
         'Cli' => [
-            // A pattern shown without colours is the highlighter's plain
-            // text.
-            'Explain\Highlighter\Highlighter',
             'Automata\Model\Nfa', 'Automata\Model\NfaState', 'Automata\Transform\HirToNfaTransformer',
             'LanguageServer\Server', 'Linter\AnalysisService',
             'Linter\Config\LintArguments', 'Linter\Config\LintConfigLoader', 'Linter\Config\LintDefaultsBuilder',
             'Linter\Config\LintExtractorFactory', 'Linter\Config\ProjectTarget',
-            // The commands that read one pattern judge and word a range as
-            // lint does.
-            'Linter\RangeFindings', 'Linter\RangePoints',
+            // The commands that read one pattern judge a range as lint does.
+            'Linter\RangePoints',
             // The documents name the engine that ran as the lint report does.
             'Linter\PcreRuntimeInfo',
             'Linter\Extraction\InteropPresets',
@@ -165,6 +161,11 @@ final class PackageManifestTest extends TestCase
             'Parser\Exception\Snippet',
             'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre', 'Parser\Text\NearMiss', 'Parser\Text\Path',
             'Parser\Syntax\PatternParser', 'Redos\Heatmap', 'Redos\InputGenerator',
+            // explain, compare and transpile are the runners the bridges run,
+            // and the commands that read one pattern judge it in their range.
+            'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
+            'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\PatternDisplay', 'Toolkit\Console\TargetRange',
+            'Toolkit\Console\TranspileCommandRunner',
         ],
         // The highlighter reads a pattern with the lexer, the tokens it read
         // before a failure included, and the mode a leading "(*UTF)" sets.
@@ -351,11 +352,26 @@ final class PackageManifestTest extends TestCase
             'Parser\Syntax\StartOptions',
             // A port is digits in any locale.
             'Parser\Text\Ascii',
+            // regex:explain, regex:compare and regex:transpile run the
+            // commands of the regex binary: one implementation, one output.
+            'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
+            'Toolkit\Console\ConsoleIo', 'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\TargetRange',
+            'Toolkit\Console\TranspileCommandRunner',
         ],
         // The HTML pattern attribute takes no flag: /i is spelled out
         // with the characters the running PCRE takes for each atom.
-        // highlight() writes a pattern with the explain package's highlighter.
-        'Toolkit' => ['Explain\Highlighter\Highlighter'],
+        'Toolkit' => [
+            // highlight() writes a pattern with the explain package's highlighter.
+            'Explain\Highlighter\Highlighter',
+            // The console runners judge the project's target as lint does,
+            // in lint's layout, and print the regex binary's documents.
+            'Linter\Config\ProjectTarget', 'Linter\RangeFindings', 'Linter\RangePoints',
+            'Linter\Formatter\AnsiMarkup', 'Linter\Formatter\CommandLayout', 'Linter\Formatter\ConsoleBadge',
+            'Linter\Formatter\ConsoleMarkup', 'Linter\Formatter\ConsoleStyle', 'Linter\Formatter\ReportSpelling',
+            'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
+            // An option's value is read in ASCII case, as PHP 8.2 maps it.
+            'Parser\Text\Ascii',
+        ],
         'Transpiler' => [
             'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',
             'Parser\Hir\Utf8', 'Parser\Text\Ascii', 'Parser\Text\Bytes', 'Parser\Engine\LibraryPcre',

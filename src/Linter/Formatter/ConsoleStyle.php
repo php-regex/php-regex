@@ -30,6 +30,7 @@ enum ConsoleStyle
     case Warning;
     case WarningBold;
     case Plain;
+    case PlainBold;
     case Muted;
 
     private const BOLD = "\033[1m";
@@ -46,6 +47,7 @@ enum ConsoleStyle
             self::Warning => "\033[33m",
             self::WarningBold => "\033[33m".self::BOLD,
             self::Plain => "\033[37m",
+            self::PlainBold => "\033[37m".self::BOLD,
             self::Muted => "\033[90m",
         };
     }
@@ -62,6 +64,7 @@ enum ConsoleStyle
             self::Warning => 'fg=yellow',
             self::WarningBold => 'fg=yellow;options=bold',
             self::Plain => 'fg=white',
+            self::PlainBold => 'fg=white;options=bold',
             self::Muted => 'fg=gray',
         };
     }

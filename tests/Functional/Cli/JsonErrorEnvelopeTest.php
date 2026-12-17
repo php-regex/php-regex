@@ -397,18 +397,18 @@ final class JsonErrorEnvelopeTest extends TestCase
     }
 
     /**
-     * transpile on an invalid pattern, in text: one line carrying the
-     * validation's message, and no translation after it.
+     * transpile on an invalid pattern, in text: the validation's message
+     * and its snippet, and no translation after it.
      */
     #[Test]
-    public function test_transpile_invalid_pattern_in_text_is_one_line(): void
+    public function test_transpile_invalid_pattern_in_text_is_the_message_and_its_snippet(): void
     {
         $this->enterProject();
 
         [$exitCode, $stdout] = $this->runRegex(['transpile', '/(a/']);
 
         $this->assertSame(1, $exitCode, $stdout);
-        $this->assertSame("  Transpile failed: Expected ) at end of input (found eof).\n", $stdout);
+        $this->assertSame("FAIL Invalid pattern: Expected ) at end of input (found eof).\nLine 1: (a\n          ^\n", $stdout);
     }
 
     /**

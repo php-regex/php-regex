@@ -18,7 +18,6 @@ use PHPRegex\Automata\Model\Dfa;
 use PHPRegex\Automata\Model\DfaState;
 use PHPRegex\Automata\Transform\LookaroundProduct;
 use PHPRegex\Cli\Command\AnalyzeCommand;
-use PHPRegex\Cli\Command\CompareCommand;
 use PHPRegex\Cli\Command\HelpCommand;
 use PHPRegex\Cli\Command\RedosBenchmark;
 use PHPRegex\Explain\RailroadLayoutVisitor;
@@ -62,6 +61,7 @@ use PHPRegex\Symfony\Security\SecurityAccessControlReport;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityFirewallReport;
 use PHPRegex\Symfony\Validator\RegexConstraintAnalyzer;
+use PHPRegex\Toolkit\Console\CompareCommandRunner;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -115,7 +115,7 @@ final class TypeAliasInventoryTest extends TestCase
         MatchExplorer::class => ['Side', 'Thread'],
         LookaroundProduct::class => ['ProductState', 'PromisePair'],
         AnalyzeCommand::class => ['AnalyzeArguments'],
-        CompareCommand::class => ['CompareArguments'],
+        CompareCommandRunner::class => ['Outcome'],
         HelpCommand::class => ['CommandHelp'],
         RedosBenchmark::class => ['BenchResult'],
         CompletionHandler::class => ['CompletionContext', 'CompletionItem'],

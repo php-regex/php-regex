@@ -42,6 +42,19 @@ final class JsonRequest
      */
     public static function format(array $args): ?string
     {
+        $format = self::requested($args);
+
+        return null === $format ? null : Ascii::lower($format);
+    }
+
+    /**
+     * The format the command line asks for, as it was typed, for a message
+     * that quotes it; "json" for --json, null when it names none.
+     *
+     * @param array<int, string> $args
+     */
+    public static function requested(array $args): ?string
+    {
         $args = array_values($args);
         $format = null;
 
@@ -53,9 +66,9 @@ final class JsonRequest
             if ('--json' === $arg) {
                 $format = 'json';
             } elseif (str_starts_with($arg, '--format=')) {
-                $format = Ascii::lower(substr($arg, \strlen('--format=')));
+                $format = substr($arg, \strlen('--format='));
             } elseif ('--format' === ($args[$index - 1] ?? null)) {
-                $format = Ascii::lower($arg);
+                $format = $arg;
             }
         }
 

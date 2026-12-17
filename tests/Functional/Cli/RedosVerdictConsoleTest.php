@@ -82,15 +82,74 @@ final class RedosVerdictConsoleTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('provideCommands')]
-    public function test_console_verdict_attack_line(string $command): void
+    #[DataProvider('provideProvenVerdicts')]
+    public function test_console_verdict_attack_line(string $command, string $pattern): void
     {
-        $witness = (new RedosAnalyzer())->analyze('/(a+)+$/')->witness;
+        $witness = (new RedosAnalyzer())->analyze($pattern)->witness;
         $this->assertInstanceOf(RedosWitness::class, $witness);
 
-        [, $buffer] = $this->runCommand($command, ['/(a+)+$/']);
+        [, $buffer] = $this->runCommand($command, [$pattern]);
 
         $this->assertStringContainsString('Attack: '.$witness->render(), $buffer);
+    }
+
+    /**
+     * @return iterable<string, array{command: string, pattern: string}>
+     */
+    public static function provideProvenVerdicts(): iterable
+    {
+        foreach (['analyze', 'debug'] as $command) {
+            // a…a! fails at n=19 (PCRE2 10.49, JIT on and off).
+            yield $command.', proven exponential' => ['command' => $command, 'pattern' => '/(a+)+$/'];
+            // a…a! fails at n=1411 with the JIT (PCRE2 10.49).
+            yield $command.', proven polynomial of degree 3' => ['command' => $command, 'pattern' => '/a*a*a*$/'];
+        }
+    }
+
+    /**
+     * The severity stays on its own line, right under the headline.
+     */
+    #[Test]
+    #[DataProvider('provideSeverities')]
+    public function test_console_verdict_severity_under_the_headline(string $command, string $pattern, string $severity): void
+    {
+        $analysis = (new RedosAnalyzer())->analyze($pattern);
+        $this->assertSame($severity, $analysis->severity->value);
+
+        [, $buffer] = $this->runCommand($command, [$pattern]);
+
+        $this->assertMatchesRegularExpression(
+            '/^\s*Status\s*:\s+'.preg_quote($analysis->headline(), '/').'\R\s*Severity\s*:\s+'.strtoupper($severity).' \(score \d+\)$/m',
+            $buffer,
+        );
+    }
+
+    /**
+     * @return iterable<string, array{command: string, pattern: string, severity: string}>
+     */
+    public static function provideSeverities(): iterable
+    {
+        foreach (['analyze', 'debug'] as $command) {
+            // a…a! fails at n=19 (PCRE2 10.49, JIT on and off).
+            yield $command.', proven exponential' => ['command' => $command, 'pattern' => '/(a+)+$/', 'severity' => 'critical'];
+            // Out of the model (backreference): the heuristics' severity. a…a!
+            // fails at n=19 (PCRE2 10.49, JIT on and off).
+            yield $command.', heuristic' => ['command' => $command, 'pattern' => '/(a+)+\1$/', 'severity' => 'critical'];
+        }
+    }
+
+    /**
+     * Out of the model (backreference): the heuristics judge it, and there
+     * is no witness to show.
+     */
+    #[Test]
+    #[DataProvider('provideCommands')]
+    public function test_console_verdict_heuristic_without_an_attack(string $command): void
+    {
+        [, $buffer] = $this->runCommand($command, ['/(a+)+\1$/']);
+
+        $this->assertStringContainsString('Potential backtracking (heuristic)', $buffer);
+        $this->assertStringNotContainsString('Attack:', $buffer);
     }
 
     #[Test]

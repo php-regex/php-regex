@@ -16,7 +16,10 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\DependencyInjection;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Parser\Cache\PsrCacheAdapter;
+use PHPRegex\Symfony\Command\ApplicationTarget;
+use PHPRegex\Symfony\Command\CompareCommand;
 use PHPRegex\Symfony\Command\ExplainCommand;
+use PHPRegex\Symfony\Command\TranspileCommand;
 use PHPRegex\Symfony\PHPRegexSymfonyBundle;
 use PHPRegex\Symfony\Validator\Constraints\ValidRegexValidator;
 use PHPRegex\Tests\Support\BundleContainer;
@@ -106,22 +109,47 @@ final class BundleExtensionTest extends TestCase
     }
 
     /**
-     * regex:explain is a console command of the bundle, built with its
-     * Regex service, as the Laravel command is.
+     * regex:explain, regex:compare and regex:transpile are console commands
+     * of the bundle, each judging for the target lint judges for.
      */
     #[Test]
-    public function test_load_registers_the_explain_command(): void
+    public function test_load_registers_the_explain_compare_and_transpile_commands(): void
     {
         $container = BundleContainer::builder();
 
         BundleContainer::extension()->load([[]], $container);
 
-        $definition = $container->getDefinition('php_regex.command.explain');
-        $this->assertSame(ExplainCommand::class, $definition->getClass());
-        $this->assertTrue($definition->hasTag('console.command'));
-        $regex = $definition->getArgument('$regex');
-        $this->assertInstanceOf(Reference::class, $regex);
-        $this->assertSame('php_regex.regex', (string) $regex);
+        foreach (['explain' => ExplainCommand::class, 'compare' => CompareCommand::class, 'transpile' => TranspileCommand::class] as $name => $class) {
+            $definition = $container->getDefinition('php_regex.command.'.$name);
+            $this->assertSame($class, $definition->getClass());
+            $this->assertTrue($definition->hasTag('console.command'));
+            $target = $definition->getArgument('$target');
+            $this->assertInstanceOf(Reference::class, $target);
+            $this->assertSame('php_regex.console.target', (string) $target);
+        }
+    }
+
+    /**
+     * The target of explain, compare and transpile is lint's: the same
+     * settings, read from the same place.
+     */
+    #[Test]
+    public function test_the_console_target_takes_the_settings_lint_takes(): void
+    {
+        $container = BundleContainer::builder();
+
+        // "C", which every machine sets: the bundle refuses a locale the
+        // machine lacks before the target is declared.
+        BundleContainer::extension()->load([['php_version' => '>=8.2', 'pcre_version' => '10.42', 'locale' => 'C']], $container);
+
+        $target = $container->getDefinition('php_regex.console.target');
+        $lint = $container->getDefinition('php_regex.command.lint');
+        $this->assertSame(ApplicationTarget::class, $target->getClass());
+        foreach (['$regexOptions', '$phpVersion', '$pcreVersion', '$locale', '$projectDir'] as $argument) {
+            $this->assertSame($lint->getArgument($argument), $target->getArgument($argument), $argument);
+        }
+        $this->assertSame('>=8.2', $target->getArgument('$phpVersion'));
+        $this->assertSame('C', $target->getArgument('$locale'));
     }
 
     /**

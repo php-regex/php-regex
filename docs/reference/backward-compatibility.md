@@ -176,10 +176,12 @@ The bridges and tools carry more than their classes:
   `RegexSetList::PCRE_UPGRADE` and `RegexSetList::UPGRADE_2_0` name the sets
   that register them. Each rewrites only what the automata prove; a minor release
   may prove more calls than the one before, and its CHANGELOG says so.
-- `regex-symfony`: the `php_regex` configuration, the commands' names and
-  options, the `regex:analyze` JSON report ([every key](json-output.md#symfony-analyze)),
-  and the `ValidRegex` constraint's options, message parameters and error
-  codes.
+- `regex-symfony`: the `php_regex` configuration, the commands' names,
+  options and exit codes, the `regex:analyze` JSON report
+  ([every key](json-output.md#symfony-analyze)), the documents
+  `regex:explain`, `regex:compare` and `regex:transpile` share with the
+  `regex` command, and the `ValidRegex` constraint's options, message
+  parameters and error codes.
 - `regex-laravel`: the `Regex` facade (`Facades\Regex`) — its `@method` lines
   mirror every public method of `Regex`, so a signature that changes in the
   code changes there in the same release — the `PHPRegex\Toolkit\Regex`

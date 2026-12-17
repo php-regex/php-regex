@@ -30,17 +30,24 @@ This page lists every key of every document.
 | `regex debug` | the [debug document](#debug) |
 | `regex redos` | the [benchmark document](#redos) |
 | `regex transpile` | the [transpile document](#transpile) |
+| `regex compare` | the [compare document](#compare) |
 | `regex format` | the [format document](#format) |
 | `regex generate` | the [generate document](#generate) |
 | `regex validate` | the [validate document](#validate) |
 | `regex explain` | the [explain document](#explain) |
 
-Symfony's and Laravel's `regex:lint` print the same lint report, and their
-`regex:transpile` the same transpile document without `target` and
-`range` (the bridges judge one PHP version), with the same error envelope —
-the commands come with their bundles ([Symfony](../guides/symfony.md),
-[Laravel](../guides/laravel.md)). Three bridge commands print a report of
-their own, under the same rules and the same promise:
+Symfony's `regex:lint`, `regex:explain`, `regex:compare` and
+`regex:transpile` print the documents of `regex lint`, `regex explain`,
+`regex compare` and `regex transpile`, with the same error envelope. Their
+`target` is the project's, the one `regex:lint` judges for: the PHP version
+the bundle configuration names, else the one `composer.json` sets
+(`config.platform.php`, else `require.php`), else the running PHP. Laravel's
+`regex:lint` prints the same lint report, and its `regex:transpile` the same
+transpile document without `target` and `range` (it judges one PHP version),
+with the same error envelope. The commands come with their bundles
+([Symfony](../guides/symfony.md), [Laravel](../guides/laravel.md)). Three
+bridge commands print a report of their own, under the same rules and the
+same promise:
 
 | command | document |
 |---|---|
@@ -632,9 +639,9 @@ One measurement, under `redos.bench.pattern` and `redos.bench.safe`.
 ## Transpile
 
 `regex transpile <pattern> --format=json` rewrites a pattern for another
-regex dialect. Symfony's and Laravel's `regex:transpile --format=json` print
-the same document, without `target` and `range`: the bridges judge one
-PHP version.
+regex dialect. Symfony's `regex:transpile --format=json` prints the same
+document, for the project's target; Laravel's prints it without `target` and
+`range`: it judges one PHP version.
 
 The pattern is validated first. An invalid pattern stops the command with the
 envelope, stage `pattern`, carrying `validation`, a semantic error such as
@@ -926,6 +933,8 @@ structured content.
 `regex explain <pattern> --format=json` prints the pattern explained in
 plain language, the text the console prints. `--json` is short for
 `--format=json`; `--format=html` keeps printing the HTML fragment, as before.
+Symfony's `regex:explain --format=json` prints the same document, for the
+project's target.
 
 ```json
 {
@@ -1153,6 +1162,109 @@ a regex constraint, with `--validate` a verdict on each. It ships in
 | `routes_with_constraints` | int | The routes that have a regex constraint |
 | `total_issues` | int | The invalid constraints |
 
+## Compare
+
+`regex compare <pattern1> <pattern2> --format=json` compares two patterns as
+languages: `--method=intersection` (the default) asks whether they share a
+string, `subset` whether every string of the first is one of the second,
+`equivalence` whether they match the same strings. Symfony's
+`regex:compare --format=json` prints the same document, for the project's
+target. Every key is printed whatever the method, `null` where the method
+fills none. The verdict holds for the floor of `target`: `/a{,2}/` and
+`/a\{,2\}/` are equivalent for PHP 8.3 and its PCRE2 10.42, where `{,2}` is
+text, and not from PCRE2 10.43 on, where it repeats. The exit code is 0 when
+the check passes (disjoint, a subset, equivalent) and 1 when it fails, or
+when a later version of the range refuses a pattern the floor accepts:
+
+```json
+{
+    "pattern1": "/ab?/",
+    "pattern2": "/a/",
+    "method": "equivalence",
+    "disjoint": null,
+    "subset": null,
+    "equivalent": false,
+    "example": null,
+    "counterexample": "ab",
+    "left_only_example": "ab",
+    "right_only_example": null,
+    "target": {
+        "php": "8.4.27",
+        "pcre": "10.49",
+        "locale": "C",
+        "php_source": "running PHP",
+        "pcre_source": null,
+        "locale_source": null,
+        "range": [
+            {
+                "php": "8.4.27",
+                "pcre": "10.49"
+            }
+        ]
+    },
+    "pattern1_range": [
+        {
+            "php": "8.4.27",
+            "pcre": "10.49",
+            "is_valid": true,
+            "error": null,
+            "error_code": null,
+            "parses_differently": false
+        }
+    ],
+    "pattern2_range": [
+        {
+            "php": "8.4.27",
+            "pcre": "10.49",
+            "is_valid": true,
+            "error": null,
+            "error_code": null,
+            "parses_differently": false
+        }
+    ],
+    "algorithms": {
+        "minimizer": "hopcroft",
+        "determinizer": "subset_indexed"
+    },
+    "elapsed_ms": 1.52
+}
+```
+
+An unknown `--method`, `--minimizer` or `--determinizer` prints the
+[error envelope](#the-error-envelope), stage `usage`, exit code 2. An invalid
+pattern prints it with stage `pattern` and a
+`validation` object, exit code 1, its `error` naming the pattern as the
+console does, `Pattern 2: Expected ) at end of input (found eof).`; so does a
+valid pattern the automata cannot read, such as one with a backreference,
+without `validation`.
+
+### Compare: `compare`
+
+| key | type | meaning |
+|---|---|---|
+| `pattern1` | string | The first pattern given |
+| `pattern2` | string | The second pattern given |
+| `method` | string | `intersection`, `subset` or `equivalence` |
+| `disjoint` | bool \| null | Under `intersection`: whether no string matches both; `null` otherwise |
+| `subset` | bool \| null | Under `subset`: whether every string of `pattern1` matches `pattern2`; `null` otherwise |
+| `equivalent` | bool \| null | Under `equivalence`: whether they match the same strings; `null` otherwise |
+| `example` | string \| null | Under `intersection`: a string both match; `null` when they are disjoint or under another method |
+| `counterexample` | string \| null | Under `subset` and `equivalence`: a string that proves the check fails; `null` when it passes or under `intersection` |
+| `left_only_example` | string \| null | Under `equivalence`: a string only `pattern1` matches, or `null` |
+| `right_only_example` | string \| null | Under `equivalence`: a string only `pattern2` matches, or `null` |
+| `target` | object | The PHP versions the patterns were judged for, as [lint's target](#target-linttarget): the verdict is the floor's |
+| `pattern1_range` | list of objects | The verdict on `pattern1` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
+| `pattern2_range` | list of objects | The verdict on `pattern2` of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
+| `algorithms` | object | The automata algorithms used, below |
+| `elapsed_ms` | float | How long the comparison took; differs between two runs |
+
+### Algorithms: `compare.algorithms`
+
+| key | type | meaning |
+|---|---|---|
+| `minimizer` | string | `hopcroft` or `moore` |
+| `determinizer` | string | `subset` or `subset_indexed` |
+
 ## Laravel Compare
 
 Laravel's `php artisan regex:compare <pattern1> <pattern2> --format=json`
@@ -1220,9 +1332,9 @@ backreference, without `validation`.
 
 ### Range point: `range_point`
 
-`regex validate`, `analyze`, `explain`, `redos`, `format`, `transpile` and
-`debug` judge their pattern for the PHP versions `--php-version` names, a
-range included, read as `regex lint` reads it; else for the running PHP
+`regex validate`, `analyze`, `explain`, `redos`, `format`, `transpile`,
+`compare` and `debug` judge their pattern for the PHP versions
+`--php-version` names, a range included, read as `regex lint` reads it; else for the running PHP
 alone. They read no `composer.json`, and no `regex.json` for their target
 (`debug` reads it for its ReDoS defaults only). Their own output is
 computed once, at the floor; the pattern is also validated at the later

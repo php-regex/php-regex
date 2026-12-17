@@ -71,7 +71,7 @@ final class FormatVocabularyTest extends TestCase
      */
     public static function provideRefusedFormats(): iterable
     {
-        yield 'explain, text' => [['explain', '/a+/', '--format=text'], "Unsupported format 'text'. Use --format=console, --format=html or --format=json."];
+        yield 'explain, text' => [['explain', '/a+/', '--format=text'], "Invalid value for --format: 'text'. Use console, html or json."];
         yield 'diagram, text' => [['diagram', '/a+/', '--format=text'], "Unsupported format 'text'. Use --format=console or --format=svg."];
         yield 'diagram, ascii' => [['diagram', '/a+/', '--format=ascii'], "Unsupported format 'ascii'. Use --format=console or --format=svg."];
         yield 'highlight, cli' => [['highlight', '/a+/', '--format=cli'], "Unsupported format 'cli'. Use --format=auto, --format=console or --format=html."];

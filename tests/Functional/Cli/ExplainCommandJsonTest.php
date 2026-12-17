@@ -101,6 +101,6 @@ final class ExplainCommandJsonTest extends TestCase
 
         $this->assertSame(2, $exitCode);
         $this->assertSame('', $stdout);
-        $this->assertStringContainsString('Use --format=console, --format=html or --format=json.', $stderr);
+        $this->assertStringContainsString("Invalid value for --format: 'yaml'. Use console, html or json.", $stderr);
     }
 }

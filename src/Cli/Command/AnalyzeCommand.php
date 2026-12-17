@@ -38,6 +38,8 @@ use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosOptions;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Toolkit\Console\PatternDisplay;
+use PHPRegex\Toolkit\Console\TargetRange;
 
 /**
  * @internal

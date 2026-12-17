@@ -43,6 +43,6 @@ final class TranspilePythonVersionTest extends TestCase
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=python', '--python-version=three']);
 
         $this->assertSame(2, $code);
-        $this->assertStringContainsString('"pythonVersion" must be a Python release', $errors);
+        $this->assertStringContainsString("Invalid value for --python-version: 'three'. Use a Python release, as 3.11 or 3.11.4.", $errors);
     }
 }

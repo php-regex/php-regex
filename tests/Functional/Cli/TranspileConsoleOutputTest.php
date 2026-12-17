@@ -29,8 +29,9 @@ use PHPUnit\Framework\TestCase;
 final class TranspileConsoleOutputTest extends TestCase
 {
     /**
-     * The dialect is shown under its display name: "Target" is the PHP and
-     * the PCRE2 a pattern is checked for, as the other commands print it.
+     * The dialect is shown under its display name, in the banner's Dialect
+     * row and in the verdict: "Target" is the PHP and the PCRE2 a pattern
+     * is checked for, as the other commands print it.
      */
     #[Test]
     #[DataProvider('provideDialects')]
@@ -39,9 +40,16 @@ final class TranspileConsoleOutputTest extends TestCase
         [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect='.$dialect]);
 
         $this->assertSame(0, $code);
-        $this->assertStringContainsString('  Dialect: '.$label."\n  Source: /\\d{4}/\n", $output);
-        $this->assertStringContainsString($constructor, $output);
-        $this->assertStringNotContainsString('Target', $output);
+        $this->assertStringStartsWith('PASS Transpiled to '.$label.".\n", $output);
+        $this->assertStringContainsString('Constructor : '.$constructor."\n", $output);
+        $this->assertStringNotContainsString('Target', $output, 'Without visuals, no banner.');
+
+        [$code, $output] = $this->runRegex(['transpile', '/\d{4}/', '--dialect='.$dialect], true);
+
+        $this->assertSame(0, $code);
+        $this->assertMatchesRegularExpression('/^Dialect *: '.preg_quote($label, '/').'$/m', $output);
+        $this->assertMatchesRegularExpression('/^Target *: PHP /m', $output);
+        $this->assertStringContainsString("  [1/2] Pattern\n      \u{2192} /\\d{4}/\n", $output);
     }
 
     /**
@@ -54,23 +62,26 @@ final class TranspileConsoleOutputTest extends TestCase
         yield 'Python' => ['dialect' => 'python', 'label' => 'Python', 'constructor' => "re.compile(r'\\d{4}', re.ASCII)"];
     }
 
+    /**
+     * The validation's message, where in the pattern, and no translation.
+     */
     #[Test]
     #[DataProvider('provideMalformedPatterns')]
-    public function test_a_malformed_pattern_fails_with_its_message(string $regex, string $message): void
+    public function test_a_malformed_pattern_fails_with_its_message(string $regex, string $message, string $details): void
     {
         [$code, $output] = $this->runRegex(['transpile', $regex, '--dialect=js']);
 
         $this->assertSame(1, $code);
-        $this->assertSame('  Transpile failed: '.$message."\n", $output);
+        $this->assertSame('FAIL Invalid pattern: '.$message."\n".$details, $output);
     }
 
     /**
-     * @return iterable<string, array{regex: string, message: string}>
+     * @return iterable<string, array{regex: string, message: string, details: string}>
      */
     public static function provideMalformedPatterns(): iterable
     {
-        yield 'a group left open, met while reading the grammar' => ['regex' => '/a(/', 'message' => 'Expected ) at end of input (found eof).'];
-        yield 'a class left open, met while reading the tokens' => ['regex' => '/[a/', 'message' => 'Unclosed character class "]" at end of input.'];
+        yield 'a group left open, met while reading the grammar' => ['regex' => '/a(/', 'message' => 'Expected ) at end of input (found eof).', 'details' => "Line 1: a(\n          ^\n"];
+        yield 'a class left open, met while reading the tokens' => ['regex' => '/[a/', 'message' => 'Unclosed character class "]" at end of input.', 'details' => "Line 1: [a\n          ^\nHint: Close the class with \"]\", or write \"\\[\" to match a literal \"[\".\n"];
     }
 
     #[Test]
@@ -79,7 +90,7 @@ final class TranspileConsoleOutputTest extends TestCase
         [$code, $output] = $this->runRegex(['transpile', '/a\Kb/', '--dialect=js']);
 
         $this->assertSame(1, $code);
-        $this->assertSame("  Transpile failed: \\K is not supported in JavaScript.\n  At offset 1\n", $output);
+        $this->assertSame("FAIL Transpile failed: \\K is not supported in JavaScript.\nOffset : 1\n", $output);
     }
 
     /**
@@ -87,7 +98,7 @@ final class TranspileConsoleOutputTest extends TestCase
      *
      * @return array{int, string}
      */
-    private function runRegex(array $arguments): array
+    private function runRegex(array $arguments, bool $visuals = false): array
     {
         $errors = fopen('php://memory', 'w+');
         $this->assertIsResource($errors);
@@ -97,7 +108,7 @@ final class TranspileConsoleOutputTest extends TestCase
         ob_start();
 
         try {
-            $code = $application->run(['regex', '--no-ansi', '--no-visuals', ...$arguments]);
+            $code = $application->run(['regex', '--no-ansi', ...($visuals ? [] : ['--no-visuals']), ...$arguments]);
         } finally {
             $output = (string) ob_get_clean();
         }

@@ -29,6 +29,9 @@ use PHPRegex\Redos\RedosAnalysis;
 use PHPRegex\Redos\RedosMode;
 use PHPRegex\Redos\RedosProof;
 use PHPRegex\Redos\RedosSeverity;
+use PHPRegex\Toolkit\Console\CommandResult;
+use PHPRegex\Toolkit\Console\ConsoleContext;
+use PHPRegex\Toolkit\Console\TargetRange;
 use PHPRegex\Toolkit\Regex;
 
 /**
@@ -76,6 +79,48 @@ abstract class AbstractCommand implements CommandInterface
 
             return null;
         }
+    }
+
+    /**
+     * The target of a command the Symfony console runs too, resolved when
+     * the run asks for it: as resolveTarget() resolves it and in its words,
+     * the run then stopping with exit 2.
+     *
+     * @return \Closure(bool, ConsoleContext): (TargetRange|CommandResult)
+     */
+    protected function targetResolver(Input $input, Output $output): \Closure
+    {
+        return fn (bool $json): TargetRange|CommandResult => $this->resolveTarget($input, $output, $json) ?? new CommandResult(self::INVALID);
+    }
+
+    /**
+     * The console of a command the Symfony console runs too: the colours and the visuals the global options chose. The
+     * binary has no verbose mode.
+     */
+    protected static function console(Input $input, Output $output): ConsoleContext
+    {
+        return new ConsoleContext($output->isAnsi(), false, $input->globalOptions->visuals);
+    }
+
+    /**
+     * Write what such a command gives back: the document even under -q,
+     * the errors always, the notices unless -q.
+     */
+    protected static function writeResult(Output $output, CommandResult $result): int
+    {
+        if ($result->document) {
+            $output->writeDocument($result->output);
+        } elseif ('' !== $result->output) {
+            $output->write($result->output);
+        }
+        if ('' !== $result->errors) {
+            $output->writeError($result->errors);
+        }
+        if ('' !== $result->notices && !$output->isQuiet()) {
+            $output->writeError($result->notices);
+        }
+
+        return $result->exitCode;
     }
 
     /**

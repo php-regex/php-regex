@@ -26,6 +26,8 @@ use PHPRegex\Parser\Exception\ParserException;
 use PHPRegex\Parser\Exception\Snippet;
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use PHPRegex\Parser\Printer\PatternPrinter;
+use PHPRegex\Toolkit\Console\PatternDisplay;
+use PHPRegex\Toolkit\Console\TargetRange;
 use PHPRegex\Toolkit\Regex;
 
 /**

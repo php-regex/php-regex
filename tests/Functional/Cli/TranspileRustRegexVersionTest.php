@@ -68,13 +68,13 @@ final class TranspileRustRegexVersionTest extends TestCase
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=rust', '--rust-regex-version=1.8']);
 
         $this->assertSame(2, $code);
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', $errors);
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.8'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", $errors);
 
         // A number with a leading zero names no release: "1.09" is not 1.9.
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=rust', '--rust-regex-version=1.09']);
 
         $this->assertSame(2, $code);
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.09" given.', $errors);
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.09'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", $errors);
     }
 
     #[Test]
@@ -86,7 +86,7 @@ final class TranspileRustRegexVersionTest extends TestCase
 
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--dialect=python', '--rust-regex-version=one']);
         $this->assertSame(2, $code);
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate', $errors);
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: 'one'. Use a release of the regex crate", $errors);
     }
 
     #[Test]
@@ -98,7 +98,7 @@ final class TranspileRustRegexVersionTest extends TestCase
 
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--rust-regex-version=1.10', '--format=xml']);
         $this->assertSame(2, $code);
-        $this->assertStringContainsString('Invalid value for --format. Use console or json.', $errors);
+        $this->assertStringContainsString("Invalid value for --format: 'xml'. Use console or json.", $errors);
 
         [$code, , $errors] = $this->runRegex(['transpile', '/a/', '--rust-regex-version']);
         $this->assertSame(2, $code);

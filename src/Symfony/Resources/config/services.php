@@ -27,6 +27,7 @@ use PHPRegex\Symfony\Analyzer\RoutesAnalyzer;
 use PHPRegex\Symfony\Analyzer\SecurityAnalyzer;
 use PHPRegex\Symfony\Analyzer\ValidatorAnalyzer;
 use PHPRegex\Symfony\Command\AnalyzeCommand;
+use PHPRegex\Symfony\Command\ApplicationTarget;
 use PHPRegex\Symfony\Command\CompareCommand;
 use PHPRegex\Symfony\Command\ExplainCommand;
 use PHPRegex\Symfony\Command\LintCommand;
@@ -131,8 +132,12 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$formatterRegistry', service('php_regex.formatter_registry'))
         ->tag('console.command');
 
+    // The target regex:explain, regex:compare and regex:transpile judge
+    // for, the one regex:lint judges for: the bundle sets its arguments.
+    $services->set('php_regex.console.target', ApplicationTarget::class);
+
     $services->set('php_regex.command.compare', CompareCommand::class)
-        ->arg('$regex', service('php_regex.regex'))
+        ->arg('$target', service('php_regex.console.target'))
         ->tag('console.command');
 
     $services->set('php_regex.routing.requirement_normalizer', RouteRequirementNormalizer::class);
@@ -219,10 +224,10 @@ return static function (ContainerConfigurator $container): void {
     }
 
     $services->set('php_regex.command.explain', ExplainCommand::class)
-        ->arg('$regex', service('php_regex.regex'))
+        ->arg('$target', service('php_regex.console.target'))
         ->tag('console.command');
 
     $services->set('php_regex.command.transpile', TranspileCommand::class)
-        ->arg('$regex', service('php_regex.regex'))
+        ->arg('$target', service('php_regex.console.target'))
         ->tag('console.command');
 };

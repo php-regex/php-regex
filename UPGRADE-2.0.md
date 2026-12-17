@@ -1574,7 +1574,8 @@ keys of `json_encode()` on an `OptimizationResult` do not change; on a
   `err_msg` (`-`) and `err_code` (`0`), and its `result` is `no_match` where
   1.x wrote `no`.
 - Symfony's and Laravel's `regex:transpile` validate the pattern first, and
-  in JSON print the CLI's document and envelope. Laravel's
+  in JSON print the CLI's document and envelope, Symfony's with its `target`
+  and `range`. Laravel's
   `{source, target, result, flags, warnings, compatible}` is gone: read
   `pattern` for `result`, and an empty `warnings` for `compatible`. Its
   `{error, details, snippet}` error is the envelope: `error` holds what
@@ -1716,8 +1717,55 @@ are unchanged.
 
 `regex transpile` and the Symfony and Laravel `regex:transpile` take the
 dialect as `--dialect` or `-d`, where 1.x read `--target` (`-t` in Symfony):
-`--target` is an unknown option now (exit code 2), the PHP target being
-`--php-version` and its siblings.
+`--target` is an unknown option now (exit code 2 in the CLI, 1 in Symfony
+and Laravel, whose console answers an unknown option itself), the PHP target
+being `--php-version` and its siblings.
+
+#### `explain`, `compare` and `transpile`: one output in the CLI and the Symfony bundle
+
+`regex explain`, `regex compare`, `regex transpile` and Symfony's
+`regex:explain`, `regex:compare` and `regex:transpile` run one
+implementation, and print the same lines, colours, exit codes and JSON. A
+command line the framework refuses itself, an unknown option or a missing
+argument, exits with 1 in Symfony, as every console command there does,
+where the CLI exits with 2:
+
+- The console output has `lint`'s banner, with the `Target` the patterns
+  are judged for, its numbered steps, and a `PASS`, `FAIL` or `WARN`
+  verdict, a `WARN` exiting with 0. Symfony's `Transpilation Result`
+  heading is gone. A script that reads the console output reads
+  `--format=json` instead.
+- The bundle judges the patterns for the project's target, the one
+  `regex:lint` judges for: the PHP version `php_regex.php_version` names,
+  else `composer.json`'s, else the running PHP. It judged them for the
+  running PHP, and `runtime_pcre_validation` no longer reaches them, as it
+  never reached the lint.
+- Without `--ansi` or `--no-ansi`, the CLI reads `NO_COLOR`, `FORCE_COLOR`
+  and `TERM=dumb` as Symfony's console does (`FORCE_COLOR` from Symfony 7.2
+  on, on every version in the CLI): it coloured every terminal and no pipe.
+- Symfony's `regex:explain` prints the explanation alone, as `regex explain`
+  does: the optimization, the ReDoS warning, the lint issues and the random
+  sample are gone; `vendor/bin/regex analyze '<pattern>'` prints them for
+  one pattern. `--highlight` is gone: on a terminal the pattern is coloured.
+  `--format=json` prints the document of `regex explain`.
+- `regex explain` refuses a pattern PHP refuses, `/a{2,1}/` included, with
+  exit code 1, where it explained it and exited with 0.
+- The CLI's lines change with the bundle's: the banner has no author line
+  and no tagline, `Counter-example:` reads `Counterexample :`, `At offset 0`
+  reads `Offset : 0`, and an invalid pattern prints `FAIL Invalid pattern:`
+  with the place it points at, where `explain` printed `Explain failed:` and
+  `transpile` `Transpile failed:`.
+- `--format=html` prints the HTML fragment alone, under `-q` too: it is a
+  document as JSON is.
+- `regex compare` and Symfony's `regex:compare` take `--format=json`, the
+  document Laravel's `regex:compare` prints, with `lint`'s target object
+  (`php`, `pcre`, `locale`, their sources and `range`) as `target`, and
+  `pattern1_range` and `pattern2_range` for the verdict of each PHP version
+  on each pattern. The envelope of an invalid pattern names it,
+  `Pattern 2: …`.
+- A value an option does not take is refused in one sentence, `Invalid
+  value for --dialect: 'ruby'. Use javascript, js, …, rust or rs.`, with
+  exit code 2.
 
 #### Symfony: `debug:compare` is gone
 

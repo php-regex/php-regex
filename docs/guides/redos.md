@@ -213,7 +213,8 @@ vendor/bin/regex compare '/^(\w+\s?)+$/' '/^\w+(?:\s\w+)*\s?$/' --method=equival
 ```
 
 ```
-  PASS Patterns are mathematically equivalent.
+  [2/2] Comparison
+      PASS Patterns are mathematically equivalent.
 ```
 
 Drop the `\s?` at the end, and it shows you what you lost, a word followed by a tab:
@@ -223,9 +224,9 @@ vendor/bin/regex compare '/^(\w+\s?)+$/' '/^\w+(?:\s\w+)*$/' --method=equivalenc
 ```
 
 ```
-  FAIL Patterns are different.
-
-  Pattern 1 only:    "0\t"
+  [2/2] Comparison
+      FAIL Patterns are different.
+      Pattern 1 only : "0\t"
 ```
 
 The usual shapes, and their fix:

@@ -14,12 +14,14 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Console;
 
 use PHPRegex\Linter\Exception\LintRunFailureException;
+use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleTagFormatter;
 use PHPRegex\Linter\Formatter\FormatterRegistry;
 use PHPRegex\Linter\Formatter\JsonFormatter;
 use PHPRegex\Linter\Formatter\LinkFormatter;
 use PHPRegex\Linter\Formatter\LintSummary;
 use PHPRegex\Linter\Formatter\RelativePathHelper;
+use PHPRegex\Linter\Formatter\TagMarkup;
 use PHPRegex\Linter\LintReport;
 use PHPRegex\Linter\LintRequest;
 use PHPRegex\Linter\LintRunner;
@@ -224,30 +226,15 @@ final class ConsoleLintRunner
 
     private function writeBanner(OutputInterface $output, ConsoleLintRequest $request, LintSetup $setup, int $jobs, bool $forking): void
     {
-        $target = $setup->target;
-        ConsoleWriter::title($output, $request->version);
-        $output->writeln('');
-
-        $locale = $target->target()->locale;
-        $lines = [
-            'Runtime' => 'PHP <fg=yellow>'.\PHP_VERSION.'</>',
-            'Target' => \sprintf('PHP <fg=yellow>%s</>, PCRE2 <fg=yellow>%s</>%s (%s)', $target->php(), $target->target()->pcreVersion, 'C' === $locale ? '' : ', locale <fg=yellow>'.$locale.'</>', $target->origins()),
+        // The banner of regex:explain, regex:compare and regex:transpile.
+        $layout = new CommandLayout(new TagMarkup());
+        $output->write($layout->banner($request->version, $output->isVerbose(), [
+            'Runtime' => 'PHP '.$layout->value(\PHP_VERSION),
+            'Target' => $layout->target($setup->target),
             // where this PHP cannot fork, Windows among others, the workers
             // asked for run as this one process, said here once
-            'Processes' => $forking || $jobs <= 1 ? '<fg=yellow>'.$jobs.'</>' : '<fg=yellow>1</> (this PHP cannot fork: --jobs '.$jobs.' ran in one process)',
-        ];
-        $width = max(array_map(strlen(...), array_keys($lines)));
-        foreach ($lines as $label => $value) {
-            $output->writeln('<fg=white;options=bold>'.str_pad($label, $width).'</> : '.$value);
-        }
-        foreach ($target->notices() as $notice) {
-            $output->writeln('<fg=gray>Note: '.OutputFormatter::escape($notice).'</>');
-        }
-        foreach ($setup->warnings as $warning) {
-            $output->writeln('<fg=yellow>Warning: '.OutputFormatter::escape($warning).'</>');
-        }
-
-        $output->writeln('');
+            'Processes' => $forking || $jobs <= 1 ? $layout->value((string) $jobs) : $layout->value('1').' (this PHP cannot fork: --jobs '.$jobs.' ran in one process)',
+        ], $setup->target->notices(), $setup->warnings));
     }
 
     /**

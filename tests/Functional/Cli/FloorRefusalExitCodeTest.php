@@ -32,7 +32,8 @@ use PHPUnit\Framework\TestCase;
  *
  * "a{2,1}" is refused by every PCRE2 (pcre2test and preg_match():
  * "numbers out of order in {} quantifier"), read first on the running
- * engine; the library still draws, explains and lays it out.
+ * engine; the library still draws and lays it out, and explain says it
+ * is invalid.
  */
 final class FloorRefusalExitCodeTest extends TestCase
 {
@@ -67,7 +68,9 @@ final class FloorRefusalExitCodeTest extends TestCase
     public static function provideCommandsOnAPatternTheFloorRefuses(): iterable
     {
         $commands = [
-            'explain' => [['explain', self::REFUSED_EVERYWHERE], 0, 'at least 2 but not more than 1 times'],
+            // explain only explains what PHP runs: the floor's refusal is
+            // its verdict, as in its JSON document.
+            'explain' => [['explain', self::REFUSED_EVERYWHERE], 1, 'FAIL Invalid pattern: Invalid quantifier range "{2,1}": min > max.'],
             'parse' => [['parse', self::REFUSED_EVERYWHERE], 0, 'Recompiled: /a{2,1}/'],
             'diagram' => [['diagram', self::REFUSED_EVERYWHERE], 0, 'Quantifier ({2,1}, greedy)'],
             'format' => [['format', self::REFUSED_EVERYWHERE], 0, '/a{2,1}/'],

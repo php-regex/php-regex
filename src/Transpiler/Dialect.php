@@ -71,7 +71,7 @@ enum Dialect: string
      * Every name fromName() takes: each dialect's own, then its aliases, in
      * the order of the cases.
      *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
     public static function names(): array
     {
