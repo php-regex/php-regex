@@ -49,6 +49,9 @@ final class TranspileToolTest extends TestCase
         yield 'html' => ['arguments' => ['pattern' => '/^[a-z]+$/i', 'dialect' => 'html'], 'cli' => ['transpile', '/^[a-z]+$/i', '--dialect=html'], 'isError' => false];
         yield 'python 3.11, an atomic group' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.11'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.11'], 'isError' => false];
         yield 'python 3.10, an atomic group refused' => ['arguments' => ['pattern' => '/(?>a+)b/', 'dialect' => 'python', 'python_version' => '3.10'], 'cli' => ['transpile', '/(?>a+)b/', '--dialect=python', '--python-version=3.10'], 'isError' => true];
+        yield 'rust 1.10, the start of a word' => ['arguments' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'rust', 'rust_regex_version' => '1.10'], 'cli' => ['transpile', '/[[:<:]]a/', '--dialect=rust', '--rust-regex-version=1.10'], 'isError' => false];
+        yield 'rust 1.9, the start of a word refused' => ['arguments' => ['pattern' => '/[[:<:]]a/', 'dialect' => 'rust', 'rust_regex_version' => '1.9'], 'cli' => ['transpile', '/[[:<:]]a/', '--dialect=rust', '--rust-regex-version=1.9'], 'isError' => true];
+        yield 'rust 1.13.2, alternatives that start alike' => ['arguments' => ['pattern' => '/ab*b|ab*c/', 'dialect' => 'rust', 'rust_regex_version' => '1.13.2'], 'cli' => ['transpile', '/ab*b|ab*c/', '--dialect=rust', '--rust-regex-version=1.13.2'], 'isError' => false];
         yield 'go, /D' => ['arguments' => ['pattern' => '/^\d{4}$/D', 'dialect' => 'go'], 'cli' => ['transpile', '/^\d{4}$/D', '--dialect=go'], 'isError' => false];
         yield 'rust, a named group' => ['arguments' => ['pattern' => '/(?<year>\d{4})/', 'dialect' => 'rs'], 'cli' => ['transpile', '/(?<year>\d{4})/', '--dialect=rs'], 'isError' => false];
         yield 'go, a lookahead refused' => ['arguments' => ['pattern' => '/a(?=b)/', 'dialect' => 'golang'], 'cli' => ['transpile', '/a(?=b)/', '--dialect=golang'], 'isError' => true];
@@ -94,6 +97,39 @@ final class TranspileToolTest extends TestCase
 
         $this->assertTrue($result->isError);
         $this->assertSame(['error' => 'The "python_version" argument must be a Python release, as "3.11".', 'stage' => 'usage'], $result->structured);
+    }
+
+    #[Test]
+    public function test_a_rust_regex_version_that_is_no_string_is_a_usage_failure(): void
+    {
+        $result = ToolCatalog::create()->get('regex_transpile')->tool->execute(['pattern' => '/a/', 'dialect' => 'rust', 'rust_regex_version' => 1.10]);
+
+        $this->assertTrue($result->isError);
+        $this->assertSame(['error' => 'The "rust_regex_version" argument must be a release of the regex crate, as "1.10".', 'stage' => 'usage'], $result->structured);
+    }
+
+    /**
+     * The release decides what is written around: before 1.13.2 the regex
+     * crate reads a repeat every alternative starts with once for all of
+     * them.
+     */
+    #[Test]
+    public function test_the_rust_regex_version_decides_what_is_written(): void
+    {
+        // Oracle: the first alternative gives its last "b" back.
+        $this->assertSame(1, preg_match('/ab*b|ab*c/', 'abbc', $match));
+        $this->assertSame('abb', $match[0]);
+
+        $tool = ToolCatalog::create()->get('regex_transpile')->tool;
+
+        $oldest = $tool->execute(['pattern' => '/ab*b|ab*c/', 'dialect' => 'rust']);
+        $this->assertFalse($oldest->isError);
+        $this->assertSame('a(?:b+)?b|ab*c', $oldest->structured['pattern']);
+        $this->assertSame($oldest->structured, $tool->execute(['pattern' => '/ab*b|ab*c/', 'dialect' => 'rust', 'rust_regex_version' => '1.9'])->structured);
+
+        $newest = $tool->execute(['pattern' => '/ab*b|ab*c/', 'dialect' => 'rust', 'rust_regex_version' => '1.13.2']);
+        $this->assertSame('ab*b|ab*c', $newest->structured['pattern']);
+        $this->assertSame([], $newest->structured['notes']);
     }
 
     #[Test]
@@ -187,5 +223,29 @@ final class TranspileToolTest extends TestCase
         $this->assertSame('usage', $result->structured['stage']);
         $this->assertIsString($result->structured['error']);
         $this->assertStringContainsString('"python_version" must be a Python release', (string) $result->structured['error']);
+    }
+
+    #[Test]
+    public function test_a_rust_regex_version_that_is_not_a_release_is_a_usage_failure(): void
+    {
+        $tool = ToolCatalog::create()->get('regex_transpile')->tool;
+
+        foreach (['rust', 'python'] as $dialect) {
+            // A number with a leading zero names no release: "1.09" is not 1.9.
+            foreach (['1.8', '1.09', '1.10.01'] as $version) {
+                $result = $tool->execute(['pattern' => '/a/', 'dialect' => $dialect, 'rust_regex_version' => $version]);
+
+                $this->assertTrue($result->isError, $dialect.' '.$version);
+                $this->assertSame(['error' => '"rust_regex_version" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "'.$version.'" given.', 'stage' => 'usage'], $result->structured, $dialect.' '.$version);
+            }
+        }
+    }
+
+    #[Test]
+    public function test_the_schema_names_the_rust_regex_version(): void
+    {
+        $properties = JsonContract::asArray(ToolCatalog::create()->get('regex_transpile')->inputSchema['properties'] ?? null, 'regex_transpile');
+
+        $this->assertSame(['type' => 'string', 'description' => 'The release of the regex crate the pattern runs on, as "1.10" or "1.13.2": 1.9 when left out, the oldest one written for.'], $properties['rust_regex_version'] ?? null);
     }
 }

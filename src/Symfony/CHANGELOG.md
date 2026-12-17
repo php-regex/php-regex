@@ -16,6 +16,10 @@ CHANGELOG
    `Rust`), where it said `Target: JAVASCRIPT`.
  * `regex:transpile --dialect=go` and `--dialect=rust` write a pattern for
    Go's `regexp` package and for Rust's `regex` crate.
+ * `regex:transpile --rust-regex-version=<x.y[.z]>` names the oldest
+   release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `--python-version` names Python's: 1.9 when left out, and a release
+   that names none is a usage error.
  * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The reading of the security configuration says why a `port` or

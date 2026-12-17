@@ -792,6 +792,10 @@
                     "type": "string",
                     "description": "The Python release the pattern runs on, as \"3.11\", which carries atomic groups."
                 },
+                "rust_regex_version": {
+                    "type": "string",
+                    "description": "The release of the regex crate the pattern runs on, as \"1.10\" or \"1.13.2\": 1.9 when left out, the oldest one written for."
+                },
                 "php_version": {
                     "type": "string",
                     "description": "The PHP release to judge for, as \"8.2\", or a Composer constraint, as \">=8.1\" or \"^8.1 <8.7\": the pattern is judged at every version of the range a rule of the library changes at, and the answer is computed for the lowest. Default: the server's target, else the running PHP."

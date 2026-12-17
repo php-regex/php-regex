@@ -41,6 +41,11 @@ final class TranspileContext
     private array $notes = [];
 
     /**
+     * @var array<int, string>
+     */
+    private array $lastNotes = [];
+
+    /**
      * @param bool                       $scriptsAlone   whether a bare script name, "\p{Han}", is the
      *                                                   script alone, as before PCRE2 10.40, rather
      *                                                   than its script extensions
@@ -116,6 +121,15 @@ final class TranspileContext
     }
 
     /**
+     * A note on the pattern as a whole, listed after those on what was
+     * written, whenever they are added.
+     */
+    public function addLastNote(string $message): void
+    {
+        $this->lastNotes[] = $message;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getWarnings(): array
@@ -128,6 +142,6 @@ final class TranspileContext
      */
     public function getNotes(): array
     {
-        return $this->notes;
+        return [...$this->notes, ...$this->lastNotes];
     }
 }

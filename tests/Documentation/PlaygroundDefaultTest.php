@@ -101,7 +101,7 @@ final class PlaygroundDefaultTest extends TestCase
 
         $this->assertSame(['redos', 'transpile', 'samples', 'format', 'export'], array_keys($tools));
         $this->assertSame(['type' => 'redos', 'regex' => $regex, 'version' => $version, 'mode' => 'theoretical'], $tools['redos']);
-        $this->assertSame(['type' => 'transpile', 'regex' => $regex, 'version' => $version, 'dialect' => 'js', 'pythonVersion' => ''], $tools['transpile']);
+        $this->assertSame(['type' => 'transpile', 'regex' => $regex, 'version' => $version, 'dialect' => 'js', 'pythonVersion' => '', 'rustRegexVersion' => ''], $tools['transpile']);
         $this->assertSame(['type' => 'samples', 'regex' => $regex, 'version' => $version], $tools['samples']);
         $this->assertSame(['type' => 'format', 'regex' => $regex, 'version' => $version, 'width' => 80, 'compact' => false], $tools['format'], 'The layout of the sample is the driver\'s own width.');
 

@@ -45,6 +45,7 @@ final class TranspileCommand extends Command
         {pattern : The regex pattern to transpile}
         {--d|dialect=javascript : Dialect (javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs)}
         {--python-version= : The Python release the pattern runs on (3.11 carries atomic groups)}
+        {--rust-regex-version= : The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)}
         {--format=console : Output format (console, json)}';
 
     /**
@@ -92,10 +93,13 @@ final class TranspileCommand extends Command
             return self::INVALID;
         }
 
-        // The Python release the pattern runs on, a usage error when it names
-        // none, as the CLI reads it.
+        // The Python release and the release of the regex crate the pattern
+        // runs on, a usage error when one names none, as the CLI reads them.
         try {
-            $options = new TranspileOptions(pythonVersion: '' === $this->stringOption('python-version') ? null : $this->stringOption('python-version'));
+            $options = new TranspileOptions(
+                pythonVersion: '' === $this->stringOption('python-version') ? null : $this->stringOption('python-version'),
+                rustRegexVersion: '' === $this->stringOption('rust-regex-version') ? null : $this->stringOption('rust-regex-version'),
+            );
         } catch (InvalidRegexOptionException $e) {
             if ('json' === $format) {
                 DocumentWriter::document($this->output, JsonDocument::error($e->getMessage(), JsonDocument::STAGE_USAGE));

@@ -51,6 +51,7 @@ final class TranspileCommand extends Command
             ->addArgument('pattern', InputArgument::REQUIRED, 'The PCRE pattern to transpile.')
             ->addOption('dialect', 'd', InputOption::VALUE_OPTIONAL, 'Dialect ('.implode(', ', Dialect::names()).')', 'js')
             ->addOption('python-version', null, InputOption::VALUE_REQUIRED, 'The Python release the pattern runs on (3.11 carries atomic groups)')
+            ->addOption('rust-regex-version', null, InputOption::VALUE_REQUIRED, 'The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)')
             ->addOption('format', null, InputOption::VALUE_OPTIONAL, 'Output format (console, json)', 'console');
     }
 
@@ -83,12 +84,13 @@ final class TranspileCommand extends Command
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_USAGE, Command::INVALID);
         }
 
-        // The Python release the pattern runs on, a usage error when it names
-        // none, as the CLI reads it.
+        // The Python release and the release of the regex crate the pattern
+        // runs on, a usage error when one names none, as the CLI reads them.
         $pythonVersion = $input->getOption('python-version');
+        $rustRegexVersion = $input->getOption('rust-regex-version');
 
         try {
-            $options = new TranspileOptions(pythonVersion: \is_string($pythonVersion) ? $pythonVersion : null);
+            $options = new TranspileOptions(pythonVersion: \is_string($pythonVersion) ? $pythonVersion : null, rustRegexVersion: \is_string($rustRegexVersion) ? $rustRegexVersion : null);
         } catch (InvalidRegexOptionException $e) {
             return $this->fail($output, $io, $json, $e->getMessage(), JsonDocument::STAGE_USAGE, Command::INVALID);
         }

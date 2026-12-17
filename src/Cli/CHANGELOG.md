@@ -16,6 +16,10 @@ CHANGELOG
    `Rust`), where it said `Target: JAVASCRIPT`.
  * `regex transpile --dialect=go` and `--dialect=rust` write a pattern for
    Go's `regexp` package and for Rust's `regex` crate.
+ * `regex transpile --rust-regex-version=<x.y[.z]>` names the oldest
+   release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `--python-version` names Python's: 1.9 when left out, and a release
+   that names none is a usage error.
  * The `target` of the JSON documents names where the PHP came from
    `php_source`, beside `pcre_source` and `locale_source`.
  * The `runtime` of `regex analyze`, `regex debug` and `regex redos` in JSON
