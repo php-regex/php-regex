@@ -66,7 +66,19 @@ if (!\is_array($installedManifest)) {
     $fail($name.' is not installed in '.$project.'.');
 }
 copy($project.'/'.$installed.'/composer.json', $project.'/package.json') || $fail('Could not copy the manifest of '.$name.' beside the project.');
-file_put_contents($project.'/dependency-analyser.php', PackageDependencyConfig::configuration($installedManifest, $installed));
+
+// the installed manifests of what the package requires: what they suggest
+// may be required for its releases alone, and an import of their classes
+// is a use the analyser does not see in a doc comment
+$requirements = [];
+foreach (array_keys(\is_array($installedManifest['require'] ?? null) ? $installedManifest['require'] : []) as $required) {
+    $path = $project.'/vendor/'.$required.'/composer.json';
+    $requirement = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+    if (\is_string($required) && \is_array($requirement)) {
+        $requirements[$required] = $requirement;
+    }
+}
+file_put_contents($project.'/dependency-analyser.php', PackageDependencyConfig::configuration($installedManifest, $installed, $requirements, PackageDependencyConfig::imports($project.'/'.$installed)));
 
 // what the manifest suggests, and what a phar provides at runtime, is
 // installed beside the package for the analysis to read it: known and

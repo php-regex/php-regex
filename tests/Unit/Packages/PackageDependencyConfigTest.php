@@ -109,6 +109,80 @@ final class PackageDependencyConfigTest extends TestCase
         $this->assertStringContainsString("->ignoreErrorsOnPath(__DIR__.'/vendor/php-regex/regex-x/Resources/config', [ErrorType::UNKNOWN_FUNCTION])", PackageDependencyConfig::configuration($manifest, 'vendor/php-regex/regex-x'));
     }
 
+    /**
+     * A bridge requires what a sibling it requires suggests, for the
+     * releases it supports, though its sources reach it only through that
+     * sibling: the requirement may go unused, and nothing else may.
+     */
+    #[Test]
+    public function test_a_requirement_a_required_package_suggests_may_go_unused(): void
+    {
+        $manifest = ['name' => 'php-regex/regex-x', 'require' => ['php' => '>=8.1', 'php-regex/regex-y' => 'self.version', 'symfony/console' => '^6.4|^7.4|^8.0', 'symfony/yaml' => '^7.4', 'illuminate/support' => '^12.0']];
+        $requirements = [
+            'php-regex/regex-y' => ['name' => 'php-regex/regex-y', 'suggest' => ['symfony/console' => 'To run the commands.', 'symfony/routing' => 'To read routes.', 'ext-intl' => 'For names.']],
+            // a library's suggestion is no floor of the package's own
+            'illuminate/support' => ['name' => 'illuminate/support', 'suggest' => ['symfony/yaml' => 'To read YAML.']],
+        ];
+
+        $configuration = PackageDependencyConfig::configuration($manifest, 'vendor/php-regex/regex-x', $requirements);
+
+        $this->assertStringContainsString("->ignoreErrorsOnPackages(['symfony/console'], [ErrorType::UNUSED_DEPENDENCY])", $configuration);
+        $this->assertSame(1, substr_count($configuration, 'UNUSED_DEPENDENCY'));
+        $this->assertStringNotContainsString('symfony/routing', $configuration, 'Suggested, not required: nothing to allow.');
+        $this->assertStringNotContainsString('symfony/yaml', $configuration, 'Required, suggested by no sibling it requires.');
+        $this->assertStringNotContainsString('UNUSED_DEPENDENCY', PackageDependencyConfig::configuration($manifest, 'vendor/php-regex/regex-x'));
+        $written = $this->written($configuration);
+
+        try {
+            $this->assertSame('No syntax errors detected in '.$written, trim((string) shell_exec(escapeshellarg(\PHP_BINARY).' -d auto_prepend_file= -l '.escapeshellarg($written).' 2>&1')));
+        } finally {
+            unlink($written);
+        }
+    }
+
+    /**
+     * A facade imports the classes its doc comment names: the package that
+     * holds them is required, as every package requires the siblings it
+     * imports, though no code of the facade calls them and the analyser
+     * reads code alone.
+     */
+    #[Test]
+    public function test_a_requirement_the_sources_import_is_used(): void
+    {
+        $manifest = ['name' => 'php-regex/regex-x', 'require' => ['php' => '>=8.1', 'php-regex/regex-y' => 'self.version', 'php-regex/regex-z' => 'self.version']];
+        $requirements = [
+            'php-regex/regex-y' => ['name' => 'php-regex/regex-y', 'autoload' => ['psr-4' => ['PHPRegex\\Y\\' => '']]],
+            'php-regex/regex-z' => ['name' => 'php-regex/regex-z', 'autoload' => ['psr-4' => ['PHPRegex\\Z\\' => '']]],
+        ];
+
+        $configuration = PackageDependencyConfig::configuration($manifest, 'vendor/php-regex/regex-x', $requirements, ['PHPRegex\\Y\\Thing', 'Illuminate\\Support\\Facades\\Facade', 'PHPRegex\\Zed\\Other']);
+
+        $this->assertStringContainsString("->ignoreErrorsOnPackages(['php-regex/regex-y'], [ErrorType::UNUSED_DEPENDENCY])", $configuration);
+        $this->assertStringNotContainsString('regex-z', $configuration, 'Required, imported by nothing: a prefix is a namespace, not a string.');
+        $this->assertStringNotContainsString('UNUSED_DEPENDENCY', PackageDependencyConfig::configuration($manifest, 'vendor/php-regex/regex-x', $requirements));
+    }
+
+    #[Test]
+    public function test_the_imports_are_the_names_the_sources_use_or_qualify(): void
+    {
+        $directory = sys_get_temp_dir().'/php-regex-dependency-imports-'.bin2hex(random_bytes(4));
+        mkdir($directory.'/Facades', 0o777, true);
+        file_put_contents($directory.'/Facades/Regex.php', "<?php\n\nnamespace PHPRegex\\X\\Facades;\n\nuse Illuminate\\Support\\Facades\\Facade;\nuse function PHPRegex\\Y\\helper;\nuse PHPRegex\\Y\\Dialect;\n\n/**\n * @method static \\PHPRegex\\Z\\Result run(Dialect \$dialect)\n */\nfinal class Regex extends Facade {}\n");
+        file_put_contents($directory.'/README.md', "use PHPRegex\\W\\Ignored;\n");
+
+        try {
+            $imports = PackageDependencyConfig::imports($directory);
+        } finally {
+            unlink($directory.'/Facades/Regex.php');
+            unlink($directory.'/README.md');
+            rmdir($directory.'/Facades');
+            rmdir($directory);
+        }
+        sort($imports);
+
+        $this->assertSame(['Illuminate\\Support\\Facades\\Facade', 'PHPRegex\\Y\\Dialect', 'PHPRegex\\Y\\helper', 'PHPRegex\\Z\\Result'], $imports);
+    }
+
     #[Test]
     public function test_the_helpers_are_the_suggested_packages_and_nothing_else(): void
     {
