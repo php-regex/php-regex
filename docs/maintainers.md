@@ -914,8 +914,9 @@ files to be the pinned ones. The worker loads PHP 8.6 from there,
 same-origin, with the module API of 0.2.0, and every other version from
 jsDelivr. The engine reports PHP 8.6.0 and PCRE2 10.44, so the step debugger
 traces it with the `pcre2-10.44` module and the 8.6.0 options row. The
-`PHP Engine` workflow rebuilds the engine when its recipe or its served
-files change and compares every sha256 with the manifest;
+`PHP Engine` workflow, run by hand on the branch of a change to the recipe
+or the served files, rebuilds the engine and compares every sha256 with the
+manifest;
 `bin/playground-check` runs the served build on every outcome, every probe
 witness, and three answers that tell 8.6.0 from the 8.5.2 engine (`\C`
 under `u`, one `MARK` key, `preg_grep()` on a malformed subject).
@@ -1283,7 +1284,11 @@ under the limits.
 counts instead of timing: it runs each case once under a simulation of the
 CPU and counts its instructions, its cycles and the memory it allocates.
 The counts repeat from run to run, so they are checked like the expected
-output of a test, and the `Benchmarks (counted)` job of CI gates on them.
+output of a test, and the `Benchmarks (counted)` job gates on them, every
+Monday on 2.x and on a run of the `Benchmarks` workflow by hand. A pull
+request does not run it: a change meant to move the counts counts them with
+`task tally`, or runs the workflow by hand on its branch, and accepts the
+new numbers in the change.
 Two kinds of benchmark live there:
 
 - **Growth** (`*GrowthBench.php`): one method per input the library once
@@ -1380,6 +1385,62 @@ convert or when `pcre2test` fails; a pattern PCRE2 refuses shows as a
 on PHP 8.4 and be one the library accepts, as the test reads its facts through
 `Regex::info()`. Commit `patterns.txt` and `pcre2test.out` together: the test
 fails when their counts or their order differ.
+
+## The Transpiler Oracle
+
+The transpiler is checked against the engines it writes for. The group
+`transpiler-oracle` runs each pattern of a corpus through `preg_match()`
+and, transpiled, through Node's `RegExp`, Python's `re`, Go's `regexp` and
+Rust's `regex` crate, on the same subjects, and compares the match and the
+groups. It is left out of the default run, needs the four toolchains, and
+fails on one missing:
+
+```bash
+tools/phpunit/vendor/bin/phpunit --group transpiler-oracle tests/Integration/Transpiler
+```
+
+Rust's crate is the one a `Cargo.lock` names, which Cargo builds under
+`--locked` into the temporary directory of the system. Three projects under
+`tests/Integration/Transpiler/Oracle/` share one program,
+`rust/src/main.rs`:
+
+| project | `regex` | `regex-syntax` | `regex-automata` | what runs on it |
+|---------|---------|----------------|------------------|-----------------|
+| `rust/` | 1.13.2 | 0.8.12 | 0.4.19 | the corpus, written for no release, for 1.10 and for 1.13.2 |
+| `rust-1.13.0/` | 1.13.0 | 0.8.11 | 0.4.12 | what a release changes, written for 1.13 |
+| `rust-1.9.6/` | 1.9.6 | 0.7.5 | 0.3.9 | what a release changes, written for 1.9 |
+
+The crate reads a pattern with `regex-syntax` and matches it with
+`regex-automata`, and what `rustRegexVersion` decides lives in those two.
+An older project therefore locks them at the lowest versions its `regex`
+asks for, the oldest crates a project locked on that release may run.
+`RustLockOracleTest` runs every pattern a release changes on each lock,
+written for the release of the lock, and holds it to `preg_match()`; it
+also runs them as regex 1.13.2 takes them on the two older locks, where
+each must differ on a subject at least.
+
+To add a release, as when a newer `regex` fixes something the transpiler
+writes around, or reads a newer Unicode:
+
+```bash
+cd tests/Integration/Transpiler/Oracle
+cp -r rust-1.13.0 rust-1.14.0           # Cargo.toml and Cargo.lock: the program stays in rust/
+# in rust-1.14.0/Cargo.toml: regex = "=1.14.0"
+cargo generate-lockfile --manifest-path rust-1.14.0/Cargo.toml
+# the lowest versions the Cargo.toml of that regex asks for (0.4.19 and 0.8.12 stand for them here),
+# regex-automata first: a newer one asks for a newer regex-syntax
+cargo update --manifest-path rust-1.14.0/Cargo.toml -p regex-automata --precise 0.4.19
+cargo update --manifest-path rust-1.14.0/Cargo.toml -p regex-syntax --precise 0.8.12
+```
+
+Then name the release in `RustRegexRelease`, with what it changes, in the
+tables of `RustLockOracleTest`, and in what the
+[API reference](reference/api.md) and the README of the transpiler say of
+each release; move `rust/Cargo.lock` to the newest crates with
+`cargo update --manifest-path rust/Cargo.toml`; and name the locks in the
+job of `.github/workflows/tests.yml` that runs the group. A script a newer
+Unicode adds is named in `ScriptNames`, with the Unicode version that added
+it.
 
 ---
 

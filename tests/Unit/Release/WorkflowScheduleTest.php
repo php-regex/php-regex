@@ -19,20 +19,31 @@ use PHPUnit\Framework\TestCase;
 /**
  * The weekly runs start one after the other, never on the hour: GitHub
  * delays or drops the scheduled runs queued at the top of the hour, and a
- * dozen workflows starting together compete for the same runners.
+ * dozen workflows starting together compete for the same runners. The split
+ * alone runs every day, apart from each of them on every day of the week.
  */
 final class WorkflowScheduleTest extends TestCase
 {
     private const MINIMUM_GAP_MINUTES = 20;
 
+    /**
+     * The workflows that run every day: the split pushes what 2.x gathered
+     * since the day before, once.
+     */
+    private const DAILY = ['split.yml'];
+
     #[Test]
-    public function test_every_scheduled_workflow_runs_weekly_off_the_hour(): void
+    public function test_every_scheduled_workflow_runs_weekly_off_the_hour_the_split_daily(): void
     {
         $schedules = self::schedules();
 
         $this->assertNotSame([], $schedules);
         foreach ($schedules as $workflow => $cron) {
-            $this->assertMatchesRegularExpression('~^([1-9]|[1-5]\d) \d{1,2} \* \* [0-6]$~', $cron, $workflow);
+            $day = \in_array($workflow, self::DAILY, true) ? '\*' : '[0-6]';
+            $this->assertMatchesRegularExpression('~^([1-9]|[1-5]\d) \d{1,2} \* \* '.$day.'$~', $cron, $workflow);
+        }
+        foreach (self::DAILY as $workflow) {
+            $this->assertArrayHasKey($workflow, $schedules, $workflow.' runs every day.');
         }
     }
 
@@ -42,7 +53,10 @@ final class WorkflowScheduleTest extends TestCase
         $starts = [];
         foreach (self::schedules() as $workflow => $cron) {
             [$minute, $hour, , , $day] = explode(' ', $cron);
-            $starts[$workflow] = ((int) $day * 24 + (int) $hour) * 60 + (int) $minute;
+            // A daily run starts on each day of the week.
+            foreach ('*' === $day ? range(0, 6) : [(int) $day] as $weekday) {
+                $starts[$workflow.('*' === $day ? ' on day '.$weekday : '')] = ($weekday * 24 + (int) $hour) * 60 + (int) $minute;
+            }
         }
 
         asort($starts);

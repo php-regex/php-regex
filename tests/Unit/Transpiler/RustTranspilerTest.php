@@ -38,9 +38,18 @@ final class RustTranspilerTest extends TestCase
 
     private const SPELLED = 'Spelled /i out: each letter is written with every case it matches, as [aA]. Without u PCRE folds the ASCII letters alone, where Rust regex folds Unicode; under u both do, and "(?i)" is written.';
 
+    /**
+     * The note of a pattern written for no release in particular, which is
+     * written for the oldest one, regex 1.9.
+     */
+    private const LATE_START = 'Before 1.13.1 the regex crate may report a match that starts too late: "(baa|a+)" finds "aa" in "xbaax", where PCRE finds "baa", and no spelling of a pattern avoids it. regex-automata 0.4.16 fixes it: run "cargo update -p regex-automata" (regex 1.10 or later), then name regex 1.13.1 or later as the version to write for, and this note goes.';
+
     #[Test]
     public function test_a_pattern_is_a_raw_string_and_a_regex_new_call(): void
     {
+        // Oracle: under D "$" is the end of the subject alone.
+        $this->assertSame([1, 0], [preg_match('/^[a-z]+-[a-z]+$/D', 'foo-bar'), preg_match('/^[a-z]+-[a-z]+$/D', "foo-bar\n")]);
+
         $result = Regex::create(['cache' => null])->transpile('/^[a-z]+-[a-z]+$/D', 'rust');
 
         $this->assertSame(Dialect::Rust, $result->dialect);
@@ -49,7 +58,7 @@ final class RustTranspilerTest extends TestCase
         $this->assertSame('r"^[a-z]+-[a-z]+$"', $result->literal);
         $this->assertSame('Regex::new(r"^[a-z]+-[a-z]+$").unwrap()', $result->constructor);
         $this->assertSame([], $result->warnings);
-        $this->assertSame(['Applied /D: "$" is written for the end of the subject alone.'], $result->notes);
+        $this->assertSame(['Applied /D: "$" is written for the end of the subject alone.', self::LATE_START], $result->notes);
     }
 
     /**
@@ -169,15 +178,15 @@ final class RustTranspilerTest extends TestCase
 
         $date = $regex->transpile('/^\d{4}-\d{2}-\d{2}$/D', 'rust');
         $this->assertSame('^[0-9]{4}-[0-9]{2}-[0-9]{2}$', $date->pattern);
-        $this->assertSame([self::ASCII_TYPES, 'Applied /D: "$" is written for the end of the subject alone.'], $date->notes);
+        $this->assertSame([self::ASCII_TYPES, 'Applied /D: "$" is written for the end of the subject alone.', self::LATE_START], $date->notes);
 
         $this->assertSame('^[[:word:].\-]+@[[:word:]\-]+\.[a-z]{2,}$', $regex->transpile('/^[\w.-]+@[\w-]+\.[a-z]{2,}$/D', 'rust')->pattern);
         $this->assertSame('(?-u:\b)cat(?-u:\b)[0-9]+(?-u:\B)', $regex->transpile('/\bcat\b\d+\B/', 'rust')->pattern);
         $this->assertSame('[[:space:]]+[[:space:],]', $regex->transpile('/\s+[\s,]/', 'rust')->pattern);
         $this->assertSame('[[:^digit:]][[:^word:]][[:^space:]]', $regex->transpile('/\D\W\S/', 'rust')->pattern);
         $this->assertSame('[^[:word:]0-9]', $regex->transpile('/[^\w\d]/', 'rust')->pattern);
-        $this->assertSame([self::ASCII_TYPES], $regex->transpile('/\s/', 'rust')->notes);
-        $this->assertSame([self::ASCII_TYPES], $regex->transpile('/\bx/', 'rust')->notes);
+        $this->assertSame([self::ASCII_TYPES, self::LATE_START], $regex->transpile('/\s/', 'rust')->notes);
+        $this->assertSame([self::ASCII_TYPES, self::LATE_START], $regex->transpile('/\bx/', 'rust')->notes);
     }
 
     /**
@@ -201,7 +210,7 @@ final class RustTranspilerTest extends TestCase
         // Rust writes a class inside a class, where Go has none.
         $this->assertSame('[^[^'.$word.']\p{Nd}]', $regex->transpile('/[^\W\d]/u', 'rust')->pattern);
         $this->assertSame('[\t-\r \x85\xA0\x{1680}\x{180E}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]', $regex->transpile('/\s/u', 'rust')->pattern);
-        $this->assertSame([], $regex->transpile('/\d\w\s/u', 'rust')->notes);
+        $this->assertSame([self::LATE_START], $regex->transpile('/\d\w\s/u', 'rust')->notes);
     }
 
     #[Test]
@@ -214,7 +223,7 @@ final class RustTranspilerTest extends TestCase
 
         $spelled = $regex->transpile('/colou?r-9/i', 'rust');
         $this->assertSame('r"[cC][oO][lL][oO][uU]?[rR]-9"', $spelled->literal);
-        $this->assertSame([self::SPELLED], $spelled->notes);
+        $this->assertSame([self::SPELLED, self::LATE_START], $spelled->notes);
         $this->assertSame('r"[0-9A-Fa-f]+"', $regex->transpile('/[a-f0-9]+/i', 'rust')->literal);
 
         $this->assertSame('r"(?i)k[a-c]x"', $regex->transpile('/k[a-c]x/iu', 'rust')->literal);

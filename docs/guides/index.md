@@ -46,7 +46,7 @@ Rewrites a `preg_*` call into a cheaper string function only when the automata p
 
 ### [PHPUnit](phpunit.md)
 
-Four assertions for your test suite: what a pattern captures with exact capture semantics, that the running engine compiles it, and that it is proven linear.
+Five assertions for your test suite: what a pattern captures with exact capture semantics, that the running engine compiles it, and that it is proven linear, for one match or for every match.
 
 </div>
 

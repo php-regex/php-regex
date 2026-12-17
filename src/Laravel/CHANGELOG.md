@@ -16,6 +16,10 @@ CHANGELOG
    `Transpiled (JavaScript):` (`HTML pattern attribute`, `Python`, `Go`,
    `Rust`), the pair of `Source (PCRE):`, where it said
    `Target (Javascript):`.
+ * `regex:transpile --rust-regex-version=<x.y[.z]>` names the oldest
+   release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `--python-version` names Python's: 1.9 when left out, and a release
+   that names none is a usage error.
  * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
    as the toolkit's `Regex` does, where 1.x said `getCache()` and
    `getCacheStats()`.

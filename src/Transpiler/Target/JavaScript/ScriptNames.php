@@ -115,6 +115,26 @@ final class ScriptNames
     ];
 
     /**
+     * The scripts newer than Unicode 15, with the version that added each:
+     * an engine that reads older tables does not know them.
+     */
+    private const ADDED_IN = [
+        'Garay' => 16, 'Gurung_Khema' => 16, 'Kirat_Rai' => 16, 'Ol_Onal' => 16, 'Sunuwar' => 16, 'Todhri' => 16,
+        'Tulu_Tigalari' => 16, 'Beria_Erfe' => 17, 'Sidetic' => 17, 'Tai_Yo' => 17, 'Tolong_Siki' => 17,
+    ];
+
+    /**
+     * The Unicode version that added the script, 16 or 17, or null for a
+     * script Unicode 15 has.
+     *
+     * @param string $script the name javaScriptName() gives
+     */
+    public static function addedIn(string $script): ?int
+    {
+        return self::ADDED_IN[$script] ?? null;
+    }
+
+    /**
      * The JavaScript name of the script, or null when the name is no script
      * PCRE2 and JavaScript share.
      */

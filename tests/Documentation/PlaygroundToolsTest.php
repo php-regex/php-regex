@@ -14,13 +14,16 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Documentation;
 
 use PHPRegex\Parser\Printer\FormatRefusal;
+use PHPRegex\Tests\Support\PlainRegexAssert;
 use PHPRegex\Tests\Support\PlaygroundDriver;
 use PHPRegex\Tests\Support\ProcessPipes;
 use PHPRegex\Transpiler\Dialect;
+use PHPRegex\Transpiler\TranspileOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -263,6 +266,7 @@ final class PlaygroundToolsTest extends TestCase
         yield 'digits' => ['pattern' => '/^\d+$/', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'the date' => ['pattern' => '/^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/m', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'e-mail: linear attempt, costly search' => ['pattern' => '/[\w.+-]+@[\w-]+\.[\w.-]+/i', 'severity' => 'safe', 'linear' => false, 'witness' => false];
+        yield 'linear attempt, search not read' => ['pattern' => '/(?! +)[^x]/', 'severity' => 'safe', 'linear' => false, 'witness' => false];
         yield 'unicode' => ['pattern' => '/\p{Lu}\p{Ll}+/u', 'severity' => 'safe', 'linear' => true, 'witness' => false];
         yield 'catastrophic' => ['pattern' => self::CATASTROPHIC, 'severity' => 'critical', 'linear' => false, 'witness' => true];
     }
@@ -276,7 +280,7 @@ final class PlaygroundToolsTest extends TestCase
 
         $this->assertNotNull($payload['redos']);
         $this->assertSame($severity, $payload['redos']['severity']);
-        $this->assertSame($linear, $payload['redos']['linear'], 'linear = proven safe and no search cost, the regex-phpunit rule.');
+        $this->assertSame($linear, $payload['redos']['linear'], 'linear = a linear attempt and a search read and found linear, the regex-phpunit rule.');
         $this->assertSame($witness, null !== $payload['redos']['witness']);
         $this->assertSame($witness, null !== $payload['redos']['attack']);
     }
@@ -286,7 +290,10 @@ final class PlaygroundToolsTest extends TestCase
      * linear and no quadratic unanchored search. preg_match() stops at the
      * first empty match of "/(?:a+\d)?/", whose cost is the one of the
      * functions that look for every match: linear. "/\s+$/" retries an
-     * attempt that reads the rest of a run of spaces: not linear.
+     * attempt that reads the rest of a run of spaces: not linear. Nor is
+     * "/(?! +)[^x]/", whose search the analysis could not read: no witness
+     * found is no search proven linear. The assertion itself says so here,
+     * on each of the three.
      */
     #[Test]
     #[DataProvider('provideDrivers')]
@@ -297,6 +304,11 @@ final class PlaygroundToolsTest extends TestCase
 
         $this->assertTrue(self::redos($driver, $root, '/(?:a+\d)?/')['redos']['linear'] ?? null);
         $this->assertFalse(self::redos($driver, $root, '/\s+$/')['redos']['linear'] ?? null);
+        $this->assertFalse(self::redos($driver, $root, '/(?! +)[^x]/')['redos']['linear'] ?? null);
+
+        $this->assertNull(self::linearAssertionFailure('/(?:a+\d)?/'));
+        $this->assertStringContainsString('proven unsafe: quadratic unanchored search', (string) self::linearAssertionFailure('/\s+$/'));
+        $this->assertStringContainsString('could not analyze: unanchored search not read exactly', (string) self::linearAssertionFailure('/(?! +)[^x]/'));
     }
 
     #[Test]
@@ -374,8 +386,103 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertSame('Regex::new(r"^[0-9]+$").unwrap()', $rust['transpile']['constructor']);
         $this->assertCount(1, $rust['transpile']['warnings']);
         $this->assertStringContainsString('Add D', $rust['transpile']['warnings'][0]);
-        $this->assertCount(1, $rust['transpile']['notes']);
+        // No release named is regex 1.9, whose late start of a match is told.
+        $this->assertCount(2, $rust['transpile']['notes']);
         $this->assertStringStartsWith('Wrote \d, \w, \s and \b for ASCII', $rust['transpile']['notes'][0]);
+        $this->assertStringStartsWith('Before 1.13.1 the regex crate may report a match that starts too late', $rust['transpile']['notes'][1]);
+
+        $newest = self::transpile($driver, $root, '/^\d+$/', 'rust', ['rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($newest['transpile']);
+        $this->assertSame('r"^[0-9]+$"', $newest['transpile']['literal']);
+        $this->assertCount(1, $newest['transpile']['notes']);
+        $this->assertStringStartsWith('Wrote \d, \w, \s and \b for ASCII', $newest['transpile']['notes'][0]);
+    }
+
+    /**
+     * The release of the regex crate the page asks for decides what is
+     * written around and what is carried, over the library in the tree
+     * and over the bundle the page ships.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_transpile_writes_for_the_rust_regex_release_asked_for(string $driver, string $root): void
+    {
+        // Oracle: the first alternative gives its last "b" back, and "[[:<:]]" is the start of a word.
+        $this->assertSame(1, preg_match('/ab*b|ab*c/', 'abbc', $match));
+        $this->assertSame('abb', $match[0]);
+        $this->assertSame([1, 0], [preg_match('/[[:<:]]a/', 'b a'), preg_match('/[[:<:]]a/', 'ba')]);
+
+        foreach (['', '1.9', '1.13'] as $version) {
+            $older = self::transpile($driver, $root, '/ab*b|ab*c/', 'rust', ['rustRegexVersion' => $version]);
+            $this->assertNotNull($older['transpile'], $version);
+            $this->assertSame('a(?:b+)?b|ab*c', $older['transpile']['pattern'], $version);
+            $this->assertStringStartsWith('Wrote "b*" at offset 1 as "(?:b+)?"', $older['transpile']['notes'][0], $version);
+        }
+
+        $newest = self::transpile($driver, $root, '/ab*b|ab*c/', 'rust', ['rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($newest['transpile']);
+        $this->assertSame('ab*b|ab*c', $newest['transpile']['pattern']);
+        $this->assertSame([], $newest['transpile']['notes']);
+
+        $refused = self::transpile($driver, $root, '/[[:<:]]a/', 'rust', ['rustRegexVersion' => '1.9']);
+        $this->assertNull($refused['transpile']);
+        $this->assertSame(['message' => 'The start of a word is "\b{start}" in Rust regex from 1.10, and has no spelling before: write the pattern for regex 1.10 or later.'], $refused['refusal']);
+
+        $carried = self::transpile($driver, $root, '/[[:<:]]a/', 'rust', ['rustRegexVersion' => '1.10']);
+        $this->assertNotNull($carried['transpile']);
+        $this->assertSame('(?-u:\b{start})a', $carried['transpile']['pattern']);
+
+        // The release is Rust's: another dialect is written as without it.
+        $python = self::transpile($driver, $root, '/ab*b|ab*c/', 'python', ['rustRegexVersion' => '1.9']);
+        $this->assertNotNull($python['transpile']);
+        $this->assertSame('ab*b|ab*c', $python['transpile']['pattern']);
+    }
+
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_transpile_refuses_a_bad_rust_regex_version(string $driver, string $root): void
+    {
+        foreach (['latest', '1.8', '2.0', '1.09'] as $version) {
+            $answer = self::transpile($driver, $root, '/a/', 'rust', ['rustRegexVersion' => $version]);
+
+            $this->assertNull($answer['transpile'], $version);
+            $this->assertNull($answer['refusal'], $version);
+            $this->assertNotNull($answer['error'], $version);
+            $this->assertSame('transpile', $answer['error']['source'], $version);
+            $this->assertSame('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "'.$version.'" given.', $answer['error']['message'], $version);
+        }
+
+        // Both releases travel in one request: the Python one is still read.
+        $both = self::transpile($driver, $root, '/(?>a+)b/', 'python', ['pythonVersion' => '3.11', 'rustRegexVersion' => '1.13.2']);
+        $this->assertNotNull($both['transpile']);
+        $this->assertSame("r'(?a)(?>a+)b'", $both['transpile']['literal']);
+    }
+
+    /**
+     * The Translate tab offers the releases of the regex crate beside
+     * Rust, as it offers Python's beside Python: each one the transpiler
+     * takes, the newest chosen, which shows the pattern with nothing
+     * written around.
+     */
+    #[Test]
+    public function test_the_translate_tab_offers_the_rust_regex_releases(): void
+    {
+        $script = (string) file_get_contents(self::SCRIPT);
+
+        $this->assertSame(1, preg_match('/var RUST_REGEX_VERSIONS = \[([^\]]*)\];/', $script, $list), 'The script names the releases in one list.');
+        $releases = array_map(static fn (string $release): string => trim($release, " '"), explode(',', $list[1]));
+        $this->assertSame(['1.9', '1.10', '1.11', '1.12', '1.13', '1.13.2'], $releases);
+        foreach ($releases as $release) {
+            $this->assertSame($release, (new TranspileOptions(rustRegexVersion: $release))->rustRegexVersion);
+        }
+
+        $this->assertStringContainsString("transpile: { target: 'js', pythonVersion: '3.11', rustRegexVersion: '1.13.2' },", $script, 'The newest release is the one chosen.');
+        $this->assertStringContainsString("request.rustRegexVersion = toolSettings.transpile.target === 'rust' ? toolSettings.transpile.rustRegexVersion : '';", $script, 'The release travels with a Rust request alone.');
+        $this->assertStringContainsString("'pythonVersion', 'rustRegexVersion',", $script, 'Another release is another request.');
+        $this->assertStringContainsString("rust: { label: 'Rust regex', setting: 'rustRegexVersion', versions: RUST_REGEX_VERSIONS, id: 'pg-transpile-rust' },", $script, 'The list stands beside Rust, labelled.');
+
+        $worker = (string) file_get_contents(PlaygroundDriver::ROOT.'/docs/assets/js/run-worker.js');
+        $this->assertStringContainsString('pythonVersion: message.pythonVersion, rustRegexVersion: message.rustRegexVersion', $worker, 'The worker hands the release to the driver.');
     }
 
     /**
@@ -674,6 +781,30 @@ final class PlaygroundToolsTest extends TestCase
         $this->assertStringNotContainsString('assertPatternIsLinear', self::export($driver, $root, self::CATASTROPHIC, ['aaa'])['export']['method'] ?? '');
         $this->assertStringNotContainsString('assertPatternIsLinear', self::export($driver, $root, '/[\w.+-]+@[\w-]+\.[\w.-]+/i', ['a@b.c'])['export']['method'] ?? '', 'A linear attempt with a costly search is not "linear" to regex-phpunit.');
         $this->assertStringContainsString('assertPatternIsLinear', self::export($driver, $root, '/^\d+$/', ['42'])['export']['method'] ?? '');
+    }
+
+    /**
+     * The test the page writes is one that passes: it asserts linear time
+     * exactly where assertPatternIsLinear() holds, and never on a search
+     * the analysis could not read, as the one of "/(?! +)[^x]/" is.
+     */
+    #[Test]
+    #[DataProvider('provideDrivers')]
+    public function test_export_asserts_linear_only_where_the_assertion_passes(string $driver, string $root): void
+    {
+        $unread = self::export($driver, $root, '/(?! +)[^x]/', [' y'])['export'];
+        $this->assertNotNull($unread);
+        $this->assertFalse($unread['linear']);
+        $this->assertStringNotContainsString('assertPatternIsLinear', $unread['method']);
+        $this->assertStringContainsString('could not analyze: unanchored search not read exactly', (string) self::linearAssertionFailure('/(?! +)[^x]/'));
+
+        foreach ([self::CATASTROPHIC => 'aaa', '/[\w.+-]+@[\w-]+\.[\w.-]+/i' => 'a@b.c', '/^\d+$/' => '42', '/(?:a+\d)?/' => 'a1', '/\s+$/' => 'a '] as $pattern => $subject) {
+            $export = self::export($driver, $root, $pattern, [$subject])['export'];
+            $this->assertNotNull($export);
+            $passes = null === self::linearAssertionFailure($pattern);
+            $this->assertSame($passes, $export['linear'], $pattern);
+            $this->assertSame($passes, str_contains($export['method'], 'self::assertPatternIsLinear(self::PATTERN);'), $pattern);
+        }
     }
 
     #[Test]
@@ -1040,6 +1171,21 @@ final class PlaygroundToolsTest extends TestCase
         $answer = PlaygroundDriver::tool($driver, $root, 'format', $regex, $fields);
 
         return $answer;
+    }
+
+    /**
+     * What regex-phpunit's assertPatternIsLinear() says against a pattern,
+     * asked of the assertion itself: null where it passes.
+     */
+    private static function linearAssertionFailure(string $pattern): ?string
+    {
+        try {
+            PlainRegexAssert::assertPatternIsLinear($pattern);
+        } catch (ExpectationFailedException $failure) {
+            return $failure->getMessage();
+        }
+
+        return null;
     }
 
     /**

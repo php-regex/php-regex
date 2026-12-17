@@ -139,6 +139,7 @@ final class ToolCatalog
                 self::input([
                     'dialect' => ['type' => 'string', 'enum' => Dialect::names(), 'description' => 'The dialect: javascript or js, html_pattern or html, python or py, go or golang, rust or rs.'],
                     'python_version' => ['type' => 'string', 'description' => 'The Python release the pattern runs on, as "3.11", which carries atomic groups.'],
+                    'rust_regex_version' => ['type' => 'string', 'description' => 'The release of the regex crate the pattern runs on, as "1.10" or "1.13.2": 1.9 when left out, the oldest one written for.'],
                 ], ['pattern', 'dialect']),
                 self::output([
                     'dialect' => ['type' => 'string'],

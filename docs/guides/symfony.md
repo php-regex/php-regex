@@ -545,7 +545,7 @@ exit code 2 and stage `usage` in the JSON envelope, as `regex lint` does.
 | `regex:analyze` | | `--only=routes\|security\|validator...`, `--show-overlaps`, `-c`/`--config=<file>...`, `--skip-firewalls`, `--redos-threshold=high`, `--format=console\|json`, `--debug`, `--fail-on=shadowed,redos,critical` (also `overlap`, `validator`, `any`, `none`) |
 | `regex:compare` | `<pattern1> <pattern2>` | `--method=intersection\|subset\|equivalence`, `--minimizer=hopcroft\|moore`, `--determinizer=subset_indexed\|subset` (defaults: `automata.*`) |
 | `regex:explain` | `<pattern>` | `--format=console\|html`, `--highlight` |
-| `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`, `go`, `golang`, `rust`, `rs`), `--python-version=<x.y>` (3.11 carries atomic groups), `--format=console\|json` |
+| `regex:transpile` | `<pattern>` | `-d`/`--dialect=js` (`javascript`, `js`, `html_pattern`, `html`, `python`, `py`, `go`, `golang`, `rust`, `rs`), `--python-version=<x.y>` (3.11 carries atomic groups), `--rust-regex-version=<x.y[.z]>` (the release of Rust's `regex` crate: 1.9 when left out, 1.13.2 needs nothing written around), `--format=console\|json` |
 
 `regex:compare --method=subset` calls the first pattern a strict subset of
 the second only when the second matches more strings; when the subset holds
@@ -905,7 +905,8 @@ request, and a rule is public only for `PUBLIC_ACCESS` written so and alone
 (`IS_AUTHENTICATED_ANONYMOUSLY` grants nothing since Symfony 6.0). An
 `allow_if` is read as the installed security bundle reads it: `true` is an
 expression everywhere, and `"0"`, `0` or `false`, written so or held by a
-parameter, is one since Symfony 7.4.26, 8.1.14 and 8.2.1, and none before.
+parameter, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1, and none
+before.
 Addresses, a route and attributes are compared as written: an earlier rule
 holding a route or an attribute the later one does not require the same way
 leaves it the other requests, so `{ route: app_login }` before

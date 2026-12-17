@@ -11,6 +11,10 @@ CHANGELOG
  * `regex_transpile` takes `go` (or `golang`) and `rust` (or `rs`) for its
    `dialect`, and writes the pattern for Go's `regexp` package and for
    Rust's `regex` crate.
+ * `regex_transpile` takes `rust_regex_version`, the oldest release of
+   Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `python_version` names Python's: 1.9 when left out, and a release that
+   names none is a usage failure.
  * The `target` of every structured answer names where the PHP came from
    `php_source`, beside `pcre_source` and `locale_source`, and the output
    schemas declare it so.

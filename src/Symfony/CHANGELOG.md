@@ -16,6 +16,10 @@ CHANGELOG
    `Rust`), where it said `Target: JAVASCRIPT`.
  * `regex:transpile --dialect=go` and `--dialect=rust` write a pattern for
    Go's `regexp` package and for Rust's `regex` crate.
+ * `regex:transpile --rust-regex-version=<x.y[.z]>` names the oldest
+   release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `--python-version` names Python's: 1.9 when left out, and a release
+   that names none is a usage error.
  * `php_regex.optimizations.options.word` is gone, as the optimizer's `word` option is: an unknown key
    is refused.
  * The reading of the security configuration says why a `port` or
@@ -219,9 +223,9 @@ CHANGELOG
    nor for `PUBLIC_ACCESS` beside another role. Roles differing in case
    are other roles. An `allow_if` is read as the installed security bundle
    reads it: `true` is one, `"0"`, `0` or `false`, or a parameter holding
-   it, is one since Symfony 7.4.26, 8.1.14 and 8.2.1 and none before, one
-   of a space is one, and a `request_matcher` or a `requires_channel` is
-   read as written.
+   it, is one since Symfony 6.4.53, 7.4.26, 8.1.14 and 8.2.1 and none
+   before, one of a space is one, and a `request_matcher` or a
+   `requires_channel` is read as written.
  * `regex:security` and `regex:analyze` read the security configuration of
    the kernel as `MergeExtensionConfigurationPass` has the bundle process
    it, its parameters checked as what they hold and its environment values

@@ -187,6 +187,48 @@ parameters:
 			path: tests/Unit/Lint/Extraction/MemoryBudgetTest.php
 
 		-
+			rawMessage: Access to constant on internal class Psalm\Internal\Analyzer\StatementsAnalyzer.
+			identifier: classConstant.internalClass
+			count: 2
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: 'Call to method __construct() of internal class Psalm\Internal\Analyzer\FileAnalyzer from outside its root namespace Psalm.'
+			identifier: method.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: 'Call to method __construct() of internal class Psalm\Internal\Provider\NodeDataProvider from outside its root namespace Psalm.'
+			identifier: method.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: 'Call to static method getInstance() of internal class Psalm\Internal\Analyzer\ProjectAnalyzer from outside its root namespace Psalm.'
+			identifier: staticMethod.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: Instantiation of internal class Psalm\Internal\Analyzer\FileAnalyzer.
+			identifier: new.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: Instantiation of internal class Psalm\Internal\Provider\NodeDataProvider.
+			identifier: new.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
+			rawMessage: 'Return type of method PHPRegex\Tests\Integration\Bridge\Psalm\CallAssertionsTest::analyzer() has typehint with internal class Psalm\Internal\Analyzer\StatementsAnalyzer.'
+			identifier: return.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/CallAssertionsTest.php
+
+		-
 			rawMessage: Access to property $message of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
 			count: 2
@@ -249,7 +291,7 @@ parameters:
 		-
 			rawMessage: 'Call to method getNodeTypeProvider() of internal class Psalm\Internal\Analyzer\StatementsAnalyzer from outside its root namespace Psalm.'
 			identifier: method.internalClass
-			count: 1
+			count: 2
 			path: tests/Integration/Bridge/Psalm/ConditionAssertionsTest.php
 
 		-
@@ -481,6 +523,30 @@ parameters:
 			path: tests/Integration/Bridge/Psalm/PsalmPluginInvalidPatternTest.php
 
 		-
+			rawMessage: Access to property $line_from of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 3
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Access to property $message of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 1
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Access to property $type of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
+			identifier: property.internalClass
+			count: 2
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
+			rawMessage: Parameter $issue of anonymous function has typehint with internal class Psalm\Internal\Analyzer\IssueData.
+			identifier: parameter.internalClass
+			count: 3
+			path: tests/Integration/Bridge/Psalm/PsalmPluginLoopConditionTest.php
+
+		-
 			rawMessage: Access to property $file_path of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
 			count: 1
@@ -675,25 +741,25 @@ parameters:
 		-
 			rawMessage: Access to property $line_from of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
-			count: 2
+			count: 5
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-
 			rawMessage: Access to property $message of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
-			count: 2
+			count: 3
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-
 			rawMessage: Access to property $type of internal class Psalm\Internal\Analyzer\IssueData from outside its root namespace Psalm.
 			identifier: property.internalClass
-			count: 3
+			count: 4
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-
 			rawMessage: Parameter $issue of anonymous function has typehint with internal class Psalm\Internal\Analyzer\IssueData.
 			identifier: parameter.internalClass
-			count: 5
+			count: 8
 			path: tests/Integration/Bridge/Psalm/PsalmPluginTypesTest.php
 
 		-
@@ -1052,7 +1118,7 @@ parameters:
 
 
 		-
-			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''3'' and ''3'' will always evaluate to true.'
+			rawMessage: 'Call to method PHPUnit\Framework\Assert::assertSame() with ''4'' and ''4'' will always evaluate to true.'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/Parser/PatternInfoAnalyzerTest.php

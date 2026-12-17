@@ -17,8 +17,10 @@ use PHPRegex\Parser\PcreTarget;
 
 /**
  * Result of an equivalence check between two regexes.
+ *
+ * @phpstan-import-type TargetArray from PcreTarget
  */
-final class EquivalenceResult
+final class EquivalenceResult implements \JsonSerializable
 {
     /**
      * The PCRE2 release that ran the solver, the engine it asks what the
@@ -52,5 +54,26 @@ final class EquivalenceResult
     ) {
         $this->pcreVersion = $pcreVersion ?? explode(' ', \PCRE_VERSION)[0];
         $this->target = $target ?? PcreTarget::runtime();
+    }
+
+    /**
+     * The result as a JSON document names it: the verdict, the example only
+     * the left pattern matches or else the one only the right does, each of
+     * the two, and the target the patterns were read for. An example is
+     * written as found: one of a pattern without "u" may hold bytes that
+     * are no UTF-8, which json_encode() takes under
+     * JSON_INVALID_UTF8_SUBSTITUTE.
+     *
+     * @return array{equivalent: bool, counterexample: string|null, left_only_example: string|null, right_only_example: string|null, target: TargetArray}
+     */
+    public function jsonSerialize(): array
+    {
+        return [
+            'equivalent' => $this->isEquivalent,
+            'counterexample' => $this->leftOnlyExample ?? $this->rightOnlyExample,
+            'left_only_example' => $this->leftOnlyExample,
+            'right_only_example' => $this->rightOnlyExample,
+            'target' => $this->target->toArray(),
+        ];
     }
 }

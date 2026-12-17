@@ -2583,11 +2583,7 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         $verdict['replay_error'] = $replayError;
-        // The rule regex-phpunit's assertPatternIsLinear() applies: a linear
-        // attempt and a linear unanchored search, whatever the functions
-        // that look for every match cost. The verdict of the attempt is read
-        // as its JSON spells it.
-        $verdict['linear'] = 'proven' === $analysis->proof->value && 'linear' === $analysis->complexity->value && null === $analysis->searchCost;
+        $verdict['linear'] = phpregex_playground_linear($analysis);
         // The witness as bytes, built here: its JSON spelling is escaped text.
         $verdict['attack'] = null;
         $witness = $analysis->witness;
@@ -2642,6 +2638,18 @@ if (!\function_exists('phpregex_playground_run')) {
     }
 
     /**
+     * The rule regex-phpunit's assertPatternIsLinear() applies: one attempt
+     * proven linear, and an unanchored search read exactly that holds no
+     * cost, whatever the functions that look for every match add. A search
+     * the analysis could not read is not linear: no witness found is no
+     * search proven.
+     */
+    function phpregex_playground_linear(object $analysis): bool
+    {
+        return null === $analysis->searchCost && $analysis->isSearchRead();
+    }
+
+    /**
      * @param array<mixed> $input
      *
      * @return array<string, mixed>
@@ -2662,16 +2670,20 @@ if (!\function_exists('phpregex_playground_run')) {
             return phpregex_playground_timed($answer, 'transpileMs', $started);
         }
 
-        $options = null;
+        // The page sends each release with its own dialect, and an empty
+        // string with the others: none named is the transpiler's default.
         $pythonVersion = $input['pythonVersion'] ?? null;
-        if (\is_string($pythonVersion) && '' !== $pythonVersion) {
-            try {
-                $options = new TranspileOptions(pythonVersion: $pythonVersion);
-            } catch (InvalidRegexOptionException $e) {
-                $answer['error'] = ['source' => 'transpile', 'class' => phpregex_playground_short_class($e), 'message' => $e->getMessage(), 'position' => null, 'code' => null, 'hint' => null];
+        $rustRegexVersion = $input['rustRegexVersion'] ?? null;
 
-                return phpregex_playground_timed($answer, 'transpileMs', $started);
-            }
+        try {
+            $options = new TranspileOptions(
+                pythonVersion: \is_string($pythonVersion) && '' !== $pythonVersion ? $pythonVersion : null,
+                rustRegexVersion: \is_string($rustRegexVersion) && '' !== $rustRegexVersion ? $rustRegexVersion : null,
+            );
+        } catch (InvalidRegexOptionException $e) {
+            $answer['error'] = ['source' => 'transpile', 'class' => phpregex_playground_short_class($e), 'message' => $e->getMessage(), 'position' => null, 'code' => null, 'hint' => null];
+
+            return phpregex_playground_timed($answer, 'transpileMs', $started);
         }
 
         try {
@@ -2956,7 +2968,7 @@ if (!\function_exists('phpregex_playground_run')) {
         }
 
         $analysis = $library->redos($regex);
-        $linear = 'proven' === $analysis->proof->value && 'linear' === $analysis->complexity->value && null === $analysis->searchCost;
+        $linear = phpregex_playground_linear($analysis);
 
         // A name owning two numbers, under (?J), is asserted by number alone.
         $names = phpregex_playground_group_names($library->parse($regex)->accept(new JsonDumper()));

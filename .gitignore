@@ -27,6 +27,8 @@
 /coverage/
 /wasm/pcre2-trace/build/
 /wasm/php-wasm/build/
+# Cargo's build folder, when a Rust oracle is built by hand in its own folder
+/tests/Integration/Transpiler/Oracle/*/target/
 
 # Logs
 *.log

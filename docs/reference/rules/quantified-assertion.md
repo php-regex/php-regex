@@ -30,6 +30,12 @@ preg_match('/(?=\d)\w/', 'a');   // 0
 
 **Fix:** Remove the quantifier, or the assertion.
 
+**A word edge.** A quantifier written after `[[:<:]]` or `[[:>:]]` repeats the lookaround of the
+`\b(?=\w)` or `\b(?<=\w)` PCRE2 reads there, and the `\b` stays. With a minimum of zero the
+match skips the look at a word character, not the boundary: `/[[:<:]]*a/` matches as `/\ba/`
+does, and finds nothing in `ba`, where `/a/` finds `a`. Write `\b`, or remove the quantifier to
+require the start or the end of a word.
+
 ---
 
 **Try it.** [Open `/(?=\d)?\w/` in the playground](/#pattern=%2F%28%3F%3D%5Cd%29%3F%5Cw%2F&subject=a): the finding is in the Diagnostics tab.

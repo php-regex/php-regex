@@ -6,6 +6,14 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `Validation\PatternCompatibility::validSince($phpVersion)` gives the PCRE2
+   release a pattern needs on a PHP version, a `PHP_VERSION_ID` or a
+   version as the `php_version` option reads it: the oldest verdict of that
+   PHP from which every later release accepts the pattern, `null` when the
+   newest refuses it. `/(*pla:a)b/` needs 10.33 and `/\p{ ^L }/u` 10.45 on
+   PHP 8.4, `/\p{ ^L }/u` 10.32 on PHP 7.4, and `\K` in a lookaround gets
+   `null` on PHP 8.5, which refuses it whatever its PCRE2. So does `/\x/`
+   on PHP 8.4, which 10.44 accepts and 10.45 refuses.
  * The nesting limit is named for what it counts: `max_nesting_depth`,
    `ParserOptions::$maxNestingDepth` and `DEFAULT_MAX_NESTING_DEPTH`, and
    `NestingLimitException`, whose message reads `Nesting limit of 512
@@ -15,7 +23,10 @@ CHANGELOG
  * `PcreTarget::toArray()` writes a target as the JSON documents name it,
    `['php' => '8.4', 'pcre' => '10.44', 'locale' => 'C']`: the PHP version
    as major.minor, with its patch when that is not 0, the PCRE2 release and
-   the locale. The shape is the alias `TargetArray`.
+   the locale. The shape is the alias `TargetArray`. `PcreTarget` implements
+   `JsonSerializable`, so `json_encode()` of a target writes that array,
+   where it dumped the public properties (`pcreVersion`, `locale`,
+   `phpVersionId`).
  * `Exception\LexerException` extends `Exception\ParserException`: one
    `catch (ParserException)` holds every pattern `parse()` refuses as
    malformed, whichever stage of the parser met the fault.
@@ -80,6 +91,8 @@ CHANGELOG
    character a lookahead opening the pattern asserts is not looked for
    first where the pattern requires a character of the same value, and
    `/(?=a)b?a/` finds `a` in `a`, where 10.32 to 10.44 found nothing.
+ * `PcreFeature::UnicodeSixteenTables` (10.45): the Unicode tables are those
+   of Unicode 16, and `/\x{A7CB}/iu` finds `ɤ`, which 10.44 does not.
  * `PcreFeature::JitMovesAnyCharacterRunInOneStep` (10.34): the JIT moves a
    possessive or atomic repeat of the dot under s or of `\p{Any}` with no
    upper bound to the end of the subject in one step (a bounded one stops at
@@ -107,6 +120,32 @@ CHANGELOG
    as code points. `/^[é]$/` now has a sample, and a reversed range names
    the bytes PCRE2 reads: `/[é-a]/` is "Invalid range "\xA9-a"", where it
    was "é-a". The pattern prints back as written.
+ * A quantifier written after `[[:<:]]` or `[[:>:]]` repeats the lookaround
+   of the `\b(?=\w)` or `\b(?<=\w)` PCRE2 reads there and the boundary
+   stays, where it repeated the whole edge: `/[[:<:]]*a/` was read as
+   `/(?:\b(?=\w))*a/`, which finds the `a` of `ba` where PCRE2 finds none,
+   and `/(?<=[[:<:]]*)a/`, which PCRE2 compiles, was refused as an unbounded
+   lookbehind. The repeat starts where the edge does, so what is shown for
+   a finding on it is the edge and its quantifier, `[[:<:]]*`. The lint
+   finding on `[[:<:]]*` or `[[:<:]]+` moved from
+   `regex.lint.quantifier.emptyRepeat` to `regex.lint.quantifier.assertion`,
+   which reports a counted or optional edge too: a baseline keyed on the
+   old identifier no longer matches it. `/[[:<:]]*/` no longer
+   `alwaysMatches`, as it finds nothing in an empty subject, and
+   `PatternInfoAnalyzer::ANALYSIS_VERSION` is `4`.
+ * An edge is as large as PCRE2 compiles it, its `\b` and its lookaround
+   with no brackets around them: a run of more than 4,680 `[[:<:]]` was
+   refused as too large where PCRE2 compiles 8,191, and a count on an edge
+   before the last one PCRE2 compiles.
+ * No printer writes `[[:<:]]`, `[[:>:]]` or the start of a POSIX class for
+   a class that is none: `/[[:<:\E]]*a/`, a class of three characters then
+   a `]`, was printed `/[[:<:]]*a/`, the start of a word, and `compact()`
+   refused it. What kept the class one stays before its `]`, as written or
+   as `\E`. Under a delimiter that is `?`, `=` or `)`, `normalized()` and
+   `pretty()` keep an edge as it was written, where the `(?:\b(?=\w))`
+   they spell it as ended the pattern. A tree that repeats the whole edge
+   is printed from its nodes, `(?:\b(?=\w))*`: as `[[:<:]]*` it repeated
+   the lookaround alone.
  * What follows an operand of an extended class, where an operator, a `)`
    or the `]` is due, is refused as PCRE2 names it: a character that starts
    no operand is `regex.extendedClass.unexpectedCharacter`, `/(?[\d a])/`
