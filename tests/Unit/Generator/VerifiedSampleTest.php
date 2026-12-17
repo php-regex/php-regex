@@ -15,9 +15,12 @@ namespace PHPRegex\Tests\Unit\Generator;
 
 use PHPRegex\Generator\Exception\SampleGenerationException;
 use PHPRegex\Generator\SampleGenerator;
+use PHPRegex\Generator\TestCaseGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\Exception\ResourceLimitException;
 use PHPRegex\Parser\RegexParser;
+use PHPRegex\Tests\Support\JitInAFreshProcess;
+use PHPRegex\Tests\Support\PcreGates;
 use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -27,9 +30,15 @@ use PHPUnit\Framework\TestCase;
  * The generator package stands alone: SampleGenerator::generate() checks
  * its sample against the running engine, as the facade's generate() does,
  * without the facade.
+ *
+ * The check is made by PCRE2's interpreter, never by its JIT: the last
+ * three tests pin the cases where preg_match(), called as PHP calls it by
+ * default, answers otherwise for a sample the interpreter matches or a
+ * near miss it refuses.
  */
 final class VerifiedSampleTest extends TestCase
 {
+    use PcreGates;
     use PhpUnitForwardCompat;
 
     /**
@@ -95,6 +104,120 @@ final class VerifiedSampleTest extends TestCase
         } catch (SampleGenerationException $e) {
             $this->assertSame('No sample matching /(?:\w|\w){25}\z!/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $e->getMessage());
         }
+    }
+
+    /**
+     * The checks of a text against an assertion count with the checks of
+     * the samples: eight the engine gave up on end the search, where every
+     * one of the hundreds made ran to the backtrack limit. Oracle: the
+     * interpreter gives up on the pattern read over a text it drew, the
+     * lookahead's put after what follows it.
+     */
+    #[Test]
+    public function test_the_checks_of_an_assertion_the_engine_gave_up_on_end_the_search(): void
+    {
+        $this->assertFalse(@preg_match('/(*NO_JIT)\A(?:(?=(?:a+)+b)a{30}c)/', str_repeat('a', 30).'caab'));
+        $this->assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+
+        try {
+            (new SampleGenerator(seed: 1))->generate('/(?=(?:a+)+b)a{30}c/');
+            self::fail('A sample was given for a pattern nothing matches.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('No sample matching /(?=(?:a+)+b)a{30}c/ was found: the engine gave up checking 8 of the samples (Backtrack limit exhausted).', $e->getMessage());
+        }
+
+        // The visit of the tree alone checks the same parts, and ends the
+        // same way: it has no pattern to name.
+        try {
+            RegexParser::create()->parse('/(?=(?:a+)+b)a{30}c/')->accept(new SampleGenerator(seed: 1));
+            self::fail('A sample was built from a tree whose parts the engine gave up checking.');
+        } catch (SampleGenerationException $e) {
+            $this->assertSame('No sample was built: the engine gave up checking 8 of its parts (Backtrack limit exhausted).', $e->getMessage());
+        }
+    }
+
+    /**
+     * A long sample of a group that is repeated passes the stack of the
+     * JIT: preg_match() answers false for it, where the interpreter that
+     * checked it answers 1. Oracle: the interpreter in this process, the
+     * JIT in a PHP of its own.
+     */
+    #[Test]
+    public function test_a_long_sample_the_interpreter_matches_may_pass_the_stack_of_the_jit(): void
+    {
+        $sample = (new SampleGenerator(seed: 1))->generate('/^(a|b)+$/', 8000, 8000);
+
+        $this->assertSame(8000, \strlen($sample));
+        $this->assertSame(1, preg_match('/(*NO_JIT)^(a|b)+$/', $sample), 'The interpreter matches the sample.');
+
+        if (self::runsTheJit()) {
+            $this->assertSame(1, JitInAFreshProcess::matched('/^(a|b)+$/', substr($sample, 0, 64)), 'Oracle, JIT: a short sample is matched.');
+            $this->assertFalse(JitInAFreshProcess::matched('/^(a|b)+$/', $sample), 'Oracle, JIT: the long sample exhausts its stack.');
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('What preg_match() answers for a long sample');
+    }
+
+    /**
+     * From PCRE2 10.43 a lookbehind takes several lengths, and the JIT
+     * does not hold a possessive repeat, an atomic group or "\R" at its
+     * end as the interpreter does: it refuses a sample the interpreter
+     * matches, and matches a near miss the interpreter refuses. The cases
+     * of TestCaseGenerator hold the same two. Oracle: the interpreter in
+     * this process, the JIT in a PHP of its own.
+     */
+    #[Test]
+    public function test_the_jit_reads_a_lookbehind_of_several_lengths_otherwise(): void
+    {
+        $refused = '/^\r(?<!\R)\n$/';
+        $taken = '/^.(?<=.{1,2}+).?$/s';
+        $this->requiresCompile($taken);
+
+        $sample = (new SampleGenerator(seed: 1))->generate($refused);
+        $nearMiss = (new SampleGenerator(seed: 1))->generateNearMiss($taken, 2, 2);
+        $parser = RegexParser::create();
+        $matching = $parser->parse($refused)->accept(new TestCaseGenerator())['matching'];
+        $nonMatching = $parser->parse($taken)->accept(new TestCaseGenerator())['non_matching'];
+
+        $this->assertSame("\r\n", $sample);
+        $this->assertSame(1, preg_match('/(*NO_JIT)^\r(?<!\R)\n$/', $sample), 'The interpreter matches the sample.');
+        $this->assertSame(2, \strlen($nearMiss));
+        $this->assertSame(0, preg_match('/(*NO_JIT)^.(?<=.{1,2}+).?$/s', $nearMiss), 'The interpreter refuses the near miss.');
+        $this->assertSame(["\r\n"], $matching);
+        $this->assertSame('a ', $nonMatching[0]);
+        $this->assertSame(0, preg_match('/(*NO_JIT)^.(?<=.{1,2}+).?$/s', $nonMatching[0]), 'The interpreter refuses the case.');
+
+        if (self::runsTheJit()) {
+            $this->assertSame(0, JitInAFreshProcess::matched($refused, $sample), 'Oracle, JIT: the sample is refused.');
+            $this->assertSame(1, JitInAFreshProcess::matched($taken, $nearMiss), 'Oracle, JIT: the near miss is matched.');
+            $this->assertSame(1, JitInAFreshProcess::matched($taken, $nonMatching[0]), 'Oracle, JIT: the non-matching case is matched.');
+        }
+
+        // Without the JIT, everything above but the JIT oracle has run.
+        $this->requiresJit('What preg_match() answers for a lookbehind of several lengths');
+    }
+
+    /**
+     * From PCRE2 10.44, preg_match() given no $matches answers false, with
+     * an internal error, for a sample of a recursion that may match
+     * nothing, where the call that asks for the groups answers 1 as the
+     * check of the sample does: the reverse of a "\K" that moves the start
+     * of the match past its end. PCRE2 10.42 answers 1 to both, whatever
+     * the PHP. Oracle: both calls, in this process.
+     */
+    #[Test]
+    public function test_a_recursion_that_matches_nothing_is_an_error_without_the_groups(): void
+    {
+        $sample = (new SampleGenerator(seed: 3))->generate('/^(?R)??a*$/');
+
+        $this->assertSame('', $sample);
+        $this->assertSame(1, preg_match('/^(?R)??a*$/', $sample, $groups), 'Asked for the groups, the engine matches the sample.');
+        $this->assertSame([''], $groups);
+
+        $this->requiresPcre2('10.44', 'What preg_match() answers without $matches for a recursion that matches nothing');
+        $this->assertFalse(@preg_match('/^(?R)??a*$/', $sample));
+        $this->assertSame(\PREG_INTERNAL_ERROR, preg_last_error());
     }
 
     #[Test]

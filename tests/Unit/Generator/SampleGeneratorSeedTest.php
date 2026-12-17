@@ -63,7 +63,8 @@ final class SampleGeneratorSeedTest extends TestCase
 
     /**
      * The parser comes first, as every service of the library takes it, then
-     * the repetition cap and the seed; generate() takes the pattern alone.
+     * the repetition cap and the seed; generate() takes the pattern, then
+     * the lengths a sample may hold.
      */
     #[Test]
     public function test_the_parser_comes_first_then_the_repetition_cap_and_the_seed(): void
@@ -74,7 +75,7 @@ final class SampleGeneratorSeedTest extends TestCase
         $this->assertNull($parameters[0]->getDefaultValue());
         $this->assertSame(3, $parameters[1]->getDefaultValue());
         $this->assertNull($parameters[2]->getDefaultValue());
-        $this->assertSame(['regex'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), (new \ReflectionMethod(SampleGenerator::class, 'generate'))->getParameters()));
+        $this->assertSame(['regex', 'minLength', 'maxLength'], array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), (new \ReflectionMethod(SampleGenerator::class, 'generate'))->getParameters()));
         $this->assertSame((new SampleGenerator(seed: 42))->generate('/[a-z]{5}\d+/'), (new SampleGenerator(RegexParser::create(), 3, 42))->generate('/[a-z]{5}\d+/'));
     }
 
@@ -89,6 +90,27 @@ final class SampleGeneratorSeedTest extends TestCase
 
         $this->assertFalse($class->hasMethod('setSeed'));
         $this->assertFalse($class->hasMethod('resetSeed'));
+    }
+
+    /**
+     * Another seed is another generator: the one seeded again keeps what
+     * the first read of its pattern, and the first keeps its seed.
+     */
+    #[Test]
+    public function test_a_generator_seeded_again_is_another_one_that_keeps_what_was_read(): void
+    {
+        $parser = RegexParser::create();
+        $first = new SampleGenerator($parser, seed: 1);
+        $sample = $first->generate('/[a-z]{8}\d+/');
+        $asked = array_sum($parser->cacheStats());
+
+        $second = $first->seededWith(2);
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame((new SampleGenerator(seed: 2))->generate('/[a-z]{8}\d+/'), $second->generate('/[a-z]{8}\d+/'));
+        $this->assertSame($asked, array_sum($parser->cacheStats()), 'The pattern is not read again.');
+        $this->assertSame($sample, $first->generate('/[a-z]{8}\d+/'), 'The first keeps its seed.');
+        $this->assertSame(1, preg_match('/[a-z]{8}\d+/', $second->generate('/[a-z]{8}\d+/')));
     }
 
     /**

@@ -37,8 +37,8 @@ final class HelpCommand extends AbstractCommand
      */
     private const DOCUMENTED_COMMANDS = [
         'parse', 'analyze', 'compare', 'explain', 'debug', 'redos', 'diagram',
-        'graph', 'highlight', 'validate', 'transpile', 'format', 'lint', 'lsp',
-        'mcp', 'version', 'self-update', 'help',
+        'graph', 'highlight', 'validate', 'transpile', 'format', 'generate',
+        'lint', 'lsp', 'mcp', 'version', 'self-update', 'help',
     ];
 
     /**
@@ -338,6 +338,21 @@ final class HelpCommand extends AbstractCommand
                     [[$this->resolveInvocation(), 'format', "'/^(?<year>\\d{4})-(?<month>\\d{2})$/'", '--width=24'], 'Lay a pattern out over lines'],
                     [[$this->resolveInvocation(), 'format', '"$(cat pattern.txt)"', '--compact'], 'Compact a laid-out pattern to one line'],
                     [[$this->resolveInvocation(), 'format', "'/^(?<year>\\d{4})-(?<month>\\d{2})$/'", '--json'], 'JSON output'],
+                ],
+            ),
+            'generate' => self::commandHelp(
+                description: 'Draw strings a pattern matches, or near misses it refuses',
+                declaration: GenerateCommand::options(),
+                notes: [
+                    'Prints the strings alone, one a line, each checked by PCRE2\'s interpreter. A string is written as it is, a control character or a byte that is not UTF-8 included, and one that holds a line break spans lines: --json is the form to read, which tells the strings apart and writes them in hexadecimal when one is not UTF-8.',
+                    'A length is that of the string, counted as the pattern counts it: in characters under the u flag, in bytes otherwise.',
+                    'A dash in place of the pattern reads it from the standard input; after -- it is a pattern.',
+                ],
+                examples: [
+                    [[$this->resolveInvocation(), 'generate', "'/^[A-Z]{3}-\\d{4}$/'", '--count=5'], 'Five strings the pattern matches'],
+                    [[$this->resolveInvocation(), 'generate', "'/^[A-Z]{3}-\\d{4}$/'", '--near-miss', '--count=5'], 'Five strings it refuses, one edit from a match'],
+                    [[$this->resolveInvocation(), 'generate', "'/^\\w+$/'", '--min-length=8', '--max-length=12', '--seed=1'], 'A string of a length, the same on every run'],
+                    [[$this->resolveInvocation(), 'generate', "'/^[A-Z]{3}-\\d{4}$/'", '--count=5', '--json'], 'JSON output'],
                 ],
             ),
             'lint' => self::commandHelp(

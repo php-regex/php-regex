@@ -209,11 +209,13 @@ final class ExtendedCharClassDisplayTest extends TestCase
             return;
         }
 
-        // Printable ASCII is scanned, from the space to the tilde.
-        $this->assertSame(['matching' => ['b'], 'non_matching' => [' ', '!', '"']], $regex->parse('/(?[ [ab] - [a] ])/')->accept(new TestCaseGenerator()));
+        // Printable ASCII is scanned, from the space to the tilde. One near
+        // miss comes first among the non-members: the first member with one
+        // edit the engine refuses, "b" changed here.
+        $this->assertSame(['matching' => ['b'], 'non_matching' => ['Z', ' ', '!']], $regex->parse('/(?[ [ab] - [a] ])/')->accept(new TestCaseGenerator()));
         // No printable member: the sample generator supplies them, each one
-        // checked by the engine.
-        $this->assertSame(['matching' => ["\x7f", "\x1f"], 'non_matching' => [' ', '!', '"']], $regex->parse('/(?[ [\x1f\x7f] ])/')->accept(new TestCaseGenerator()));
+        // checked by the engine. The near miss is the member removed.
+        $this->assertSame(['matching' => ["\x7f", "\x1f"], 'non_matching' => ['', ' ', '!']], $regex->parse('/(?[ [\x1f\x7f] ])/')->accept(new TestCaseGenerator()));
     }
 
     #[Test]

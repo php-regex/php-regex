@@ -43,3 +43,117 @@ CHANGELOG
    A sequence joins each case once, when it ends: a child after a long start
    copied it again, 2.8 seconds for two thousand repeats after 983,025 bytes,
    15 milliseconds now.
+ * `SampleGenerator::generate()` takes `int $minLength = 0` and `?int
+   $maxLength = null`, the lengths the sample holds, counted in characters
+   under `u` and in bytes otherwise. The length is the sample's: the match,
+   and the text an assertion reads around it (`/a(?=b)/` asked for two gives
+   `ab`). No other text is added to reach a length no match has: such a
+   length throws `SampleGenerationException`, which names the lengths the
+   matches hold as far as they are known, a reference counted as the group
+   it repeats, and says when a sample holds more than its match. A negative
+   length, a most below the fewest or a fewest past 1,048,576, the bytes of
+   the longest sample drawn, throws it with the new code
+   `regex.generate.invalidLength`, in a message that names the pattern and
+   the one mistake.
+ * `SampleGenerator::generateDistinct(string $regex, int $count, int
+   $minLength = 0, ?int $maxLength = null)` gives samples no two alike, in
+   the order drawn. A count of 0 gives none, and a negative one throws with
+   the code `regex.generate.invalidCount`. The first sample is the one
+   `generate()` gives, and a list that stalls draws wider: a class then
+   gives any of the printable characters it holds, a letter either case
+   under `i`, and an alternation each of its branches as often as the
+   others. Where fewer were found than asked for, it throws with the code
+   `regex.generate.tooFew` and says how many were found, which is not how
+   many the pattern has: the search ends once 8,192 draws in a row bring
+   nothing new, whatever the count, and sooner for long samples, once the
+   draws in a row that brought nothing new held 524,288 bytes, or as many
+   as the samples found hold where those hold more, eight times as many
+   once a draw had something to choose: a list of ten samples of 50,000
+   bytes of `/^a+$/`, which has one, is refused after eleven such draws,
+   in a message that counts them, where it took 320.
+ * `SampleGenerator::generateNearMiss(string $regex, int $minLength = 0, ?int
+   $maxLength = null)` gives a string the pattern refuses, one edit away from
+   a string it matches: a character removed, added or changed, or two
+   neighbours swapped. The engine checks both strings, and no other string
+   is given in place of a near miss: a pattern that matches every string
+   tried, as `/.*/s`, or a length no edit of a sample holds, throws
+   `SampleGenerationException` with the code `regex.generate.noNearMiss`; a
+   pattern the engine does not compile throws it with `regex.pcre.runtime`.
+   The edits most likely to be refused are tried first, on a sample drawn
+   and on the shortest and the longest the pattern has: a character outside
+   a class, a character type, a property or the dot of the pattern, so that
+   a rule on what a text may hold, as `/^[^\x00]*$/` or `/^[\x20-\x7e]+$/`,
+   has the character it refuses as its near miss; then the usual
+   characters, and last a line break, the control characters and, without
+   `u`, a high byte. Sixteen strings the engine gives up on end the search,
+   in a message that counts them. The word a rule forbids comes first:
+   where a negative lookahead writes a word, as `/^(?!.*admin)\w+$/`, the
+   sample that holds the word is the near miss when the engine refuses it
+   one edit away from a string it matches. Long strings end the search
+   sooner, the samples edited holding 524,288 bytes in all, beside one of
+   the length asked for, and the edits given to the engine 67,108,864,
+   and under a most no draw is made without it.
+ * `SampleGenerator::generateNearMisses(string $regex, int $count, int
+   $minLength = 0, ?int $maxLength = null)` gives near misses no two alike,
+   in the order drawn, with the contract of `generateDistinct()`. A list
+   that stalls draws wider: the near misses found are passed over and every
+   character is put in a sample, so that `/\d+/` asked for ten has them,
+   and `/^a$/` its 255 of one byte.
+ * `Faker\SampleProvider`, a provider for `fakerphp/faker` 1.17 or later,
+   which the package suggests: `regexSample()` and `regexNearMiss()`, seeded
+   by Faker and usable under `unique()`, a sample being drawn wider than
+   `generate()` draws it so that two strings of one pattern differ.
+ * A sample is one PCRE2's interpreter matches, and a near miss one it
+   refuses: the JIT, which crashes PHP on some subjects, is never given a
+   drawn one. The README lists where `preg_match()`, which runs the JIT by
+   default, answers otherwise: a long sample that exhausts the stack of the
+   JIT, a lookbehind of several lengths that ends in a possessive repeat, an
+   atomic group or `\R` from PCRE2 10.43, and a recursion that may match
+   nothing, for which the call given no `$matches` returns `false` from
+   PCRE2 10.44.
+ * A length is an integer up to the longest sample: a most past 1,048,576 is
+   that bound, whatever the number, and a fewest past it is refused before
+   the pattern is read. A sample of a length is drawn in time that follows
+   the length, a million characters of `/^a*$/` in about a second where they
+   took twelve, and a length with no sample is refused after a few draws,
+   bounded by the bytes drawn in all: eight samples the engine gives up on
+   end the search, and a draw far past the most is not given to the engine.
+   The strings tried for one sample hold 524,288 bytes at most past the
+   first two draws, and the two that follow a match of another length,
+   the texts read against a lookahead included, and the message then says
+   how many were tried; no clock is read. A long sample the engine gives up
+   on in one way of sharing its length is still drawn in the other, where
+   the two differ. Under `u`, a fewest whose characters take more bytes than
+   the longest sample holds is refused with `regex.generate.invalidLength`
+   before a draw where the pattern tells, as `/^é+$/u` asked for 600,000,
+   and the sample that would pass the longest names the pattern and the
+   lengths asked for.
+ * A word boundary at an end of the match has the character it reads
+   counted in the length, as the text of a lookahead is: `/^ {1,3}\b/`
+   asked for two bytes gives a space and a letter, where it gave nothing.
+   A sample the engine matches without that character is kept as drawn.
+ * Under a most, the text a lookahead reads is drawn at its fewest first,
+   so that `/x(?=(?:a{1,40}b){1,40}c)/` has its samples of two to eight
+   characters; a recursion is drawn as deep as the length asked for, and
+   `\X` under `u` takes the marks it needs. A length only a backreference
+   reaches, or the text after an `(*ACCEPT)`, is not found, and the message
+   says that none of that length was drawn.
+ * Without `u`, a negated class that leaves out all of ASCII is drawn as a
+   single high byte: `/^[^\x00-\x7f]$/` and `/^[^[:ascii:]]$/`, which had no
+   sample, have one, and `/[^\x00-\x7f]/` gives one byte where it gave the
+   two of `é`.
+ * `TestCaseGenerator` puts one near miss, a matching case with one edit
+   the engine refuses, first among the non-matching cases, ahead of the
+   ones it gave before: `/\d{3}-\d{4}/` gives `000-0!000`, `00.000` and
+   `00.00000` where it gave `00.000`, `00.00000` and `0000.000`.
+ * A sample is found for patterns that had none: a class the usual
+   characters all stand outside (`/[^\pL\pM\pN\pP\pS\pZ\n\r\t]/u`), a
+   possessive repeat followed by what it would take (`/[^(]++[^)]++\)/`), a
+   `\K` that moves the start of the match past its end, a lookbehind at the
+   start of a group inside another lookbehind, word boundaries between drawn
+   pieces, substring scans and a `(*ACCEPT)` in a called group.
+ * `generate()` keeps what it read of its last pattern: the samples that
+   follow of the same pattern take about 7 µs each where they took 19, about
+   three times faster, and where they took 61 on a seeded generator, nine
+   times faster, which built its random source again for every sample
+   (medians over 717 patterns of open-source projects, PHP 8.4).

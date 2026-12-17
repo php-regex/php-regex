@@ -223,3 +223,13 @@ CHANGELOG
    lowest severity replayed and failing the run, and, for `lint`, reported.
  * `regex lint --enable-rule` and `--disable-rule` take their id after a
    space too, as every other option that takes a value.
+ * `regex generate <pattern>` prints strings the pattern matches, one a
+   line, each checked by PCRE2's interpreter: `--count`, `--seed`,
+   `--min-length`, `--max-length`, `--near-miss` for strings the pattern
+   refuses one edit away from a match, `--json`, and `-` to read the pattern
+   from the standard input (after `--` it is a pattern). The console writes
+   the strings as they are; the JSON document loses no byte of them: its
+   `encoding` is `utf-8`, or `hex` with every string in hexadecimal when one
+   is not UTF-8. A `--min-length` past 1,048,576, the bytes of the longest
+   string drawn, is a usage error, exit code 2, as a negative one is. The
+   package requires `php-regex/regex-generator`.

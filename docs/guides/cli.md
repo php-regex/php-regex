@@ -227,6 +227,7 @@ PHPRegex CLI provides these commands:
 | `validate`    | Validate pattern syntax                                  |
 | `transpile`   | Transpile a PCRE regex to JavaScript (`js`), an HTML `pattern` attribute (`html`), Python (`py`), Go (`go`) or Rust (`rust`); `--python-version=3.11` names the Python it runs on, `--rust-regex-version=1.13.2` the release of Rust's `regex` crate |
 | `format`      | Lay a pattern out over lines under `x`, or `--compact` it to one line |
+| `generate`    | Draw strings a pattern matches, or `--near-miss` strings it refuses, for test data |
 | `lint`        | Lint entire codebase for regex issues                    |
 | `lsp`         | Run the [language server](lsp.md) over stdio             |
 | `mcp`         | Run the [MCP server](mcp.md) over stdio, for a coding agent |
@@ -257,8 +258,8 @@ follows is read as the pattern even when it starts with `-`.
 - `console`, the rendering for a terminal, is the default of every command
   that takes `--format`, save two: `highlight` defaults to `auto`, which
   picks `console` in a terminal, and `graph` defaults to `dot`;
-- `json`: `analyze`, `debug`, `explain`, `format`, `lint`, `redos`,
-  `transpile` and `validate`;
+- `json`: `analyze`, `debug`, `explain`, `format`, `generate`, `lint`,
+  `redos`, `transpile` and `validate`;
 - `github`, `checkstyle` and `junit`: `lint` only;
 - `html`: `explain` and `highlight`;
 - `svg`: `diagram`;
@@ -1663,6 +1664,88 @@ the layout rules, the guarantees and the refusals.
 
 ---
 
+### 11. Generate (Samples and Near Misses)
+
+`generate` draws strings a pattern matches, each one checked by PCRE2's
+interpreter, and prints them alone, one a line, so that they can be piped
+into a file of test data. `--count=N` draws that many, no two alike, and `--seed=N`
+draws the same strings on every run:
+
+```bash
+vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --count=3 --seed=7
+```
+
+**Output:**
+```
+MEF-7981
+FDU-6238
+QTQ-3708
+```
+
+`--near-miss` draws the negative cases a test of a rule needs: each string
+is refused by the pattern and one edit away from a string it matches, a
+character removed, added or changed, or two neighbours swapped. It is close
+enough to a match that a rule written too loosely would take it. With
+`--count=N` they are no two alike, and a seed draws the same list again:
+
+```bash
+vendor/bin/regex generate '/^[A-Z]{3}-\d{4}$/' --near-miss --count=3 --seed=7
+```
+
+**Output:**
+```
+MEF-798A
+KYT8605
+GRQ3566
+```
+
+No other string is printed in place of a near miss: a pattern that matches
+every string tried, as `/.*/s`, or a length no string one edit away from a
+match holds, is an error.
+
+`--min-length=N` and `--max-length=N` bound what a string holds, a near miss
+included, counted as the pattern counts it: in characters under the `u` flag,
+in bytes otherwise. The length is the string's: the match, and the text an
+assertion reads around it. The pattern decides what its matches hold: a
+length none of them has is an error, which names the lengths they hold. The
+longest string drawn holds 1,048,576 bytes: a `--min-length` past that is a
+usage error, exit code 2.
+
+```bash
+vendor/bin/regex generate '/^\w+$/' --min-length=8 --max-length=12
+vendor/bin/regex generate '/^abc$/' --min-length=5
+# Error: No sample of /^abc$/ holding 5 bytes or more can be drawn: its matches hold 3 bytes.
+```
+
+A dash in place of the pattern reads it from the standard input, a final line
+break left out, for a pattern a shell would mangle. After `--`, which ends
+the options, a dash is a pattern as any other argument:
+
+```bash
+vendor/bin/regex generate - --count=20 < pattern.txt > subjects.txt
+```
+
+On the console a string is written as it is: a control character and a byte
+that is not UTF-8 go to the terminal as they are, and a string that holds a
+line break spans lines. `--json` is the form to read: it prints `{"pattern",
+"samples", "encoding", "near_miss", "seed", "min_length", "max_length"}` with
+the target, tells the strings apart, and loses no byte of them. `encoding` is
+`utf-8` when every string is UTF-8; when one is not, as for a pattern that
+matches bytes without the `u` flag, it is `hex` and every string of the
+document is written in hexadecimal, two digits a byte:
+
+```bash
+vendor/bin/regex generate '/^[\x80-\xff]{3}$/' --seed=1 --json
+# "samples": ["ebc889"], "encoding": "hex"
+```
+
+The command exits with 1 when it has no string to print: the pattern does
+not parse, no sample of it was found, fewer different strings were found
+than `--count` asks for, or, with `--near-miss`, no near miss was found. See the
+[generate document](../reference/json-output.md#generate) for the JSON keys.
+
+---
+
 ## Symfony and Laravel Commands
 
 The Symfony bundle and the Laravel package expose the same engine as console
@@ -2192,6 +2275,7 @@ pattern.
 | `graph`                                      | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or it cannot be drawn as an automaton |
 | `transpile`                                  | The pattern is invalid, cannot be written in the dialect, or a later version of a range named with `--php-version` refuses it |
 | `format`                                     | The pattern does not parse, a later version of a range named with `--php-version` refuses it, or the formatter could not prove its output the same pattern; a refusal leaves 0 |
+| `generate`                                   | The pattern does not parse, no string was found for it (no sample PCRE2's interpreter matches, no match of the length asked for, fewer different strings than `--count` asks for, or with `--near-miss` no near miss), or a later version of a range named with `--php-version` refuses it |
 | `debug`                                      | The pattern is invalid, a semantic error such as `/(?<=a+)b/` included, in every format, or a later version of a range named with `--php-version` refuses it |
 | `analyze`, `debug`                           | `--redos-mode=confirmed` reproduces a ReDoS verdict of high severity or more, at or above `--redos-threshold`, on the running PCRE, or proves one it cannot replay because `ini_set()` is disabled |
 | `compare`                                    | The answer is no: the patterns intersect, the first is not a subset of the second, or they differ; or they cannot be compared; or a later version of a range named with `--php-version` refuses either pattern |

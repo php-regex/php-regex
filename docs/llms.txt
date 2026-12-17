@@ -30,7 +30,7 @@ License: MIT
 - [Symfony](https://php-regex.com/guides/symfony/): bundle, service, console commands
 - [LSP](https://php-regex.com/guides/lsp/): diagnostics, hovers and code actions in any editor
 - [MCP](https://php-regex.com/guides/mcp/): validation, explanations, layout, translation and ReDoS verdicts for a coding agent, over the Model Context Protocol
-- [CLI](https://php-regex.com/guides/cli/): seventeen subcommands, config files, output formats, CI recipes
+- [CLI](https://php-regex.com/guides/cli/): eighteen subcommands, config files, output formats, CI recipes
 - [ReDoS guide](https://php-regex.com/guides/redos/): ReDoS from plain PHP to a fixed pattern: the attack, the verdict, confirmed mode, the fixes
 - [Formatting patterns](https://php-regex.com/guides/formatting/): a long pattern laid out over lines, or compacted to one, without changing what it matches
 - [Cookbook](https://php-regex.com/cookbook/): ready-made patterns with their safety verdicts

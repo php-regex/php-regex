@@ -35,6 +35,12 @@
         "ext-mbstring": "*",
         "php-regex/regex-parser": "self.version"
     },
+    "conflict": {
+        "fakerphp/faker": "<1.17"
+    },
+    "suggest": {
+        "fakerphp/faker": "To draw samples and near misses as Faker formatters with PHPRegex\\Generator\\Faker\\SampleProvider."
+    },
     "autoload": {
         "psr-4": {
             "PHPRegex\\Generator\\": ""

@@ -28,7 +28,11 @@ Documentation: [php-regex.com](https://php-regex.com) — the [API reference](ht
 Features
 --------
 
-- Generates a random string the pattern matches, from the parsed AST, and checks it with the running engine
+- Generates a random string the pattern matches, from the parsed AST, and checks it with PCRE2's interpreter, the running one
+- Samples of a length: a fewest and a most, counted in characters under `u`, in bytes otherwise
+- Distinct samples: as many as asked for, no two alike
+- Near misses: a string the pattern refuses, one edit away from a string it matches, for the negative cases of a test; one, or as many as asked for, no two alike
+- A [Faker](https://fakerphp.org) provider, `regexSample()` and `regexNearMiss()`, seeded by Faker
 - Reproducible samples: seed the generator, reset the seed, draw again
 - Open-ended quantifiers (`*`, `+`, `{n,}`) capped by a configurable repetition limit
 - Unicode properties (`\p{Lu}`), POSIX classes (`[[:alpha:]]`) and negated classes resolved by asking the running PCRE engine
@@ -43,7 +47,8 @@ Installation
 composer require php-regex/regex-generator
 ```
 
-Requires PHP 8.1+ and `php-regex/regex-parser`. MIT licensed.
+Requires PHP 8.1+ and `php-regex/regex-parser`. MIT licensed. The Faker provider needs `fakerphp/faker` 1.17 or
+later, which the package suggests and does not require.
 
 Configuration
 -------------
@@ -51,13 +56,14 @@ Configuration
 - `parser` (`?RegexParser`, default `null`, first argument of `SampleGenerator` and only one of `TestCaseGenerator`): reads and judges every pattern `generate()` takes, and the patterns of the samples `TestCaseGenerator` draws, with its options and its target; `null` builds `RegexParser::create()` on the first pattern
 - `maxRepetition` (int, default `3`, second argument of `SampleGenerator`): extra repetitions drawn for `*`, `+` and `{n,}`
 - `seed` (`?int`, default `null`, third argument of `SampleGenerator`): locks the random source of the instance for reproducible samples; each sample drawn starts again from it, and the draws `generate()` checks before it settles on one go on from one another
-- What a class or a property holds is asked of the running PCRE engine, which checks every sample and every case
+- What a class or a property holds is asked of the running PCRE engine, whose interpreter checks every sample and every case
 
 Usage
 -----
 
-A sample the running engine matches: `generate()` draws from the pattern and checks each draw
-with `preg_match()`, padding the sample when an assertion asks for text around it, and throws
+A sample PCRE2's interpreter matches: `generate()` draws from the pattern and checks each draw
+with the running engine, its JIT left out (the [known limits](#known-limits) say where the two differ),
+padding the sample when an assertion asks for text around it, and throws
 `SampleGenerationException` when no draw matches:
 
 ```php
@@ -68,8 +74,9 @@ echo (new SampleGenerator())->generate('/(?!^)a/'), PHP_EOL; // aa
 
 A sample is at most 1,048,576 bytes, and so is every piece built on the way to it, a lookahead's
 text and a padded candidate included: a pattern whose backreferences double the text at each
-step, `/(a)(\g{1}\g{1})(\g{2}\g{2})…/`, throws `SampleGenerationException` ("No sample was
-built: it would pass 1048576 bytes.") before the string is built. One candidate can go further:
+step, `/(a)(\g{1}\g{1})(\g{2}\g{2})…/`, throws `SampleGenerationException` ("No sample matching … was
+built: it would pass 1048576 bytes.", which names the pattern and the lengths asked for) before the string is
+built. One candidate can go further:
 a group fitted to substring scans, `(*scs:…)`, joins a drawn prefix under the limit to its text for
 each scan that reads it, and checks the candidate against the group and the scan before the sample
 refuses it, so a group that two scans read can reach three times the limit.
@@ -85,6 +92,173 @@ to a group that captured nothing, is counted apart, 1,048,576 of them over the d
 built: more than 1048576 repeats added nothing to it.") where it went through 6,553,500 repeats of
 nothing; `/a{65535}b{65535}/` builds its 131,070 bytes as before.
 
+A sample of a length: `$minLength` and `$maxLength` bound what it holds, counted as the pattern counts it, in
+characters under `u` and in bytes otherwise. The length is the sample's, the subject the engine is given: the
+match, and the text an assertion reads around it. The pattern decides what its matches hold: no other text is
+added to reach a length none of them has, and such a length throws `SampleGenerationException`, which names the
+lengths the matches hold as far as they are known (every match holds them, or no match lies outside them) and says
+when a sample holds more than its match. The longest sample holds 1,048,576 bytes whatever the unit: `$minLength`
+is 1,048,576 at most, and a most past that bound is the bound. Under `u` a fewest within the bound may still take
+more bytes than the longest sample holds: it is refused before a sample is drawn where the pattern tells, its
+samples holding the characters it writes and no other, none of one byte, as `/^é+$/u` asked for 600,000 characters;
+where a set, a dot or a letter in either case may give a character of one byte, the sample is refused as it is
+built. A negative length, a most below the fewest or a fewest past the longest sample throws it with the code
+`regex.generate.invalidLength`:
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo $generator->generate('/^\w+$/', minLength: 12, maxLength: 12), PHP_EOL; // 5_a55_aa5Z55
+echo $generator->generate('/^\p{Lu}\p{Ll}+$/u', 6, 6), PHP_EOL;              // Bαжcÿd
+echo $generator->generate('/a(?=b)/', 2, 2), PHP_EOL;                        // ab
+
+try {
+    $generator->generate('/^abc$/', minLength: 5);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // No sample of /^abc$/ holding 5 bytes or more can be drawn: its matches hold 3 bytes.
+}
+
+try {
+    $generator->generate('/a(?=b)/', 1, 1);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // No sample matching /a(?=b)/ and holding 1 byte was found: its matches hold 1 byte, and a sample also holds the text its assertions read around a match.
+}
+```
+
+Distinct samples, in the order drawn. A seeded generator gives the same list again. A count of 0 gives none, and a
+negative one throws with the code `regex.generate.invalidCount`. The first sample is the one `generate()` draws;
+a list that stalls, eight draws in a row bringing nothing new, or fewer that held 65,536 bytes, draws wider, a
+class then giving any of the printable characters it holds, a letter either case under `i`, and an alternation each
+of its branches as often as the others. Where fewer different samples were found than asked for,
+`SampleGenerationException` with the code `regex.generate.tooFew` says how many were found, not how many the
+pattern has: the search ends once 8,192 draws in a row bring no new sample, and after thirty-two draws for each
+sample asked for, so it ends whatever the count. Long samples end it sooner, once the draws in a row that brought
+nothing new held 524,288 bytes, half of what the longest sample holds, or as many as the samples found hold where
+those hold more, and the message then counts those draws and their bytes. Once a draw had something to choose, a
+character among those of a set or a branch among those of an alternation, those draws may hold eight times what the
+samples found do: the last sample a pattern has is met after many met before, and the ten samples of 100,001 bytes
+of `/^\d(?:c{50000}){2}$/` are found, where a rare seed may still end a list short of the last. A search for nothing
+new so costs no more than eight times what was found did, and no more than what was found did where the draws had
+nothing to choose, as `/^a+$/` asked for a million bytes.
+The search for one sample ends the same way, once the strings tried for it held 524,288 bytes, past its first two
+draws, one for each way of sharing the length between the parts of the pattern, and the two that follow a match of
+another length. After a draw the engine gave up on, the second is owed only where it shares the length differently,
+as `/(.*)(Debug|Info)(.*)/` asked for a million bytes, which it gives. No clock is read, so a seed gives the same
+answer on every machine:
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo implode(', ', $generator->generateDistinct('/^[A-Z]{3}-\d{4}$/', 3)), PHP_EOL; // VEL-0403, CYW-5576, OBF-1979
+
+try {
+    $generator->generateDistinct('/^(?:a|b|c)$/', 5);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // Only 3 different samples matching /^(?:a|b|c)$/ were found, 5 were asked for.
+}
+```
+
+A near miss is a string the pattern refuses, one edit away from a string it matches: a character removed, added or
+changed, or two neighbours swapped. It is the negative case a test of a rule needs, close enough to a match that a
+rule written too loosely would take it. PCRE2's interpreter checks both: it refuses the near miss, and matches the
+string one edit away. The lengths bound the near miss itself.
+
+The string one edit away is a sample: one drawn for the near miss, then the shortest and the longest the pattern
+has, since `/^.{0,5}$/s` refuses six characters alone. The edits most likely to be refused are tried first: a
+character outside a class, a character type or a property of the pattern, then a letter, a digit, a space or a
+punctuation mark that neither the sample nor the pattern holds, put at a place drawn, then at the start, the middle
+and the end; a removal at each end; the characters the pattern writes; and last what does not print, a line break,
+the control characters and, without `u`, a high byte. A rule on what a text may hold, as `/^[^\x00]*$/` or
+`/^[\x20-\x7E]*$/`, so has the character it refuses as its near miss. An edit is of one character as the pattern
+reads its subject: under `u` a near miss is UTF-8, and without it an edit is of one byte, which may cut a character
+of several bytes in two.
+
+The word a rule forbids comes before those edits, since it is what the rule is tested with: where a negative
+lookahead writes a word of two characters or more, as `/^(?!.*admin).*$/` or `/^(?!root$)[a-z]{4}$/`, the word is
+put at the start of the sample, and that string is the near miss when the engine refuses it and matches the same
+string with the last character of the word changed or removed, as it checks every near miss. When it does not, the
+search goes on with the edits of one character. A word the pattern writes elsewhere is put in a sample the same
+way once no edit of one character was refused.
+
+No other string is given in its place: when none of these is refused, `SampleGenerationException` is thrown with
+the code `regex.generate.noNearMiss`, and says whether the pattern matched every string tried, as `/.*/s` does,
+whether no string one edit away from a sample holds the length asked for, or whether the engine gave up checking
+the strings tried, sixteen of which end the search. Long strings end it sooner: the samples edited for one near miss
+hold 524,288 bytes in all, beside the shortest and the longest the pattern has and one of the length asked for,
+where a character is changed, and the edits given to the engine 67,108,864; the message then says how many strings
+were tried.
+
+`generateNearMisses()` gives as many as asked for, no two alike, the first being the one `generateNearMiss()`
+draws. A list that stalls draws wider, as a list of samples does: once eight draws in a row bring nothing new, or
+fewer that held 65,536 bytes, the near misses found are passed over and every character is put in a sample, those
+that print first, then the control characters and, without `u`, the high bytes; under `u`, a few characters past
+ASCII. A wider draw that finds no near miss the list does not hold ends it. Where fewer were found than asked for,
+the exception with the code `regex.generate.tooFew` says how many were found, not how many the pattern has, a near
+miss being an edit of a sample that was drawn, at the places the edits are made; its previous exception is the
+failure of the draw that ended the list, where one did:
+
+```php
+use PHPRegex\Generator\Exception\SampleGenerationException;
+use PHPRegex\Generator\SampleGenerator;
+
+$generator = new SampleGenerator(seed: 42);
+
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/'), PHP_EOL;       // VEL-04!3
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 9, 9), PHP_EOL; // VEL-!0403
+echo $generator->generateNearMiss('/^[A-Z]{3}-\d{4}$/', 0, 7), PHP_EOL; // VEL-043
+
+echo implode(', ', $generator->generateNearMisses('/^[A-Z]{3}-\d{4}$/', 4)), PHP_EOL; // VEL-04!3, JVP6-963, VFO0593, KOP-9_33
+
+try {
+    $generator->generateNearMiss('/^abc$/', 10, 10);
+} catch (SampleGenerationException $e) {
+    echo $e->getMessage(), PHP_EOL;
+    // No near miss of /^abc$/ holding 10 bytes was found: it is one edit away from a sample, and no sample holding 9 to 11 bytes was found.
+}
+```
+
+With [Faker](https://fakerphp.org), the provider gives both as formatters. Each string takes one number of Faker's
+random source and is drawn from it, so a seeded Faker repeats its strings, and the formatters work under
+`unique()`: a sample is drawn wider than `generate()` draws it, a class giving any of the printable characters it
+holds and a letter either case under `i`, so that two strings of one pattern differ where the pattern lets them.
+Which strings a seed gives depends on the release of Faker and of PHP, as for Faker's own formatters. A pattern is
+read once while its strings are asked for in a row:
+
+```php
+use Faker\Factory;
+use PHPRegex\Generator\Faker\SampleProvider;
+
+$faker = Factory::create();
+$faker->addProvider(new SampleProvider($faker));
+
+$plate = $faker->regexSample('/^[A-Z]{3}-\d{4}$/');   // a plate, as MKG-5265
+$wrong = $faker->regexNearMiss('/^[A-Z]{3}-\d{4}$/'); // one edit away from a plate, as CTR-496
+$code = $faker->unique()->regexSample('/^[a-c]\d$/'); // one of the thirty codes, never given twice
+$name = $faker->regexSample('/^\w+$/', 12, 12);
+
+var_dump(preg_match('/^[A-Z]{3}-\d{4}$/', $plate)); // int(1)
+var_dump(preg_match('/^[A-Z]{3}-\d{4}$/', $wrong)); // int(0)
+var_dump(strlen($name));                            // int(12)
+
+$faker->seed(1);
+$first = $faker->regexSample('/^[A-Z]{3}-\d{4}$/');
+$faker->seed(1);
+var_dump($first === $faker->regexSample('/^[A-Z]{3}-\d{4}$/')); // bool(true)
+```
+
+Faker finds a formatter by its name when it is called, so a static analyser does not know `regexSample()` on
+`Faker\Generator`: where the call must be typed, call the provider itself, `(new SampleProvider($faker))->regexSample(…)`.
+The provider takes the parser that reads its patterns as a second argument, as the generators do.
+
 Visiting the tree draws from the tree alone, unchecked; a sample, made reproducible with a seed:
 
 ```php
@@ -96,8 +270,9 @@ $generator = new SampleGenerator(seed: 42);
 echo RegexParser::create()->parse('/[A-Z]{3}-\d{4}/')->accept($generator), PHP_EOL; // VEL-0403
 ```
 
-Test cases, matching and not, each one checked against the running engine (`preg_match()`
-gives 1 on every matching case, 0 on every non-matching one):
+Test cases, matching and not, each one checked by PCRE2's interpreter (it gives 1 on every
+matching case, 0 on every non-matching one). The non-matching cases start with one near
+miss, a matching case with one edit the engine refuses, and go on with the cases built from the pattern:
 
 ```php
 use PHPRegex\Generator\TestCaseGenerator;
@@ -106,7 +281,7 @@ use PHPRegex\Parser\RegexParser;
 $cases = RegexParser::create()->parse('/\d{3}-\d{4}/')->accept(new TestCaseGenerator());
 
 echo $cases['matching'][0], PHP_EOL;      // 000-0000
-echo $cases['non_matching'][0], PHP_EOL;  // 00.000
+echo $cases['non_matching'][0], PHP_EOL;  // 000-0!000
 ```
 
 When no sample can be built, the visitor says why:
@@ -123,7 +298,48 @@ try {
 }
 ```
 
-The [Toolkit facade](https://php-regex.com/reference/api/) checks each sample against the running engine and retries before settling.
+The [Toolkit facade](https://php-regex.com/reference/api/) checks each sample with PCRE2's interpreter and retries before settling.
+
+Known limits
+------------
+
+- A pattern whose lookaheads each ask for a character no later one may repeat, as the pangram pattern
+  `/^(?=.*(?=(([A-Z]).*(?(1)\1)))(?!.+\2)){26}/i`, which matches the twenty-six letters and nothing less, has no
+  sample: `SampleGenerationException` says none was found.
+- A length only a backreference reaches, or the text that follows an `(*ACCEPT)`, is not found: `/^(.+)\1+$/`
+  matches seven times one character and `/^(a(*ACCEPT)b)c$/` matches `ac`, and asked for seven and for two
+  characters they throw `SampleGenerationException`, whose message says that no sample of that length was drawn.
+- An exact length is not found where a lookahead adds text in some turns of a repeat only: the text it adds is not
+  the same at each draw, and what is taken off the length after a draw that held too many is not what the next
+  one adds. `/^(?:\d(?=\d)|\d$)+$/` matches `123`, and asked for three bytes it throws
+  `SampleGenerationException`, where three to four bytes give a sample. A word boundary at an end of the match is
+  not that case: `/^ {1,3}\b/` asked for two bytes gives a space and the letter the boundary reads.
+- Under a length, the text of a lookahead is drawn at its fewest, and the match alone takes what the length has to
+  spare: `/^x(?=a{2,5})/` matches `xaaa`, and asked for four bytes it throws, where three give `xaa`;
+  `/^x+(?=a{2,5})/` asked for four gives `xxaa`.
+- A pattern the engine takes long to refuse costs that time at each draw, and no clock ends the search:
+  `generate('/(@{2,5}){4,9}^/', 40, 60)` takes ten seconds or more to say that no sample was found, one refusal of
+  45 `@` costing the interpreter about a fifth of a second without an error, so nothing counts it. The bytes of
+  the strings tried bound a search of long strings, not one of short strings the engine is slow on.
+- A long sample of a pattern that calls itself is slow to draw, and each way of sharing its length is drawn once
+  before the search ends: a million bytes of `/^(?<x>\[(?:(?&x)|,)*\])$/` take ten seconds or more to be refused,
+  the engine giving up on both draws.
+- A sample is one PCRE2's interpreter matches, and a near miss one it refuses. The JIT, which `preg_match()` runs
+  by default (`pcre.jit=1`), is never given a drawn subject, since it
+  [crashes PHP on some of them](https://php-regex.com/concepts/pcre/#a-known-jit-crash). It answers otherwise in
+  two cases. A long sample of a group that is repeated exhausts its stack: `generate('/^(a|b)+$/', 8000, 8000)`
+  gives a sample for which `preg_match()` returns `false`, with "JIT stack limit exhausted". And from PCRE2
+  10.43, where a lookbehind takes several lengths, the JIT does not hold a possessive repeat, an atomic group or
+  `\R` at the end of one as the interpreter does: `"\r\n"` is the sample of `/^\r(?<!\R)\n$/`, which the JIT
+  refuses, and `a!` is a near miss of `/^.(?<=.{1,2}+).?$/s`, which the JIT matches. The cases of
+  `TestCaseGenerator` hold the same two.
+- A sample of a recursion that may match nothing, as the empty string for `/^(?R)??a*$/`, is one `preg_match()`
+  matches when it is given `$matches`: given none, from PCRE2 10.44, which PHP 8.4 bundles, it returns `false`
+  with "Internal error", as `preg_replace()` does, or with "Backtrack limit exhausted" where the pattern holds a
+  `\K` in a negative lookahead, `(?!\K…)`, beside a call as `(?1)`.
+- A sample of a pattern whose `\K` moves the start of the match past its end, as `/(?=.{10}(?1))x(\K){0}/`, is
+  the reverse, one `preg_match()` matches when it is given no `$matches`: asked for the groups of such a match,
+  PHP returns `false` with the warning "Get subpatterns list failed".
 
 Documentation
 -------------

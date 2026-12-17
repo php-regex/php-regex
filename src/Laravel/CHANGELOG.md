@@ -208,3 +208,6 @@ CHANGELOG
    `Malformed pattern function "x#a", ignored.`
  * The `Regex` facade lists `patternsIn(string $source)` among its
    `@method` lines, as the facade of the toolkit has it.
+ * The `Regex` facade lists the lengths `generate()` takes, and
+   `generateDistinct()`, `generateNearMiss()` and `generateNearMisses()`,
+   among its `@method` lines.

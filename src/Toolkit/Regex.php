@@ -121,6 +121,8 @@ final class Regex
 
     private ?CompatibilityChecker $compatibilityChecker = null;
 
+    private ?SampleGenerator $sampleGenerator = null;
+
     /**
      * @param RegexParser   $parser               Reads and judges every pattern
      * @param array<string> $redosIgnoredPatterns Patterns to ignore in ReDoS analysis
@@ -508,21 +510,101 @@ final class Regex
     }
 
     /**
-     * Generate a sample string that matches the regular expression.
+     * Generate a sample string that matches the regular expression, and holds the length asked for, counted as the
+     * pattern counts it: in characters under "u", in bytes otherwise. The length is the sample's, the subject the
+     * engine is given: the match, and the text an assertion reads around it, so "/a(?=b)/" asked for two characters
+     * gives "ab". The longest sample drawn holds 1,048,576 bytes.
      *
-     * @param string $regex The regular expression to generate a sample for
+     * The sample is one PCRE2's interpreter matches: the JIT, which preg_match() runs by default, is never given a
+     * drawn subject, and answers otherwise in the cases SampleGenerator::generate() lists.
+     *
+     * @param string   $regex     The regular expression to generate a sample for
+     * @param int      $minLength The fewest characters the sample holds, 1,048,576 at most
+     * @param int|null $maxLength The most characters it holds; any number when null
      *
      * @throws ParserException           when the pattern does not parse (a delimiter, flag or syntax fault)
-     * @throws SampleGenerationException when the pattern parses but is invalid, as a call to a group that does not
-     *                                   exist, or no sample the running engine matches was found
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException when a length is negative, the most is below the fewest or the fewest is
+     *                                   past the longest sample drawn (ErrorCode::GenerateInvalidLength); when the
+     *                                   pattern parses but is invalid, as a call to a group that does not exist, no
+     *                                   match of it has the length asked for, or no sample the running engine
+     *                                   matches was found
      *
      * @return string Generated sample string
      */
-    public function generate(string $regex): string
+    public function generate(string $regex, int $minLength = 0, ?int $maxLength = null): string
     {
-        // The generator judges the pattern with this instance's parser and
-        // checks each sample with the running engine.
-        return (new SampleGenerator($this->parser))->generate($regex);
+        return $this->sampleGenerator()->generate($regex, $minLength, $maxLength);
+    }
+
+    /**
+     * Generate as many sample strings as asked for, no two alike, each matching the regular expression and holding
+     * the length asked for.
+     *
+     * @param string   $regex     The regular expression to generate samples for
+     * @param int      $count     How many samples; none for a count of 0
+     * @param int      $minLength The fewest characters a sample holds, 1,048,576 at most
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException when the count is negative (ErrorCode::GenerateInvalidCount); as generate()
+     *                                   throws it; when fewer different samples than asked for were found
+     *                                   (ErrorCode::GenerateTooFew)
+     *
+     * @return list<string> The samples, in the order they were drawn
+     */
+    public function generateDistinct(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
+    {
+        return $this->sampleGenerator()->generateDistinct($regex, $count, $minLength, $maxLength);
+    }
+
+    /**
+     * Generate a near miss: a string the regular expression refuses, one edit away from a string it matches (a
+     * character removed, added or changed, or two neighbours swapped), which holds the length asked for. It is the
+     * negative case of a test: close enough to a match that a rule written too loosely would take it. No other
+     * string is given in its place: a pattern with no near miss says so. Both answers are those of PCRE2's
+     * interpreter, as for generate().
+     *
+     * @param string   $regex     The regular expression to generate a near miss for
+     * @param int      $minLength The fewest characters the near miss holds, 1,048,576 at most
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException as generate() throws it for wrong lengths and for a pattern with no sample;
+     *                                   when the running engine does not compile the pattern
+     *                                   (ErrorCode::PcreRuntime); when no near miss was found, as for a pattern
+     *                                   that matches every string, or for a length no string one edit away from a
+     *                                   sample holds (ErrorCode::GenerateNoNearMiss)
+     *
+     * @return string Generated near miss
+     */
+    public function generateNearMiss(string $regex, int $minLength = 0, ?int $maxLength = null): string
+    {
+        return $this->sampleGenerator()->generateNearMiss($regex, $minLength, $maxLength);
+    }
+
+    /**
+     * Generate as many near misses as asked for, no two alike, each a string the regular expression refuses, one
+     * edit away from a string it matches, which holds the length asked for.
+     *
+     * @param string   $regex     The regular expression to generate near misses for
+     * @param int      $count     How many near misses; none for a count of 0
+     * @param int      $minLength The fewest characters a near miss holds, 1,048,576 at most
+     * @param int|null $maxLength The most characters it holds; any number when null
+     *
+     * @throws ParserException           when the pattern does not parse
+     * @throws LimitException            when the pattern passes a limit of the parser
+     * @throws SampleGenerationException when the count is negative (ErrorCode::GenerateInvalidCount); as
+     *                                   generateNearMiss() throws it; when fewer different near misses than asked
+     *                                   for were found (ErrorCode::GenerateTooFew)
+     *
+     * @return list<string> The near misses, in the order they were drawn
+     */
+    public function generateNearMisses(string $regex, int $count, int $minLength = 0, ?int $maxLength = null): array
+    {
+        return $this->sampleGenerator()->generateNearMisses($regex, $count, $minLength, $maxLength);
     }
 
     /**
@@ -590,6 +672,16 @@ final class Regex
     public function clearCaches(): void
     {
         $this->parser->clearCaches();
+    }
+
+    /**
+     * The generator of this instance: it judges a pattern with this
+     * instance's parser, checks each sample with the running engine, and
+     * keeps what it read of the last pattern for the samples that follow.
+     */
+    private function sampleGenerator(): SampleGenerator
+    {
+        return $this->sampleGenerator ??= new SampleGenerator($this->parser);
     }
 
     /**

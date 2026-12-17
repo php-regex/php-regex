@@ -224,6 +224,104 @@ final class MersenneTwisterTest extends TestCase
         (new MersenneTwister(1))->between(0, 0x1_0000_0000);
     }
 
+    /**
+     * A twister started again draws what its seed draws from the start,
+     * past a reload of its words too, and leaves the one it came from
+     * where it stood. The host path seeds the process again.
+     */
+    #[Test]
+    #[DataProvider('provideEnginesOfAnyPhp')]
+    public function test_a_twister_started_again_draws_its_seed_from_the_start(string $engine): void
+    {
+        // Where an integer cannot hold a word, the own engine is refused
+        // before it could draw.
+        if (MersenneTwister::OWN === $engine && \PHP_INT_SIZE < 8) {
+            $this->expectException(\LogicException::class);
+        }
+        $twister = new MersenneTwister(2026, engine: $engine);
+        for ($i = 0; $i < 700; $i++) {
+            $twister->between(0, 1000);
+        }
+
+        $again = $twister->again();
+        $drawn = [];
+        for ($i = 0; $i < 1300; $i++) {
+            $drawn[] = $again->between(0, 1000);
+        }
+
+        mt_srand(2026, \MT_RAND_MT19937);
+        $expected = [];
+        for ($i = 0; $i < 1300; $i++) {
+            $expected[] = mt_rand(0, 1000);
+        }
+
+        $this->assertNotSame($twister, $again);
+        $this->assertSame($expected, $drawn);
+        $this->assertSame($expected[0], $again->again()->between(0, 1000), 'Started again once more, it draws the first number again.');
+    }
+
+    /**
+     * @return iterable<string, array{engine: string}>
+     */
+    public static function provideEnginesOfAnyPhp(): iterable
+    {
+        yield 'own' => ['engine' => MersenneTwister::OWN];
+        yield 'host' => ['engine' => MersenneTwister::HOST];
+    }
+
+    /**
+     * The twister it came from goes on from where it stood: the words of
+     * its seed are copied, not shared with it.
+     */
+    #[Test]
+    public function test_the_twister_started_again_leaves_the_first_where_it_stood(): void
+    {
+        // Where an integer cannot hold a word, the own engine is refused
+        // before it could draw.
+        if (\PHP_INT_SIZE < 8) {
+            $this->expectException(\LogicException::class);
+        }
+        $twister = new MersenneTwister(7, engine: MersenneTwister::OWN);
+        $untouched = new MersenneTwister(7, engine: MersenneTwister::OWN);
+        $twister->between(0, 1000);
+        $untouched->between(0, 1000);
+
+        $again = $twister->again();
+        for ($i = 0; $i < 700; $i++) {
+            $again->between(0, 1000);
+        }
+
+        for ($i = 0; $i < 700; $i++) {
+            $this->assertSame($untouched->between(0, 1000), $twister->between(0, 1000));
+        }
+    }
+
+    #[Test]
+    #[RequiresPhp('>= 8.2.0')]
+    public function test_the_randomizers_engine_started_again_draws_its_seed_from_the_start(): void
+    {
+        $twister = new MersenneTwister(2026, engine: MersenneTwister::RANDOMIZER);
+        $first = $twister->between(0, 1000);
+        $twister->between(0, 1000);
+
+        $this->assertSame($first, $twister->again()->between(0, 1000));
+    }
+
+    /**
+     * A twister built with no seed has none to start again from: another
+     * random one is given.
+     */
+    #[Test]
+    public function test_an_unseeded_twister_started_again_draws_within_the_bounds(): void
+    {
+        $again = (new MersenneTwister())->again();
+        for ($i = 0; $i < 100; $i++) {
+            $drawn = $again->between(10, 20);
+            $this->assertGreaterThanOrEqual(10, $drawn);
+            $this->assertLessThanOrEqual(20, $drawn);
+        }
+    }
+
     #[Test]
     public function test_an_unseeded_twister_draws_within_the_bounds(): void
     {

@@ -68,8 +68,10 @@ final class DefaultParserOnceTest extends TestCase
         $repairer = new RedosRepairer();
         yield 'redos repairer' => [$repairer, static fn (): array => $repairer->repair('/(a+)+b/')];
 
+        // The generator asks its parser nothing for the pattern it drew from
+        // last: two patterns in turn are each read again.
         $generator = new SampleGenerator();
-        yield 'sample generator' => [$generator, static fn (): string => $generator->generate('/a+b/')];
+        yield 'sample generator' => [$generator, static fn (): string => $generator->generate('/c+d/').$generator->generate('/a+b/')];
     }
 
     private static function parserOf(object $service): mixed

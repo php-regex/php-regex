@@ -31,6 +31,7 @@ This page lists every key of every document.
 | `regex redos` | the [benchmark document](#redos) |
 | `regex transpile` | the [transpile document](#transpile) |
 | `regex format` | the [format document](#format) |
+| `regex generate` | the [generate document](#generate) |
 | `regex validate` | the [validate document](#validate) |
 | `regex explain` | the [explain document](#explain) |
 
@@ -765,6 +766,94 @@ message naming the error code `regex.formatting.unsafe`.
 | `formatted` | string | The pattern laid out or compacted; the pattern given, as it was written, when it already fits (and holds no raw line break) or was refused |
 | `changed` | bool | Whether `formatted` differs from `pattern` |
 | `refusal` | string \| null | Why the pattern was given back as it was written: `newline_convention`, `spaced_quantifier`, `extended_mode_switched_off`, `line_break_in_name`, `parenthesis_in_comment` or `delimiter_misread`; an open set. `null` when it was not refused |
+| `target` | object | The PHP versions the pattern was judged for, as [lint's target](#target-linttarget): the command's own output is the floor's |
+| `range` | list of objects | The verdict of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
+
+## Generate
+
+`regex generate <pattern> --format=json` draws strings the pattern matches,
+or with `--near-miss` strings it refuses, one edit away from a match.
+`--json` is short for `--format=json`. With `--count=2 --seed=7`:
+
+```json
+{
+    "pattern": "/^[A-Z]{3}-\\d{4}$/",
+    "samples": [
+        "MEF-7981",
+        "FDU-6238"
+    ],
+    "encoding": "utf-8",
+    "near_miss": false,
+    "seed": 7,
+    "min_length": 0,
+    "max_length": null,
+    "target": {
+        "php": "8.4.27",
+        "pcre": "10.49",
+        "locale": "C",
+        "php_source": "running PHP",
+        "pcre_source": null,
+        "locale_source": null,
+        "range": [
+            {
+                "php": "8.4.27",
+                "pcre": "10.49"
+            }
+        ]
+    },
+    "range": [
+        {
+            "php": "8.4.27",
+            "pcre": "10.49",
+            "is_valid": true,
+            "error": null,
+            "error_code": null,
+            "parses_differently": false
+        }
+    ]
+}
+```
+
+JSON holds no byte that is not UTF-8, and a pattern without the `u` flag may
+match such bytes. The document loses none of them: when one string of
+`samples` is not UTF-8, `encoding` is `hex` and every string of the list is
+written in hexadecimal, two digits a byte. `regex generate
+'/^[\x80-\xff]{3}$/' --seed=1 --json` gives the bytes `EB C8 89` as:
+
+```json
+{
+    "pattern": "/^[\\x80-\\xff]{3}$/",
+    "samples": [
+        "ebc889"
+    ],
+    "encoding": "hex"
+}
+```
+
+with the other keys as above. A reader decodes `samples` by `encoding`: as
+they are for `utf-8`, with `hex2bin()` for `hex`.
+
+A pattern the command has no strings for stops it with the envelope, stage
+`pattern`, and exits with 1: one that does not parse, one no sample was found
+for, one of which fewer different strings were found than `--count` asks for,
+a length no match has, or with `--near-miss` a pattern no near miss was found
+of, as one that matches every string. A `--count`, `--seed`, `--min-length` or
+`--max-length` that is no whole number of its range, written in digits alone
+(after a minus sign for a negative seed), a `--min-length` past 1,048,576,
+the bytes of the longest string drawn, or a `--max-length` below
+`--min-length`, is a usage error, stage `usage`, exit code 2.
+
+### Generate: `generate`
+
+| key | type | meaning |
+|---|---|---|
+| `pattern` | string | The pattern given, delimiters and flags included |
+| `samples` | list of strings | The strings drawn, no two alike, in the order drawn: each one PCRE2's interpreter matches, or refuses when `near_miss` is true. Written as `encoding` says |
+| `encoding` | string | How every string of `samples` is written: `utf-8`, as it is, when all of them are UTF-8; `hex`, in hexadecimal, two digits a byte, when one of them is not |
+| `near_miss` | bool | Whether `--near-miss` asked for strings the pattern refuses |
+| `seed` | int \| null | The `--seed` given; `null` when the strings differ from run to run |
+| `min_length` | int | The fewest characters a string holds, counted as the pattern counts them: in characters under `u`, in bytes otherwise |
+| `max_length` | int \| null | The most characters a string holds; `null` for any number |
 | `target` | object | The PHP versions the pattern was judged for, as [lint's target](#target-linttarget): the command's own output is the floor's |
 | `range` | list of objects | The verdict of each PHP version judged, the floor first: one [range point](#range-point-range_point) each |
 
