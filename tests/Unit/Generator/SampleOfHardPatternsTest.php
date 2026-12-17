@@ -49,9 +49,10 @@ final class SampleOfHardPatternsTest extends TestCase
             // A match whose start a "\K" moved past its end may be answered
             // with an internal error, as the PHP 8.6 linked to Ubuntu 26.04's
             // PCRE2 10.46 answers it: no sample can be checked there, and the
-            // generator says so.
+            // generator returns none, whether the engine gave up on the
+            // samples it drew or matched none of them.
             $this->expectException(SampleGenerationException::class);
-            $this->expectExceptionMessageIsOrContains('the engine gave up checking');
+            $this->expectExceptionMessageMatches('/the engine gave up checking|^No sample matching '.preg_quote($pattern, '/').' was found: the pattern may match nothing/');
 
             (new SampleGenerator(seed: 1))->generate($pattern);
         }
