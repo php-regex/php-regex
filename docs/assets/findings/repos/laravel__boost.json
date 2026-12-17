@@ -1,7 +1,7 @@
 {
     "repo": "laravel/boost",
     "github": "laravel/boost",
-    "sha": "0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb",
+    "sha": "445099b6f47f0f6f67cc728f9fba2a1145e4e964",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Concerns/RendersBladeGuidelines.php#L100-L106",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Concerns/RendersBladeGuidelines.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -376,7 +376,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Concerns/RendersBladeGuidelines.php#L128-L134",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Concerns/RendersBladeGuidelines.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -640,7 +640,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Install/MarkdownFormatter.php#L19-L25",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Install/MarkdownFormatter.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,
@@ -795,7 +795,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Install/SkillComposer.php#L277-L283",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Install/SkillComposer.php#L277-L283",
             "snippet": [
                 {
                     "number": 277,
@@ -977,7 +977,7 @@
                 "limit": 100000
             },
             "subject": "EXPLAIN ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ()FORMAT 0 ",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Mcp/Tools/DatabaseQuery.php#L164-L170",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Mcp/Tools/DatabaseQuery.php#L164-L170",
             "snippet": [
                 {
                     "number": 164,
@@ -1072,7 +1072,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laravel/boost/blob/0388db17d9dbee3aa82ad9a8da9d9eeb564ba2eb/src/Rules/RuleFrontmatter.php#L16-L22",
+            "permalink": "https://github.com/laravel/boost/blob/445099b6f47f0f6f67cc728f9fba2a1145e4e964/src/Rules/RuleFrontmatter.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,

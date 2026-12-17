@@ -1,272 +1,13 @@
 {
     "repo": "rectorphp/rector-src",
     "github": "rectorphp/rector-src",
-    "sha": "85684264b32b065df78c128955c9ca973b63719e",
+    "sha": "7ce6f18009dd824a295cebeee9c846457369c544",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
         "source": "composer.json require.php"
     },
     "findings": [
-        {
-            "id": "f-aae6da8759",
-            "file": "rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php",
-            "line": 37,
-            "column": 59,
-            "pattern": "#^([A-Za-z]+?)([A-Z]{1}[a-z]{1})([A-Za-z]*)#",
-            "source": "Strings::replace()",
-            "location": "via self::STARTS_WITH_ABBREVIATION_REGEX",
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
-                    "hint": "Remove the {1} quantifier; it does not change the match.",
-                    "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.useless",
-                    "message": "Quantifier is redundant; it matches exactly once.",
-                    "hint": "Remove the {1} quantifier; it does not change the match.",
-                    "docs": "https://php-regex.com/reference/rules/useless-quantifier/"
-                }
-            ],
-            "rewrite": {
-                "optimized": "#^([A-Za-z]+?)([A-Z][a-z])([A-Za-z]*)#",
-                "changes": [
-                    "Removed a quantifier that repeats once."
-                ]
-            },
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/rules/CodingStyle/Rector/Catch_/CatchExceptionNameMatchingTypeRector.php#L34-L40",
-            "snippet": [
-                {
-                    "number": 34,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    /**",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 35,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     * @see https://regex101.com/r/xmfMAX/1",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 36,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "     */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 37,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "    private const string STARTS_WITH_ABBREVIATION_REGEX = ",
-                            ""
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Za",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+?",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{1}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "a",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "{1}",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")(",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "A",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "Za",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "-",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "z",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "*",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            ")",
-                            "pg-snippet-pattern pg-tok-group"
-                        ],
-                        [
-                            "#",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "'",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ";",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 38,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 39,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    public function __construct(",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 40,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        private readonly PropertyNaming $propertyNaming,",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
         {
             "id": "f-20c798efff",
             "file": "scoper.php",
@@ -288,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/scoper.php#L122-L128",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/7ce6f18009dd824a295cebeee9c846457369c544/scoper.php#L122-L128",
             "snippet": [
                 {
                     "number": 122,
@@ -503,7 +244,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/scripts/no-duplicated-fixtures.php#L66-L72",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/7ce6f18009dd824a295cebeee9c846457369c544/scripts/no-duplicated-fixtures.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -658,7 +399,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/7ce6f18009dd824a295cebeee9c846457369c544/src/BetterPhpDocParser/PhpDocParser/BetterPhpDocParser.php#L29-L35",
             "snippet": [
                 {
                     "number": 29,
@@ -810,7 +551,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/src/Util/NodePrinter.php#L14-L20",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/7ce6f18009dd824a295cebeee9c846457369c544/src/Util/NodePrinter.php#L14-L20",
             "snippet": [
                 {
                     "number": 14,
@@ -965,7 +706,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/rectorphp/rector-src/blob/85684264b32b065df78c128955c9ca973b63719e/src/Util/NodePrinter.php#L19-L25",
+            "permalink": "https://github.com/rectorphp/rector-src/blob/7ce6f18009dd824a295cebeee9c846457369c544/src/Util/NodePrinter.php#L19-L25",
             "snippet": [
                 {
                     "number": 19,

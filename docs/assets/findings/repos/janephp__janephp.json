@@ -1,7 +1,7 @@
 {
     "repo": "janephp/janephp",
     "github": "janephp/janephp",
-    "sha": "e372c24441ff21ea3541846549fab5e221f4cebd",
+    "sha": "96cdba4a5c3db915a04d1c5b710568aa8460ad77",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/janephp/janephp/blob/e372c24441ff21ea3541846549fab5e221f4cebd/src/Component/JsonSchema/Generator/Naming.php#L11-L17",
+            "permalink": "https://github.com/janephp/janephp/blob/96cdba4a5c3db915a04d1c5b710568aa8460ad77/src/Component/JsonSchema/Generator/Naming.php#L11-L17",
             "snippet": [
                 {
                     "number": 11,
@@ -129,7 +129,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/janephp/janephp/blob/e372c24441ff21ea3541846549fab5e221f4cebd/src/Component/JsonSchema/Registry/Schema.php#L301-L307",
+            "permalink": "https://github.com/janephp/janephp/blob/96cdba4a5c3db915a04d1c5b710568aa8460ad77/src/Component/JsonSchema/Registry/Schema.php#L301-L307",
             "snippet": [
                 {
                     "number": 301,
@@ -276,7 +276,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/janephp/janephp/blob/e372c24441ff21ea3541846549fab5e221f4cebd/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L76-L82",
+            "permalink": "https://github.com/janephp/janephp/blob/96cdba4a5c3db915a04d1c5b710568aa8460ad77/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L76-L82",
             "snippet": [
                 {
                     "number": 76,
@@ -527,7 +527,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/janephp/janephp/blob/e372c24441ff21ea3541846549fab5e221f4cebd/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L77-L83",
+            "permalink": "https://github.com/janephp/janephp/blob/96cdba4a5c3db915a04d1c5b710568aa8460ad77/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -754,7 +754,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/janephp/janephp/blob/e372c24441ff21ea3541846549fab5e221f4cebd/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L101-L107",
+            "permalink": "https://github.com/janephp/janephp/blob/96cdba4a5c3db915a04d1c5b710568aa8460ad77/src/Component/OpenApiCommon/Naming/OperationUrlNaming.php#L101-L107",
             "snippet": [
                 {
                     "number": 101,

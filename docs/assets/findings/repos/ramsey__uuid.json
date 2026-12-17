@@ -1,7 +1,7 @@
 {
     "repo": "ramsey/uuid",
     "github": "ramsey/uuid",
-    "sha": "7a16331da5bbcade32198a18b25f937f2cf3c4b1",
+    "sha": "1c03c79ec6e1a47abf10d8b6f4473352197cd0c1",
     "target": {
         "php": "8.0",
         "pcre": "10.35",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Codec/StringCodec.php#L39-L45",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Codec/StringCodec.php#L39-L45",
             "snippet": [
                 {
                     "number": 39,
@@ -136,7 +136,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Lazy/LazyUuidFromString.php#L54-L60",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Lazy/LazyUuidFromString.php#L54-L60",
             "snippet": [
                 {
                     "number": 54,
@@ -439,7 +439,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Rfc4122/Validator.php#L35-L41",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Rfc4122/Validator.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -665,7 +665,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Rfc4122/Validator.php#L64-L70",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Rfc4122/Validator.php#L64-L70",
             "snippet": [
                 {
                     "number": 64,
@@ -760,7 +760,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Validator/GenericValidator.php#L35-L41",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Validator/GenericValidator.php#L35-L41",
             "snippet": [
                 {
                     "number": 35,
@@ -986,7 +986,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/ramsey/uuid/blob/7a16331da5bbcade32198a18b25f937f2cf3c4b1/src/Validator/GenericValidator.php#L62-L68",
+            "permalink": "https://github.com/ramsey/uuid/blob/1c03c79ec6e1a47abf10d8b6f4473352197cd0c1/src/Validator/GenericValidator.php#L62-L68",
             "snippet": [
                 {
                     "number": 62,

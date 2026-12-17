@@ -1,7 +1,7 @@
 {
     "repo": "matomo-org/matomo",
     "github": "matomo-org/matomo",
-    "sha": "4524f2317a74b3099b0777cf34dab2890d828e4d",
+    "sha": "183f1edd71135fdb78238f7e3e9e3b98669d5ccd",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/DbHelper.php#L407-L413",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/DbHelper.php#L407-L413",
             "snippet": [
                 {
                     "number": 407,
@@ -129,7 +129,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Period.php#L100-L106",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Period.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -312,7 +312,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Piwik.php#L777-L783",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Piwik.php#L777-L783",
             "snippet": [
                 {
                     "number": 777,
@@ -479,7 +479,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Segment/SegmentExpression.php#L371-L377",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Segment/SegmentExpression.php#L371-L377",
             "snippet": [
                 {
                     "number": 371,
@@ -785,7 +785,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Theme.php#L93-L99",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Theme.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -1019,7 +1019,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Theme.php#L96-L102",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Theme.php#L96-L102",
             "snippet": [
                 {
                     "number": 96,
@@ -1229,7 +1229,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Theme.php#L99-L105",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Theme.php#L99-L105",
             "snippet": [
                 {
                     "number": 99,
@@ -1432,7 +1432,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/core/Twig.php#L689-L695",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/core/Twig.php#L689-L695",
             "snippet": [
                 {
                     "number": 689,
@@ -1578,7 +1578,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/libs/HTML/QuickForm2/Renderer/Smarty.php#L263-L269",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/libs/HTML/QuickForm2/Renderer/Smarty.php#L263-L269",
             "snippet": [
                 {
                     "number": 263,
@@ -1745,7 +1745,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/libs/Zend/Session/Namespace.php#L117-L123",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/libs/Zend/Session/Namespace.php#L117-L123",
             "snippet": [
                 {
                     "number": 117,
@@ -1896,7 +1896,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/Actions/ArchivingHelper.php#L1152-L1158",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/Actions/ArchivingHelper.php#L1152-L1158",
             "snippet": [
                 {
                     "number": 1152,
@@ -1998,7 +1998,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/CoreConsole/Commands/GeneratePluginBase.php#L248-L254",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/CoreConsole/Commands/GeneratePluginBase.php#L248-L254",
             "snippet": [
                 {
                     "number": 248,
@@ -2146,7 +2146,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/CoreVue/Commands/Build.php#L297-L303",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/CoreVue/Commands/Build.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -2412,7 +2412,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/Diagnostics/Commands/Run.php#L87-L93",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/Diagnostics/Commands/Run.php#L87-L93",
             "snippet": [
                 {
                     "number": 87,
@@ -2607,7 +2607,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/Goals/Recommendations/HomepageAnalyzer.php#L1556-L1562",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/Goals/Recommendations/HomepageAnalyzer.php#L1556-L1562",
             "snippet": [
                 {
                     "number": 1556,
@@ -2797,7 +2797,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/LanguagesManager/Commands/Update.php#L162-L168",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/LanguagesManager/Commands/Update.php#L162-L168",
             "snippet": [
                 {
                     "number": 162,
@@ -2967,7 +2967,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/LanguagesManager/Commands/Update.php#L167-L173",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/LanguagesManager/Commands/Update.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -3130,7 +3130,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/matomo-org/matomo/blob/4524f2317a74b3099b0777cf34dab2890d828e4d/plugins/UsersManager/Validators/Login.php#L40-L46",
+            "permalink": "https://github.com/matomo-org/matomo/blob/183f1edd71135fdb78238f7e3e9e3b98669d5ccd/plugins/UsersManager/Validators/Login.php#L40-L46",
             "snippet": [
                 {
                     "number": 40,

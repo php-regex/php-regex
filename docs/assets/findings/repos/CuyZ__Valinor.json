@@ -1,7 +1,7 @@
 {
     "repo": "CuyZ/Valinor",
     "github": "CuyZ/Valinor",
-    "sha": "473ba512c859a4441e382ca279778a67a302971d",
+    "sha": "4fbc7a331c46fcdee3125f2ede25c6188a26e182",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CuyZ/Valinor/blob/473ba512c859a4441e382ca279778a67a302971d/src/Utility/Reflection/Annotations.php#L195-L201",
+            "permalink": "https://github.com/CuyZ/Valinor/blob/4fbc7a331c46fcdee3125f2ede25c6188a26e182/src/Utility/Reflection/Annotations.php#L195-L201",
             "snippet": [
                 {
                     "number": 195,
@@ -195,7 +195,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/CuyZ/Valinor/blob/473ba512c859a4441e382ca279778a67a302971d/src/Utility/String/StringFormatter.php#L53-L59",
+            "permalink": "https://github.com/CuyZ/Valinor/blob/4fbc7a331c46fcdee3125f2ede25c6188a26e182/src/Utility/String/StringFormatter.php#L53-L59",
             "snippet": [
                 {
                     "number": 53,

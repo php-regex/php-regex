@@ -1,7 +1,7 @@
 {
     "repo": "phpspec/phpspec",
     "github": "phpspec/phpspec",
-    "sha": "ad11a30a280816fbebdb4d2709902c0c4968fc19",
+    "sha": "ef83210a35d5cea1bcb56df9b23ba3db6de0c329",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/CodeGeneration/MethodStubGenerator.php#L89-L95",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ef83210a35d5cea1bcb56df9b23ba3db6de0c329/src/PhpSpec/CodeGeneration/MethodStubGenerator.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -234,7 +234,7 @@
                 "limit": 100000
             },
             "subject": "<?PHP/**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// /**/// !)",
-            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/Mock/CallingFile.php#L31-L37",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ef83210a35d5cea1bcb56df9b23ba3db6de0c329/src/PhpSpec/Mock/CallingFile.php#L31-L37",
             "snippet": [
                 {
                     "number": 31,
@@ -584,7 +584,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/phpspec/phpspec/blob/ad11a30a280816fbebdb4d2709902c0c4968fc19/src/PhpSpec/Report/Formatter/Tap.php#L182-L188",
+            "permalink": "https://github.com/phpspec/phpspec/blob/ef83210a35d5cea1bcb56df9b23ba3db6de0c329/src/PhpSpec/Report/Formatter/Tap.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,

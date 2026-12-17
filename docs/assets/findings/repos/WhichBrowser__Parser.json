@@ -1,13 +1,469 @@
 {
     "repo": "WhichBrowser/Parser",
     "github": "WhichBrowser/Parser",
-    "sha": "bd5e538391b1fb12949d765208d76992f29b9b4a",
+    "sha": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
         "source": "composer.json require.php"
     },
     "findings": [
+        {
+            "id": "f-0be2e2511e",
+            "file": "bin/update-models-android.php",
+            "line": 469,
+            "column": 26,
+            "pattern": "/(?:[\\s\\-]+(?:EEA|ROW|EU|NEU|US|USA|GL|Global))+$/i",
+            "source": "preg_replace()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.overlap",
+                    "message": "Alternation branches \"US\" and \"USA\" overlap.",
+                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-android.php#L466-L472",
+            "snippet": [
+                {
+                    "number": 466,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 467,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 468,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    /* Region suffixes belong to product codes, not to names */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 469,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    $name = preg_replace(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "[",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\s",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "\\-",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "]",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "(?:",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "EEA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "ROW",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "EU",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "NEU",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "US",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "USA",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "GL",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "Global",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "))",
+                            "pg-snippet-pattern pg-tok-group"
+                        ],
+                        [
+                            "+",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "$",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", '', $name);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 470,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    $name = trim(preg_replace('/\\s+/', ' ', $name));",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 471,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 472,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    if ($prefix && $name !== '') {",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-5800e84140",
+            "file": "bin/update-models-android.php",
+            "line": 485,
+            "column": 39,
+            "pattern": "/^((smart|android|google|uhd|fhd|hd|4k|tv|television|box|stick|tablet|phone|smartphone|eu|uk|us|ap|europe|global|row|latam|asia|africa|india|south america|north america|middle east|vietnam|algeria|indonesia|philippines|pakistan|bangladesh|nigeria|kenya|egypt|turkey|russia|ukraine)[\\s,\\/、]*)+$/iu",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.quantifier.nested",
+                    "message": "Nested quantifiers in capturing group 1 \"((smart|android|google|uhd|fhd…\" can cause catastrophic backtracking.",
+                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
+                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
+                },
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.alternation.overlap",
+                    "message": "Alternation branches \"smart\" and \"smartphone\" overlap.",
+                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
+                    "docs": "https://php-regex.com/reference/rules/overlapping-alternation-branches/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-android.php#L482-L488",
+            "snippet": [
+                {
+                    "number": 482,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "           . 'eu|uk|us|ap|europe|global|row|latam|asia|africa|india|south america|north america|middle east|vietnam|'",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 483,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "           . 'algeria|indonesia|philippines|pakistan|bangladesh|nigeria|kenya|egypt|turkey|russia|ukraine)';",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 484,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 485,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "    return $name === '' || preg_match('/^(' . $words . '[\\s,\\/、]*)+$/iu', $name) === 1;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 486,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "}",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 487,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 488,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "function repeatsModel($name, $model, $manufacturer)",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-61b29a8507",
+            "file": "bin/update-models-ios.php",
+            "line": 80,
+            "column": 74,
+            "pattern": "/^Unreleased |virtual/i",
+            "source": "preg_match()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"virtual\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:Unreleased |virtual)\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/bin/update-models-ios.php#L77-L83",
+            "snippet": [
+                {
+                    "number": 77,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 78,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    foreach (json_decode($json, true) ?: [] as $device) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 79,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        /* Unreleased prototypes and the virtual iPhone of the Security Research Device program */",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 80,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        if (!isset($device['identifier'], $device['name']) || preg_match(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "Unreleased ",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "virtual",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "/",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "i",
+                            "pg-snippet-pattern pg-tok-flag"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $device['name'])) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 81,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            continue;",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 82,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        }",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 83,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
         {
             "id": "f-8bea2a4d77",
             "file": "src/Analyser/Header/Useragent/Application.php",
@@ -29,7 +485,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Application.php#L359-L365",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Application.php#L359-L365",
             "snippet": [
                 {
                     "number": 359,
@@ -403,7 +859,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Application.php#L391-L397",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Application.php#L391-L397",
             "snippet": [
                 {
                     "number": 391,
@@ -785,7 +1241,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L422-L428",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L422-L428",
             "snippet": [
                 {
                     "number": 422,
@@ -1064,7 +1520,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L1034-L1040",
             "snippet": [
                 {
                     "number": 1034,
@@ -1443,7 +1899,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Browser.php#L1456-L1462",
             "snippet": [
                 {
                     "number": 1456,
@@ -1742,7 +2198,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Device/Television.php#L1140-L1146",
             "snippet": [
                 {
                     "number": 1140,
@@ -1933,7 +2389,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L234-L240",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -2183,7 +2639,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L295-L301",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L295-L301",
             "snippet": [
                 {
                     "number": 295,
@@ -2481,7 +2937,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L297-L303",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L297-L303",
             "snippet": [
                 {
                     "number": 297,
@@ -2771,7 +3227,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L299-L305",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L299-L305",
             "snippet": [
                 {
                     "number": 299,
@@ -3034,7 +3490,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L1413-L1419",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L1413-L1419",
             "snippet": [
                 {
                     "number": 1413,
@@ -3201,7 +3657,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/WhichBrowser/Parser/blob/bd5e538391b1fb12949d765208d76992f29b9b4a/src/Analyser/Header/Useragent/Os.php#L2273-L2279",
+            "permalink": "https://github.com/WhichBrowser/Parser/blob/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62/src/Analyser/Header/Useragent/Os.php#L2273-L2279",
             "snippet": [
                 {
                     "number": 2273,

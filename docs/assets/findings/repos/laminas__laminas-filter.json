@@ -1,7 +1,7 @@
 {
     "repo": "laminas/laminas-filter",
     "github": "laminas/laminas-filter",
-    "sha": "f273a4106793a4ab6fd6a274fd5c960b013a5c6d",
+    "sha": "05a8990c25de9b6ea2d9bb4b03fe20de33e2468e",
     "target": {
         "php": "8.3.99",
         "pcre": "10.42",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/laminas/laminas-filter/blob/f273a4106793a4ab6fd6a274fd5c960b013a5c6d/src/StripTags.php#L119-L125",
+            "permalink": "https://github.com/laminas/laminas-filter/blob/05a8990c25de9b6ea2d9bb4b03fe20de33e2468e/src/StripTags.php#L119-L125",
             "snippet": [
                 {
                     "number": 119,

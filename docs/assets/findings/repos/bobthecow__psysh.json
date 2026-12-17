@@ -1,7 +1,7 @@
 {
     "repo": "bobthecow/psysh",
     "github": "bobthecow/psysh",
-    "sha": "64b18aa0d5f8bc14087b030f0f92cd76892f8dc3",
+    "sha": "111c530b15f68e789806765b44a2ae2630ca9e57",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -41,7 +41,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/scoper.inc.php#L143-L149",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/scoper.inc.php#L143-L149",
             "snippet": [
                 {
                     "number": 143,
@@ -200,7 +200,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Completion/Refiner/CommandContextRefiner.php#L45-L51",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Completion/Refiner/CommandContextRefiner.php#L45-L51",
             "snippet": [
                 {
                     "number": 45,
@@ -379,7 +379,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Completion/Refiner/CommandSyntaxRefiner.php#L33-L39",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Completion/Refiner/CommandSyntaxRefiner.php#L33-L39",
             "snippet": [
                 {
                     "number": 33,
@@ -610,7 +610,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Formatter/ManualFormatter.php#L496-L502",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Formatter/ManualFormatter.php#L496-L502",
             "snippet": [
                 {
                     "number": 496,
@@ -710,7 +710,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Readline/Hoa/FileFinder.php#L226-L232",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Readline/Hoa/FileFinder.php#L226-L232",
             "snippet": [
                 {
                     "number": 226,
@@ -946,7 +946,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Readline/Interactive/Suggestion/WordExtractor.php#L26-L32",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Readline/Interactive/Suggestion/WordExtractor.php#L26-L32",
             "snippet": [
                 {
                     "number": 26,
@@ -1169,7 +1169,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Util/Docblock.php#L544-L550",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Util/Docblock.php#L544-L550",
             "snippet": [
                 {
                     "number": 544,
@@ -1328,7 +1328,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Util/Docblock.php#L553-L559",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Util/Docblock.php#L553-L559",
             "snippet": [
                 {
                     "number": 553,
@@ -1479,7 +1479,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Util/Docblock.php#L563-L569",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Util/Docblock.php#L563-L569",
             "snippet": [
                 {
                     "number": 563,
@@ -1626,7 +1626,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Util/Docblock.php#L585-L591",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Util/Docblock.php#L585-L591",
             "snippet": [
                 {
                     "number": 585,
@@ -1825,7 +1825,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/bobthecow/psysh/blob/64b18aa0d5f8bc14087b030f0f92cd76892f8dc3/src/Util/Docblock.php#L645-L651",
+            "permalink": "https://github.com/bobthecow/psysh/blob/111c530b15f68e789806765b44a2ae2630ca9e57/src/Util/Docblock.php#L645-L651",
             "snippet": [
                 {
                     "number": 645,

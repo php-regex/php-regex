@@ -1,7 +1,7 @@
 {
     "repo": "symfony/symfony",
     "github": "symfony/symfony",
-    "sha": "5be724393e06a800507131fccb9b8b7e893b8816",
+    "sha": "97669568808c535efec4582f26f3baf1c06725d4",
     "target": {
         "php": "8.4.1",
         "pcre": "10.49",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php#L153-L159",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Bundle/FrameworkBundle/Console/Descriptor/Descriptor.php#L153-L159",
             "snippet": [
                 {
                     "number": 153,
@@ -170,7 +170,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Bundle/FrameworkBundle/Resources/bin/check-unused-known-tags.php#L19-L24",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Bundle/FrameworkBundle/Resources/bin/check-unused-known-tags.php#L19-L24",
             "snippet": [
                 {
                     "number": 19,
@@ -303,7 +303,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/AssetMapper/ImportMap/ImportMapManager.php#L72-L78",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/AssetMapper/ImportMap/ImportMapManager.php#L72-L78",
             "snippet": [
                 {
                     "number": 72,
@@ -551,7 +551,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Cache/Adapter/CouchbaseCollectionAdapter.php#L60-L66",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Cache/Adapter/CouchbaseCollectionAdapter.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -789,7 +789,7 @@
             "id": "f-e1a2667e72",
             "file": "src/Symfony/Component/Console/Helper/Table.php",
             "line": 674,
-            "column": 82,
+            "column": 79,
             "pattern": "/^<(\\w+|(\\w+=[\\w,]+;?)*)>.+<\\/(\\w+|(\\w+=\\w+;?)*)?>$/",
             "source": "preg_match()",
             "location": null,
@@ -828,7 +828,7 @@
                 "limit": 100000
             },
             "subject": "<0=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,00=,0!>",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Console/Helper/Table.php#L671-L677",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Console/Helper/Table.php#L671-L677",
             "snippet": [
                 {
                     "number": 671,
@@ -855,7 +855,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "            // the lines of a cell that spans rows get the style of the cell, even when a tag wraps them",
+                            "            // the lines of a cell split into several rows get the style of the cell, even when a tag wraps them",
                             ""
                         ]
                     ]
@@ -865,7 +865,7 @@
                     "focus": true,
                     "runs": [
                         [
-                            "            $isNotStyledByTag = isset($this->rowspanLines[$cell]) || !preg_match(",
+                            "            $isNotStyledByTag = isset($this->cellLines[$cell]) || !preg_match(",
                             ""
                         ],
                         [
@@ -1111,7 +1111,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Console/Input/StringInput.php#L66-L72",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Console/Input/StringInput.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -1206,7 +1206,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php#L232-L238",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/DependencyInjection/Dumper/GraphvizDumper.php#L232-L238",
             "snippet": [
                 {
                     "number": 232,
@@ -1311,7 +1311,7 @@
         {
             "id": "f-32adc11a9f",
             "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
-            "line": 1734,
+            "line": 1744,
             "column": 34,
             "pattern": "/\n.*DEPRECATED_PARAMETERS.*\n.*\n.*\n/m",
             "source": "preg_replace()",
@@ -1334,10 +1334,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1731-L1737",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1741-L1747",
             "snippet": [
                 {
-                    "number": 1731,
+                    "number": 1741,
                     "focus": false,
                     "runs": [
                         [
@@ -1347,7 +1347,7 @@
                     ]
                 },
                 {
-                    "number": 1732,
+                    "number": 1742,
                     "focus": false,
                     "runs": [
                         [
@@ -1357,7 +1357,7 @@
                     ]
                 },
                 {
-                    "number": 1733,
+                    "number": 1743,
                     "focus": false,
                     "runs": [
                         [
@@ -1367,7 +1367,7 @@
                     ]
                 },
                 {
-                    "number": 1734,
+                    "number": 1744,
                     "focus": true,
                     "runs": [
                         [
@@ -1453,7 +1453,7 @@
                     ]
                 },
                 {
-                    "number": 1735,
+                    "number": 1745,
                     "focus": false,
                     "runs": [
                         [
@@ -1463,7 +1463,7 @@
                     ]
                 },
                 {
-                    "number": 1736,
+                    "number": 1746,
                     "focus": false,
                     "runs": [
                         [
@@ -1473,7 +1473,7 @@
                     ]
                 },
                 {
-                    "number": 1737,
+                    "number": 1747,
                     "focus": false,
                     "runs": [
                         [
@@ -1487,7 +1487,7 @@
         {
             "id": "f-e4561b5a3f",
             "file": "src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php",
-            "line": 1741,
+            "line": 1751,
             "column": 34,
             "pattern": "/\n.*NONEMPTY_PARAMETERS.*\n.*\n.*\n/m",
             "source": "preg_replace()",
@@ -1510,10 +1510,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1738-L1744",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/DependencyInjection/Dumper/PhpDumper.php#L1748-L1754",
             "snippet": [
                 {
-                    "number": 1738,
+                    "number": 1748,
                     "focus": false,
                     "runs": [
                         [
@@ -1523,7 +1523,7 @@
                     ]
                 },
                 {
-                    "number": 1739,
+                    "number": 1749,
                     "focus": false,
                     "runs": [
                         [
@@ -1533,7 +1533,7 @@
                     ]
                 },
                 {
-                    "number": 1740,
+                    "number": 1750,
                     "focus": false,
                     "runs": [
                         [
@@ -1543,7 +1543,7 @@
                     ]
                 },
                 {
-                    "number": 1741,
+                    "number": 1751,
                     "focus": true,
                     "runs": [
                         [
@@ -1629,7 +1629,7 @@
                     ]
                 },
                 {
-                    "number": 1742,
+                    "number": 1752,
                     "focus": false,
                     "runs": [
                         [
@@ -1639,7 +1639,7 @@
                     ]
                 },
                 {
-                    "number": 1743,
+                    "number": 1753,
                     "focus": false,
                     "runs": [
                         [
@@ -1649,7 +1649,7 @@
                     ]
                 },
                 {
-                    "number": 1744,
+                    "number": 1754,
                     "focus": false,
                     "runs": [
                         [
@@ -1681,7 +1681,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Dotenv/Dotenv.php#L529-L535",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Dotenv/Dotenv.php#L529-L535",
             "snippet": [
                 {
                     "number": 529,
@@ -1857,7 +1857,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Emoji/Resources/bin/build.php#L234-L240",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Emoji/Resources/bin/build.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -2007,7 +2007,7 @@
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1027-L1033",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1027-L1033",
             "snippet": [
                 {
                     "number": 1027,
@@ -2252,7 +2252,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1423-L1429",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1423-L1429",
             "snippet": [
                 {
                     "number": 1423,
@@ -2585,7 +2585,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1460-L1466",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1460-L1466",
             "snippet": [
                 {
                     "number": 1460,
@@ -2898,7 +2898,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1484-L1490",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/ErrorHandler/DebugClassLoader.php#L1484-L1490",
             "snippet": [
                 {
                     "number": 1484,
@@ -3177,10 +3177,296 @@
             ]
         },
         {
+            "id": "f-d209e2268a",
+            "file": "src/Symfony/Component/Finder/Gitignore.php",
+            "line": 59,
+            "column": 38,
+            "pattern": "~^\\xEF\\xBB\\xBF|\\r\\n?|\\n~",
+            "source": "preg_split()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"\\r\\n?\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:\\xEF\\xBB\\xBF|\\r\\n?|\\n)\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Finder/Gitignore.php#L56-L62",
+            "snippet": [
+                {
+                    "number": 56,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    private static function buildRegex(string $gitignoreFileContent, bool $inverted): string",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 57,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "    {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 58,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // git skips a UTF-8 BOM at the start of the file",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 59,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        $gitignoreLines = preg_split(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\xEF\\xBB\\xBF",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", $gitignoreFileContent);",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 60,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 61,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $res = self::lineToRegex('');",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 62,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $alternatives = [];",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "f-875c1f5b3c",
+            "file": "src/Symfony/Component/Finder/Iterator/VcsIgnoredFilterIterator.php",
+            "line": 217,
+            "column": 29,
+            "pattern": "~^\\xEF\\xBB\\xBF|\\r\\n?|\\n~",
+            "source": "preg_split()",
+            "location": null,
+            "level": "warn",
+            "issues": [
+                {
+                    "level": "warn",
+                    "rule": "regex.lint.anchor.alternationPrecedence",
+                    "message": "An anchor holds for its own alternative only: \"\\r\\n?\" matches anywhere in the subject.",
+                    "hint": "If the anchors are meant for every alternative, group them: \"^(?:\\xEF\\xBB\\xBF|\\r\\n?|\\n)\".",
+                    "docs": "https://php-regex.com/reference/rules/anchor-precedence-in-alternation/"
+                }
+            ],
+            "rewrite": null,
+            "witness": null,
+            "subject": "",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Finder/Iterator/VcsIgnoredFilterIterator.php#L214-L220",
+            "snippet": [
+                {
+                    "number": 214,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        $rules = [];",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 215,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 216,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "        // git skips a UTF-8 BOM at the start of the file",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 217,
+                    "focus": true,
+                    "runs": [
+                        [
+                            "        foreach (preg_split(",
+                            ""
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "^",
+                            "pg-snippet-pattern pg-tok-anchor"
+                        ],
+                        [
+                            "\\xEF\\xBB\\xBF",
+                            "pg-snippet-pattern pg-tok-escape"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\r\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "?",
+                            "pg-snippet-pattern pg-tok-quantifier"
+                        ],
+                        [
+                            "|",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "\\n",
+                            "pg-snippet-pattern pg-tok-literal"
+                        ],
+                        [
+                            "~",
+                            "pg-snippet-pattern pg-tok-meta"
+                        ],
+                        [
+                            "'",
+                            "pg-snippet-pattern pg-snippet-quote"
+                        ],
+                        [
+                            ", file_get_contents($path)) as $line) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 218,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            // only a line starting with \"#\" is a comment, and only trailing spaces are stripped",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 219,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "            if (str_starts_with($line, '#')) {",
+                            ""
+                        ]
+                    ]
+                },
+                {
+                    "number": 220,
+                    "focus": false,
+                    "runs": [
+                        [
+                            "                continue;",
+                            ""
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
             "id": "f-dddbba1ce6",
             "file": "src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php",
             "line": 262,
-            "column": 44,
+            "column": 28,
             "pattern": "/^[*<]|(Host: )/",
             "source": "preg_match()",
             "location": null,
@@ -3197,7 +3483,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php#L259-L265",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/HttpClient/DataCollector/HttpClientDataCollector.php#L259-L265",
             "snippet": [
                 {
                     "number": 259,
@@ -3234,7 +3520,7 @@
                     "focus": true,
                     "runs": [
                         [
-                            "            if ('' === $line || preg_match(",
+                            "            if (preg_match(",
                             ""
                         ],
                         [
@@ -3322,7 +3608,7 @@
         {
             "id": "f-82161ccb2e",
             "file": "src/Symfony/Component/HttpClient/HttpClientTrait.php",
-            "line": 405,
+            "line": 410,
             "column": 28,
             "pattern": "{multipart/form-data; boundary=(?|\"([^\"\\r\\n]++)\"|([-!#$%&'*+.^_`|~_A-Za-z0-9]++))}",
             "source": "preg_match()",
@@ -3340,10 +3626,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/HttpClient/HttpClientTrait.php#L402-L408",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/HttpClient/HttpClientTrait.php#L407-L413",
             "snippet": [
                 {
-                    "number": 402,
+                    "number": 407,
                     "focus": false,
                     "runs": [
                         [
@@ -3353,7 +3639,7 @@
                     ]
                 },
                 {
-                    "number": 403,
+                    "number": 408,
                     "focus": false,
                     "runs": [
                         [
@@ -3363,7 +3649,7 @@
                     ]
                 },
                 {
-                    "number": 404,
+                    "number": 409,
                     "focus": false,
                     "runs": [
                         [
@@ -3373,7 +3659,7 @@
                     ]
                 },
                 {
-                    "number": 405,
+                    "number": 410,
                     "focus": true,
                     "runs": [
                         [
@@ -3495,7 +3781,7 @@
                     ]
                 },
                 {
-                    "number": 406,
+                    "number": 411,
                     "focus": false,
                     "runs": [
                         [
@@ -3505,7 +3791,7 @@
                     ]
                 },
                 {
-                    "number": 407,
+                    "number": 412,
                     "focus": false,
                     "runs": [
                         [
@@ -3515,7 +3801,7 @@
                     ]
                 },
                 {
-                    "number": 408,
+                    "number": 413,
                     "focus": false,
                     "runs": [
                         [
@@ -3552,7 +3838,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/HttpKernel/HttpCache/Esi.php#L69-L75",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/HttpKernel/HttpCache/Esi.php#L69-L75",
             "snippet": [
                 {
                     "number": 69,
@@ -3569,7 +3855,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        $content = $response->getContent();",
+                            "        [$content, $sections] = self::maskCdataSections($response->getContent(), true);",
                             ""
                         ]
                     ]
@@ -3667,7 +3953,7 @@
                     "focus": false,
                     "runs": [
                         [
-                            "        $chunks = preg_split('#<esi\\:include\\s+(.*?)\\s*(?:/|</esi\\:include)>#', $content, -1, \\PREG_SPLIT_DELIM_CAPTURE);",
+                            "        $chunks = preg_split('#(<esi\\:include\\s+(.*?)\\s*(?:/|</esi\\:include)>)#', $content, -1, \\PREG_SPLIT_DELIM_CAPTURE);",
                             ""
                         ]
                     ]
@@ -3701,7 +3987,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Intl/Resources/bin/update-data.php#L77-L83",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Intl/Resources/bin/update-data.php#L77-L83",
             "snippet": [
                 {
                     "number": 77,
@@ -3866,7 +4152,7 @@
         {
             "id": "f-58d92056f6",
             "file": "src/Symfony/Component/JsonPath/JsonCrawler.php",
-            "line": 481,
+            "line": 506,
             "column": 28,
             "pattern": "/^(\\w+)\\s*\\([^()]*\\)\\s*([<>=!]+.*)?$/",
             "source": "preg_match()",
@@ -3884,10 +4170,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/JsonPath/JsonCrawler.php#L478-L484",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/JsonPath/JsonCrawler.php#L503-L509",
             "snippet": [
                 {
-                    "number": 478,
+                    "number": 503,
                     "focus": false,
                     "runs": [
                         [
@@ -3897,7 +4183,7 @@
                     ]
                 },
                 {
-                    "number": 479,
+                    "number": 504,
                     "focus": false,
                     "runs": [
                         [
@@ -3907,7 +4193,7 @@
                     ]
                 },
                 {
-                    "number": 480,
+                    "number": 505,
                     "focus": false,
                     "runs": [
                         [
@@ -3917,7 +4203,7 @@
                     ]
                 },
                 {
-                    "number": 481,
+                    "number": 506,
                     "focus": true,
                     "runs": [
                         [
@@ -4047,7 +4333,7 @@
                     ]
                 },
                 {
-                    "number": 482,
+                    "number": 507,
                     "focus": false,
                     "runs": [
                         [
@@ -4057,7 +4343,7 @@
                     ]
                 },
                 {
-                    "number": 483,
+                    "number": 508,
                     "focus": false,
                     "runs": [
                         [
@@ -4067,7 +4353,7 @@
                     ]
                 },
                 {
-                    "number": 484,
+                    "number": 509,
                     "focus": false,
                     "runs": [
                         [
@@ -4099,7 +4385,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php#L128-L134",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesApiAsyncAwsTransport.php#L128-L134",
             "snippet": [
                 {
                     "number": 128,
@@ -4318,7 +4604,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesHttpAsyncAwsTransport.php#L101-L107",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Mailer/Bridge/Amazon/Transport/SesHttpAsyncAwsTransport.php#L101-L107",
             "snippet": [
                 {
                     "number": 101,
@@ -4517,199 +4803,6 @@
             ]
         },
         {
-            "id": "f-8cccf44650",
-            "file": "src/Symfony/Component/Mime/Header/AbstractHeader.php",
-            "line": 99,
-            "column": 25,
-            "pattern": "/^(?:(?:(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))*(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))|(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])))?[a-zA-Z0-9!#\\$%&'\\*\\+\\-\\/=\\?\\^_`\\{\\}\\|~]+(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))*(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))|(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])))?)|(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))*(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))|(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])))?\"((?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21\\x23-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\"(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))*(?:(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?(\\((?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])|(?:(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19\\x7F]|[\\x21-\\x27\\x2A-\\x5B\\x5D-\\x7E])|(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F])|(?1)))*(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])?\\)))|(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])))?))+?)$/D",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:(?:(?:(?:[ \\t]*(?:\\r…\" at offset 4 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))…\" and \"(?:(?:(?:(?:(?:[ \\t]*(?:\\r\\n))…\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 48 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 263 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 550 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 765 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 1016 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 1231 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:[\\x01-\\x08\\x0B\\x0C\\x0E-\\x19…\" and \"(?:\\[\\x00-\\x08\\x0B\\x0C\\x0E-…\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 1639 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.overlap.charset",
-                    "message": "Alternation branches \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" and \"(?:(?:[ \\t]*(?:\\r\\n))?[ \\t])\" have overlapping character sets, which may cause unnecessary backtracking.",
-                    "hint": "Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.",
-                    "docs": "https://php-regex.com/reference/rules/overlapping-character-sets/"
-                },
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.quantifier.nested",
-                    "message": "Nested quantifiers in \"(?:(?:(?:[ \\t]*(?:\\r\\n))?[ \\t]…\" at offset 1854 can cause catastrophic backtracking.",
-                    "hint": "Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.",
-                    "docs": "https://php-regex.com/reference/rules/nested-quantifiers-redos-risk/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Mime/Header/AbstractHeader.php#L96-L102",
-            "snippet": [
-                {
-                    "number": 96,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        $phraseStr = $string;",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 97,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 98,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "        // If it's not valid",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 99,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "        if (!preg_match('/^'.self::PHRASE_PATTERN.'$/D', $phraseStr)) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 100,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // .. but it is just ascii text, try escaping some characters",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 101,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            // and make it a quoted-string",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 102,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "            if (preg_match('/^[\\x00-\\x08\\x0B\\x0C\\x0E-\\x7F]*$/D', $phraseStr)) {",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-16543323f0",
             "file": "src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php",
             "line": 69,
@@ -4730,7 +4823,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php#L66-L72",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Notifier/Bridge/Smsbox/SmsboxTransport.php#L66-L72",
             "snippet": [
                 {
                     "number": 66,
@@ -4898,7 +4991,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php#L270-L276",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/PropertyInfo/Extractor/PhpStanExtractor.php#L270-L276",
             "snippet": [
                 {
                     "number": 270,
@@ -5023,7 +5116,7 @@
         {
             "id": "f-1a9bc245e0",
             "file": "src/Symfony/Component/Routing/Generator/UrlGenerator.php",
-            "line": 189,
+            "line": 210,
             "column": 96,
             "pattern": "/\\(\\?(?:=|<=|!|<!)((?:[^()\\\\]+|\\\\.|\\((?1)\\))*)\\)/",
             "source": "preg_replace()",
@@ -5041,10 +5134,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L186-L192",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L207-L213",
             "snippet": [
                 {
-                    "number": 186,
+                    "number": 207,
                     "focus": false,
                     "runs": [
                         [
@@ -5054,7 +5147,7 @@
                     ]
                 },
                 {
-                    "number": 187,
+                    "number": 208,
                     "focus": false,
                     "runs": [
                         [
@@ -5064,7 +5157,7 @@
                     ]
                 },
                 {
-                    "number": 188,
+                    "number": 209,
                     "focus": false,
                     "runs": [
                         [
@@ -5074,7 +5167,7 @@
                     ]
                 },
                 {
-                    "number": 189,
+                    "number": 210,
                     "focus": true,
                     "runs": [
                         [
@@ -5200,7 +5293,7 @@
                     ]
                 },
                 {
-                    "number": 190,
+                    "number": 211,
                     "focus": false,
                     "runs": [
                         [
@@ -5210,7 +5303,7 @@
                     ]
                 },
                 {
-                    "number": 191,
+                    "number": 212,
                     "focus": false,
                     "runs": [
                         [
@@ -5220,7 +5313,7 @@
                     ]
                 },
                 {
-                    "number": 192,
+                    "number": 213,
                     "focus": false,
                     "runs": [
                         [
@@ -5234,7 +5327,7 @@
         {
             "id": "f-1a9bc245e0-2",
             "file": "src/Symfony/Component/Routing/Generator/UrlGenerator.php",
-            "line": 263,
+            "line": 284,
             "column": 96,
             "pattern": "/\\(\\?(?:=|<=|!|<!)((?:[^()\\\\]+|\\\\.|\\((?1)\\))*)\\)/",
             "source": "preg_replace()",
@@ -5252,10 +5345,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L260-L266",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Routing/Generator/UrlGenerator.php#L281-L287",
             "snippet": [
                 {
-                    "number": 260,
+                    "number": 281,
                     "focus": false,
                     "runs": [
                         [
@@ -5265,7 +5358,7 @@
                     ]
                 },
                 {
-                    "number": 261,
+                    "number": 282,
                     "focus": false,
                     "runs": [
                         [
@@ -5275,7 +5368,7 @@
                     ]
                 },
                 {
-                    "number": 262,
+                    "number": 283,
                     "focus": false,
                     "runs": [
                         [
@@ -5285,7 +5378,7 @@
                     ]
                 },
                 {
-                    "number": 263,
+                    "number": 284,
                     "focus": true,
                     "runs": [
                         [
@@ -5411,7 +5504,7 @@
                     ]
                 },
                 {
-                    "number": 264,
+                    "number": 285,
                     "focus": false,
                     "runs": [
                         [
@@ -5421,7 +5514,7 @@
                     ]
                 },
                 {
-                    "number": 265,
+                    "number": 286,
                     "focus": false,
                     "runs": [
                         [
@@ -5431,7 +5524,7 @@
                     ]
                 },
                 {
-                    "number": 266,
+                    "number": 287,
                     "focus": false,
                     "runs": [
                         [
@@ -5445,7 +5538,7 @@
         {
             "id": "f-28296e5537",
             "file": "src/Symfony/Component/Routing/Loader/AttributeClassLoader.php",
-            "line": 249,
+            "line": 250,
             "column": 52,
             "pattern": "/^(?:\\\\?[a-zA-Z_\\x7f-\\xff][a-zA-Z0-9_\\x7f-\\xff]*)+$/",
             "source": "preg_match()",
@@ -5478,10 +5571,10 @@
                 "limit": 100000
             },
             "subject": "\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA\\AA!",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Routing/Loader/AttributeClassLoader.php#L246-L252",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Routing/Loader/AttributeClassLoader.php#L247-L253",
             "snippet": [
                 {
-                    "number": 246,
+                    "number": 247,
                     "focus": false,
                     "runs": [
                         [
@@ -5491,7 +5584,7 @@
                     ]
                 },
                 {
-                    "number": 247,
+                    "number": 248,
                     "focus": false,
                     "runs": [
                         [
@@ -5501,7 +5594,7 @@
                     ]
                 },
                 {
-                    "number": 248,
+                    "number": 249,
                     "focus": false,
                     "runs": [
                         [
@@ -5511,7 +5604,7 @@
                     ]
                 },
                 {
-                    "number": 249,
+                    "number": 250,
                     "focus": true,
                     "runs": [
                         [
@@ -5657,7 +5750,7 @@
                     ]
                 },
                 {
-                    "number": 250,
+                    "number": 251,
                     "focus": false,
                     "runs": [
                         [
@@ -5667,7 +5760,7 @@
                     ]
                 },
                 {
-                    "number": 251,
+                    "number": 252,
                     "focus": false,
                     "runs": [
                         [
@@ -5677,7 +5770,7 @@
                     ]
                 },
                 {
-                    "number": 252,
+                    "number": 253,
                     "focus": false,
                     "runs": [
                         [
@@ -5709,7 +5802,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Routing/Matcher/Dumper/StaticPrefixCollection.php#L206-L212",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Routing/Matcher/Dumper/StaticPrefixCollection.php#L206-L212",
             "snippet": [
                 {
                     "number": 206,
@@ -5834,7 +5927,7 @@
         {
             "id": "f-9676c0b4f4",
             "file": "src/Symfony/Component/Routing/RouteCompiler.php",
-            "line": 262,
+            "line": 265,
             "column": 53,
             "pattern": "/[\\x80-\\xFF]|(?<!\\\\)\\\\(?:\\\\\\\\)*+(?-i:X|[pP][\\{CLMNPSZ]|x\\{[A-Fa-f0-9]{3})/",
             "source": "preg_match()",
@@ -5852,10 +5945,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Routing/RouteCompiler.php#L259-L265",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Routing/RouteCompiler.php#L262-L268",
             "snippet": [
                 {
-                    "number": 259,
+                    "number": 262,
                     "focus": false,
                     "runs": [
                         [
@@ -5865,7 +5958,7 @@
                     ]
                 },
                 {
-                    "number": 260,
+                    "number": 263,
                     "focus": false,
                     "runs": [
                         [
@@ -5875,7 +5968,7 @@
                     ]
                 },
                 {
-                    "number": 261,
+                    "number": 264,
                     "focus": false,
                     "runs": [
                         [
@@ -5885,7 +5978,7 @@
                     ]
                 },
                 {
-                    "number": 262,
+                    "number": 265,
                     "focus": true,
                     "runs": [
                         [
@@ -6047,7 +6140,7 @@
                     ]
                 },
                 {
-                    "number": 263,
+                    "number": 266,
                     "focus": false,
                     "runs": [
                         [
@@ -6057,7 +6150,7 @@
                     ]
                 },
                 {
-                    "number": 264,
+                    "number": 267,
                     "focus": false,
                     "runs": [
                         [
@@ -6067,7 +6160,7 @@
                     ]
                 },
                 {
-                    "number": 265,
+                    "number": 268,
                     "focus": false,
                     "runs": [
                         [
@@ -6099,7 +6192,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php#L167-L173",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Scheduler/Trigger/PeriodicalTrigger.php#L167-L173",
             "snippet": [
                 {
                     "number": 167,
@@ -6300,7 +6393,7 @@
         {
             "id": "f-50c26e0232",
             "file": "src/Symfony/Component/Serializer/Encoder/XmlEncoder.php",
-            "line": 250,
+            "line": 254,
             "column": 27,
             "pattern": "#^[\\pL_][\\pL0-9._:-]*$#ui",
             "source": "preg_match()",
@@ -6318,10 +6411,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Serializer/Encoder/XmlEncoder.php#L247-L253",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Serializer/Encoder/XmlEncoder.php#L251-L257",
             "snippet": [
                 {
-                    "number": 247,
+                    "number": 251,
                     "focus": false,
                     "runs": [
                         [
@@ -6331,7 +6424,7 @@
                     ]
                 },
                 {
-                    "number": 248,
+                    "number": 252,
                     "focus": false,
                     "runs": [
                         [
@@ -6341,7 +6434,7 @@
                     ]
                 },
                 {
-                    "number": 249,
+                    "number": 253,
                     "focus": false,
                     "runs": [
                         [
@@ -6351,7 +6444,7 @@
                     ]
                 },
                 {
-                    "number": 250,
+                    "number": 254,
                     "focus": true,
                     "runs": [
                         [
@@ -6433,7 +6526,7 @@
                     ]
                 },
                 {
-                    "number": 251,
+                    "number": 255,
                     "focus": false,
                     "runs": [
                         [
@@ -6443,7 +6536,7 @@
                     ]
                 },
                 {
-                    "number": 252,
+                    "number": 256,
                     "focus": false,
                     "runs": [
                         [
@@ -6453,7 +6546,7 @@
                     ]
                 },
                 {
-                    "number": 253,
+                    "number": 257,
                     "focus": false,
                     "runs": [
                         [
@@ -6485,7 +6578,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php#L76-L82",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Serializer/NameConverter/CamelCaseToSnakeCaseNameConverter.php#L76-L82",
             "snippet": [
                 {
                     "number": 76,
@@ -6648,7 +6741,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Serializer/NameConverter/SnakeCaseToCamelCaseNameConverter.php#L46-L52",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Serializer/NameConverter/SnakeCaseToCamelCaseNameConverter.php#L46-L52",
             "snippet": [
                 {
                     "number": 46,
@@ -6811,7 +6904,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Serializer/Normalizer/DataUriNormalizer.php#L93-L99",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Serializer/Normalizer/DataUriNormalizer.php#L93-L99",
             "snippet": [
                 {
                     "number": 93,
@@ -7225,7 +7318,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Translation/Dumper/PoFileDumper.php#L183-L189",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Translation/Dumper/PoFileDumper.php#L183-L189",
             "snippet": [
                 {
                     "number": 183,
@@ -7325,7 +7418,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/Validator/Constraints/Isin.php#L25-L31",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/Validator/Constraints/Isin.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -7516,7 +7609,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/VarExporter/ProxyHelper.php#L405-L411",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/VarExporter/ProxyHelper.php#L405-L411",
             "snippet": [
                 {
                     "number": 405,
@@ -7702,7 +7795,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Component/VarExporter/ProxyHelper.php#L425-L431",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Component/VarExporter/ProxyHelper.php#L425-L431",
             "snippet": [
                 {
                     "number": 425,
@@ -7948,7 +8041,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/symfony/symfony/blob/5be724393e06a800507131fccb9b8b7e893b8816/src/Symfony/Contracts/Translation/TranslatorTrait.php#L61-L67",
+            "permalink": "https://github.com/symfony/symfony/blob/97669568808c535efec4582f26f3baf1c06725d4/src/Symfony/Contracts/Translation/TranslatorTrait.php#L61-L67",
             "snippet": [
                 {
                     "number": 61,

@@ -1,7 +1,7 @@
 {
     "repo": "salesagility/SuiteCRM",
     "github": "salesagility/SuiteCRM",
-    "sha": "d3c0bc80dea550721e598833b9f4498d926e22ed",
+    "sha": "2da3c4684c4a7209522f4065b15296e84fb9f150",
     "target": {
         "php": "8.1",
         "pcre": "10.39",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/SugarSecurity.php#L103-L109",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/SugarSecurity.php#L103-L109",
             "snippet": [
                 {
                     "number": 103,
@@ -202,7 +202,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/SugarSecurity.php#L108-L114",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/SugarSecurity.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -370,7 +370,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/SugarSecurity.php#L113-L119",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/SugarSecurity.php#L113-L119",
             "snippet": [
                 {
                     "number": 113,
@@ -538,7 +538,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/SugarSecurity.php#L118-L124",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/SugarSecurity.php#L118-L124",
             "snippet": [
                 {
                     "number": 118,
@@ -706,7 +706,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/SugarSecurity.php#L123-L129",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/SugarSecurity.php#L123-L129",
             "snippet": [
                 {
                     "number": 123,
@@ -891,7 +891,7 @@
                 "limit": 100000
             },
             "subject": " ORDER BY!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()!()(",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/data/SugarBean.php#L998-L1004",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/data/SugarBean.php#L998-L1004",
             "snippet": [
                 {
                     "number": 998,
@@ -1112,7 +1112,7 @@
         {
             "id": "f-4706256988",
             "file": "data/SugarBean.php",
-            "line": 4446,
+            "line": 4456,
             "column": 20,
             "pattern": "/SELECT(.*?)(\\s){1}FROM(\\s){1}/is",
             "source": "preg_replace()",
@@ -1142,10 +1142,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/data/SugarBean.php#L4443-L4449",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/data/SugarBean.php#L4453-L4459",
             "snippet": [
                 {
-                    "number": 4443,
+                    "number": 4453,
                     "focus": false,
                     "runs": [
                         [
@@ -1155,7 +1155,7 @@
                     ]
                 },
                 {
-                    "number": 4444,
+                    "number": 4454,
                     "focus": false,
                     "runs": [
                         [
@@ -1165,7 +1165,7 @@
                     ]
                 },
                 {
-                    "number": 4445,
+                    "number": 4455,
                     "focus": false,
                     "runs": [
                         [
@@ -1175,7 +1175,7 @@
                     ]
                 },
                 {
-                    "number": 4446,
+                    "number": 4456,
                     "focus": true,
                     "runs": [
                         [
@@ -1261,7 +1261,7 @@
                     ]
                 },
                 {
-                    "number": 4447,
+                    "number": 4457,
                     "focus": false,
                     "runs": [
                         [
@@ -1271,7 +1271,7 @@
                     ]
                 },
                 {
-                    "number": 4448,
+                    "number": 4458,
                     "focus": false,
                     "runs": [
                         [
@@ -1281,7 +1281,7 @@
                     ]
                 },
                 {
-                    "number": 4449,
+                    "number": 4459,
                     "focus": false,
                     "runs": [
                         [
@@ -1318,7 +1318,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/EditView/EditView2.php#L891-L897",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/EditView/EditView2.php#L891-L897",
             "snippet": [
                 {
                     "number": 891,
@@ -1502,7 +1502,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/EditView/QuickCreate.php#L73-L79",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/EditView/QuickCreate.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -1686,7 +1686,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/InlineEditing/InlineEditing.php#L193-L199",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/InlineEditing/InlineEditing.php#L193-L199",
             "snippet": [
                 {
                     "number": 193,
@@ -1865,7 +1865,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Localization/Localization.php#L802-L808",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Localization/Localization.php#L802-L808",
             "snippet": [
                 {
                     "number": 802,
@@ -1993,7 +1993,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SearchForm/SearchForm2.php#L213-L219",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SearchForm/SearchForm2.php#L213-L219",
             "snippet": [
                 {
                     "number": 213,
@@ -2177,7 +2177,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/block.minify.php#L8-L14",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/block.minify.php#L8-L14",
             "snippet": [
                 {
                     "number": 8,
@@ -2404,7 +2404,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/function.fetch.php#L95-L101",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/function.fetch.php#L95-L101",
             "snippet": [
                 {
                     "number": 95,
@@ -2552,7 +2552,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/function.sugar_evalcolumn.php#L89-L95",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/function.sugar_evalcolumn.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -2756,7 +2756,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/function.sugar_evalcolumn.php#L98-L104",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/function.sugar_evalcolumn.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,
@@ -2960,7 +2960,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/function.sugar_include.php#L78-L84",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/function.sugar_include.php#L78-L84",
             "snippet": [
                 {
                     "number": 78,
@@ -3100,7 +3100,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/function.sugar_include.php#L80-L86",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/function.sugar_include.php#L80-L86",
             "snippet": [
                 {
                     "number": 80,
@@ -3240,7 +3240,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/modifier.regex_replace.php#L36-L42",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/modifier.regex_replace.php#L36-L42",
             "snippet": [
                 {
                     "number": 36,
@@ -3412,7 +3412,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/Smarty/plugins/outputfilter.trimwhitespace.php#L56-L62",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/Smarty/plugins/outputfilter.trimwhitespace.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -3572,7 +3572,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Fields/Collection/ViewSugarFieldCollection.php#L386-L392",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Fields/Collection/ViewSugarFieldCollection.php#L386-L392",
             "snippet": [
                 {
                     "number": 386,
@@ -3732,7 +3732,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Fields/Relate/SugarFieldRelate.php#L98-L104",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Fields/Relate/SugarFieldRelate.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,
@@ -3860,7 +3860,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Fields/Relate/SugarFieldRelate.php#L226-L232",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Fields/Relate/SugarFieldRelate.php#L226-L232",
             "snippet": [
                 {
                     "number": 226,
@@ -3983,7 +3983,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/DetailViewMetaParser.php#L143-L149",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/DetailViewMetaParser.php#L143-L149",
             "snippet": [
                 {
                     "number": 143,
@@ -4159,7 +4159,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/EditViewMetaParser.php#L88-L94",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/EditViewMetaParser.php#L88-L94",
             "snippet": [
                 {
                     "number": 88,
@@ -4287,7 +4287,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/EditViewMetaParser.php#L190-L196",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/EditViewMetaParser.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -4446,7 +4446,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/EditViewMetaParser.php#L201-L207",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/EditViewMetaParser.php#L201-L207",
             "snippet": [
                 {
                     "number": 201,
@@ -4617,7 +4617,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/EditViewMetaParser.php#L215-L221",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/EditViewMetaParser.php#L215-L221",
             "snippet": [
                 {
                     "number": 215,
@@ -4793,7 +4793,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/EditViewMetaParser.php#L261-L267",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/EditViewMetaParser.php#L261-L267",
             "snippet": [
                 {
                     "number": 261,
@@ -4921,7 +4921,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/MetaParser.php#L92-L98",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L92-L98",
             "snippet": [
                 {
                     "number": 92,
@@ -5125,7 +5125,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/MetaParser.php#L109-L115",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L109-L115",
             "snippet": [
                 {
                     "number": 109,
@@ -5420,7 +5420,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/MetaParser.php#L234-L240",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L234-L240",
             "snippet": [
                 {
                     "number": 234,
@@ -5575,7 +5575,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/MetaParser.php#L341-L347",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L341-L347",
             "snippet": [
                 {
                     "number": 341,
@@ -5779,7 +5779,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/MetaParser.php#L739-L745",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/MetaParser.php#L739-L745",
             "snippet": [
                 {
                     "number": 739,
@@ -6003,7 +6003,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L125-L131",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L125-L131",
             "snippet": [
                 {
                     "number": 125,
@@ -6162,7 +6162,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L136-L142",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L136-L142",
             "snippet": [
                 {
                     "number": 136,
@@ -6333,7 +6333,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L147-L153",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L147-L153",
             "snippet": [
                 {
                     "number": 147,
@@ -6504,7 +6504,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L150-L156",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L150-L156",
             "snippet": [
                 {
                     "number": 150,
@@ -6648,7 +6648,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L190-L196",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -6776,7 +6776,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L243-L249",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L243-L249",
             "snippet": [
                 {
                     "number": 243,
@@ -6932,7 +6932,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/QuickCreateMetaParser.php#L254-L260",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/QuickCreateMetaParser.php#L254-L260",
             "snippet": [
                 {
                     "number": 254,
@@ -7060,7 +7060,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L64-L70",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L64-L70",
             "snippet": [
                 {
                     "number": 64,
@@ -7183,7 +7183,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L73-L79",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L73-L79",
             "snippet": [
                 {
                     "number": 73,
@@ -7334,7 +7334,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L83-L89",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -7490,7 +7490,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L84-L90",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L84-L90",
             "snippet": [
                 {
                     "number": 84,
@@ -7626,7 +7626,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L85-L91",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L85-L91",
             "snippet": [
                 {
                     "number": 85,
@@ -7762,7 +7762,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L86-L92",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -7898,7 +7898,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L100-L106",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/Rules/EmailAddressRule.php#L100-L106",
             "snippet": [
                 {
                     "number": 100,
@@ -8026,7 +8026,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFields/Parsers/SearchFormMetaParser.php#L210-L216",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFields/Parsers/SearchFormMetaParser.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -8161,7 +8161,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFolders/SugarFolders.php#L586-L592",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFolders/SugarFolders.php#L586-L592",
             "snippet": [
                 {
                     "number": 586,
@@ -8337,7 +8337,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarFolders/SugarFolders.php#L593-L599",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarFolders/SugarFolders.php#L593-L599",
             "snippet": [
                 {
                     "number": 593,
@@ -8476,7 +8476,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarHtml/SugarHtml.php#L350-L356",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarHtml/SugarHtml.php#L350-L356",
             "snippet": [
                 {
                     "number": 350,
@@ -8611,7 +8611,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/SugarPHPMailer.php#L348-L354",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/SugarPHPMailer.php#L348-L354",
             "snippet": [
                 {
                     "number": 348,
@@ -8823,7 +8823,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L435-L441",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L435-L441",
             "snippet": [
                 {
                     "number": 435,
@@ -8967,7 +8967,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L438-L444",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L438-L444",
             "snippet": [
                 {
                     "number": 438,
@@ -9143,7 +9143,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L553-L559",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L553-L559",
             "snippet": [
                 {
                     "number": 553,
@@ -9287,7 +9287,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L557-L563",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L557-L563",
             "snippet": [
                 {
                     "number": 557,
@@ -9419,7 +9419,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L558-L564",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L558-L564",
             "snippet": [
                 {
                     "number": 558,
@@ -9551,7 +9551,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L559-L565",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L559-L565",
             "snippet": [
                 {
                     "number": 559,
@@ -9727,7 +9727,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/TemplateHandler/TemplateHandler.php#L611-L617",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/TemplateHandler/TemplateHandler.php#L611-L617",
             "snippet": [
                 {
                     "number": 611,
@@ -9861,7 +9861,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/DBManager.php#L2301-L2307",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/DBManager.php#L2301-L2307",
             "snippet": [
                 {
                     "number": 2301,
@@ -10088,7 +10088,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/DBManager.php#L2577-L2583",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/DBManager.php#L2577-L2583",
             "snippet": [
                 {
                     "number": 2577,
@@ -10339,7 +10339,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/DBManager.php#L2907-L2913",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/DBManager.php#L2907-L2913",
             "snippet": [
                 {
                     "number": 2907,
@@ -10482,7 +10482,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MssqlManager.php#L519-L525",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MssqlManager.php#L519-L525",
             "snippet": [
                 {
                     "number": 519,
@@ -10625,7 +10625,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MssqlManager.php#L521-L527",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MssqlManager.php#L521-L527",
             "snippet": [
                 {
                     "number": 521,
@@ -10756,7 +10756,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MssqlManager.php#L1461-L1467",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MssqlManager.php#L1461-L1467",
             "snippet": [
                 {
                     "number": 1461,
@@ -10923,7 +10923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MssqlManager.php#L2089-L2095",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MssqlManager.php#L2089-L2095",
             "snippet": [
                 {
                     "number": 2089,
@@ -11082,7 +11082,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MysqlManager.php#L344-L350",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MysqlManager.php#L344-L350",
             "snippet": [
                 {
                     "number": 344,
@@ -11309,7 +11309,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MysqlManager.php#L607-L613",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MysqlManager.php#L607-L613",
             "snippet": [
                 {
                     "number": 607,
@@ -11444,7 +11444,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/MysqlManager.php#L609-L615",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/MysqlManager.php#L609-L615",
             "snippet": [
                 {
                     "number": 609,
@@ -11579,7 +11579,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/database/SqlsrvManager.php#L420-L426",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/database/SqlsrvManager.php#L420-L426",
             "snippet": [
                 {
                     "number": 420,
@@ -11753,7 +11753,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/export_utils.php#L293-L299",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/export_utils.php#L293-L299",
             "snippet": [
                 {
                     "number": 293,
@@ -11899,7 +11899,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/export_utils.php#L727-L733",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/export_utils.php#L727-L733",
             "snippet": [
                 {
                     "number": 727,
@@ -12038,7 +12038,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/nusoap/class.soap_parser.php#L300-L306",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/nusoap/class.soap_parser.php#L300-L306",
             "snippet": [
                 {
                     "number": 300,
@@ -12365,7 +12365,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/nusoap/nusoap.php#L8551-L8557",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/nusoap/nusoap.php#L8551-L8557",
             "snippet": [
                 {
                     "number": 8551,
@@ -12704,7 +12704,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/parsecsv.lib.php#L626-L632",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/parsecsv.lib.php#L626-L632",
             "snippet": [
                 {
                     "number": 626,
@@ -12874,7 +12874,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/parsecsv.lib.php#L704-L710",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/parsecsv.lib.php#L704-L710",
             "snippet": [
                 {
                     "number": 704,
@@ -13062,7 +13062,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/php-sql-parser.php#L174-L180",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/php-sql-parser.php#L174-L180",
             "snippet": [
                 {
                     "number": 174,
@@ -13139,7 +13139,7 @@
         {
             "id": "f-f2fc6fe298",
             "file": "include/utils.php",
-            "line": 1637,
+            "line": 1663,
             "column": 20,
             "pattern": "/\\w{8}-\\w{4}-\\w{4}-\\w{4}-\\w{12}/i",
             "source": "preg_match()",
@@ -13157,10 +13157,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L1634-L1640",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L1660-L1666",
             "snippet": [
                 {
-                    "number": 1634,
+                    "number": 1660,
                     "focus": false,
                     "runs": [
                         [
@@ -13170,7 +13170,7 @@
                     ]
                 },
                 {
-                    "number": 1635,
+                    "number": 1661,
                     "focus": false,
                     "runs": [
                         [
@@ -13180,7 +13180,7 @@
                     ]
                 },
                 {
-                    "number": 1636,
+                    "number": 1662,
                     "focus": false,
                     "runs": [
                         [
@@ -13190,7 +13190,7 @@
                     ]
                 },
                 {
-                    "number": 1637,
+                    "number": 1663,
                     "focus": true,
                     "runs": [
                         [
@@ -13280,7 +13280,7 @@
                     ]
                 },
                 {
-                    "number": 1638,
+                    "number": 1664,
                     "focus": false,
                     "runs": [
                         [
@@ -13290,7 +13290,7 @@
                     ]
                 },
                 {
-                    "number": 1639,
+                    "number": 1665,
                     "focus": false,
                     "runs": [
                         [
@@ -13300,7 +13300,7 @@
                     ]
                 },
                 {
-                    "number": 1640,
+                    "number": 1666,
                     "focus": false,
                     "runs": [
                         [
@@ -13314,7 +13314,7 @@
         {
             "id": "f-7cc8a052c0",
             "file": "include/utils.php",
-            "line": 2092,
+            "line": 2115,
             "column": 16,
             "pattern": "/\\(?([^-]{1})[^-]*-([^-]{1})[^-]*-([^-]{1})[^-]*\\)/",
             "source": "preg_match()",
@@ -13351,10 +13351,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2089-L2095",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2112-L2118",
             "snippet": [
                 {
-                    "number": 2089,
+                    "number": 2112,
                     "focus": false,
                     "runs": [
                         [
@@ -13364,7 +13364,7 @@
                     ]
                 },
                 {
-                    "number": 2090,
+                    "number": 2113,
                     "focus": false,
                     "runs": [
                         [
@@ -13374,7 +13374,7 @@
                     ]
                 },
                 {
-                    "number": 2091,
+                    "number": 2114,
                     "focus": false,
                     "runs": [
                         [
@@ -13384,7 +13384,7 @@
                     ]
                 },
                 {
-                    "number": 2092,
+                    "number": 2115,
                     "focus": true,
                     "runs": [
                         [
@@ -13554,7 +13554,7 @@
                     ]
                 },
                 {
-                    "number": 2093,
+                    "number": 2116,
                     "focus": false,
                     "runs": [
                         [
@@ -13564,7 +13564,7 @@
                     ]
                 },
                 {
-                    "number": 2094,
+                    "number": 2117,
                     "focus": false,
                     "runs": [
                         [
@@ -13574,7 +13574,7 @@
                     ]
                 },
                 {
-                    "number": 2095,
+                    "number": 2118,
                     "focus": false,
                     "runs": [
                         [
@@ -13588,7 +13588,7 @@
         {
             "id": "f-996636b91f",
             "file": "include/utils.php",
-            "line": 2203,
+            "line": 2226,
             "column": 21,
             "pattern": "@://@i",
             "source": "preg_match()",
@@ -13606,10 +13606,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2200-L2206",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2223-L2229",
             "snippet": [
                 {
-                    "number": 2200,
+                    "number": 2223,
                     "focus": false,
                     "runs": [
                         [
@@ -13619,7 +13619,7 @@
                     ]
                 },
                 {
-                    "number": 2201,
+                    "number": 2224,
                     "focus": false,
                     "runs": [
                         [
@@ -13629,7 +13629,7 @@
                     ]
                 },
                 {
-                    "number": 2202,
+                    "number": 2225,
                     "focus": false,
                     "runs": [
                         [
@@ -13639,7 +13639,7 @@
                     ]
                 },
                 {
-                    "number": 2203,
+                    "number": 2226,
                     "focus": true,
                     "runs": [
                         [
@@ -13677,7 +13677,7 @@
                     ]
                 },
                 {
-                    "number": 2204,
+                    "number": 2227,
                     "focus": false,
                     "runs": [
                         [
@@ -13687,7 +13687,7 @@
                     ]
                 },
                 {
-                    "number": 2205,
+                    "number": 2228,
                     "focus": false,
                     "runs": [
                         [
@@ -13697,7 +13697,7 @@
                     ]
                 },
                 {
-                    "number": 2206,
+                    "number": 2229,
                     "focus": false,
                     "runs": [
                         [
@@ -13711,7 +13711,7 @@
         {
             "id": "f-c2b666f037",
             "file": "include/utils.php",
-            "line": 2287,
+            "line": 2310,
             "column": 16,
             "pattern": "#<\\/?(\\w+)((?:\\s+(?:\\w|\\w[\\w-]*\\w)(?:\\s*=\\s*(?:\\\".*?\\\"|'.*?'|[^'\\\">\\s]+))?)+\\s*|\\s*)\\/?>#im",
             "source": "preg_match_all()",
@@ -13770,10 +13770,10 @@
                 "limit": 100000
             },
             "subject": "<0 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\" 0=\"\"!>",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2284-L2290",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2307-L2313",
             "snippet": [
                 {
-                    "number": 2284,
+                    "number": 2307,
                     "focus": false,
                     "runs": [
                         [
@@ -13783,7 +13783,7 @@
                     ]
                 },
                 {
-                    "number": 2285,
+                    "number": 2308,
                     "focus": false,
                     "runs": [
                         [
@@ -13793,7 +13793,7 @@
                     ]
                 },
                 {
-                    "number": 2286,
+                    "number": 2309,
                     "focus": false,
                     "runs": [
                         [
@@ -13803,7 +13803,7 @@
                     ]
                 },
                 {
-                    "number": 2287,
+                    "number": 2310,
                     "focus": true,
                     "runs": [
                         [
@@ -14049,7 +14049,7 @@
                     ]
                 },
                 {
-                    "number": 2288,
+                    "number": 2311,
                     "focus": false,
                     "runs": [
                         [
@@ -14059,7 +14059,7 @@
                     ]
                 },
                 {
-                    "number": 2289,
+                    "number": 2312,
                     "focus": false,
                     "runs": [
                         [
@@ -14069,7 +14069,7 @@
                     ]
                 },
                 {
-                    "number": 2290,
+                    "number": 2313,
                     "focus": false,
                     "runs": [
                         [
@@ -14083,7 +14083,7 @@
         {
             "id": "f-dd4bee43ef",
             "file": "include/utils.php",
-            "line": 2380,
+            "line": 2403,
             "column": 21,
             "pattern": "#[^0-9\\-]#i",
             "source": "preg_match()",
@@ -14101,10 +14101,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2377-L2383",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2400-L2406",
             "snippet": [
                 {
-                    "number": 2377,
+                    "number": 2400,
                     "focus": false,
                     "runs": [
                         [
@@ -14114,7 +14114,7 @@
                     ]
                 },
                 {
-                    "number": 2378,
+                    "number": 2401,
                     "focus": false,
                     "runs": [
                         [
@@ -14124,7 +14124,7 @@
                     ]
                 },
                 {
-                    "number": 2379,
+                    "number": 2402,
                     "focus": false,
                     "runs": [
                         [
@@ -14134,7 +14134,7 @@
                     ]
                 },
                 {
-                    "number": 2380,
+                    "number": 2403,
                     "focus": true,
                     "runs": [
                         [
@@ -14180,7 +14180,7 @@
                     ]
                 },
                 {
-                    "number": 2381,
+                    "number": 2404,
                     "focus": false,
                     "runs": [
                         [
@@ -14190,7 +14190,7 @@
                     ]
                 },
                 {
-                    "number": 2382,
+                    "number": 2405,
                     "focus": false,
                     "runs": [
                         [
@@ -14200,7 +14200,7 @@
                     ]
                 },
                 {
-                    "number": 2383,
+                    "number": 2406,
                     "focus": false,
                     "runs": [
                         [
@@ -14214,7 +14214,7 @@
         {
             "id": "f-6873b77c93",
             "file": "include/utils.php",
-            "line": 2382,
+            "line": 2405,
             "column": 26,
             "pattern": "#://#i",
             "source": "preg_match()",
@@ -14232,10 +14232,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2379-L2385",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2402-L2408",
             "snippet": [
                 {
-                    "number": 2379,
+                    "number": 2402,
                     "focus": false,
                     "runs": [
                         [
@@ -14245,7 +14245,7 @@
                     ]
                 },
                 {
-                    "number": 2380,
+                    "number": 2403,
                     "focus": false,
                     "runs": [
                         [
@@ -14255,7 +14255,7 @@
                     ]
                 },
                 {
-                    "number": 2381,
+                    "number": 2404,
                     "focus": false,
                     "runs": [
                         [
@@ -14265,7 +14265,7 @@
                     ]
                 },
                 {
-                    "number": 2382,
+                    "number": 2405,
                     "focus": true,
                     "runs": [
                         [
@@ -14303,7 +14303,7 @@
                     ]
                 },
                 {
-                    "number": 2383,
+                    "number": 2406,
                     "focus": false,
                     "runs": [
                         [
@@ -14313,7 +14313,7 @@
                     ]
                 },
                 {
-                    "number": 2384,
+                    "number": 2407,
                     "focus": false,
                     "runs": [
                         [
@@ -14323,7 +14323,7 @@
                     ]
                 },
                 {
-                    "number": 2385,
+                    "number": 2408,
                     "focus": false,
                     "runs": [
                         [
@@ -14337,7 +14337,7 @@
         {
             "id": "f-bb74651397",
             "file": "include/utils.php",
-            "line": 2385,
+            "line": 2408,
             "column": 29,
             "pattern": "#[^0-9\\-,\\ ]#i",
             "source": "preg_match()",
@@ -14355,10 +14355,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L2382-L2388",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L2405-L2411",
             "snippet": [
                 {
-                    "number": 2382,
+                    "number": 2405,
                     "focus": false,
                     "runs": [
                         [
@@ -14368,7 +14368,7 @@
                     ]
                 },
                 {
-                    "number": 2383,
+                    "number": 2406,
                     "focus": false,
                     "runs": [
                         [
@@ -14378,7 +14378,7 @@
                     ]
                 },
                 {
-                    "number": 2384,
+                    "number": 2407,
                     "focus": false,
                     "runs": [
                         [
@@ -14388,7 +14388,7 @@
                     ]
                 },
                 {
-                    "number": 2385,
+                    "number": 2408,
                     "focus": true,
                     "runs": [
                         [
@@ -14434,7 +14434,7 @@
                     ]
                 },
                 {
-                    "number": 2386,
+                    "number": 2409,
                     "focus": false,
                     "runs": [
                         [
@@ -14444,7 +14444,7 @@
                     ]
                 },
                 {
-                    "number": 2387,
+                    "number": 2410,
                     "focus": false,
                     "runs": [
                         [
@@ -14454,7 +14454,7 @@
                     ]
                 },
                 {
-                    "number": 2388,
+                    "number": 2411,
                     "focus": false,
                     "runs": [
                         [
@@ -14468,7 +14468,7 @@
         {
             "id": "f-1b91b7c2ba",
             "file": "include/utils.php",
-            "line": 4995,
+            "line": 5028,
             "column": 76,
             "pattern": "/^[A-z]:/i",
             "source": "preg_match()",
@@ -14493,10 +14493,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L4992-L4998",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5025-L5031",
             "snippet": [
                 {
-                    "number": 4992,
+                    "number": 5025,
                     "focus": false,
                     "runs": [
                         [
@@ -14506,7 +14506,7 @@
                     ]
                 },
                 {
-                    "number": 4993,
+                    "number": 5026,
                     "focus": false,
                     "runs": [
                         [
@@ -14516,7 +14516,7 @@
                     ]
                 },
                 {
-                    "number": 4994,
+                    "number": 5027,
                     "focus": false,
                     "runs": [
                         [
@@ -14526,7 +14526,7 @@
                     ]
                 },
                 {
-                    "number": 4995,
+                    "number": 5028,
                     "focus": true,
                     "runs": [
                         [
@@ -14588,7 +14588,7 @@
                     ]
                 },
                 {
-                    "number": 4996,
+                    "number": 5029,
                     "focus": false,
                     "runs": [
                         [
@@ -14598,7 +14598,7 @@
                     ]
                 },
                 {
-                    "number": 4997,
+                    "number": 5030,
                     "focus": false,
                     "runs": [
                         [
@@ -14608,7 +14608,7 @@
                     ]
                 },
                 {
-                    "number": 4998,
+                    "number": 5031,
                     "focus": false,
                     "runs": [
                         [
@@ -14622,7 +14622,7 @@
         {
             "id": "f-8bab9b2e3a",
             "file": "include/utils.php",
-            "line": 5316,
+            "line": 5349,
             "column": 20,
             "pattern": "/^[\\d\\.]+?([a-zA-Z]+?)[\\d]*?$/si",
             "source": "preg_match()",
@@ -14652,10 +14652,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L5313-L5319",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5346-L5352",
             "snippet": [
                 {
-                    "number": 5313,
+                    "number": 5346,
                     "focus": false,
                     "runs": [
                         [
@@ -14665,7 +14665,7 @@
                     ]
                 },
                 {
-                    "number": 5314,
+                    "number": 5347,
                     "focus": false,
                     "runs": [
                         [
@@ -14675,7 +14675,7 @@
                     ]
                 },
                 {
-                    "number": 5315,
+                    "number": 5348,
                     "focus": false,
                     "runs": [
                         [
@@ -14685,7 +14685,7 @@
                     ]
                 },
                 {
-                    "number": 5316,
+                    "number": 5349,
                     "focus": true,
                     "runs": [
                         [
@@ -14803,7 +14803,7 @@
                     ]
                 },
                 {
-                    "number": 5317,
+                    "number": 5350,
                     "focus": false,
                     "runs": [
                         [
@@ -14813,7 +14813,7 @@
                     ]
                 },
                 {
-                    "number": 5318,
+                    "number": 5351,
                     "focus": false,
                     "runs": [
                         [
@@ -14823,7 +14823,7 @@
                     ]
                 },
                 {
-                    "number": 5319,
+                    "number": 5352,
                     "focus": false,
                     "runs": [
                         [
@@ -14837,7 +14837,7 @@
         {
             "id": "f-c43452e5c9",
             "file": "include/utils.php",
-            "line": 5334,
+            "line": 5367,
             "column": 20,
             "pattern": "/^([\\d\\.]+).*$/si",
             "source": "preg_match()",
@@ -14855,10 +14855,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L5331-L5337",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5364-L5370",
             "snippet": [
                 {
-                    "number": 5331,
+                    "number": 5364,
                     "focus": false,
                     "runs": [
                         [
@@ -14868,7 +14868,7 @@
                     ]
                 },
                 {
-                    "number": 5332,
+                    "number": 5365,
                     "focus": false,
                     "runs": [
                         [
@@ -14878,7 +14878,7 @@
                     ]
                 },
                 {
-                    "number": 5333,
+                    "number": 5366,
                     "focus": false,
                     "runs": [
                         [
@@ -14888,7 +14888,7 @@
                     ]
                 },
                 {
-                    "number": 5334,
+                    "number": 5367,
                     "focus": true,
                     "runs": [
                         [
@@ -14966,7 +14966,7 @@
                     ]
                 },
                 {
-                    "number": 5335,
+                    "number": 5368,
                     "focus": false,
                     "runs": [
                         [
@@ -14976,7 +14976,7 @@
                     ]
                 },
                 {
-                    "number": 5336,
+                    "number": 5369,
                     "focus": false,
                     "runs": [
                         [
@@ -14986,7 +14986,7 @@
                     ]
                 },
                 {
-                    "number": 5337,
+                    "number": 5370,
                     "focus": false,
                     "runs": [
                         [
@@ -15000,7 +15000,7 @@
         {
             "id": "f-4cc1c4ff98",
             "file": "include/utils.php",
-            "line": 5865,
+            "line": 5917,
             "column": 16,
             "pattern": "/[oc]:[^:]*\\d+:/i",
             "source": "preg_match()",
@@ -15018,10 +15018,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L5862-L5868",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L5914-L5920",
             "snippet": [
                 {
-                    "number": 5862,
+                    "number": 5914,
                     "focus": false,
                     "runs": [
                         [
@@ -15031,7 +15031,7 @@
                     ]
                 },
                 {
-                    "number": 5863,
+                    "number": 5915,
                     "focus": false,
                     "runs": [
                         [
@@ -15041,7 +15041,7 @@
                     ]
                 },
                 {
-                    "number": 5864,
+                    "number": 5916,
                     "focus": false,
                     "runs": [
                         [
@@ -15051,7 +15051,7 @@
                     ]
                 },
                 {
-                    "number": 5865,
+                    "number": 5917,
                     "focus": true,
                     "runs": [
                         [
@@ -15125,7 +15125,7 @@
                     ]
                 },
                 {
-                    "number": 5866,
+                    "number": 5918,
                     "focus": false,
                     "runs": [
                         [
@@ -15135,7 +15135,7 @@
                     ]
                 },
                 {
-                    "number": 5867,
+                    "number": 5919,
                     "focus": false,
                     "runs": [
                         [
@@ -15145,7 +15145,7 @@
                     ]
                 },
                 {
-                    "number": 5868,
+                    "number": 5920,
                     "focus": false,
                     "runs": [
                         [
@@ -15159,7 +15159,7 @@
         {
             "id": "f-6940918923",
             "file": "include/utils.php",
-            "line": 6207,
+            "line": 6259,
             "column": 26,
             "pattern": "/^[\\w\\-\\_\\.]+$/",
             "source": "preg_match()",
@@ -15177,10 +15177,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils.php#L6204-L6210",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils.php#L6256-L6262",
             "snippet": [
                 {
-                    "number": 6204,
+                    "number": 6256,
                     "focus": false,
                     "runs": [
                         [
@@ -15190,7 +15190,7 @@
                     ]
                 },
                 {
-                    "number": 6205,
+                    "number": 6257,
                     "focus": false,
                     "runs": [
                         [
@@ -15200,7 +15200,7 @@
                     ]
                 },
                 {
-                    "number": 6206,
+                    "number": 6258,
                     "focus": false,
                     "runs": [
                         [
@@ -15210,7 +15210,7 @@
                     ]
                 },
                 {
-                    "number": 6207,
+                    "number": 6259,
                     "focus": true,
                     "runs": [
                         [
@@ -15268,7 +15268,7 @@
                     ]
                 },
                 {
-                    "number": 6208,
+                    "number": 6260,
                     "focus": false,
                     "runs": [
                         [
@@ -15278,7 +15278,7 @@
                     ]
                 },
                 {
-                    "number": 6209,
+                    "number": 6261,
                     "focus": false,
                     "runs": [
                         [
@@ -15288,7 +15288,7 @@
                     ]
                 },
                 {
-                    "number": 6210,
+                    "number": 6262,
                     "focus": false,
                     "runs": [
                         [
@@ -15302,7 +15302,7 @@
         {
             "id": "f-380a352f4a",
             "file": "include/utils/file_utils.php",
-            "line": 526,
+            "line": 529,
             "column": 25,
             "pattern": "/[^\\w\\-._]+/i",
             "source": "preg_replace()",
@@ -15327,10 +15327,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/include/utils/file_utils.php#L523-L529",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/include/utils/file_utils.php#L526-L532",
             "snippet": [
                 {
-                    "number": 523,
+                    "number": 526,
                     "focus": false,
                     "runs": [
                         [
@@ -15340,7 +15340,7 @@
                     ]
                 },
                 {
-                    "number": 524,
+                    "number": 527,
                     "focus": false,
                     "runs": [
                         [
@@ -15350,7 +15350,7 @@
                     ]
                 },
                 {
-                    "number": 525,
+                    "number": 528,
                     "focus": false,
                     "runs": [
                         [
@@ -15360,7 +15360,7 @@
                     ]
                 },
                 {
-                    "number": 526,
+                    "number": 529,
                     "focus": true,
                     "runs": [
                         [
@@ -15410,7 +15410,7 @@
                     ]
                 },
                 {
-                    "number": 527,
+                    "number": 530,
                     "focus": false,
                     "runs": [
                         [
@@ -15420,7 +15420,7 @@
                     ]
                 },
                 {
-                    "number": 528,
+                    "number": 531,
                     "focus": false,
                     "runs": [
                         [
@@ -15430,7 +15430,7 @@
                     ]
                 },
                 {
-                    "number": 529,
+                    "number": 532,
                     "focus": false,
                     "runs": [
                         [
@@ -15462,7 +15462,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/install/checkDBSettings.php#L115-L121",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/install/checkDBSettings.php#L115-L121",
             "snippet": [
                 {
                     "number": 115,
@@ -15593,7 +15593,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/install/checkDBSettings.php#L124-L130",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/install/checkDBSettings.php#L124-L130",
             "snippet": [
                 {
                     "number": 124,
@@ -15724,7 +15724,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/install/install_utils.php#L338-L344",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/install/install_utils.php#L338-L344",
             "snippet": [
                 {
                     "number": 338,
@@ -15835,7 +15835,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/AOD_Index/LuceneUtils.php#L107-L113",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/AOD_Index/LuceneUtils.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -15986,7 +15986,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/AOD_Index/PdfParser.php#L110-L116",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/AOD_Index/PdfParser.php#L110-L116",
             "snippet": [
                 {
                     "number": 110,
@@ -16142,7 +16142,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/AOP_Case_Updates/CaseUpdatesHook.php#L320-L326",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/AOP_Case_Updates/CaseUpdatesHook.php#L320-L326",
             "snippet": [
                 {
                     "number": 320,
@@ -16289,7 +16289,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/AOR_Scheduled_Reports/lib/Cron/DayOfMonthField.php#L98-L104",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/AOR_Scheduled_Reports/lib/Cron/DayOfMonthField.php#L98-L104",
             "snippet": [
                 {
                     "number": 98,
@@ -16457,7 +16457,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/AOW_WorkFlow/aow_utils.php#L494-L500",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/AOW_WorkFlow/aow_utils.php#L494-L500",
             "snippet": [
                 {
                     "number": 494,
@@ -16656,7 +16656,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Administration/SyncInboundEmailAccounts/SyncInboundEmailAccountsSubActionHandler.php#L455-L461",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Administration/SyncInboundEmailAccounts/SyncInboundEmailAccountsSubActionHandler.php#L455-L461",
             "snippet": [
                 {
                     "number": 455,
@@ -16844,7 +16844,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Calls/CallFormBase.php#L245-L251",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Calls/CallFormBase.php#L245-L251",
             "snippet": [
                 {
                     "number": 245,
@@ -17028,7 +17028,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Calls/Reschedule.php#L18-L24",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Calls/Reschedule.php#L18-L24",
             "snippet": [
                 {
                     "number": 18,
@@ -17219,7 +17219,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Campaigns/Campaign.php#L440-L446",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Campaigns/Campaign.php#L440-L446",
             "snippet": [
                 {
                     "number": 440,
@@ -17395,7 +17395,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/DynamicFields/templates/Fields/TemplateEnum.php#L176-L182",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/DynamicFields/templates/Fields/TemplateEnum.php#L176-L182",
             "snippet": [
                 {
                     "number": 176,
@@ -17498,149 +17498,6 @@
             ]
         },
         {
-            "id": "f-834fca416c",
-            "file": "modules/EmailMan/EmailImage.php",
-            "line": 45,
-            "column": 43,
-            "pattern": "/^[\\w\\d\\-]+$/",
-            "source": "preg_match()",
-            "location": null,
-            "level": "warn",
-            "issues": [
-                {
-                    "level": "warn",
-                    "rule": "regex.lint.charclass.duplicateChars",
-                    "message": "Character class contains duplicate elements that do not add new matches.",
-                    "hint": "Remove the redundant character class element.",
-                    "docs": "https://php-regex.com/reference/rules/duplicate-character-class-elements/"
-                }
-            ],
-            "rewrite": null,
-            "witness": null,
-            "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/EmailMan/EmailImage.php#L42-L48",
-            "snippet": [
-                {
-                    "number": 42,
-                    "focus": false,
-                    "runs": [
-                        [
-                            " */",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 43,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 44,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 45,
-                    "focus": true,
-                    "runs": [
-                        [
-                            "if (empty($_REQUEST['id']) || !preg_match(",
-                            ""
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "^",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "[",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\\w\\d",
-                            "pg-snippet-pattern pg-tok-escape"
-                        ],
-                        [
-                            "\\-",
-                            "pg-snippet-pattern pg-tok-literal"
-                        ],
-                        [
-                            "]",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "+",
-                            "pg-snippet-pattern pg-tok-quantifier"
-                        ],
-                        [
-                            "$",
-                            "pg-snippet-pattern pg-tok-anchor"
-                        ],
-                        [
-                            "/",
-                            "pg-snippet-pattern pg-tok-meta"
-                        ],
-                        [
-                            "\"",
-                            "pg-snippet-pattern pg-snippet-quote"
-                        ],
-                        [
-                            ", (string) $_REQUEST['id'])) {",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 46,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "    die(\"Not a Valid Entry Point\");",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 47,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "}",
-                            ""
-                        ]
-                    ]
-                },
-                {
-                    "number": 48,
-                    "focus": false,
-                    "runs": [
-                        [
-                            "",
-                            ""
-                        ]
-                    ]
-                }
-            ]
-        },
-        {
             "id": "f-92b7a874c7",
             "file": "modules/EmailTemplates/EmailTemplateFormBase.php",
             "line": 188,
@@ -17661,7 +17518,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/EmailTemplates/EmailTemplateFormBase.php#L185-L191",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/EmailTemplates/EmailTemplateFormBase.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -17878,7 +17735,7 @@
         {
             "id": "f-1bfeb60f6e",
             "file": "modules/Emails/Email.php",
-            "line": 4526,
+            "line": 4598,
             "column": 17,
             "pattern": "/([a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\ =\\?\\^\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)\\s]+)((<[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\=\\?\\^\\_\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)]+)(@)([a-zA-z0-9\\-\\.]+\\>))$/",
             "source": "preg_match()",
@@ -17938,10 +17795,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Emails/Email.php#L4523-L4529",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Emails/Email.php#L4595-L4601",
             "snippet": [
                 {
-                    "number": 4523,
+                    "number": 4595,
                     "focus": false,
                     "runs": [
                         [
@@ -17951,7 +17808,7 @@
                     ]
                 },
                 {
-                    "number": 4524,
+                    "number": 4596,
                     "focus": false,
                     "runs": [
                         [
@@ -17961,7 +17818,7 @@
                     ]
                 },
                 {
-                    "number": 4525,
+                    "number": 4597,
                     "focus": false,
                     "runs": [
                         [
@@ -17971,7 +17828,7 @@
                     ]
                 },
                 {
-                    "number": 4526,
+                    "number": 4598,
                     "focus": true,
                     "runs": [
                         [
@@ -18161,7 +18018,7 @@
                     ]
                 },
                 {
-                    "number": 4527,
+                    "number": 4599,
                     "focus": false,
                     "runs": [
                         [
@@ -18171,7 +18028,7 @@
                     ]
                 },
                 {
-                    "number": 4528,
+                    "number": 4600,
                     "focus": false,
                     "runs": [
                         [
@@ -18181,7 +18038,7 @@
                     ]
                 },
                 {
-                    "number": 4529,
+                    "number": 4601,
                     "focus": false,
                     "runs": [
                         [
@@ -18195,7 +18052,7 @@
         {
             "id": "f-1bfeb60f6e-2",
             "file": "modules/Emails/Email.php",
-            "line": 4571,
+            "line": 4643,
             "column": 17,
             "pattern": "/([a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\ =\\?\\^\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)\\s]+)((<[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\=\\?\\^\\_\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)]+)(@)([a-zA-z0-9\\-\\.]+\\>))$/",
             "source": "preg_match()",
@@ -18255,10 +18112,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Emails/Email.php#L4568-L4574",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Emails/Email.php#L4640-L4646",
             "snippet": [
                 {
-                    "number": 4568,
+                    "number": 4640,
                     "focus": false,
                     "runs": [
                         [
@@ -18268,7 +18125,7 @@
                     ]
                 },
                 {
-                    "number": 4569,
+                    "number": 4641,
                     "focus": false,
                     "runs": [
                         [
@@ -18278,7 +18135,7 @@
                     ]
                 },
                 {
-                    "number": 4570,
+                    "number": 4642,
                     "focus": false,
                     "runs": [
                         [
@@ -18288,7 +18145,7 @@
                     ]
                 },
                 {
-                    "number": 4571,
+                    "number": 4643,
                     "focus": true,
                     "runs": [
                         [
@@ -18478,7 +18335,7 @@
                     ]
                 },
                 {
-                    "number": 4572,
+                    "number": 4644,
                     "focus": false,
                     "runs": [
                         [
@@ -18488,7 +18345,7 @@
                     ]
                 },
                 {
-                    "number": 4573,
+                    "number": 4645,
                     "focus": false,
                     "runs": [
                         [
@@ -18498,7 +18355,7 @@
                     ]
                 },
                 {
-                    "number": 4574,
+                    "number": 4646,
                     "focus": false,
                     "runs": [
                         [
@@ -18512,7 +18369,7 @@
         {
             "id": "f-1bfeb60f6e-3",
             "file": "modules/Emails/Email.php",
-            "line": 4615,
+            "line": 4687,
             "column": 17,
             "pattern": "/([a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\ =\\?\\^\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)\\s]+)((<[a-zA-z0-9\\!\\#\\$\\%\\&'\\*\\+\\-\\/\\=\\?\\^\\_\\`\\{\\|\\}\\~\\.\\[\\]\\\"\\(\\)]+)(@)([a-zA-z0-9\\-\\.]+\\>))$/",
             "source": "preg_match()",
@@ -18572,10 +18429,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Emails/Email.php#L4612-L4618",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Emails/Email.php#L4684-L4690",
             "snippet": [
                 {
-                    "number": 4612,
+                    "number": 4684,
                     "focus": false,
                     "runs": [
                         [
@@ -18585,7 +18442,7 @@
                     ]
                 },
                 {
-                    "number": 4613,
+                    "number": 4685,
                     "focus": false,
                     "runs": [
                         [
@@ -18595,7 +18452,7 @@
                     ]
                 },
                 {
-                    "number": 4614,
+                    "number": 4686,
                     "focus": false,
                     "runs": [
                         [
@@ -18605,7 +18462,7 @@
                     ]
                 },
                 {
-                    "number": 4615,
+                    "number": 4687,
                     "focus": true,
                     "runs": [
                         [
@@ -18795,7 +18652,7 @@
                     ]
                 },
                 {
-                    "number": 4616,
+                    "number": 4688,
                     "focus": false,
                     "runs": [
                         [
@@ -18805,7 +18662,7 @@
                     ]
                 },
                 {
-                    "number": 4617,
+                    "number": 4689,
                     "focus": false,
                     "runs": [
                         [
@@ -18815,7 +18672,7 @@
                     ]
                 },
                 {
-                    "number": 4618,
+                    "number": 4690,
                     "focus": false,
                     "runs": [
                         [
@@ -18852,7 +18709,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Home/QuickSearch.php#L492-L498",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Home/QuickSearch.php#L492-L498",
             "snippet": [
                 {
                     "number": 492,
@@ -18984,7 +18841,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Home/QuickSearch.php#L493-L499",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Home/QuickSearch.php#L493-L499",
             "snippet": [
                 {
                     "number": 493,
@@ -19116,7 +18973,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Import/Forms.php#L135-L141",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Import/Forms.php#L135-L141",
             "snippet": [
                 {
                     "number": 135,
@@ -19295,7 +19152,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Import/views/view.error.php#L105-L111",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Import/views/view.error.php#L105-L111",
             "snippet": [
                 {
                     "number": 105,
@@ -19438,7 +19295,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/InboundEmail/InboundEmail.php#L4940-L4946",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/InboundEmail/InboundEmail.php#L4940-L4946",
             "snippet": [
                 {
                     "number": 4940,
@@ -19563,7 +19420,7 @@
         {
             "id": "f-8c46e64ea3",
             "file": "modules/InboundEmail/InboundEmail.php",
-            "line": 8420,
+            "line": 8446,
             "column": 32,
             "pattern": "/(delivered-to:|x-real-to:){1}\\s*(\\S+)\\s*\\n{1}/im",
             "source": "preg_match()",
@@ -19601,10 +19458,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/InboundEmail/InboundEmail.php#L8417-L8423",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/InboundEmail/InboundEmail.php#L8443-L8449",
             "snippet": [
                 {
-                    "number": 8417,
+                    "number": 8443,
                     "focus": false,
                     "runs": [
                         [
@@ -19614,7 +19471,7 @@
                     ]
                 },
                 {
-                    "number": 8418,
+                    "number": 8444,
                     "focus": false,
                     "runs": [
                         [
@@ -19624,7 +19481,7 @@
                     ]
                 },
                 {
-                    "number": 8419,
+                    "number": 8445,
                     "focus": false,
                     "runs": [
                         [
@@ -19634,7 +19491,7 @@
                     ]
                 },
                 {
-                    "number": 8420,
+                    "number": 8446,
                     "focus": true,
                     "runs": [
                         [
@@ -19732,7 +19589,7 @@
                     ]
                 },
                 {
-                    "number": 8421,
+                    "number": 8447,
                     "focus": false,
                     "runs": [
                         [
@@ -19742,7 +19599,7 @@
                     ]
                 },
                 {
-                    "number": 8422,
+                    "number": 8448,
                     "focus": false,
                     "runs": [
                         [
@@ -19752,7 +19609,7 @@
                     ]
                 },
                 {
-                    "number": 8423,
+                    "number": 8449,
                     "focus": false,
                     "runs": [
                         [
@@ -19789,7 +19646,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Meetings/MeetingFormBase.php#L210-L216",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Meetings/MeetingFormBase.php#L210-L216",
             "snippet": [
                 {
                     "number": 210,
@@ -19968,7 +19825,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L621-L627",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L621-L627",
             "snippet": [
                 {
                     "number": 621,
@@ -20099,7 +19956,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L624-L630",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/ModuleBuilder/parsers/relationships/AbstractRelationship.php#L624-L630",
             "snippet": [
                 {
                     "number": 624,
@@ -20242,7 +20099,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/ModuleBuilder/views/view.labels.php#L133-L139",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/ModuleBuilder/views/view.labels.php#L133-L139",
             "snippet": [
                 {
                     "number": 133,
@@ -20422,7 +20279,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L99-L105",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L99-L105",
             "snippet": [
                 {
                     "number": 99,
@@ -20666,7 +20523,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L107-L113",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -20846,7 +20703,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L108-L114",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -21021,7 +20878,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L126-L132",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L126-L132",
             "snippet": [
                 {
                     "number": 126,
@@ -21420,7 +21277,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L143-L149",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L143-L149",
             "snippet": [
                 {
                     "number": 143,
@@ -21824,7 +21681,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L368-L374",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L368-L374",
             "snippet": [
                 {
                     "number": 368,
@@ -22016,7 +21873,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L446-L452",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L446-L452",
             "snippet": [
                 {
                     "number": 446,
@@ -22220,7 +22077,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Studio/parsers/StudioParser.php#L451-L457",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Studio/parsers/StudioParser.php#L451-L457",
             "snippet": [
                 {
                     "number": 451,
@@ -22424,7 +22281,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/SugarFeed/Dashlets/SugarFeedDashlet/SugarFeedDashlet.php#L596-L602",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/SugarFeed/Dashlets/SugarFeedDashlet/SugarFeedDashlet.php#L596-L602",
             "snippet": [
                 {
                     "number": 596,
@@ -22627,7 +22484,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/SugarFeed/Dashlets/SugarFeedDashlet/SugarFeedDashlet.php#L598-L604",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/SugarFeed/Dashlets/SugarFeedDashlet/SugarFeedDashlet.php#L598-L604",
             "snippet": [
                 {
                     "number": 598,
@@ -22835,7 +22692,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/Tasks/Save.php#L60-L66",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/Tasks/Save.php#L60-L66",
             "snippet": [
                 {
                     "number": 60,
@@ -23019,7 +22876,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/UpgradeWizard/SugarMerge/SugarMerge.php#L107-L113",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/SugarMerge/SugarMerge.php#L107-L113",
             "snippet": [
                 {
                     "number": 107,
@@ -23159,7 +23016,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/UpgradeWizard/upgradeMetaHelper.php#L313-L319",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/upgradeMetaHelper.php#L313-L319",
             "snippet": [
                 {
                     "number": 313,
@@ -23334,7 +23191,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/UpgradeWizard/uw_utils.php#L4539-L4545",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/UpgradeWizard/uw_utils.php#L4539-L4545",
             "snippet": [
                 {
                     "number": 4539,
@@ -23469,7 +23326,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/jjwg_Areas/jjwg_Areas.php#L86-L92",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/jjwg_Areas/jjwg_Areas.php#L86-L92",
             "snippet": [
                 {
                     "number": 86,
@@ -23600,7 +23457,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/modules/jjwg_Maps/jjwg_Maps.php#L1224-L1230",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/modules/jjwg_Maps/jjwg_Maps.php#L1224-L1230",
             "snippet": [
                 {
                     "number": 1224,
@@ -23713,7 +23570,7 @@
         {
             "id": "f-eea014b95e",
             "file": "service/JsonRPCServer/JsonRPCServerCalls.php",
-            "line": 129,
+            "line": 140,
             "column": 47,
             "pattern": "/[^\\w_.-]+/i",
             "source": "preg_replace()",
@@ -23738,10 +23595,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/salesagility/SuiteCRM/blob/d3c0bc80dea550721e598833b9f4498d926e22ed/service/JsonRPCServer/JsonRPCServerCalls.php#L126-L132",
+            "permalink": "https://github.com/salesagility/SuiteCRM/blob/2da3c4684c4a7209522f4065b15296e84fb9f150/service/JsonRPCServer/JsonRPCServerCalls.php#L137-L143",
             "snippet": [
                 {
-                    "number": 126,
+                    "number": 137,
                     "focus": false,
                     "runs": [
                         [
@@ -23751,7 +23608,7 @@
                     ]
                 },
                 {
-                    "number": 127,
+                    "number": 138,
                     "focus": false,
                     "runs": [
                         [
@@ -23761,7 +23618,7 @@
                     ]
                 },
                 {
-                    "number": 128,
+                    "number": 139,
                     "focus": false,
                     "runs": [
                         [
@@ -23771,7 +23628,7 @@
                     ]
                 },
                 {
-                    "number": 129,
+                    "number": 140,
                     "focus": true,
                     "runs": [
                         [
@@ -23821,7 +23678,7 @@
                     ]
                 },
                 {
-                    "number": 130,
+                    "number": 141,
                     "focus": false,
                     "runs": [
                         [
@@ -23831,7 +23688,7 @@
                     ]
                 },
                 {
-                    "number": 131,
+                    "number": 142,
                     "focus": false,
                     "runs": [
                         [
@@ -23841,7 +23698,7 @@
                     ]
                 },
                 {
-                    "number": 132,
+                    "number": 143,
                     "focus": false,
                     "runs": [
                         [

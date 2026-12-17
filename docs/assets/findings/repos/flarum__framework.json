@@ -1,7 +1,7 @@
 {
     "repo": "flarum/framework",
     "github": "flarum/framework",
-    "sha": "e78a3e0a71e477e15925c02168c0332d765380e7",
+    "sha": "d90f6e439a8836eb7db9c7e12e3e6efc4891610e",
     "target": {
         "php": "8.3",
         "pcre": "10.42",
@@ -36,7 +36,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/mentions/src/ConfigureMentions.php#L25-L31",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/mentions/src/ConfigureMentions.php#L25-L31",
             "snippet": [
                 {
                     "number": 25,
@@ -322,7 +322,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/mentions/src/ConfigureMentions.php#L27-L33",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/mentions/src/ConfigureMentions.php#L27-L33",
             "snippet": [
                 {
                     "number": 27,
@@ -608,7 +608,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/mentions/src/ConfigureMentions.php#L28-L34",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/mentions/src/ConfigureMentions.php#L28-L34",
             "snippet": [
                 {
                     "number": 28,
@@ -887,7 +887,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/mentions/src/ConfigureMentions.php#L32-L38",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/mentions/src/ConfigureMentions.php#L32-L38",
             "snippet": [
                 {
                     "number": 32,
@@ -1132,7 +1132,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/package-manager/src/Api/Controller/CompatController.php#L56-L62",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/package-manager/src/Api/Controller/CompatController.php#L56-L62",
             "snippet": [
                 {
                     "number": 56,
@@ -1429,7 +1429,7 @@
         {
             "id": "f-b41535f5ee",
             "file": "extensions/package-manager/src/Api/Controller/StartController.php",
-            "line": 155,
+            "line": 157,
             "column": 30,
             "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#D",
             "source": "preg_match()",
@@ -1469,10 +1469,10 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/package-manager/src/Api/Controller/StartController.php#L152-L158",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/package-manager/src/Api/Controller/StartController.php#L154-L160",
             "snippet": [
                 {
-                    "number": 152,
+                    "number": 154,
                     "focus": false,
                     "runs": [
                         [
@@ -1482,7 +1482,7 @@
                     ]
                 },
                 {
-                    "number": 153,
+                    "number": 155,
                     "focus": false,
                     "runs": [
                         [
@@ -1492,7 +1492,7 @@
                     ]
                 },
                 {
-                    "number": 154,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -1502,7 +1502,7 @@
                     ]
                 },
                 {
-                    "number": 155,
+                    "number": 157,
                     "focus": true,
                     "runs": [
                         [
@@ -1736,7 +1736,7 @@
                     ]
                 },
                 {
-                    "number": 156,
+                    "number": 158,
                     "focus": false,
                     "runs": [
                         [
@@ -1746,7 +1746,7 @@
                     ]
                 },
                 {
-                    "number": 157,
+                    "number": 159,
                     "focus": false,
                     "runs": [
                         [
@@ -1756,7 +1756,7 @@
                     ]
                 },
                 {
-                    "number": 158,
+                    "number": 160,
                     "focus": false,
                     "runs": [
                         [
@@ -1770,7 +1770,7 @@
         {
             "id": "f-6bbe10ebee",
             "file": "extensions/package-manager/src/Console/UpdateCommand.php",
-            "line": 151,
+            "line": 153,
             "column": 30,
             "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#",
             "source": "preg_match()",
@@ -1810,10 +1810,10 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/package-manager/src/Console/UpdateCommand.php#L148-L154",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/package-manager/src/Console/UpdateCommand.php#L150-L156",
             "snippet": [
                 {
-                    "number": 148,
+                    "number": 150,
                     "focus": false,
                     "runs": [
                         [
@@ -1823,7 +1823,7 @@
                     ]
                 },
                 {
-                    "number": 149,
+                    "number": 151,
                     "focus": false,
                     "runs": [
                         [
@@ -1833,7 +1833,7 @@
                     ]
                 },
                 {
-                    "number": 150,
+                    "number": 152,
                     "focus": false,
                     "runs": [
                         [
@@ -1843,7 +1843,7 @@
                     ]
                 },
                 {
-                    "number": 151,
+                    "number": 153,
                     "focus": true,
                     "runs": [
                         [
@@ -2073,7 +2073,7 @@
                     ]
                 },
                 {
-                    "number": 152,
+                    "number": 154,
                     "focus": false,
                     "runs": [
                         [
@@ -2083,7 +2083,7 @@
                     ]
                 },
                 {
-                    "number": 153,
+                    "number": 155,
                     "focus": false,
                     "runs": [
                         [
@@ -2093,7 +2093,7 @@
                     ]
                 },
                 {
-                    "number": 154,
+                    "number": 156,
                     "focus": false,
                     "runs": [
                         [
@@ -2147,7 +2147,7 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/package-manager/src/Discover/AbandonedList.php#L16-L22",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/package-manager/src/Discover/AbandonedList.php#L16-L22",
             "snippet": [
                 {
                     "number": 16,
@@ -2444,7 +2444,7 @@
         {
             "id": "f-eabfe0df06",
             "file": "extensions/package-manager/src/Discover/Packagist.php",
-            "line": 337,
+            "line": 361,
             "column": 27,
             "pattern": "#^[a-z0-9]([_.-]?[a-z0-9]+)*/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$#",
             "source": "preg_match()",
@@ -2484,10 +2484,10 @@
                 "limit": 100000
             },
             "subject": "0-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00-00!/",
-            "permalink": "https://github.com/flarum/framework/blob/e78a3e0a71e477e15925c02168c0332d765380e7/extensions/package-manager/src/Discover/Packagist.php#L334-L340",
+            "permalink": "https://github.com/flarum/framework/blob/d90f6e439a8836eb7db9c7e12e3e6efc4891610e/extensions/package-manager/src/Discover/Packagist.php#L358-L364",
             "snippet": [
                 {
-                    "number": 334,
+                    "number": 358,
                     "focus": false,
                     "runs": [
                         [
@@ -2497,7 +2497,7 @@
                     ]
                 },
                 {
-                    "number": 335,
+                    "number": 359,
                     "focus": false,
                     "runs": [
                         [
@@ -2507,7 +2507,7 @@
                     ]
                 },
                 {
-                    "number": 336,
+                    "number": 360,
                     "focus": false,
                     "runs": [
                         [
@@ -2517,7 +2517,7 @@
                     ]
                 },
                 {
-                    "number": 337,
+                    "number": 361,
                     "focus": true,
                     "runs": [
                         [
@@ -2747,7 +2747,7 @@
                     ]
                 },
                 {
-                    "number": 338,
+                    "number": 362,
                     "focus": false,
                     "runs": [
                         [
@@ -2757,7 +2757,7 @@
                     ]
                 },
                 {
-                    "number": 339,
+                    "number": 363,
                     "focus": false,
                     "runs": [
                         [
@@ -2767,7 +2767,7 @@
                     ]
                 },
                 {
-                    "number": 340,
+                    "number": 364,
                     "focus": false,
                     "runs": [
                         [
