@@ -1742,8 +1742,8 @@ there does, where the CLI exits with 2:
   They judged them for the running PHP, and `runtime_pcre_validation` no
   longer reaches them, as it never reached the lint.
 - Without `--ansi` or `--no-ansi`, the CLI reads `NO_COLOR`, `FORCE_COLOR`
-  and `TERM=dumb` as Symfony's console does: it coloured every terminal and
-  no pipe.
+  and `TERM=dumb` as Symfony's console does (`FORCE_COLOR` from Symfony 7.2
+  on, on every version in the CLI): it coloured every terminal and no pipe.
 - `regex:explain` prints the explanation alone, as `regex explain` does:
   the optimization, the ReDoS warning, the lint issues and the random
   sample are gone; `vendor/bin/regex analyze '<pattern>'` prints them for

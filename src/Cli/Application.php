@@ -214,10 +214,11 @@ final class Application
     /**
      * Whether the standard output gets colour when neither --ansi nor
      * --no-ansi says, the environment read as Symfony's console reads it,
-     * so a command prints the same bytes in both: NO_COLOR turns colour
-     * off, FORCE_COLOR turns it on, a pipe included; otherwise a terminal
-     * gets colour (see colourOnTerminal()), except under TERM=dumb. An empty
-     * value is no value.
+     * so a command prints the same bytes in both (Symfony reads FORCE_COLOR
+     * from 7.2 on): NO_COLOR turns colour off, FORCE_COLOR turns it on, a
+     * pipe included; otherwise a terminal gets colour (see
+     * colourOnTerminal()), except under TERM=dumb. An empty value is no
+     * value.
      *
      * @internal
      *

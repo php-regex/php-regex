@@ -107,7 +107,7 @@ final class CommandParityTest extends LaravelTestCase
         yield 'explain, a syntax error' => ['command' => 'explain', 'arguments' => ['/^(unclosed$/'], 'options' => [], 'exitCode' => 1, 'oracle' => [['/^(unclosed$/', '', false]]];
         yield 'explain, a semantic error' => ['command' => 'explain', 'arguments' => ['/(?<=a+)b/'], 'options' => [], 'exitCode' => 1, 'oracle' => [['/(?<=a+)b/', 'ab', false]]];
         yield 'explain, past a limit' => ['command' => 'explain', 'arguments' => ['/a(?#'.str_repeat('x', 100_000).')/'], 'options' => [], 'exitCode' => 1, 'oracle' => [['/a(?#'.str_repeat('x', 100_000).')/', 'a', 1]]];
-        yield 'explain, an empty pattern' => ['command' => 'explain', 'arguments' => [''], 'options' => [], 'exitCode' => 2, 'usage' => true];
+        yield 'explain, an empty pattern' => ['command' => 'explain', 'arguments' => [''], 'options' => [], 'exitCode' => 2, 'oracle' => [], 'usage' => true];
         yield 'explain, html' => ['command' => 'explain', 'arguments' => ['/^a+$/'], 'options' => ['--format' => 'html'], 'exitCode' => 0];
 
         yield 'compare, disjoint' => ['command' => 'compare', 'arguments' => ['/^a+$/', '/^b+$/'], 'options' => [], 'exitCode' => 0, 'oracle' => [['/^a+$/', 'a', 1], ['/^b+$/', 'a', 0], ['/^a+$/', 'b', 0], ['/^b+$/', 'b', 1]]];
@@ -140,7 +140,7 @@ final class CommandParityTest extends LaravelTestCase
         yield 'explain, the format in capitals' => ['command' => 'explain', 'arguments' => ['/a+/'], 'options' => ['--format' => 'HTML'], 'exitCode' => 0];
         yield 'compare, the format in capitals' => ['command' => 'compare', 'arguments' => ['/^a+$/', '/^b+$/'], 'options' => ['--format' => 'Console'], 'exitCode' => 0];
         yield 'transpile, the format between spaces' => ['command' => 'transpile', 'arguments' => ['/a+b/i'], 'options' => ['--format' => ' console '], 'exitCode' => 2];
-        yield 'transpile, an empty pattern' => ['command' => 'transpile', 'arguments' => [''], 'options' => [], 'exitCode' => 2, 'usage' => true];
+        yield 'transpile, an empty pattern' => ['command' => 'transpile', 'arguments' => [''], 'options' => [], 'exitCode' => 2, 'oracle' => [], 'usage' => true];
         yield 'transpile, an invalid pattern' => ['command' => 'transpile', 'arguments' => ['/^(a$/'], 'options' => [], 'exitCode' => 1, 'oracle' => [['/^(a$/', 'a', false]]];
     }
 

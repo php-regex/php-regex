@@ -138,7 +138,9 @@ final class BundleExtensionTest extends TestCase
     {
         $container = BundleContainer::builder();
 
-        BundleContainer::extension()->load([['php_version' => '>=8.2', 'pcre_version' => '10.42', 'locale' => 'tr_TR.UTF-8']], $container);
+        // "C", which every machine sets: the bundle refuses a locale the
+        // machine lacks before the target is declared.
+        BundleContainer::extension()->load([['php_version' => '>=8.2', 'pcre_version' => '10.42', 'locale' => 'C']], $container);
 
         $target = $container->getDefinition('php_regex.console.target');
         $lint = $container->getDefinition('php_regex.command.lint');
@@ -147,6 +149,7 @@ final class BundleExtensionTest extends TestCase
             $this->assertSame($lint->getArgument($argument), $target->getArgument($argument), $argument);
         }
         $this->assertSame('>=8.2', $target->getArgument('$phpVersion'));
+        $this->assertSame('C', $target->getArgument('$locale'));
     }
 
     /**

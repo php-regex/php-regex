@@ -374,6 +374,8 @@ final class PackageManifestTest extends TestCase
             'Linter\Formatter\AnsiMarkup', 'Linter\Formatter\CommandLayout', 'Linter\Formatter\ConsoleBadge',
             'Linter\Formatter\ConsoleMarkup', 'Linter\Formatter\ConsoleStyle', 'Linter\Formatter\ReportSpelling',
             'Parser\Json\JsonDocument', 'Parser\Printer\DisplayEscaper',
+            // An option's value is read in ASCII case, as PHP 8.2 maps it.
+            'Parser\Text\Ascii',
         ],
         'Transpiler' => [
             'Parser\Exception\Snippet', 'Parser\Hir\CharSet', 'Parser\Hir\ClassSetProvider',

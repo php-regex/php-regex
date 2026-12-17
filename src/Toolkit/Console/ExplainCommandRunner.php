@@ -16,6 +16,7 @@ namespace PHPRegex\Toolkit\Console;
 use PHPRegex\Linter\Formatter\AnsiMarkup;
 use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Text\Ascii;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
@@ -66,7 +67,7 @@ final class ExplainCommandRunner
     public static function run(?string $pattern, ?string $format, \Closure $target, ConsoleContext $console): CommandResult
     {
         $format ??= 'console';
-        $chosen = strtolower($format);
+        $chosen = Ascii::lower($format);
         if (!\in_array($chosen, self::FORMATS, true)) {
             return CommandResult::usage(CommandScreen::invalidValue('format', $format, CommandScreen::choices(self::FORMATS)), false, $console);
         }

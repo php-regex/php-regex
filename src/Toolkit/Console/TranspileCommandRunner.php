@@ -17,6 +17,7 @@ use PHPRegex\Linter\Formatter\ConsoleBadge;
 use PHPRegex\Linter\Formatter\ConsoleStyle;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Transpiler\Dialect;
 use PHPRegex\Transpiler\Exception\TranspileException;
 use PHPRegex\Transpiler\TranspileOptions;
@@ -74,11 +75,11 @@ final class TranspileCommandRunner
     public static function run(?string $pattern, ?string $dialect, ?string $pythonVersion, ?string $rustRegexVersion, ?string $format, \Closure $target, ConsoleContext $console): CommandResult
     {
         $format ??= 'console';
-        if (!\in_array(strtolower($format), self::FORMATS, true)) {
+        if (!\in_array(Ascii::lower($format), self::FORMATS, true)) {
             return CommandResult::usage(CommandScreen::invalidValue('format', $format, CommandScreen::choices(self::FORMATS)), false, $console);
         }
 
-        $json = 'json' === strtolower($format);
+        $json = 'json' === Ascii::lower($format);
         if (null === $pattern || '' === $pattern) {
             return CommandResult::usage(null === $pattern ? 'Pattern must be a string.' : 'Missing pattern.', $json, $console);
         }

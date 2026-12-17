@@ -16,6 +16,7 @@ namespace PHPRegex\Toolkit\Console;
 use PHPRegex\Linter\Formatter\CommandLayout;
 use PHPRegex\Linter\Formatter\ConsoleBadge;
 use PHPRegex\Linter\Formatter\ReportSpelling;
+use PHPRegex\Parser\Text\Ascii;
 use PHPRegex\Parser\Validation\ValidationErrorCategory;
 use PHPRegex\Parser\Validation\ValidationResult;
 use PHPRegex\Toolkit\Regex;
@@ -71,7 +72,7 @@ final class CommandScreen
         $message = PatternDisplay::message($regex, $validation->error ?? 'Invalid pattern.', $pattern);
         $sentence = ValidationErrorCategory::Limit === $validation->category
             ? ($which ?? 'Pattern').' not analyzed: '.$message
-            : 'Invalid '.(null === $which ? 'pattern' : lcfirst($which)).': '.$message;
+            : 'Invalid '.(null === $which ? 'pattern' : Ascii::lowerFirst($which)).': '.$message;
 
         // Spelled as lint spells them: a control or a hidden character of
         // the pattern never reaches the terminal raw, the caret stays under

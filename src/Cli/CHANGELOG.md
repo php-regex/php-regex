@@ -23,7 +23,8 @@ CHANGELOG
    is printed under `--quiet`, as a JSON document is.
  * Without `--ansi` or `--no-ansi`, colour follows `NO_COLOR` (off),
    `FORCE_COLOR` (on, a pipe included) and `TERM=dumb` (off), as in Symfony's
-   console; a terminal gets colour otherwise and a pipe does not.
+   console (`FORCE_COLOR` from Symfony 7.2 on); a terminal gets colour
+   otherwise and a pipe does not.
  * `regex transpile --dialect=go` and `--dialect=rust` write a pattern for
    Go's `regexp` package and for Rust's `regex` crate.
  * `regex transpile --rust-regex-version=<x.y[.z]>` names the oldest
