@@ -18,6 +18,7 @@ use PHPRegex\Generator\SampleGenerator;
 use PHPRegex\Parser\ErrorCode;
 use PHPRegex\Parser\RegexParser;
 use PHPRegex\Tests\Support\PcreGates;
+use PHPRegex\Tests\Support\PhpUnitCompat\PhpUnitForwardCompat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +36,8 @@ final class SampleOfHardPatternsTest extends TestCase
 {
     use PcreGates;
 
+    use PhpUnitForwardCompat;
+
     private const SEEDS = 20;
 
     #[Test]
@@ -42,6 +45,17 @@ final class SampleOfHardPatternsTest extends TestCase
     public function test_every_seed_draws_a_sample_the_engine_matches(string $pattern, string $matched): void
     {
         $this->requiresCompile($pattern);
+        if (false === @preg_match($pattern, $matched) && \PREG_INTERNAL_ERROR === preg_last_error()) {
+            // A match whose start a "\K" moved past its end may be answered
+            // with an internal error, as the PHP 8.6 linked to Ubuntu 26.04's
+            // PCRE2 10.46 answers it: no sample can be checked there, and the
+            // generator says so.
+            $this->expectException(SampleGenerationException::class);
+            $this->expectExceptionMessageIsOrContains('the engine gave up checking');
+
+            (new SampleGenerator(seed: 1))->generate($pattern);
+        }
+
         $this->assertSame(1, preg_match($pattern, $matched), 'The engine matches the known subject.');
 
         for ($seed = 1; $seed <= self::SEEDS; $seed++) {

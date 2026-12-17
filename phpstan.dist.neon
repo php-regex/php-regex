@@ -210,6 +210,15 @@ parameters:
         - message: '#^Call to an undefined method Faker\\(Generator|UniqueGenerator)::regex(Sample|NearMiss)\(\)\.$#'
           identifier: method.notFound
           path: tests/Unit/Generator/Faker/SampleProviderTest.php
+        # The Psalm tests read the issues of a run as Psalm's IssueData, which
+        # Psalm 6.19 to 7.42 mark internal and 7.43 makes part of its API.
+        - identifiers:
+            - parameter.internalClass
+            - property.internalClass
+            - return.internalClass
+          message: '#internal class Psalm\\Internal\\Analyzer\\IssueData\b#'
+          path: tests/Integration/Bridge/Psalm/*
+          reportUnmatched: false
         # PHPStan 2.4.0 reads the counter of a loop as mixed where it starts
         # at the counter of the loop around it, as the code points of a chunk
         # do; 2.3.7 read an int.
