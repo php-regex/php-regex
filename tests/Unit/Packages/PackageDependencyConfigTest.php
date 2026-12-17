@@ -168,13 +168,13 @@ final class PackageDependencyConfigTest extends TestCase
         $directory = sys_get_temp_dir().'/php-regex-dependency-imports-'.bin2hex(random_bytes(4));
         mkdir($directory.'/Facades', 0o777, true);
         file_put_contents($directory.'/Facades/Regex.php', "<?php\n\nnamespace PHPRegex\\X\\Facades;\n\nuse Illuminate\\Support\\Facades\\Facade;\nuse function PHPRegex\\Y\\helper;\nuse PHPRegex\\Y\\Dialect;\n\n/**\n * @method static \\PHPRegex\\Z\\Result run(Dialect \$dialect)\n */\nfinal class Regex extends Facade {}\n");
-        file_put_contents($directory.'/README.md', "use PHPRegex\\W\\Ignored;\n");
+        file_put_contents($directory.'/notes.txt', "use PHPRegex\\W\\Ignored;\n");
 
         try {
             $imports = PackageDependencyConfig::imports($directory);
         } finally {
             unlink($directory.'/Facades/Regex.php');
-            unlink($directory.'/README.md');
+            unlink($directory.'/notes.txt');
             rmdir($directory.'/Facades');
             rmdir($directory);
         }
