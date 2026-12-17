@@ -17,11 +17,20 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Greater;
+use PhpParser\Node\Expr\BinaryOp\GreaterOrEqual;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\BinaryOp\Smaller;
 use PhpParser\Node\Expr\Cast\String_ as StringCast;
+use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PHPRegex\Psalm\ConditionAssertions;
 use PHPRegex\Psalm\PsalmInternals;
@@ -201,7 +210,8 @@ final class ConditionAssertionsTest extends TestCase
     #[Test]
     public function test_condition_assertions_hand_psalms_reading_by_the_argument_it_speaks_of(): void
     {
-        $this->assertSame(1, preg_match('/^(\d+)$/D', '42'));
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42', $m));
+        $this->assertSame(['42', '42'], $m);
         $this->assertSame(0, preg_match('/^(\d+)$/D', '<b>'));
         self::forceReadingAlone(true);
         $analyzer = self::analyzer();
@@ -219,13 +229,48 @@ final class ConditionAssertionsTest extends TestCase
         }
         $this->assertSame([PsalmRun::readsTheGroupsOfAPatternItself() ? ['$s', '$m'] : ['$s']], array_map(array_keys(...), $scraped));
         $this->assertCount(1, $scraped[0]['$s']);
+        if (PsalmRun::readsTheGroupsOfAPatternItself()) {
+            $this->assertCount(1, $scraped[0]['$m']);
+        }
+        // What Psalm reads of the groups is not handed: $matches is the plugin's.
+        $this->assertEquals([new Possibilities(1, $scraped[0]['$s'][0])], $reading);
+        // Read last: a type keeps the text it was once written as.
+        $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself() ? ['list{non-empty-string, non-empty-string}'] : [], array_map(static fn (Assertion $rule): string => (string) $rule, $scraped[0]['$m'][0] ?? []));
+    }
+
+    /**
+     * What Psalm reads of the argument the plugin types itself is not
+     * handed: from 7.39 on, Psalm types $m from the groups of the pattern,
+     * a second type of the variable, which it would keep in place of the
+     * plugin's. What it reads of the subject is handed as it is.
+     * preg_match('/^(\d+)$/D', '42', $m) -> 1, $m = ['42', '42'] (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_hand_nothing_psalm_reads_of_the_argument_the_plugin_types(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42', $m));
+        $this->assertSame(['42', '42'], $m);
+        self::forceReadingAlone(true);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+        $scraped = PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? [];
+
+        $reading = ConditionAssertions::psalmReading($analyzer, null, $call, $call->getArgs()[2]->value);
+
+        // Up to 7.10, Psalm reads nothing of the pattern itself.
+        if (PsalmRun::readsPregMatchAssertionsAsItsOwn()) {
+            $this->assertSame([], $reading);
+
+            return;
+        }
         $this->assertEquals([new Possibilities(1, $scraped[0]['$s'][0])], $reading);
     }
 
     /**
      * A subject cast to a string is no argument Psalm names: where Psalm's
      * reading speaks of the value cast, no assertion can carry it, and the
-     * call is to assert nothing where it is false.
+     * call is to assert nothing where it is false, whether the plugin types
+     * $m or not.
      */
     #[Test]
     public function test_condition_assertions_hand_no_reading_where_psalm_speaks_of_what_no_argument_names(): void
@@ -238,6 +283,7 @@ final class ConditionAssertionsTest extends TestCase
         // From 7.11 on, Psalm reads the pattern itself, and from 7.39 on its groups too.
         $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : [PsalmRun::readsTheGroupsOfAPatternItself() ? ['$s', '$m'] : ['$s']], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
         $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : null, ConditionAssertions::psalmReading($analyzer, null, $call));
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [] : null, ConditionAssertions::psalmReading($analyzer, null, $call, $call->getArgs()[2]->value));
     }
 
     /**
@@ -249,13 +295,56 @@ final class ConditionAssertionsTest extends TestCase
     #[Test]
     public function test_condition_assertions_hand_nothing_of_a_pattern_psalm_reads_nothing_of(): void
     {
-        $this->assertSame(1, preg_match('/(a)/', '<a>'));
+        $this->assertSame(1, preg_match('/(a)/', '<a>', $m));
+        $this->assertSame(['a', 'a'], $m);
         self::forceReadingAlone(true);
         $analyzer = self::analyzer();
         $call = self::typedCall($analyzer, '/(a)/', new Variable('s'));
 
+        // From 7.39 on, Psalm reads the groups of any pattern it can follow.
         $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself() ? [['$m']] : [], array_map(array_keys(...), PsalmInternals::scrapedAssertions($analyzer, $call, null) ?? []));
         $this->assertSame([], ConditionAssertions::psalmReading($analyzer, null, $call));
+        $this->assertSame([], ConditionAssertions::psalmReading($analyzer, null, $call, $call->getArgs()[2]->value));
+    }
+
+    /**
+     * @return iterable<string, array{scraped: list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>>, variable: string|null, expected: list<list<string>>}>
+     */
+    public static function provideReadingsBesideATypedVariable(): iterable
+    {
+        $shape = new IsType(PsalmTypes::parse('list{non-empty-string, non-empty-string}')->getSingleAtomic());
+        $truthy = new Truthy();
+
+        yield 'a variable read beside another' => ['scraped' => [['$s' => [[$truthy]], '$m' => [[$shape]]]], 'variable' => '$m', 'expected' => [['$s']]];
+        yield 'a variable read alone in its element' => ['scraped' => [['$s' => [[$truthy]]], ['$m' => [[$shape]]]], 'variable' => '$m', 'expected' => [['$s']]];
+        yield 'a variable read in every element' => ['scraped' => [['$m' => [[$shape]]], ['$m' => [[$truthy]], '$s' => [[$truthy]]]], 'variable' => '$m', 'expected' => [['$s']]];
+        yield 'the only variable read' => ['scraped' => [['$m' => [[$shape]]]], 'variable' => '$m', 'expected' => []];
+        yield 'a variable not read' => ['scraped' => [['$s' => [[$truthy]]]], 'variable' => '$m', 'expected' => [['$s']]];
+        yield 'an element of the variable is another variable' => ['scraped' => [["\$m['a']" => [[$truthy]], '$m' => [[$shape]]]], 'variable' => '$m', 'expected' => [["\$m['a']"]]];
+        yield 'no variable typed' => ['scraped' => [['$s' => [[$truthy]], '$m' => [[$shape]]]], 'variable' => null, 'expected' => [['$s', '$m']]];
+        yield 'nothing read' => ['scraped' => [], 'variable' => '$m', 'expected' => []];
+    }
+
+    /**
+     * What Psalm read without what it read of one variable: its rules go
+     * from every element, and an element left with none goes whole.
+     *
+     * @param list<non-empty-array<string, non-empty-list<non-empty-list<Assertion>>>> $scraped
+     * @param list<list<string>>                                                       $expected the variables each element left speaks of
+     */
+    #[Test]
+    #[DataProvider('provideReadingsBesideATypedVariable')]
+    public function test_condition_assertions_keep_what_psalm_read_of_the_other_variables(array $scraped, ?string $variable, array $expected): void
+    {
+        $kept = ConditionAssertions::without($scraped, $variable);
+
+        $this->assertSame($expected, array_map(array_keys(...), $kept));
+        // What stays is what Psalm read, rule for rule.
+        foreach ($kept as $element) {
+            foreach ($element as $name => $rules) {
+                $this->assertContains($rules, array_column($scraped, $name));
+            }
+        }
     }
 
     /**
@@ -369,6 +458,123 @@ final class ConditionAssertionsTest extends TestCase
         $this->assertSame(['$m'], array_keys($cached[0]));
         $this->assertSame('non-empty-string', (string) $cached[0]['$m'][0][0]);
         $this->assertFalse(self::psalmReadsThem());
+    }
+
+    /**
+     * What Psalm reads of the pattern is written beside the plugin's own,
+     * but what it reads of the argument the plugin types: from 7.39 on,
+     * Psalm types $m from the groups of the pattern, and one variable would
+     * hold two types, of which Psalm keeps the last.
+     * preg_match('/^(\d+)$/D', '42', $m) -> 1, $m = ['42', '42'] (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_cache_nothing_psalm_reads_of_the_argument_the_plugin_types(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42', $m));
+        $this->assertSame(['42', '42'], $m);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+        $shape = new IsType(PsalmTypes::parse('array{0: non-empty-string, 1: non-empty-string}')->getSingleAtomic());
+
+        ConditionAssertions::cache($analyzer, null, $call, [new Possibilities(2, [$shape])], null, $call->getArgs()[2]->value);
+
+        $cached = PsalmInternals::cachedAssertions($analyzer, $call);
+        $this->assertNotNull($cached);
+        // Up to 7.10, Psalm reads nothing of the pattern itself; from 7.11 on, the characters of the subject.
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [['$m']] : [['$m'], ['$s']], array_map(array_keys(...), $cached));
+        $this->assertSame([[$shape]], $cached[0]['$m']);
+    }
+
+    /**
+     * Where the plugin types another argument, the subject, what Psalm
+     * reads of $m is left out all the same: from 7.39 on, its groups, which
+     * would stand in place of the stub's type.
+     * preg_match('/^(\d+)$/D', '42', $m) -> 1, $m = ['42', '42'] (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_cache_no_group_psalm_reads_beside_another_argument_the_plugin_types(): void
+    {
+        $this->assertSame(1, preg_match('/^(\d+)$/D', '42', $m));
+        $this->assertSame(['42', '42'], $m);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/^(\d+)$/D', new Variable('s'));
+        $nonEmpty = new IsType(new TNonEmptyString());
+
+        ConditionAssertions::cache($analyzer, null, $call, [new Possibilities(1, [$nonEmpty])], null);
+
+        $cached = PsalmInternals::cachedAssertions($analyzer, $call);
+        $this->assertNotNull($cached);
+        $this->assertSame(PsalmRun::readsPregMatchAssertionsAsItsOwn() ? [['$s']] : [['$s'], ['$s']], array_map(array_keys(...), $cached));
+        $this->assertSame([[$nonEmpty]], $cached[0]['$s']);
+    }
+
+    /**
+     * Psalm 7.39 and later read the $m of a call themselves, from the
+     * groups of its pattern; no release reads anything of a variable the
+     * call does not name.
+     * preg_match('/(x)/', 'x', $m) -> 1, $m = ['x', 'x'] (PHP 8.4.28).
+     */
+    #[Test]
+    public function test_condition_assertions_tell_whether_psalm_reads_the_variable_itself(): void
+    {
+        $this->assertSame(1, preg_match('/(x)/', 'x', $m));
+        $this->assertSame(['x', 'x'], $m);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(x)/', new Variable('s'));
+
+        $this->assertSame(PsalmRun::readsTheGroupsOfAPatternItself(), ConditionAssertions::psalmReads($analyzer, null, $call, '$m'));
+        $this->assertFalse(ConditionAssertions::psalmReads($analyzer, null, $call, '$other'));
+    }
+
+    /**
+     * @return iterable<string, array{comparison: \Closure(Expr): Expr, read: bool}>
+     */
+    public static function provideComparisonsOfACall(): iterable
+    {
+        $true = static fn (): ConstFetch => new ConstFetch(new Name('true'));
+        $false = static fn (): ConstFetch => new ConstFetch(new Name('false'));
+
+        yield '1 === call' => ['comparison' => static fn (Expr $call): Expr => new Identical(new Int_(1), $call), 'read' => true];
+        yield 'call === 1' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, new Int_(1)), 'read' => true];
+        yield '1 !== call' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical(new Int_(1), $call), 'read' => true];
+        yield '1 == call' => ['comparison' => static fn (Expr $call): Expr => new Equal(new Int_(1), $call), 'read' => true];
+        yield 'call != 1' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, new Int_(1)), 'read' => true];
+        yield 'call == true' => ['comparison' => static fn (Expr $call): Expr => new Equal($call, $true()), 'read' => true];
+        yield 'call != true' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, $true()), 'read' => true];
+        yield 'call == false' => ['comparison' => static fn (Expr $call): Expr => new Equal($call, $false()), 'read' => true];
+        yield 'call != false' => ['comparison' => static fn (Expr $call): Expr => new NotEqual($call, $false()), 'read' => true];
+        yield 'call > 0' => ['comparison' => static fn (Expr $call): Expr => new Greater($call, new Int_(0)), 'read' => false];
+        yield '0 < call' => ['comparison' => static fn (Expr $call): Expr => new Smaller(new Int_(0), $call), 'read' => false];
+        yield 'call >= 1' => ['comparison' => static fn (Expr $call): Expr => new GreaterOrEqual($call, new Int_(1)), 'read' => false];
+        yield 'call < 1' => ['comparison' => static fn (Expr $call): Expr => new Smaller($call, new Int_(1)), 'read' => false];
+        yield 'call === 0' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, new Int_(0)), 'read' => false];
+        yield 'call !== 0' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical($call, new Int_(0)), 'read' => false];
+        yield 'call === false' => ['comparison' => static fn (Expr $call): Expr => new Identical($call, $false()), 'read' => false];
+        yield 'false !== call' => ['comparison' => static fn (Expr $call): Expr => new NotIdentical($false(), $call), 'read' => false];
+    }
+
+    /**
+     * Psalm 7.39 and later read the groups of a preg_match() call through
+     * a comparison with 1 and through a loose one with a boolean, never
+     * through a comparison with 0 or a strict one with false, which tell
+     * nothing of a match: Psalm itself says which.
+     *
+     * @param \Closure(Expr): Expr $comparison
+     */
+    #[Test]
+    #[DataProvider('provideComparisonsOfACall')]
+    public function test_condition_assertions_tell_what_psalm_reads_of_matches_through_a_comparison(\Closure $comparison, bool $read): void
+    {
+        // The call returns 1 or 0, which every comparison here tells apart or does not.
+        $this->assertSame(1, preg_match('/(x)/', 'x', $m));
+        $this->assertSame(['x', 'x'], $m);
+        $this->assertSame(0, preg_match('/(x)/', 'y', $m));
+        $this->assertSame([], $m);
+        $analyzer = self::analyzer();
+        $call = self::typedCall($analyzer, '/(x)/', new Variable('s'));
+        $analyzer->getNodeTypeProvider()->setType($call, Type::parseString('0|1|false'));
+
+        $this->assertSame($read && PsalmRun::readsTheGroupsOfAPatternItself(), ConditionAssertions::psalmReads($analyzer, null, $comparison($call), '$m'));
     }
 
     /**

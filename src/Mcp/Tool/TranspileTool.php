@@ -46,10 +46,15 @@ final class TranspileTool extends AbstractTool
             return ToolResult::failure('The "python_version" argument must be a Python release, as "3.11".', 'usage');
         }
 
+        $rustRegexVersion = $arguments['rust_regex_version'] ?? null;
+        if (null !== $rustRegexVersion && !\is_string($rustRegexVersion)) {
+            return ToolResult::failure('The "rust_regex_version" argument must be a release of the regex crate, as "1.10".', 'usage');
+        }
+
         try {
-            $options = new TranspileOptions(pythonVersion: $pythonVersion);
+            $options = new TranspileOptions(pythonVersion: $pythonVersion, rustRegexVersion: $rustRegexVersion);
         } catch (InvalidRegexOptionException $e) {
-            return ToolResult::failure(strtr($e->getMessage(), ['"pythonVersion"' => '"python_version"']), 'usage');
+            return ToolResult::failure(strtr($e->getMessage(), ['"pythonVersion"' => '"python_version"', '"rustRegexVersion"' => '"rust_regex_version"']), 'usage');
         }
         $judged = $this->regex($arguments);
         if ($judged instanceof ToolResult) {

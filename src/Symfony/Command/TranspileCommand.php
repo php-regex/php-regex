@@ -44,6 +44,7 @@ final class TranspileCommand extends Command
             ConsoleIo::argument($input, 'pattern'),
             ConsoleIo::option($input, 'dialect'),
             ConsoleIo::option($input, 'python-version'),
+            ConsoleIo::option($input, 'rust-regex-version'),
             ConsoleIo::option($input, 'format'),
             $this->target->resolver(),
             ConsoleIo::context($output),

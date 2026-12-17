@@ -800,7 +800,7 @@
   // apart — under one count, the second paste was never replayed where the
   // first was.
   function requestKey(request) {
-    var fields = ['mode', 'dialect', 'pythonVersion', 'width', 'compact', 'purpose', 'function', 'replacement', 'limit', 'with', 'code'].map(function (name) {
+    var fields = ['mode', 'dialect', 'pythonVersion', 'rustRegexVersion', 'width', 'compact', 'purpose', 'function', 'replacement', 'limit', 'with', 'code'].map(function (name) {
       return request[name] === undefined ? '' : String(request[name]);
     });
     return request.type + '\u0000' + request.version + '\u0000' + request.regex + '\u0000' + (request.subject || '') + '\u0000' + (request.index === undefined ? '' : request.index) + '\u0000' + fields.join('\u0000') + '\u0000' + (request.flags ? request.flags.join(',') : '') + '\u0000' + (request.subjects ? JSON.stringify(request.subjects) : '');
@@ -3213,6 +3213,9 @@
   // The names the transpile commands print after "Dialect:".
   var TARGET_LABELS = { js: 'JavaScript', html: 'HTML pattern attribute', python: 'Python', go: 'Go', rust: 'Rust' };
   var PYTHON_VERSIONS = ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13'];
+  // The releases of the regex crate a pattern is written for: the newest
+  // needs nothing written around, an older one shows what it does.
+  var RUST_REGEX_VERSIONS = ['1.9', '1.10', '1.11', '1.12', '1.13', '1.13.2'];
 
   // A first visit opens on the tree; a tab the visitor chose is opened
   // again, and anything else the key holds falls back to the tree.
@@ -3226,7 +3229,7 @@
   var toolAnswers = {};    // tool -> { key, payload, request }: the last answer each tab holds
   var toolSettings = {
     redos: { mode: 'theoretical' },
-    transpile: { target: 'js', pythonVersion: '3.11' },
+    transpile: { target: 'js', pythonVersion: '3.11', rustRegexVersion: '1.13.2' },
     format: { width: 80, fit: false, compact: false }, // the driver's own width, unless the field's is asked for
   };
   var lastHotspots = null; // the verdict's hotspots lit in the pattern field, for the current regex
@@ -3250,6 +3253,7 @@
         // "target" is the engine's word in a request: the dialect has its own.
         request.dialect = toolSettings.transpile.target;
         request.pythonVersion = toolSettings.transpile.target === 'python' ? toolSettings.transpile.pythonVersion : '';
+        request.rustRegexVersion = toolSettings.transpile.target === 'rust' ? toolSettings.transpile.rustRegexVersion : '';
         break;
       case 'format':
         request.width = formatWidth();
@@ -3810,20 +3814,26 @@
     });
     row.appendChild(label);
     row.appendChild(select);
-    if (toolSettings.transpile.target === 'python') {
-      var versionLabel = text('label', null, 'Python');
-      versionLabel.htmlFor = 'pg-transpile-python';
+    // Python and Rust are written for a release: its list stands beside
+    // the dialect while that dialect is the one chosen.
+    var release = {
+      python: { label: 'Python', setting: 'pythonVersion', versions: PYTHON_VERSIONS, id: 'pg-transpile-python' },
+      rust: { label: 'Rust regex', setting: 'rustRegexVersion', versions: RUST_REGEX_VERSIONS, id: 'pg-transpile-rust' },
+    }[toolSettings.transpile.target];
+    if (release) {
+      var versionLabel = text('label', null, release.label);
+      versionLabel.htmlFor = release.id;
       var version = document.createElement('select');
-      version.id = 'pg-transpile-python';
-      PYTHON_VERSIONS.forEach(function (value) {
+      version.id = release.id;
+      release.versions.forEach(function (value) {
         var option = document.createElement('option');
         option.value = value;
         option.textContent = value;
-        option.selected = value === toolSettings.transpile.pythonVersion;
+        option.selected = value === toolSettings.transpile[release.setting];
         version.appendChild(option);
       });
       version.addEventListener('change', function () {
-        toolSettings.transpile.pythonVersion = version.value;
+        toolSettings.transpile[release.setting] = version.value;
         settingMoved('transpile');
       });
       row.appendChild(versionLabel);

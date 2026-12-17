@@ -24,6 +24,10 @@ CHANGELOG
    `regex:explain` prints the explanation alone, without the optimization,
    ReDoS, lint and sample blocks (`vendor/bin/regex analyze` prints them for
    one pattern), loses `--highlight`, and takes `--format=json`.
+ * `regex:transpile --rust-regex-version=<x.y[.z]>` names the oldest
+   release of Rust's `regex` crate the pattern runs on, from 1.9 on, as
+   `--python-version` names Python's: 1.9 when left out, and a release
+   that names none is a usage error.
  * The `Regex` facade reads the cache through `cache()` and `cacheStats()`,
    as the toolkit's `Regex` does, where 1.x said `getCache()` and
    `getCacheStats()`.

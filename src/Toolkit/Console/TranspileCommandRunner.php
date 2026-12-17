@@ -64,13 +64,14 @@ final class TranspileCommandRunner
             ->addArgument('pattern', InputArgument::REQUIRED, 'The regex pattern, delimiters and flags included')
             ->addOption('dialect', 'd', InputOption::VALUE_OPTIONAL, 'Dialect ('.implode(', ', Dialect::names()).')', 'js')
             ->addOption('python-version', null, InputOption::VALUE_REQUIRED, 'The Python release the pattern runs on (3.11 carries atomic groups)')
+            ->addOption('rust-regex-version', null, InputOption::VALUE_REQUIRED, 'The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format (console, json)', 'console');
     }
 
     /**
      * @param \Closure(bool, ConsoleContext): (TargetRange|CommandResult) $target resolves the target; told whether the command line asked for JSON
      */
-    public static function run(?string $pattern, ?string $dialect, ?string $pythonVersion, ?string $format, \Closure $target, ConsoleContext $console): CommandResult
+    public static function run(?string $pattern, ?string $dialect, ?string $pythonVersion, ?string $rustRegexVersion, ?string $format, \Closure $target, ConsoleContext $console): CommandResult
     {
         $format ??= 'console';
         if (!\in_array(strtolower($format), self::FORMATS, true)) {
@@ -93,10 +94,19 @@ final class TranspileCommandRunner
             return CommandResult::usage(CommandScreen::invalidValue('dialect', $dialect, CommandScreen::choices(Dialect::names())), $json, $console);
         }
 
+        $pythonVersion = '' === (string) $pythonVersion ? null : $pythonVersion;
+        $rustRegexVersion = '' === (string) $rustRegexVersion ? null : $rustRegexVersion;
+
         try {
-            $options = new TranspileOptions(pythonVersion: '' === (string) $pythonVersion ? null : $pythonVersion);
+            new TranspileOptions(pythonVersion: $pythonVersion);
         } catch (InvalidRegexOptionException) {
             return CommandResult::usage(CommandScreen::invalidValue('python-version', (string) $pythonVersion, 'a Python release, as 3.11 or 3.11.4'), $json, $console);
+        }
+
+        try {
+            $options = new TranspileOptions(pythonVersion: $pythonVersion, rustRegexVersion: $rustRegexVersion);
+        } catch (InvalidRegexOptionException) {
+            return CommandResult::usage(CommandScreen::invalidValue('rust-regex-version', (string) $rustRegexVersion, 'a release of the regex crate from 1.9 on, as 1.10 or 1.13.2'), $json, $console);
         }
 
         $range = $target($json, $console);

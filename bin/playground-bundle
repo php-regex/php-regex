@@ -355,7 +355,7 @@ function defaultData(array $files): array
     $request = static fn (string $type, array $fields = []): array => ['type' => $type, 'regex' => DEFAULT_REGEX, 'version' => $version] + $fields;
     $tools = [
         'redos' => $request('redos', ['mode' => 'theoretical']),
-        'transpile' => $request('transpile', ['dialect' => 'js', 'pythonVersion' => '']),
+        'transpile' => $request('transpile', ['dialect' => 'js', 'pythonVersion' => '', 'rustRegexVersion' => '']),
         'samples' => $request('samples'),
         'format' => $request('format', ['width' => 80, 'compact' => false]),
     ];

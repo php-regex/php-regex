@@ -226,7 +226,7 @@ tasks:
       - task: phpcs
       - task: cache-version
       - task: phplint
-      - task: phpunit
+      - task: paratest
       - task: phpstan
       - task: deptrac
 

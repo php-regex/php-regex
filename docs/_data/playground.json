@@ -18,7 +18,8 @@
                 "regex": "/^(?\u003Cdate\u003E\\d{4})-(\\d{2})-(\\d{2})$/m",
                 "version": "8.4",
                 "dialect": "js",
-                "pythonVersion": ""
+                "pythonVersion": "",
+                "rustRegexVersion": ""
             },
             "samples": {
                 "type": "samples",

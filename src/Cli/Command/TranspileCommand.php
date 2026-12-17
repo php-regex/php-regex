@@ -52,9 +52,10 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
         return new Options(Arguments::Pattern, [
             Option::value('--dialect', '<dialect>', 'Dialect (js, html, python, go, rust)', ['-d']),
             Option::value('--python-version', '<x.y>', 'The Python release the pattern runs on (3.11 carries atomic groups)'),
+            Option::value('--rust-regex-version', '<x.y[.z]>', 'The release of the regex crate the pattern runs on (1.9 when left out; 1.13.2 needs nothing written around)'),
             Option::value('--format', '<format>', 'Output format (console, json)'),
             Option::flag('--json', 'Same as --format=json'),
-        ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--format=console|json]\n");
+        ], "Usage: regex transpile <pattern> [--dialect=js|html|python|go|rust] [--python-version=<x.y>] [--rust-regex-version=<x.y[.z]>] [--format=console|json]\n");
     }
 
     public function run(Input $input, Output $output): int
@@ -68,6 +69,7 @@ final class TranspileCommand extends AbstractCommand implements JsonCommandInter
             $parsed->argument(),
             $parsed->value('--dialect') ?? 'js',
             $parsed->value('--python-version'),
+            $parsed->value('--rust-regex-version'),
             JsonRequest::requested($input->args),
             $this->targetResolver($input, $output),
             self::console($input, $output),

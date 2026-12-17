@@ -15,10 +15,12 @@ namespace PHPRegex\Tests\Integration\Bridge\Psalm;
 
 use Composer\InstalledVersions;
 use Composer\Semver\VersionParser;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PHPRegex\Psalm\CallAssertions;
 use PHPRegex\Psalm\CallbackParameters;
 use PHPRegex\Psalm\PsalmInternals;
 use PHPUnit\Framework\Attributes\Test;
@@ -150,6 +152,26 @@ final class PsalmInternalsTest extends TestCase
         $this->assertNull($analyzer->node_data->getAssertions($call));
         $analyzer->node_data->setAssertions($call, [['$m' => [[new Truthy()]]]]);
         $this->assertNull(PsalmInternals::cachedAssertions($analyzer, $call));
+    }
+
+    /**
+     * A call the plugin types asserts nothing once the internals moved, and
+     * tells its caller so: what goes with the assertion, as the type
+     * $matches has past a loop, is written only where one was set.
+     */
+    #[Test]
+    public function test_psalm_internals_moved_leave_a_typed_call_asserting_nothing(): void
+    {
+        $analyzer = self::analyzer();
+        $call = new FuncCall(new Name('preg_match'), [new Arg(new String_('/(x)/')), new Arg(new Variable('s')), new Arg(new Variable('m'))]);
+        $holds = [new Possibilities(2, [new Truthy()])];
+
+        self::forceAvailable(false);
+        $this->assertFalse(CallAssertions::assertOnMatch($analyzer, null, $call, $holds, $holds));
+        $this->assertFalse(CallAssertions::assertOnResult($analyzer, null, $call, $holds, $holds));
+
+        self::forceAvailable(null);
+        $this->assertTrue(CallAssertions::assertOnResult($analyzer, null, $call, $holds, $holds));
     }
 
     /**

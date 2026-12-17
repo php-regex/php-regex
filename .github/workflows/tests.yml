@@ -198,12 +198,16 @@ jobs:
     # by subject. The engines are pinned here, as the test fails where one
     # is missing: Go's regexp comes with Go, and Rust's regex with the
     # crate rust/Cargo.lock names, which Cargo builds under --locked.
+    # What a release of the crate changes in a pattern is run in the older
+    # releases too: rust-1.9.6/Cargo.lock and rust-1.13.0/Cargo.lock name
+    # them as a project locked them on their day, and Cargo builds each
+    # under --locked as well.
     # The runner is pinned too: the PHP a newer image installs bundles a
     # newer PCRE2 (10.46 where this had 10.42), whose Unicode tables and
     # case folding answer ten corpus patterns differently than the engines
     # the transpiler writes for. Moving to it is the oracle's decision to
     # make, not the runner's.
-    name: Transpiler oracle (Node 24, Python 3.13, Go 1.24, Rust regex 1.13)
+    name: Transpiler oracle (Node 24, Python 3.13, Go 1.24, Rust regex 1.9.6, 1.13.0 and 1.13.2)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 

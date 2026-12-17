@@ -244,6 +244,7 @@ final class CommandParityTest extends LaravelTestCase
         yield 'compare, a format in capitals' => ['command' => 'compare', 'arguments' => ['/a/', '/b/'], 'options' => ['--format' => 'Xml'], 'message' => "Invalid value for --format: 'Xml'. Use console or json."];
         yield 'transpile, a format in capitals' => ['command' => 'transpile', 'arguments' => ['/a/'], 'options' => ['--format' => 'YAML'], 'message' => "Invalid value for --format: 'YAML'. Use console or json."];
         yield 'transpile, a Python version' => ['command' => 'transpile', 'arguments' => ['/a/'], 'options' => ['--dialect' => 'python', '--python-version' => 'three'], 'message' => "Invalid value for --python-version: 'three'. Use a Python release, as 3.11 or 3.11.4."];
+        yield 'transpile, a release of the regex crate' => ['command' => 'transpile', 'arguments' => ['/a/'], 'options' => ['--dialect' => 'rust', '--rust-regex-version' => '1.8'], 'message' => "Invalid value for --rust-regex-version: '1.8'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2."];
     }
 
     /**
