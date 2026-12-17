@@ -109,6 +109,30 @@ final class ExtractionWarningTest extends LaravelTestCase
         PHPRegexServiceProvider::extraction($this->application());
     }
 
+    /**
+     * The console format says the warning in its banner, under the target,
+     * once, before the report.
+     */
+    #[Test]
+    public function test_the_console_says_the_warning_in_its_banner(): void
+    {
+        $project = $this->makeProject(['app/Check.php' => "<?php\n\npreg_match('/fine/', \$s);\n"]);
+        $this->application()->setBasePath($project);
+        config(['php-regex.extraction' => ['functions' => ['x#a']]]);
+
+        $status = Artisan::call('regex:lint', [
+            'paths' => [$project.'/app'],
+            '--no-routes' => true,
+            '--no-validators' => true,
+            '--jobs' => '1',
+        ]);
+        $output = Artisan::output();
+
+        $this->assertSame(0, $status, $output);
+        $this->assertMatchesRegularExpression('/^Target +: .+\R(?:Processes +: .+\R)?(?:Note: .+\R)*Warning: Malformed pattern function "x#a", ignored\.\R\R/m', $output);
+        $this->assertSame(1, substr_count($output, 'Warning: Malformed pattern function'));
+    }
+
     #[Test]
     public function test_other_formats_say_the_warning_on_stderr(): void
     {

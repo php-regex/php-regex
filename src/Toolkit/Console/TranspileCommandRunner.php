@@ -28,7 +28,7 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * The transpile command, whatever runs it: the regex binary, regex:transpile
- * in a Symfony application. It writes a valid pattern in
+ * in a Symfony or a Laravel application. It writes a valid pattern in
  * another dialect, with what the other engine reads differently.
  *
  * @internal

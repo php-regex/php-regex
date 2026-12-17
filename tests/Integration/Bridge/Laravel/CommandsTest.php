@@ -13,10 +13,10 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
-use PHPUnit\Framework\Attributes\Test;
-use PHPRegex\Laravel\PHPRegexServiceProvider;
-use PHPRegex\Laravel\Facades\Regex;
 use Illuminate\Support\Facades\Route;
+use PHPRegex\Laravel\Facades\Regex;
+use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests for Laravel Artisan commands.
@@ -26,11 +26,11 @@ final class CommandsTest extends LaravelTestCase
     #[Test]
     public function test_explain_command_explains_pattern(): void
     {
-        $this->command('regex:explain', ['pattern' => '/^[a-z]+$/'])
-            ->assertSuccessful()
-            ->expectsOutputToContain('Pattern Explanation')
-            ->expectsOutputToContain('Pattern:')
-            ->expectsOutputToContain('Explanation:');
+        [$exitCode, $output] = $this->runCommand('regex:explain', ['pattern' => '/^[a-z]+$/']);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('[1/2] Pattern', $output);
+        $this->assertStringContainsString('[2/2] Explanation', $output);
+        $this->assertStringContainsString('Anchor: the start of the subject', $output);
     }
 
     #[Test]
@@ -38,13 +38,14 @@ final class CommandsTest extends LaravelTestCase
     {
         $this->command('regex:explain', ['pattern' => '/^[a-z]+$/', '--format' => 'console'])
             ->assertSuccessful()
-            ->expectsOutputToContain('Explanation:');
+            ->expectsOutputToContain('[2/2] Explanation');
         $this->command('regex:explain', ['pattern' => '/^[a-z]+$/', '--format' => 'html'])
             ->assertSuccessful()
-            ->expectsOutputToContain('Explanation:');
+            ->expectsOutputToContain('<div class="regex-explain">')
+            ->doesntExpectOutputToContain('[2/2] Explanation');
         $this->command('regex:explain', ['pattern' => '/^[a-z]+$/', '--format' => 'text'])
             ->assertExitCode(2)
-            ->expectsOutputToContain("Invalid format 'text'. Supported formats: console, html");
+            ->expectsOutputToContain("Error: Invalid value for --format: 'text'. Use console, html or json.");
     }
 
     #[Test]
@@ -52,7 +53,7 @@ final class CommandsTest extends LaravelTestCase
     {
         $this->command('regex:explain', ['pattern' => '/^(unclosed/'])
             ->assertFailed()
-            ->expectsOutputToContain('Invalid regex pattern');
+            ->expectsOutputToContain('FAIL Invalid pattern: ');
     }
 
     #[Test]
@@ -64,7 +65,7 @@ final class CommandsTest extends LaravelTestCase
             '--method' => 'equivalence',
         ])
             ->assertSuccessful()
-            ->expectsOutputToContain('EQUIVALENT');
+            ->expectsOutputToContain('PASS Patterns are mathematically equivalent.');
     }
 
     #[Test]
@@ -76,19 +77,24 @@ final class CommandsTest extends LaravelTestCase
             '--method' => 'equivalence',
         ])
             ->assertFailed()
-            ->expectsOutputToContain('NOT EQUIVALENT');
+            ->expectsOutputToContain('FAIL Patterns are different.');
     }
 
     #[Test]
     public function test_compare_command_shows_counterexample(): void
     {
-        $this->command('regex:compare', [
+        // Oracle: "a" is the first pattern's string alone, "A" the second's.
+        $this->assertSame([1, 0], [preg_match('/^(?:[a-z]+)$/', 'a'), preg_match('/^(?:[A-Z]+)$/', 'a')]);
+        $this->assertSame([0, 1], [preg_match('/^(?:[a-z]+)$/', 'A'), preg_match('/^(?:[A-Z]+)$/', 'A')]);
+
+        [$exitCode, $output] = $this->runCommand('regex:compare', [
             'pattern1' => '/[a-z]+/',
             'pattern2' => '/[A-Z]+/',
             '--method' => 'equivalence',
-        ])
-            ->assertFailed()
-            ->expectsOutputToContain('Counterexample');
+        ]);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Pattern 1 only : "a"', $output);
+        $this->assertStringContainsString('Pattern 2 only : "A"', $output);
     }
 
     /**
@@ -128,7 +134,7 @@ final class CommandsTest extends LaravelTestCase
             '--method' => 'subset',
         ])
             ->assertSuccessful()
-            ->expectsOutputToContain('EQUIVALENT  The patterns match the same strings: a subset, not a strict one.')
+            ->expectsOutputToContain('PASS Patterns are equivalent: a subset, not a strict one.')
             ->doesntExpectOutputToContain('strict subset');
     }
 
@@ -153,19 +159,19 @@ final class CommandsTest extends LaravelTestCase
             'pattern2' => '/valid/',
         ])
             ->assertFailed()
-            ->expectsOutputToContain('Invalid first pattern');
+            ->expectsOutputToContain('FAIL Invalid pattern 1: ');
     }
 
     #[Test]
     public function test_transpile_command_transpiles_to_javascript(): void
     {
-        $this->command('regex:transpile', [
+        [$exitCode, $output] = $this->runCommand('regex:transpile', [
             'pattern' => '/^[a-z]+$/',
             '--dialect' => 'javascript',
-        ])
-            ->assertSuccessful()
-            ->expectsOutputToContain('Pattern Transpilation')
-            ->expectsOutputToContain('Transpiled (JavaScript):');
+        ]);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('[2/2] Transpilation', $output);
+        $this->assertStringContainsString('PASS Transpiled to JavaScript.', $output);
     }
 
     #[Test]
@@ -187,8 +193,8 @@ final class CommandsTest extends LaravelTestCase
             'pattern' => '/test/',
             '--dialect' => 'invalid',
         ])
-            ->assertFailed()
-            ->expectsOutputToContain('Invalid dialect');
+            ->assertExitCode(2)
+            ->expectsOutputToContain("Error: Invalid value for --dialect: 'invalid'. Use javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust or rs.");
     }
 
     #[Test]

@@ -39,9 +39,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString("Warnings:\n  ⚠ Converted octal escape to hex/Unicode escape for JavaScript.\n", $output);
-        $this->assertStringContainsString(' PARTIAL  Pattern transpiled with limitations.', $output);
-        $this->assertStringNotContainsString('COMPATIBLE', $output);
+        $this->assertStringContainsString("      WARN Transpiled to JavaScript with 1 warning.\n      Literal     : /a\\x3F/\n      Constructor : new RegExp(\"a\\\\x3F\", \"\")\n      Warning     : Converted octal escape to hex/Unicode escape for JavaScript.\n", $output);
+        $this->assertStringNotContainsString('PASS', $output);
     }
 
     /**
@@ -61,7 +60,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString(':'."\n  ".$literal."\n", $output);
+        $this->assertStringContainsString("\n      Literal     : ".$literal."\n", $output);
         $this->assertStringNotContainsString('(flags:', $output);
     }
 
@@ -87,26 +86,26 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString("Warnings:\n  ⚠ Without the u flag \"\\S\" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.\n", $output);
-        $this->assertStringContainsString(' PARTIAL  Pattern transpiled with limitations.', $output);
+        $this->assertStringContainsString("      WARN Transpiled to JavaScript with 1 warning.\n", $output);
+        $this->assertStringContainsString("\n      Warning     : Without the u flag \"\\S\" at offset 1 takes one byte in PCRE and one character in this target, so the two differ on a subject holding a character outside ASCII; under u, for UTF-8 subjects, they agree. Add u.\n", $output);
 
         $status = Artisan::call('regex:transpile', ['pattern' => '/^\S$/u', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString(' COMPATIBLE  Pattern transpiled successfully.', $output);
-        $this->assertStringNotContainsString('Warnings:', $output);
+        $this->assertStringContainsString("      PASS Transpiled to JavaScript.\n", $output);
+        $this->assertStringNotContainsString('Warning ', $output);
     }
 
     #[Test]
-    public function test_console_calls_a_translation_without_warnings_compatible(): void
+    public function test_console_passes_a_translation_without_warnings(): void
     {
         $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'javascript']);
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString(' COMPATIBLE  Pattern transpiled successfully.', $output);
-        $this->assertStringNotContainsString('Warnings:', $output);
+        $this->assertStringContainsString("      PASS Transpiled to JavaScript.\n", $output);
+        $this->assertStringNotContainsString('Warning ', $output);
     }
 
     #[Test]
@@ -115,7 +114,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a++a/', '--dialect' => 'javascript']);
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('Transpilation failed: Possessive quantifiers are not supported in JavaScript.', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString("      FAIL Transpile failed: Possessive quantifiers are not supported in JavaScript.\n      Offset : 0\n", Newlines::lf(Artisan::output()));
     }
 
     #[Test]
@@ -134,12 +133,15 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a+b/', '--dialect' => 'js']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('Transpiled (JavaScript):', Newlines::lf(Artisan::output()));
+        $output = Newlines::lf(Artisan::output());
+
+        $this->assertStringContainsString("\nDialect : JavaScript\n", $output);
+        $this->assertStringContainsString('PASS Transpiled to JavaScript.', $output);
     }
 
     /**
-     * The translation is headed by the dialect's display name, the pair of
-     * "Source (PCRE):": "Target" is the PHP and the PCRE2 a pattern is
+     * The dialect is named by its display name, in the banner's Dialect row
+     * and in the verdict: "Target" is the PHP and the PCRE2 a pattern is
      * checked for.
      */
     #[Test]
@@ -150,8 +152,10 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString("Source (PCRE):\n  /\\d{4}/\n\n".$heading."\n", $output);
-        $this->assertStringNotContainsString('Target', $output);
+        $this->assertStringContainsString("\nDialect : ".$heading."\n", $output);
+        $this->assertStringContainsString("  [1/2] Pattern\n      \u{2192} /\\d{4}/\n", $output);
+        $this->assertStringContainsString('      PASS Transpiled to '.$heading.".\n", $output);
+        $this->assertMatchesRegularExpression('/^Target  : PHP /m', $output);
     }
 
     /**
@@ -159,11 +163,11 @@ final class TranspileCommandOutputTest extends LaravelTestCase
      */
     public static function provideDialects(): iterable
     {
-        yield 'JavaScript' => ['dialect' => 'js', 'heading' => 'Transpiled (JavaScript):'];
-        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'heading' => 'Transpiled (HTML pattern attribute):'];
-        yield 'Python' => ['dialect' => 'python', 'heading' => 'Transpiled (Python):'];
-        yield 'Go' => ['dialect' => 'go', 'heading' => 'Transpiled (Go):'];
-        yield 'Rust' => ['dialect' => 'rust', 'heading' => 'Transpiled (Rust):'];
+        yield 'JavaScript' => ['dialect' => 'js', 'heading' => 'JavaScript'];
+        yield 'the HTML pattern attribute' => ['dialect' => 'html', 'heading' => 'HTML pattern attribute'];
+        yield 'Python' => ['dialect' => 'python', 'heading' => 'Python'];
+        yield 'Go' => ['dialect' => 'go', 'heading' => 'Go'];
+        yield 'Rust' => ['dialect' => 'rust', 'heading' => 'Rust'];
     }
 
     #[Test]
@@ -173,7 +177,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString("Invalid dialect 'ruby'. Supported dialects: javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust, rs", $output);
+        $this->assertSame("Error: Invalid value for --dialect: 'ruby'. Use ".implode(', ', \array_slice(Dialect::names(), 0, -1)).' or '.implode('', \array_slice(Dialect::names(), -1)).".\n", $output);
+        $this->assertStringContainsString('Use javascript, js, html_pattern, html-pattern, html, python, py, go, golang, rust or rs.', $output);
     }
 
     #[Test]
@@ -184,8 +189,8 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(2, $status);
-        $this->assertStringContainsString('Invalid value for --format: xml. Use console or json.', $output);
-        $this->assertStringNotContainsString('Transpiled (', $output);
+        $this->assertSame("Error: Invalid value for --format: 'xml'. Use console or json.\n", $output);
+        $this->assertStringNotContainsString('Transpiled', $output);
     }
 
     #[Test]
@@ -194,7 +199,7 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $status = Artisan::call('regex:transpile', ['pattern' => '/a/', '--format' => 'Console']);
 
         $this->assertSame(0, $status);
-        $this->assertStringContainsString('Transpiled (JavaScript):', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString('PASS Transpiled to JavaScript.', Newlines::lf(Artisan::output()));
     }
 
     #[Test]
@@ -262,10 +267,10 @@ final class TranspileCommandOutputTest extends LaravelTestCase
         $this->assertStringNotContainsString('Before 1.13.1', $newest);
 
         $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.8']));
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.8" given.', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.8'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", Newlines::lf(Artisan::output()));
         $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'python', '--rust-regex-version' => 'one']));
         $this->assertSame(2, Artisan::call('regex:transpile', ['pattern' => '/a/', '--dialect' => 'rust', '--rust-regex-version' => '1.010']));
-        $this->assertStringContainsString('"rustRegexVersion" must be a release of the regex crate from 1.9 on, as "1.10" or "1.13.2", "1.010" given.', Newlines::lf(Artisan::output()));
+        $this->assertStringContainsString("Invalid value for --rust-regex-version: '1.010'. Use a release of the regex crate from 1.9 on, as 1.10 or 1.13.2.", Newlines::lf(Artisan::output()));
     }
 
     protected function getPackageProviders($app): array

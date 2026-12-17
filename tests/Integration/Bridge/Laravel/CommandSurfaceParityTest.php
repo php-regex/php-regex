@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
-use PHPUnit\Framework\Attributes\Test;
 use Illuminate\Contracts\Console\Kernel;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * The Artisan commands take the options the CLI and the Symfony console
@@ -30,10 +30,10 @@ final class CommandSurfaceParityTest extends LaravelTestCase
             ->assertSuccessful()
             ->expectsOutputToContain('No intersection found. These regexes are disjoint.');
 
-        $this->command('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/'])
-            ->assertFailed()
-            ->expectsOutputToContain('Conflict detected!')
-            ->expectsOutputToContain('Example:');
+        [$exitCode, $output] = $this->runCommand('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/']);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Conflict detected!', $output);
+        $this->assertStringContainsString('Example : "edit"', $output);
     }
 
     #[Test]
@@ -43,10 +43,10 @@ final class CommandSurfaceParityTest extends LaravelTestCase
             ->assertSuccessful()
             ->expectsOutputToContain('Pattern 1 is a strict subset of Pattern 2.');
 
-        $this->command('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', '--method' => 'subset'])
-            ->assertFailed()
-            ->expectsOutputToContain('Pattern 1 allows strings that Pattern 2 forbids.')
-            ->expectsOutputToContain('Counterexample:');
+        [$exitCode, $output] = $this->runCommand('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', '--method' => 'subset']);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Pattern 1 allows strings that Pattern 2 forbids.', $output);
+        $this->assertStringContainsString('Counterexample : ', $output);
     }
 
     #[Test]
@@ -54,7 +54,7 @@ final class CommandSurfaceParityTest extends LaravelTestCase
     {
         $this->command('regex:compare', ['pattern1' => '/[0-9]+/', 'pattern2' => '/\d+/', '--method' => 'equivalence'])
             ->assertSuccessful()
-            ->expectsOutputToContain('EQUIVALENT');
+            ->expectsOutputToContain('PASS Patterns are mathematically equivalent.');
     }
 
     #[Test]
@@ -62,7 +62,7 @@ final class CommandSurfaceParityTest extends LaravelTestCase
     {
         $this->command('regex:compare', ['pattern1' => '/a/', 'pattern2' => '/b/', '--method' => 'union'])
             ->assertExitCode(2)
-            ->expectsOutputToContain("Invalid method 'union'. Supported: intersection, subset, equivalence");
+            ->expectsOutputToContain("Error: Invalid value for --method: 'union'. Use intersection, subset or equivalence.");
     }
 
     #[Test]
@@ -101,36 +101,20 @@ final class CommandSurfaceParityTest extends LaravelTestCase
     {
         $this->command('regex:transpile', ['pattern' => '/^[a-z]+$/', '-d' => 'python'])
             ->assertSuccessful()
-            ->expectsOutputToContain('Transpiled (Python):');
+            ->expectsOutputToContain('PASS Transpiled to Python.');
     }
 
     /**
-     * A pattern the optimizer shortens prints its suggestion beside the
-     * explanation.
+     * explain explains, as `regex explain` does: the optimization of a
+     * pattern the optimizer shortens is what `regex analyze` prints.
      */
     #[Test]
-    public function test_explain_prints_the_optimization_suggestion(): void
+    public function test_explain_prints_the_explanation_alone(): void
     {
         $this->command('regex:explain', ['pattern' => '/[0-9]+/'])
             ->assertSuccessful()
-            ->expectsOutputToContain('Optimization Suggestion:')
-            ->expectsOutputToContain('/\d+/');
-    }
-
-    /**
-     * @param array<string, string> $arguments
-     *
-     * @return array<string, mixed>
-     */
-    private function compareJson(array $arguments): array
-    {
-        $kernel = $this->application()->make(Kernel::class);
-        $kernel->call('regex:compare', $arguments + ['--format' => 'json']);
-        $document = json_decode($kernel->output(), true);
-        $this->assertIsArray($document);
-
-        /** @var array<string, mixed> $document */
-        return $document;
+            ->expectsOutputToContain('[2/2] Explanation')
+            ->doesntExpectOutputToContain('Optimization');
     }
 
     /**
@@ -151,5 +135,21 @@ final class CommandSurfaceParityTest extends LaravelTestCase
         self::configOf($app)->set('php-regex.cache.directory', null);
         self::configOf($app)->set('php-regex.cache.store', null);
         self::configOf($app)->set('php-regex.runtime_pcre_validation', false);
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function compareJson(array $arguments): array
+    {
+        $kernel = $this->application()->make(Kernel::class);
+        $kernel->call('regex:compare', $arguments + ['--format' => 'json']);
+        /** @var array<string, mixed>|null $document */
+        $document = json_decode($kernel->output(), true);
+        $this->assertIsArray($document);
+
+        return $document;
     }
 }

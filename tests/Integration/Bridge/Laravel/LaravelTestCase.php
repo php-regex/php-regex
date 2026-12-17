@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
 use Illuminate\Config\Repository;
+use Illuminate\Console\OutputStyle;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\PendingCommand;
@@ -45,6 +47,27 @@ abstract class LaravelTestCase extends TestCase
         self::assertInstanceOf(Repository::class, $config);
 
         return $config;
+    }
+
+    /**
+     * The exit code and the whole output of a command run: Laravel 10 to 12
+     * look for each string expectsOutputToContain() names in one write at
+     * a time, and consume one string per write, where a command may print
+     * its screen in one write. Laravel 10 leaves the output of a pending
+     * command bound after it ran, which would take this run's output.
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * @return array{int, string}
+     */
+    protected function runCommand(string $command, array $parameters = []): array
+    {
+        $app = $this->application();
+        $app->offsetUnset(OutputStyle::class);
+        $kernel = $app->make(Kernel::class);
+        $exitCode = $kernel->call($command, $parameters);
+
+        return [$exitCode, $kernel->output()];
     }
 
     /**

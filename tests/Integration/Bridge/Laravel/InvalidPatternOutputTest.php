@@ -36,9 +36,9 @@ final class InvalidPatternOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString("Lookbehind is unbounded. PCRE requires a bounded maximum length.\nLine 1: (?<=a+)b\n", $output);
-        $this->assertMatchesRegularExpression('/^ {8}\^$/m', $output);
-        $this->assertStringContainsString("\nHint: Use a bounded quantifier instead of \"+\".\n", $output);
+        $this->assertStringContainsString("      FAIL Invalid pattern: Lookbehind is unbounded. PCRE requires a bounded maximum length.\n      Line 1: (?<=a+)b\n", $output);
+        $this->assertMatchesRegularExpression('/^ {14}\^$/m', $output);
+        $this->assertStringContainsString("\n      Hint: Use a bounded quantifier instead of \"+\".\n", $output);
     }
 
     /**
@@ -67,7 +67,7 @@ final class InvalidPatternOutputTest extends LaravelTestCase
         $output = Newlines::lf(Artisan::output());
 
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('Pattern not analyzed:', $output);
+        $this->assertStringContainsString('FAIL Pattern not analyzed:', $output);
         $this->assertStringNotContainsString('Invalid', $output);
         $this->assertStringContainsString('raise the "max_pattern_length" option', $output);
     }

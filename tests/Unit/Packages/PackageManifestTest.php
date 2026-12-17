@@ -210,7 +210,12 @@ final class PackageManifestTest extends TestCase
             'Linter\LintService', 'Linter\LintSetup', 'Linter\PatternExtractor',
             'Linter\Source\PatternSourceCollection', 'Linter\Source\PatternSourceContext',
             'Linter\Source\PatternSourceInterface', 'Linter\Source\PhpFilePatternSource',
-            'Parser\Printer\DisplayEscaper', 'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre', 'Parser\Text\Path',
+            'Parser\Json\JsonDocument', 'Parser\Engine\LibraryPcre', 'Parser\Text\Path',
+            // regex:explain, regex:compare and regex:transpile run the
+            // commands of the regex binary: one implementation, one output.
+            'Toolkit\Console\CommandResult', 'Toolkit\Console\CompareCommandRunner', 'Toolkit\Console\ConsoleContext',
+            'Toolkit\Console\ConsoleIo', 'Toolkit\Console\ExplainCommandRunner', 'Toolkit\Console\TargetRange',
+            'Toolkit\Console\TranspileCommandRunner',
             // A php_version of another type is refused in lint's words,
             // naming the Composer constraint it takes.
             'Linter\Config\TargetSpec',

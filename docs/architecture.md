@@ -243,7 +243,8 @@ does not require, or requires one it does not import:
 | CLI | the `regex` command | the toolkit and every library but generator and transpiler |
 | language server | the `regex-lsp` server | the toolkit, core, explain, ReDoS, linter |
 | PHPUnit bridge | the regex assertions | the toolkit, core, ReDoS |
-| Symfony and Laravel bridges | the bundle, the service provider, the validation rules | the toolkit and every library but explain and generator |
+| Symfony bridge | the bundle, the validation constraint | the toolkit and every library but explain and generator |
+| Laravel bridge | the service provider, the validation rule | the toolkit and every library but explain, generator and automata |
 | PHPStan bridge | the PHPStan rules | core, automata, optimizer, ReDoS, linter |
 | Psalm bridge | the Psalm plugin | core, automata, linter |
 | Rector bridge | the Rector rules | core, automata |

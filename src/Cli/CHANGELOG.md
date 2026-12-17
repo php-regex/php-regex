@@ -16,8 +16,8 @@ CHANGELOG
    `Rust`), where it said `Target: JAVASCRIPT`.
  * `explain`, `compare` and `transpile` print `lint`'s banner, with the
    `Target` judged, numbered steps and a `PASS`, `FAIL` or `WARN` verdict (a
-   `WARN` exits with 0), as Symfony's `regex:explain`, `regex:compare` and
-   `regex:transpile` print them. `compare` takes
+   `WARN` exits with 0), as the Symfony and Laravel `regex:explain`,
+   `regex:compare` and `regex:transpile` print them. `compare` takes
    `--format=json` (or `--json`); `explain` refuses a pattern PHP refuses
    with exit code 1, where it explained it, and its `--format=html` fragment
    is printed under `--quiet`, as a JSON document is.

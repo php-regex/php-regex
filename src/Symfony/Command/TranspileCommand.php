@@ -21,7 +21,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * regex:transpile, as the regex binary runs it.
+ * regex:transpile, as the regex binary and the Laravel command run it.
  *
  * @internal
  */

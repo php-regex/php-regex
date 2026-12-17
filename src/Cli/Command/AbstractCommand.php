@@ -82,9 +82,9 @@ abstract class AbstractCommand implements CommandInterface
     }
 
     /**
-     * The target of a command the Symfony console runs too, resolved when
-     * the run asks for it: as resolveTarget() resolves it and in its words,
-     * the run then stopping with exit 2.
+     * The target of a command the Symfony and the Laravel consoles run
+     * too, resolved when the run asks for it: as resolveTarget() resolves
+     * it and in its words, the run then stopping with exit 2.
      *
      * @return \Closure(bool, ConsoleContext): (TargetRange|CommandResult)
      */
@@ -94,7 +94,8 @@ abstract class AbstractCommand implements CommandInterface
     }
 
     /**
-     * The console of a command the Symfony console runs too: the colours and the visuals the global options chose. The
+     * The console of a command the Symfony and the Laravel consoles run
+     * too: the colours and the visuals the global options chose. The
      * binary has no verbose mode.
      */
     protected static function console(Input $input, Output $output): ConsoleContext

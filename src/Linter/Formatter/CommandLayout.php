@@ -18,7 +18,7 @@ use PHPRegex\Parser\PcreTarget;
 
 /**
  * The screen a console command prints, the same in the regex binary and in
- * the Symfony commands: the banner (the version, then one
+ * the Symfony and Laravel commands: the banner (the version, then one
  * "Label : value" row each), then numbered steps, each with its lines
  * indented under it.
  *

@@ -186,9 +186,10 @@ The bridges and tools carry more than their classes:
   mirror every public method of `Regex`, so a signature that changes in the
   code changes there in the same release — the `PHPRegex\Toolkit\Regex`
   binding and its `php-regex` alias, the `php-regex` configuration, the
-  commands' names and options, the `regex:routes` and `regex:compare` JSON
-  reports ([every key](json-output.md#laravel-routes)), and the `ValidRegex`
-  rule's options.
+  commands' names, options and exit codes, the `regex:routes` JSON report
+  ([every key](json-output.md#laravel-routes)), the documents
+  `regex:explain`, `regex:compare` and `regex:transpile` share with the
+  `regex` command, and the `ValidRegex` rule's options.
 - `regex-cli`: the `regex` command, with its commands, options, exit codes and
   JSON output ([every key](json-output.md)).
 - `regex-language-server`: the protocol it speaks.

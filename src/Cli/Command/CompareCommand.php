@@ -23,7 +23,8 @@ use PHPRegex\Cli\Output;
 use PHPRegex\Toolkit\Console\CompareCommandRunner;
 
 /**
- * regex compare, as regex:compare runs in the Symfony console.
+ * regex compare, as regex:compare runs in the Symfony and the Laravel
+ * consoles.
  *
  * @internal
  */

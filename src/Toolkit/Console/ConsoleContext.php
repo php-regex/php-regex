@@ -21,7 +21,8 @@ use PHPRegex\Linter\Formatter\CommandLayout;
  * takes colours, whether it is verbose, and whether the screen keeps its
  * banner and steps (the binary's --no-visuals leaves them out). Every
  * front end writes the text as it is given: the colours are ANSI codes
- * already, so the binary and the Symfony console print the same bytes.
+ * already, so the binary and the Symfony and Laravel consoles print the
+ * same bytes.
  *
  * @internal
  */

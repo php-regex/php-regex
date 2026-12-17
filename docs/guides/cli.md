@@ -53,8 +53,8 @@ Target  : PHP 8.4.27, PCRE2 10.49 (running PHP)
 
 `explain`, `compare` and `transpile` print the banner of `lint`, the
 `Target` it judges for included, and their verdict as `lint` prints one:
-`PASS`, `FAIL` or `WARN`, a `WARN` exiting with 0. Symfony's `regex:explain`,
-`regex:compare` and `regex:transpile` print the same lines.
+`PASS`, `FAIL` or `WARN`, a `WARN` exiting with 0. Symfony's and Laravel's
+`regex:explain`, `regex:compare` and `regex:transpile` print the same lines.
 
 ### Analyze a pattern
 

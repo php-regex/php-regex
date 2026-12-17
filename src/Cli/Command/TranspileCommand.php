@@ -22,7 +22,8 @@ use PHPRegex\Cli\Output;
 use PHPRegex\Toolkit\Console\TranspileCommandRunner;
 
 /**
- * regex transpile, as regex:transpile runs in the Symfony console.
+ * regex transpile, as regex:transpile runs in the Symfony and the Laravel
+ * consoles.
  *
  * @internal
  */

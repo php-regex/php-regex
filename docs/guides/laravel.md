@@ -327,7 +327,9 @@ The report is the one `vendor/bin/regex lint --format=json` prints, and
 lists every key.
 
 `runtime_pcre_validation` compiles with the PHP that runs, which cannot tell
-whether an older PHP accepts a pattern: the lint never uses it.
+whether an older PHP accepts a pattern: the lint never uses it, and neither
+do `regex:explain`, `regex:compare` and `regex:transpile`, which judge for
+the lint's target.
 
 ## Commands
 
@@ -349,6 +351,37 @@ php artisan regex:transpile '/(?>a)b/' -d python --python-version=3.11
 php artisan regex:transpile '/ab*b|ab*c/' -d rust --rust-regex-version=1.13.2
 php artisan regex:transpile '/^[a-z]+$/D' -d go
 ```
+
+`regex:explain`, `regex:compare` and `regex:transpile` are the `explain`,
+`compare` and `transpile` commands of `vendor/bin/regex`, under the same
+options, with the same lines, colours, exit codes and JSON, and the same in
+the Symfony bundle; an unknown option or a missing argument, which Artisan
+refuses itself, exits with 1 where `vendor/bin/regex` exits with 2. They
+judge the patterns for the project's target, the one `regex:lint` judges
+for, which their banner names:
+
+```
+PHPRegex 2.0.0
+
+Runtime      : PHP 8.4.28
+Target       : PHP 8.4.28, PCRE2 10.49 (running PHP)
+Method       : intersection
+Minimizer    : hopcroft
+Determinizer : subset_indexed
+
+  [1/2] Patterns
+      Pattern 1 → /[a-z]+/
+      Pattern 2 → /edit/
+
+  [2/2] Comparison
+      FAIL Conflict detected!
+      Example : "edit"
+
+  Time: 6.73 ms
+```
+
+The verdict is `PASS`, `FAIL` or `WARN`, and a `WARN`, such as a
+translation with a warning, exits with 0.
 
 `regex:lint` writes its banner and its report on stdout. Its steps, their
 progress bars and an error that stops the run (`Error: Path not found:
@@ -385,8 +418,9 @@ subset of the second. `--format=json` writes the verdict
 under a key named for the method: `disjoint` and `example`, `subset` and
 `counterexample`, or `equivalent`, `counterexample`, `left_only_example` and
 `right_only_example`; the keys of the other methods are there too, `null`.
-Its `target` names what the verdict is a verdict of: the PHP, the PCRE2 and
-the locale the `Regex` service read the patterns for.
+Its `target` names what the verdict is a verdict of, the project's target,
+and `pattern1_range` and `pattern2_range` give the verdict of each PHP
+version it holds on each pattern.
 
 `regex:lint --jobs=N` (or `-j N`) runs the analysis in `N` worker processes; left out,
 the count follows the CPUs (and the container's memory limit). A `--jobs`
@@ -410,11 +444,20 @@ prints each constraint, and `--validate` compiles each one as the router
 matches it, marking it `✓` or `✗` with the error: without `--validate` a
 constraint gets no mark, and its `valid` key in the JSON report is `null`.
 The [JSON output reference](../reference/json-output.md#laravel-routes) lists
-every key of the `regex:routes` and `regex:compare` reports.
+every key of the `regex:routes` report, and of the documents
+[`regex:explain`](../reference/json-output.md#explain),
+[`regex:compare`](../reference/json-output.md#compare) and
+[`regex:transpile`](../reference/json-output.md#transpile) share with
+`vendor/bin/regex`.
 
-`regex:compare`, `regex:transpile` and `regex:explain --highlight` colour a
-pattern only on a terminal: piped, or under `--no-ansi`, it is printed as
-plain text.
+`regex:explain`, `regex:compare` and `regex:transpile` colour a pattern only
+on a terminal: piped, or under `--no-ansi`, it is printed as plain text.
+
+With `--format=html` the explanation is an HTML fragment, never coloured,
+and every text it takes from the pattern is HTML-encoded, the message and
+the snippet of an invalid pattern included: the `<` of `/<b>/` is printed
+`&lt;`, so the page that shows the fragment never renders a tag the
+pattern holds.
 
 `regex:lint` reads the functions marked `#[RegexPattern]` (or PhpStorm's
 `#[Language('RegExp')]`) in the configured `paths`, with `exclude` where they are linted, the
@@ -503,35 +546,28 @@ With `'redos' => ['enabled' => true]`, `regex:lint` adds the ReDoS issue,
          ↳ Attack: "0" x n . "!" Adjacent quantified tokens with overlapping character sets can cause ambiguous backtracking ...
 ```
 
-`regex:explain` ends its explanation with a security warning when the pattern
-is at risk, and prints nothing more for a safe one:
+`regex:explain` prints the explanation alone, as `regex explain` does. The
+ReDoS verdict of one pattern is what `vendor/bin/regex analyze` prints:
 
 ```bash
-php artisan regex:explain '/(a+)+$/'
+vendor/bin/regex analyze '/(a+)+$/'
 ```
 
 ```
-Security Warning:
-  Exponential backtracking (proven)
-  Severity: critical
+  [3/4] ReDoS analysis
+  Status     : Exponential backtracking (proven)
+  Severity   : CRITICAL (score 10)
+  Mode       : THEORETICAL
+  Confidence : MEDIUM
   Attack: "a" x n . "!"
-  Vulnerable part: a+
-  Recommendations:
-    - Unbounded quantifier detected. May cause backtracking on non-matching input. ...
-    - Nested unbounded quantifiers detected. This allows exponential backtracking. ...
+  Hotspot:   1-3
 ```
 
-The first line is the verdict's headline, then its severity; `Attack` is the input that drives
+`Status` is the verdict's headline and `Severity` its weight; `Attack` is the input that drives
 the worst case, as PHP: `str_repeat("a", $n) . "!"`. A pattern the structural
 heuristics judge, such as one with a backreference, shows `Potential
 backtracking (heuristic)` and no attack. The [ReDoS guide](redos.md)
 explains each verdict.
-
-With `--format=html` the explanation is HTML, and every text the report
-takes from the pattern, the pattern itself, the optimization, the security
-warning, the lint issues, the sample and an error, is HTML-encoded:
-`/<b>/` is printed `/&lt;b&gt;/`, so the page that shows the report never
-renders a tag the pattern holds. Highlighting is for the console format only.
 
 ## Upgrading from 1.x
 

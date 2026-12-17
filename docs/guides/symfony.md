@@ -553,9 +553,10 @@ the second only when the second matches more strings; when the subset holds
 both ways, it says the patterns are equivalent.
 
 `regex:explain`, `regex:compare` and `regex:transpile` are the `explain`,
-`compare` and `transpile` commands of `vendor/bin/regex`: the same options,
-lines, colours, exit codes and JSON. They judge the patterns for the
-project's target, the one `regex:lint` judges for, which their banner names:
+`compare` and `transpile` commands of `vendor/bin/regex`, and of the Laravel
+package: the same options, lines, colours, exit codes and JSON. They judge
+the patterns for the project's target, the one `regex:lint` judges for,
+which their banner names:
 
 ```
 PHPRegex 2.0.0

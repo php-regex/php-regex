@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace PHPRegex\Tests\Integration\Bridge;
 
+use Illuminate\Support\Facades\Artisan;
 use PHPRegex\Cli\ApplicationFactory;
 use PHPRegex\Cli\Output;
+use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPRegex\Tests\Integration\Bridge\Laravel\LaravelTestCase;
 use PHPRegex\Tests\Support\FrameworkKernel;
 use PHPRegex\Tests\Support\JsonContract;
 use PHPRegex\Tests\Support\Newlines;
@@ -23,19 +26,22 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * explain, compare and transpile are one command in two front ends: the
- * regex binary and a Symfony application print the same screen, colours included, the same document and the same exit code
+ * explain, compare and transpile are one command in three front ends: the
+ * regex binary, a Symfony application and a Laravel application print the
+ * same screen, colours included, the same document and the same exit code
  * for the same target. Where the target came from (an option, the bundle,
  * the configuration file) and how long the solver took are the only words
  * that differ.
  */
-final class CommandParityTest extends TestCase
+final class CommandParityTest extends LaravelTestCase
 {
     use TemporaryProject;
 
@@ -63,18 +69,23 @@ final class CommandParityTest extends TestCase
         foreach ([true, false] as $decorated) {
             $cli = $this->runCli($command, $arguments, $options, $decorated);
             $symfony = $this->runSymfony($command, $arguments, $options, $decorated);
-            $context = ($decorated ? 'decorated' : 'plain')."\n--- cli\n".$cli[1].$cli[2]."\n--- symfony\n".$symfony[1].$symfony[2];
+            $laravel = $this->runLaravel($command, $arguments, $options, $decorated);
+            $context = ($decorated ? 'decorated' : 'plain')."\n--- cli\n".$cli[1].$cli[2]."\n--- symfony\n".$symfony[1].$symfony[2]."\n--- laravel\n".$laravel[1].$laravel[2];
 
             $this->assertSame($exitCode, $cli[0], $context);
             $this->assertSame($exitCode, $symfony[0], $context);
+            $this->assertSame($exitCode, $laravel[0], $context);
             $this->assertSame(self::normalized($cli[1]), self::normalized($symfony[1]), $context);
+            $this->assertSame(self::normalized($cli[1]), self::normalized($laravel[1]), $context);
             if ($usage) {
                 // The command line reads its arguments itself, as for every
                 // command, and its usage line follows the same error.
                 $plain = static fn (string $text): string => (string) preg_replace('/\e\[[0-9;]*m/', '', $text);
+                $this->assertSame($plain($symfony[2]), $plain($laravel[2]), $context);
                 $this->assertStringStartsWith($plain($symfony[2]).'Usage: regex '.$command.' <pattern>', $plain($cli[2]), $context);
             } else {
                 $this->assertSame(self::normalized($cli[2]), self::normalized($symfony[2]), $context);
+                $this->assertSame(self::normalized($cli[2]), self::normalized($laravel[2]), $context);
             }
             // Colours on a decorated console; an HTML fragment never has any,
             // and a refused command line prints nothing on stdout.
@@ -144,13 +155,16 @@ final class CommandParityTest extends TestCase
         $options['--format'] = 'json';
         $cli = $this->runCli($command, $arguments, $options, false);
         $symfony = $this->runSymfony($command, $arguments, $options, false);
-        $context = "--- cli\n".$cli[1].$cli[2]."\n--- symfony\n".$symfony[1].$symfony[2];
+        $laravel = $this->runLaravel($command, $arguments, $options, false);
+        $context = "--- cli\n".$cli[1].$cli[2]."\n--- symfony\n".$symfony[1].$symfony[2]."\n--- laravel\n".$laravel[1].$laravel[2];
 
         $this->assertSame($exitCode, $cli[0], $context);
         $this->assertSame($exitCode, $symfony[0], $context);
+        $this->assertSame($exitCode, $laravel[0], $context);
         $document = JsonContract::decodeDocument($cli[1]);
         JsonContract::assertShape($address, $document);
         $this->assertSame(self::comparable($document), self::comparable(JsonContract::decodeDocument($symfony[1])), $context);
+        $this->assertSame(self::comparable($document), self::comparable(JsonContract::decodeDocument($laravel[1])), $context);
     }
 
     /**
@@ -178,7 +192,7 @@ final class CommandParityTest extends TestCase
     #[Test]
     public function test_compare_json_example_matches_both_patterns(): void
     {
-        $document = JsonContract::decodeDocument($this->runSymfony('compare', ['/[a-z0-9-]+/', '/new/'], ['--format' => 'json'], false)[1]);
+        $document = JsonContract::decodeDocument($this->runLaravel('compare', ['/[a-z0-9-]+/', '/new/'], ['--format' => 'json'], false)[1]);
         $example = $document['example'] ?? null;
 
         $this->assertIsString($example);
@@ -195,7 +209,7 @@ final class CommandParityTest extends TestCase
     #[DataProvider('provideUsageErrors')]
     public function test_usage_error_is_the_same_in_every_front_end(string $command, array $arguments, array $options, string $message): void
     {
-        foreach (['cli' => $this->runCli(...), 'symfony' => $this->runSymfony(...)] as $frontEnd => $run) {
+        foreach (['cli' => $this->runCli(...), 'symfony' => $this->runSymfony(...), 'laravel' => $this->runLaravel(...)] as $frontEnd => $run) {
             [$exitCode, $stdout, $stderr] = $run($command, $arguments, $options, false);
             $this->assertSame(2, $exitCode, $frontEnd.': '.$stdout.$stderr);
             $this->assertSame('', $stdout, $frontEnd);
@@ -234,6 +248,22 @@ final class CommandParityTest extends TestCase
     }
 
     /**
+     * The two bridges declare each command alike: its description, its
+     * help, its arguments and its options with their shortcuts and
+     * defaults.
+     */
+    #[Test]
+    #[DataProvider('provideCommands')]
+    public function test_both_bridges_declare_the_same_command(string $command): void
+    {
+        $symfony = $this->symfonyCommand($command);
+        $laravel = self::laravelCommand($command);
+
+        $this->assertSame(self::definitionOf($symfony), self::definitionOf($laravel));
+        $this->assertNotSame('', $symfony->getHelp());
+    }
+
+    /**
      * @return iterable<string, array{command: string}>
      */
     public static function provideCommands(): iterable
@@ -251,11 +281,13 @@ final class CommandParityTest extends TestCase
     public function test_banner_names_the_author_when_verbose(string $command): void
     {
         $arguments = 'compare' === $command ? ['/a/', '/b/'] : ['/a/'];
-        $quiet = explode("\n", Newlines::lf($this->runSymfony($command, $arguments, [], false)[1]))[0];
-        $verbose = explode("\n", Newlines::lf($this->runSymfony($command, $arguments, [], false, OutputInterface::VERBOSITY_VERBOSE)[1]))[0];
+        foreach ([$this->runSymfony(...), $this->runLaravel(...)] as $run) {
+            $quiet = explode("\n", Newlines::lf($run($command, $arguments, [], false)[1]))[0];
+            $verbose = explode("\n", Newlines::lf($run($command, $arguments, [], false, OutputInterface::VERBOSITY_VERBOSE)[1]))[0];
 
-        $this->assertMatchesRegularExpression('/^PHPRegex \S+$/', $quiet);
-        $this->assertMatchesRegularExpression('/^PHPRegex \S+ by Younes ENNAJI$/', $verbose);
+            $this->assertMatchesRegularExpression('/^PHPRegex \S+$/', $quiet);
+            $this->assertMatchesRegularExpression('/^PHPRegex \S+ by Younes ENNAJI$/', $verbose);
+        }
     }
 
     #[Before]
@@ -269,6 +301,28 @@ final class CommandParityTest extends TestCase
     {
         $this->removeTemporaryProjects();
         $this->symfonyDirectories = null;
+    }
+
+    /**
+     * @param \Illuminate\Foundation\Application $app
+     *
+     * @return array<class-string>
+     */
+    protected function getPackageProviders($app): array
+    {
+        return [PHPRegexServiceProvider::class];
+    }
+
+    /**
+     * @param \Illuminate\Foundation\Application $app
+     */
+    protected function defineEnvironment($app): void
+    {
+        $config = self::configOf($app);
+        $config->set('php-regex.cache.directory', null);
+        $config->set('php-regex.cache.store', null);
+        $config->set('php-regex.runtime_pcre_validation', false);
+        $config->set('php-regex.php_version', self::php());
     }
 
     /**
@@ -311,6 +365,27 @@ final class CommandParityTest extends TestCase
         }
 
         return $document;
+    }
+
+    /**
+     * @return array{description: string, help: string, arguments: list<array{string, bool, bool, mixed}>, options: list<array{string, string|null, bool, bool, bool, mixed}>}
+     */
+    private static function definitionOf(Command $command): array
+    {
+        $definition = $command->getDefinition();
+
+        return [
+            'description' => $command->getDescription(),
+            'help' => $command->getHelp(),
+            'arguments' => array_values(array_map(
+                static fn (InputArgument $argument): array => [$argument->getName(), $argument->isRequired(), $argument->isArray(), $argument->getDefault()],
+                $definition->getArguments(),
+            )),
+            'options' => array_values(array_map(
+                static fn (InputOption $option): array => [$option->getName(), $option->getShortcut(), $option->acceptValue(), $option->isValueRequired(), $option->isArray(), $option->getDefault()],
+                $definition->getOptions(),
+            )),
+        ];
     }
 
     /**
@@ -372,6 +447,20 @@ final class CommandParityTest extends TestCase
      * @param list<string>          $arguments
      * @param array<string, string> $options
      *
+     * @return array{int, string, string} exit code, stdout, stderr
+     */
+    private function runLaravel(string $command, array $arguments, array $options, bool $decorated, int $verbosity = OutputInterface::VERBOSITY_NORMAL): array
+    {
+        $tester = new CommandTester(self::laravelCommand($command));
+        $exitCode = $tester->execute(self::input($command, $arguments, $options), ['decorated' => $decorated, 'capture_stderr_separately' => true, 'verbosity' => $verbosity]);
+
+        return [$exitCode, $tester->getDisplay(), $tester->getErrorOutput()];
+    }
+
+    /**
+     * @param list<string>          $arguments
+     * @param array<string, string> $options
+     *
      * @return array<string, string>
      */
     private static function input(string $command, array $arguments, array $options): array
@@ -394,5 +483,24 @@ final class CommandParityTest extends TestCase
         $this->symfonyDirectories ??= [$this->makeProject(), $this->makeProject()];
 
         return new FrameworkKernel($this->symfonyDirectories[0], $this->symfonyDirectories[1], ['php_version' => self::php()]);
+    }
+
+    private function symfonyCommand(string $command): Command
+    {
+        $kernel = $this->symfonyKernel();
+
+        try {
+            return (new Application($kernel))->find('regex:'.$command);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
+    private static function laravelCommand(string $command): Command
+    {
+        $found = Artisan::all()['regex:'.$command] ?? null;
+        self::assertInstanceOf(Command::class, $found);
+
+        return $found;
     }
 }

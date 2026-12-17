@@ -16,8 +16,12 @@ namespace PHPRegex\Tests\TestUtils;
 /**
  * The configuration the dependency analyser runs with on one package
  * installed alone in a bare project: the installed copy is the only path
- * scanned, and what the manifest suggests may be used without being
- * required. Everything else the sources use must be in the manifest.
+ * scanned, what the manifest suggests may be used without being
+ * required, and two requirements may go unused by the code: what a
+ * sibling it requires suggests, required for the releases the package
+ * supports, and a package whose classes the sources import for a doc
+ * comment alone. Everything else the sources use must be in the
+ * manifest, and everything else it requires must be used.
  *
  * Two facts of the ecosystem are written in: a bridge reaches php-parser
  * through its host, PHPStan and Rector inside their phar and Psalm as its
@@ -42,12 +46,14 @@ final class PackageDependencyConfig
     private function __construct() {}
 
     /**
-     * @param array<mixed> $manifest   the package's composer.json, decoded
-     * @param string       $vendorPath the installed copy, relative to the project
+     * @param array<mixed>                $manifest     the package's composer.json, decoded
+     * @param string                      $vendorPath   the installed copy, relative to the project
+     * @param array<string, array<mixed>> $requirements the installed composer.json of what it requires, decoded, by name
+     * @param list<string>                $imports      the names the sources import (see imports())
      *
      * @return string the PHP of the configuration file
      */
-    public static function configuration(array $manifest, string $vendorPath): string
+    public static function configuration(array $manifest, string $vendorPath, array $requirements = [], array $imports = []): string
     {
         $name = \is_string($manifest['name'] ?? null) ? $manifest['name'] : '';
         $packages = [];
@@ -80,6 +86,16 @@ final class PackageDependencyConfig
         }
         if ([] !== $extensions) {
             $lines[] = '    ->ignoreErrorsOnExtensions('.self::list($extensions).', [ErrorType::SHADOW_DEPENDENCY])';
+        }
+        $floors = self::suggestedByRequirements($manifest, $requirements);
+        if ([] !== $floors) {
+            $lines[] = '    // what a sibling it requires suggests, required for its releases';
+            $lines[] = '    ->ignoreErrorsOnPackages('.self::list($floors).', [ErrorType::UNUSED_DEPENDENCY])';
+        }
+        $imported = self::importedRequirements($manifest, $requirements, $imports);
+        if ([] !== $imported) {
+            $lines[] = '    // what the sources import for a doc comment, which the analyser does not read';
+            $lines[] = '    ->ignoreErrorsOnPackages('.self::list($imported).', [ErrorType::UNUSED_DEPENDENCY])';
         }
         if (self::bundlesPhpParser($manifest) || self::requiresPhpParser($manifest)) {
             $lines[] = '    // the host carries php-parser, which the sources reach through it';
@@ -118,6 +134,86 @@ final class PackageDependencyConfig
         }
 
         return $helpers;
+    }
+
+    /**
+     * The names the PHP files under a directory import, or write fully
+     * qualified, as the requirements of a package are read from its
+     * imports.
+     *
+     * @return list<string>
+     */
+    public static function imports(string $directory): array
+    {
+        $found = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension()) {
+                continue;
+            }
+            $code = (string) file_get_contents($file->getPathname());
+            preg_match_all('~^use (?:function |const )?\\\\?([A-Z]\w*(?:\\\\\w+)+)~m', $code, $uses);
+            preg_match_all('~(?<![\w\\\\])\\\\([A-Z]\w*(?:\\\\\w+){2,})~', $code, $qualified);
+            array_push($found, ...$uses[1], ...$qualified[1]);
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /**
+     * What the package requires that a sibling it requires suggests, a
+     * package of the same vendor: the sources may reach it through that
+     * sibling alone, the requirement naming the releases they run on.
+     *
+     * @param array<mixed>                $manifest
+     * @param array<string, array<mixed>> $requirements
+     *
+     * @return list<string>
+     */
+    private static function suggestedByRequirements(array $manifest, array $requirements): array
+    {
+        $required = self::keys($manifest['require'] ?? null);
+        $vendor = strstr(\is_string($manifest['name'] ?? null) ? $manifest['name'] : '', '/', true);
+        $suggested = [];
+        foreach ($required as $name) {
+            if (false === $vendor || !str_starts_with($name, $vendor.'/')) {
+                continue;
+            }
+            foreach (self::keys(($requirements[$name] ?? [])['suggest'] ?? null) as $package) {
+                if (\in_array($package, $required, true) && !\in_array($package, $suggested, true)) {
+                    $suggested[] = $package;
+                }
+            }
+        }
+
+        return $suggested;
+    }
+
+    /**
+     * What the package requires whose namespace a name the sources import
+     * is in.
+     *
+     * @param array<mixed>                $manifest
+     * @param array<string, array<mixed>> $requirements
+     * @param list<string>                $imports
+     *
+     * @return list<string>
+     */
+    private static function importedRequirements(array $manifest, array $requirements, array $imports): array
+    {
+        $imported = [];
+        foreach (self::keys($manifest['require'] ?? null) as $name) {
+            $autoload = ($requirements[$name] ?? [])['autoload'] ?? null;
+            foreach (self::keys(\is_array($autoload) ? $autoload['psr-4'] ?? null : null) as $prefix) {
+                foreach ($imports as $import) {
+                    if ('' !== $prefix && str_starts_with($import, $prefix) && !\in_array($name, $imported, true)) {
+                        $imported[] = $name;
+                    }
+                }
+            }
+        }
+
+        return $imported;
     }
 
     /**

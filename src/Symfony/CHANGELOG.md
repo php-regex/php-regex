@@ -13,11 +13,11 @@ CHANGELOG
    transpile` does, where 1.x read `--target` or `-t`: both are unknown
    options now.
  * `regex:explain`, `regex:compare` and `regex:transpile` run the commands
-   of `vendor/bin/regex`, and print the same lines, colours, exit codes and
-   JSON: `regex:lint`'s banner with the `Target` judged, numbered steps, a
-   `PASS`, `FAIL` or `WARN` verdict (a `WARN` exits with 0), the dialect by
-   its display name, `Dialect : JavaScript`, where 1.x said
-   `Target: JAVASCRIPT`. They judge the
+   of `vendor/bin/regex` and of the Laravel package, and print the same
+   lines, colours, exit codes and JSON: `regex:lint`'s banner with the
+   `Target` judged, numbered steps, a `PASS`, `FAIL` or `WARN` verdict (a
+   `WARN` exits with 0), the dialect by its display name, `Dialect :
+   JavaScript`, where 1.x said `Target: JAVASCRIPT`. They judge the
    patterns for the project's target, the one `regex:lint` judges for, and
    `regex:lint`'s `Target` row ends with the later PHP versions of a range,
    `; also PHP 8.3, 8.4`, as `vendor/bin/regex lint` prints it.
@@ -387,7 +387,7 @@ CHANGELOG
    saving `--min-savings` defaults to, and `options` holds the optimizer
    switches that sat at its top level.
  * `regex:explain` explains a pattern, with `--format=console|html|json`
-   as in the CLI.
+   as in the Laravel package and the CLI.
  * `regex:routes` and `regex:security` are listed by `bin/console list`,
    where they were hidden.
  * A route requirement is judged as the router compiles it: in a group

@@ -32,7 +32,7 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * The compare command, whatever runs it: the regex binary, regex:compare in
- * a Symfony application. It reads both patterns as whole
+ * a Symfony or a Laravel application. It reads both patterns as whole
  * subjects (MatchMode::Full) and says whether they share a string, whether
  * the first one's strings are all the second one's, or whether they match
  * the same strings, with a string that shows it.

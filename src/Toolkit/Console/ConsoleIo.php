@@ -21,10 +21,11 @@ use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * What a framework's command does around a command run: read the command
- * line, tell the run about the console, resolve the application's target,
- * and write the result. The text is written raw: its colours are ANSI codes
- * already, the same bytes the regex binary prints.
+ * What the Symfony and the Laravel commands do alike around a command run:
+ * read the command line, tell the run about the console, resolve the
+ * application's target, and write the result. The text is written raw:
+ * its colours are ANSI codes already, the same bytes the regex binary
+ * prints.
  *
  * @internal
  */
@@ -87,7 +88,7 @@ final class ConsoleIo
         if ('' !== $result->output) {
             $output->write($result->output, false, OutputInterface::OUTPUT_RAW | ($result->document ? OutputInterface::VERBOSITY_QUIET : OutputInterface::VERBOSITY_NORMAL));
         }
-        // Without an error output (a buffered output has one stream), the
+        // Without an error output (Artisan::call() buffers one stream), the
         // lines beside a document would land in it: the document says them
         // in its "range", and the exit code is the same.
         if ($result->document && $errors === $output) {

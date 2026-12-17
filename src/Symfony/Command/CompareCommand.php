@@ -21,8 +21,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * regex:compare, as the regex binary runs it; the algorithms default to
- * php_regex.automata.
+ * regex:compare, as the regex binary and the Laravel command run it; the
+ * algorithms default to php_regex.automata.
  *
  * @internal
  */

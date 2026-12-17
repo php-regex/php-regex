@@ -277,10 +277,10 @@ final class AbstractCommandTargetTest extends TestCase
     }
 
     /**
-     * The commands the Symfony console runs too have lint's banner: a
-     * Target row always, naming the running PHP without a flag, and the
-     * target resolved, where it came from and the later versions judged
-     * with one, never the raw text of the flag.
+     * The commands the Symfony and Laravel consoles run too have lint's
+     * banner: a Target row always, naming the running PHP without a flag,
+     * and the target resolved, where it came from and the later versions
+     * judged with one, never the raw text of the flag.
      *
      * @param list<string> $command
      */

@@ -23,7 +23,7 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * The explain command, whatever runs it: the regex binary, regex:explain in
- * a Symfony application. The front end reads its command line
+ * a Symfony or a Laravel application. The front end reads its command line
  * and resolves the target; this checks the values, explains the pattern
  * and gives back the text to write and the exit code.
  *

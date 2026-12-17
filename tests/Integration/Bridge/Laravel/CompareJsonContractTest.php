@@ -14,9 +14,10 @@ declare(strict_types=1);
 namespace PHPRegex\Tests\Integration\Bridge\Laravel;
 
 use Illuminate\Support\Facades\Artisan;
+use PHPRegex\Laravel\Command\ApplicationTarget;
 use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPRegex\Tests\Support\EngineProbe;
 use PHPRegex\Tests\Support\JsonContract;
-use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -40,26 +41,21 @@ final class CompareJsonContractTest extends LaravelTestCase
 
         $this->assertSame($exitCode, $status, $output);
         $document = JsonContract::decodeDocument($output);
-        JsonContract::assertShape('laravel_compare', $document);
+        JsonContract::assertShape('compare', $document);
         JsonContract::assertSnakeCaseKeys($document);
         $this->assertSame($method, $document['method']);
         $this->assertSame($verdict, array_intersect_key($document, $verdict));
 
-        // The target is the one of the application's Regex service, which
-        // judges for the running PHP and its PCRE2, under the locale of the
-        // command.
-        $service = $this->application()->make(Regex::class);
-        $this->assertInstanceOf(Regex::class, $service);
-        $this->assertTrue($service->target()->isRunningEngine());
-        $this->assertSame($service->target()->toArray(), $document['target']);
+        // The target is the project's, the one regex:lint judges for.
+        $this->assertSame(ApplicationTarget::project()->toArray(), $document['target']);
     }
 
     /**
      * A verdict holds for one target: "a{,2}" repeats from PCRE2 10.43 and is
      * text before, so for PHP 8.3 and its PCRE2 10.42 the two patterns match
      * the one string "a{,2}", whatever engine runs the command. The
-     * document names the target the application's Regex service read them
-     * for, under every method.
+     * document names the target config/php-regex.php sets, under every
+     * method.
      *
      * @param array<string, mixed> $verdict
      */
@@ -72,16 +68,18 @@ final class CompareJsonContractTest extends LaravelTestCase
         $this->assertSame(1, preg_match('/^a\{,2\}$/', 'a{,2}'));
         $this->assertSame(0, preg_match('/^a\{,2\}$/', 'aa'));
 
-        $service = Regex::create(['php_version' => '8.3', 'pcre_version' => '10.42']);
-        $this->application()->instance(Regex::class, $service);
+        self::configOf($this->application())->set('php-regex.php_version', '8.3');
+        self::configOf($this->application())->set('php-regex.pcre_version', '10.42');
 
         $status = Artisan::call('regex:compare', ['pattern1' => '/a{,2}/', 'pattern2' => '/a\{,2\}/', '--method' => $method, '--format' => 'json']);
         $output = Artisan::output();
 
         $this->assertSame($exitCode, $status, $output);
         $document = JsonContract::decodeDocument($output);
-        JsonContract::assertShape('laravel_compare', $document);
-        $this->assertSame(['php' => '8.3', 'pcre' => '10.42', 'locale' => $service->target()->locale], $document['target']);
+        JsonContract::assertShape('compare', $document);
+        $target = $document['target'];
+        $this->assertIsArray($target);
+        $this->assertSame(['php' => '8.3', 'pcre' => '10.42', 'php_source' => 'config php-regex.php_version', 'pcre_source' => 'config php-regex.pcre_version'], array_intersect_key($target, ['php' => 0, 'pcre' => 0, 'php_source' => 0, 'pcre_source' => 0]));
         $this->assertSame($verdict, array_intersect_key($document, $verdict));
     }
 
@@ -148,6 +146,26 @@ final class CompareJsonContractTest extends LaravelTestCase
     }
 
     /**
+     * The envelope names the pattern PHP refuses, as the console does: the
+     * same pattern first or second gives two envelopes.
+     */
+    #[Test]
+    public function test_the_envelope_names_the_invalid_pattern(): void
+    {
+        $this->assertFalse(EngineProbe::compiles('/(a/'));
+        $this->assertSame(0, preg_match('/b/', 'a'));
+
+        foreach (['Pattern 1' => ['/(a/', '/b/'], 'Pattern 2' => ['/b/', '/(a/']] as $which => [$pattern1, $pattern2]) {
+            $this->assertSame(1, Artisan::call('regex:compare', ['pattern1' => $pattern1, 'pattern2' => $pattern2, '--format' => 'json']));
+            $document = JsonContract::decodeDocument(Artisan::output());
+
+            $this->assertSame($which.': Expected ) at end of input (found eof).', $document['error'] ?? null);
+            $this->assertIsArray($document['validation'] ?? null);
+            $this->assertSame('Expected ) at end of input (found eof).', $document['validation']['error'] ?? null);
+        }
+    }
+
+    /**
      * The console says the same failures in text: the error line, and for an
      * invalid pattern which one, with its message.
      *
@@ -170,9 +188,9 @@ final class CompareJsonContractTest extends LaravelTestCase
      */
     public static function provideConsoleFailures(): iterable
     {
-        yield 'an unknown minimizer' => ['pattern1' => '/a/', 'pattern2' => '/b/', 'options' => ['--minimizer' => 'nosuch'], 'exitCode' => 2, 'expected' => "Invalid minimizer 'nosuch'"];
-        yield 'an invalid second pattern' => ['pattern1' => '/a/', 'pattern2' => '/(a/', 'options' => [], 'exitCode' => 1, 'expected' => 'Invalid second pattern:'];
-        yield 'a construct the solver cannot read' => ['pattern1' => '/(a)\1/', 'pattern2' => '/aa/', 'options' => [], 'exitCode' => 1, 'expected' => 'Comparison failed: Backreferences'];
+        yield 'an unknown minimizer' => ['pattern1' => '/a/', 'pattern2' => '/b/', 'options' => ['--minimizer' => 'nosuch'], 'exitCode' => 2, 'expected' => "Error: Invalid value for --minimizer: 'nosuch'. Use hopcroft or moore."];
+        yield 'an invalid second pattern' => ['pattern1' => '/a/', 'pattern2' => '/(a/', 'options' => [], 'exitCode' => 1, 'expected' => 'FAIL Invalid pattern 2: '];
+        yield 'a construct the solver cannot read' => ['pattern1' => '/(a)\1/', 'pattern2' => '/aa/', 'options' => [], 'exitCode' => 1, 'expected' => 'FAIL Comparison not supported: Backreferences'];
     }
 
     protected function getPackageProviders($app): array

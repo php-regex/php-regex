@@ -22,7 +22,8 @@ use PHPRegex\Cli\Output;
 use PHPRegex\Toolkit\Console\ExplainCommandRunner;
 
 /**
- * regex explain, as regex:explain runs in the Symfony console.
+ * regex explain, as regex:explain runs in the Symfony and the Laravel
+ * consoles.
  *
  * @internal
  */
