@@ -30,10 +30,10 @@ final class CommandSurfaceParityTest extends LaravelTestCase
             ->assertSuccessful()
             ->expectsOutputToContain('No intersection found. These regexes are disjoint.');
 
-        $this->command('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/'])
-            ->assertFailed()
-            ->expectsOutputToContain('Conflict detected!')
-            ->expectsOutputToContain('Example : "edit"');
+        [$exitCode, $output] = $this->runCommand('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/']);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Conflict detected!', $output);
+        $this->assertStringContainsString('Example : "edit"', $output);
     }
 
     #[Test]
@@ -43,10 +43,10 @@ final class CommandSurfaceParityTest extends LaravelTestCase
             ->assertSuccessful()
             ->expectsOutputToContain('Pattern 1 is a strict subset of Pattern 2.');
 
-        $this->command('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', '--method' => 'subset'])
-            ->assertFailed()
-            ->expectsOutputToContain('Pattern 1 allows strings that Pattern 2 forbids.')
-            ->expectsOutputToContain('Counterexample : ');
+        [$exitCode, $output] = $this->runCommand('regex:compare', ['pattern1' => '/[a-z]+/', 'pattern2' => '/edit/', '--method' => 'subset']);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Pattern 1 allows strings that Pattern 2 forbids.', $output);
+        $this->assertStringContainsString('Counterexample : ', $output);
     }
 
     #[Test]

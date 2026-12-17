@@ -26,11 +26,11 @@ final class CommandsTest extends LaravelTestCase
     #[Test]
     public function test_explain_command_explains_pattern(): void
     {
-        $this->command('regex:explain', ['pattern' => '/^[a-z]+$/'])
-            ->assertSuccessful()
-            ->expectsOutputToContain('[1/2] Pattern')
-            ->expectsOutputToContain('[2/2] Explanation')
-            ->expectsOutputToContain('Anchor: the start of the subject');
+        [$exitCode, $output] = $this->runCommand('regex:explain', ['pattern' => '/^[a-z]+$/']);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('[1/2] Pattern', $output);
+        $this->assertStringContainsString('[2/2] Explanation', $output);
+        $this->assertStringContainsString('Anchor: the start of the subject', $output);
     }
 
     #[Test]
@@ -87,14 +87,14 @@ final class CommandsTest extends LaravelTestCase
         $this->assertSame([1, 0], [preg_match('/^(?:[a-z]+)$/', 'a'), preg_match('/^(?:[A-Z]+)$/', 'a')]);
         $this->assertSame([0, 1], [preg_match('/^(?:[a-z]+)$/', 'A'), preg_match('/^(?:[A-Z]+)$/', 'A')]);
 
-        $this->command('regex:compare', [
+        [$exitCode, $output] = $this->runCommand('regex:compare', [
             'pattern1' => '/[a-z]+/',
             'pattern2' => '/[A-Z]+/',
             '--method' => 'equivalence',
-        ])
-            ->assertFailed()
-            ->expectsOutputToContain('Pattern 1 only : "a"')
-            ->expectsOutputToContain('Pattern 2 only : "A"');
+        ]);
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Pattern 1 only : "a"', $output);
+        $this->assertStringContainsString('Pattern 2 only : "A"', $output);
     }
 
     /**
@@ -165,13 +165,13 @@ final class CommandsTest extends LaravelTestCase
     #[Test]
     public function test_transpile_command_transpiles_to_javascript(): void
     {
-        $this->command('regex:transpile', [
+        [$exitCode, $output] = $this->runCommand('regex:transpile', [
             'pattern' => '/^[a-z]+$/',
             '--dialect' => 'javascript',
-        ])
-            ->assertSuccessful()
-            ->expectsOutputToContain('[2/2] Transpilation')
-            ->expectsOutputToContain('PASS Transpiled to JavaScript.');
+        ]);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('[2/2] Transpilation', $output);
+        $this->assertStringContainsString('PASS Transpiled to JavaScript.', $output);
     }
 
     #[Test]
