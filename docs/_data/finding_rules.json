@@ -734,8 +734,8 @@
         ]
     },
     "regex.lint.flag.useless.m": {
-        "findings": 468,
-        "projects": 79,
+        "findings": 469,
+        "projects": 80,
         "docs": "/reference/rules/useless-flag-m-multiline/",
         "examples": [
             {
@@ -776,8 +776,8 @@
         ]
     },
     "regex.lint.flag.useless.s": {
-        "findings": 679,
-        "projects": 87,
+        "findings": 680,
+        "projects": 88,
         "docs": "/reference/rules/useless-flag-s-dotall/",
         "examples": [
             {
@@ -1048,8 +1048,8 @@
         ]
     },
     "regex.lint.quantifier.concatenation": {
-        "findings": 252,
-        "projects": 76,
+        "findings": 255,
+        "projects": 77,
         "docs": "/reference/rules/optimal-quantifier-concatenation/",
         "examples": [
             {
@@ -1174,8 +1174,8 @@
         ]
     },
     "regex.lint.quantifier.nested": {
-        "findings": 599,
-        "projects": 94,
+        "findings": 603,
+        "projects": 95,
         "docs": "/reference/rules/nested-quantifiers-redos-risk/",
         "examples": [
             {

@@ -1,7 +1,7 @@
 {
     "repo": "mongodb/laravel-mongodb",
     "github": "mongodb/laravel-mongodb",
-    "sha": "0e1ac7e83657cd53b432b9b2f260f2432e4c2966",
+    "sha": "10116c2fb878984280578fc1285ce59e477a9d54",
     "target": {
         "php": "8.2",
         "pcre": "10.40",
@@ -11,7 +11,7 @@
         {
             "id": "f-2c4d8271bb",
             "file": "src/Query/Builder.php",
-            "line": 1791,
+            "line": 1840,
             "column": 13,
             "pattern": "/\\\\([\\\\%_])|(%+)|(_)|([^\\\\%_]+|\\\\)/s",
             "source": "preg_replace_callback()",
@@ -34,10 +34,10 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/mongodb/laravel-mongodb/blob/0e1ac7e83657cd53b432b9b2f260f2432e4c2966/src/Query/Builder.php#L1788-L1794",
+            "permalink": "https://github.com/mongodb/laravel-mongodb/blob/10116c2fb878984280578fc1285ce59e477a9d54/src/Query/Builder.php#L1837-L1843",
             "snippet": [
                 {
-                    "number": 1788,
+                    "number": 1837,
                     "focus": false,
                     "runs": [
                         [
@@ -47,7 +47,7 @@
                     ]
                 },
                 {
-                    "number": 1789,
+                    "number": 1838,
                     "focus": false,
                     "runs": [
                         [
@@ -57,7 +57,7 @@
                     ]
                 },
                 {
-                    "number": 1790,
+                    "number": 1839,
                     "focus": false,
                     "runs": [
                         [
@@ -67,7 +67,7 @@
                     ]
                 },
                 {
-                    "number": 1791,
+                    "number": 1840,
                     "focus": true,
                     "runs": [
                         [
@@ -197,7 +197,7 @@
                     ]
                 },
                 {
-                    "number": 1792,
+                    "number": 1841,
                     "focus": false,
                     "runs": [
                         [
@@ -207,7 +207,7 @@
                     ]
                 },
                 {
-                    "number": 1793,
+                    "number": 1842,
                     "focus": false,
                     "runs": [
                         [
@@ -217,7 +217,7 @@
                     ]
                 },
                 {
-                    "number": 1794,
+                    "number": 1843,
                     "focus": false,
                     "runs": [
                         [

@@ -1,7 +1,7 @@
 {
     "repo": "composer/satis",
     "github": "composer/satis",
-    "sha": "9d67aa5cf51ebef6e7643e1db6da4de997a99ace",
+    "sha": "65df48e4cd738f95d9b13b4b048b22361ef39872",
     "target": {
         "php": "8.4",
         "pcre": "10.49",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/composer/satis/blob/9d67aa5cf51ebef6e7643e1db6da4de997a99ace/src/PackageSelection/PackageSelection.php#L626-L632",
+            "permalink": "https://github.com/composer/satis/blob/65df48e4cd738f95d9b13b4b048b22361ef39872/src/PackageSelection/PackageSelection.php#L626-L632",
             "snippet": [
                 {
                     "number": 626,

@@ -1,7 +1,7 @@
 {
     "repo": "voku/anti-xss",
     "github": "voku/anti-xss",
-    "sha": "970e0c62da979f564be4958ff8d9529d69330e8c",
+    "sha": "ec96b86d33243c4bddfde6d461f24f6df38696e5",
     "target": {
         "php": "7.3",
         "pcre": "10.32",
@@ -11,7 +11,7 @@
         {
             "id": "f-593fe81509",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 3142,
+            "line": 3209,
             "column": 25,
             "pattern": "#(?:%3C|¼|<)(?:(?!%3C)[^\\p{L}@])*+(*SKIP)(?:%3)?(?:\\p{L}(?:(?!¼)[\\p{L}\\p{N}_.-])*+:)?(?:script[^\\p{L}@]+).*(?:%3E|¾|>)?#iUus",
             "source": "preg_replace()",
@@ -43,30 +43,30 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/970e0c62da979f564be4958ff8d9529d69330e8c/src/voku/helper/AntiXSS.php#L3139-L3145",
+            "permalink": "https://github.com/voku/anti-xss/blob/ec96b86d33243c4bddfde6d461f24f6df38696e5/src/voku/helper/AntiXSS.php#L3206-L3212",
             "snippet": [
                 {
-                    "number": 3139,
+                    "number": 3206,
                     "focus": false,
                     "runs": [
                         [
-                            "                    //       them; a \"%3C\" ends them, so that it stays a possible start (\"(?:%3)?\" is for",
+                            "                    //          are lost -> XSS bypass. Without \"(*SKIP)\" the regex finds the same matches, it's only",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 3140,
+                    "number": 3207,
                     "focus": false,
                     "runs": [
                         [
-                            "                    //       \"<%3Cx:script>\")",
+                            "                    //          slower (quadratic for \"<____...<____...\"), so compare both versions in a fuzz test.",
                             ""
                         ]
                     ]
                 },
                 {
-                    "number": 3141,
+                    "number": 3208,
                     "focus": false,
                     "runs": [
                         [
@@ -76,7 +76,7 @@
                     ]
                 },
                 {
-                    "number": 3142,
+                    "number": 3209,
                     "focus": true,
                     "runs": [
                         [
@@ -318,7 +318,7 @@
                     ]
                 },
                 {
-                    "number": 3143,
+                    "number": 3210,
                     "focus": false,
                     "runs": [
                         [
@@ -328,7 +328,7 @@
                     ]
                 },
                 {
-                    "number": 3144,
+                    "number": 3211,
                     "focus": false,
                     "runs": [
                         [
@@ -338,7 +338,7 @@
                     ]
                 },
                 {
-                    "number": 3145,
+                    "number": 3212,
                     "focus": false,
                     "runs": [
                         [
@@ -352,7 +352,7 @@
         {
             "id": "f-141de74014",
             "file": "src/voku/helper/AntiXSS.php",
-            "line": 3956,
+            "line": 4059,
             "column": 17,
             "pattern": "#<!\\[[^>]*+>(*SKIP)(*FAIL)|<(?![\\t\\n\\f\\r ]|!--)((?<start>/*\\s*)((?<tagName>[\\p{L}:]+)(?=[^\\p{L}]|$|)|.+)[^\\s\"'\\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS",
             "source": "preg_replace_callback()",
@@ -377,10 +377,10 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/voku/anti-xss/blob/970e0c62da979f564be4958ff8d9529d69330e8c/src/voku/helper/AntiXSS.php#L3953-L3959",
+            "permalink": "https://github.com/voku/anti-xss/blob/ec96b86d33243c4bddfde6d461f24f6df38696e5/src/voku/helper/AntiXSS.php#L4056-L4062",
             "snippet": [
                 {
-                    "number": 3953,
+                    "number": 4056,
                     "focus": false,
                     "runs": [
                         [
@@ -390,7 +390,7 @@
                     ]
                 },
                 {
-                    "number": 3954,
+                    "number": 4057,
                     "focus": false,
                     "runs": [
                         [
@@ -400,7 +400,7 @@
                     ]
                 },
                 {
-                    "number": 3955,
+                    "number": 4058,
                     "focus": false,
                     "runs": [
                         [
@@ -410,7 +410,7 @@
                     ]
                 },
                 {
-                    "number": 3956,
+                    "number": 4059,
                     "focus": true,
                     "runs": [
                         [
@@ -668,7 +668,7 @@
                     ]
                 },
                 {
-                    "number": 3957,
+                    "number": 4060,
                     "focus": false,
                     "runs": [
                         [
@@ -678,7 +678,7 @@
                     ]
                 },
                 {
-                    "number": 3958,
+                    "number": 4061,
                     "focus": false,
                     "runs": [
                         [
@@ -688,7 +688,7 @@
                     ]
                 },
                 {
-                    "number": 3959,
+                    "number": 4062,
                     "focus": false,
                     "runs": [
                         [
