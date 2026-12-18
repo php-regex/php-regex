@@ -102,6 +102,14 @@ final class SourceQuote
             $from--;
         }
 
+        // The context kept never pushes the place out of the quote: a wide
+        // escape before it is left out whole, never cut.
+        $part = max(mb_strlen($tokens[0][$common] ?? '', 'UTF-8'), mb_strlen($tokens[1][$common] ?? '', 'UTF-8'));
+        while ($from < $common && $columns + $part > self::COLUMNS - 1) {
+            $columns -= mb_strlen($tokens[0][$from], 'UTF-8');
+            $from++;
+        }
+
         return [
             '…'.self::cut(implode('', \array_slice($tokens[0], $from)), self::COLUMNS - 1),
             '…'.self::cut(implode('', \array_slice($tokens[1], $from)), self::COLUMNS - 1),
