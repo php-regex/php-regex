@@ -1109,7 +1109,8 @@ final class FindingsNameTheirPlaceTest extends TestCase
 
     /**
      * A finding on a pattern PCRE2 refuses to compile names its place as
-     * well: the linter reads what the pattern writes.
+     * well: the linter reads what the pattern writes. Without intl there is
+     * no name to look a "\N{name}" up by, and the rule says nothing of it.
      *
      * @param list<string> $messages the messages of the rule, in the order of their offsets
      */
@@ -1118,6 +1119,9 @@ final class FindingsNameTheirPlaceTest extends TestCase
     public function test_each_finding_on_a_pattern_pcre_refuses_names_its_place(string $pattern, string $ruleId, array $messages): void
     {
         $this->assertFalse(@preg_match($pattern, ''), 'Oracle: PCRE2 refuses '.json_encode($pattern).'.');
+        if (str_contains($pattern, '\N{') && !class_exists(\IntlChar::class)) {
+            $messages = [];
+        }
 
         $violations = self::violations($pattern, $ruleId);
         $found = array_map(static fn (RuleViolation $violation): string => $violation->message, $violations);
