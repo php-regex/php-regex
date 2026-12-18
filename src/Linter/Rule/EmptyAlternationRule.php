@@ -22,6 +22,7 @@ use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\SequenceNode;
+use PHPRegex\Parser\Text\Ascii;
 
 /**
  * Detects empty alternatives in alternations, with as the hint the
@@ -153,11 +154,11 @@ final class EmptyAlternationRule extends AbstractLintRule
         if ($captures) {
             $quantifier = $last ? $greedy : $lazy;
 
-            return \ucfirst($under.\sprintf('write "%s" inside the group if the empty string should be allowed, as in "(a%s)" for "%s": outside, as in "(a)%s", it leaves the group unset where it now captures "".', $quantifier, $quantifier, $last ? '(a|)' : '(|a)', $quantifier));
+            return Ascii::upperFirst($under.\sprintf('write "%s" inside the group if the empty string should be allowed, as in "(a%s)" for "%s": outside, as in "(a)%s", it leaves the group unset where it now captures "".', $quantifier, $quantifier, $last ? '(a|)' : '(|a)', $quantifier));
         }
 
         return $last
-            ? \ucfirst($under.\sprintf('use a quantifier (e.g., "%s") if the empty string should be allowed.', $greedy))
-            : \ucfirst($under.\sprintf('use a lazy quantifier (e.g., "%s") if the empty string should be allowed: it tries the empty string first, as the alternation does.', $lazy));
+            ? Ascii::upperFirst($under.\sprintf('use a quantifier (e.g., "%s") if the empty string should be allowed.', $greedy))
+            : Ascii::upperFirst($under.\sprintf('use a lazy quantifier (e.g., "%s") if the empty string should be allowed: it tries the empty string first, as the alternation does.', $lazy));
     }
 }
