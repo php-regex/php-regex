@@ -69,9 +69,9 @@ The LSP server analyzes PHP files and reports regex issues as you type:
 **Example diagnostics:**
 
 ```
-Info: Shorthand "\w" matches only ASCII without /u flag.
+Info: Shorthand "\w" at offset 0 matches only ASCII without /u flag.
 Error: Without the /u flag, Unicode property "\p{L}" at offset 0 only covers the first 256 code points.
-Error: Unicode escape "\x{100}" requires /u flag for code points > U+FF.
+Error: Unicode escape "\x{100}" at offset 0 requires /u flag for code points > U+FF.
 ```
 
 An invalid pattern's diagnostic gives its fix on the line under the error, as

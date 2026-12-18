@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
@@ -91,12 +92,15 @@ final class LazyEndRule extends AbstractLintRule
 
         $where = $endsThePattern ? 'ends the pattern' : 'is followed only by what may match nothing';
 
-        return [new RuleViolation(
+        $lazy = QuantifierType::Lazy === $node->type;
+
+        return [RuleViolation::at(
             self::ID,
-            QuantifierType::Lazy === $node->type
-                ? \sprintf('Lazy quantifier "%s?" %s, so it always matches its minimum.', $node->quantifier, $where)
-                : \sprintf('Quantifier "%s" is lazy under the U flag and %s, so it always matches its minimum.', $node->quantifier, $where),
+            \sprintf($lazy ? 'Lazy quantifier "%s?" in "%s"' : 'Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context)),
             $node->getStartPosition(),
+            $lazy
+                ? \sprintf(' %s, so it always matches its minimum.', $where)
+                : \sprintf(' is lazy under the U flag and %s, so it always matches its minimum.', $where),
             0 === $bounds->min
                 ? 'Remove the quantified item, make the quantifier greedy, or anchor what must follow it.'
                 : 'Write the minimum count, make the quantifier greedy, or anchor what must follow it.',

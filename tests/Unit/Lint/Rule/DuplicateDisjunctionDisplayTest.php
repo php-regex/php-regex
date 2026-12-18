@@ -38,16 +38,16 @@ final class DuplicateDisjunctionDisplayTest extends TestCase
 
     #[Test]
     #[DataProvider('provideDuplicateBranches')]
-    public function test_duplicate_branch_is_quoted_in_the_pattern_mode(string $pattern, string $flags, string $subject, string $quoted): void
+    public function test_duplicate_branch_is_quoted_in_the_pattern_mode(string $pattern, string $flags, string $subject, string $quoted, int $offset): void
     {
         $this->assertNotFalse(@preg_match($pattern, ''), 'Oracle: the pattern compiles.');
         $this->assertSame(1, preg_match('/^'.$quoted.'$/'.$flags, $subject), 'Oracle: the quoted branch reads back as the text it matches.');
 
-        $this->assertSame([\sprintf('Duplicate alternation branch "%s".', $quoted)], $this->messages($pattern));
+        $this->assertSame([\sprintf('Duplicate alternation branch "%s" at offset %d.', $quoted, $offset)], $this->messages($pattern));
     }
 
     /**
-     * @return iterable<string, array{pattern: string, flags: string, subject: string, quoted: string}>
+     * @return iterable<string, array{pattern: string, flags: string, subject: string, quoted: string, offset: int}>
      */
     public static function provideDuplicateBranches(): iterable
     {
@@ -56,36 +56,42 @@ final class DuplicateDisjunctionDisplayTest extends TestCase
             'flags' => 'u',
             'subject' => "\u{202E}",
             'quoted' => '(?:\x{202E})',
+            'offset' => 8,
         ];
         yield 'hidden character outside a group under u' => [
             'pattern' => "/\u{202E}a|\u{202E}a/u",
             'flags' => 'u',
             'subject' => "\u{202E}a",
             'quoted' => '\x{202E}a',
+            'offset' => 5,
         ];
         yield 'hidden character under a leading UTF verb' => [
             'pattern' => "/(*UTF)(?:\u{202E}a|\u{202E}a)/",
             'flags' => 'u',
             'subject' => "\u{202E}a",
             'quoted' => '\x{202E}a',
+            'offset' => 14,
         ];
         yield 'printable character under u' => [
             'pattern' => '/(?:é)|(?:é)/u',
             'flags' => 'u',
             'subject' => 'é',
             'quoted' => '(?:é)',
+            'offset' => 7,
         ];
         yield 'hidden character written as an escape under u' => [
             'pattern' => '/(?:\x{202E})|(?:\x{202E})/u',
             'flags' => 'u',
             'subject' => "\u{202E}",
             'quoted' => '(?:\x{202E})',
+            'offset' => 13,
         ];
         yield 'hidden character read byte by byte' => [
             'pattern' => "/(?:\xE2\x80\xAE)|(?:\xE2\x80\xAE)/",
             'flags' => '',
             'subject' => "\xE2\x80\xAE",
             'quoted' => '(?:\xE2\x80\xAE)',
+            'offset' => 8,
         ];
         // Without x, " #c" and the line break are text the branch matches.
         yield 'number sign and line break without x' => [
@@ -93,6 +99,7 @@ final class DuplicateDisjunctionDisplayTest extends TestCase
             'flags' => '',
             'subject' => "a #c\nx",
             'quoted' => '(?:a #c\n)x',
+            'offset' => 11,
         ];
     }
 

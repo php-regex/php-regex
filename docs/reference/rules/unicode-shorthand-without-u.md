@@ -16,7 +16,7 @@ rule_ids:
 **Example** (real `regex lint` output):
 ```
       → /\w+/
-    INFO Shorthand "\w" matches only ASCII without /u flag.
+    INFO Shorthand "\w" at offset 0 matches only ASCII without /u flag.
          ↳ Add /u flag for Unicode support, or use \p{L} for letters.
 ```
 

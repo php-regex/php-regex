@@ -172,13 +172,11 @@ final class ImpossibleAnchorRule extends AbstractLintRule
                     && str_contains($flags, 'm');
 
                 if (!$skipForMultiline && $i > 0 && !$prefixCanBeEmpty && !$accepted) {
-                    $issues[] = new RuleViolation(
+                    $issues[] = RuleViolation::at(
                         self::ID_START,
-                        \sprintf(
-                            "Start anchor '%s' appears after consuming characters, making it impossible to match.",
-                            NodePredicates::anchorDisplay($child),
-                        ),
+                        \sprintf("Start anchor '%s'", NodePredicates::anchorDisplay($child)),
                         $child->getStartPosition(),
+                        ' appears after consuming characters, making it impossible to match.',
                         end: $child->getEndPosition(),
                     );
                 }
@@ -205,13 +203,11 @@ final class ImpossibleAnchorRule extends AbstractLintRule
                 if (!$tailCanBeEmpty[$i + 1]
                     && !$this->tailCanContinueEndOfLine($child, null === $before || $before->isEmpty() ? null : $before, $i + 1, $acceptEnd, $flags, $node, $context)
                 ) {
-                    $issues[] = new RuleViolation(
+                    $issues[] = RuleViolation::at(
                         self::ID_END,
-                        \sprintf(
-                            "End anchor '%s' appears before consuming characters, making it impossible to match.",
-                            NodePredicates::anchorDisplay($child),
-                        ),
+                        \sprintf("End anchor '%s'", NodePredicates::anchorDisplay($child)),
                         $child->getStartPosition(),
+                        ' appears before consuming characters, making it impossible to match.',
                         end: $child->getEndPosition(),
                     );
                 }
@@ -276,7 +272,7 @@ final class ImpossibleAnchorRule extends AbstractLintRule
             default => ByteCharSet::fromChar("\n"),
         };
 
-        return $before->intersects($ends) ? null : self::circumflexViolation($anchor, "Start anchor '^' comes after a character that ends no line, making it impossible to match.");
+        return $before->intersects($ends) ? null : self::circumflexViolation($anchor, ' comes after a character that ends no line, making it impossible to match.');
     }
 
     /**
@@ -387,12 +383,16 @@ final class ImpossibleAnchorRule extends AbstractLintRule
 
     private static function circumflexAtTheEnd(AnchorNode|AssertionNode $anchor): RuleViolation
     {
-        return self::circumflexViolation($anchor, "Start anchor '^' stands at the end of the subject after consuming characters, making it impossible to match.");
+        return self::circumflexViolation($anchor, ' stands at the end of the subject after consuming characters, making it impossible to match.');
     }
 
-    private static function circumflexViolation(AnchorNode|AssertionNode $anchor, string $message): RuleViolation
+    /**
+     * The "^" a multiline pattern can never match at, $why after where it
+     * stands.
+     */
+    private static function circumflexViolation(AnchorNode|AssertionNode $anchor, string $why): RuleViolation
     {
-        return new RuleViolation(self::ID_START, $message, $anchor->getStartPosition(), end: $anchor->getEndPosition());
+        return RuleViolation::at(self::ID_START, "Start anchor '^'", $anchor->getStartPosition(), $why, end: $anchor->getEndPosition());
     }
 
     /**
@@ -462,12 +462,13 @@ final class ImpossibleAnchorRule extends AbstractLintRule
             return null;
         }
 
-        return new RuleViolation(
+        return RuleViolation::at(
             self::ID_BOUNDARY,
-            'b' === $boundary->value
-                ? \sprintf("Word boundary '\\b' sits between two %s characters, so it can never match.", $kindBefore ? 'word' : 'non-word')
-                : "Non-boundary '\\B' sits between a word and a non-word character, so it can never match.",
+            'b' === $boundary->value ? "Word boundary '\\b'" : "Non-boundary '\\B'",
             $boundary->getStartPosition(),
+            'b' === $boundary->value
+                ? \sprintf(' sits between two %s characters, so it can never match.', $kindBefore ? 'word' : 'non-word')
+                : ' sits between a word and a non-word character, so it can never match.',
             'b' === $boundary->value ? 'Remove the boundary, or fix the characters around it.' : 'Use \\b, or fix the characters around it.',
             end: $boundary->getEndPosition(),
         );

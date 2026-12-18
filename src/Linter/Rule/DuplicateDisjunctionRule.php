@@ -54,6 +54,7 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
         }
 
         $seen = [];
+        $issues = [];
 
         foreach ($node->alternatives as $alt) {
             if (NodePredicates::isSyntacticallyEmptyAlternative($alt)) {
@@ -66,6 +67,7 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
 
             $compiler = PatternPrinter::asWritten();
             $signature = $alt->accept($compiler);
+            // Each branch written again is reported where it stands.
             if (isset($seen[$signature])) {
                 // The branch as written, a piece of the body spelled in the
                 // pattern's mode, never read again as a pattern; the printed
@@ -74,19 +76,22 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
                 $written = substr($context->pattern->source, $start, $alt->getEndPosition() - $start);
                 $display = TokenText::line('' !== $written ? $written : $signature, $context->pattern->unicodeMode);
 
-                return [new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Duplicate alternation branch "%s".', $display),
+                    \sprintf('Duplicate alternation branch "%s"', $display),
                     $alt->getStartPosition(),
+                    '.',
                     'Remove the redundant alternative.',
                     end: $alt->getEndPosition(),
-                )];
+                );
+
+                continue;
             }
 
             $seen[$signature] = true;
         }
 
-        return [];
+        return $issues;
     }
 
     private function alternativeHasCapturingGroupOrBackref(NodeInterface $node): bool

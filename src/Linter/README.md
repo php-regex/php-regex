@@ -119,8 +119,8 @@ foreach ($linter->analyze(RegexParser::create()->parse('/^\w+\d*$/')) as $violat
 ```
 ```
 regex.lint.quantifier.concatenation: Concatenated quantifiers "\w+" and "\d*" at offset 4 can be optimized: one character set is a subset of the other.
-regex.lint.unicode.shorthandWithoutU: Shorthand "\w" matches only ASCII without /u flag.
-regex.lint.unicode.shorthandWithoutU: Shorthand "\d" matches only ASCII without /u flag.
+regex.lint.unicode.shorthandWithoutU: Shorthand "\w" at offset 1 matches only ASCII without /u flag.
+regex.lint.unicode.shorthandWithoutU: Shorthand "\d" at offset 4 matches only ASCII without /u flag.
 ```
 
 A whole codebase, from the terminal — exits non-zero when a pattern does not compile, a confirmed ReDoS verdict reaches `high`, or a rule of error severity fires (the `/u` rules: a multibyte character in a class, a quantified multibyte character, a Unicode property); `--format=github` fits CI:

@@ -92,13 +92,11 @@ final class LiteralMetacharInCharClassRule extends AbstractLintRule
 
         $meta = $metachars[0];
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf(
-                '"%s" is a literal character inside a character class, not a quantifier.',
-                $meta->value,
-            ),
+            \sprintf('"%s"', $meta->value),
             $meta->startPosition,
+            ' is a literal character inside a character class, not a quantifier.',
             \sprintf(
                 'Inside [...], "%s" matches a literal "%s". '
                 .'If you meant to quantify a shorthand like \\w, use \\w%s outside the class.',

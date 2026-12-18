@@ -167,10 +167,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
         $texts = array_column($literals, 0);
         $pair = $this->firstOverlap($texts, array_column($literals, 1), array_fill(0, \count($texts), CharSet::single(0)), null, $context);
         if (null !== $pair) {
-            $issues[] = new RuleViolation(
+            $issues[] = RuleViolation::at(
                 self::ID_OVERLAP,
-                \sprintf('Alternation branches "%s" and "%s" overlap.', self::spell($texts[$pair[0]], $context), self::spell($texts[$pair[1]], $context)),
+                'Alternation',
                 $node->startPosition,
+                \sprintf(' has branches "%s" and "%s" that overlap.', self::spell($texts[$pair[0]], $context), self::spell($texts[$pair[1]], $context)),
                 'Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.',
                 end: $node->getEndPosition(),
             );
@@ -1022,7 +1023,7 @@ final class OverlappingAlternationRule extends AbstractLintRule
             self::ID_CHARSET,
             'Alternation',
             $node->startPosition,
-            \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', SourceQuote::of($node->alternatives[$i], $context), SourceQuote::of($node->alternatives[$j], $context)),
+            \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', ...SourceQuote::apart($node->alternatives[$i], $node->alternatives[$j], $context)),
             'Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.',
             end: $node->getEndPosition(),
         );

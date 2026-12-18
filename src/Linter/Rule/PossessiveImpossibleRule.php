@@ -110,10 +110,11 @@ final class PossessiveImpossibleRule extends AbstractLintRule
                 ? 'the negative lookaround always holds'
                 : 'the pattern can never match through here';
 
-            $issues[] = new RuleViolation(
+            $issues[] = RuleViolation::at(
                 self::ID,
-                \sprintf('"%s" never gives back a character, and takes every one "%s" could read: %s.', LanguageQuestions::text($child, $context), LanguageQuestions::text($children[$nextIndex], $context), $outcome),
+                \sprintf('"%s"', LanguageQuestions::text($child, $context)),
                 $child->getStartPosition(),
+                \sprintf(' never gives back a character, and takes every one "%s" could read: %s.', LanguageQuestions::text($children[$nextIndex], $context), $outcome),
                 'Make the repeat greedy, or exclude from it what must follow.',
                 end: $child->getEndPosition(),
             );
