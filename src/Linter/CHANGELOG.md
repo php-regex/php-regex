@@ -611,7 +611,9 @@ CHANGELOG
    `regex.lint.alternation.duplicateDisjunction` reports every branch
    written again, each at its offset, where it reported the first one
    alone: `/^(?:ab|cd|ab|ef|cd)$/` gives `"ab"` at offset 10 and `"cd"` at
-   offset 16. Two branches with overlapping character sets that read alike
+   offset 16. A branch read with other flags than the one it repeats is no
+   duplicate: in `/(?:a|b(?i)|a)/` the last `a` matches `A`, which nothing
+   else does. Two branches with overlapping character sets that read alike
    for their first 30 characters are quoted from a little before the place
    they differ. `regex.lint.anchor.alternationPrecedence` and the useless
    flags `D`, `i`, `m`, `s` and `x`, which report once per pattern, keep

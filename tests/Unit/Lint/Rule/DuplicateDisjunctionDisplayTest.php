@@ -104,6 +104,56 @@ final class DuplicateDisjunctionDisplayTest extends TestCase
     }
 
     /**
+     * A branch written as an earlier one is no duplicate when a standalone
+     * setting in a branch between them changes the flags it is read with:
+     * removing it changes what the alternation matches.
+     *
+     * @param list<string> $messages
+     */
+    #[Test]
+    #[DataProvider('provideBranchesReadUnderOtherFlags')]
+    public function test_a_branch_read_under_other_flags_is_no_duplicate(string $pattern, string $without, int $withoutMatches, string $subject, array $messages): void
+    {
+        // The last branch removed: the subject is lost where that branch
+        // reads under other flags, kept where it is a duplicate.
+        $this->assertSame(1, preg_match($pattern, $subject), $pattern);
+        $this->assertSame($withoutMatches, preg_match($without, $subject), $without);
+
+        $this->assertSame($messages, $this->messages($pattern));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string, withoutMatches: int, subject: string, messages: list<string>}>
+     */
+    public static function provideBranchesReadUnderOtherFlags(): iterable
+    {
+        yield 'after a branch that sets i' => [
+            'pattern' => '/(?:a|b(?i)|a)/',
+            'without' => '/(?:a|b(?i))/',
+            'withoutMatches' => 0,
+            'subject' => 'A',
+            'messages' => [],
+        ];
+        // The second "a" is read as the first: it alone is reported.
+        yield 'a duplicate before a branch that sets i' => [
+            'pattern' => '/(?:a|a|b(?i)|a)/',
+            'without' => '/(?:a|a|b(?i))/',
+            'withoutMatches' => 0,
+            'subject' => 'A',
+            'messages' => ['Duplicate alternation branch "a" at offset 5.'],
+        ];
+        // Each "(?i)a" sets i before it reads: the second reads as the
+        // first, whatever the branch between them leaves set.
+        yield 'a branch that sets the flag at its head' => [
+            'pattern' => '/(?:(?i)a|b|(?i)a)/',
+            'without' => '/(?:(?i)a|b)/',
+            'withoutMatches' => 1,
+            'subject' => 'A',
+            'messages' => ['Duplicate alternation branch "(?i)a" at offset 11.'],
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     private function messages(string $pattern): array
