@@ -231,7 +231,12 @@ corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/features/custom
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/features/newspack-blocks/synced-newspack-blocks/class-newspack-blocks.php:1837:42
+corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/features/newspack-blocks/synced-newspack-blocks/class-newspack-blocks.php:243:16
+    → #^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$#
+   INFO  Quantified capturing group 1 "(/[A-Za-z0-9_.-]+)" with "*": only the last iteration's capture is retained.
+       ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+corpus/Automattic/jetpack/projects/packages/jetpack-mu-wpcom/src/features/newspack-blocks/synced-newspack-blocks/class-newspack-blocks.php:2116:42
     → / \/ ?.*/
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The first quantifier can match zero times already: consider dropping the whole quantified term.
@@ -896,7 +901,7 @@ corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:621:29
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:833:38
+corpus/CarbonPHP/carbon/src/Carbon/Traits/Creator.php:833:64
     → /(?<!\\)(\\{2})*(LTS|LT|[Ll]{1,4})/
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -3046,7 +3051,7 @@ corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Fixer/Whitespace/MethodChainingIndentationF
        - /\R{1}(\h*)$/
        + /\R(\h*)$/
 
-corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Runner/Runner.php:501:25
+corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Runner/Runner.php:506:25
     → /^(?:WORKER_ERROR::)([^\n]+)+/m
    INFO  Quantified capturing group 1 "([^\n]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -3648,7 +3653,7 @@ corpus/PHPOffice/PhpSpreadsheet/src/PhpSpreadsheet/Shared/File.php:209:30
    INFO  Quantified capturing group 1 "([\w.])" with "{2,}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/PHPOffice/PhpSpreadsheet/src/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php:132:33
+corpus/PHPOffice/PhpSpreadsheet/src/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php:167:33
     → /^(\[DBNum\d\])*(\[\$[^\]]*\])/i
    INFO  Quantified capturing group 1 "(\[DBNum\d\])" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -7117,12 +7122,12 @@ corpus/cakephp/cakephp/src/Form/FormProtector.php:136:39
    INFO  Quantified capturing group 1 "(\.\d+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/cakephp/cakephp/src/Form/FormProtector.php:320:47
+corpus/cakephp/cakephp/src/Form/FormProtector.php:325:47
     → /(\.\d+){1,10}$/
    INFO  Quantified capturing group 1 "(\.\d+)" with "{1,10}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/cakephp/cakephp/src/Form/FormProtector.php:321:43
+corpus/cakephp/cakephp/src/Form/FormProtector.php:326:43
     → /(\.\d+){1,10}$/
    INFO  Quantified capturing group 1 "(\.\d+)" with "{1,10}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -10939,7 +10944,7 @@ corpus/getgrav/grav/system/src/Grav/Framework/File/Formatter/MarkdownFormatter.p
    ↳ via $headerRegex
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/getgrav/grav/system/src/Grav/Framework/Flex/FlexDirectory.php:384:28
+corpus/getgrav/grav/system/src/Grav/Framework/Flex/FlexDirectory.php:434:28
     → /^[A-Z][A-Z0-9_]*(\.[A-Z0-9_]+)+$/
    INFO  Quantified capturing group 1 "(\.[A-Z0-9_]+)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -11000,6 +11005,12 @@ Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the ol
 ### corpus/getsentry/sentry-symfony — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 0
 Note: composer.json require.php allows PHP 7.2, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
+corpus/getsentry/sentry-symfony/src/DependencyInjection/SentryExtension.php:132:30
+    → /^v?(\d+\.)+\d+(-(alpha|beta|RC)[.-]?\d*)?$/i
+   INFO  Quantified capturing group 1 "(\d+\.)" with "+": only the last iteration's capture is retained.
+       ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+
 
 ### corpus/giggsey/libphonenumber-for-php — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
 corpus/giggsey/libphonenumber-for-php/src/AsYouTypeFormatter.php:492:27
@@ -26306,7 +26317,7 @@ corpus/symfony/symfony/src/Symfony/Component/HttpClient/DataCollector/HttpClient
    WARN  An anchor holds for its own alternative only: "(Host: )" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:[*<]|(Host: ))".
 
-corpus/symfony/symfony/src/Symfony/Component/HttpClient/HttpClientTrait.php:410:28
+corpus/symfony/symfony/src/Symfony/Component/HttpClient/HttpClientTrait.php:415:28
     → {multipart/form-data; boundary=(?|"([^"\r\n]++)"|([-!#$%&'*+.^_`|~_A-Za-z0-9]++))}
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '_' (duplicate)
@@ -29369,7 +29380,7 @@ corpus/yiisoft/yii2/build/controllers/ReleaseController.php:902:28
    INFO  Quantified capturing group 3 "(, #\d+)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/yiisoft/yii2/framework/console/controllers/BaseMigrateController.php:512:24
+corpus/yiisoft/yii2/framework/console/controllers/BaseMigrateController.php:513:24
     → /^\\?([\w_]+\\)+m(\d{6}_?\d{6})(\D.*)?$/is
    INFO  Quantified capturing group 1 "([\w_]+\\)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -29488,31 +29499,37 @@ corpus/yiisoft/yii2/framework/mail/BaseMailer.php:216:34
        + ~\R\R+~u
 
 corpus/yiisoft/yii2/framework/validators/EmailValidator.php:96:31
-    → /^(?P<name>(?:"?([^"]*)"?\s)?)(?:\s+)?(?:(?P<open><?)((?P<local>.+)@(?P<domain>[^>]+))(?P<close>>?))$/i
+    → /^(?P<name>(?:"?([^"]*)"?\s)?)(?:\s+)?(?:(?P<open><?)((?P<local>.+)@(?P<domain>[^>]+))(?P<close>>?))$/iD
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:310:35
+corpus/yiisoft/yii2/framework/web/JsonResponseFormatter.php:153:54
+    → /^[A-Za-z_$][0-9A-Za-z_$]*(\.[A-Za-z_$][0-9A-Za-z_$]*)*\z/
+   INFO  Quantified capturing group 1 "(\.[A-Za-z_$][0-9A-Za-z_$]*)" with "*": only the last iteration's capture is
+       retained.
+       ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
+
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:360:35
     → /\R/su
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /\R/su
        + /\R/u
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:349:33
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:420:33
     → /\]\[|\[/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /\]\[|\[/s
        + /\]\[|\[/
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:390:33
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:461:33
     → /\]\[|\[/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /\]\[|\[/s
        + /\]\[|\[/
 
-corpus/yiisoft/yii2/framework/web/Request.php:998:25
+corpus/yiisoft/yii2/framework/web/Request.php:1010:25
     → %^(?: [\x09\x0A\x0D\x20-\x7E] | [\xC2-\xDF][\x80-\xBF] | \xE0[\xA0-\xBF][\x80-\xBF] | [\xE1-\xEC\xEE\xEF][\x80-\xBF]{2} | \xED[\x80-\x9F][\x80-\xBF] | \xF0[\x90-\xBF][\x80-\xBF]{2} | [\xF1-\xF3][\x80-\xBF]{3} | \xF4[\x80-\x8F][\x80-\xBF]{2} )*$%xs
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
