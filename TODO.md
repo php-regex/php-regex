@@ -15,8 +15,26 @@
   alternative." ×13), each at its own offset. The first pull request gives
   the 22 rules that repeat a quote and `at offset N`, and PHPStan the
   message without its offset; the second gives the ~24 other per-node rules
-  their offset and a test that holds every id to it. Both merge before the
-  tag, then `task corpus` refreshes the findings pages.
+  their offset and a test that holds every id to it. The second also
+  reports every duplicate branch of `alternation.duplicateDisjunction`,
+  which stops at the first (`/^(?:ab|cd|ab|ef|cd)$/` misses `cd`), and
+  quotes the two branches of `overlap.charset` from where they differ,
+  where both read `"[a-zA-Z_\x7f-\xff][a-zA-Z0-9_…"` today. Both merge
+  before the tag, then `task corpus` refreshes the findings pages.
+- **Rule precision from the corpus log, a spec first**: sort the corpus
+  findings before narrowing anything.
+  - `flag.override` reports `(?i)…(?-i)` 76 times, an idiom that reads as
+    `(?i:…)`, and its hint says to remove an outer flag there is none of:
+    offer `(?i:…)`.
+  - `charclass.literalMetachar` reports 34 classes such as `[\s*/]`, most
+    of them meant, a few maybe not (`[,\s+]`).
+  - `charclass.redundant` and `charclass.duplicateChars` both report one
+    class, each a different element; the second says "duplicate" for an
+    element a shorthand covers (`\r` beside `\s`) and names the first only.
+  - `charclass.suspiciousRange` reads a range of two letters only: it
+    misses `+-^` in `[\w!#$&.+-^_]` (Adyen `HeaderSelector.php:123`), a
+    range over digits and capitals meant as three characters, where
+    `[ -~]` is meant.
 
 ## Open questions
 
