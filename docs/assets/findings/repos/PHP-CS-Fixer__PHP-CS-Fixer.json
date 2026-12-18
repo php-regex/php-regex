@@ -1,7 +1,7 @@
 {
     "repo": "PHP-CS-Fixer/PHP-CS-Fixer",
     "github": "PHP-CS-Fixer/PHP-CS-Fixer",
-    "sha": "be6fd8d7195149ef64cca6b73f50dd01b97b29a3",
+    "sha": "22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f",
     "target": {
         "php": "7.4",
         "pcre": "10.33",
@@ -162,7 +162,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L475-L481",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L475-L481",
             "snippet": [
                 {
                     "number": 475,
@@ -397,7 +397,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L704-L710",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L704-L710",
             "snippet": [
                 {
                     "number": 704,
@@ -639,7 +639,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L727-L733",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L727-L733",
             "snippet": [
                 {
                     "number": 727,
@@ -874,7 +874,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L740-L746",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L740-L746",
             "snippet": [
                 {
                     "number": 740,
@@ -1116,7 +1116,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L777-L783",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L777-L783",
             "snippet": [
                 {
                     "number": 777,
@@ -1351,7 +1351,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L790-L796",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L790-L796",
             "snippet": [
                 {
                     "number": 790,
@@ -1593,7 +1593,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L812-L818",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L812-L818",
             "snippet": [
                 {
                     "number": 812,
@@ -1828,7 +1828,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/DocBlock/TypeExpression.php#L825-L831",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/DocBlock/TypeExpression.php#L825-L831",
             "snippet": [
                 {
                     "number": 825,
@@ -1923,7 +1923,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Doctrine/Annotation/Tokens.php#L190-L196",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Doctrine/Annotation/Tokens.php#L190-L196",
             "snippet": [
                 {
                     "number": 190,
@@ -2086,7 +2086,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Comment/NoEmptyCommentFixer.php#L157-L163",
             "snippet": [
                 {
                     "number": 157,
@@ -2385,7 +2385,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Import/FullyQualifiedStrictTypesFixer.php#L691-L697",
             "snippet": [
                 {
                     "number": 691,
@@ -2620,7 +2620,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L586-L592",
             "snippet": [
                 {
                     "number": 586,
@@ -2855,7 +2855,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L588-L594",
             "snippet": [
                 {
                     "number": 588,
@@ -3090,7 +3090,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/NoSuperfluousPhpdocTagsFixer.php#L590-L596",
             "snippet": [
                 {
                     "number": 590,
@@ -3325,7 +3325,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocNoDuplicateTypesFixer.php#L90-L96",
             "snippet": [
                 {
                     "number": 90,
@@ -3560,7 +3560,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php#L132-L138",
             "snippet": [
                 {
                     "number": 132,
@@ -3655,7 +3655,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L242-L248",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php#L242-L248",
             "snippet": [
                 {
                     "number": 242,
@@ -3798,7 +3798,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L89-L95",
             "snippet": [
                 {
                     "number": 89,
@@ -3893,7 +3893,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocTrimFixer.php#L108-L114",
             "snippet": [
                 {
                     "number": 108,
@@ -4128,7 +4128,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocTypesOrderFixer.php#L185-L191",
             "snippet": [
                 {
                     "number": 185,
@@ -4223,7 +4223,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Phpdoc/PhpdocVarAnnotationCorrectOrderFixer.php#L74-L80",
             "snippet": [
                 {
                     "number": 74,
@@ -4499,7 +4499,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/be6fd8d7195149ef64cca6b73f50dd01b97b29a3/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
+            "permalink": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/blob/22762a734d91c2d2fe47925b1dfdfc72ecc9fb7f/src/Fixer/Whitespace/MethodChainingIndentationFixer.php#L182-L188",
             "snippet": [
                 {
                     "number": 182,

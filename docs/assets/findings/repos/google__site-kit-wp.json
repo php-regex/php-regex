@@ -1,7 +1,7 @@
 {
     "repo": "google/site-kit-wp",
     "github": "google/site-kit-wp",
-    "sha": "db4f4062714b76ac70ac10dad79ee6ac1e8567f9",
+    "sha": "a56d393d0f07d77d54d32fcaafe00c94a77a2a13",
     "target": {
         "php": "7.4.33",
         "pcre": "10.33",
@@ -34,7 +34,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/db4f4062714b76ac70ac10dad79ee6ac1e8567f9/includes/Core/Authentication/Authentication.php#L1075-L1081",
+            "permalink": "https://github.com/google/site-kit-wp/blob/a56d393d0f07d77d54d32fcaafe00c94a77a2a13/includes/Core/Authentication/Authentication.php#L1075-L1081",
             "snippet": [
                 {
                     "number": 1075,
@@ -177,7 +177,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/db4f4062714b76ac70ac10dad79ee6ac1e8567f9/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
+            "permalink": "https://github.com/google/site-kit-wp/blob/a56d393d0f07d77d54d32fcaafe00c94a77a2a13/includes/Core/Email_Reporting/Plain_Text_Formatter.php#L264-L270",
             "snippet": [
                 {
                     "number": 264,
@@ -424,7 +424,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/db4f4062714b76ac70ac10dad79ee6ac1e8567f9/includes/Core/Util/URL.php#L83-L89",
+            "permalink": "https://github.com/google/site-kit-wp/blob/a56d393d0f07d77d54d32fcaafe00c94a77a2a13/includes/Core/Util/URL.php#L83-L89",
             "snippet": [
                 {
                     "number": 83,
@@ -560,7 +560,7 @@
             },
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/google/site-kit-wp/blob/db4f4062714b76ac70ac10dad79ee6ac1e8567f9/includes/Core/Util/URL.php#L145-L151",
+            "permalink": "https://github.com/google/site-kit-wp/blob/a56d393d0f07d77d54d32fcaafe00c94a77a2a13/includes/Core/Util/URL.php#L145-L151",
             "snippet": [
                 {
                     "number": 145,

@@ -1,7 +1,7 @@
 {
     "repo": "facebook/facebook-php-business-sdk",
     "github": "facebook/facebook-php-business-sdk",
-    "sha": "ec0474555f0b99e603ce98c480e3fa53bc6ae5a8",
+    "sha": "8a844e3e4939b5ef4ebb1d2237acb91e4b5770c3",
     "target": {
         "php": "8.0",
         "pcre": "10.35",
@@ -29,7 +29,7 @@
             "rewrite": null,
             "witness": null,
             "subject": "",
-            "permalink": "https://github.com/facebook/facebook-php-business-sdk/blob/ec0474555f0b99e603ce98c480e3fa53bc6ae5a8/src/FacebookAds/Object/ServerSide/Normalizer.php#L184-L190",
+            "permalink": "https://github.com/facebook/facebook-php-business-sdk/blob/8a844e3e4939b5ef4ebb1d2237acb91e4b5770c3/src/FacebookAds/Object/ServerSide/Normalizer.php#L184-L190",
             "snippet": [
                 {
                     "number": 184,
