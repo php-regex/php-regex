@@ -25,7 +25,11 @@ use PHPUnit\Framework\TestCase;
  * alternative written last, "??" for one written first, none for one
  * between two others. In a capturing group the quantifier goes inside the
  * group, which still captures "" where the empty alternative matched:
- * outside, the quantifier would leave the group unset.
+ * outside, the quantifier would leave the group unset. Under "U" the two
+ * spellings swap, by the flags in effect where the quantifier is written:
+ * a modifier, a standalone "(?U)" still holding there, or the outside of a
+ * "(?U:...)" group. None where a "(?U)" or "(?-U)" inside the alternation
+ * decides it by where the quantifier is written.
  */
 final class EmptyAlternativeHintTest extends TestCase
 {
@@ -36,6 +40,14 @@ final class EmptyAlternativeHintTest extends TestCase
     private const LAST_ELSEWHERE = 'Use a quantifier (e.g., "?") if the empty string should be allowed.';
 
     private const FIRST_ELSEWHERE = 'Use a lazy quantifier (e.g., "??") if the empty string should be allowed: it tries the empty string first, as the alternation does.';
+
+    private const LAST_IN_A_CAPTURING_GROUP_UNDER_U = 'Under "U", write "??" inside the group if the empty string should be allowed, as in "(a??)" for "(a|)": outside, as in "(a)??", it leaves the group unset where it now captures "".';
+
+    private const FIRST_IN_A_CAPTURING_GROUP_UNDER_U = 'Under "U", write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(|a)": outside, as in "(a)?", it leaves the group unset where it now captures "".';
+
+    private const LAST_ELSEWHERE_UNDER_U = 'Under "U", use a quantifier (e.g., "??") if the empty string should be allowed.';
+
+    private const FIRST_ELSEWHERE_UNDER_U = 'Under "U", use a lazy quantifier (e.g., "?") if the empty string should be allowed: it tries the empty string first, as the alternation does.';
 
     /**
      * @param list<string> $subjects subjects both patterns read alike, captures included
@@ -104,6 +116,115 @@ final class EmptyAlternativeHintTest extends TestCase
             'rewrite' => '/a?/',
             'subjects' => ['a', 'b'],
         ];
+
+        // Under "U" a plain quantifier is lazy and "??" greedy: each hint
+        // names the other spelling.
+        yield 'last in a capturing group under U' => [
+            'pattern' => '/(a|)/U',
+            'hint' => self::LAST_IN_A_CAPTURING_GROUP_UNDER_U,
+            'rewrite' => '/(a??)/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'first in a capturing group under U' => [
+            'pattern' => '/(|a)/U',
+            'hint' => self::FIRST_IN_A_CAPTURING_GROUP_UNDER_U,
+            'rewrite' => '/(a?)/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a group that captures nothing under U' => [
+            'pattern' => '/(?:a|)/U',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?:a)??/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'first in a group that captures nothing under U' => [
+            'pattern' => '/(?:|a)/U',
+            'hint' => self::FIRST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?:a)?/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in the pattern under U' => [
+            'pattern' => '/a|/U',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/a??/U',
+            'subjects' => ['a', 'b'],
+        ];
+
+        yield 'last in a capturing group after a standalone (?U)' => [
+            'pattern' => '/(?U)(a|)/',
+            'hint' => self::LAST_IN_A_CAPTURING_GROUP_UNDER_U,
+            'rewrite' => '/(?U)(a??)/',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'first in a capturing group after a standalone (?U)' => [
+            'pattern' => '/(?U)(|a)/',
+            'hint' => self::FIRST_IN_A_CAPTURING_GROUP_UNDER_U,
+            'rewrite' => '/(?U)(a?)/',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a group that captures nothing after a standalone (?U)' => [
+            'pattern' => '/(?U)(?:a|)/',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?U)(?:a)??/',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'first in a group that captures nothing after a standalone (?U)' => [
+            'pattern' => '/(?U)(?:|a)/',
+            'hint' => self::FIRST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?U)(?:a)?/',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a capturing group after (?U) is turned off' => [
+            'pattern' => '/(?U)(?-U)(a|)/',
+            'hint' => self::LAST_IN_A_CAPTURING_GROUP,
+            'rewrite' => '/(?U)(?-U)(a?)/',
+            'subjects' => ['a', ''],
+        ];
+
+        // A group that sets its flags inside itself reads them there only:
+        // the quantifier after it reads the ones outside.
+        yield 'last in a group that sets U inside itself' => [
+            'pattern' => '/(?U:a|)/',
+            'hint' => self::LAST_ELSEWHERE,
+            'rewrite' => '/(?U:a)?/',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a group that sets U inside itself, under U' => [
+            'pattern' => '/(?U:a|)/U',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?U:a)??/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a group that turns U off, under U' => [
+            'pattern' => '/(?-U:a|)/U',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?-U:a)??/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a capturing group that holds a group setting U, under U' => [
+            'pattern' => '/((?U:a)|)/U',
+            'hint' => self::LAST_IN_A_CAPTURING_GROUP_UNDER_U,
+            'rewrite' => '/((?U:a)??)/U',
+            'subjects' => ['a', ''],
+        ];
+
+        yield 'last in a group that sets U inside itself, after a standalone (?U)' => [
+            'pattern' => '/(?U)(?U:a|)/',
+            'hint' => self::LAST_ELSEWHERE_UNDER_U,
+            'rewrite' => '/(?U)(?U:a)??/',
+            'subjects' => ['a', ''],
+        ];
     }
 
     #[Test]
@@ -113,6 +234,11 @@ final class EmptyAlternativeHintTest extends TestCase
         $this->assertSame(['b', null], self::matched('/(a)?b/', 'b'));
         $this->assertSame(['b', ''], self::matched('/(|a)b/', 'b'));
         $this->assertSame(['b', null], self::matched('/(a)??b/', 'b'));
+
+        $this->assertSame(['', ''], self::matched('/(a|)/U', ''));
+        $this->assertSame(['', null], self::matched('/(a)??/U', ''));
+        $this->assertSame(['', ''], self::matched('/(?U)(|a)/', ''));
+        $this->assertSame(['', null], self::matched('/(?U)(a)?/', ''));
     }
 
     #[Test]
@@ -125,6 +251,40 @@ final class EmptyAlternativeHintTest extends TestCase
         $this->assertSame([''], self::matched('/(?:a|b)??/', 'a'));
 
         $this->assertSame([null], self::hints('/(?:a||b)/'));
+    }
+
+    #[Test]
+    public function test_a_u_set_inside_the_alternation_offers_no_quantifier(): void
+    {
+        // Written after the atom, the quantifier reads the "(?U)" before it;
+        // written around a new group, it does not: no spelling holds for both.
+        $this->assertSame(['a', 'a'], self::matched('/((?U)a|)/', 'a'));
+        $this->assertSame(['', ''], self::matched('/((?U)a?)/', 'a'));
+        $this->assertSame(['a', 'a'], self::matched('/((?:(?U)a)?)/', 'a'));
+        $this->assertSame(['a'], self::matched('/(?U)a|/', 'a'));
+        $this->assertSame([''], self::matched('/(?U)a?/', 'a'));
+        $this->assertSame([''], self::matched('/|(?U)a/', 'a'));
+        $this->assertSame(['a'], self::matched('/(?U)a??/', 'a'));
+
+        $this->assertSame([null], self::hints('/((?U)a|)/'));
+        $this->assertSame([null], self::hints('/(|(?U)a)/'));
+        $this->assertSame([null], self::hints('/(?U)a|/'));
+        $this->assertSame([null], self::hints('/|(?U)a/'));
+        $this->assertSame([null], self::hints('/((?-U)a|)/U'));
+
+        // A "(?U)" already in effect changes nothing.
+        $this->assertSame([self::LAST_IN_A_CAPTURING_GROUP_UNDER_U], self::hints('/((?U)a|)/U'));
+
+        // After a group that captures nothing, the quantifier reads the
+        // flags outside it, which the "(?U)" inside does not reach.
+        $this->assertSame(['a'], self::matched('/(?:(?U)a|)/', 'a'));
+        $this->assertSame(['a'], self::matched('/(?:(?U)a)?/', 'a'));
+        $this->assertSame([self::LAST_ELSEWHERE], self::hints('/(?:(?U)a|)/'));
+
+        // A "(?U)" inside a group of an alternative ends with that group.
+        $this->assertSame(['b', 'b'], self::matched('/((?:(?U)b)|)/', 'b'));
+        $this->assertSame(['b', 'b'], self::matched('/((?:(?U)b)?)/', 'b'));
+        $this->assertSame([self::LAST_IN_A_CAPTURING_GROUP], self::hints('/((?:(?U)b)|)/'));
     }
 
     /**

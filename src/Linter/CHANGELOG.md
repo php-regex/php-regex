@@ -591,7 +591,13 @@ CHANGELOG
    the alternation matches: inside a capturing group, `(a?)` for `(a|)`,
    which still captures `""` where `(a)?` left the group unset; `??` for an
    empty alternative written first, which PCRE tries before the others; and
-   none for one between two others, which no quantifier tries there.
+   none for one between two others, which no quantifier tries there. Under
+   `U` the two spellings swap, `(a??)` for `(a|)` and `(a?)` for `(|a)`, by
+   the flags in effect where the quantifier is written: a standalone `(?U)`
+   counts, and a `(?U:...)` group is read by the flags outside it. A `(?U)`
+   or `(?-U)` that changes them inside the alternation leaves no hint in a
+   capturing group or in the pattern, where the spelling depends on whether
+   the quantifier is written after its atom or around a new group.
  * `regex.lint.quantifier.nested` looks for the inner loop past a count
    fixed above zero and inside it: `/^(?:\d{4}|[a-z]+)+$/`,
    `/^(?:[0-9]{2}\w+)+$/` and `/^(?:(?:a+){2})+$/`, which it missed, are

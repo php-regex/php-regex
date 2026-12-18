@@ -13,19 +13,25 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
+use PHPRegex\Parser\Node\GroupNode;
+use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
+use PHPRegex\Parser\Node\SequenceNode;
 
 /**
  * Detects empty alternatives in alternations, with as the hint the
  * quantifier that matches what the alternation matches, in the order PCRE
  * tries it: "?" for an empty alternative written last, "??" for one written
  * first, inside a capturing group, which still captures "" where the empty
- * alternative matched. None for an empty alternative between two others,
- * which no quantifier tries there, nor in a pattern whose calls run a part
+ * alternative matched. Under "U" the two spellings swap. None for an empty
+ * alternative between two others, which no quantifier tries there, nor
+ * where a "(?U)" or "(?-U)" inside the alternation decides the spelling by
+ * where the quantifier is written, nor in a pattern whose calls run a part
  * that repeats something (see LintContext::aCallRunsARepeat()).
  *
  * @internal
@@ -55,7 +61,7 @@ final class EmptyAlternationRule extends AbstractLintRule
         $last = \count($node->alternatives) - 1;
         foreach ($node->alternatives as $index => $alt) {
             if (NodePredicates::isSyntacticallyEmptyAlternative($alt)) {
-                [$label, $captures] = $holder ??= self::holder($context);
+                [$label, $captures, $ungreedy] = $holder ??= self::holder($node, $context);
                 $issues[] = RuleViolation::at(
                     self::ID,
                     '' === $label ? 'The pattern has an empty alternative' : \sprintf('Alternation in %s has an empty alternative', $label),
@@ -63,7 +69,7 @@ final class EmptyAlternationRule extends AbstractLintRule
                     '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
-                    $context->aCallRunsARepeat($node) ? null : self::hint(0 === $index, $last === $index, $captures),
+                    $context->aCallRunsARepeat($node) ? null : self::hint(0 === $index, $last === $index, $captures, $ungreedy),
                     end: $alt->getEndPosition(),
                 );
             }
@@ -77,44 +83,81 @@ final class EmptyAlternationRule extends AbstractLintRule
      * no text to tell apart by: a capturing group by its label, any other
      * as written, without where it starts, so that the message holds one
      * offset, the alternative's. '' for an alternation the pattern is. Then
-     * whether the group captures.
+     * whether the group captures, and whether "U" is in effect where the
+     * quantifier of the hint is written.
      *
-     * @return array{string, bool}
+     * @return array{string, bool, ?bool}
      */
-    private static function holder(LintContext $context): array
+    private static function holder(AlternationNode $node, LintContext $context): array
     {
         $parents = $context->parents();
         $group = end($parents);
         if (false === $group) {
-            return ['', false];
+            return ['', false, self::ungreedyAfterTheAlternatives($node, $context->activeFlags())];
         }
 
         $label = GroupLabel::of($group, $context);
+        if (null !== $label) {
+            return [$label, true, self::ungreedyAfterTheAlternatives($node, $context->activeFlags())];
+        }
 
-        return null === $label ? [\sprintf('group "%s"', SourceQuote::of($group, $context)), false] : [$label, true];
+        // After a group that sets flags inside itself, as "(?U:...)", the
+        // quantifier reads the ones outside it.
+        $flags = $group instanceof GroupNode && GroupType::InlineFlags === $group->type && null !== $group->flags && !NodePredicates::isStandaloneInlineFlags($group)
+            ? $context->flagsAt($group, $parents[0], $context->pattern->flags)
+            : $context->activeFlags();
+
+        return [\sprintf('group "%s"', SourceQuote::of($group, $context)), false, str_contains($flags, 'U')];
+    }
+
+    /**
+     * Whether "U" is in effect where a quantifier written in place of the
+     * empty alternative goes: inside a capturing group, or in the pattern,
+     * after the other alternative. A standalone "(?U)" or "(?-U)" there that
+     * changes it holds after its atom, as in "((?U)a??)", and not around a
+     * new group, as in "((?:(?U)a)?)": null, no spelling holds for both.
+     */
+    private static function ungreedyAfterTheAlternatives(AlternationNode $node, string $flags): ?bool
+    {
+        $ungreedy = str_contains($flags, 'U');
+        foreach ($node->alternatives as $alternative) {
+            foreach ($alternative instanceof SequenceNode ? $alternative->children : [$alternative] as $child) {
+                $flags = FlagScope::flagsAfter($child, $flags);
+                if (str_contains($flags, 'U') !== $ungreedy) {
+                    return null;
+                }
+            }
+        }
+
+        return $ungreedy;
     }
 
     /**
      * The quantifier that matches what the alternation matches: greedy for
      * an empty alternative written last, which PCRE tries after the others,
-     * lazy for one written first, which it tries before them. Inside a
-     * capturing group, where "(a)?" would leave the group unset where "(a|)"
-     * captures "". None between two others.
+     * lazy for one written first, which it tries before them. Under "U" the
+     * two spellings swap. Inside a capturing group, where "(a)?" would leave
+     * the group unset where "(a|)" captures "". None between two others, nor
+     * where the spelling depends on where the quantifier is written.
      */
-    private static function hint(bool $first, bool $last, bool $captures): ?string
+    private static function hint(bool $first, bool $last, bool $captures, ?bool $ungreedy): ?string
     {
-        if (!$first && !$last) {
+        if ((!$first && !$last) || null === $ungreedy) {
             return null;
         }
 
+        $greedy = $ungreedy ? '??' : '?';
+        $lazy = $ungreedy ? '?' : '??';
+        $under = $ungreedy ? 'Under "U", ' : '';
+
         if ($captures) {
-            return $last
-                ? 'Write "?" inside the group if the empty string should be allowed, as in "(a?)" for "(a|)": outside, as in "(a)?", it leaves the group unset where it now captures "".'
-                : 'Write "??" inside the group if the empty string should be allowed, as in "(a??)" for "(|a)": outside, as in "(a)??", it leaves the group unset where it now captures "".';
+            $quantifier = $last ? $greedy : $lazy;
+
+            return \ucfirst($under.\sprintf('write "%s" inside the group if the empty string should be allowed, as in "(a%s)" for "%s": outside, as in "(a)%s", it leaves the group unset where it now captures "".', $quantifier, $quantifier, $last ? '(a|)' : '(|a)', $quantifier));
         }
 
         return $last
-            ? 'Use a quantifier (e.g., "?") if the empty string should be allowed.'
-            : 'Use a lazy quantifier (e.g., "??") if the empty string should be allowed: it tries the empty string first, as the alternation does.';
+            ? \ucfirst($under.\sprintf('use a quantifier (e.g., "%s") if the empty string should be allowed.', $greedy))
+            : \ucfirst($under.\sprintf('use a lazy quantifier (e.g., "%s") if the empty string should be allowed: it tries the empty string first, as the alternation does.', $lazy));
     }
 }
