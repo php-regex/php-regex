@@ -74,8 +74,8 @@ final class InvisibleCharacterTest extends TestCase
      */
     public static function provideRawCharacters(): iterable
     {
-        $control = static fn (int $offset, string $codePoint, string $escape): array => ['offset' => $offset, 'message' => \sprintf('The pattern holds a raw control character U+%s, which does not show where the pattern is read.', $codePoint), 'hint' => \sprintf('Write "%s".', $escape)];
-        $format = static fn (int $offset, string $codePoint, string $escape): array => ['offset' => $offset, 'message' => \sprintf('The pattern holds a raw format character U+%s, which does not show where the pattern is read.', $codePoint), 'hint' => \sprintf('Write "%s".', $escape)];
+        $control = static fn (int $offset, string $codePoint, string $escape): array => ['offset' => $offset, 'message' => \sprintf('The pattern holds a raw control character U+%s at offset %d, which does not show where the pattern is read.', $codePoint, $offset), 'hint' => \sprintf('Write "%s".', $escape)];
+        $format = static fn (int $offset, string $codePoint, string $escape): array => ['offset' => $offset, 'message' => \sprintf('The pattern holds a raw format character U+%s at offset %d, which does not show where the pattern is read.', $codePoint, $offset), 'hint' => \sprintf('Write "%s".', $escape)];
 
         yield 'a tab' => ['pattern' => "/a\tb/", 'rewrite' => '/a\tb/', 'issues' => [$control(1, '0009', '\t')]];
         yield 'a line feed' => ['pattern' => "/a\nb/", 'rewrite' => '/a\nb/', 'issues' => [$control(1, '000A', '\n')]];
@@ -91,20 +91,20 @@ final class InvisibleCharacterTest extends TestCase
         yield 'a soft hyphen' => ['pattern' => "/a\u{AD}b/u", 'rewrite' => '/a\x{AD}b/u', 'issues' => [$format(1, '00AD', '\x{AD}')]];
         yield 'a right-to-left override in a class' => ['pattern' => "/[a\u{202E}]/u", 'rewrite' => '/[a\x{202E}]/u', 'issues' => [$format(2, '202E', '\x{202E}')]];
         yield 'a line separator ending a range' => ['pattern' => "/[\u{2027}-\u{2028}]/u", 'rewrite' => '/[\x{2027}-\x{2028}]/u', 'issues' => [
-            ['offset' => 5, 'message' => 'The pattern holds a raw line separator U+2028, which does not show where the pattern is read.', 'hint' => 'Write "\x{2028}".'],
+            ['offset' => 5, 'message' => 'The pattern holds a raw line separator U+2028 at offset 5, which does not show where the pattern is read.', 'hint' => 'Write "\x{2028}".'],
         ]];
         yield 'a right-to-left override read as bytes, ending a range before one from its last byte' => ['pattern' => "/[!-\u{202E}-\\xff]/", 'rewrite' => '/[!-\xE2\x80\xAE-\xff]/', 'issues' => [$format(3, '202E', '\xE2\x80\xAE')]];
         yield 'a tab in a class under x, which x keeps' => ['pattern' => "/[\t]/x", 'rewrite' => '/[\t]/x', 'issues' => [$control(1, '0009', '\t')]];
         yield 'a raw tab after a backslash' => ['pattern' => "/a\\\tb/", 'rewrite' => '/a\tb/', 'issues' => [$control(1, '0009', '\t')]];
         yield 'a tab in a quote' => ['pattern' => "/\\Qa\tb\\E/", 'rewrite' => '/\Qa\E\t\Qb\E/', 'issues' => [
-            ['offset' => 3, 'message' => 'The pattern holds a raw control character U+0009, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'],
+            ['offset' => 3, 'message' => 'The pattern holds a raw control character U+0009 at offset 3, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'],
         ]];
         yield 'a tab in a quote left open' => ['pattern' => "/\\Qa\tb/", 'rewrite' => '/\Qa\E\t\Qb/', 'issues' => [
-            ['offset' => 3, 'message' => 'The pattern holds a raw control character U+0009, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'],
+            ['offset' => 3, 'message' => 'The pattern holds a raw control character U+0009 at offset 3, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'],
         ]];
         // A quote runs from the byte after its "\Q" to its "\E": a character
         // is in one or in none, wherever it stands among several.
-        $quoted = static fn (int $offset): array => ['offset' => $offset, 'message' => 'The pattern holds a raw control character U+0009, which does not show where the pattern is read.', 'hint' => 'Write "\E\t\Q" in its place.'];
+        $quoted = static fn (int $offset): array => ['offset' => $offset, 'message' => \sprintf('The pattern holds a raw control character U+0009 at offset %d, which does not show where the pattern is read.', $offset), 'hint' => 'Write "\E\t\Q" in its place.'];
         yield 'a tab before a quote' => ['pattern' => "/\t\\Qa\\E/", 'rewrite' => '/\t\Qa\E/', 'issues' => [$control(0, '0009', '\t')]];
         yield 'a tab that opens a quote' => ['pattern' => "/\\Q\tb\\E/", 'rewrite' => '/\Q\E\t\Qb\E/', 'issues' => [$quoted(2)]];
         yield 'a tab between two quotes' => ['pattern' => "/\\Qa\\E\t\\Qb\\E/", 'rewrite' => '/\Qa\E\t\Qb\E/', 'issues' => [$control(5, '0009', '\t')]];
@@ -120,7 +120,7 @@ final class InvisibleCharacterTest extends TestCase
             ],
         ];
         yield 'a paragraph separator' => ['pattern' => "/a\u{2029}/u", 'rewrite' => '/a\x{2029}/u', 'issues' => [
-            ['offset' => 1, 'message' => 'The pattern holds a raw paragraph separator U+2029, which does not show where the pattern is read.', 'hint' => 'Write "\x{2029}".'],
+            ['offset' => 1, 'message' => 'The pattern holds a raw paragraph separator U+2029 at offset 1, which does not show where the pattern is read.', 'hint' => 'Write "\x{2029}".'],
         ]];
         yield 'two characters' => ['pattern' => "/\t\u{200B}/u", 'rewrite' => '/\t\x{200B}/u', 'issues' => [$control(0, '0009', '\t'), $format(1, '200B', '\x{200B}')]];
     }

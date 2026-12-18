@@ -70,15 +70,18 @@ final class TokenText
      * The text on one line, as a message quotes a piece of a pattern: as
      * shown(), a tab and a line feed spelled "\t" and "\n" too.
      *
-     * @param bool $utf whether PCRE reads the pattern by code points
+     * @param bool      $utf  whether PCRE reads the pattern by code points
+     * @param bool|null $utf8 whether the piece the text is cut from is UTF-8, or null to
+     *                        read the text alone: in a piece no UTF-8 holds, each byte
+     *                        past ASCII is spelled
      */
-    public static function line(string $text, bool $utf): string
+    public static function line(string $text, bool $utf, ?bool $utf8 = null): string
     {
         if (strspn($text, self::PRINTABLE) === \strlen($text)) {
             return $text;
         }
 
-        return self::spell($text, $utf, mb_check_encoding($text, 'UTF-8'), '');
+        return self::spell($text, $utf, $utf8 ?? mb_check_encoding($text, 'UTF-8'), '');
     }
 
     /**

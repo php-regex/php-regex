@@ -104,7 +104,7 @@ final class CorpusLintScriptTest extends TestCase
         );
 
         // Per-repository findings keep the exact shape of a single-run log.
-        $this->assertStringContainsString('WARN  Quantifier is redundant', $log);
+        $this->assertStringContainsString('WARN  Quantifier in "b{1}" at offset 1 is redundant; it matches exactly once.', $log);
         $this->assertStringContainsString('FAIL  Invalid or unsupported Unicode property', $log);
 
         // The merged log ends on the last section: no sweep summary at

@@ -55,10 +55,11 @@ final class UnicodePropertyWithoutURule extends AbstractLintRule
         $start = $node->getStartPosition();
         $written = substr($context->pattern->source, $start, $node->getEndPosition() - $start);
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Without the /u flag, Unicode property "%s" only covers the first 256 code points.', '' === $written ? $node->accept(PatternPrinter::asWritten()) : TokenText::line($written, false)),
+            \sprintf('Without the /u flag, Unicode property "%s"', '' === $written ? $node->accept(PatternPrinter::asWritten()) : TokenText::line($written, false)),
             $node->startPosition,
+            ' only covers the first 256 code points.',
             'Add the /u flag to match beyond the first 256 code points.',
             LintSeverity::Error,
             end: $node->getEndPosition(),

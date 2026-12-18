@@ -40,7 +40,7 @@ final class ZeroQuantifierRuleTest extends TestCase
         $violation = $this->violation('/ab{0}c/');
 
         $this->assertInstanceOf(RuleViolation::class, $violation);
-        $this->assertSame('Quantifier always repeats zero times; it can be removed.', $violation->message);
+        $this->assertSame('Quantifier in "b{0}" at offset 1 always repeats zero times; it can be removed.', $violation->message);
     }
 
     /**

@@ -620,9 +620,21 @@ regenerate it with `vendor/bin/phpstan analyse --generate-baseline` (see
 
 Regenerate it once after upgrading to 2.0.0 as well, whatever version wrote it:
 lint messages were reworded (the useless `m` and `s` flags, a lazy quantifier
-under `U`, redundant class ranges), false positives were removed, and with
-`redos` on, the nested-quantifier, dot-star and overlapping-set issues are no
-longer reported for a pattern the analysis proves linear.
+under `U`, redundant class ranges, and the messages of the rules that most
+often report twice on one pattern, which now name their place), false
+positives were removed, and with `redos` on, the nested-quantifier, dot-star and overlapping-set issues
+are no longer reported for a pattern the analysis proves linear.
+
+A lint message quotes the piece of the pattern it is about, or names its group
+by number or name: for the second `{1}` of `/a{1}b{1}/`, the message is
+`Quantifier in "b{1}" is redundant; it matches exactly once.` and the tip
+starts with `At offset 4 of the pattern.`. The `regex lint` console and its
+JSON write that offset in the message; PHPStan writes it in the tip, which a
+baseline does not hold, so an edit early in a pattern leaves the baseline
+entries of the findings after it as they are. A group whose number or name
+another group shares, under `(?|...)` or `(?J)`, is named by where it
+starts, `capturing group 1 "(a|)" at offset 3`, and that offset stays in the
+message.
 
 ## Types and IDE support
 

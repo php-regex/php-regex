@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -92,10 +93,11 @@ final class DuplicateCharClassElementsRule extends AbstractLintRule
                     continue;
                 }
 
-                return [new RuleViolation(
+                return [RuleViolation::at(
                     self::ID,
-                    'Character class contains duplicate elements that do not add new matches.',
+                    \sprintf('Character class element "%s"', SourceQuote::of($entry['node'], $context)),
                     $entry['node']->getStartPosition(),
+                    ' is a duplicate that adds no new match.',
                     'Remove the redundant character class element.',
                     end: $entry['node']->getEndPosition(),
                 )];

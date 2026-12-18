@@ -100,10 +100,11 @@ final class MultipleSpacesRule extends AbstractLintRule
             };
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'A run of literal spaces is hard to count.',
+            'A run of literal spaces',
             $run[0]->getStartPosition(),
+            ' is hard to count.',
             \sprintf('Write " %s" instead.', $repeat),
             LintSeverity::Style,
             end: $run[0]->getEndPosition(),

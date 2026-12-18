@@ -26,6 +26,15 @@ use PHPRegex\Parser\Node\GroupNode;
 final class GroupIndex
 {
     /**
+     * The numbers two capturing groups bear and the names that stand for
+     * two numbers, read once for the pattern, at the first group asked
+     * about.
+     *
+     * @var array{numbers: array<int, true>, names: array<string, true>}|null
+     */
+    private ?array $shared = null;
+
+    /**
      * @param array<string, bool>                           $definedNamedGroups
      * @param array<int, CapturingGroupInfo>                $capturingGroups
      * @param array<string, array<int, CapturingGroupInfo>> $capturingGroupsByName
@@ -51,5 +60,47 @@ final class GroupIndex
     public function isSubroutineTarget(GroupNode $group): bool
     {
         return isset($this->subroutineTargets[spl_object_id($group)]);
+    }
+
+    /**
+     * Whether another capturing group bears the group's number, which only
+     * a branch reset gives twice, or its name, under (?J) on another number.
+     */
+    public function sharesItsNumberOrName(GroupNode $group): bool
+    {
+        if (null === $this->pcre) {
+            return false;
+        }
+
+        $this->shared ??= self::sharedNumbersAndNames($this->pcre);
+        $number = $this->pcre->numberOf($group);
+
+        return (null !== $group->name && isset($this->shared['names'][$group->name]))
+            || (null !== $number && isset($this->shared['numbers'][$number]));
+    }
+
+    /**
+     * @return array{numbers: array<int, true>, names: array<string, true>}
+     */
+    private static function sharedNumbersAndNames(PcreGroups $pcre): array
+    {
+        $numbering = $pcre->numbering();
+        $numbers = [];
+        if ($pcre->hasBranchReset()) {
+            foreach (array_count_values($numbering->captureSequence) as $number => $count) {
+                if ($count > 1) {
+                    $numbers[$number] = true;
+                }
+            }
+        }
+
+        $names = [];
+        foreach ($numbering->namedGroups as $name => $numbersOfTheName) {
+            if (\count($numbersOfTheName) > 1) {
+                $names[$name] = true;
+            }
+        }
+
+        return ['numbers' => $numbers, 'names' => $names];
     }
 }

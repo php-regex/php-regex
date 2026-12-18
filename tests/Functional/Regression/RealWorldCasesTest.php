@@ -63,12 +63,12 @@ final class RealWorldCasesTest extends TestCase
 
         // Alternation overlapping - only flagged when inside an unbounded quantifier
         // These patterns wrap overlapping alternations in quantifiers, creating ReDoS risk
-        yield ['pattern' => '/(([0-9]*.[0-9]+)|([0-9]+(.[0-9]*)?))+/', 'expectedIssueMessage' => 'Alternation branches "([0-9]*.[0-9]+)" and "([0-9]+(.[0-9]*)?)" have overlapping character sets, which may cause unnecessary backtracking.'];
-        yield ['pattern' => '/(([a-f][a-f0-9])|([a-f0-9][a-f]))+/', 'expectedIssueMessage' => 'Alternation branches "([a-f][a-f0-9])" and "([a-f0-9][a-f])" have overlapping character sets, which may cause unnecessary backtracking.'];
-        yield ['pattern' => '%^(?:[-]|[-][-]|[-][-]|[-][-]{2}|[-][-]|[-][-]{2}|[-][-]{3}|[-][-]{2})*$%xs', 'expectedIssueMessage' => 'Alternation branches "[-]" and "[-][-]" have overlapping character sets, which may cause unnecessary backtracking.'];
+        yield ['pattern' => '/(([0-9]*.[0-9]+)|([0-9]+(.[0-9]*)?))+/', 'expectedIssueMessage' => 'Alternation at offset 1 has branches "([0-9]*.[0-9]+)" and "([0-9]+(.[0-9]*)?)" with overlapping character sets, which may cause unnecessary backtracking.'];
+        yield ['pattern' => '/(([a-f][a-f0-9])|([a-f0-9][a-f]))+/', 'expectedIssueMessage' => 'Alternation at offset 1 has branches "([a-f][a-f0-9])" and "([a-f0-9][a-f])" with overlapping character sets, which may cause unnecessary backtracking.'];
+        yield ['pattern' => '%^(?:[-]|[-][-]|[-][-]|[-][-]{2}|[-][-]|[-][-]{2}|[-][-]{3}|[-][-]{2})*$%xs', 'expectedIssueMessage' => 'Alternation at offset 4 has branches "[-]" and "[-][-]" with overlapping character sets, which may cause unnecessary backtracking.'];
 
         // Redundant elements
-        yield ['pattern' => '~{args.((?:[^{}}]++|(?R))*)}~', 'expectedIssueMessage' => 'Redundant elements detected in character class.'];
+        yield ['pattern' => '~{args.((?:[^{}}]++|(?R))*)}~', 'expectedIssueMessage' => 'Character class "[^{}}]" at offset 10 holds redundant elements.'];
 
         // More nested quantifiers, anchored as well.
         yield ['pattern' => '/(j+)+$/', 'expectedIssueMessage' => 'Nested quantifiers in capturing group 1 "(j+)" can cause catastrophic backtracking.'];
@@ -100,7 +100,7 @@ final class RealWorldCasesTest extends TestCase
 
         yield [
             'pattern' => '#^(.*?)[\\\\/]*(([^/\\\\]*?)(\\.([^.\\\\/]+?)|))[\\\\/.]*$#m',
-            'expectedIssueMessage' => 'Alternation contains an empty alternative.',
+            'expectedIssueMessage' => 'Alternation in capturing group 4 "(\\.([^.\\\\/]+?)|)" has an empty alternative at offset 38.',
         ];
     }
 

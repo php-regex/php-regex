@@ -33,6 +33,19 @@ final class PsalmPluginTypesTest extends TestCase
     private const DIRECTORY = 'Types';
 
     /**
+     * Each == or != Psalm 7.44 reports, which the fixtures write on purpose,
+     * to read the calls a loose comparison narrows.
+     */
+    private const LOOSE_COMPARISON = 'LooseEqualityComparison';
+
+    /**
+     * The issues that say what the fixtures are written to read, not what
+     * the plugin found: the traces the checks ask for, and the loose
+     * comparisons.
+     */
+    private const OF_THE_FIXTURES = ['Trace', self::LOOSE_COMPARISON];
+
+    /**
      * What the calls a fixture checks $matches after return and write, by
      * fixture: matches_written_twice.php reads two calls writing the same
      * $m, which holds what the right one wrote where it ran, [] where it
@@ -102,7 +115,7 @@ final class PsalmPluginTypesTest extends TestCase
             static fn (IssueData $issue): bool => $issue->line_from >= $from && $issue->line_from <= $to + 1,
         ));
         $traces = array_values(array_filter($issues, static fn (IssueData $issue): bool => 'Trace' === $issue->type && str_starts_with($issue->message, $variable.': ')));
-        $failures = array_values(array_filter($issues, static fn (IssueData $issue): bool => 'Trace' !== $issue->type));
+        $failures = array_values(array_filter($issues, static fn (IssueData $issue): bool => !\in_array($issue->type, self::OF_THE_FIXTURES, true)));
 
         $this->assertNotSame([], $traces, \sprintf('%s:%d: Psalm never reached the check of %s.', $file, $from, $variable));
         $this->assertSame([], array_map(PsalmRun::describe(...), $failures), \sprintf('%s:%d expects %s = %s; Psalm traced %s.', $file, $from, $variable, $expected, $traces[0]->message));
@@ -115,7 +128,7 @@ final class PsalmPluginTypesTest extends TestCase
             $this->requiresPhpReadingCode((string) file_get_contents(PsalmRun::FIXTURES.'/'.$file));
         }
 
-        $others = array_values(array_filter(self::issues(), static fn (IssueData $issue): bool => !\in_array($issue->type, ['Trace', 'CheckType'], true)));
+        $others = array_values(array_filter(self::issues(), static fn (IssueData $issue): bool => !\in_array($issue->type, [...self::OF_THE_FIXTURES, 'CheckType'], true)));
 
         $this->assertSame([], array_map(static fn (IssueData $issue): string => basename($issue->file_path).' '.PsalmRun::describe($issue), $others));
     }
@@ -206,7 +219,7 @@ final class PsalmPluginTypesTest extends TestCase
 
         $issues = array_values(array_filter(
             PsalmRun::inFile(self::issues(), $file),
-            static fn (IssueData $issue): bool => $issue->line_from > $from && $issue->line_from <= $to + 1,
+            static fn (IssueData $issue): bool => $issue->line_from > $from && $issue->line_from <= $to + 1 && self::LOOSE_COMPARISON !== $issue->type,
         ));
 
         $this->assertSame([], array_map(PsalmRun::describe(...), $issues));

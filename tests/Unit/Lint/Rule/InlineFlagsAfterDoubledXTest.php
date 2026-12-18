@@ -51,9 +51,9 @@ final class InlineFlagsAfterDoubledXTest extends TestCase
      */
     public static function provideSettings(): iterable
     {
-        yield 'i after xx, under i' => ['pattern' => '/(?xxi)a/i', 'without' => '/(?xx)a/i', 'subject' => 'A', 'message' => "Inline flag 'i' is redundant; it is already set globally."];
-        yield 's after xx, under s' => ['pattern' => '/(?xxs)./s', 'without' => '/(?xx)./s', 'subject' => "\n", 'message' => "Inline flag 's' is redundant; it is already set globally."];
-        yield 'i after xx and x again, under i' => ['pattern' => '/(?xxxi)a/i', 'without' => '/(?xxx)a/i', 'subject' => 'A', 'message' => "Inline flag 'i' is redundant; it is already set globally."];
+        yield 'i after xx, under i' => ['pattern' => '/(?xxi)a/i', 'without' => '/(?xx)a/i', 'subject' => 'A', 'message' => "Inline flag 'i' in \"(?xxi)\" at offset 0 is redundant; it is already set globally."];
+        yield 's after xx, under s' => ['pattern' => '/(?xxs)./s', 'without' => '/(?xx)./s', 'subject' => "\n", 'message' => "Inline flag 's' in \"(?xxs)\" at offset 0 is redundant; it is already set globally."];
+        yield 'i after xx and x again, under i' => ['pattern' => '/(?xxxi)a/i', 'without' => '/(?xxx)a/i', 'subject' => 'A', 'message' => "Inline flag 'i' in \"(?xxxi)\" at offset 0 is redundant; it is already set globally."];
         yield 'i after xx, without i' => ['pattern' => '/(?xxi)a/', 'without' => '/(?xx)a/', 'subject' => 'A', 'message' => null];
     }
 }

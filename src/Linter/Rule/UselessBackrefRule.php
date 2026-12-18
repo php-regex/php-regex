@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\BackrefTarget;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -79,42 +80,45 @@ final class UselessBackrefRule extends AbstractLintRule
 
         // In a loop, the reference reads what an earlier iteration captured.
         if (self::isFilledByAnEarlierIteration($node, $groupInfo, $context)) {
-            return $groupInfo['alwaysEmpty'] ? $this->alwaysEmpty($node) : [];
+            return $groupInfo['alwaysEmpty'] ? $this->alwaysEmpty($node, $context) : [];
         }
 
         $backrefPos = $node->getStartPosition();
         if ($backrefPos < $groupInfo['end']) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                'Backreference refers to a group that has not been closed yet.',
+                \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' refers to a group that has not been closed yet.',
                 'Move the backreference after the capturing group or rewrite the pattern.',
                 end: $node->getEndPosition(),
             )];
         }
 
         if ($this->alternationSignaturesConflict($context->currentAlternationSignature(), $groupInfo['alternation'])) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                'Backreference refers to a group in a different alternative.',
+                \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' refers to a group in a different alternative.',
                 'Place the backreference in the same alternative as its capturing group.',
                 end: $node->getEndPosition(),
             )];
         }
 
-        return $groupInfo['alwaysEmpty'] ? $this->alwaysEmpty($node) : [];
+        return $groupInfo['alwaysEmpty'] ? $this->alwaysEmpty($node, $context) : [];
     }
 
     /**
      * @return list<RuleViolation>
      */
-    private function alwaysEmpty(BackrefNode $node): array
+    private function alwaysEmpty(BackrefNode $node, LintContext $context): array
     {
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'Backreference refers to a capturing group that always matches an empty string.',
+            \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
+            ' refers to a capturing group that always matches an empty string.',
             'Remove the backreference or replace the capturing group with literal text.',
             end: $node->getEndPosition(),
         )];

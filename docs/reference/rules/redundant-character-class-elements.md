@@ -15,21 +15,21 @@ rule_ids:
 
 **Example:**
 ```php
-// WARNING: Redundant elements detected in character class.
+// WARNING: Character class "[a-zA-Za-z]" at offset 0 holds redundant elements.
 // ↳ Redundant elements: range 'a'-'z' (overlaps 'a'-'z')
 preg_match('/[a-zA-Za-z]/', $input);
 
 // PREFERRED: Remove duplicates
 preg_match('/[a-zA-Z]/', $input);
 
-// WARNING: Redundant elements detected in character class.
+// WARNING: Character class "[a-fc-d]" at offset 0 holds redundant elements.
 // ↳ Redundant elements: range 'c'-'d' (covered by range 'a'-'f')
 preg_match('/[a-fc-d]/', $input);
 
 // PREFERRED: Use clean ranges
 preg_match('/[a-f]/', $input);
 
-// WARNING: Redundant elements detected in character class.
+// WARNING: Character class "[a-mk-z]" at offset 0 holds redundant elements.
 // ↳ Redundant elements: ranges 'a'-'m' and 'k'-'z' overlap: merge them into 'a'-'z'
 preg_match('/[a-mk-z]/', $input);
 

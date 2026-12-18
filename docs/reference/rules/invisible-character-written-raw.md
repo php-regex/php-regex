@@ -29,7 +29,7 @@ source spells it, so it is not reported. A pattern whose literal is not at hand 
 variable, a route requirement, a validator constraint) is not reported. Run on its own, the
 linter reads the pattern string, where any such character is raw.
 
-**Message:** `The pattern holds a raw control character U+0009, which does not show where the pattern is read.` (or `format character`, `line separator`, `paragraph separator`)
+**Message:** `The pattern holds a raw control character U+0009 at offset N, which does not show where the pattern is read.` (or `format character`, `line separator`, `paragraph separator`), where N is the character's offset in the pattern, in bytes from the start of the pattern without its delimiters. A character the pattern reads after a backslash is reported at the offset of that backslash, the finding covering the escape as written: `"\t"` in a double-quoted literal leaves a real tab in `"/a\\\tb/"`, reported at offset 1, the backslash, where the tab is at offset 2
 
 **Example:**
 ```php

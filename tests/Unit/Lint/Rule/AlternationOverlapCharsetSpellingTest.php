@@ -30,10 +30,11 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
 {
     /**
      * @param array{string, string} $subjects a subject each branch starts, both with one character
+     * @param int                   $offset   where the alternation starts in the body
      */
     #[Test]
     #[DataProvider('provideOverlaps')]
-    public function test_the_message_names_the_two_branches_that_overlap(string $pattern, string $first, string $second, string $flags, array $subjects): void
+    public function test_the_message_names_the_two_branches_that_overlap(string $pattern, string $first, string $second, string $flags, array $subjects, int $offset): void
     {
         // The oracle: each branch, as the message quotes it, takes its
         // subject, and the two subjects start with the same character.
@@ -47,7 +48,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
 
         $this->assertNotNull($message, $pattern);
         $this->assertSame(
-            \sprintf('Alternation branches "%s" and "%s" have overlapping character sets, which may cause unnecessary backtracking.', $first, $second),
+            \sprintf('Alternation at offset %d has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', $offset, $first, $second),
             $message,
             $pattern,
         );
@@ -79,7 +80,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
 
         $message = $this->charsetOverlapMessages($pattern)[0] ?? '';
 
-        $this->assertStringStartsWith('Alternation branches "'.$quoted.'" and ', $message);
+        $this->assertStringStartsWith('Alternation at offset 3 has branches "'.$quoted.'" and ', $message);
         $this->assertLessThanOrEqual(31, mb_strlen($quoted));
     }
 
@@ -103,13 +104,13 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
         $linter = new PatternLinter();
         $issues = $linter->analyze(new RegexNode($ast->pattern, $ast->flags, $ast->delimiter, $ast->startPosition, $ast->endPosition));
 
-        $messages = array_values(array_filter(array_map(static fn ($issue): string => $issue->message, $issues), static fn (string $message): bool => str_contains($message, 'have overlapping character sets')));
+        $messages = array_values(array_filter(array_map(static fn ($issue): string => $issue->message, $issues), static fn (string $message): bool => str_contains($message, 'with overlapping character sets')));
 
-        $this->assertSame(['Alternation branches "\\d+" and "[0-4]a" have overlapping character sets, which may cause unnecessary backtracking.'], $messages);
+        $this->assertSame(['Alternation at offset 3 has branches "\\d+" and "[0-4]a" with overlapping character sets, which may cause unnecessary backtracking.'], $messages);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, first: string, second: string, flags: string, subjects: array{string, string}}>
+     * @return iterable<string, array{pattern: string, first: string, second: string, flags: string, subjects: array{string, string}, offset: int}>
      */
     public static function provideOverlaps(): iterable
     {
@@ -119,6 +120,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '\\\\.',
             'flags' => '',
             'subjects' => ['\\', '\\a'],
+            'offset' => 7,
         ];
         // Under u a character is spelled as written, as the literal
         // findings print it.
@@ -128,6 +130,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '\w',
             'flags' => 'u',
             'subjects' => ['é', 'é'],
+            'offset' => 3,
         ];
         // Without u each byte past ASCII is "\xHH".
         yield 'a byte past ASCII without u' => [
@@ -136,6 +139,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '\xE9',
             'flags' => '',
             'subjects' => ["\xE9", "\xE9"],
+            'offset' => 3,
         ];
         // Under x the layout is no part of the branch: a branch laid out
         // over lines is quoted without its line breaks and indentation,
@@ -146,6 +150,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '(?:[\w@]+="[^"]*")',
             'flags' => 'x',
             'subjects' => ['@class()', '@a=""'],
+            'offset' => 3,
         ];
         yield 'a comment under x' => [
             'pattern' => "/(?: \\d+ # the digits\n | [0-4] a # a digit, then a\n )+!/x",
@@ -153,6 +158,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '[0-4]a',
             'flags' => 'x',
             'subjects' => ['3', '3a'],
+            'offset' => 3,
         ];
         // A comment group is no part of the branch either, with or
         // without x.
@@ -162,6 +168,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '[0-4]a',
             'flags' => '',
             'subjects' => ['3', '3a'],
+            'offset' => 3,
         ];
         // What x does not ignore stays: an escaped space, and a space in a
         // class, which only xx drops.
@@ -171,6 +178,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
             'second' => '\ z',
             'flags' => 'x',
             'subjects' => [' y', ' z'],
+            'offset' => 3,
         ];
     }
 
@@ -184,7 +192,7 @@ final class AlternationOverlapCharsetSpellingTest extends TestCase
 
         $messages = [];
         foreach ($issues as $issue) {
-            if (str_contains($issue->message, 'have overlapping character sets')) {
+            if (str_contains($issue->message, 'with overlapping character sets')) {
                 $messages[] = $issue->message;
             }
         }

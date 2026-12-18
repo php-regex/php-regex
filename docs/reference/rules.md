@@ -7,6 +7,8 @@ head_title: "PHPRegex lint rules: every rule and its fix"
 
 This reference documents every lint rule that PHPRegex produces, and the other issues it reports under an identifier of their own. Each has a page of its own, listed here by area with the identifiers it is reported under; the [Quick Reference Table](#quick-reference-table) gives the severity and the fix of each at a glance. Validation error codes live in [Diagnostics: Error Codes](diagnostics.md#error-codes), and the optimizer's rewrite suggestions in [the API reference](api.md).
 
+The messages of the rules that most often report twice on one pattern name the place they are about, so their findings read apart: a group by its number or name, any other piece by a short quote and its offset, counted in bytes from the start of the pattern without its delimiters, as PHP's own `at offset N` is: `Suspicious ASCII range "A-z" at offset 6` for the second class of `/[A-z][A-z]/`.
+
 <div class="page-filter">
   <label class="visually-hidden" for="rules-filter-input">Filter the rule reference</label>
   <input type="search" id="rules-filter-input" data-items=".rule-index > li" data-unit="rules" placeholder="Filter by rule, message or identifier — e.g. useless flag, redos, backreference" autocomplete="off" spellcheck="false">

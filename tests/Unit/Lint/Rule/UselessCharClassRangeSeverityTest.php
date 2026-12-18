@@ -31,25 +31,28 @@ final class UselessCharClassRangeSeverityTest extends TestCase
     private const RULE = 'regex.lint.range.useless';
 
     /**
-     * @return iterable<string, array{pattern: string}>
+     * @return iterable<string, array{pattern: string, range: string}>
      */
     public static function provideRangesOfOneCharacter(): iterable
     {
-        yield 'one character' => ['pattern' => '/[a-a]/'];
-        yield 'one digit' => ['pattern' => '/[0-0]/'];
-        yield 'one code point under u' => ['pattern' => '/[\x{5C4}-\x{5C4}]/u'];
-        yield 'one byte written two ways' => ['pattern' => '/[\x61-a]/'];
+        yield 'one character' => ['pattern' => '/[a-a]/', 'range' => 'a-a'];
+        yield 'one digit' => ['pattern' => '/[0-0]/', 'range' => '0-0'];
+        yield 'one code point under u' => ['pattern' => '/[\x{5C4}-\x{5C4}]/u', 'range' => '\x{5C4}-\x{5C4}'];
+        yield 'one byte written two ways' => ['pattern' => '/[\x61-a]/', 'range' => '\x61-a'];
     }
 
+    /**
+     * @param string $range the range as the message quotes it, at offset 1 in each pattern
+     */
     #[Test]
     #[DataProvider('provideRangesOfOneCharacter')]
-    public function test_a_range_of_one_character_is_a_warning(string $pattern): void
+    public function test_a_range_of_one_character_is_a_warning(string $pattern, string $range): void
     {
         $issues = self::rangeIssues($pattern);
 
         $this->assertCount(1, $issues, $pattern);
         $this->assertSame(LintSeverity::Warning, $issues[0]->severity, $pattern);
-        $this->assertSame('Character range is unnecessary; list the characters explicitly.', $issues[0]->message);
+        $this->assertSame(\sprintf('Character range "%s" at offset 1 is unnecessary; list the characters explicitly.', $range), $issues[0]->message);
     }
 
     /**

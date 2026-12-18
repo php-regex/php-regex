@@ -20,7 +20,7 @@ with the JIT, where `/(a++[\s\S])c(?1)d/` finds nothing, from PCRE2 10.39 to 10.
 **Example** (real `regex lint` output):
 ```
       → /(.|\n)/
-    WARN Alternation (.|\n) is an anti-pattern for matching any character including newlines.
+    WARN Alternation ".|\n" at offset 1 is an anti-pattern for matching any character including newlines.
          ↳ Use the "s" (PCRE_DOTALL) flag to make "." match newlines, or use [\s\S] instead of (.|\n).
 ```
 

@@ -46,7 +46,9 @@ named here has moved, that test points to where the list lives now.
 
 A rule is a `final` class in `src/Linter/Rule/` that extends
 `AbstractLintRule` and says `@internal`. The smallest rules look like this
-one, as shipped:
+one, shown without the three checks it adds: for a repeat whose removal
+changes the match, for patterns that call a group, and for a group repeated
+no time where the pattern starts:
 
 ```php
 <?php
@@ -56,6 +58,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 
@@ -88,15 +91,16 @@ final class ZeroQuantifierRule extends AbstractLintRule
             return [];
         }
 
-        [$min, $max] = QuantifierMath::parseRange($node->quantifier);
+        [$min, $max] = QuantifierMath::parseRange($node);
         if (0 !== $min || 0 !== $max) {
             return [];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'Quantifier always repeats zero times; it can be removed.',
+            \sprintf('Quantifier in "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
+            ' always repeats zero times; it can be removed.',
             'Remove the quantified element or replace it with an empty pattern.',
             end: $node->getEndPosition(),
         )];
@@ -116,7 +120,15 @@ final class ZeroQuantifierRule extends AbstractLintRule
 - `check()` returns a list of `RuleViolation`: the id, the message, the byte
   offset where the finding starts in the pattern body, a hint, the severity
   (`LintSeverity::Warning` when none is given) and `end:`, where the finding
-  ends.
+  ends. `RuleViolation::at()` builds one whose message names that offset:
+  the words before `at offset N`, the offset, the words after it, then the
+  rest as above.
+- The message names its place, so two findings of one rule on one pattern
+  read apart: the piece as `SourceQuote::of()` quotes it, then `at offset`
+  and the offset the finding reports, as above; a capturing or named group
+  by its label, `GroupLabel::of()`. `RuleViolation::at()` keeps the message
+  without its offset beside it: PHPStan reports that one, the offset in its
+  tip, so a baseline entry outlives an edit earlier in the pattern.
 - `begin()` resets what a rule keeps between nodes, and `finish()` reports
   what the rule could only know once it has seen the whole pattern.
   `AbstractLintRule` gives both an empty body.

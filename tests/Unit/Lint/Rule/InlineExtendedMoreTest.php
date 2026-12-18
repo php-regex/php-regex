@@ -104,7 +104,7 @@ final class InlineExtendedMoreTest extends TestCase
 
         $found = [];
         foreach (self::issues($pattern) as [$id, $message]) {
-            if (InlineFlagsRule::ID_REDUNDANT === $id && 1 === preg_match("/^Inline flag '([^']+)' is redundant/", $message, $match)) {
+            if (InlineFlagsRule::ID_REDUNDANT === $id && 1 === preg_match("/^Inline flag '([^']+)' in \"\\(\\?[a-z]+\\)\" at offset \\d+ is redundant/", $message, $match)) {
                 $found[] = $match[1];
             }
         }
@@ -144,7 +144,7 @@ final class InlineExtendedMoreTest extends TestCase
             }
         }
 
-        $this->assertSame(["Inline flag 'xx' is redundant; it is already set by an earlier inline flag group."], $messages);
+        $this->assertSame(["Inline flag 'xx' in \"(?xx)\" at offset 7 is redundant; it is already set by an earlier inline flag group."], $messages);
     }
 
     /**

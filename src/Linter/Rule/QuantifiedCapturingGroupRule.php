@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -66,21 +67,24 @@ final class QuantifiedCapturingGroupRule extends AbstractLintRule
             return [];
         }
 
-        $isNamed = null !== $inner->name;
-        $label = GroupLabel::of($inner, $context)
-            ?? 'capturing group '.GroupLabel::at($inner, $context);
+        $severity = null !== $inner->name ? LintSeverity::Warning : LintSeverity::Info;
+        $hint = 'Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.';
+        $after = \sprintf(' with "%s": only the last iteration\'s capture is retained.', $node->quantifier);
+        $label = GroupLabel::of($inner, $context);
+        if (null === $label) {
+            // A group whose number is not known is quoted where it starts,
+            // where the finding starts.
+            return [RuleViolation::at(
+                self::ID,
+                \sprintf('Quantified capturing group "%s"', SourceQuote::of($inner, $context)),
+                $node->startPosition,
+                $after,
+                $hint,
+                $severity,
+                $node->getEndPosition(),
+            )];
+        }
 
-        return [new RuleViolation(
-            self::ID,
-            \sprintf(
-                'Quantified %s with "%s": only the last iteration\'s capture is retained.',
-                $label,
-                $node->quantifier,
-            ),
-            $node->startPosition,
-            'Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.',
-            $isNamed ? LintSeverity::Warning : LintSeverity::Info,
-            end: $node->getEndPosition(),
-        )];
+        return [new RuleViolation(self::ID, 'Quantified '.$label.$after, $node->startPosition, $hint, $severity, $node->getEndPosition())];
     }
 }

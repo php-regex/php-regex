@@ -63,7 +63,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
     public static function provideAlternations(): iterable
     {
         $literal = static fn (string $one, string $other): string => \sprintf('%s: Alternation branches "%s" and "%s" overlap.', OverlappingAlternationRule::ID_OVERLAP, $one, $other);
-        $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation branches "%s" and "%s" have overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
+        $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
 
         yield 'equal branches' => ['branches' => ['ab', 'ab'], 'flags' => '', 'expected' => $charset('ab', 'ab')];
         yield 'equal branches around another' => ['branches' => ['ab', 'cd', 'ab'], 'flags' => '', 'expected' => $charset('ab', 'ab')];
@@ -114,7 +114,7 @@ final class OverlappingAlternationPairwiseTest extends TestCase
      */
     public static function provideAlternationsReadAsAWhole(): iterable
     {
-        $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation branches "%s" and "%s" have overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
+        $charset = static fn (string $one, string $other): string => \sprintf('%s: Alternation at offset 3 has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', OverlappingAlternationRule::ID_CHARSET, $one, $other);
 
         yield 'a bare (?i) carried into the next branches' => [
             'pattern' => '/(?:(?i)ab|x|AB)+/',

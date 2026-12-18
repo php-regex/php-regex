@@ -571,6 +571,33 @@ CHANGELOG
    layout and the comments `x` skips, on thirty columns at most, as the
    branches of `regex.lint.overlap.charset` are quoted; neither keeps a
    comment group, `(?#...)`, any longer.
+ * The messages of the rules that most often report twice on one pattern
+   name their place too, so the findings of one rule read apart: a group by
+   its number or name, any other piece by a quote and its offset in bytes.
+   `/(?<a>x|)y|/` gives `Alternation in named group "(?<a>x|)" has an empty
+   alternative at offset 7.` and `The pattern has an empty alternative at
+   offset 10.`, where both read "Alternation contains an empty
+   alternative." before; the same holds for the inline flags (`Inline flag
+   '-i' in "(?-i)" at offset 6 …` for `/a(?i)b(?-i)c/`), the redundant,
+   duplicate, suspicious and useless parts of a class, the useless, zero,
+   concatenated and empty repeats, a dot-star in a repeat, overlapping
+   character sets, `(.|\n)`, raw invisible characters, multibyte characters
+   and Unicode properties without `u`, a final `$`, a run of spaces and
+   backreferences. A named group's label shows its whole name, and a number
+   or a name two groups share, under `(?|...)` or `(?J)`, comes with the
+   group's offset. PHPStan reports each message without the offset of its
+   finding, which its tip gives.
+ * `regex.lint.alternation.empty` offers the quantifier that matches what
+   the alternation matches: inside a capturing group, `(a?)` for `(a|)`,
+   which still captures `""` where `(a)?` left the group unset; `??` for an
+   empty alternative written first, which PCRE tries before the others; and
+   none for one between two others, which no quantifier tries there. Under
+   `U` the two spellings swap, `(a??)` for `(a|)` and `(a?)` for `(|a)`, by
+   the flags in effect where the quantifier is written: a standalone `(?U)`
+   counts, and a `(?U:...)` group is read by the flags outside it. A `(?U)`
+   or `(?-U)` that changes them inside the alternation leaves no hint in a
+   capturing group or in the pattern, where the spelling depends on whether
+   the quantifier is written after its atom or around a new group.
  * `regex.lint.quantifier.nested` looks for the inner loop past a count
    fixed above zero and inside it: `/^(?:\d{4}|[a-z]+)+$/`,
    `/^(?:[0-9]{2}\w+)+$/` and `/^(?:(?:a+){2})+$/`, which it missed, are

@@ -17,6 +17,7 @@ use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\AnchorNode;
@@ -280,14 +281,26 @@ final class NestedQuantifierRule extends AbstractLintRule
             return [];
         }
 
+        $hint = 'Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.';
+        $label = GroupLabel::of($node->node, $context);
+        if (null === $label) {
+            // A loop that captures nothing is quoted where it starts, where
+            // the finding starts.
+            return [RuleViolation::at(
+                self::ID,
+                \sprintf('Nested quantifiers in "%s"', SourceQuote::of($node->node, $context)),
+                $node->startPosition,
+                ' can cause catastrophic backtracking.',
+                $hint,
+                end: $node->getEndPosition(),
+            )];
+        }
+
         return [new RuleViolation(
             self::ID,
-            \sprintf(
-                'Nested quantifiers in %s can cause catastrophic backtracking.',
-                GroupLabel::of($node->node, $context) ?? GroupLabel::at($node->node, $context),
-            ),
+            \sprintf('Nested quantifiers in %s can cause catastrophic backtracking.', $label),
             $node->startPosition,
-            'Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you need.',
+            $hint,
             end: $node->getEndPosition(),
         )];
     }

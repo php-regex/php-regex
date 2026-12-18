@@ -198,7 +198,7 @@ final class LinterUnicodeRulesTest extends TestCase
         ));
 
         $this->assertCount(1, $issues, $pattern);
-        $this->assertStringContainsString('"'.$spelling.'"', $issues[0]->message, $pattern);
+        $this->assertStringContainsString('"'.$spelling.'" at offset 0 only covers the first 256 code points.', $issues[0]->message, $pattern);
     }
 
     /**

@@ -31,7 +31,10 @@ final class DollarNewlineTest extends TestCase
 {
     private const RULE = 'regex.lint.anchor.dollarNewline';
 
-    private const MESSAGE = '"$" also matches before a newline that ends the subject, so a value with a trailing newline passes.';
+    /**
+     * The message, at the offset of the "$" it names.
+     */
+    private const MESSAGE = '"$" at offset %d also matches before a newline that ends the subject, so a value with a trailing newline passes.';
 
     #[Test]
     #[DataProvider('provideTrailingNewlines')]
@@ -43,7 +46,7 @@ final class DollarNewlineTest extends TestCase
         $issues = $this->issues($pattern);
         $this->assertCount($count, $issues);
         foreach ($issues as $issue) {
-            $this->assertSame(self::MESSAGE, $issue->message);
+            $this->assertSame(\sprintf(self::MESSAGE, (int) $issue->offset), $issue->message);
             $this->assertSame('Write \z to match at the very end only, or add the D modifier.', $issue->hint);
             $this->assertSame(LintSeverity::Info, $issue->severity);
             $this->assertSame('$', substr(Regex::create(['cache' => null])->parse($pattern)->source ?? '', (int) $issue->offset, 1));

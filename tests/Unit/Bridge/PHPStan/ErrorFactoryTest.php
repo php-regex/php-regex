@@ -55,6 +55,95 @@ final class ErrorFactoryTest extends TestCase
         $this->assertError('Something.', 'regex.lint.nowhere', 4, null, ErrorFactory::lintIssue('regex.lint.nowhere', 'Something.', null, 4));
     }
 
+    /**
+     * A baseline holds the message: the offset of a lint finding goes to
+     * the tip, so an edit earlier in the pattern leaves the message alone.
+     * The message is the one the rule wrote without its offset, and the
+     * quote stays: it tells two findings of one rule apart.
+     */
+    #[Test]
+    public function test_a_lint_issue_moves_its_offset_from_the_message_to_the_tip(): void
+    {
+        $this->assertError(
+            'Quantifier in "b{1}" is redundant; it matches exactly once.',
+            'regex.lint.quantifier.useless',
+            7,
+            "At offset 4 of the pattern.\nRemove it.\nRead more: https://php-regex.com/reference/rules/useless-quantifier/",
+            ErrorFactory::lintIssue('regex.lint.quantifier.useless', 'Quantifier in "b{1}" at offset 4 is redundant; it matches exactly once.', 'Remove it.', 7, offset: 4, messageWithoutOffset: 'Quantifier in "b{1}" is redundant; it matches exactly once.'),
+        );
+        $this->assertError(
+            'The pattern has an empty alternative.',
+            'regex.lint.alternation.empty',
+            7,
+            "At offset 0 of the pattern.\nRead more: https://php-regex.com/reference/rules/empty-alternatives/",
+            ErrorFactory::lintIssue('regex.lint.alternation.empty', 'The pattern has an empty alternative at offset 0.', null, 7, offset: 0, messageWithoutOffset: 'The pattern has an empty alternative.'),
+        );
+    }
+
+    /**
+     * The message without its offset is the rule's, never read back from
+     * the message: a quote that holds the same words as the offset keeps
+     * them.
+     */
+    #[Test]
+    public function test_a_lint_issue_keeps_a_quote_that_reads_like_its_offset(): void
+    {
+        $this->assertError(
+            'Concatenated quantifiers "a+" and "[ at offset 0]+" can be optimized: one character set is a subset of the other.',
+            'regex.lint.quantifier.concatenation',
+            7,
+            "At offset 0 of the pattern.\nRead more: https://php-regex.com/reference/rules/optimal-quantifier-concatenation/",
+            ErrorFactory::lintIssue(
+                'regex.lint.quantifier.concatenation',
+                'Concatenated quantifiers "a+" and "[ at offset 0]+" at offset 0 can be optimized: one character set is a subset of the other.',
+                null,
+                7,
+                offset: 0,
+                messageWithoutOffset: 'Concatenated quantifiers "a+" and "[ at offset 0]+" can be optimized: one character set is a subset of the other.',
+            ),
+        );
+    }
+
+    /**
+     * Only the finding's own place leaves the message: a group whose label
+     * says where it starts, as a number two groups share, keeps that offset.
+     */
+    #[Test]
+    public function test_a_lint_issue_keeps_the_offset_of_the_group_it_names(): void
+    {
+        $this->assertError(
+            'Alternation in capturing group 1 "(a|)" at offset 3 has an empty alternative.',
+            'regex.lint.alternation.empty',
+            7,
+            "At offset 6 of the pattern.\nRead more: https://php-regex.com/reference/rules/empty-alternatives/",
+            ErrorFactory::lintIssue('regex.lint.alternation.empty', 'Alternation in capturing group 1 "(a|)" at offset 3 has an empty alternative at offset 6.', null, 7, offset: 6, messageWithoutOffset: 'Alternation in capturing group 1 "(a|)" at offset 3 has an empty alternative.'),
+        );
+    }
+
+    /**
+     * A message the rule wrote without its offset, a group named by its
+     * number or a finding on the whole pattern, passes as it is, whatever
+     * it holds, and the tip says nothing of a place.
+     */
+    #[Test]
+    public function test_a_lint_issue_without_its_offset_in_the_message_passes_unchanged(): void
+    {
+        $this->assertError(
+            'Quantified capturing group 1 "(a)" at offset 3 with "*": only the last iteration\'s capture is retained.',
+            'regex.lint.group.quantifiedCapture',
+            7,
+            "Use a non-capturing group.\nRead more: https://php-regex.com/reference/rules/quantified-capturing-group/",
+            ErrorFactory::lintIssue('regex.lint.group.quantifiedCapture', 'Quantified capturing group 1 "(a)" at offset 3 with "*": only the last iteration\'s capture is retained.', 'Use a non-capturing group.', 7, offset: 3),
+        );
+        $this->assertError(
+            "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.",
+            'regex.lint.flag.useless.s',
+            7,
+            'Read more: https://php-regex.com/reference/rules/useless-flag-s-dotall/',
+            ErrorFactory::lintIssue('regex.lint.flag.useless.s', "Flag 's' is useless: the pattern contains no unescaped dot outside a character class.", null, 7, offset: null),
+        );
+    }
+
     #[Test]
     public function test_an_optimization_quotes_the_pattern_and_its_rewrite(): void
     {

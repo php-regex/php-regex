@@ -65,9 +65,9 @@ final class RegexPatternRuleTest extends RuleTestCase
                 ),
             ],
             [
-                'Concatenated quantifiers can be optimized when one character set is a subset of the other.',
+                'Concatenated quantifiers "a*" and "a*" can be optimized: one character set is a subset of the other.',
                 24,
-                "The first quantifier can match zero times already: consider dropping the whole quantified term.\nRead more: https://php-regex.com/reference/rules/optimal-quantifier-concatenation/",
+                "At offset 0 of the pattern.\nThe first quantifier can match zero times already: consider dropping the whole quantified term.\nRead more: https://php-regex.com/reference/rules/optimal-quantifier-concatenation/",
             ],
         ]);
     }
@@ -143,6 +143,41 @@ final class RegexPatternRuleTest extends RuleTestCase
             [
                 'Quantified capturing group 1 "(a+)" with "+": only the last iteration\'s capture is retained.',
                 20,
+                "Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.\nRead more: https://php-regex.com/reference/rules/quantified-capturing-group/",
+            ],
+        ]);
+    }
+
+    /**
+     * Two findings of one rule on one line: each message keeps the piece it
+     * quotes, the place goes to the tip, so a baseline keeps its entries
+     * when the pattern changes before them.
+     */
+    #[Test]
+    public function test_a_lint_finding_says_its_offset_in_the_tip(): void
+    {
+        $this->analyse([__DIR__.'/Fixtures/FindingsNameTheirPlaceFixture.php'], [
+            [
+                'Quantifier in "a{1}" is redundant; it matches exactly once.',
+                20,
+                "At offset 0 of the pattern.\nRemove the {1} quantifier; it does not change the match.\nRead more: https://php-regex.com/reference/rules/useless-quantifier/",
+            ],
+            [
+                'Quantifier in "b{1}" is redundant; it matches exactly once.',
+                20,
+                "At offset 4 of the pattern.\nRemove the {1} quantifier; it does not change the match.\nRead more: https://php-regex.com/reference/rules/useless-quantifier/",
+            ],
+            // The label of a group whose number another group shares says
+            // where the group starts, and stays in the message: the two
+            // findings read apart by it, the tip names no other offset.
+            [
+                'Quantified capturing group 1 "(a)" at offset 3 with "*": only the last iteration\'s capture is retained.',
+                21,
+                "Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.\nRead more: https://php-regex.com/reference/rules/quantified-capturing-group/",
+            ],
+            [
+                'Quantified capturing group 1 "(a)" at offset 8 with "*": only the last iteration\'s capture is retained.',
+                21,
                 "Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.\nRead more: https://php-regex.com/reference/rules/quantified-capturing-group/",
             ],
         ]);

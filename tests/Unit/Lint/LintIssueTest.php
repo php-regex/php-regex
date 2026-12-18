@@ -127,6 +127,30 @@ final class LintIssueTest extends TestCase
     }
 
     /**
+     * A lint finding keeps its message without its own offset, the words a
+     * PHPStan baseline holds, through each copy; the copy that holds on one
+     * system alone says so in both.
+     */
+    #[Test]
+    public function test_a_finding_keeps_its_message_without_its_offset_through_each_copy(): void
+    {
+        $occurrence = new PatternOccurrence('/a{1}/', './a.php', 3, 'preg_match()', column: 12, fileOffset: 18, variant: 'PHP_EOL is "\n"');
+        $issue = LintIssue::at($occurrence, LintSeverity::Style, 'Quantifier in "a{1}" at offset 0 is redundant.', 'regex.lint.quantifier.useless', 0, 4, messageWithoutOffset: 'Quantifier in "a{1}" is redundant.');
+
+        $target = ['php' => '8.4', 'pcre' => '10.44', 'guard' => '>=8.4'];
+        foreach ([$issue, $issue->withFile('a.php'), $issue->withTarget($target)] as $copy) {
+            $this->assertSame('Quantifier in "a{1}" is redundant.', $copy->messageWithoutOffset);
+        }
+
+        $alone = $issue->onVariantAlone();
+        $this->assertSame('Quantifier in "a{1}" at offset 0 is redundant. Holds when PHP_EOL is "\n".', $alone->message);
+        $this->assertSame('Quantifier in "a{1}" is redundant. Holds when PHP_EOL is "\n".', $alone->messageWithoutOffset);
+
+        // A finding whose message names no offset of its own has none.
+        $this->assertNull(LintIssue::at($occurrence, LintSeverity::Error, 'Unclosed.', 'regex.group.unclosed')->onVariantAlone()->messageWithoutOffset);
+    }
+
+    /**
      * A finding in a pattern built of no such constant holds everywhere:
      * it is returned as it is. The state of an argument is no pattern: a
      * finding placed at one holds none.

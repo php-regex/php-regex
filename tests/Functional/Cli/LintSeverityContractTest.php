@@ -87,7 +87,7 @@ final class LintSeverityContractTest extends TestCase
         [$code, $stdout] = $this->runLint(['src', '--jobs=1']);
 
         $this->assertSame(1, $code, $stdout);
-        $this->assertMatchesRegularExpression('/^\s*FAIL Character class holds "é"/m', $stdout);
+        $this->assertMatchesRegularExpression('/^\s*FAIL Character class holds "é" at offset 1, which without \/u is the bytes/m', $stdout);
         $this->assertStringStartsWith('FAIL ', self::summaryLine($stdout));
 
         [$jsonCode, $json] = $this->runLint(['src', '--jobs=1', '--format=json']);

@@ -174,10 +174,10 @@ final class EmptyRepeatRuleTest extends TestCase
         preg_match('/(?:x?(a?))*/', 'xaxa', $matches);
         $this->assertSame(['xaxa', ''], $matches);
 
-        foreach (['/(?:(a?))*/', '/(?:x?(a?))*/'] as $pattern) {
+        foreach (['/(?:(a?))*/' => '(?:(a?))*', '/(?:x?(a?))*/' => '(?:x?(a?))*'] as $pattern => $quoted) {
             $violation = $this->violation($pattern);
             $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
-            $this->assertSame('Quantifier "*" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to "".', $violation->message);
+            $this->assertSame(\sprintf('Quantifier "*" in "%s" at offset 0 repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to "".', $quoted), $violation->message);
             $this->assertNull($violation->hint, 'No rewrite tip on a repeat holding a capture.');
         }
     }
@@ -187,10 +187,11 @@ final class EmptyRepeatRuleTest extends TestCase
      * keeps what it read: the message says nothing about it.
      *
      * @param array<int|string, string> $groups
+     * @param string                    $place  the repeat as the message quotes it, and where it starts
      */
     #[Test]
     #[DataProvider('provideCapturesTheEmptyPathSkips')]
-    public function test_a_capture_the_empty_path_goes_around_is_not_said_to_change(string $pattern, string $subject, array $groups): void
+    public function test_a_capture_the_empty_path_goes_around_is_not_said_to_change(string $pattern, string $subject, array $groups, string $place): void
     {
         // Oracle, PHP 8.4.26 / PCRE2 10.49: the last, empty iteration leaves the capture as it was.
         preg_match($pattern, $subject, $matches);
@@ -198,23 +199,23 @@ final class EmptyRepeatRuleTest extends TestCase
 
         $violation = $this->violation($pattern);
         $this->assertInstanceOf(RuleViolation::class, $violation, $pattern);
-        $this->assertSame('Quantifier "*" repeats an item that can match the empty string: an empty iteration matches nothing more.', $violation->message);
+        $this->assertSame(\sprintf('Quantifier "*" %s repeats an item that can match the empty string: an empty iteration matches nothing more.', $place), $violation->message);
     }
 
     /**
-     * @return iterable<string, array{pattern: string, subject: string, groups: array<int|string, string>}>
+     * @return iterable<string, array{pattern: string, subject: string, groups: array<int|string, string>, place: string}>
      */
     public static function provideCapturesTheEmptyPathSkips(): iterable
     {
-        yield 'optional alternative beside the capture' => ['pattern' => '/(?:(a)|b?)*/', 'subject' => 'aa', 'groups' => ['aa', 'a']];
-        yield 'star alternative beside the capture' => ['pattern' => '/(?:(a)|x*)*/', 'subject' => 'aa', 'groups' => ['aa', 'a']];
+        yield 'optional alternative beside the capture' => ['pattern' => '/(?:(a)|b?)*/', 'subject' => 'aa', 'groups' => ['aa', 'a'], 'place' => 'in "(?:(a)|b?)*" at offset 0'];
+        yield 'star alternative beside the capture' => ['pattern' => '/(?:(a)|x*)*/', 'subject' => 'aa', 'groups' => ['aa', 'a'], 'place' => 'in "(?:(a)|x*)*" at offset 0'];
         // DEFINE matches the empty string without running the group it holds.
-        yield 'capture inside DEFINE' => ['pattern' => '/(?:(?(DEFINE)(?<n>a))|b)*/', 'subject' => 'bb', 'groups' => ['']];
+        yield 'capture inside DEFINE' => ['pattern' => '/(?:(?(DEFINE)(?<n>a))|b)*/', 'subject' => 'bb', 'groups' => [''], 'place' => 'in "(?:(?(DEFINE)(?<n>a))|b)*" at offset 0'];
         // A capture inside a lookaround keeps what the lookaround read:
         // the empty iteration sets it to "a", not "".
-        yield 'capture inside a lookahead' => ['pattern' => '/(?:x|(?=(a)))*/', 'subject' => 'xa', 'groups' => ['x', 'a']];
-        yield 'named capture inside a lookahead' => ['pattern' => '/(?:x|(?=(?<n>a)))*/', 'subject' => 'xa', 'groups' => ['x', 'n' => 'a', 1 => 'a']];
-        yield 'capture inside a lookbehind' => ['pattern' => '/x(?:y|(?<=(x)))*/', 'subject' => 'x', 'groups' => ['x', 'x']];
+        yield 'capture inside a lookahead' => ['pattern' => '/(?:x|(?=(a)))*/', 'subject' => 'xa', 'groups' => ['x', 'a'], 'place' => 'in "(?:x|(?=(a)))*" at offset 0'];
+        yield 'named capture inside a lookahead' => ['pattern' => '/(?:x|(?=(?<n>a)))*/', 'subject' => 'xa', 'groups' => ['x', 'n' => 'a', 1 => 'a'], 'place' => 'in "(?:x|(?=(?<n>a)))*" at offset 0'];
+        yield 'capture inside a lookbehind' => ['pattern' => '/x(?:y|(?<=(x)))*/', 'subject' => 'x', 'groups' => ['x', 'x'], 'place' => 'in "(?:y|(?<=(x)))*" at offset 1'];
     }
 
     /**

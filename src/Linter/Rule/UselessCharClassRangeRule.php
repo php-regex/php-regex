@@ -16,6 +16,7 @@ namespace PHPRegex\Linter\Rule;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\RangeNode;
@@ -67,10 +68,11 @@ final class UselessCharClassRangeRule extends AbstractLintRule
                 continue;
             }
 
-            $issues[] = new RuleViolation(
+            $issues[] = RuleViolation::at(
                 self::ID,
-                'Character range is unnecessary; list the characters explicitly.',
+                \sprintf('Character range "%s"', SourceQuote::of($part, $context)),
                 $part->startPosition,
+                ' is unnecessary; list the characters explicitly.',
                 \sprintf('Use %s directly instead of a range.', CodePoints::formatCodePointForHint($start)),
                 LintSeverity::Warning,
                 $part->getEndPosition(),

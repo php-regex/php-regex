@@ -118,7 +118,7 @@ foreach ($linter->analyze(RegexParser::create()->parse('/^\w+\d*$/')) as $violat
 }
 ```
 ```
-regex.lint.quantifier.concatenation: Concatenated quantifiers can be optimized when one character set is a subset of the other.
+regex.lint.quantifier.concatenation: Concatenated quantifiers "\w+" and "\d*" at offset 4 can be optimized: one character set is a subset of the other.
 regex.lint.unicode.shorthandWithoutU: Shorthand "\w" matches only ASCII without /u flag.
 regex.lint.unicode.shorthandWithoutU: Shorthand "\d" matches only ASCII without /u flag.
 ```

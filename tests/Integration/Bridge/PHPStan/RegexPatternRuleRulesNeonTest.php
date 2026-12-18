@@ -44,9 +44,9 @@ final class RegexPatternRuleRulesNeonTest extends RuleTestCase
         // Line 25 compiles wherever the target (the running PHP) is judged: no validity error.
         $this->analyse([__DIR__.'/Fixtures/NeonConfigFixture.php'], [
             [
-                'Redundant non-capturing group "(?:a)" at offset 0; it can be removed without changing behavior.',
+                'Redundant non-capturing group "(?:a)"; it can be removed without changing behavior.',
                 20,
-                'Read more: '.self::DOCS.'redundant-non-capturing-group/',
+                "At offset 0 of the pattern.\nRead more: ".self::DOCS.'redundant-non-capturing-group/',
             ],
             [
                 'Flag \'s\' is useless: the pattern contains no unescaped dot outside a character class.',

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\BackrefTarget;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Engine\LibraryPcre;
 use PHPRegex\Parser\Node\BackrefNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -61,10 +62,11 @@ final class UndefinedBackrefRule extends AbstractLintRule
             }
 
             if ($num > $context->groups->maxCapturingGroup) {
-                return [new RuleViolation(
+                return [RuleViolation::at(
                     self::ID,
-                    "Backreference \\{$num} refers to a non-existent capturing group.",
+                    \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),
                     $node->startPosition,
+                    ' refers to a non-existent capturing group.',
                     end: $node->getEndPosition(),
                 )];
             }
@@ -74,10 +76,11 @@ final class UndefinedBackrefRule extends AbstractLintRule
 
         $name = $target['value'];
         if (!isset($context->groups->definedNamedGroups[$name])) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                "Backreference \\k<{$name}> refers to a non-existent named group.",
+                \sprintf('Backreference "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' refers to a non-existent named group.',
                 end: $node->getEndPosition(),
             )];
         }
