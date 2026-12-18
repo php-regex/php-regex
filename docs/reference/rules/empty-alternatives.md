@@ -14,7 +14,11 @@ rule_ids:
 **Identifier:** `regex.lint.alternation.empty`
 
 **When it triggers:** An alternation contains an empty branch (e.g., trailing `|` or `||`).
-The hint offers a quantifier instead, except in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: PCRE2 compiles such a pattern by how all of it is
+The hint offers the quantifier that matches what the alternation matches, in the order PCRE
+tries it: `?` for an empty branch written last, `??` for one written first, and none for one
+between two others. In a capturing group the quantifier goes inside the group: `(a?)`
+captures `""` where `(a|)` does, where `(a)?` leaves the group unset.
+There is no hint either in a pattern where a call runs a repeat whose count may vary, `a+` or `a{2,3}` but not `a{2}` nor a repeated call, in the group it calls or anywhere when the pattern calls itself whole: PCRE2 compiles such a pattern by how all of it is
 written, and its JIT then misses matches its interpreter finds. `/(?:a*(?:b)?a)(a++b)c(?1)d/`
 finds `aabcaabd` in `aabcaabcaabd` with the JIT, where `/(?:a*(?:b|)a)(a++b)c(?1)d/` finds
 nothing, from PCRE2 10.39 to 10.49.
@@ -23,12 +27,14 @@ nothing, from PCRE2 10.39 to 10.49.
 ```php
 // WARNING: Empty alternative
 preg_match('/a|/', $input);
+preg_match('/(a|)b/', $input);
 
-// PREFERRED: Use a quantifier
+// PREFERRED: Use a quantifier, inside the group that captures
 preg_match('/a?/', $input);
+preg_match('/(a?)b/', $input);
 ```
 
-**Fix:** Replace the empty alternative with a quantifier or an explicit empty group if intentional.
+**Fix:** Replace the empty alternative with a quantifier, inside the group when it captures, or an explicit empty group if intentional.
 
 ---
 
