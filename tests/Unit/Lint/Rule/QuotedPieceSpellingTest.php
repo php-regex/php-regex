@@ -69,7 +69,7 @@ final class QuotedPieceSpellingTest extends TestCase
         yield 'overlapping character sets' => [
             'pattern' => '/(?:\Q(?x)a # c\E|[(]b)+/',
             'text' => '(?x)a # c',
-            'message' => 'Alternation branches "(?x)a # c" and "[(]b" have overlapping character sets, which may cause unnecessary backtracking.',
+            'message' => 'Alternation at offset 3 has branches "(?x)a # c" and "[(]b" with overlapping character sets, which may cause unnecessary backtracking.',
         ];
     }
 }

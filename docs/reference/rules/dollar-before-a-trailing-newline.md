@@ -13,7 +13,7 @@ rule_ids:
 
 **When it triggers:** Without the `D` modifier and without `m`, `$` matches at the end of the subject and also just before a newline that ends it: `/^\d+$/` accepts `"123\n"`. The rule reports a `$` that ends a pattern anchored at its start, the shape of a whole-value check. Turn it on with `"anchor.dollarNewline": true` under `checks.lint.rules` in `regex.json`.
 
-**Message:** `"$" also matches before a newline that ends the subject, so a value with a trailing newline passes.`
+**Message:** `"$" at offset N also matches before a newline that ends the subject, so a value with a trailing newline passes.`, where N is the offset of the `$` in the pattern, 4 in `/^\d+$/`
 
 **Example:**
 ```php

@@ -30,8 +30,12 @@ final class GroupLabel
 
     /**
      * A capturing group by its name or number, then as written:
-     * 'capturing group 2 "(b+)"', 'named group "(?<run>a+)"'. Null for a
-     * node that captures nothing or a group whose number is not known.
+     * 'capturing group 2 "(b+)"', 'named group "(?<run>a+)"', the name
+     * whole however long. Where another group of the pattern bears the
+     * same number, in a branch reset, or the same name, under (?J), the
+     * label adds where the group starts: 'capturing group 1 "(a)" at
+     * offset 3'. Null for a node that captures nothing or a group whose
+     * number is not known.
      */
     public static function of(NodeInterface $node, LintContext $context): ?string
     {
@@ -39,21 +43,15 @@ final class GroupLabel
             return null;
         }
 
+        $number = $context->groups->pcre?->numberOf($node);
         if (null !== $node->name) {
-            return \sprintf('named group "%s"', SourceQuote::of($node, $context));
+            $label = \sprintf('named group "%s"', SourceQuote::named($node, $context));
+        } elseif (null !== $number) {
+            $label = \sprintf('capturing group %d "%s"', $number, SourceQuote::of($node, $context));
+        } else {
+            return null;
         }
 
-        $number = $context->groups->pcre?->numberOf($node);
-
-        return null === $number ? null : \sprintf('capturing group %d "%s"', $number, SourceQuote::of($node, $context));
-    }
-
-    /**
-     * A node as written, then where it starts in the body, for a node a
-     * number or a name does not tell apart: '"(?:a+)" at offset 1'.
-     */
-    public static function at(NodeInterface $node, LintContext $context): string
-    {
-        return \sprintf('"%s" at offset %d', SourceQuote::of($node, $context), $node->getStartPosition());
+        return $context->groups->sharesItsNumberOrName($node) ? $label.' at offset '.$node->getStartPosition() : $label;
     }
 }

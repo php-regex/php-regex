@@ -27,8 +27,13 @@ use PHPStan\Rules\RuleErrorBuilder;
 
 /**
  * The errors the extension reports, worded once: their message, tip,
- * identifier and line. PHPStan baselines hold the messages as written, so
- * each one stays word for word for all of 2.x; what a tip says may grow.
+ * identifier and line. PHPStan baselines hold the messages as written: a
+ * ReDoS headline stays word for word for all of 2.x, a lint message may be
+ * reworded in a minor release, and what a tip says may grow. A lint message
+ * that names the offset of its finding is reported without it, the tip
+ * saying it instead: an edit earlier in the pattern leaves the messages of
+ * the findings after it as they were, save one that names a group by where
+ * it starts, as a group whose number or name another group shares.
  *
  * @internal
  *
@@ -128,15 +133,24 @@ final class ErrorFactory
     }
 
     /**
-     * A lint issue, under its own identifier: its hint, then the link to
-     * the section of the rule reference that explains it.
+     * A lint issue, under its own identifier: where it is in the pattern,
+     * its hint, then the link to the section of the rule reference that
+     * explains it. A message that names the finding's own offset is
+     * reported without it, as the rule wrote it in $messageWithoutOffset,
+     * and the tip says the offset instead; the offset a message gives of a
+     * group another group shares its number or name with stays.
      */
-    public static function lintIssue(string $issueId, string $message, ?string $hint, int $lineNumber): IdentifierRuleError
+    public static function lintIssue(string $issueId, string $message, ?string $hint, int $lineNumber, ?int $offset = null, ?string $messageWithoutOffset = null): IdentifierRuleError
     {
+        $tipParts = [];
+        if (null !== $offset && null !== $messageWithoutOffset) {
+            $message = $messageWithoutOffset;
+            $tipParts[] = \sprintf('At offset %d of the pattern.', $offset);
+        }
+
         $builder = RuleErrorBuilder::message($message)
             ->line($lineNumber)
             ->identifier($issueId);
-        $tipParts = [];
         if (null !== $hint && '' !== $hint) {
             $tipParts[] = $hint;
         }

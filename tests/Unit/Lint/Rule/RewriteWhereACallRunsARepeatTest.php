@@ -108,9 +108,9 @@ final class RewriteWhereACallRunsARepeatTest extends TestCase
      */
     public static function provideFindingsWithoutTheirRewrite(): iterable
     {
-        yield 'a repeat of a repeat in the part a call runs' => ['pattern' => '/((?:a*)+b)c(?1)d/', 'id' => 'regex.lint.quantifier.emptyRepeat', 'rules' => ['quantifier.nested' => false], 'rewrite' => '/(a*b)c(?1)d/', 'subject' => 'abcabcabd', 'message' => 'Quantifier "+" repeats an item that can match the empty string: an empty iteration matches nothing more.'];
-        yield 'a repeat of a repeat before the part a call runs' => ['pattern' => '/(?:a*)+(a+b)c(?1)d/', 'id' => 'regex.lint.quantifier.emptyRepeat', 'rules' => ['quantifier.nested' => false], 'rewrite' => '/a*(a+b)c(?1)d/', 'subject' => 'abcabcabd', 'message' => 'Quantifier "+" repeats an item that can match the empty string: an empty iteration matches nothing more.'];
-        yield 'an empty alternative before the part a call runs' => ['pattern' => '/(?:a*(?:b|)a)(a++b)c(?1)d/', 'id' => 'regex.lint.alternation.empty', 'rules' => [], 'rewrite' => '/(?:a*(?:b)?a)(a++b)c(?1)d/', 'subject' => 'aabcaabcaabd', 'message' => 'Alternation contains an empty alternative.'];
+        yield 'a repeat of a repeat in the part a call runs' => ['pattern' => '/((?:a*)+b)c(?1)d/', 'id' => 'regex.lint.quantifier.emptyRepeat', 'rules' => ['quantifier.nested' => false], 'rewrite' => '/(a*b)c(?1)d/', 'subject' => 'abcabcabd', 'message' => 'Quantifier "+" in "(?:a*)+" at offset 1 repeats an item that can match the empty string: an empty iteration matches nothing more.'];
+        yield 'a repeat of a repeat before the part a call runs' => ['pattern' => '/(?:a*)+(a+b)c(?1)d/', 'id' => 'regex.lint.quantifier.emptyRepeat', 'rules' => ['quantifier.nested' => false], 'rewrite' => '/a*(a+b)c(?1)d/', 'subject' => 'abcabcabd', 'message' => 'Quantifier "+" in "(?:a*)+" at offset 0 repeats an item that can match the empty string: an empty iteration matches nothing more.'];
+        yield 'an empty alternative before the part a call runs' => ['pattern' => '/(?:a*(?:b|)a)(a++b)c(?1)d/', 'id' => 'regex.lint.alternation.empty', 'rules' => [], 'rewrite' => '/(?:a*(?:b)?a)(a++b)c(?1)d/', 'subject' => 'aabcaabcaabd', 'message' => 'Alternation in group "(?:b|)" has an empty alternative at offset 10.'];
     }
 
     /**

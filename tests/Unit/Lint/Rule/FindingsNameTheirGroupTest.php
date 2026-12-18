@@ -106,11 +106,12 @@ final class FindingsNameTheirGroupTest extends TestCase
             'messages' => ['Quantified capturing group 2 "(b)" with "+": only the last iteration\'s capture is retained.'],
         ];
 
+        // Two groups numbered 2: each label says where its group starts.
         yield 'a branch reset shares its numbers' => [
             'pattern' => '/(a)(?|(b)+|(c)+)(d)+/',
             'messages' => [
-                'Quantified capturing group 2 "(b)" with "+": only the last iteration\'s capture is retained.',
-                'Quantified capturing group 2 "(c)" with "+": only the last iteration\'s capture is retained.',
+                'Quantified capturing group 2 "(b)" at offset 6 with "+": only the last iteration\'s capture is retained.',
+                'Quantified capturing group 2 "(c)" at offset 11 with "+": only the last iteration\'s capture is retained.',
                 'Quantified capturing group 3 "(d)" with "+": only the last iteration\'s capture is retained.',
             ],
         ];
@@ -235,6 +236,29 @@ final class FindingsNameTheirGroupTest extends TestCase
 
         $this->assertCount(1, $violations);
         $this->assertSame('Quantified capturing group "(a)" at offset 1 with "+": only the last iteration\'s capture is retained.', $violations[0]->message);
+        $this->assertSame(1, $violations[0]->offset);
+        $this->assertSame('Quantified capturing group "(a)" with "+": only the last iteration\'s capture is retained.', $violations[0]->messageWithoutOffset);
+    }
+
+    #[Test]
+    public function test_a_quantified_named_group_without_group_numbers_reads_its_name_alone(): void
+    {
+        $tree = Regex::create(['cache' => null])->parse('/x(?<n>a)+/');
+        $this->assertInstanceOf(SequenceNode::class, $tree->pattern);
+        $quantifier = $tree->pattern->children[1];
+        $this->assertInstanceOf(QuantifierNode::class, $quantifier);
+
+        $context = new LintContext(
+            new PatternInfo($tree->flags, $tree->delimiter, 'x(?<n>a)+', false),
+            new GroupIndex(0, [], [], [], false),
+            new CharSetAnalyzer($tree->flags),
+        );
+
+        $violations = (new QuantifiedCapturingGroupRule())->check($quantifier, $context);
+
+        $this->assertCount(1, $violations);
+        $this->assertSame('Quantified named group "(?<n>a)" with "+": only the last iteration\'s capture is retained.', $violations[0]->message);
+        $this->assertNull($violations[0]->messageWithoutOffset);
     }
 
     /**

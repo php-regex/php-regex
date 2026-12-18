@@ -53,14 +53,11 @@ final class MultibyteInCharClassWithoutURule extends AbstractLintRule
 
         [$value, $start, $end] = $character;
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf(
-                'Character class holds "%s", which without /u is the bytes %s: the class matches each byte on its own.',
-                $value,
-                implode(' ', array_map(static fn (string $byte): string => \sprintf('\x%02X', \ord($byte)), Bytes::split($value))),
-            ),
+            \sprintf('Character class holds "%s"', $value),
             $start,
+            \sprintf(', which without /u is the bytes %s: the class matches each byte on its own.', implode(' ', array_map(static fn (string $byte): string => \sprintf('\x%02X', \ord($byte)), Bytes::split($value)))),
             'Add the /u flag; write the bytes as \x escapes if bytes are meant.',
             LintSeverity::Error,
             end: $end,

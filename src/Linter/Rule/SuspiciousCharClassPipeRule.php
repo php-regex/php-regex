@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -75,10 +76,11 @@ final class SuspiciousCharClassPipeRule extends AbstractLintRule
         }
 
         if ($pipes > 0 && $letters >= 4) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                'Character class contains "|" which is literal inside []. It looks like an alternation typo.',
+                \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' contains "|" which is literal inside []. It looks like an alternation typo.',
                 'Did you mean an alternation like "(error|failure)" instead of a character class?',
                 end: $node->getEndPosition(),
             )];

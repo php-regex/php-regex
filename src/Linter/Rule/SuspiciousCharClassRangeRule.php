@@ -74,15 +74,11 @@ final class SuspiciousCharClassRangeRule extends AbstractLintRule
                 $minChar = \chr($minOrd);
                 $maxChar = \chr($maxOrd);
 
-                return [new RuleViolation(
+                return [RuleViolation::at(
                     self::ID,
-                    \sprintf(
-                        'Suspicious ASCII range "%s" includes non-letters between "%s" and "%s" in ASCII order.',
-                        $rangeLabel,
-                        $minChar,
-                        $maxChar,
-                    ),
+                    \sprintf('Suspicious ASCII range "%s"', $rangeLabel),
                     $part->startPosition,
+                    \sprintf(' includes non-letters between "%s" and "%s" in ASCII order.', $minChar, $maxChar),
                     'Use separate ranges like [A-Z] and [a-z] (or combine as [A-Za-z]).',
                     end: $part->getEndPosition(),
                 )];

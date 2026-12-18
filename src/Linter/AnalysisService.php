@@ -507,7 +507,7 @@ final class AnalysisService
                 }
             }
 
-            $issues[] = LintIssue::at($occurrence, $issue->severity, $issue->message, $issue->id, $issue->offset, $issue->end, $issue->hint);
+            $issues[] = LintIssue::at($occurrence, $issue->severity, $issue->message, $issue->id, $issue->offset, $issue->end, $issue->hint, messageWithoutOffset: $issue->messageWithoutOffset);
         }
 
         return $issues;

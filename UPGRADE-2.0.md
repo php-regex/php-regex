@@ -894,7 +894,9 @@ covers it, and falls back to the 1.x heuristics elsewhere (see
 
   The same regeneration covers the lint issues, whose messages and reported
   set changed in 2.0.0: the useless `m` and `s` flag messages, the lazy
-  quantifier under `U` and the redundant class ranges are reworded; false
+  quantifier under `U` and the redundant class ranges are reworded, the
+  messages of the rules that most often report twice on one pattern name
+  their place (in PHPStan, the offset is in the tip, not the message); false
   positives are gone; and with `redos` on, the nested-quantifier, dot-star
   and overlapping-set issues are no longer reported for a pattern the
   analysis proves linear. Regenerate the baseline once after upgrading, even

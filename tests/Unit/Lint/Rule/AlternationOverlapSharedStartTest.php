@@ -233,7 +233,7 @@ final class AlternationOverlapSharedStartTest extends TestCase
 
         $findings = self::findings($pattern, CharacterTables::BUILT_IN);
         $this->assertSame([OverlappingAlternationRule::ID_CHARSET], array_keys($findings), $pattern);
-        $this->assertSame(\sprintf('Alternation branches %s have overlapping character sets, which may cause unnecessary backtracking.', $quoted), reset($findings));
+        $this->assertSame(\sprintf('Alternation at offset 4 has branches %s with overlapping character sets, which may cause unnecessary backtracking.', $quoted), reset($findings));
     }
 
     /**
@@ -264,7 +264,7 @@ final class AlternationOverlapSharedStartTest extends TestCase
         $long = self::steps($pattern, str_repeat('è', 10).'!');
         $this->assertGreaterThan(8 * $short, $long);
 
-        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation branches "è" and "è" have overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN));
+        $this->assertSame([OverlappingAlternationRule::ID_CHARSET => 'Alternation at offset 4 has branches "è" and "è" with overlapping character sets, which may cause unnecessary backtracking.'], self::findings($pattern, CharacterTables::BUILT_IN));
     }
 
     /**

@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
@@ -68,10 +69,11 @@ final class NestedDotStarRule extends AbstractLintRule
             return [];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'An unbounded quantifier wraps a dot-star, which can cause severe backtracking.',
+            \sprintf('Unbounded quantifier "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
+            ' wraps a dot-star, which can cause severe backtracking.',
             'Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything you need.',
             end: $node->getEndPosition(),
         )];

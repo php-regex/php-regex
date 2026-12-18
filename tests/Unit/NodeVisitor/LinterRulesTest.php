@@ -192,7 +192,7 @@ final class LinterRulesTest extends TestCase
 
         $this->assertCount(1, $issues);
         $this->assertSame(
-            'Suspicious ASCII range "A-z" includes non-letters between "A" and "z" in ASCII order.',
+            'Suspicious ASCII range "A-z" at offset 1 includes non-letters between "A" and "z" in ASCII order.',
             $issues[0]->message,
         );
     }
@@ -226,7 +226,7 @@ final class LinterRulesTest extends TestCase
     public function test_a_caret_keeps_u_and_j_on(): void
     {
         $this->assertContains('regex.lint.flag.redundant', $this->lint('/(?^U)a+/U'));
-        $this->assertContains("Inline flag 'U' is redundant; it is already set globally.", $this->lintMessages('/(?^U)a+/U'));
+        $this->assertContains("Inline flag 'U' in \"(?^U)\" at offset 0 is redundant; it is already set globally.", $this->lintMessages('/(?^U)a+/U'));
         $this->assertContains('regex.lint.flag.redundant', $this->lint('/(?^J)(?<n>a)|(?<n>b)/J'));
         $this->assertNotContains('regex.lint.flag.redundant', $this->lint('/(?^i)a/i'));
     }
@@ -251,7 +251,7 @@ final class LinterRulesTest extends TestCase
     {
         $messages = $this->lintMessages('/(?i:foo)/i');
 
-        $this->assertContains("Inline flag 'i' is redundant; it is already set globally.", $messages);
+        $this->assertContains("Inline flag 'i' in \"(?i:foo)\" at offset 0 is redundant; it is already set globally.", $messages);
     }
 
     #[Test]
@@ -259,7 +259,7 @@ final class LinterRulesTest extends TestCase
     {
         $messages = $this->lintMessages('/(?U)a(?U)b/');
 
-        $this->assertContains("Inline flag 'U' is redundant; it is already set by an earlier inline flag group.", $messages);
+        $this->assertContains("Inline flag 'U' in \"(?U)\" at offset 5 is redundant; it is already set by an earlier inline flag group.", $messages);
     }
 
     #[Test]

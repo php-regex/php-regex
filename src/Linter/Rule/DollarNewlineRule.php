@@ -98,10 +98,11 @@ final class DollarNewlineRule extends AbstractLintRule
             }
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            '"$" also matches before a newline that ends the subject, so a value with a trailing newline passes.',
+            '"$"',
             $node->getStartPosition(),
+            ' also matches before a newline that ends the subject, so a value with a trailing newline passes.',
             'Write \z to match at the very end only, or add the D modifier.',
             LintSeverity::Info,
             end: $node->getEndPosition(),

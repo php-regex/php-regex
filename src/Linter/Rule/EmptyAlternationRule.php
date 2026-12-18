@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\Rule\Support\GroupLabel;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\NodeInterface;
 
@@ -45,12 +47,15 @@ final class EmptyAlternationRule extends AbstractLintRule
         }
 
         $issues = [];
+        $holder = null;
         foreach ($node->alternatives as $alt) {
             if (NodePredicates::isSyntacticallyEmptyAlternative($alt)) {
-                $issues[] = new RuleViolation(
+                $holder ??= self::holder($context);
+                $issues[] = RuleViolation::at(
                     self::ID,
-                    'Alternation contains an empty alternative.',
+                    '' === $holder ? 'The pattern has an empty alternative' : \sprintf('Alternation in %s has an empty alternative', $holder),
                     $alt->getStartPosition(),
+                    '.',
                     // In a pattern whose calls run a repeat, PCRE2's JIT reads
                     // "(?:b)?" otherwise than "(?:b|)": no rewrite is offered.
                     $context->aCallRunsARepeat($node) ? null : 'Use a quantifier (e.g., "?") if the empty string should be allowed.',
@@ -60,5 +65,22 @@ final class EmptyAlternationRule extends AbstractLintRule
         }
 
         return $issues;
+    }
+
+    /**
+     * The group that holds the alternation, which an empty alternative has
+     * no text to tell apart by: a capturing group by its label, any other
+     * as written, without where it starts, so that the message holds one
+     * offset, the alternative's. '' for an alternation the pattern is.
+     */
+    private static function holder(LintContext $context): string
+    {
+        $parents = $context->parents();
+        $group = end($parents);
+        if (false === $group) {
+            return '';
+        }
+
+        return GroupLabel::of($group, $context) ?? \sprintf('group "%s"', SourceQuote::of($group, $context));
     }
 }

@@ -21,6 +21,7 @@ use PHPRegex\Linter\Extraction\PhpStringLiteral;
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Parser\ErrorCode;
+use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -226,6 +227,29 @@ final class DiagnosticConverterTest extends TestCase
         /** @var array{start: array{character: int}} $range */
         $range = $diagnostic['range'];
         $this->assertSame(12, $range['start']['character']);
+    }
+
+    /**
+     * Two findings of one rule read apart in the editor as in the console:
+     * the message keeps the piece it quotes and where it stands, and the
+     * range covers that piece.
+     */
+    #[Test]
+    public function test_convert_keeps_the_place_a_lint_message_names(): void
+    {
+        $span = self::span("'/a{1}b{1}/'");
+        $issues = array_values(array_filter(
+            Regex::create(['cache' => null])->lint('/a{1}b{1}/'),
+            static fn (RuleViolation $issue): bool => 'regex.lint.quantifier.useless' === $issue->id,
+        ));
+
+        $this->assertSame(
+            [
+                ['Quantifier in "a{1}" at offset 0 is redundant; it matches exactly once.', ['start' => ['line' => 1, 'character' => 12], 'end' => ['line' => 1, 'character' => 16]]],
+                ['Quantifier in "b{1}" at offset 4 is redundant; it matches exactly once.', ['start' => ['line' => 1, 'character' => 16], 'end' => ['line' => 1, 'character' => 20]]],
+            ],
+            array_map(fn (RuleViolation $issue): array => [$this->converter->convert($issue, $span)['message'], $this->converter->convert($issue, $span)['range']], $issues),
+        );
     }
 
     /**

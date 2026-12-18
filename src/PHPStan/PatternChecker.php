@@ -272,7 +272,7 @@ final class PatternChecker
                 continue; // a pattern the library cannot read, which the running engine compiles
             }
 
-            $errors[] = ErrorFactory::lintIssue($issueId, $issue->message, $issue->hint, $lineNumber);
+            $errors[] = ErrorFactory::lintIssue($issueId, $issue->message, $issue->hint, $lineNumber, $issue->offset, $issue->messageWithoutOffset);
         }
 
         return $errors;

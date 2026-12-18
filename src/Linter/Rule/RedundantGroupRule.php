@@ -84,10 +84,11 @@ final class RedundantGroupRule extends AbstractLintRule
 
         $written = LanguageQuestions::text($node, $context);
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Redundant non-capturing group "%s" at offset %d; it can be removed without changing behavior.', $written, $node->startPosition),
+            \sprintf('Redundant non-capturing group "%s"', $written),
             $node->startPosition,
+            '; it can be removed without changing behavior.',
             end: $node->getEndPosition(),
         )];
     }

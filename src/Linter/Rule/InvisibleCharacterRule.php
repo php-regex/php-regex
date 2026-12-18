@@ -169,10 +169,11 @@ final class InvisibleCharacterRule extends AbstractLintRule
             }
 
             $escape = self::escape($character, $context->pattern->unicodeMode);
-            $issues[] = new RuleViolation(
+            $issues[] = RuleViolation::at(
                 self::ID,
-                \sprintf('The pattern holds a raw %s U+%04X, which does not show where the pattern is read.', self::kind($character), mb_ord($character, 'UTF-8')),
+                \sprintf('The pattern holds a raw %s U+%04X', self::kind($character), mb_ord($character, 'UTF-8')),
                 $offset,
+                ', which does not show where the pattern is read.',
                 $quoted ? \sprintf('Write "\E%s\Q" in its place.', $escape) : \sprintf('Write "%s".', $escape),
                 end: $start + $i,
             );

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\NodePredicates;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\GroupNode;
 use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -89,14 +90,11 @@ final class InlineFlagsRule extends AbstractLintRule
             }
 
             if ('xx' === $flag ? $extendedMore : str_contains($baseFlags, $flag) && ('x' !== $flag || !$extendedMore)) {
-                $issues[] = new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
-                    \sprintf(
-                        "Inline flag '%s' is redundant; it is already %s.",
-                        $flag,
-                        $this->originOf($flag, $context, $resetAll),
-                    ),
+                    \sprintf("Inline flag '%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
+                    \sprintf(' is redundant; it is already %s.', $this->originOf($flag, $context, $resetAll)),
                     end: $node->getEndPosition(),
                 );
             }
@@ -108,22 +106,20 @@ final class InlineFlagsRule extends AbstractLintRule
             }
 
             if (!str_contains($baseFlags, $flag)) {
-                $issues[] = new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID_REDUNDANT,
-                    \sprintf("Inline flag '-%s' is redundant; the flag is not set at this position.", $flag),
+                    \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
+                    ' is redundant; the flag is not set at this position.',
                     \sprintf("Remove '-%s' from the inline flag group; it has no effect unless the flag is enabled first.", $flag),
                     end: $node->getEndPosition(),
                 );
             } else {
-                $issues[] = new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID_OVERRIDE,
-                    \sprintf(
-                        "Inline flag '-%s' overrides a flag %s.",
-                        $flag,
-                        $this->originOf($flag, $context, $resetAll),
-                    ),
+                    \sprintf("Inline flag '-%s' in \"%s\"", $flag, SourceQuote::of($node, $context)),
                     $node->startPosition,
+                    \sprintf(' overrides a flag %s.', $this->originOf($flag, $context, $resetAll)),
                     'Consider removing the outer flag or limiting it to specific groups.',
                     end: $node->getEndPosition(),
                 );

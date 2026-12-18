@@ -105,7 +105,7 @@ final class AlternationOverlapDivergingLiteralsTest extends TestCase
 
         $messages = [];
         foreach ($issues as $issue) {
-            if (str_contains($issue->message, 'have overlapping character sets')) {
+            if (str_contains($issue->message, 'with overlapping character sets')) {
                 $messages[] = $issue->message;
             }
         }

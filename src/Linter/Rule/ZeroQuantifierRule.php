@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Automata\Transform\ZeroRepeatReading;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AnchorNode;
 use PHPRegex\Parser\Node\AssertionNode;
 use PHPRegex\Parser\Node\BackrefNode;
@@ -71,10 +72,11 @@ final class ZeroQuantifierRule extends AbstractLintRule
             return [];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'Quantifier always repeats zero times; it can be removed.',
+            \sprintf('Quantifier in "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
+            ' always repeats zero times; it can be removed.',
             'Remove the quantified element or replace it with an empty pattern.',
             end: $node->getEndPosition(),
         )];

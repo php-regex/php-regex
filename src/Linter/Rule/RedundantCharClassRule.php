@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\CharClassSets;
 use PHPRegex\Linter\Rule\Support\CodePoints;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\CharClassNode;
 use PHPRegex\Parser\Node\LiteralNode;
 use PHPRegex\Parser\Node\NodeInterface;
@@ -149,10 +150,11 @@ final class RedundantCharClassRule extends AbstractLintRule
         }
 
         if ($redundant) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                'Redundant elements detected in character class.',
+                \sprintf('Character class "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' holds redundant elements.',
                 $this->formatRedundantCharClassHint($redundantNotes, $redundantOverflow),
                 end: $node->getEndPosition(),
             )];

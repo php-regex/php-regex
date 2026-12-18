@@ -17,6 +17,7 @@ use PHPRegex\Linter\Rule\Support\EscapeJoin;
 use PHPRegex\Linter\Rule\Support\LanguageQuestions;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\ConditionalNode;
 use PHPRegex\Parser\Node\DefineNode;
@@ -105,20 +106,22 @@ final class EmptyRepeatRule extends AbstractLintRule
         }
 
         if (!self::matchesEmpty($node->node, true)) {
-            return [new RuleViolation(
+            return [RuleViolation::at(
                 self::ID,
-                \sprintf('Quantifier "%s" repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to "".', $node->quantifier),
+                \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context)),
                 $node->getStartPosition(),
+                ' repeats a group that can match the empty string: the last, empty iteration is redundant, and changes the capture to "".',
                 end: $node->getEndPosition(),
             )];
         }
 
         $rewrite = $this->rewrite($node, $context);
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Quantifier "%s" repeats an item that can match the empty string: an empty iteration matches nothing more.', $node->quantifier),
+            \sprintf('Quantifier "%s" in "%s"', $node->quantifier, SourceQuote::of($node, $context)),
             $node->getStartPosition(),
+            ' repeats an item that can match the empty string: an empty iteration matches nothing more.',
             null === $rewrite ? null : \sprintf('Write "%s" instead.', $rewrite),
             end: $node->getEndPosition(),
         )];

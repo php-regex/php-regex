@@ -117,10 +117,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
                 ? 'Replace (.|\n) with [\s\S] for clarity, or remove the surrounding group if the "s" flag is already active.'
                 : 'Use the "s" (PCRE_DOTALL) flag to make "." match newlines, or use [\s\S] instead of (.|\n).';
 
-            $issues[] = new RuleViolation(
+            $issues[] = RuleViolation::at(
                 self::ID_DOT_NEWLINE,
-                'Alternation (.|\n) is an anti-pattern for matching any character including newlines.',
+                \sprintf('Alternation "%s"', SourceQuote::of($node, $context)),
                 $node->startPosition,
+                ' is an anti-pattern for matching any character including newlines.',
                 $hint,
                 end: $node->getEndPosition(),
             );
@@ -1017,14 +1018,11 @@ final class OverlappingAlternationRule extends AbstractLintRule
 
     private function makeCharsetViolation(AlternationNode $node, int $i, int $j, LintContext $context): RuleViolation
     {
-        return new RuleViolation(
+        return RuleViolation::at(
             self::ID_CHARSET,
-            \sprintf(
-                'Alternation branches "%s" and "%s" have overlapping character sets, which may cause unnecessary backtracking.',
-                SourceQuote::of($node->alternatives[$i], $context),
-                SourceQuote::of($node->alternatives[$j], $context),
-            ),
+            'Alternation',
             $node->startPosition,
+            \sprintf(' has branches "%s" and "%s" with overlapping character sets, which may cause unnecessary backtracking.', SourceQuote::of($node->alternatives[$i], $context), SourceQuote::of($node->alternatives[$j], $context)),
             'Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it changes match semantics.',
             end: $node->getEndPosition(),
         );

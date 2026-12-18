@@ -18,6 +18,7 @@ use PHPRegex\Linter\Rule\Support\LoopShape;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Linter\Rule\Support\PossessiveBrackets;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Analysis\ByteCharSet;
 use PHPRegex\Parser\Analysis\LengthRangeCalculator;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -128,10 +129,11 @@ final class QuantifierConcatenationRule extends AbstractLintRule
             // PCRE2's JIT reads it otherwise, "/(a*a+b)c(?1)d/" finding
             // "abcabd" in "abcabcabd" where "/(a+b)c(?1)d/" finds nothing.
             if (null === $rightMax && $this->isKnownSubset($left->node, $leftSet, $right->node, $rightSet, $context, $flags[$i]) && [] === $rightGuards && !$context->aCallRunsARepeat($node)) {
-                $issues[] = new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID,
-                    'Concatenated quantifiers can be optimized when one character set is a subset of the other.',
+                    \sprintf('Concatenated quantifiers "%s"', SourceQuote::of($left, $context)),
                     $left->startPosition,
+                    \sprintf(' and "%s" can be optimized: one character set is a subset of the other.', SourceQuote::of($right, $context)),
                     0 === $leftMin
                         ? 'The first quantifier can match zero times already: consider dropping the whole quantified term.'
                         : 'Consider tightening the first quantifier to its minimum.',
@@ -161,10 +163,11 @@ final class QuantifierConcatenationRule extends AbstractLintRule
                     continue;
                 }
 
-                $issues[] = new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID,
-                    'Concatenated quantifiers can be optimized when one character set is a subset of the other.',
+                    \sprintf('Concatenated quantifiers "%s" and "%s"', SourceQuote::of($left, $context), SourceQuote::of($right, $context)),
                     $right->startPosition,
+                    ' can be optimized: one character set is a subset of the other.',
                     0 === $rightMin
                         ? 'The second quantifier can match zero times already: consider dropping the whole quantified term.'
                         : 'Consider tightening the second quantifier to its minimum.',

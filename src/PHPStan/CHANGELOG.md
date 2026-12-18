@@ -6,6 +6,10 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A lint issue keeps the quote its message gives of the piece it is about,
+   and says its offset in the tip, `At offset 4 of the pattern.`, instead of
+   the message: a baseline holds the message, so an edit early in a pattern
+   leaves the entries of the findings after it as they are.
  * ReDoS findings are reported as `regex.lint.redos` and
    `regex.lint.redos.search`, the identifiers `regex lint` and the language
    server give them: one `ignoreErrors` entry or baseline identifier serves

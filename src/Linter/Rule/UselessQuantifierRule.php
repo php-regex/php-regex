@@ -15,6 +15,7 @@ namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Linter\Rule\Support\EscapeJoin;
 use PHPRegex\Linter\Rule\Support\QuantifierMath;
+use PHPRegex\Linter\Rule\Support\SourceQuote;
 use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
@@ -63,10 +64,11 @@ final class UselessQuantifierRule extends AbstractLintRule
         // The lazy marker goes with the count: "a{1}?b" without "{1}" is "a?b".
         $written = $node->quantifier.(QuantifierType::Lazy === $node->type ? '?' : '');
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            'Quantifier is redundant; it matches exactly once.',
+            \sprintf('Quantifier in "%s"', SourceQuote::of($node, $context)),
             $node->startPosition,
+            ' is redundant; it matches exactly once.',
             \sprintf('Remove the %s quantifier; it does not change the match.', $written),
             end: $node->getEndPosition(),
         )];

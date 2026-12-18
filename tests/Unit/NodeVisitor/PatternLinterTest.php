@@ -489,7 +489,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertContains('Backreference \\2 refers to a non-existent capturing group.', $warnings);
+        $this->assertContains('Backreference "\\2" at offset 0 refers to a non-existent capturing group.', $warnings);
     }
 
     #[Test]
@@ -498,9 +498,9 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/(a)\\1/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $violations);
 
-        $this->assertNotContains('Backreference \\1 refers to a non-existent capturing group.', $warnings);
+        $this->assertNotContains('regex.lint.backref.undefined', $ids);
     }
 
     #[Test]
@@ -511,7 +511,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertContains('Backreference \\2 refers to a non-existent capturing group.', $warnings);
+        $this->assertContains('Backreference "\\g{2}" at offset 0 refers to a non-existent capturing group.', $warnings);
     }
 
     #[Test]
@@ -520,9 +520,9 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/(a)\\g{-1}/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $violations);
 
-        $this->assertNotContains('Backreference \\1 refers to a non-existent capturing group.', $warnings);
+        $this->assertNotContains('regex.lint.backref.undefined', $ids);
     }
 
     #[Test]
@@ -533,7 +533,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertContains('Backreference \\k<foo> refers to a non-existent named group.', $warnings);
+        $this->assertContains('Backreference "\\k<foo>" at offset 0 refers to a non-existent named group.', $warnings);
     }
 
     #[Test]
@@ -542,9 +542,9 @@ final class PatternLinterTest extends TestCase
         $regex = Regex::create()->parse('/(?<foo>a)\\k<foo>/');
         $linter = new PatternLinter();
         $violations = $linter->analyze($regex);
-        $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
+        $ids = array_map(static fn (RuleViolation $issue): string => $issue->id, $violations);
 
-        $this->assertNotContains('Backreference \\k<foo> refers to a non-existent named group.', $warnings);
+        $this->assertNotContains('regex.lint.backref.undefined', $ids);
     }
 
     #[Test]
@@ -556,7 +556,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'A charset overlap is reported.');
+        $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'A charset overlap is reported.');
     }
 
     #[Test]
@@ -568,7 +568,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -579,7 +579,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -590,7 +590,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -602,7 +602,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'A charset overlap is reported.');
+        $this->assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'A charset overlap is reported.');
     }
 
     #[Test]
@@ -614,7 +614,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -626,7 +626,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -638,7 +638,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     #[Test]
@@ -650,7 +650,7 @@ final class PatternLinterTest extends TestCase
         $violations = $linter->analyze($regex);
         $warnings = array_map(static fn (RuleViolation $issue): string => $issue->message, $violations);
 
-        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'have overlapping character sets')), 'No charset overlap is reported.');
+        $this->assertSame([], array_filter($warnings, static fn (string $w): bool => str_contains($w, 'with overlapping character sets')), 'No charset overlap is reported.');
     }
 
     // ---------------------------------------------------------------

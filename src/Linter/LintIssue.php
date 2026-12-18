@@ -39,6 +39,9 @@ use PHPRegex\Redos\RedosAnalysis;
  * of them only holds on those systems alone. $pattern is the pattern the
  * finding is in, as the call gives it: an argument that holds several
  * holds them at one place, and each is reported over its own findings.
+ * $messageWithoutOffset is the message without the " at offset N" that
+ * names $offset, when the message names it: the words a PHPStan baseline
+ * keeps, an edit earlier in the pattern leaving them as they are.
  *
  * @internal
  *
@@ -81,6 +84,7 @@ final class LintIssue
         ?array $hints = null,
         public readonly ?string $variant = null,
         public readonly ?string $pattern = null,
+        public readonly ?string $messageWithoutOffset = null,
     ) {
         $this->hints = $hints ?? (null === $hint ? [] : [$hint]);
     }
@@ -104,8 +108,9 @@ final class LintIssue
         ?RedosAnalysis $analysis = null,
         ?array $target = null,
         ?array $hints = null,
+        ?string $messageWithoutOffset = null,
     ): self {
-        return new self($severity, $message, $occurrence->file, $occurrence->line, $occurrence->column, $occurrence->fileOffset, $offset, $end, $issueId, $hint, $tip, $occurrence->source, $validation, $analysis, $target, $hints, $occurrence->variant, null === $occurrence->state ? $occurrence->pattern : null);
+        return new self($severity, $message, $occurrence->file, $occurrence->line, $occurrence->column, $occurrence->fileOffset, $offset, $end, $issueId, $hint, $tip, $occurrence->source, $validation, $analysis, $target, $hints, $occurrence->variant, null === $occurrence->state ? $occurrence->pattern : null, $messageWithoutOffset);
     }
 
     /**
@@ -134,7 +139,7 @@ final class LintIssue
      */
     public function withFile(string $file): self
     {
-        return new self($this->severity, $this->message, $file, $this->line, $this->column, $this->fileOffset, $this->offset, $this->end, $this->issueId, $this->hint, $this->tip, $this->source, $this->validation, $this->analysis, $this->target, $this->hints, $this->variant, $this->pattern);
+        return new self($this->severity, $this->message, $file, $this->line, $this->column, $this->fileOffset, $this->offset, $this->end, $this->issueId, $this->hint, $this->tip, $this->source, $this->validation, $this->analysis, $this->target, $this->hints, $this->variant, $this->pattern, $this->messageWithoutOffset);
     }
 
     /**
@@ -144,7 +149,7 @@ final class LintIssue
      */
     public function withTarget(array $target): self
     {
-        return new self($this->severity, $this->message, $this->file, $this->line, $this->column, $this->fileOffset, $this->offset, $this->end, $this->issueId, $this->hint, $this->tip, $this->source, $this->validation, $this->analysis, $target, $this->hints, $this->variant, $this->pattern);
+        return new self($this->severity, $this->message, $this->file, $this->line, $this->column, $this->fileOffset, $this->offset, $this->end, $this->issueId, $this->hint, $this->tip, $this->source, $this->validation, $this->analysis, $target, $this->hints, $this->variant, $this->pattern, $this->messageWithoutOffset);
     }
 
     /**
@@ -178,6 +183,7 @@ final class LintIssue
             $this->hints,
             $this->variant,
             $this->pattern,
+            null === $this->messageWithoutOffset ? null : $this->messageWithoutOffset.' Holds when '.$this->variant.'.',
         );
     }
 
