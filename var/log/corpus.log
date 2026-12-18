@@ -100,7 +100,7 @@ corpus/Automattic/jetpack/projects/packages/connection/legacy/class-jetpack-trac
    INFO  Quantified capturing group 1 "(([a-z0-9]+)_)" with "{2}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/Automattic/jetpack/projects/packages/connection/src/class-manager.php:2377:4
+corpus/Automattic/jetpack/projects/packages/connection/src/class-manager.php:2422:4
     → #(https?://[^?/]+)(/?.*)?$#
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The first quantifier can match zero times already: consider dropping the whole quantified term.
@@ -2987,7 +2987,7 @@ corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Fixer/Phpdoc/PhpdocNullableTypeFixer.php:13
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    WARN  Alternation contains an empty alternative.
 
-corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php:245:47
+corpus/PHP-CS-Fixer/PHP-CS-Fixer/src/Fixer/Phpdoc/PhpdocParamOrderFixer.php:255:47
     → /}[\*\s\n]*/
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
@@ -7474,7 +7474,7 @@ corpus/codeigniter4/CodeIgniter4/system/Commands/Encryption/GenerateKey.php:188:
    WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
        ↳ The first quantifier can match zero times already: consider dropping the whole quantified term.
 
-corpus/codeigniter4/CodeIgniter4/system/Database/BaseBuilder.php:3588:13
+corpus/codeigniter4/CodeIgniter4/system/Database/BaseBuilder.php:3580:13
     → /\s*(?:<|>|!)?=|\s*<>?|\s*>|\s+IS NULL|\s+IS NOT NULL|\s+EXISTS\s*\(.*\)|\s+NOT EXISTS\s*\(.*\)|\s+BETWEEN\s+|\s+IN\s*\(.*\)|\s+NOT IN\s*\(.*\)|\s+LIKE|\s+NOT LIKE/i
    TIP 
        - /\s*(?:<|>|!)?=|\s*<>?|\s*>|\s+IS NULL|\s+IS NOT NULL|\s+EXISTS\s*\(.*\)|\s+NOT EXISTS\s*\(.*\)|\s+BETWEEN\s+|\s+IN\s*\(.*\)|\s+NOT IN\s*\(.*\)|\s+LIKE|\s+NOT LIKE/i
@@ -7509,7 +7509,7 @@ corpus/codeigniter4/CodeIgniter4/system/HTTP/RequestTrait.php:337:59
    WARN  An anchor holds for its own alternative only: "\[[^]]*\]" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:(?:[^\[]+)|\[[^]]*\])".
 
-corpus/codeigniter4/CodeIgniter4/system/Helpers/inflector_helper.php:38:13
+corpus/codeigniter4/CodeIgniter4/system/Helpers/inflector_helper.php:36:13
     → /([octop|vir])i$/
    ↳ via $rule
    WARN  Redundant elements detected in character class.
@@ -7548,15 +7548,15 @@ corpus/codeigniter4/CodeIgniter4/system/ThirdParty/Kint/Renderer/Rich/CallablePl
        - /@return\s+(.*)\r?\n/m
        + /@return\s+(.*)\r?\n/
 
-corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:111:38
+corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:109:38
     → #<.+?>#si
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:115:42
+corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:113:42
     → #\{.+?\}#si
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:133:30
+corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:131:30
     → /(<(?:[^<>]+(?:"[^"]*"|'[^']*')?)+>)/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<" . "!" x n . "<>"
@@ -7574,7 +7574,7 @@ corpus/codeigniter4/CodeIgniter4/system/Typography/Typography.php:133:30
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/codeigniter4/CodeIgniter4/system/View/Parser.php:628:20
+corpus/codeigniter4/CodeIgniter4/system/View/Parser.php:626:20
     → /\{\s*noparse\s*\}(.*?)\{\s*\/noparse\s*\}/ums
    ↳ via $pattern
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
@@ -12465,7 +12465,7 @@ corpus/laravel/boost/src/Install/SkillComposer.php:280:33
    INFO  Quantified capturing group 1 "(\s*<!--.*?-->\s*)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/laravel/boost/src/Mcp/Tools/DatabaseQuery.php:167:52
+corpus/laravel/boost/src/Mcp/Tools/DatabaseQuery.php:193:52
     → /^\s*EXPLAIN\s+(?:\([^)]*\)\s*|(?:ANALYZE|VERBOSE|QUERY\s+PLAN|FORMAT\s*=?\s*\w+)\s+)*(?:DELETE|UPDATE|DROP|ALTER|TRUNCATE|RENAME|CREATE|MERGE|INSERT|REPLACE)\b/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "EXPLAIN " . "()FORMAT 0 " x n
@@ -14623,7 +14623,7 @@ corpus/mollie/mollie-api-php/src/Http/Auth/RequestSigner.php:163:32
 
 
 ### corpus/mongodb/laravel-mongodb — Target: PHP 8.2, PCRE2 10.40 (composer.json require.php) — exit 0
-corpus/mongodb/laravel-mongodb/src/Query/Builder.php:1791:13
+corpus/mongodb/laravel-mongodb/src/Query/Builder.php:1840:13
     → /\\([\\%_])|(%+)|(_)|([^\\%_]+|\\)/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -18046,14 +18046,14 @@ corpus/mpdf/mpdf/src/Mpdf.php:13828:21
     → /\S{1,32}=['][^']*[']/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/mpdf/mpdf/src/Mpdf.php:17649:132
+corpus/mpdf/mpdf/src/Mpdf.php:17653:132
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:18128:13
+corpus/mpdf/mpdf/src/Mpdf.php:18132:13
     → / (\w+?)=([^\s>"]+)/si
    ↳ via $regexp
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
@@ -18062,73 +18062,73 @@ corpus/mpdf/mpdf/src/Mpdf.php:18128:13
        - / (\w+?)=([^\s>"]+)/si
        + / (\w+?)=([^\s>"]+)/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:18830:23
+corpus/mpdf/mpdf/src/Mpdf.php:18834:23
     → /[\"']([a-zA-Z0-9]{4})[\"']\s*(on|off|\d*){0,1}/
    TIP 
        - /[\"']([a-zA-Z0-9]{4})[\"']\s*(on|off|\d*){0,1}/
        + /["']([a-zA-Z0-9]{4})["']\s*(on|off|\d*)?/
 
-corpus/mpdf/mpdf/src/Mpdf.php:22378:68
+corpus/mpdf/mpdf/src/Mpdf.php:22382:68
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:22736:111
+corpus/mpdf/mpdf/src/Mpdf.php:22740:111
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:23082:79
+corpus/mpdf/mpdf/src/Mpdf.php:23086:79
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:23297:111
+corpus/mpdf/mpdf/src/Mpdf.php:23301:111
     → /(-moz-)*(repeating-)*(linear|radial)-gradient/
    INFO  Quantified capturing group 1 "(-moz-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
    INFO  Quantified capturing group 2 "(repeating-)" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/mpdf/mpdf/src/Mpdf.php:24531:26
+corpus/mpdf/mpdf/src/Mpdf.php:24535:26
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:24785:96
+corpus/mpdf/mpdf/src/Mpdf.php:24789:96
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:24909:23
+corpus/mpdf/mpdf/src/Mpdf.php:24913:23
     → /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
    TIP 
        - /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]{0,1}\d+\.\d\d+ re/
        + /\d+\.\d\d+ (\d+\.\d\d+) \d+\.\d\d+ [\-]?\d+\.\d\d+ re/
 
-corpus/mpdf/mpdf/src/Mpdf.php:25642:20
+corpus/mpdf/mpdf/src/Mpdf.php:25646:20
     → /(<.*?>)/ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /(<.*?>)/ms
        + /(<.*?>)/s
 
-corpus/mpdf/mpdf/src/Mpdf.php:26818:19
+corpus/mpdf/mpdf/src/Mpdf.php:26822:19
     → /<(.*?)>/ms
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /<(.*?)>/ms
        + /<(.*?)>/s
 
-corpus/mpdf/mpdf/src/Mpdf.php:27059:25
+corpus/mpdf/mpdf/src/Mpdf.php:27063:25
     → /\n/si
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -18136,59 +18136,59 @@ corpus/mpdf/mpdf/src/Mpdf.php:27059:25
        - /\n/si
        + /\n/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27105:24
+corpus/mpdf/mpdf/src/Mpdf.php:27109:24
     → /<br \/>\s*/is
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<br \/>\s*/is
        + /<br \/>\s*/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27107:24
+corpus/mpdf/mpdf/src/Mpdf.php:27111:24
     → /<wbr[ \/]*>\s*/is
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<wbr[ \/]*>\s*/is
        + /<wbr[ \/]*>\s*/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27142:24
+corpus/mpdf/mpdf/src/Mpdf.php:27146:24
     → /<([^!\/a-zA-Z_:])/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/mpdf/mpdf/src/Mpdf.php:27195:24
+corpus/mpdf/mpdf/src/Mpdf.php:27199:24
     → /<textarea([^>]*)><\/textarea>/si
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<textarea([^>]*)><\/textarea>/si
        + /<textarea([^>]*)><\/textarea>/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27199:31
+corpus/mpdf/mpdf/src/Mpdf.php:27203:31
     → /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/si
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/si
        + /<(h[1-6])([^>]*(?<!\/))(>[^>]*<\/\1>\s*<table)/i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27209:24
+corpus/mpdf/mpdf/src/Mpdf.php:27213:24
     → /(&#[x]{0,1}[0-9a-f]{1,5})</i
    TIP 
        - /(&#[x]{0,1}[0-9a-f]{1,5})</i
        + /(&#[x]?[0-9a-f]{1,5})</i
 
-corpus/mpdf/mpdf/src/Mpdf.php:27265:18
+corpus/mpdf/mpdf/src/Mpdf.php:27269:18
     → /(\d+) 0 R /s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /(\d+) 0 R /s
        + /(\d+) 0 R /
 
-corpus/mpdf/mpdf/src/Mpdf.php:27330:14
+corpus/mpdf/mpdf/src/Mpdf.php:27334:14
     → /startxref\n(\d+)\n%%EOF/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /startxref\n(\d+)\n%%EOF/s
        + /startxref\n(\d+)\n%%EOF/
 
-corpus/mpdf/mpdf/src/Mpdf.php:27333:23
+corpus/mpdf/mpdf/src/Mpdf.php:27337:23
     → /startxref\n(\d+)\n%%EOF/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -25388,84 +25388,84 @@ corpus/spipu/html2pdf/examples/res/example09.png.php:6:20
        - /[^0-9]/isU
        + /[^0-9]/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:440:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:443:30
     → /<page([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page([^>]*)>/isU
        + /<page([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:441:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:444:30
     → /<page_header([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page_header([^>]*)>/isU
        + /<page_header([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:442:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:445:30
     → /<page_footer([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<page_footer([^>]*)>/isU
        + /<page_footer([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:443:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:446:30
     → /<\/page([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page([^>]*)>/isU
        + /<\/page([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:444:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:447:30
     → /<\/page_header([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page_header([^>]*)>/isU
        + /<\/page_header([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:445:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:448:30
     → /<\/page_footer([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/page_footer([^>]*)>/isU
        + /<\/page_footer([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:447:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:450:30
     → /<bookmark([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<bookmark([^>]*)>/isU
        + /<bookmark([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:448:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:451:30
     → /<\/bookmark([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/bookmark([^>]*)>/isU
        + /<\/bookmark([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:450:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:453:30
     → /<barcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<barcode([^>]*)>/isU
        + /<barcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:451:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:454:30
     → /<\/barcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<\/barcode([^>]*)>/isU
        + /<\/barcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:453:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:456:30
     → /<qrcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /<qrcode([^>]*)>/isU
        + /<qrcode([^>]*)>/iU
 
-corpus/spipu/html2pdf/src/Html2Pdf.php:454:30
+corpus/spipu/html2pdf/src/Html2Pdf.php:457:30
     → /<\/qrcode([^>]*)>/isU
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -25709,7 +25709,7 @@ corpus/spipu/html2pdf/src/Renderer/PageRenderer.php:584:28
        - /^([0-9]*)$/isU
        + /^([0-9]*)$/iU
 
-corpus/spipu/html2pdf/src/Renderer/RectangleRenderer.php:186:38
+corpus/spipu/html2pdf/src/Renderer/RectangleRenderer.php:188:38
     → /^([-]?[0-9\.]+)%/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -25717,7 +25717,7 @@ corpus/spipu/html2pdf/src/Renderer/RectangleRenderer.php:186:38
        - /^([-]?[0-9\.]+)%/isU
        + /^([-]?[0-9\.]+)%/iU
 
-corpus/spipu/html2pdf/src/Renderer/RectangleRenderer.php:194:38
+corpus/spipu/html2pdf/src/Renderer/RectangleRenderer.php:196:38
     → /^([-]?[0-9\.]+)%/isU
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
@@ -26317,7 +26317,7 @@ corpus/symfony/symfony/src/Symfony/Component/HttpClient/DataCollector/HttpClient
    WARN  An anchor holds for its own alternative only: "(Host: )" matches anywhere in the subject.
        ↳ If the anchors are meant for every alternative, group them: "^(?:[*<]|(Host: ))".
 
-corpus/symfony/symfony/src/Symfony/Component/HttpClient/HttpClientTrait.php:415:28
+corpus/symfony/symfony/src/Symfony/Component/HttpClient/HttpClientTrait.php:416:28
     → {multipart/form-data; boundary=(?|"([^"\r\n]++)"|([-!#$%&'*+.^_`|~_A-Za-z0-9]++))}
    WARN  Redundant elements detected in character class.
        ↳ Redundant elements: '_' (duplicate)
@@ -27487,6 +27487,66 @@ corpus/twigstan/twigstan/src/Processing/Compilation/PhpVisitor/AppendFilePathToL
 ### corpus/tymondesigns/jwt-auth — Target: PHP 8.0, PCRE2 10.35 (composer.json require.php) — exit 0
 Note: PCRE2 10.35 is judged with the PCRE2 10.39 rules, the oldest this library knows in full.
 
+### corpus/typephp-php/typephp — Target: PHP 8.1, PCRE2 10.39 (composer.json require.php) — exit 0
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:48:21
+    → /(@(?:phpstan-|psalm-)?(?:param-out|param|return|var|self-out|this-out|template-bind|throws))[ \t]*\r?\n[ \t]*\*[ \t]+(?![@*\/])/m
+   WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
+   TIP 
+       - /(@(?:phpstan-|psalm-)?(?:param-out|param|return|var|self-out|this-out|template-bind|throws))[ \t]*\r?\n[ \t]*\*[ \t]+(?![@*\/])/m
+       + /(@(?:phpstan-|psalm-)?(?:param-out|param|return|var|self-out|this-out|template-bind|throws))[ \t]*\r?\n[ \t]*\*[ \t]+(?![@*\/])/
+
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:56:21
+    → /(?:\/\*\*|^\s*\*)\s*@[a-zA-Z0-9_-]+[^\r\n]*/m
+   WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
+       ↳ Consider tightening the first quantifier to its minimum.
+
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:111:17
+    → /(callable|Closure|static-closure)(<(?>(?:[^<>]+|(?2)))*>)?\s*(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))(?!\s*:)/i
+   WARN  Nested quantifiers in "(?:[^()]|\((?:[^()]|\([^()]*\)…" at offset 64 can cause catastrophic backtracking.
+       ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
+         need.
+   WARN  Nested quantifiers in "(?:[^()]|\([^()]*\))" at offset 75 can cause catastrophic backtracking.
+       ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
+         need.
+
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:128:17
+    → /(\.\.\.\s*)(?:non-empty-list|non-empty-array|list|array)<((?:[^<>]|(?<angles><(?:[^<>]|(?&angles))*>))*)>/
+   WARN  Nested quantifiers in "(?:[^<>]|(?<angles><(?:[^<>]|(…" at offset 58 can cause catastrophic backtracking.
+       ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
+         need.
+
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:135:33
+    → /([ \t]*\*[ \t]*(?:\|[^\r\n]+|\@[a-zA-Z\-]+[^\r\n]+))[ \t]*\r?\n[ \t]*\*[ \t]*(\$[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)\b/
+   WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
+       ↳ Consider tightening the first quantifier to its minimum.
+
+corpus/typephp-php/typephp/src/Internal/Docblock/DocblockNormalizer.php:252:20
+    → /(\\?[a-zA-Z_\x80-\xff][\\a-zA-Z0-9_\x80-\xff]*)\s*\{((?:[^{}]+|\{(?2)\})*)\}/s
+   ↳ via $pattern
+   WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
+   WARN  Nested quantifiers in "(?:[^{}]+|\{(?2)\})" at offset 53 can cause catastrophic backtracking.
+       ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
+         need.
+   TIP 
+       - /(\\?[a-zA-Z_\x80-\xff][\\a-zA-Z0-9_\x80-\xff]*)\s*\{((?:[^{}]+|\{(?2)\})*)\}/s
+       + /(\\?[a-zA-Z_\x80-\xff][\\a-zA-Z0-9_\x80-\xff]*)\s*\{((?:[^{}]+|\{(?2)\})*)\}/
+
+corpus/typephp-php/typephp/src/Internal/Reporting/ViolationCollector.php:921:24
+    → /(?:Property)\s+[^$]*(\$[a-zA-Z0-9_]+)/
+   WARN  Concatenated quantifiers can be optimized when one character set is a subset of the other.
+       ↳ Consider tightening the first quantifier to its minimum.
+   TIP 
+       - /(?:Property)\s+[^$]*(\$[a-zA-Z0-9_]+)/
+       + /Property\s+[^$]*(\$[a-zA-Z0-9_]+)/
+
+corpus/typephp-php/typephp/src/Internal/Reporting/ViolationCollector.php:924:24
+    → /(?:Variable)\s+(\$[a-zA-Z0-9_]+)/
+   TIP 
+       - /(?:Variable)\s+(\$[a-zA-Z0-9_]+)/
+       + /Variable\s+(\$[a-zA-Z0-9_]+)/
+
+
+
 ### corpus/vimeo/psalm — Target: PHP 8.1.31, PCRE2 10.39 (composer.json require.php) — exit 1
 corpus/vimeo/psalm/bin/hack-conformance/lib.php:29:20
     → /^\/\/\/\/\s*expect:\s*(\S+)/m
@@ -27627,7 +27687,7 @@ Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the ol
 ### corpus/voku/anti-xss — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 0
 Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3142:25
+corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3209:25
     → #(?:%3C|¼|<)(?:(?!%3C)[^\p{L}@])*+(*SKIP)(?:%3)?(?:\p{L}(?:(?!¼)[\p{L}\p{N}_.-])*+:)?(?:script[^\p{L}@]+).*(?:%3E|¾|>)?#iUus
    WARN  Quantifier "+" is lazy under the U flag and is followed only by what may match nothing, so it always matches
        its minimum.
@@ -27638,7 +27698,7 @@ corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3142:25
    WARN  Quantifier "?" is lazy under the U flag and ends the pattern, so it always matches its minimum.
        ↳ Remove the quantified item, make the quantifier greedy, or anchor what must follow it.
 
-corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:3956:17
+corpus/voku/anti-xss/src/voku/helper/AntiXSS.php:4059:17
     → #<!\[[^>]*+>(*SKIP)(*FAIL)|<(?![\t\n\f\r ]|!--)((?<start>/*\s*)((?<tagName>[\p{L}:]+)(?=[^\p{L}]|$|)|.+)[^\s"'\p{L}>/=]*[^>]*)(?<closeTag>>)?#iusS
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    WARN  Alternation contains an empty alternative.
@@ -28820,7 +28880,7 @@ corpus/woocommerce/woocommerce/plugins/woocommerce/src/StoreApi/Authentication.p
     → /(?<=\[).*(?=\])/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/woocommerce/woocommerce/tools/monorepo/check-changelogger-use.php:85:18
+corpus/woocommerce/woocommerce/tools/monorepo/check-changelogger-use.php:89:18
     → /^packages:((\n\s+.+)+)/m
    WARN  An unbounded quantifier wraps a dot-star, which can cause severe backtracking.
        ↳ Refactor with atomic groups or a more specific character class — verify the rewrite still matches everything
@@ -29398,17 +29458,17 @@ corpus/yiisoft/yii2/framework/db/Query.php:699:32
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/yiisoft/yii2/framework/db/QueryBuilder.php:423:34
+corpus/yiisoft/yii2/framework/db/QueryBuilder.php:428:34
     → /^(.*?)(?i:\s+as\s+|\s+)([\w\-_\.]+)$/
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/yiisoft/yii2/framework/db/QueryBuilder.php:1267:32
+corpus/yiisoft/yii2/framework/db/QueryBuilder.php:1272:32
     → /^(.*?)(?i:\s+as\s+|\s+)([\w\-_\.]+)$/
    WARN  Character class contains duplicate elements that do not add new matches.
        ↳ Remove the redundant character class element.
 
-corpus/yiisoft/yii2/framework/db/QueryBuilder.php:1788:24
+corpus/yiisoft/yii2/framework/db/QueryBuilder.php:1797:24
     → /^(.*?)(?i:\s+as|)\s+([^ ]+)$/
    WARN  Alternation contains an empty alternative.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
@@ -29508,21 +29568,21 @@ corpus/yiisoft/yii2/framework/web/JsonResponseFormatter.php:153:54
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:360:35
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:363:35
     → /\R/su
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /\R/su
        + /\R/u
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:420:33
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:423:33
     → /\]\[|\[/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /\]\[|\[/s
        + /\]\[|\[/
 
-corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:461:33
+corpus/yiisoft/yii2/framework/web/MultipartFormDataParser.php:464:33
     → /\]\[|\[/s
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
