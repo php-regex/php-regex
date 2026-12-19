@@ -33,6 +33,7 @@ use PHPRegex\Parser\Node\GroupType;
 use PHPRegex\Parser\Node\KeepNode;
 use PHPRegex\Parser\Node\LimitMatchNode;
 use PHPRegex\Parser\Node\LiteralNode;
+use PHPRegex\Parser\Node\NodeInterface;
 use PHPRegex\Parser\Node\PcreVerbNode;
 use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\RegexNode;
@@ -55,6 +56,33 @@ use PHPRegex\Parser\Node\UnicodePropNode;
  */
 final class Nullability extends AbstractNodeVisitor
 {
+    /**
+     * Whether every match of the node is empty: it holds only anchors,
+     * assertions, lookarounds and comments, which read no character. A
+     * repeat of it tests one place again and splits no input. A reference,
+     * a call or a condition is never read so.
+     */
+    public static function readsNoCharacter(NodeInterface $node): bool
+    {
+        if ($node instanceof GroupNode) {
+            return \in_array($node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)
+                || (\in_array($node->type, [GroupType::Capturing, GroupType::NonCapturing, GroupType::Named, GroupType::Atomic, GroupType::InlineFlags], true) && self::readsNoCharacter($node->child));
+        }
+
+        if ($node instanceof SequenceNode || $node instanceof AlternationNode || $node instanceof QuantifierNode) {
+            foreach ($node->getChildren() as $child) {
+                if (!self::readsNoCharacter($child)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $node instanceof AnchorNode || $node instanceof AssertionNode || $node instanceof CommentNode
+            || ($node instanceof LiteralNode && '' === $node->value);
+    }
+
     #[\Override]
     public function visitRegex(RegexNode $node): ?bool
     {

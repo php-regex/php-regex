@@ -31,6 +31,26 @@ CHANGELOG
    Where `$searchCost` holds a witness the analysis stops there, every
    match paying that cost already: `$everyMatchSearchCost` is `null` and
    `isEveryMatchSearchRead()` true, as for `/a+b/`.
+ * A repeat of assertions reads no character. The proof reads a count of
+   them as its copies written one after the other, each optional copy one
+   more way on at the same place, and a lookaround repeated without bound
+   as PCRE2 runs it, at most once past its minimum, `(?=a)+` as
+   `(?=a){1,2}`: `/(\b(?=\w){2} +)*a/` and `/([[:<:]]{2} +)*a/`, whose
+   lookahead wants a word character where ` +` reads a space, and
+   `/(?:\b(?<=\w){2,3})+?/` and `/(?:[[:>:]]{2,3})+?/`, which PCRE2 runs
+   through 16,000 bytes in under a millisecond, are safe (proven), where
+   they were critical. `/(?:(?=a)+a)*b/` and `/(?:(?=a){2,}a)*b/`, two
+   ways through each iteration (94 then 1,534 steps on 4 then 8 `a` and a
+   `!`), were safe (proven) and are critical; so are `/(?:(?=a)?a)*b/`,
+   `/(?:(?=a){1,2}a)*b/` and `/(?:(?:(?=a)|(?=\w))a)*b/`, which the
+   heuristics called safe or low: they read a variable count of
+   assertions, or two branches that read nothing, in a loop as ways
+   through that nothing around keeps apart. A count of a loop of them,
+   `/(?:(?:(?=a)+){2}a)*b/`, stays with the heuristics.
+ * The proof reads the lookahead of `[[:<:]]` and `[[:>:]]` as the word
+   character it is, `\w` under the options in force, where it read no
+   character: `/(?: | )*[[:<:]]/` is exponential (proven), as
+   `/(?: | )*\b(?=\w)/` is, where its ambiguity had no witness.
  * The JSON of a `RedosAnalysis` names the engine that ran it `runtime`,
    `{"php": "8.4.26", "pcre": "10.49"}`, keyed as its `target` is. The PHP
    properties keep their names, `$phpVersion` and `$pcreVersion`.
