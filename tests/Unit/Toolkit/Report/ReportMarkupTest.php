@@ -11,21 +11,21 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Tests\Unit\Bridge\Symfony\Output;
+namespace PHPRegex\Tests\Unit\Toolkit\Report;
 
-use PHPRegex\Symfony\Output\ConsoleWriter;
+use PHPRegex\Toolkit\Report\ReportMarkup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The parts of a line the bundle's reports write alike.
+ * The parts of a line the sectioned reports write alike.
  */
-final class ConsoleWriterTest extends TestCase
+final class ReportMarkupTest extends TestCase
 {
     #[Test]
     public function test_meta_line_pads_the_label(): void
     {
-        $this->assertSame('<fg=white;options=bold>Mode    </> : <fg=yellow>full</>', ConsoleWriter::metaLine('Mode', 'full', 8));
+        $this->assertSame('<fg=white;options=bold>Mode    </> : <fg=yellow>full</>', ReportMarkup::metaLine('Mode', 'full', 8));
     }
 
     /**
@@ -35,14 +35,14 @@ final class ConsoleWriterTest extends TestCase
     #[Test]
     public function test_pattern_escapes_console_tags(): void
     {
-        $this->assertSame('<fg=cyan>/\\<b\\>a/</>', ConsoleWriter::pattern('/<b>a/'));
-        $this->assertSame('<fg=cyan>""</>', ConsoleWriter::pattern(''));
+        $this->assertSame('<fg=cyan>/\\<b\\>a/</>', ReportMarkup::pattern('/<b>a/'));
+        $this->assertSame('<fg=cyan>""</>', ReportMarkup::pattern(''));
     }
 
     #[Test]
     public function test_example_quotes_a_subject_or_shows_a_dash(): void
     {
-        $this->assertSame('<fg=cyan>"a\\"b\\n"</>', ConsoleWriter::example("a\"b\n"));
-        $this->assertSame('-', ConsoleWriter::example(null));
+        $this->assertSame('<fg=cyan>"a\\"b\\n"</>', ReportMarkup::example("a\"b\n"));
+        $this->assertSame('-', ReportMarkup::example(null));
     }
 }

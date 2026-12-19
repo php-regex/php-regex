@@ -92,7 +92,7 @@ final class ExplainCommandRunner
             }
 
             $points = $range->points($pattern);
-            $report = $range->report($pattern, $console->bareLayout()->markup());
+            $report = $range->report($pattern, $console->errorMarkup());
 
             return new CommandResult(
                 TargetRange::refusedLater($points) || $report['refused'] ? CommandResult::FAILURE : CommandResult::SUCCESS,
@@ -114,7 +114,7 @@ final class ExplainCommandRunner
                 return new CommandResult(CommandResult::FAILURE, htmlspecialchars($failure, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8'), notices: CommandScreen::notices($range), document: true);
             }
 
-            $report = $range->report($pattern, $console->bareLayout()->markup());
+            $report = $range->report($pattern, $console->errorMarkup());
 
             return new CommandResult($report['refused'] ? CommandResult::FAILURE : CommandResult::SUCCESS, $regex->explain($pattern, 'html')."\n", $report['errors'], CommandScreen::notices($range).$report['notices'], true);
         }
@@ -131,7 +131,7 @@ final class ExplainCommandRunner
             return new CommandResult(CommandResult::FAILURE, $output.CommandScreen::invalidPattern($layout, $regex, $validation, $pattern), notices: $notices);
         }
 
-        $report = $range->report($pattern, $layout->markup());
+        $report = $range->report($pattern, $console->errorMarkup());
 
         return new CommandResult(
             $report['refused'] ? CommandResult::FAILURE : CommandResult::SUCCESS,

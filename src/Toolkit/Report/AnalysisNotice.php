@@ -11,16 +11,12 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer;
+namespace PHPRegex\Toolkit\Report;
 
 /**
  * @internal
  */
-final class IssueDetail
+final class AnalysisNotice
 {
-    public function __construct(
-        public readonly string $label,
-        public readonly string $value,
-        public readonly string $kind = 'text',
-    ) {}
+    public function __construct(public readonly CheckOutcome $severity, public readonly string $message) {}
 }

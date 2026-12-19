@@ -11,18 +11,18 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Output;
+namespace PHPRegex\Toolkit\Report;
 
 use PHPRegex\Parser\Printer\DisplayEscaper;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
- * The parts of a line the bundle's reports write alike; the lines every
- * bridge writes alike are Linter\Console\ConsoleWriter's.
+ * The parts of a line the sectioned reports write alike; the lines every
+ * front end writes alike are Linter\Console\ConsoleWriter's.
  *
  * @internal
  */
-final class ConsoleWriter
+final class ReportMarkup
 {
     /**
      * A "label : value" line of a report's header, the labels padded to

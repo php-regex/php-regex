@@ -15,8 +15,6 @@ namespace PHPRegex\Tests\Unit\Bridge\Symfony\Command;
 
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
 use PHPRegex\Symfony\Analyzer\AnalyzerInterface;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
-use PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter;
 use PHPRegex\Symfony\Command\AnalyzeCommand;
 use PHPRegex\Symfony\Command\CompareCommand;
 use PHPRegex\Symfony\Command\ExplainCommand;
@@ -26,6 +24,8 @@ use PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer;
 use PHPRegex\Symfony\Security\SecurityConfigExtractor;
 use PHPRegex\Symfony\Security\SecurityFirewallAnalyzer;
 use PHPRegex\Toolkit\Regex;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

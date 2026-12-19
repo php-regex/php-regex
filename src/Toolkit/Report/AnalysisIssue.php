@@ -11,9 +11,12 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer;
+namespace PHPRegex\Toolkit\Report;
 
 /**
+ * A finding of a report section: a route shadowed, a rule open to a slow
+ * pattern.
+ *
  * @internal
  */
 final class AnalysisIssue

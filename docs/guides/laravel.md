@@ -333,13 +333,13 @@ the lint's target.
 
 ## Commands
 
-| Command           | Description                                  |
-|-------------------|----------------------------------------------|
-| `regex:lint`      | Lint the regex patterns of your PHP code     |
-| `regex:compare`   | Compare two patterns with automata           |
-| `regex:explain`   | Explain a pattern in plain English           |
-| `regex:routes`    | List and validate route constraints          |
-| `regex:transpile` | Translate a pattern for another regex engine |
+| Command           | Description                                                      |
+|-------------------|------------------------------------------------------------------|
+| `regex:lint`      | Lint the regex patterns of your PHP code                         |
+| `regex:compare`   | Compare two patterns with automata                               |
+| `regex:explain`   | Explain a pattern in plain English                               |
+| `regex:routes`    | Validate route constraints, find shadowed and overlapping routes |
+| `regex:transpile` | Translate a pattern for another regex engine                     |
 
 ```bash
 php artisan regex:lint
@@ -434,15 +434,43 @@ the message names.
 
 The commands take the options of the same command in the CLI and in the
 Symfony bundle, under the same names and short forms (`-j` for `--jobs`, `-d`
-for `--dialect`). What stays Laravel's own: `regex:routes` lists and
-validates route constraints, where Symfony's analyzes the conflicts between
-routes, and there is no `regex:security` or `regex:analyze`, which read
-Symfony's router and `security.yaml`.
+for `--dialect`). An option given from code, through `Artisan::call()`, is
+read as the command line gives it: a number as its digits (`'--jobs' => 4`),
+a single value of an option that takes several as a list of one; a list
+where one value goes, or a boolean, is refused with exit code 2 and a
+message naming the option (`The "--format" option takes a string, array
+given.`). An error line takes the colours of the error output it is
+written to, not those of the standard output. What stays Laravel's own:
+`regex:routes` also lists and validates route constraints, and there is no
+`regex:security` or `regex:analyze`, which read Symfony's router and
+`security.yaml`.
 
 `regex:routes` lists the routes that have a constraint. `--show-constraints`
 prints each constraint, and `--validate` compiles each one as the router
 matches it, marking it `✓` or `✗` with the error: without `--validate` a
 constraint gets no mark, and its `valid` key in the JSON report is `null`.
+
+It then finds the routes that can never be reached, with the analysis
+Symfony's `regex:routes` runs and in its report. The router tries the routes
+in the order the route collection lists them, the order they were declared
+(the routes on a domain first, on the releases that try them first), the
+fallback route last, and matches the path with its trailing slashes trimmed
+off: a route is **shadowed** when an
+earlier route takes every request it takes, its methods (`HEAD` with
+`GET`), its scheme (`httpOnly()`, `secure()`), its domain and its `where()`
+constraints included. `/users/{id}` declared before `/users/create` takes
+`/users/create`; `whereNumber('id')` leaves it to the later route. Two routes
+that share some requests but not all are an **overlap**, listed with
+`--show-overlaps`. A route an earlier one shadows, or with `--show-overlaps`
+overlaps, makes the command exit with 1; `-v` adds the counts of the
+analysis and why a route was left out of it.
+
+```bash
+php artisan regex:routes
+php artisan regex:routes --show-overlaps
+php artisan regex:routes --validate --format=json
+```
+
 The [JSON output reference](../reference/json-output.md#laravel-routes) lists
 every key of the `regex:routes` report, and of the documents
 [`regex:explain`](../reference/json-output.md#explain),

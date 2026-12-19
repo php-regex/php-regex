@@ -11,19 +11,15 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer\Formatter;
+namespace PHPRegex\Toolkit\Report;
 
-use PHPRegex\Linter\Console\ConsoleWriter as LintConsoleWriter;
-use PHPRegex\Symfony\Analyzer\AnalysisNotice;
-use PHPRegex\Symfony\Analyzer\CheckOutcome;
-use PHPRegex\Symfony\Analyzer\IssueDetail;
-use PHPRegex\Symfony\Analyzer\ReportSection;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
-use PHPRegex\Symfony\Output\ConsoleWriter;
+use PHPRegex\Linter\Console\ConsoleWriter;
 use PHPRegex\Toolkit\Regex;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
+ * A sectioned report as the Symfony and the Laravel consoles print it.
+ *
  * @internal
  */
 final class ConsoleReportFormatter
@@ -36,7 +32,7 @@ final class ConsoleReportFormatter
     private const SECTION_BADGE = '<bg=blue;fg=white;options=bold> %s </>';
     private const SUBSECTION_BADGE = '<fg=cyan;options=bold>%s</>';
 
-    public function render(SecurityReport $report, SymfonyStyle $io, bool $showBanner = true, bool $debug = false): void
+    public function render(SectionedReport $report, SymfonyStyle $io, bool $showBanner = true, bool $debug = false): void
     {
         if ($showBanner) {
             $this->renderBanner($io);
@@ -57,7 +53,7 @@ final class ConsoleReportFormatter
      */
     public function renderBanner(SymfonyStyle $io): void
     {
-        LintConsoleWriter::title($io, Regex::VERSION);
+        ConsoleWriter::title($io, Regex::VERSION);
         $io->newLine();
     }
 
@@ -66,7 +62,7 @@ final class ConsoleReportFormatter
      */
     public function renderFooter(SymfonyStyle $io): void
     {
-        LintConsoleWriter::footer($io);
+        ConsoleWriter::footer($io);
     }
 
     private function renderSection(SymfonyStyle $io, ReportSection $section, bool $debug): void
@@ -79,15 +75,15 @@ final class ConsoleReportFormatter
         $this->renderNotices($io, $section->summary);
 
         foreach ($section->issues as $issue) {
-            $io->writeln('  '.$this->badge($issue->severity).' <fg=white>'.ConsoleWriter::text($issue->title).'</>');
+            $io->writeln('  '.$this->badge($issue->severity).' <fg=white>'.ReportMarkup::text($issue->title).'</>');
 
             foreach ($issue->details as $detail) {
                 $value = $this->formatDetailValue($detail);
-                $io->writeln('      <fg=gray>'.self::ARROW_LABEL.' '.ConsoleWriter::text($detail->label).':</> '.$value);
+                $io->writeln('      <fg=gray>'.self::ARROW_LABEL.' '.ReportMarkup::text($detail->label).':</> '.$value);
             }
 
             foreach ($issue->notes as $note) {
-                $io->writeln('      <fg=gray>'.self::ARROW_LABEL.' Note:</> '.ConsoleWriter::text($note));
+                $io->writeln('      <fg=gray>'.self::ARROW_LABEL.' Note:</> '.ReportMarkup::text($note));
             }
 
             $io->newLine();
@@ -96,7 +92,7 @@ final class ConsoleReportFormatter
         if ([] !== $section->suggestions) {
             $this->renderSubsectionHeader($io, 'Suggestions');
             foreach ($section->suggestions as $suggestion) {
-                $io->writeln('  <fg=gray>'.self::ARROW_LABEL.'</> '.ConsoleWriter::text($suggestion));
+                $io->writeln('  <fg=gray>'.self::ARROW_LABEL.'</> '.ReportMarkup::text($suggestion));
             }
             $io->newLine();
         }
@@ -117,7 +113,7 @@ final class ConsoleReportFormatter
         }
 
         foreach ($notices as $notice) {
-            $io->writeln('  '.$this->badge($notice->severity).' <fg=white>'.ConsoleWriter::text($notice->message).'</>');
+            $io->writeln('  '.$this->badge($notice->severity).' <fg=white>'.ReportMarkup::text($notice->message).'</>');
         }
 
         $io->newLine();
@@ -136,7 +132,7 @@ final class ConsoleReportFormatter
         $maxLabelLength = max(array_map(strlen(...), $labels));
 
         foreach ($meta as $label => $value) {
-            $io->writeln(ConsoleWriter::metaLine($label, (string) $value, $maxLabelLength));
+            $io->writeln(ReportMarkup::metaLine($label, (string) $value, $maxLabelLength));
         }
 
         $io->newLine();
@@ -155,20 +151,20 @@ final class ConsoleReportFormatter
     private function formatDetailValue(IssueDetail $detail): string
     {
         return match ($detail->kind) {
-            'example' => ConsoleWriter::example($detail->value),
-            'pattern' => ConsoleWriter::pattern($detail->value),
+            'example' => ReportMarkup::example($detail->value),
+            'pattern' => ReportMarkup::pattern($detail->value),
             // Text rows carry user input (paths, attacks): never console markup.
-            default => ConsoleWriter::text($detail->value),
+            default => ReportMarkup::text($detail->value),
         };
     }
 
     private function renderSectionHeader(SymfonyStyle $io, string $title): void
     {
-        $io->writeln(\sprintf(self::SECTION_BADGE, ConsoleWriter::text($title)));
+        $io->writeln(\sprintf(self::SECTION_BADGE, ReportMarkup::text($title)));
     }
 
     private function renderSubsectionHeader(SymfonyStyle $io, string $title): void
     {
-        $io->writeln(\sprintf(self::SUBSECTION_BADGE, ConsoleWriter::text($title)));
+        $io->writeln(\sprintf(self::SUBSECTION_BADGE, ReportMarkup::text($title)));
     }
 }

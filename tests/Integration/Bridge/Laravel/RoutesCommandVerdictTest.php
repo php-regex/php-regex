@@ -67,6 +67,22 @@ final class RoutesCommandVerdictTest extends LaravelTestCase
 
         $this->assertStringContainsString('✗ v = (unclosed', $output);
         $this->assertStringContainsString('✓ id = \d+', $output);
+        $this->assertStringContainsString('1 invalid constraint(s) found.', $output);
+        $this->assertStringNotContainsString('All route constraints are valid.', $output);
+    }
+
+    #[Test]
+    public function test_validate_says_when_every_constraint_is_valid(): void
+    {
+        Route::get('/y/{id}', static fn (): string => '')->where('id', '\d+')->name('numeric');
+        // Oracle: the constraint compiles.
+        $this->assertSame(1, preg_match('{^\d+$}', '42'));
+
+        $this->assertSame(0, Artisan::call('regex:routes', ['--validate' => true]));
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('All route constraints are valid.', $output);
+        $this->assertStringNotContainsString('invalid constraint(s) found.', $output);
     }
 
     /**

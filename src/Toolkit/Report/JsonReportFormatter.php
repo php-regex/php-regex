@@ -11,21 +11,39 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace PHPRegex\Symfony\Analyzer\Formatter;
+namespace PHPRegex\Toolkit\Report;
 
 use PHPRegex\Parser\Json\JsonDocument;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 
 /**
- * The document regex:analyze --format=json prints, as the JSON output
- * reference describes it. A section's facts and debug rows are labels for
- * people: they are written as {label, value} rows, never as keys.
+ * The document Symfony's regex:analyze --format=json prints, and the
+ * section Laravel's regex:routes --format=json gives its conflicts, as the
+ * JSON output reference describes them. A section's facts and debug rows
+ * are labels for people: they are written as {label, value} rows, never
+ * as keys.
  *
  * @internal
+ *
+ * @phpstan-type JsonSection array{
+ *     id: string,
+ *     title: string,
+ *     meta: list<array{label: string, value: int|string}>,
+ *     summary: list<array{severity: 'pass'|'warn'|'fail'|'critical', message: string}>,
+ *     warnings: list<array{severity: 'pass'|'warn'|'fail'|'critical', message: string}>,
+ *     issues: list<array{
+ *         kind: string,
+ *         severity: 'pass'|'warn'|'fail'|'critical',
+ *         title: string,
+ *         details: list<array{label: string, value: string, kind: string}>,
+ *         notes: array<int, string>,
+ *     }>,
+ *     suggestions: array<int, string>,
+ *     debug?: list<array{label: string, value: int|string}>,
+ * }
  */
 final class JsonReportFormatter
 {
-    public function format(SecurityReport $report, bool $debug = false): string
+    public function format(SectionedReport $report, bool $debug = false): string
     {
         return JsonDocument::encode([
             'sections' => $this->normalizeSections($report, $debug),
@@ -33,24 +51,19 @@ final class JsonReportFormatter
     }
 
     /**
-     * @return list<array{
-     *     id: string,
-     *     title: string,
-     *     meta: list<array{label: string, value: int|string}>,
-     *     summary: list<array{severity: 'pass'|'warn'|'fail'|'critical', message: string}>,
-     *     warnings: list<array{severity: 'pass'|'warn'|'fail'|'critical', message: string}>,
-     *     issues: list<array{
-     *         kind: string,
-     *         severity: 'pass'|'warn'|'fail'|'critical',
-     *         title: string,
-     *         details: list<array{label: string, value: string, kind: string}>,
-     *         notes: array<int, string>,
-     *     }>,
-     *     suggestions: array<int, string>,
-     *     debug?: list<array{label: string, value: int|string}>,
-     * }>
+     * One section, as the document writes each of its sections.
+     *
+     * @return JsonSection
      */
-    private function normalizeSections(SecurityReport $report, bool $debug): array
+    public function section(ReportSection $section, bool $debug = false): array
+    {
+        return $this->normalizeSections(new SectionedReport([$section]), $debug)[0];
+    }
+
+    /**
+     * @return list<JsonSection>
+     */
+    private function normalizeSections(SectionedReport $report, bool $debug): array
     {
         $sections = [];
 

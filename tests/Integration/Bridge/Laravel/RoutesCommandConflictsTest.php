@@ -1,0 +1,265 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the PHPRegex package.
+ *
+ * (c) Younes ENNAJI <younes.ennaji.pro@gmail.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace PHPRegex\Tests\Integration\Bridge\Laravel;
+
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
+use Orchestra\Testbench\Attributes\WithConfig;
+use PHPRegex\Laravel\PHPRegexServiceProvider;
+use PHPRegex\Tests\Support\JsonContract;
+use PHPUnit\Framework\Attributes\Test;
+
+/**
+ * regex:routes finds the routes an earlier route shadows or overlaps, as
+ * Symfony's regex:routes does, from the routes as Laravel matches them:
+ * in the order they were declared, the fallback last, on the path with its
+ * trailing slashes trimmed off, under their methods, schemes, domains and
+ * where() constraints.
+ */
+// The local disk serves its files through a route of its own from Laravel 11.
+#[WithConfig('filesystems.disks.local.serve', false)]
+final class RoutesCommandConflictsTest extends LaravelTestCase
+{
+    #[Test]
+    public function test_a_route_an_earlier_one_takes_every_request_of_is_shadowed(): void
+    {
+        Route::get('/users/{id}', static fn (): string => '')->name('users.show');
+        Route::get('/users/create', static fn (): string => '')->name('users.create');
+
+        // Oracle: Laravel's router answers the later route's path with the earlier one.
+        $this->assertSame('users.show', $this->matched('GET', '/users/create'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString(' Routes ', $output);
+        $this->assertStringContainsString('Shadowed : 1', $output);
+        $this->assertStringContainsString('FAIL  1 shadowed routes detected.', $output);
+        $this->assertStringContainsString('FAIL  users.show (#1) ↳ users.create (#2)', $output);
+        $this->assertStringContainsString('↳ Route: /users/{id}', $output);
+        $this->assertStringContainsString('↳ Conflict: /users/create', $output);
+        $this->assertStringContainsString('↳ Scope: GET|HEAD', $output);
+        $this->assertStringContainsString('↳ Example: "/users/create"', $output);
+        $this->assertStringContainsString('Less specific route declared BEFORE more specific route.', $output);
+    }
+
+    /**
+     * Neither route takes every path of the other: the overlap is counted,
+     * and listed with --show-overlaps, as Symfony's regex:routes lists it.
+     */
+    #[Test]
+    public function test_two_routes_sharing_some_paths_overlap(): void
+    {
+        Route::get('/items/{a}', static fn (): string => '')->where('a', '[a-m]+')->name('items.first');
+        Route::get('/items/{b}', static fn (): string => '')->where('b', '[h-z]+')->name('items.second');
+
+        // Oracle: each route keeps a path, and the earlier one wins the paths both match.
+        $this->assertSame('items.first', $this->matched('GET', '/items/a'));
+        $this->assertSame('items.first', $this->matched('GET', '/items/h'));
+        $this->assertSame('items.second', $this->matched('GET', '/items/z'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('WARN  1 overlapping routes detected. Use --show-overlaps to include them.', $output);
+        $this->assertStringNotContainsString('items.first (#1)', $output);
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('WARN  1 overlapping routes detected. Listed below.', $output);
+        $this->assertStringContainsString('WARN  items.first (#1) ↳ items.second (#2)', $output);
+        $this->assertStringContainsString('The earlier route wins every path both routes match.', $output);
+    }
+
+    /**
+     * Methods, where() constraints and whereNumber() keep routes apart, as
+     * they do in Laravel's router.
+     */
+    #[Test]
+    public function test_methods_and_constraints_keep_routes_apart(): void
+    {
+        Route::get('/orders/{id}', static fn (): string => '')->whereNumber('id')->name('orders.show');
+        Route::get('/orders/latest', static fn (): string => '')->name('orders.latest');
+        Route::post('/orders/{id}', static fn (): string => '')->name('orders.update');
+        Route::post('/orders/archive', static fn (): string => '')->name('orders.archive');
+
+        // Oracle: each route keeps the requests the test reads it with.
+        $this->assertSame('orders.latest', $this->matched('GET', '/orders/latest'));
+        $this->assertSame('orders.show', $this->matched('GET', '/orders/7'));
+        // The POST route after the POST one with a variable is the one shadowed.
+        $this->assertSame('orders.update', $this->matched('POST', '/orders/archive'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  1 shadowed routes detected.', $output);
+        $this->assertStringContainsString('orders.update (#3) ↳ orders.archive (#4)', $output);
+        $this->assertStringContainsString('↳ Scope: POST', $output);
+        $this->assertStringNotContainsString('orders.latest (#2)', $output);
+    }
+
+    /**
+     * A route on a domain takes the requests of that domain alone: an
+     * earlier route on any domain shadows it, where the router tries the
+     * routes in the order they were declared, and none where it tries the
+     * routes on a domain first, as later releases do. The verdict follows
+     * the router installed.
+     */
+    #[Test]
+    public function test_a_domain_is_read_as_the_router_reads_it(): void
+    {
+        Route::domain('api.example.com')->group(static function (): void {
+            Route::get('/status', static fn (): string => '')->name('api.status');
+        });
+        Route::get('/status', static fn (): string => '')->name('status');
+        Route::get('/ping', static fn (): string => '')->name('ping');
+        Route::domain('api.example.com')->group(static function (): void {
+            Route::get('/ping', static fn (): string => '')->name('api.ping');
+        });
+
+        // Oracle: each domain route keeps its path on its domain, or not.
+        $this->assertSame('api.status', $this->matched('GET', 'http://api.example.com/status'));
+        $this->assertSame('status', $this->matched('GET', 'http://www.example.com/status'));
+        $domainFirst = 'api.ping' === $this->matched('GET', 'http://api.example.com/ping');
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertStringNotContainsString('↳ api.status', $output);
+        $this->assertStringNotContainsString('api.status (#1) ↳ status', $output);
+        if ($domainFirst) {
+            $this->assertSame(0, $exitCode, $output);
+            $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
+        } else {
+            $this->assertSame(1, $exitCode, $output);
+            $this->assertStringContainsString('ping (#3) ↳ api.ping (#4)', $output);
+        }
+    }
+
+    /**
+     * Laravel trims the trailing slashes off the path before it matches a
+     * route: a path a later route matches only with its slash never comes,
+     * and the earlier route takes the path it is trimmed to.
+     */
+    #[Test]
+    public function test_the_trailing_slash_is_trimmed_off_before_a_route_is_matched(): void
+    {
+        Route::get('/g/{x}', static fn (): string => '')->where('x', '[a-z]+')->name('g.word');
+        Route::get('/g/{y}', static fn (): string => '')->where('y', '[a-z]+/?')->name('g.slash');
+
+        // Oracle: the path with the slash goes to the earlier route too.
+        $this->assertSame('g.word', $this->matched('GET', '/g/abc/'));
+        $this->assertSame('g.word', $this->matched('GET', '/g/abc'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  g.word (#1) ↳ g.slash (#2)', $output);
+    }
+
+    /**
+     * The fallback route is tried after every other, wherever it was
+     * declared: it shadows none of them.
+     */
+    #[Test]
+    public function test_the_fallback_route_is_read_last(): void
+    {
+        Route::fallback(static fn (): string => '')->name('fallback');
+        Route::get('/about', static fn (): string => '')->name('about');
+
+        // Oracle: the route declared after the fallback answers its path.
+        $this->assertSame('about', $this->matched('GET', '/about'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
+    }
+
+    #[Test]
+    public function test_the_debug_rows_come_under_verbose(): void
+    {
+        Route::get('/users/{id}', static fn (): string => '')->name('users.show');
+        Route::get('/users/create', static fn (): string => '')->name('users.create');
+
+        [, $output] = $this->runCommand('regex:routes', ['-v' => true]);
+
+        $this->assertStringContainsString('Debug', $output);
+        $this->assertStringContainsString('Pairs total', $output);
+    }
+
+    /**
+     * A route the compiler refuses is left out of the analysis, and the
+     * debug rows say why; the routes beside it are still read.
+     */
+    #[Test]
+    public function test_a_route_the_compiler_refuses_is_left_out_and_named(): void
+    {
+        Route::get('/x/{v}', static fn (): string => '')->where('v', '')->name('empty');
+        Route::get('/users/{id}', static fn (): string => '')->name('users.show');
+        Route::get('/users/create', static fn (): string => '')->name('users.create');
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['-v' => true]);
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('Skipped route empty', $output);
+        $this->assertStringContainsString('Route compile failed: Routing requirement for "v" cannot be empty.', $output);
+        $this->assertStringContainsString('FAIL  users.show (#2) ↳ users.create (#3)', $output);
+    }
+
+    #[Test]
+    public function test_an_application_without_routes_has_no_conflict(): void
+    {
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--format' => 'json']);
+
+        $this->assertSame(0, $exitCode, $output);
+        $document = JsonContract::decodeDocument($output);
+        JsonContract::assertShape('laravel_routes', $document);
+        $this->assertSame([], $document['routes']);
+        $conflicts = JsonContract::asArray($document['conflicts']);
+        $this->assertSame([['label' => 'Routes', 'value' => 0]], $conflicts['meta']);
+        $this->assertSame([['severity' => 'pass', 'message' => 'No routes found.']], $conflicts['summary']);
+    }
+
+    #[Test]
+    public function test_the_json_document_holds_the_conflicts(): void
+    {
+        Route::get('/users/{id}', static fn (): string => '')->name('users.show');
+        Route::get('/users/create', static fn (): string => '')->name('users.create');
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--format' => 'json']);
+
+        $this->assertSame(1, $exitCode, $output);
+        $document = JsonContract::decodeDocument($output);
+        JsonContract::assertShape('laravel_routes', $document);
+        $conflicts = JsonContract::asArray($document['conflicts']);
+        $this->assertSame('routes', $conflicts['id']);
+        $issues = JsonContract::asArray($conflicts['issues']);
+        $this->assertCount(1, $issues);
+        $issue = JsonContract::asArray($issues[0]);
+        $this->assertSame(['shadowed', 'fail', 'users.show (#1) ↳ users.create (#2)'], [$issue['kind'], $issue['severity'], $issue['title']]);
+    }
+
+    protected function getPackageProviders($app): array
+    {
+        return [PHPRegexServiceProvider::class];
+    }
+
+    private function matched(string $method, string $uri): ?string
+    {
+        $router = $this->application()->make(Router::class);
+        $this->assertInstanceOf(Router::class, $router);
+
+        return $router->getRoutes()->match(Request::create($uri, $method))->getName();
+    }
+}

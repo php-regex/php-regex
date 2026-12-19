@@ -529,3 +529,16 @@ CHANGELOG
    whose path the automata cannot read (a backreference), where they stopped
    on an uncaught exception; the commands catch the library's exceptions
    only, and any other error surfaces.
+ * `regex:routes` runs the route conflict analysis of the toolkit, the one
+   Laravel's `regex:routes` runs; its lines, colours, exit codes and JSON
+   are unchanged.
+ * An error line takes the colours of the error output, not those of the
+   standard output: `bin/console regex:explain … 2>errors.log` on a
+   terminal leaves the file free of escape sequences.
+ * An option given from code, through an `ArrayInput`, is read as the
+   command line gives it: a number as its digits (`'--jobs' => 4`, which
+   was refused), a single value of an option that takes several as a list
+   of one (`'--exclude' => 'vendor'`, which was ignored). A list where one
+   value goes, or a boolean, is a usage error naming the option, exit code
+   2, where it was ignored: `The "--format" option takes a string, array
+   given.`
