@@ -11,6 +11,20 @@ CHANGELOG
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its
    `changes` in the JSON report no longer say "Removed a flag nothing in
    the pattern reads.".
+ * `regex.lint.flag.override` reports an inline flag that turns off a
+   modifier of the pattern, as its page says, and no longer a flag an inline
+   group turned on before: `/(?i)abc(?-i)d/` reads as `/(?i:abc)d/`, and
+   was told to remove an outer flag it does not have.
+ * `regex.lint.charclass.duplicateChars` reports every element the others
+   of the class cover, each in a finding of its own, where it named the
+   first alone, and names what covers it: `Character class element "\r" at
+   offset 1 is covered by "\s".`, where it said "is a duplicate that adds no
+   new match". Of a range and a shorthand that match alike, the range is
+   reported: `/[\d0-9]/` names `0-9`. A character written twice, as an
+   escape or as it is (`/[\x41A]/`), and two ranges that overlap are left to
+   `regex.lint.charclass.redundant`, which reported them already.
+ * `regex.lint.charclass.literalMetachar` is an info, where it was a
+   warning: most classes such as `[\s*/]` mean the literal.
  * `PatternLinter::getIssues()` is gone: `analyze()` returns the findings of
    the pattern it reads, and nothing gives them again.
  * `regex.lint.quantifier.zero` reports no repeat of zero copies in a

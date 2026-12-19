@@ -11,15 +11,19 @@ rule_ids:
 
 **Identifier:** `regex.lint.flag.override`
 
-**When it triggers:** An inline flag explicitly unsets a global modifier.
+**When it triggers:** An inline flag explicitly unsets a global modifier. A flag an inline group turns on and a later one turns off, as in `(?i)abc(?-i)`, unsets no modifier: it reads as the scoped group `(?i:abc)` and is not reported.
 
 **Example:**
 ```php
-// WARNING: Unset global flag
+// WARNING: Inline flag '-i' in "(?-i:foo)" at offset 0 overrides a flag set globally.
 preg_match('/(?-i:foo)/i', $input);
 
 // CONSIDER: Scope the flag instead
 preg_match('/(?i:foo)bar/', $input);
+
+// Not reported: no modifier is unset, the flag is turned on inline first
+var_dump(preg_match('/(?i)abc(?-i)d/', 'ABCd')); // int(1)
+var_dump(preg_match('/(?i:abc)d/', 'ABCd'));     // int(1)
 ```
 
 ---

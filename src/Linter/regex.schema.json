@@ -243,7 +243,7 @@
             },
             "flag.override": {
               "type": "boolean",
-              "description": "Warn when inline flags override outer flags.",
+              "description": "Warn when an inline flag turns off a pattern modifier.",
               "default": true
             },
             "charclass.redundant": {
@@ -273,7 +273,7 @@
             },
             "charclass.literalMetachar": {
               "type": "boolean",
-              "description": "Warn about unescaped metacharacters in character classes.",
+              "description": "Report an unescaped *, + or ? beside a shorthand in a character class (info).",
               "default": true
             },
             "alternation.empty": {

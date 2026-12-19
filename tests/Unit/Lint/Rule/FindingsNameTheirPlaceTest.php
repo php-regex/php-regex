@@ -224,8 +224,8 @@ final class FindingsNameTheirPlaceTest extends TestCase
             'pattern' => '/[a-z\w][0-9\d]/',
             'ruleId' => 'regex.lint.charclass.duplicateChars',
             'messages' => [
-                'Character class element "a-z" at offset 1 is a duplicate that adds no new match.',
-                'Character class element "0-9" at offset 8 is a duplicate that adds no new match.',
+                'Character class element "a-z" at offset 1 is covered by "\\w".',
+                'Character class element "0-9" at offset 8 is covered by "\\d".',
             ],
         ];
 
@@ -434,12 +434,12 @@ final class FindingsNameTheirPlaceTest extends TestCase
             ],
         ];
 
-        yield 'inline flags overriding an earlier group' => [
-            'pattern' => '/(?i)a(?-i)b(?i)c(?-i)d/',
+        yield 'inline flags overriding a modifier twice' => [
+            'pattern' => '/(?-i)a(?i)b(?-i)c/i',
             'ruleId' => 'regex.lint.flag.override',
             'messages' => [
-                "Inline flag '-i' in \"(?-i)\" at offset 5 overrides a flag set by an earlier inline flag group.",
-                "Inline flag '-i' in \"(?-i)\" at offset 16 overrides a flag set by an earlier inline flag group.",
+                "Inline flag '-i' in \"(?-i)\" at offset 0 overrides a flag set globally.",
+                "Inline flag '-i' in \"(?-i)\" at offset 11 overrides a flag set globally.",
             ],
         ];
 

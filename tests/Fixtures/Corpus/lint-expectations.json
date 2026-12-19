@@ -595,7 +595,6 @@
     {
         "pattern": "/[^(\\x00-\\x7F)]*/",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -3304,7 +3303,6 @@
     {
         "pattern": "/[^\\x21-\\x75,\\x74]/",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -4909,7 +4907,6 @@
     {
         "pattern": "{[\\033\\033]\\[([0-9;]+)m(.*?)[\\033\\033]\\[[0-9;]+m}s",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },
@@ -7156,7 +7153,6 @@
     {
         "pattern": "/[ \\t\\x0d\\n\\r\\f]+$/u",
         "issues": [
-            "regex.lint.charclass.duplicateChars",
             "regex.lint.charclass.redundant"
         ]
     },

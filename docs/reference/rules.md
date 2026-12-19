@@ -320,7 +320,8 @@ at 0; an info, `style` included, is printed under an `INFO` badge and leaves the
 | Alternation | `regex.lint.alternation.duplicateDisjunction`, `.empty`, `.overlap`, `.dotNewline`        | warning  | Simplify or use atomic            |
 | Alternation | `regex.lint.overlap.charset`                                                              | warning  | Use atomic or merge the sets      |
 | Backrefs    | `regex.lint.backref.useless`, `.undefined`                                                | warning  | Move or remove the backreference  |
-| Character   | `regex.lint.charclass.redundant`, `.duplicateChars`, `.suspiciousRange`, `.suspiciousPipe`, `.literalMetachar`, `.backrefAsOctal` | warning | Clean up the class |
+| Character   | `regex.lint.charclass.redundant`, `.duplicateChars`, `.suspiciousRange`, `.suspiciousPipe`, `.backrefAsOctal` | warning | Clean up the class |
+| Character   | `regex.lint.charclass.literalMetachar`                                                    | info     | Move the quantifier out of the class |
 | Character   | `regex.lint.charclass.single` (off by default)                                            | style    | Write the character alone         |
 | Ranges      | `regex.lint.range.useless`                                                                | warning  | Write the character alone         |
 | Escapes     | `regex.lint.escape.suspicious`                                                            | warning  | Fix the escape sequence           |

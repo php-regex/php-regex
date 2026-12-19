@@ -92,6 +92,124 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
     }
 
     /**
+     * Every element the others cover is named, each in a finding of its
+     * own, with the elements that cover it: the class matches the same
+     * bytes without all of them.
+     *
+     * @param list<string> $messages the findings, in the order of their offsets
+     * @param list<string> $hints    their hints, in the same order
+     * @param string       $without  the class without the elements named
+     */
+    #[Test]
+    #[DataProvider('provideCoveredElements')]
+    public function test_each_element_the_others_cover_is_named_with_what_covers_it(string $pattern, array $messages, array $hints, string $without): void
+    {
+        $this->assertTrue(self::sameBytes($pattern, $without), 'Oracle: the elements named add no byte.');
+
+        $violations = $this->violations($pattern, self::DUPLICATE);
+
+        $this->assertSame($messages, array_map(static fn (RuleViolation $violation): string => $violation->message, $violations));
+        $this->assertSame($hints, array_map(static fn (RuleViolation $violation): ?string => $violation->hint, $violations));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, messages: list<string>, hints: list<string>, without: string}>
+     */
+    public static function provideCoveredElements(): iterable
+    {
+        yield 'two escapes a shorthand covers' => [
+            'pattern' => '/[\r\n\s]/',
+            'messages' => [
+                'Character class element "\r" at offset 1 is covered by "\s".',
+                'Character class element "\n" at offset 3 is covered by "\s".',
+            ],
+            'hints' => [
+                'Remove "\r": the class matches the same characters without it.',
+                'Remove "\n": the class matches the same characters without it.',
+            ],
+            'without' => '/[\s]/',
+        ];
+        // Adyen's HeaderSelector: "." is in the range "+-^", which the
+        // redundant-elements rule names.
+        yield 'an underscore beside a word shorthand' => [
+            'pattern' => '/[\w!#$&.+-^_]/',
+            'messages' => ['Character class element "_" at offset 11 is covered by "\w".'],
+            'hints' => ['Remove "_": the class matches the same characters without it.'],
+            'without' => '/[\w!#$&+-^]/',
+        ];
+        // The range goes, the shorthand that says the same stays.
+        yield 'a range of the digits after the shorthand' => [
+            'pattern' => '/[\d0-9]/',
+            'messages' => ['Character class element "0-9" at offset 3 is covered by "\d".'],
+            'hints' => ['Remove "0-9": the class matches the same characters without it.'],
+            'without' => '/[\d]/',
+        ];
+        yield 'a range two shorthands cover together' => [
+            'pattern' => '/[\x00-\x7f\d\D]/',
+            'messages' => ['Character class element "\x00-\x7f" at offset 1 is covered by "\d" and "\D".'],
+            'hints' => ['Remove "\x00-\x7f": the class matches the same characters without it.'],
+            'without' => '/[\d\D]/',
+        ];
+        yield 'a shorthand written twice' => [
+            'pattern' => '/[\d\d]/',
+            'messages' => ['Character class element "\d" at offset 1 is written twice in the class.'],
+            'hints' => ['Remove one of the two.'],
+            'without' => '/[\d]/',
+        ];
+        // "b" is in "a-z", which the redundant-elements rule names; "a-z"
+        // is in "\w", which this rule names.
+        yield 'a range a shorthand covers beside a letter' => [
+            'pattern' => '/[a-z\wb]/',
+            'messages' => ['Character class element "a-z" at offset 1 is covered by "\w".'],
+            'hints' => ['Remove "a-z": the class matches the same characters without it.'],
+            'without' => '/[\wb]/',
+        ];
+        // "a-z" is in "[:alpha:]" too, which goes as well: each is named
+        // with an element the class keeps.
+        yield 'a range in a class that goes too' => [
+            'pattern' => '/[[:alpha:]a-z\w]/',
+            'messages' => [
+                'Character class element "[:alpha:]" at offset 1 is covered by "\w".',
+                'Character class element "a-z" at offset 10 is covered by "\w".',
+            ],
+            'hints' => [
+                'Remove "[:alpha:]": the class matches the same characters without it.',
+                'Remove "a-z": the class matches the same characters without it.',
+            ],
+            'without' => '/[\w]/',
+        ];
+    }
+
+    /**
+     * A character written twice, a range that holds another and two
+     * ranges that overlap are the findings of the redundant-elements rule,
+     * which names the range or the character it repeats: this rule leaves
+     * them to it rather than report the same element a second time.
+     */
+    #[Test]
+    #[DataProvider('provideElementsTheRedundantRuleNames')]
+    public function test_an_element_the_redundant_elements_rule_names_is_left_to_it(string $pattern, string $without): void
+    {
+        $this->assertTrue(self::sameBytes($pattern, $without), 'Oracle: the class holds an element twice.');
+
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, 'regex.lint.charclass.redundant'));
+        $this->assertSame([], $this->violations($pattern, self::DUPLICATE));
+    }
+
+    /**
+     * @return iterable<string, array{pattern: string, without: string}>
+     */
+    public static function provideElementsTheRedundantRuleNames(): iterable
+    {
+        yield 'a letter written as an escape and as it is' => ['pattern' => '/[\x41A]/', 'without' => '/[A]/'];
+        yield 'the same, beside a shorthand' => ['pattern' => '/[\x41A\w]/', 'without' => '/[\w]/'];
+        yield 'a letter written twice beside a shorthand' => ['pattern' => '/[aa\w]/', 'without' => '/[\w]/'];
+        yield 'an escape written twice beside a shorthand' => ['pattern' => '/[\r\r\s]/', 'without' => '/[\s]/'];
+        yield 'two ranges that overlap beside a shorthand' => ['pattern' => '/[a-mf-z\w]/', 'without' => '/[\w]/'];
+        yield 'a range written twice beside a shorthand' => ['pattern' => '/[a-fa-f\w]/', 'without' => '/[\w]/'];
+    }
+
+    /**
      * A range the rule cannot read, from a control character, is no proof
      * of a duplicate: the rule says nothing of the members it would cover.
      */
@@ -119,15 +237,21 @@ final class ClassMemberCaseAndDuplicateTest extends TestCase
 
     private function violation(string $pattern, string $id): ?RuleViolation
     {
+        return $this->violations($pattern, $id)[0] ?? null;
+    }
+
+    /**
+     * @return list<RuleViolation> in the order of their offsets
+     */
+    private function violations(string $pattern, string $id): array
+    {
         $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
+        $violations = array_values(array_filter(
+            $linter->analyze(Regex::create(['cache' => null])->parse($pattern)),
+            static fn (RuleViolation $violation): bool => $id === $violation->id,
+        ));
+        usort($violations, static fn (RuleViolation $one, RuleViolation $other): int => ($one->offset ?? -1) <=> ($other->offset ?? -1));
 
-        foreach ($issues as $violation) {
-            if ($id === $violation->id) {
-                return $violation;
-            }
-        }
-
-        return null;
+        return $violations;
     }
 }
