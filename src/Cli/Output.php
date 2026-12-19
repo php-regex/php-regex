@@ -81,6 +81,8 @@ final class Output
 
     private bool $documentWritten = false;
 
+    private ?bool $errorAnsi = null;
+
     /**
      * @param resource|null            $errorStream where writeError() and the progress write; STDERR by default
      * @param (\Closure(): float)|null $clock       the time in seconds, microtime(true) by default
@@ -102,6 +104,21 @@ final class Output
     public function setAnsi(bool $ansi): void
     {
         $this->ansi = $ansi;
+    }
+
+    /**
+     * Whether the error stream takes colour: set apart from the standard
+     * output's, a terminal beside a redirected file; unset, as the
+     * standard output.
+     */
+    public function isErrorAnsi(): bool
+    {
+        return $this->errorAnsi ?? $this->ansi;
+    }
+
+    public function setErrorAnsi(bool $ansi): void
+    {
+        $this->errorAnsi = $ansi;
     }
 
     public function isQuiet(): bool
@@ -161,19 +178,39 @@ final class Output
 
     /**
      * Write to the error stream, which stays apart from a report on stdout.
-     * Quiet mode silences stdout only: an error still reaches the user.
+     * Quiet mode silences stdout only: an error still reaches the user. On
+     * an error stream that takes no colour, a text coloured for the
+     * standard output loses its colours.
      */
     public function writeError(string $text): void
     {
         $stream = $this->errorStream();
         if (\is_resource($stream)) {
-            fwrite($stream, $text);
+            fwrite($stream, $this->isErrorAnsi() ? $text : (string) preg_replace('/\e\[[0-9;]*m/', '', $text));
         }
     }
 
     public function color(string $text, string $color): string
     {
         return $this->ansi ? $color.$text.self::RESET : $text;
+    }
+
+    /**
+     * An error line for the error stream, coloured as that stream takes
+     * colour.
+     */
+    public function errorText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::RED.$text.self::RESET : $text;
+    }
+
+    /**
+     * A warning line for the error stream, coloured as that stream takes
+     * colour.
+     */
+    public function warningText(string $text): string
+    {
+        return $this->isErrorAnsi() ? self::YELLOW.$text.self::RESET : $text;
     }
 
     public function success(string $text): string

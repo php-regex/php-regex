@@ -58,6 +58,35 @@ final class OutputTest extends TestCase
     }
 
     /**
+     * The error stream takes colour on its own: an error line is coloured
+     * by it, and a line coloured for the standard output loses its colours
+     * on an error stream that takes none. Unset, it follows the standard
+     * output.
+     */
+    #[Test]
+    public function test_the_error_stream_takes_colour_on_its_own(): void
+    {
+        $stream = fopen('php://memory', 'w+');
+        $this->assertIsResource($stream);
+        $output = new Output(true, false, errorStream: $stream);
+        $this->assertTrue($output->isErrorAnsi());
+
+        $output->setErrorAnsi(false);
+        $output->writeError($output->errorText('Error: x')."\n");
+        $output->writeError($output->error('Error: y')."\n");
+
+        rewind($stream);
+        $this->assertSame("Error: x\nError: y\n", stream_get_contents($stream));
+        $this->assertSame(Output::RED.'Error: y'.Output::RESET, $output->error('Error: y'));
+
+        $output = new Output(false, false);
+        $output->setErrorAnsi(true);
+        $this->assertSame(Output::RED.'Error: x'.Output::RESET, $output->errorText('Error: x'));
+        $this->assertSame(Output::YELLOW.'Warning: x'.Output::RESET, $output->warningText('Warning: x'));
+        $this->assertSame('Error: x', $output->error('Error: x'));
+    }
+
+    /**
      * Without a terminal, a CI log for one, the bar is not drawn: a plain
      * line says where the run stands every 30 seconds, so a long step does
      * not look stuck, and nothing else is written.
