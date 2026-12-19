@@ -531,7 +531,10 @@ CHANGELOG
    only, and any other error surfaces.
  * `regex:routes` runs the route conflict analysis of the toolkit, the one
    Laravel's `regex:routes` runs; its lines, colours, exit codes and JSON
-   are unchanged.
+   are unchanged, but for an example path or subject holding a console tag,
+   such as `/<error>x`: the reports of `regex:routes`, `regex:analyze`,
+   `regex:security` and `regex:validator` print it as written, where the
+   console read the tag and left it out.
  * An error line takes the colours of the error output, not those of the
    standard output: `bin/console regex:explain … 2>errors.log` on a
    terminal leaves the file free of escape sequences.

@@ -16,6 +16,7 @@ namespace PHPRegex\Tests\Unit\Toolkit\Report;
 use PHPRegex\Toolkit\Report\ReportMarkup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * The parts of a line the sectioned reports write alike.
@@ -44,5 +45,19 @@ final class ReportMarkupTest extends TestCase
     {
         $this->assertSame('<fg=cyan>"a\\"b\\n"</>', ReportMarkup::example("a\"b\n"));
         $this->assertSame('-', ReportMarkup::example(null));
+    }
+
+    /**
+     * An example is a request path or a subject: a console tag in it is
+     * text, printed as written.
+     */
+    #[Test]
+    public function test_example_escapes_console_tags(): void
+    {
+        $formatter = new OutputFormatter(false);
+
+        $this->assertSame('"/<error>x"', $formatter->format(ReportMarkup::example('/<error>x')));
+        $this->assertSame('"/plain"', $formatter->format(ReportMarkup::example('/plain')));
+        $this->assertSame('"" (empty string)', $formatter->format(ReportMarkup::example('')));
     }
 }

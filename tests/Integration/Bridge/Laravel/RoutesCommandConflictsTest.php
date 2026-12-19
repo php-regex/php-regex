@@ -148,24 +148,29 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
     }
 
     /**
-     * Laravel trims the trailing slashes off the path before it matches a
-     * route: a path a later route matches only with its slash never comes,
-     * and the earlier route takes the path it is trimmed to.
+     * Laravel trims the trailing slashes off the path before it decodes it
+     * and matches a route: a path ending on a written slash goes to the
+     * route of the path it is trimmed to, and one ending on an encoded
+     * slash, %2F, reaches a route that matches the slash. The later route
+     * keeps that path, and takes every path of the earlier one: no conflict.
      */
     #[Test]
-    public function test_the_trailing_slash_is_trimmed_off_before_a_route_is_matched(): void
+    public function test_a_slash_decoded_after_the_trim_reaches_the_route(): void
     {
         Route::get('/g/{x}', static fn (): string => '')->where('x', '[a-z]+')->name('g.word');
         Route::get('/g/{y}', static fn (): string => '')->where('y', '[a-z]+/?')->name('g.slash');
 
-        // Oracle: the path with the slash goes to the earlier route too.
+        // Oracle: the written slash goes to the earlier route, the encoded
+        // one to the later.
         $this->assertSame('g.word', $this->matched('GET', '/g/abc/'));
         $this->assertSame('g.word', $this->matched('GET', '/g/abc'));
+        $this->assertSame('g.slash', $this->matched('GET', '/g/abc%2F'));
 
-        [$exitCode, $output] = $this->runCommand('regex:routes');
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
 
-        $this->assertSame(1, $exitCode, $output);
-        $this->assertStringContainsString('FAIL  g.word (#1) ↳ g.slash (#2)', $output);
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString('shadowed routes detected', $output);
+        $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
     }
 
     /**
@@ -308,6 +313,29 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
     }
 
     /**
+     * The router tries a route for HEAD only while it keeps HEAD: a route
+     * for GET a later route took HEAD from no longer takes a HEAD request.
+     */
+    #[Test]
+    public function test_a_route_that_lost_head_takes_no_head_request(): void
+    {
+        Route::get('/x/{id}', static fn (): string => '')->where('id', 'b')->name('x.get');
+        Route::match(['HEAD'], '/x/b', static fn (): string => '')->name('x.head');
+        Route::match(['HEAD', 'POST'], '/x/{id}', static fn (): string => '')->where('id', 'c')->name('x.other');
+
+        // Oracle: the first route keeps GET alone, and HEAD of its path goes
+        // to the route declared for it.
+        $this->assertSame('x.get', $this->matched('GET', '/x/b'));
+        $this->assertSame('x.head', $this->matched('HEAD', '/x/b'));
+        $this->assertSame('x.other', $this->matched('HEAD', '/x/c'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
+    }
+
+    /**
      * Under route:cache the compiled matcher tries every route the
      * collection lists in its order, the replaced one included: the
      * earlier route answers the method the later one replaced.
@@ -331,6 +359,25 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
         $this->assertSame(1, $exitCode, $output);
         $this->assertStringContainsString('FAIL  a.both (#1) ↳ a.post (#2)', $output);
         $this->assertStringContainsString('↳ Scope: POST', $output);
+    }
+
+    /**
+     * The example path is printed as written, a console tag in it too.
+     */
+    #[Test]
+    public function test_the_example_path_keeps_a_console_tag_as_text(): void
+    {
+        Route::get('/{p}', static fn (): string => '')->name('any');
+        Route::get('/<error>x', static fn (): string => '')->name('tagged');
+
+        // Oracle: the earlier route takes the later one's path.
+        $this->assertSame('any', $this->matched('GET', '/<error>x'));
+
+        [$exitCode, $output] = $this->runCommand('regex:routes');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('FAIL  any (#1) ↳ tagged (#2)', $output);
+        $this->assertStringContainsString('↳ Example: "/<error>x"', $output);
     }
 
     #[Test]

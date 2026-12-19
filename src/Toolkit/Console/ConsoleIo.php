@@ -16,6 +16,7 @@ namespace PHPRegex\Toolkit\Console;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Parser\Exception\InvalidRegexOptionException;
 use PHPRegex\Parser\Json\JsonDocument;
+use PHPRegex\Parser\Text\Ascii;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
@@ -98,7 +99,7 @@ final class ConsoleIo
                     $message = \sprintf('The "--%s" option takes %s, %s given.', $name, $option->isArray() ? 'strings' : 'a string', get_debug_type($item));
                     $format = $definition->hasOption('format') ? $input->getOption('format') : null;
 
-                    return self::write($output, CommandResult::usage($message, \is_string($format) && 'json' === strtolower(trim($format)), self::context($output)));
+                    return self::write($output, CommandResult::usage($message, \is_string($format) && 'json' === Ascii::lower(trim($format)), self::context($output)));
                 }
                 $read[] = $item;
             }

@@ -410,75 +410,78 @@ final class PatternExtractor
         $visited = $linted;
         $packages = [];
         $loaded = [];
+        // Each directory reached without a link, with the real path it has
+        // unless it is a link: a link, a junction on Windows as a symlink,
+        // resolves elsewhere. Each path reached through one, with the
+        // package whose autoload paths it is. Every root is walked before
+        // any link is followed, so a link from one root does not keep a
+        // later root from a directory it reaches directly.
+        $direct = [];
         foreach ($roots as $root) {
-            if (!is_dir($root)) {
+            if (is_dir($root)) {
+                $direct[] = [rtrim(Path::fromHost($root), '/'), null];
+            } else {
                 array_push($files, ...$this->collectPhpFiles([$root], []));
+            }
+        }
+
+        $direct = array_reverse($direct);
+        $throughLink = [];
+        while ([] !== $direct || [] !== $throughLink) {
+            if ([] !== $direct) {
+                [$directory, $unlinked] = array_pop($direct);
+                $package = null;
+                $linked = false;
+            } else {
+                [$directory, $package] = array_pop($throughLink);
+                $unlinked = null;
+                $linked = true;
+            }
+
+            $real = realpath($directory);
+            if (null !== $unlinked && $real !== $unlinked) {
+                if (false !== $real && !isset($packages[$real])) {
+                    $packages[$real] = true;
+                    $package = AutoloadPaths::of($directory);
+                    foreach (null === $package ? [$directory] : $package->paths as $path) {
+                        $throughLink[] = [$path, $package];
+                    }
+                    array_push($loaded, ...(null === $package ? [] : $package->files));
+                }
 
                 continue;
             }
 
-            // Each directory reached without a link, with the real path it
-            // has unless it is a link: a link, a junction on Windows as a
-            // symlink, resolves elsewhere. Each path reached through one,
-            // with the package whose autoload paths it is.
-            $direct = [[rtrim(Path::fromHost($root), '/'), null]];
-            $throughLink = [];
-            while ([] !== $direct || [] !== $throughLink) {
-                if ([] !== $direct) {
-                    [$directory, $unlinked] = array_pop($direct);
-                    $package = null;
-                    $linked = false;
-                } else {
-                    [$directory, $package] = array_pop($throughLink);
-                    $unlinked = null;
-                    $linked = true;
-                }
+            if ($linked && null !== $package && $package->excludes($directory)) {
+                continue;
+            }
 
-                $real = realpath($directory);
-                if (null !== $unlinked && $real !== $unlinked) {
-                    if (false !== $real && !isset($packages[$real])) {
-                        $packages[$real] = true;
-                        $package = AutoloadPaths::of($directory);
-                        foreach (null === $package ? [$directory] : $package->paths as $path) {
-                            $throughLink[] = [$path, $package];
-                        }
-                        array_push($loaded, ...(null === $package ? [] : $package->files));
+            if ($linked && false !== $real && is_file($directory)) {
+                $loaded[] = $directory;
+
+                continue;
+            }
+
+            $entries = false === $real || isset($visited[$real]) || ($linked && self::isComposerInstallation($directory)) ? false : @scandir($directory);
+            if (false === $entries) {
+                continue;
+            }
+
+            $visited[(string) $real] = true;
+            $parent = rtrim((string) $real, \DIRECTORY_SEPARATOR);
+            foreach ($entries as $entry) {
+                $path = $directory.'/'.$entry;
+                if ('.' === $entry || '..' === $entry) {
+                    continue;
+                }
+                if (is_dir($path)) {
+                    if ($linked) {
+                        $throughLink[] = [$path, $package];
+                    } else {
+                        $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry];
                     }
-
-                    continue;
-                }
-
-                if ($linked && null !== $package && $package->excludes($directory)) {
-                    continue;
-                }
-
-                if ($linked && false !== $real && is_file($directory)) {
-                    $loaded[] = $directory;
-
-                    continue;
-                }
-
-                $entries = false === $real || isset($visited[$real]) || ($linked && self::isComposerInstallation($directory)) ? false : @scandir($directory);
-                if (false === $entries) {
-                    continue;
-                }
-
-                $visited[(string) $real] = true;
-                $parent = rtrim((string) $real, \DIRECTORY_SEPARATOR);
-                foreach ($entries as $entry) {
-                    $path = $directory.'/'.$entry;
-                    if ('.' === $entry || '..' === $entry) {
-                        continue;
-                    }
-                    if (is_dir($path)) {
-                        if ($linked) {
-                            $throughLink[] = [$path, $package];
-                        } else {
-                            $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry];
-                        }
-                    } elseif (str_ends_with($entry, '.php') && !$this->isTemplateFile($entry) && is_file($path) && !($linked && null !== $package && $package->excludes($path))) {
-                        $files[] = $path;
-                    }
+                } elseif (str_ends_with($entry, '.php') && !$this->isTemplateFile($entry) && is_file($path) && !($linked && null !== $package && $package->excludes($path))) {
+                    $files[] = $path;
                 }
             }
         }

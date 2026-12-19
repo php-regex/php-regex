@@ -454,8 +454,9 @@ It then finds the routes that can never be reached, with the analysis
 Symfony's `regex:routes` runs and in its report. The router tries the routes
 in the order the route collection lists them, the order they were declared
 (the routes on a domain first, on the releases that try them first), the
-fallback route last, and matches the path with its trailing slashes trimmed
-off: a route is **shadowed** when an
+fallback route last, and matches the path with its written trailing slashes
+trimmed off, then decoded (an encoded slash, `%2F`, still ends it): a route
+is **shadowed** when an
 earlier route takes every request it takes, its methods (`HEAD` with
 `GET`), its scheme (`httpOnly()`, `secure()`), its domain and its `where()`
 constraints included. `/users/{id}` declared before `/users/create` takes

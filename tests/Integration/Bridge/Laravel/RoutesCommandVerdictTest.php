@@ -86,6 +86,22 @@ final class RoutesCommandVerdictTest extends LaravelTestCase
     }
 
     /**
+     * A format the command does not write is a usage error, as it is for
+     * the other commands: no report, and exit 2.
+     */
+    #[Test]
+    public function test_an_unknown_format_is_a_usage_error(): void
+    {
+        Route::get('/y/{id}', static fn (): string => '')->where('id', '\d+')->name('numeric');
+
+        $this->assertSame(2, Artisan::call('regex:routes', ['--format' => 'yaml']));
+        $this->assertSame("Error: Invalid value for --format: 'yaml'. Use console or json.\n", Artisan::output());
+
+        $this->assertSame(0, Artisan::call('regex:routes', ['--format' => 'JSON']));
+        $this->assertIsArray(json_decode(Artisan::output(), true));
+    }
+
+    /**
      * Each of these compiles between slashes, and the router, which writes
      * the constraint between braces in a group of its own, cannot compile
      * the route.

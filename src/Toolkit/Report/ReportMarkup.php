@@ -59,7 +59,8 @@ final class ReportMarkup
     }
 
     /**
-     * A subject as a string literal would spell it; "-" when there is none.
+     * A subject as a string literal would spell it, a console tag in it
+     * escaped; "-" when there is none.
      */
     public static function example(?string $example): string
     {
@@ -67,6 +68,10 @@ final class ReportMarkup
             return '-';
         }
 
-        return DisplayEscaper::quote($example, '<fg=cyan>', '</>');
+        if ('' === $example) {
+            return DisplayEscaper::quote($example);
+        }
+
+        return '<fg=cyan>'.OutputFormatter::escape(DisplayEscaper::quote($example)).'</>';
     }
 }

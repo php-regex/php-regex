@@ -34,7 +34,8 @@ use PHPRegex\Toolkit\Routing\RouteTable;
  * held. A route is read for the methods it keeps, once for each place it
  * is tried in, and a route that kept none is left out: the router tries it
  * for no request. The compiled matcher of route:cache replaces none: it
- * tries every route the collection lists, in that order.
+ * tries every route the collection lists, in that order, on the schemes
+ * the compiled route holds.
  *
  * @internal
  */
@@ -44,7 +45,8 @@ final class RouteTableReader
     {
         $routes = array_values($collection->getRoutes());
         $pieces = [];
-        if (!$collection instanceof RouteCollection) {
+        $cached = !$collection instanceof RouteCollection;
+        if ($cached) {
             foreach ($routes as $index => $route) {
                 $pieces[] = [$route->isFallback, $index, $index, $route, self::methodsOf($route)];
             }
@@ -77,7 +79,7 @@ final class RouteTableReader
         // routes in one place share no method, and keep the order listed.
         usort($pieces, static fn (array $left, array $right): int => [$left[0], $left[1], $left[2]] <=> [$right[0], $right[1], $right[2]]);
 
-        return RouteTable::trimmingTheSlash(array_map(static fn (array $piece): RouteDefinition => self::definition($piece[3], $piece[4]), $pieces));
+        return RouteTable::trimmingTheSlash(array_map(static fn (array $piece): RouteDefinition => self::definition($piece[3], $piece[4], $cached), $pieces));
     }
 
     /**
@@ -98,8 +100,9 @@ final class RouteTableReader
 
     /**
      * @param list<string> $methods the methods the router tries the route for
+     * @param bool         $cached  whether the compiled matcher of route:cache tries it
      */
-    private static function definition(Route $route, array $methods): RouteDefinition
+    private static function definition(Route $route, array $methods, bool $cached): RouteDefinition
     {
         $name = $route->getName() ?? $route->uri();
         $path = '/'.ltrim($route->uri(), '/');
@@ -145,7 +148,10 @@ final class RouteTableReader
             $compiled->getHostRegex(),
             $requirements,
             $methods,
-            match (true) {
+            // The router checks the scheme itself; the compiled matcher
+            // checks the schemes the compiled route holds, none before
+            // Laravel 13.
+            $cached ? array_values($symfonyRoute->getSchemes()) : match (true) {
                 $route->httpOnly() => ['http'],
                 $route->secure() => ['https'],
                 default => [],

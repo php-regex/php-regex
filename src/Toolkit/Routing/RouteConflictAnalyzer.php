@@ -42,6 +42,8 @@ use PHPRegex\Parser\Node\QuantifierNode;
 use PHPRegex\Parser\Node\QuantifierType;
 use PHPRegex\Parser\Node\UnicodePropNode;
 use PHPRegex\Parser\NodeFinder;
+use PHPRegex\Parser\Text\Ascii;
+use PHPRegex\Parser\Text\Bytes;
 use PHPRegex\Toolkit\Regex;
 
 /**
@@ -522,11 +524,10 @@ final class RouteConflictAnalyzer
             return null;
         }
 
+        // A router that trims the written trailing slashes off decodes the
+        // path after: an encoded slash, %2F, still ends it, and the route
+        // keeps every path its regex matches.
         $pathRegex = $route->regex;
-        if (!$this->table->readsTheSlash) {
-            $end = strrpos($pathRegex, '$');
-            $pathRegex = false === $end ? $pathRegex : substr_replace($pathRegex, '(?<!./)', $end, 0);
-        }
 
         try {
             $pathNormalization = $this->normalizePattern($pathRegex);
@@ -653,7 +654,7 @@ final class RouteConflictAnalyzer
             $shared++;
         }
 
-        if ($shared < $longest && strtolower($earlier['host'][-1 - $shared]) === strtolower($later['host'][-1 - $shared])) {
+        if ($shared < $longest && Ascii::lower($earlier['host'][-1 - $shared]) === Ascii::lower($later['host'][-1 - $shared])) {
             return true;
         }
 
@@ -1812,7 +1813,7 @@ final class RouteConflictAnalyzer
 
         $unicode = str_contains(DelimitedPattern::fromDelimited($route['pathPattern'])->flags, 'u');
         $host = $route['hasHostRequirement'] ? $route['hostPattern'] : '{^.*$}s'.($unicode ? 'u' : '');
-        $methods = self::listOf(\in_array('GET', $route['methods'], true) ? [...$route['methods'], 'HEAD'] : $route['methods'], '[A-Z]+');
+        $methods = self::listOf($this->methodsTaken($route['methods']), '[A-Z]+');
         $schemes = self::listOf($route['schemes'], '[a-z][a-z0-9+.\-]*');
         $redirects = !$route['capturesTheSlash'] && $this->listHolds($route['methods'], ['GET']);
 
@@ -1874,7 +1875,7 @@ final class RouteConflictAnalyzer
         $ignored = [];
         $unsupported = [];
 
-        foreach (\str_split($flags) as $flag) {
+        foreach (Bytes::split($flags) as $flag) {
             if (\in_array($flag, self::SUPPORTED_FLAGS, true)) {
                 $normalizedFlags .= $flag;
 
@@ -1955,7 +1956,7 @@ final class RouteConflictAnalyzer
      */
     private function takesEveryRequestOf(array $outer, array $inner, SolverOptions $options): ?bool
     {
-        $methods = \in_array('GET', $outer['methods'], true) ? [...$outer['methods'], 'HEAD'] : $outer['methods'];
+        $methods = $this->methodsTaken($outer['methods']);
         if (!$this->listHolds($methods, $inner['methods']) || !$this->listHolds($outer['schemes'], $inner['schemes'])) {
             return false;
         }
@@ -2038,7 +2039,7 @@ final class RouteConflictAnalyzer
             if (!\is_string($method) || '' === $method) {
                 continue;
             }
-            $normalized[] = strtoupper($method);
+            $normalized[] = Ascii::upper($method);
         }
 
         return [] === $normalized ? self::NO_REQUEST : array_values(array_unique($normalized));
@@ -2060,7 +2061,7 @@ final class RouteConflictAnalyzer
             if (!\is_string($scheme) || '' === $scheme) {
                 continue;
             }
-            $normalized[] = strtolower($scheme);
+            $normalized[] = Ascii::lower($scheme);
         }
 
         return [] === $normalized ? self::NO_REQUEST : array_values(array_unique($normalized));
@@ -2092,7 +2093,7 @@ final class RouteConflictAnalyzer
     /**
      * The methods two routes that list some both take. Symfony's matchers
      * send a HEAD request to a route for GET: a route for HEAD shares its
-     * requests with a route for GET.
+     * requests with a route for GET there.
      *
      * @param array<int, string> $left
      * @param array<int, string> $right
@@ -2102,11 +2103,24 @@ final class RouteConflictAnalyzer
     private function sharedMethods(array $left, array $right): array
     {
         $methods = array_values(array_intersect($left, $right));
-        if (!\in_array('HEAD', $methods, true) && ((\in_array('HEAD', $left, true) && \in_array('GET', $right, true)) || (\in_array('GET', $left, true) && \in_array('HEAD', $right, true)))) {
+        if ($this->table->takesHeadWithGet && !\in_array('HEAD', $methods, true) && ((\in_array('HEAD', $left, true) && \in_array('GET', $right, true)) || (\in_array('GET', $left, true) && \in_array('HEAD', $right, true)))) {
             $methods[] = 'HEAD';
         }
 
         return $methods;
+    }
+
+    /**
+     * The methods a route takes: those it lists, and HEAD with GET where
+     * the router sends a HEAD request to a route for GET.
+     *
+     * @param array<int, string> $methods
+     *
+     * @return array<int, string>
+     */
+    private function methodsTaken(array $methods): array
+    {
+        return $this->table->takesHeadWithGet && \in_array('GET', $methods, true) && !\in_array('HEAD', $methods, true) ? [...$methods, 'HEAD'] : $methods;
     }
 
     /**
@@ -2200,7 +2214,7 @@ final class RouteConflictAnalyzer
 
     private function resolveMinimizationAlgorithm(): MinimizationAlgorithm
     {
-        $normalized = \strtolower(\trim($this->minimizationAlgorithm, " \t\n\r\0\x0B"));
+        $normalized = Ascii::lower(\trim($this->minimizationAlgorithm, " \t\n\r\0\x0B"));
         $algorithm = MinimizationAlgorithm::tryFrom($normalized);
 
         return $algorithm ?? MinimizationAlgorithm::Hopcroft;
