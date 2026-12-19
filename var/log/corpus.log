@@ -2407,12 +2407,12 @@ corpus/Intervention/image/src/Colors/Oklch/Decoders/StringColorDecoder.php:22:9
        + /^oklch ?\( ?(?P<l>(1|0|0?\.[0-9]+)|[0-9.]+%)((, ?)|( ))(?P<c>(-?0|-?0?\.[0-9.]+)|(-?[0-9.]+%))((, ?)|( ))(?P<h>[0-9.]+)(?:(?:(?: ?\/ ?)|[, ] ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
 
 corpus/Intervention/image/src/Colors/Rgb/Decoders/StringColorDecoder.php:20:5
-    → /^s?rgba? ?\( ?(?P<r>[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3})\2 ?(?<b>[0-9]{1,3})(?:(?:(?: ?\/ ?)|(?:[, ]) ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
+    → /^s?rgba? ?\( ?(?P<r>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})\2 ?(?<b>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})(?:(?:(?: ?\/ ?)|(?:[, ]) ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
    ↳ via self::PATTERN
-   WARN  Redundant non-capturing group "(?:[, ])" at offset 93; it can be removed without changing behavior.
+   WARN  Redundant non-capturing group "(?:[, ])" at offset 168; it can be removed without changing behavior.
    TIP 
-       - /^s?rgba? ?\( ?(?P<r>[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3})\2 ?(?<b>[0-9]{1,3})(?:(?:(?: ?\/ ?)|(?:[, ]) ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
-       + /^s?rgba? ?\( ?(?P<r>[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3})\2 ?(?<b>[0-9]{1,3})(?:(?:(?: ?\/ ?)|[, ] ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
+       - /^s?rgba? ?\( ?(?P<r>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})\2 ?(?<b>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})(?:(?:(?: ?\/ ?)|(?:[, ]) ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
+       + /^s?rgba? ?\( ?(?P<r>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})([, ]) ?(?P<g>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})\2 ?(?<b>[0-9]{1,3}(?:\.[0-9]+)?%|[0-9]{1,3})(?:(?:(?: ?\/ ?)|[, ] ?)(?<a>(?:0\.[0-9]+)|1\.0|\.[0-9]+|[0-9]{1,3}%|1|0))? ?\)$/i
 
 corpus/Intervention/image/src/DataUri.php:17:38
     → /^data:(?P<mediaType>\w+\/[-+.\w]+)?(?P<parameters>(;[-\w]+=[-\w]+)*)(?P<base64>;base64)?,(?P<data>.*)/
@@ -5176,7 +5176,7 @@ corpus/TYPO3/typo3/typo3/sysext/redirects/Classes/Evaluation/SourceHost.php:70:3
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/TYPO3/typo3/typo3/sysext/reports/Classes/Task/SystemStatusUpdateTask.php:137:34
+corpus/TYPO3/typo3/typo3/sysext/reports/Classes/Task/SystemStatusUpdateTask.php:134:34
     → #(\r\n){3,}#
    INFO  Quantified capturing group 1 "(\r\n)" with "{3,}": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
@@ -6153,20 +6153,20 @@ corpus/WordPress/wordpress-develop/src/wp-includes/class-wpdb.php:3942:4
        - /^\s*(?:(?:EXPLAIN\s+(?:EXTENDED\s+)?)?SELECT.*?\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\s+TABLE(?:S)?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\s+TABLE|TRUNCATE(?:\s+TABLE)?|CREATE(?:\s+TEMPORARY)?\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER(?:\s+IGNORE)?\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|CREATE(?:\s+\w+)?\s+INDEX.*\s+ON|DROP\s+INDEX.*\s+ON|LOAD\s+DATA.*INFILE.*INTO\s+TABLE|(?:GRANT|REVOKE).*ON\s+TABLE|SHOW\s+(?:.*FROM|.*TABLE))\s+\(*\s*((?:[0-9a-zA-Z$_.`-]|[\xC2-\xDF][\x80-\xBF])+)\s*\)*/is
        + /^\s*(?:(?:EXPLAIN\s+(?:EXTENDED\s+)?)?SELECT.*?\s+FROM|DESCRIBE|DESC|EXPLAIN|HANDLER|(?:LOCK|UNLOCK)\s+TABLES?|(?:RENAME|OPTIMIZE|BACKUP|RESTORE|CHECK|CHECKSUM|ANALYZE|REPAIR).*\s+TABLE|TRUNCATE(?:\s+TABLE)?|CREATE(?:\s+TEMPORARY)?\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER(?:\s+IGNORE)?\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|CREATE(?:\s+\w+)?\s+INDEX.*\s+ON|DROP\s+INDEX.*\s+ON|LOAD\s+DATA.*INFILE.*INTO\s+TABLE|(?:GRANT|REVOKE).*ON\s+TABLE|SHOW\s+(?:.*FROM|.*TABLE))\s+\(*\s*((?:[0-9a-zA-Z$_.`\-]|[\xC2-\xDF][\x80-\xBF])+)\s*\)*/is
 
-corpus/WordPress/wordpress-develop/src/wp-includes/comment.php:3386:19
+corpus/WordPress/wordpress-develop/src/wp-includes/comment.php:3388:19
     → #(image|audio|video|model)/#is
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - #(image|audio|video|model)/#is
        + #(image|audio|video|model)/#i
 
-corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:3867:23
+corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:3870:23
     → /^("[^"]*("|$)|'[^']*('|$)|\S)*\s*/
    INFO  Quantified capturing group 1 "("[^"]*("|$)|'[^']*('|$)|\S)" with "*": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:5158:17
+corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:5162:17
     → /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/
    ↳ via $hex4_regexp
    WARN  Quantifier in "[0-9a-fA-F]{1}" at offset 4 is redundant; it matches exactly once.
@@ -6181,7 +6181,7 @@ corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:5158:17
        - /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/
        + /^#?([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/
 
-corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:5175:17
+corpus/WordPress/wordpress-develop/src/wp-includes/deprecated.php:5179:17
     → /^#?([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/
    ↳ via $hex3_regexp
    WARN  Quantifier in "[0-9a-fA-F]{1}" at offset 4 is redundant; it matches exactly once.
@@ -10456,32 +10456,31 @@ corpus/flarum/framework/extensions/package-manager/src/Discover/Packagist.php:36
 
 
 
-### corpus/freescout-help-desk/freescout — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 1
-Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
-Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1062:40
+### corpus/freescout-help-desk/freescout — Target: PHP 7.4, PCRE2 10.33 (composer.json require.php) — exit 1
+Note: PCRE2 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
+corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1085:40
     → /^[[:alpha:]]{1,3}\s*:(.*)/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1126:31
+corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1149:31
     → /^[[:alpha:]]{1,3}\s*:(.*)/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1133:31
+corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1156:31
     → /^[\s]*@fwd/su
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /^[\s]*@fwd/su
        + /^[\s]*@fwd/u
 
-corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1156:51
+corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1179:51
     → /@fwd([\s<]+)/su
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
        - /@fwd([\s<]+)/su
        + /@fwd([\s<]+)/u
 
-corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1354:30
+corpus/freescout-help-desk/freescout/app/Console/Commands/FetchEmails.php:1404:30
     → /@fwd([\s<]+)/isu
    WARN  Flag 's' is useless: the pattern contains no unescaped dot outside a character class.
    TIP 
@@ -10495,20 +10494,20 @@ corpus/freescout-help-desk/freescout/app/Http/Controllers/ConversationsControlle
        - /From:[^<\n]+<([^<\n]+)>/m
        + /From:[^<\n]+<([^<\n]+)>/
 
-corpus/freescout-help-desk/freescout/app/Http/Controllers/SystemController.php:222:24
+corpus/freescout-help-desk/freescout/app/Http/Controllers/SystemController.php:256:24
     → #\| N    \| ([^\|]+)\|#
    TIP 
        - #\| N    \| ([^\|]+)\|#
        + #\| N {4}\| ([^|]+)\|#
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:632:30
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:638:30
     → /\s+/mu
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /\s+/mu
        + /\s+/u
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:2117:41
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:2160:41
     → /<!--(.|\s)*?-->/
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<!--" . "  " x n . "!>"
@@ -10530,19 +10529,19 @@ corpus/freescout-help-desk/freescout/app/Misc/Helper.php:2117:41
        ↳ Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it
          changes match semantics.
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3049:33
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3112:33
     → /([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ UT)+$/i
    INFO  Quantified capturing group 1 "([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3050:33
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3113:33
     → /([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ UT)+$/i
    INFO  Quantified capturing group 1 "([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3053:33
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3116:33
     → /([A-Z]{2,3}[\,|\ \,]\ [0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}.*)+$/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "AA, 0 AA 0000 0:0:00" x n . "\n!"
@@ -10579,41 +10578,33 @@ corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3053:33
        the other.
        ↳ Consider tightening the first quantifier to its minimum.
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3056:33
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3119:33
     → /([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{2,4}\ [0-9]{2}\:[0-9]{2}\:[0-9]{2}\ [A-Z]{2}\ \-[0-9]{2}\:[0-9]{2}\ \([A-Z]{2,3}\ \-[0-9]{2}:[0-9]{2}\))+$/i
    INFO  Quantified capturing group 1 "([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3136:41
+corpus/freescout-help-desk/freescout/app/Misc/Helper.php:3199:41
     → /enable/m
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
        - /enable/m
        + /enable/
 
-corpus/freescout-help-desk/freescout/app/Misc/Mail.php:1470:66
+corpus/freescout-help-desk/freescout/app/Misc/Mail.php:1477:66
     → /[\r\n\t ]+[^=]/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
 
-corpus/freescout-help-desk/freescout/app/Misc/Mail.php:1586:44
+corpus/freescout-help-desk/freescout/app/Misc/Mail.php:1593:44
     → #;(\s*;)+#
    INFO  Quantified capturing group 1 "(\s*;)" with "+": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/app/Thread.php:340:30
+corpus/freescout-help-desk/freescout/app/Thread.php:361:30
     → /<!\-\-\[if [^>]+\]><!\-\->(.*?)<![ ]+\-\-<!\[endif\]\-\->/s
    TIP 
        - /<!\-\-\[if [^>]+\]><!\-\->(.*?)<![ ]+\-\-<!\[endif\]\-\->/s
        + /<!--\[if [^>]+\]><!-->(.*?)<![ ]+--<!\[endif\]-->/s
-
-corpus/freescout-help-desk/freescout/app/Thread.php:435:28
-    → /target=['"]?(.*?)['"]?/i
-   WARN  Capturing group 1 "(.*?)" never captures any text: it is empty or unset wherever the pattern matches.
-       ↳ Remove the group, or check what precedes it: a greedy repeat may take everything the group could read.
-   WARN  Lazy quantifier "*?" in ".*?" at offset 13 is followed only by what may match nothing, so it always matches its
-       minimum.
-       ↳ Remove the quantified item, make the quantifier greedy, or anchor what must follow it.
 
 corpus/freescout-help-desk/freescout/overrides/barryvdh/laravel-translation-manager/src/Manager.php:412:36
     → /(^[a-zA-Z0-9_-]+([.][^\x01)\ ]+)+$)/siU
@@ -10753,6 +10744,11 @@ corpus/freescout-help-desk/freescout/overrides/nesbot/carbon/src/Carbon/Carbon.p
    INFO  Quantified capturing group 1 "(\\{2})" with "*": only the last iteration's capture is retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
+corpus/freescout-help-desk/freescout/overrides/nesbot/carbon/src/Carbon/CarbonInterval.php:417:20
+    → /(\d+(?:\.\d+)?)\h*([^\d\h]*)/i
+   ↳ via $pattern
+   WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
+
 corpus/freescout-help-desk/freescout/overrides/psy/psysh/src/Shell.php:1030:13
     → #(\w:)?(/\w+)*/src/Execution(?:Loop)?Closure.php\(\d+\) : eval\(\)'d code#
    INFO  Quantified capturing group 2 "(/\w+)" with "*": only the last iteration's capture is retained.
@@ -10871,7 +10867,7 @@ corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Connection/P
        ↳ Consider using atomic groups (?>...) to prevent backtracking. Do not reorder overlapping alternatives as it
          changes match semantics.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1031:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1119:33
     → /([0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\-[0-9]{1,2}\.[0-9]{1,2}.[0-9]{1,2})+$/i
    WARN  Flag 'i' is useless: the pattern contains no case-sensitive characters.
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
@@ -10895,55 +10891,55 @@ corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1034:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1122:33
     → /([0-9]{2} [A-Z]{3} [0-9]{4} [0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2} [+-][0-9]{1,4} [0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2} [+-][0-9]{1,4})+$/i
    INFO  Quantified capturing group 1 "([0-9]{2} [A-Z]{3} [0-9]{4} [0…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1039:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1127:33
     → /([A-Z]{2,4}\,\ [0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4})+$/i
    INFO  Quantified capturing group 1 "([A-Z]{2,4}\,\ [0-9]{1,2}\ [A-…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1044:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1132:33
     → /([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ UT)+$/i
    INFO  Quantified capturing group 1 "([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1045:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1133:33
     → /([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-Z]{2,3}\ ([0-9]{2}|[0-9]{4})\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ UT)+$/i
    INFO  Quantified capturing group 1 "([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1048:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1136:33
     → /([A-Z]{2,3}\,\ [0-9]{1,2}[\,]\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4})+$/i
    INFO  Quantified capturing group 1 "([A-Z]{2,3}\,\ [0-9]{1,2}[\,]…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1052:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1140:33
     → /([A-Z]{2,3}\.\,\ [0-9]{1,2}\ [A-Z]{2,3}\.\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4}\ \([A-Z]{3,4}\))(\/([A-Z]{2,3}\.\,\ [0-9]{1,2}\ [A-Z]{2,3}\.\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4}\ \([A-Z]{3,4}\))+)?$/i
    INFO  Quantified capturing group 3 "([A-Z]{2,3}\.\,\ [0-9]{1,2}\ […" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1064:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1152:33
     → /([A-Z]{2,3}\.\,\ [0-9]{1,2}\ [A-Z]{2,3}\.\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4})\/([A-Z]{2,3}\.\,\ [0-9]{1,2}\ [A-Z]{2,3}\.\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ [\-|\+][0-9]{4})+$/i
    INFO  Quantified capturing group 2 "([A-Z]{2,3}\.\,\ [0-9]{1,2}\ […" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1072:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1160:33
     → /([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}\ \+[0-9]{2,4}\ \(\+[0-9]{1,2}\))+$/i
    INFO  Quantified capturing group 1 "([A-Z]{2,3}\,\ [0-9]{1,2}\ [A-…" with "+": only the last iteration's capture is
        retained.
        ↳ Use a non-capturing group (?:...) for the repetition and capture the whole match, or restructure the pattern.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1073:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1161:33
     → /([A-Z]{2,3}[\,|\ \,]\ [0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{4}\ [0-9]{1,2}\:[0-9]{1,2}\:[0-9]{1,2}.*)+$/i
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "AA, 0 AA 0000 0:0:00" x n . "\n!"
@@ -10980,7 +10976,7 @@ corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1
        the other.
        ↳ Consider tightening the first quantifier to its minimum.
 
-corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1076:33
+corpus/freescout-help-desk/freescout/overrides/webklex/php-imap/src/Header.php:1164:33
     → /([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]{2,4}\ [0-9]{2}\:[0-9]{2}\:[0-9]{2}\ [A-Z]{2}\ \-[0-9]{2}\:[0-9]{2}\ \([A-Z]{2,3}\ \-[0-9]{2}:[0-9]{2}\))+$/i
    INFO  Quantified capturing group 1 "([0-9]{1,2}\ [A-Z]{2,3}\ [0-9]…" with "+": only the last iteration's capture is
        retained.
@@ -21622,7 +21618,7 @@ corpus/phpbb/phpbb/phpBB/includes/functions_convert.php:2125:27
        - #\[size=[0-9]{2,}\](.*?)\[/size\]#i
        + #\[size=[0-9]{2,}](.*?)\[/size\]#i
 
-corpus/phpbb/phpbb/phpBB/includes/functions_user.php:1032:17
+corpus/phpbb/phpbb/phpBB/includes/functions_user.php:1038:17
     → #ReferralServer:[\x20]*whois://(.+)#im
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    TIP 
@@ -28080,7 +28076,7 @@ corpus/voku/email-check/src/voku/helper/EmailCheck.php:207:26
 ### corpus/voku/portable-utf8 — Target: PHP 7.3, PCRE2 10.32 (composer.json require.php) — exit 1
 Note: composer.json require.php allows PHP 7.1, and PHP 7.2 and earlier ship PCRE1, which this library does not judge: judging from PHP 7.3, the lowest version it allows on PCRE2.
 Note: PCRE2 10.32, 10.33 and 10.35 are judged with the PCRE2 10.39 rules, the oldest this library knows in full.
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1332:13
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1337:13
     → #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
    WARN  Flag 'm' is useless: the pattern contains no ^ or $ anchor.
    WARN  Concatenated quantifiers "\s?" at offset 41 and "[^{]+" can be optimized: one character set is a subset of the
@@ -28093,12 +28089,12 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:1332:13
        - #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isumU
        + #@media\s+(?:only\s)?(?:[\s{(]|screen|all)\s?[^{]+{.*}\s*}\s*#isuU
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3021:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3026:25
     → /^(?:\\u|U\+|)([a-zA-Z0-9]{4,6})$/
    WARN  Alternation in group "(?:\\u|U\+|)" has an empty alternative at offset 12.
        ↳ Use a quantifier (e.g., "?") if the empty string should be allowed.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3925:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3931:25
     → /<\/?\w+(?:(?:\s+\w+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -28123,7 +28119,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3925:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3932:25
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3938:25
     → /<\/?[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:(?:\s+[\w\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2BFF}\x{3030}\x{303D}\x{3297}\x{3299}\x{FE0F}\x{1F000}-\x{1FAFF}\x{E0020}-\x{E007F}]+(?:\s*=\s*(?:".*?"|'.*?'|[^'">\s]+))?)*\s*|\s*)\/?>/u
    FAIL  Exponential backtracking (proven). Severity: CRITICAL, confidence: HIGH.
        ↳ Attack: "<0" . " 0=\"\" 0=\"\"" x n . "!>"
@@ -28148,7 +28144,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3932:25
        ↳ Consider atomic groups (?>...) or possessive quantifiers — verify the rewrite still matches everything you
          need.
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3974:22
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3980:22
     → /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -28156,7 +28152,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3974:22
        - /^(?:http(?:s)?:\/\/).*?(?:\.localhost)/iu
        + /^(?:https?:\/\/).*?\.localhost/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3981:18
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3987:18
     → /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
    ↳ via $regex
    WARN  Redundant non-capturing group "(?:s)" at offset 8; it can be removed without changing behavior.
@@ -28164,7 +28160,7 @@ corpus/voku/portable-utf8/src/voku/helper/UTF8.php:3981:18
        - /^(?:http(?:s)?:\/\/)(?:[\p{L}0-9][\p{L}0-9_-]*(?:\.[\p{L}0-9][\p{L}0-9_-]*))(?:\d+)?(?:\/\.*)?/iu
        + /^(?:https?:\/\/)(?:[\p{L}0-9][\p{L}0-9_\-]*(?:\.[\p{L}0-9][\p{L}0-9_\-]*))(?:\d+)?(?:\/\.*)?/iu
 
-corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5470:39
+corpus/voku/portable-utf8/src/voku/helper/UTF8.php:5539:39
     → #/\r\n|\r|\n|<br.*/?>#isU
    WARN  Concatenated quantifiers ".*" and "/?" at offset 13 can be optimized: one character set is a subset of the
        other.
