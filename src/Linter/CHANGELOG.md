@@ -6,6 +6,15 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * A package Composer links from a path repository is read for the
+   functions marked `#[RegexPattern]` at what Composer autoloads from it,
+   the `psr-4`, `psr-0`, `classmap` and `files` of its `autoload`, without
+   what `exclude-from-classmap` leaves out: an application whose `vendor/`
+   links a whole repository no longer reads its tests, its tools, the
+   libraries it is developed with and every other working file before it
+   lints. A linked directory with no `composer.json` is still read whole,
+   except the Composer installations inside it; one that a package installed
+   in `vendor/` ships is still read.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

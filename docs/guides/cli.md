@@ -1310,8 +1310,18 @@ configured, `regex lint $(git diff --name-only)`
 still knows a helper declared in a project file it does not lint. The
 `vendor/` and the `regex.json` used are those of the directory the lint runs
 from. A declaration file or directory that cannot be read, or a file too
-large for `memory_limit`, is skipped silently; a package Composer links into
-`vendor/` from a path repository is read through its symlink.
+large for `memory_limit`, is skipped silently.
+
+A package Composer links into `vendor/` from a path repository is read
+through its symlink, for what Composer autoloads from it: the `psr-4`,
+`psr-0` and `classmap` paths and the `files` of the `autoload` section of its
+own `composer.json`, without what `exclude-from-classmap` leaves out. Its
+`autoload-dev`, its tests, tools and other working files are not read, so an
+application linking a whole repository reads its library code only. A
+`composer.json` with no `autoload` gives nothing to read. A linked directory
+with no `composer.json` is read whole, except the dependencies Composer
+installed inside it, in its own `vendor/` or a tool's: the application's
+`vendor/` holds the ones it runs.
 
 When several declarations name one function, a configured spec
 (`--pattern-function`, `extraction.functions`) always wins over a declaration

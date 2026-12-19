@@ -16,6 +16,7 @@ namespace PHPRegex\Linter;
 use PHPRegex\Linter\Config\TargetConstraint;
 use PHPRegex\Linter\Exception\LintException;
 use PHPRegex\Linter\Extraction\ArgumentAwareInterface;
+use PHPRegex\Linter\Extraction\AutoloadPaths;
 use PHPRegex\Linter\Extraction\ExtractorInterface;
 use PHPRegex\Linter\Extraction\IgnoreMarker;
 use PHPRegex\Linter\Extraction\InlineIgnores;
@@ -385,6 +386,19 @@ final class PatternExtractor
      * directory once, so a symlink loop ends. A linted directory is not
      * entered: the lint's own walk listed its files.
      *
+     * A linked package gives what Composer autoloads from it, as from any
+     * dependency: the paths of the "autoload" of its composer.json, without
+     * what "exclude-from-classmap" leaves out; its "autoload-dev" and the
+     * rest of the working copy are not read. A linked directory with no
+     * composer.json that is a JSON object is read whole. Either way, the
+     * Composer installations a linked directory holds (its vendor/, the
+     * vendor/ of a tool it installs apart) are what it is developed with:
+     * the application installs its dependencies in its own vendor/, so they
+     * are not read. One that a package installed in vendor/ ships is read,
+     * as that package's code loads it. Every directory reached without a
+     * link is walked before those reached through one, so a directory both
+     * reach is read whichever comes first.
+     *
      * @param array<string>       $roots
      * @param array<string, true> $linted the real path of each linted directory
      *
@@ -394,6 +408,8 @@ final class PatternExtractor
     {
         $files = [];
         $visited = $linted;
+        $packages = [];
+        $loaded = [];
         foreach ($roots as $root) {
             if (!is_dir($root)) {
                 array_push($files, ...$this->collectPhpFiles([$root], []));
@@ -401,31 +417,114 @@ final class PatternExtractor
                 continue;
             }
 
-            $pending = [rtrim(Path::fromHost($root), '/')];
-            while ([] !== $pending) {
-                $directory = array_pop($pending);
+            // Each directory reached without a link, with the real path it
+            // has unless it is a link: a link, a junction on Windows as a
+            // symlink, resolves elsewhere. Each path reached through one,
+            // with the package whose autoload paths it is.
+            $direct = [[rtrim(Path::fromHost($root), '/'), null]];
+            $throughLink = [];
+            while ([] !== $direct || [] !== $throughLink) {
+                if ([] !== $direct) {
+                    [$directory, $unlinked] = array_pop($direct);
+                    $package = null;
+                    $linked = false;
+                } else {
+                    [$directory, $package] = array_pop($throughLink);
+                    $unlinked = null;
+                    $linked = true;
+                }
+
                 $real = realpath($directory);
-                $entries = false === $real || isset($visited[$real]) ? false : @scandir($directory);
+                if (null !== $unlinked && $real !== $unlinked) {
+                    if (false !== $real && !isset($packages[$real])) {
+                        $packages[$real] = true;
+                        $package = AutoloadPaths::of($directory);
+                        foreach (null === $package ? [$directory] : $package->paths as $path) {
+                            $throughLink[] = [$path, $package];
+                        }
+                        array_push($loaded, ...(null === $package ? [] : $package->files));
+                    }
+
+                    continue;
+                }
+
+                if ($linked && null !== $package && $package->excludes($directory)) {
+                    continue;
+                }
+
+                if ($linked && false !== $real && is_file($directory)) {
+                    $loaded[] = $directory;
+
+                    continue;
+                }
+
+                $entries = false === $real || isset($visited[$real]) || ($linked && self::isComposerInstallation($directory)) ? false : @scandir($directory);
                 if (false === $entries) {
                     continue;
                 }
 
                 $visited[(string) $real] = true;
+                $parent = rtrim((string) $real, \DIRECTORY_SEPARATOR);
                 foreach ($entries as $entry) {
                     $path = $directory.'/'.$entry;
                     if ('.' === $entry || '..' === $entry) {
                         continue;
                     }
                     if (is_dir($path)) {
-                        $pending[] = $path;
-                    } elseif (str_ends_with($entry, '.php') && !$this->isTemplateFile($entry) && is_file($path)) {
+                        if ($linked) {
+                            $throughLink[] = [$path, $package];
+                        } else {
+                            $direct[] = [$path, $parent.\DIRECTORY_SEPARATOR.$entry];
+                        }
+                    } elseif (str_ends_with($entry, '.php') && !$this->isTemplateFile($entry) && is_file($path) && !($linked && null !== $package && $package->excludes($path))) {
                         $files[] = $path;
                     }
                 }
             }
         }
 
+        return [...$files, ...self::notListed($loaded, $files)];
+    }
+
+    /**
+     * The files a linked package names one by one, those the walk did not
+     * list already, each once.
+     *
+     * @param list<string> $loaded
+     * @param list<string> $listed
+     *
+     * @return list<string>
+     */
+    private static function notListed(array $loaded, array $listed): array
+    {
+        if ([] === $loaded) {
+            return [];
+        }
+
+        $seen = [];
+        foreach ($listed as $file) {
+            $seen[realpath($file) ?: $file] = true;
+        }
+
+        $files = [];
+        foreach ($loaded as $file) {
+            $real = realpath($file);
+            if (false !== $real && is_file($real) && !isset($seen[$real])) {
+                $seen[$real] = true;
+                $files[] = $file;
+            }
+        }
+
         return $files;
+    }
+
+    /**
+     * Whether a directory holds what Composer installs: the list of the
+     * packages it installed there.
+     */
+    private static function isComposerInstallation(string $directory): bool
+    {
+        return is_file($directory.'/composer/installed.json');
     }
 
     /**
