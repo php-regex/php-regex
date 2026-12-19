@@ -18,7 +18,7 @@ anchor, a lookaround or another test that can fail: in `/a+?b*/` on `aab`, `a+?`
 `a`, `b*` matches nothing after it, and the match is `a`. A `$`, a `\b` or a lookahead after
 the suffix lets the quantifier take more, and the rule stays silent.
 Under `/U` the message says where the laziness comes from:
-`Quantifier "+" is lazy under the U flag and ends the pattern, so it always matches its minimum.`
+`Quantifier "+" in "a+" at offset 0 is lazy under the U flag and ends the pattern, so it always matches its minimum.`, here for `/a+/U`.
 
 A quantifier inside a group that a subroutine call runs again (`(?1)`, `(?&name)`) is not
 reported: where the call stands, something may follow it. In `/(?1)x(a+?)/`, the call takes

@@ -57,19 +57,19 @@ final class RedundantLookaroundTest extends TestCase
      */
     public static function provideInlinableLookarounds(): iterable
     {
-        yield 'a lookahead ending a lookahead' => ['pattern' => '/(?=a(?=b))/', 'rewrite' => '/(?=ab)/', 'message' => '"(?=b)" ends a lookahead, which can hold its body: "(?=ab)" asserts the same.', 'hint' => 'Write "(?=ab)".'];
-        yield 'a lookahead ending a negative lookahead' => ['pattern' => '/(?!a(?=b))/', 'rewrite' => '/(?!ab)/', 'message' => '"(?=b)" ends a lookahead, which can hold its body: "(?!ab)" asserts the same.', 'hint' => 'Write "(?!ab)".'];
-        yield 'a lookbehind starting a lookbehind' => ['pattern' => '/(?<=(?<=a)b)/', 'rewrite' => '/(?<=ab)/', 'message' => '"(?<=a)" starts a lookbehind, which can hold its body: "(?<=ab)" asserts the same.', 'hint' => 'Write "(?<=ab)".'];
-        yield 'a lookbehind starting a negative lookbehind' => ['pattern' => '/(?<!(?<=a)b)/', 'rewrite' => '/(?<!ab)/', 'message' => '"(?<=a)" starts a lookbehind, which can hold its body: "(?<!ab)" asserts the same.', 'hint' => 'Write "(?<!ab)".'];
-        yield 'a body of alternatives, kept as a group' => ['pattern' => '/(?=a(?=b|c))/', 'rewrite' => '/(?=a(?:b|c))/', 'message' => '"(?=b|c)" ends a lookahead, which can hold its body: "(?=a(?:b|c))" asserts the same.', 'hint' => 'Write "(?=a(?:b|c))".'];
-        yield 'the whole body of a lookahead' => ['pattern' => '/x(?=(?=b))/', 'rewrite' => '/x(?=b)/', 'message' => '"(?=b)" ends a lookahead, which can hold its body: "(?=b)" asserts the same.', 'hint' => 'Write "(?=b)".'];
-        yield 'the end of one alternative' => ['pattern' => '/(?=x|a(?=b))./', 'rewrite' => '/(?=x|ab)./', 'message' => '"(?=b)" ends a lookahead, which can hold its body: "(?=x|ab)" asserts the same.', 'hint' => 'Write "(?=x|ab)".'];
-        yield 'the start of one alternative' => ['pattern' => '/(?<=(?<=a)b|cd)/', 'rewrite' => '/(?<=ab|cd)/', 'message' => '"(?<=a)" starts a lookbehind, which can hold its body: "(?<=ab|cd)" asserts the same.', 'hint' => 'Write "(?<=ab|cd)".'];
+        yield 'a lookahead ending a lookahead' => ['pattern' => '/(?=a(?=b))/', 'rewrite' => '/(?=ab)/', 'message' => '"(?=b)" at offset 4 ends a lookahead, which can hold its body: "(?=ab)" asserts the same.', 'hint' => 'Write "(?=ab)".'];
+        yield 'a lookahead ending a negative lookahead' => ['pattern' => '/(?!a(?=b))/', 'rewrite' => '/(?!ab)/', 'message' => '"(?=b)" at offset 4 ends a lookahead, which can hold its body: "(?!ab)" asserts the same.', 'hint' => 'Write "(?!ab)".'];
+        yield 'a lookbehind starting a lookbehind' => ['pattern' => '/(?<=(?<=a)b)/', 'rewrite' => '/(?<=ab)/', 'message' => '"(?<=a)" at offset 4 starts a lookbehind, which can hold its body: "(?<=ab)" asserts the same.', 'hint' => 'Write "(?<=ab)".'];
+        yield 'a lookbehind starting a negative lookbehind' => ['pattern' => '/(?<!(?<=a)b)/', 'rewrite' => '/(?<!ab)/', 'message' => '"(?<=a)" at offset 4 starts a lookbehind, which can hold its body: "(?<!ab)" asserts the same.', 'hint' => 'Write "(?<!ab)".'];
+        yield 'a body of alternatives, kept as a group' => ['pattern' => '/(?=a(?=b|c))/', 'rewrite' => '/(?=a(?:b|c))/', 'message' => '"(?=b|c)" at offset 4 ends a lookahead, which can hold its body: "(?=a(?:b|c))" asserts the same.', 'hint' => 'Write "(?=a(?:b|c))".'];
+        yield 'the whole body of a lookahead' => ['pattern' => '/x(?=(?=b))/', 'rewrite' => '/x(?=b)/', 'message' => '"(?=b)" at offset 4 ends a lookahead, which can hold its body: "(?=b)" asserts the same.', 'hint' => 'Write "(?=b)".'];
+        yield 'the end of one alternative' => ['pattern' => '/(?=x|a(?=b))./', 'rewrite' => '/(?=x|ab)./', 'message' => '"(?=b)" at offset 6 ends a lookahead, which can hold its body: "(?=x|ab)" asserts the same.', 'hint' => 'Write "(?=x|ab)".'];
+        yield 'the start of one alternative' => ['pattern' => '/(?<=(?<=a)b|cd)/', 'rewrite' => '/(?<=ab|cd)/', 'message' => '"(?<=a)" at offset 4 starts a lookbehind, which can hold its body: "(?<=ab|cd)" asserts the same.', 'hint' => 'Write "(?<=ab|cd)".'];
         // An option set in the body would reach what follows it: the group
         // keeps it in.
-        yield 'an option setting kept as a group' => ['pattern' => '/(?<=(?<=(?i)a)b)/', 'rewrite' => '/(?<=(?:(?i)a)b)/', 'message' => '"(?<=(?i)a)" starts a lookbehind, which can hold its body: "(?<=(?:(?i)a)b)" asserts the same.', 'hint' => 'Write "(?<=(?:(?i)a)b)".'];
-        yield 'a capture in the body' => ['pattern' => '/(?=a(?=(b)))/', 'rewrite' => '/(?=a(b))/', 'message' => '"(?=(b))" ends a lookahead, which can hold its body: "(?=a(b))" asserts the same.', 'hint' => 'Write "(?=a(b))".'];
-        yield 'a comment after the lookahead' => ['pattern' => '/(?=a(?=b)(?#c))/', 'rewrite' => '/(?=ab(?#c))/', 'message' => '"(?=b)" ends a lookahead, which can hold its body: "(?=ab(?#c))" asserts the same.', 'hint' => 'Write "(?=ab(?#c))".'];
+        yield 'an option setting kept as a group' => ['pattern' => '/(?<=(?<=(?i)a)b)/', 'rewrite' => '/(?<=(?:(?i)a)b)/', 'message' => '"(?<=(?i)a)" at offset 4 starts a lookbehind, which can hold its body: "(?<=(?:(?i)a)b)" asserts the same.', 'hint' => 'Write "(?<=(?:(?i)a)b)".'];
+        yield 'a capture in the body' => ['pattern' => '/(?=a(?=(b)))/', 'rewrite' => '/(?=a(b))/', 'message' => '"(?=(b))" at offset 4 ends a lookahead, which can hold its body: "(?=a(b))" asserts the same.', 'hint' => 'Write "(?=a(b))".'];
+        yield 'a comment after the lookahead' => ['pattern' => '/(?=a(?=b)(?#c))/', 'rewrite' => '/(?=ab(?#c))/', 'message' => '"(?=b)" at offset 4 ends a lookahead, which can hold its body: "(?=ab(?#c))" asserts the same.', 'hint' => 'Write "(?=ab(?#c))".'];
     }
 
     #[Test]

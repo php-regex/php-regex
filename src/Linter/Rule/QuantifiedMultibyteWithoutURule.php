@@ -59,10 +59,11 @@ final class QuantifiedMultibyteWithoutURule extends AbstractLintRule
                 continue;
             }
 
-            $violations[] = new RuleViolation(
+            $violations[] = RuleViolation::at(
                 self::ID,
-                \sprintf('Quantifier "%s" repeats only the last byte of "%s" without /u.', $quantifier->quantifier, $character),
+                \sprintf('Quantifier "%s" repeats only the last byte of "%s"', $quantifier->quantifier, $character),
                 $quantifier->getStartPosition(),
+                ' without /u.',
                 \sprintf('Add the /u flag, or group the character: (?:%s)%s.', $character, $quantifier->quantifier),
                 LintSeverity::Error,
                 end: $quantifier->getEndPosition(),

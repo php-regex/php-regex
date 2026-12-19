@@ -84,10 +84,11 @@ final class SingleCharClassRule extends AbstractLintRule
             return [];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Character class "%s" holds one character, which reads the same without the class.', LanguageQuestions::text($node, $context)),
+            \sprintf('Character class "%s"', LanguageQuestions::text($node, $context)),
             $node->getStartPosition(),
+            ' holds one character, which reads the same without the class.',
             \sprintf('Write "%s" instead.', $written),
             LintSeverity::Style,
             end: $node->getEndPosition(),

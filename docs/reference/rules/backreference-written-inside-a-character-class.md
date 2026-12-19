@@ -16,7 +16,7 @@ rule_ids:
 **Example** (real `regex lint` output):
 ```
       → /(a)[\1]/
-    WARN Suspicious \1 inside character class: this is octal (\x01), not a backreference to group 1.
+    WARN Suspicious \1 at offset 4 inside character class: this is octal (\x01), not a backreference to group 1.
          ↳ Backreferences do not work inside character classes. If you intended to match the same text as group 1, move
            the check outside the class.
 ```

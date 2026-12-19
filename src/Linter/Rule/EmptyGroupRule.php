@@ -65,10 +65,11 @@ final class EmptyGroupRule extends AbstractLintRule
 
         $written = GroupType::Atomic === $node->type ? '(?>)' : '(?:)';
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Empty group "%s" matches nothing and changes nothing.', $written),
+            \sprintf('Empty group "%s"', $written),
             $node->getStartPosition(),
+            ' matches nothing and changes nothing.',
             'Remove the group.',
             end: $node->getEndPosition(),
         )];

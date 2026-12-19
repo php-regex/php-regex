@@ -26,7 +26,7 @@ body holds alternatives, which nested in the outer body would need PCRE2 10.43 w
 lengths differ. A style rule: turn it on with `"lookaround.redundant": true` under
 `checks.lint.rules`.
 
-**Message:** `"(?=b)" ends a lookahead, which can hold its body: "(?=ab)" asserts the same.`
+**Message:** `"(?=b)" at offset N ends a lookahead, which can hold its body: "(?=ab)" asserts the same.`, where N is the offset of the inner lookaround in the pattern, 4 in `/(?=a(?=b))/`
 
 **Example:**
 ```php

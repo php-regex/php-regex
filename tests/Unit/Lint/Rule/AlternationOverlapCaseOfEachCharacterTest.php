@@ -61,19 +61,19 @@ final class AlternationOverlapCaseOfEachCharacterTest extends TestCase
             'branches' => ['abC', 'ab(?i)c'],
             'flags' => '',
             'starting' => ['abC' => [0, 1], 'abc' => [1]],
-            'message' => 'Alternation branches "abC" and "abc" overlap.',
+            'message' => 'Alternation at offset 3 has branches "abC" and "abc" that overlap.',
         ];
         yield 'letters read caselessly past the first, under u' => [
             'branches' => ['aBC', 'a(?i)bc'],
             'flags' => 'u',
             'starting' => ['aBC' => [0, 1], 'abc' => [1]],
-            'message' => 'Alternation branches "aBC" and "abc" overlap.',
+            'message' => 'Alternation at offset 3 has branches "aBC" and "abc" that overlap.',
         ];
         yield 'a letter read caselessly beside another of the same first byte, under u' => [
             'branches' => ['aé', 'a(?i:ö)', 'aéx'],
             'flags' => 'u',
             'starting' => ['aéx' => [0, 2], 'aö' => [1], 'aÖ' => [1]],
-            'message' => 'Alternation branches "aé" and "aéx" overlap.',
+            'message' => 'Alternation at offset 3 has branches "aé" and "aéx" that overlap.',
         ];
     }
 

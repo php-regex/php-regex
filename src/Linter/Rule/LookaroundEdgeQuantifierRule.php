@@ -154,15 +154,11 @@ final class LookaroundEdgeQuantifierRule extends AbstractLintRule
         $written = LanguageQuestions::text($lookaround, $context);
         $asserted = substr($written, 0, $start - $groupStart).$minimum.substr($written, $end - $groupStart);
 
-        return new RuleViolation(
+        return RuleViolation::at(
             self::ID,
-            \sprintf(
-                '"%s" %s: only its minimum is ever checked, "%s" asserts the same.',
-                LanguageQuestions::text($repeat, $context),
-                $behind ? 'starts a lookbehind' : 'ends a lookahead',
-                $asserted,
-            ),
+            \sprintf('"%s"', LanguageQuestions::text($repeat, $context)),
             $start,
+            \sprintf(' %s: only its minimum is ever checked, "%s" asserts the same.', $behind ? 'starts a lookbehind' : 'ends a lookahead', $asserted),
             \sprintf('Write "%s".', $asserted),
             LintSeverity::Perf,
             $end,

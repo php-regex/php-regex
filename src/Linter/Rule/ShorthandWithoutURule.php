@@ -48,10 +48,11 @@ final class ShorthandWithoutURule extends AbstractLintRule
             return [];
         }
 
-        return [new RuleViolation(
+        return [RuleViolation::at(
             self::ID,
-            \sprintf('Shorthand "\\%s" matches only ASCII without /u flag.', $node->value),
+            \sprintf('Shorthand "\\%s"', $node->value),
             $node->startPosition,
+            ' matches only ASCII without /u flag.',
             'Add /u flag for Unicode support, or use \\p{L} for letters.',
             LintSeverity::Style,
             end: $node->getEndPosition(),

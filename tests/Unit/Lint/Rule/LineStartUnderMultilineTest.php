@@ -140,7 +140,8 @@ final class LineStartUnderMultilineTest extends TestCase
         $linter = new PatternLinter();
         $issues = $linter->analyze(Regex::create(['cache' => null])->parse($pattern));
 
-        return array_map(static fn ($issue): string => $issue->message, $issues);
+        // The reason of each finding, without where it stands.
+        return array_map(static fn ($issue): string => $issue->messageWithoutOffset ?? $issue->message, $issues);
     }
 
     /**

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\Linter\Rule;
 
 use PHPRegex\Explain\Highlighter\TokenText;
+use PHPRegex\Linter\Rule\Support\FlagScope;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Node\AlternationNode;
 use PHPRegex\Parser\Node\BackrefNode;
@@ -54,8 +55,12 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
         }
 
         $seen = [];
+        $issues = [];
+        // A standalone setting in a branch holds for the branches after it:
+        // a branch is read with the flags in effect where it starts.
+        $flags = $context->flagsAtEachChild($node);
 
-        foreach ($node->alternatives as $alt) {
+        foreach ($node->alternatives as $index => $alt) {
             if (NodePredicates::isSyntacticallyEmptyAlternative($alt)) {
                 continue;
             }
@@ -66,7 +71,10 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
 
             $compiler = PatternPrinter::asWritten();
             $signature = $alt->accept($compiler);
-            if (isset($seen[$signature])) {
+            $read = self::flagsItReadsWith($alt, $flags[$index] ?? '')."\0".$signature;
+            // Each branch written again, and read with the same flags, is
+            // reported where it stands.
+            if (isset($seen[$read])) {
                 // The branch as written, a piece of the body spelled in the
                 // pattern's mode, never read again as a pattern; the printed
                 // form when the body is unknown.
@@ -74,19 +82,40 @@ final class DuplicateDisjunctionRule extends AbstractLintRule
                 $written = substr($context->pattern->source, $start, $alt->getEndPosition() - $start);
                 $display = TokenText::line('' !== $written ? $written : $signature, $context->pattern->unicodeMode);
 
-                return [new RuleViolation(
+                $issues[] = RuleViolation::at(
                     self::ID,
-                    \sprintf('Duplicate alternation branch "%s".', $display),
+                    \sprintf('Duplicate alternation branch "%s"', $display),
                     $alt->getStartPosition(),
+                    '.',
                     'Remove the redundant alternative.',
                     end: $alt->getEndPosition(),
-                )];
+                );
+
+                continue;
             }
 
-            $seen[$signature] = true;
+            $seen[$read] = true;
         }
 
-        return [];
+        return $issues;
+    }
+
+    /**
+     * The flags a branch reads its first item with: those in effect where
+     * it starts, changed by the standalone settings written at its head,
+     * so "(?x)a" reads the same after a branch that sets x as before it.
+     */
+    private static function flagsItReadsWith(NodeInterface $alt, string $flags): string
+    {
+        foreach ($alt instanceof SequenceNode ? $alt->children : [$alt] as $child) {
+            if (!NodePredicates::isStandaloneInlineFlagsGroup($child)) {
+                break;
+            }
+
+            $flags = FlagScope::flagsAfter($child, $flags);
+        }
+
+        return $flags;
     }
 
     private function alternativeHasCapturingGroupOrBackref(NodeInterface $node): bool

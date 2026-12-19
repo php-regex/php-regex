@@ -127,12 +127,15 @@ final class ImpossibleLookaroundRule extends AbstractLintRule
 
         $written = LanguageQuestions::text($node, $context);
 
-        return [new RuleViolation(
+        $positive = GroupType::LookaheadPositive === $node->type;
+
+        return [RuleViolation::at(
             self::ID,
-            GroupType::LookaheadPositive === $node->type
-                ? \sprintf('Lookahead "%s" asks for what the pattern after it can never read: the pattern can never match through here.', $written)
-                : \sprintf('Negative lookahead "%s" forbids whatever the pattern after it reads: the pattern can never match through here.', $written),
+            \sprintf($positive ? 'Lookahead "%s"' : 'Negative lookahead "%s"', $written),
             $node->getStartPosition(),
+            $positive
+                ? ' asks for what the pattern after it can never read: the pattern can never match through here.'
+                : ' forbids whatever the pattern after it reads: the pattern can never match through here.',
             'Fix the lookahead or what follows it, or remove the branch.',
             end: $node->getEndPosition(),
         )];
