@@ -211,7 +211,7 @@ final class RegexPatternRule implements Rule
         $constantSubject = null !== $subjectArg && $scope->getType($subjectArg)->isConstantValue()->yes();
 
         if ('preg_replace_callback_array' === $functionName) {
-            return $this->processPregReplaceCallbackArray($patternArg, $scope, $node->getStartLine(), $functionName, $constantSubject, $everyMatch);
+            return $this->processPregReplaceCallbackArray($patternArg, $scope, $node->getStartLine(), $function, $constantSubject, $everyMatch);
         }
 
         // preg_match($pattern, $subject) alone, its result the only output.
@@ -238,7 +238,7 @@ final class RegexPatternRule implements Rule
             $pattern = (string) $pattern;
             $errors = array_merge(
                 $errors,
-                $this->checker->check($pattern, $node->getStartLine(), $scope, $this->formatSource($functionName), $constantSubject, $offset, $everyMatch),
+                $this->checker->check($pattern, $node->getStartLine(), $scope, $this->formatSource($functionName), $constantSubject, $offset, $everyMatch, $function->use),
             );
 
             if ($plainMatch) {
@@ -297,7 +297,7 @@ final class RegexPatternRule implements Rule
             foreach ($patterns as $pattern => $offset) {
                 $errors = array_merge(
                     $errors,
-                    $this->checker->check((string) $pattern, $node->getStartLine(), $scope, $this->formatSource($function->label), false, $offset, $everyMatch),
+                    $this->checker->check((string) $pattern, $node->getStartLine(), $scope, $this->formatSource($function->label), false, $offset, $everyMatch, $carrier->use),
                 );
             }
         }
@@ -519,7 +519,7 @@ final class RegexPatternRule implements Rule
     /**
      * @return array<IdentifierRuleError>
      */
-    private function processPregReplaceCallbackArray(Expr $map, Scope $scope, int $lineNumber, string $functionName, bool $constantSubject, ?string $everyMatch): array
+    private function processPregReplaceCallbackArray(Expr $map, Scope $scope, int $lineNumber, PatternFunction $function, bool $constantSubject, ?string $everyMatch): array
     {
         // The keys are the patterns, wherever the map is written: in the
         // call, in a variable or in a constant.
@@ -544,7 +544,7 @@ final class RegexPatternRule implements Rule
         foreach (array_values(array_unique($patterns)) as $pattern) {
             $errors = array_merge(
                 $errors,
-                $this->checker->check($pattern, $lineNumber, $scope, $this->formatSource($functionName), $constantSubject, $offsets[$pattern] ?? null, $everyMatch),
+                $this->checker->check($pattern, $lineNumber, $scope, $this->formatSource($function->label), $constantSubject, $offsets[$pattern] ?? null, $everyMatch, $function->use),
             );
         }
 

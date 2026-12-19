@@ -15,6 +15,7 @@ namespace PHPRegex\Tests\Unit\Lint\Rule;
 
 use PHPRegex\Linter\LintSeverity;
 use PHPRegex\Linter\PatternLinter;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\RuleViolation;
 use PHPRegex\Toolkit\Regex;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -509,19 +510,62 @@ final class AlternationPrecedenceRuleTest extends TestCase
     }
 
     /**
+     * A call that replaces or splits strips, or cuts at, either end: the
+     * two pieces are meant. A call that matches, or one of unknown use,
+     * reads them as a slip.
+     *
+     * @param list<string> $subjects
+     */
+    #[Test]
+    #[DataProvider('provideBranchesAnchoredOnOneSideEach')]
+    public function test_two_branches_anchored_on_one_side_each_are_left_alone_in_a_replacement_or_a_split(string $pattern, string $first, string $last, string $grouped, array $subjects): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: a replacement finds a piece to
+        // take out in each subject, through one anchor only; a split cuts
+        // it there.
+        foreach ($subjects as $subject) {
+            preg_replace_callback($pattern, static fn (): string => '', $subject, -1, $count);
+            $this->assertGreaterThanOrEqual(1, $count, $pattern.' on '.$subject);
+            $this->assertGreaterThan(1, \count(preg_split($pattern, $subject) ?: []), $pattern.' on '.$subject);
+        }
+
+        $this->assertNotInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Replace), $pattern);
+        $this->assertNotInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Split), $pattern);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Match), $pattern);
+        $this->assertInstanceOf(RuleViolation::class, $this->violation($pattern, PatternUse::Unknown), $pattern);
+    }
+
+    /**
+     * An alternative anchored on neither side matches anywhere: reported
+     * whatever the call does with the pattern.
+     */
+    #[Test]
+    public function test_a_bare_branch_is_reported_whatever_the_use(): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: "c" is taken out inside the subject.
+        $this->assertSame('xx', preg_replace('/^a|c|b$/', '', 'xcx'));
+
+        foreach (PatternUse::cases() as $use) {
+            $violation = $this->violation('/^a|c|b$/', $use);
+            $this->assertInstanceOf(RuleViolation::class, $violation, $use->name);
+            $this->assertSame('An anchor holds for its own alternative only: "c" matches anywhere in the subject.', $violation->message);
+        }
+    }
+
+    /**
      * @return array<RuleViolation>
      */
-    private function lint(string $pattern): array
+    private function lint(string $pattern, PatternUse $use = PatternUse::Unknown): array
     {
         $linter = new PatternLinter();
-        $issues = $linter->analyze(Regex::create()->parse($pattern));
+        $issues = $linter->analyze(Regex::create()->parse($pattern), $use);
 
         return $issues;
     }
 
-    private function violation(string $pattern): ?RuleViolation
+    private function violation(string $pattern, PatternUse $use = PatternUse::Unknown): ?RuleViolation
     {
-        foreach ($this->lint($pattern) as $violation) {
+        foreach ($this->lint($pattern, $use) as $violation) {
             if (self::ID === $violation->id) {
                 return $violation;
             }

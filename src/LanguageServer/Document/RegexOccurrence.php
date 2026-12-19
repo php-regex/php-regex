@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace PHPRegex\LanguageServer\Document;
 
 use PHPRegex\Linter\Config\TargetConstraint;
+use PHPRegex\Linter\PatternUse;
 
 /**
  * Represents a regex pattern occurrence in a document.
@@ -47,6 +48,8 @@ final class RegexOccurrence
      *                                                   first
      * @param list<string>          $everyMatchElsewhere the preg functions of the other calls that read the literal
      *                                                   and look for every match, each once, in the order of the calls
+     * @param PatternUse            $use                 what the call the extractor reads the literal at does with
+     *                                                   the pattern: match, replace or split
      */
     public function __construct(
         public readonly string $pattern,
@@ -60,6 +63,7 @@ final class RegexOccurrence
         public readonly ?string $writtenElsewhere = null,
         public readonly ?string $everyMatch = null,
         public readonly array $everyMatchElsewhere = [],
+        public readonly PatternUse $use = PatternUse::Unknown,
     ) {}
 
     /**

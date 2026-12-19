@@ -22,6 +22,7 @@ use PHPRegex\Linter\Extraction\PhpParserExtractionStrategy;
 use PHPRegex\Linter\Extraction\PregFunctions;
 use PHPRegex\Linter\Extraction\TokenBasedExtractionStrategy;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Tests\Support\TemporaryProject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -541,6 +542,41 @@ final class EveryMatchCallTest extends TestCase
     }
 
     /**
+     * The copies of an occurrence keep what its call does with the pattern.
+     */
+    #[Test]
+    public function test_the_copies_of_an_occurrence_keep_its_use(): void
+    {
+        $occurrence = new PatternOccurrence('/p/', 'file.php', 1, 'preg_split()', everyMatch: 'preg_split', use: PatternUse::Split);
+
+        $this->assertSame(PatternUse::Split, $occurrence->ignoredWhole()->use);
+        $this->assertSame(PatternUse::Split, $occurrence->analysed()->use);
+        $this->assertSame(PatternUse::Split, $occurrence->guardedBy(TargetConstraint::phpFrom(80200, null))->use);
+        $this->assertSame(PatternUse::Split, $occurrence->withEveryMatchElsewhere(['preg_replace'])->use);
+        $this->assertSame(PatternUse::Unknown, PatternOccurrence::found('/p/', 'file.php', 1)->use);
+    }
+
+    /**
+     * Each strategy names what the call does with the pattern.
+     */
+    #[Test]
+    public function test_extraction_names_what_the_call_does_with_the_pattern(): void
+    {
+        // Oracle, PHP 8.4 / PCRE2 10.49: the same pattern tests, strips and
+        // cuts the subject.
+        $this->assertSame(1, preg_match('/^<|>$/', '<a>'));
+        $this->assertSame('a', preg_replace('/^<|>$/', '', '<a>'));
+        $this->assertSame(['', 'a', ''], preg_split('/^<|>$/', '<a>'));
+
+        $code = "<?php\n\$s = 'x';\npreg_match('/m/', \$s);\npreg_replace('/r/', '', \$s);\npreg_split('/s/', \$s, 2);\n";
+        $expected = [['/m/', PatternUse::Match], ['/r/', PatternUse::Replace], ['/s/', PatternUse::Split]];
+        $this->assertSame($expected, $this->usesWith(new TokenBasedExtractionStrategy([], PatternFunctionRegistry::native()), $code));
+        if (class_exists(ParserFactory::class)) {
+            $this->assertSame($expected, $this->usesWith(new PhpParserExtractionStrategy([], PatternFunctionRegistry::native()), $code));
+        }
+    }
+
+    /**
      * How many matches the function makes with the probe on the subject,
      * under the limit when one is given: the oracle of the loop.
      */
@@ -628,6 +664,25 @@ final class EveryMatchCallTest extends TestCase
             $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
             $read[] = [$occurrence->pattern, $occurrence->everyMatch, $occurrence->everyMatchElsewhere];
         }
+
+        return $read;
+    }
+
+    /**
+     * The pattern and the use of each occurrence the strategy reads, in
+     * the order of the patterns.
+     *
+     * @return list<array{string, PatternUse}>
+     */
+    private function usesWith(ExtractorInterface $strategy, string $code): array
+    {
+        $directory = $this->makeProject(['subject.php' => $code]);
+        $read = [];
+        foreach ($strategy->extract([$directory.'/subject.php']) as $occurrence) {
+            $this->assertNull($occurrence->parserFallback, 'The parser refused the file: '.($occurrence->parserFallback ?? ''));
+            $read[] = [$occurrence->pattern, $occurrence->use];
+        }
+        usort($read, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
 
         return $read;
     }

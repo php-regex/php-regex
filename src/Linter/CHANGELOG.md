@@ -18,9 +18,16 @@ CHANGELOG
    `[\x00-\x1F]`, stay silent.
  * `regex.lint.anchor.alternationPrecedence` reports two alternatives
    anchored on one side each, `/^([12345]{1}\d{2})|([12345]{1}XX)$/`, which
-   matches `123abc` and `abc123XX`. It still leaves alone the trim idiom
-   `/^\s+|\s+$/`, whose two alternatives are the same piece apart from the
-   anchor.
+   matches `123abc` and `abc123XX`, where the call matches: `preg_match()`,
+   `preg_match_all()`, `preg_grep()` and the wrappers that test a subject,
+   or a call whose use is unknown. It leaves them alone where the call
+   replaces or splits (`preg_replace()`, `preg_replace_callback()`,
+   `preg_replace_callback_array()`, `preg_filter()`, `preg_split()` and
+   their wrappers), which strip, or cut at, either end as meant, and in
+   the trim idiom `/^\s+|\s+$/`, whose two alternatives are the same piece
+   apart from the anchor. `PatternLinter::analyze()` takes what the call
+   does with the pattern as a new `PatternUse`, `Unknown` when left out;
+   `regex lint`, PHPStan and the language server pass it.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

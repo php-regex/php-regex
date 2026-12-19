@@ -19,6 +19,7 @@ use PhpParser\Node\Scalar\String_;
 use PHPRegex\Linter\AnalysisService;
 use PHPRegex\Linter\Exception\UnsupportedTargetException;
 use PHPRegex\Linter\PatternOccurrence;
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\RuleCatalog;
 use PHPRegex\Optimizer\OptimizationResult;
 use PHPRegex\Optimizer\OptimizerOptions;
@@ -153,10 +154,11 @@ final class PatternChecker
      *                                holds it as written
      * @param string|null $everyMatch the preg function the call runs the pattern in when it looks for every
      *                                match, whose loop PHP retries after an empty match; null otherwise
+     * @param PatternUse  $use        what the call does with the pattern: match, replace or split
      *
      * @return array<IdentifierRuleError>
      */
-    public function check(string $pattern, int $lineNumber, Scope $scope, string $source, bool $constantSubject, ?int $fileOffset = null, ?string $everyMatch = null): array
+    public function check(string $pattern, int $lineNumber, Scope $scope, string $source, bool $constantSubject, ?int $fileOffset = null, ?string $everyMatch = null, PatternUse $use = PatternUse::Unknown): array
     {
         if (!$this->scope->judgesBeyondTheRunningEngine() && !$this->lintEnabled && !$this->redosEnabled && !$this->optimizationsEnabled && !$this->complexityEnabled) {
             return [];
@@ -200,6 +202,7 @@ final class PatternChecker
             $source,
             fileOffset: $fileOffset,
             everyMatch: $everyMatch,
+            use: $use,
         );
         $analysisService = $this->analysisAt($floor);
 

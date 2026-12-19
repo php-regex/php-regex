@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PHPRegex\Linter\Rule;
 
+use PHPRegex\Linter\PatternUse;
 use PHPRegex\Linter\Rule\Support\NodePredicates;
 use PHPRegex\Parser\Lexer;
 use PHPRegex\Parser\Node\AlternationNode;
@@ -35,7 +36,9 @@ use PHPRegex\Parser\Token\TokenType;
  * anchor and the last closes with one, "/^a|b$/", each piece free on its
  * other side. It leaves alone two such alternatives that are the same
  * piece written the same way apart from the anchor, as the trim idiom
- * "/^\s+|\s+$/".
+ * "/^\s+|\s+$/", and any two where the call replaces or splits: there
+ * "/^<|>$/" strips, or cuts at, either end as meant. Where the call
+ * matches, or is unknown, it speaks.
  *
  * An alternative is anchored when it opens with "^", "\A" or "\G", past
  * the options, verbs and comments before it, or closes with "$", "\z" or
@@ -123,8 +126,10 @@ final class AlternationPrecedenceRule extends AbstractLintRule
         }
 
         // With no bare alternative, the first opens with an anchor and the
-        // last closes with one: two pieces, each free on its other side.
-        if (null === $bare && (null === $start || null === $end)) {
+        // last closes with one: two pieces, each free on its other side, a
+        // slip where the pattern tests a subject; a replacement or a split
+        // strips, or cuts at, either end as meant.
+        if (null === $bare && (null === $start || null === $end || PatternUse::Replace === $context->pattern->use || PatternUse::Split === $context->pattern->use)) {
             return [];
         }
 
