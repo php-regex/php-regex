@@ -98,6 +98,8 @@ final class PatternLinter extends AbstractNodeVisitor
 
     private string $source = '';
 
+    private PatternUse $use = PatternUse::Unknown;
+
     /**
      * Per-run context shared with the lint rules: immutable pattern facts
      * plus the mutable traversal cursor (parents, alternation branches,
@@ -181,12 +183,16 @@ final class PatternLinter extends AbstractNodeVisitor
     /**
      * The findings of the rules on a pattern, read from the root of its
      * tree, as RegexParser::parse() gives it: the rules read the groups and
-     * the flags of the whole pattern.
+     * the flags of the whole pattern. $use says what the call holding the
+     * pattern does with it, which a rule may read: two alternatives
+     * anchored on one side each, "^<|>$", are a slip where the pattern
+     * tests a subject, and strip both ends where it replaces.
      *
      * @return list<RuleViolation>
      */
-    public function analyze(RegexNode $ast): array
+    public function analyze(RegexNode $ast, PatternUse $use = PatternUse::Unknown): array
     {
+        $this->use = $use;
         $ast->accept($this);
 
         return $this->issues;
@@ -521,6 +527,7 @@ final class PatternLinter extends AbstractNodeVisitor
                 $this->patternValue ?? '',
                 $this->unicodeMode,
                 $this->source,
+                $this->use,
             ),
             new GroupIndex(
                 $numbering->maxGroupNumber,

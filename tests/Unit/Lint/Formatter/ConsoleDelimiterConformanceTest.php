@@ -115,20 +115,20 @@ final class ConsoleDelimiterConformanceTest extends TestCase
 
     #[Test]
     #[DataProvider('provideLeadingWhitespace')]
-    public function test_is_extended_mode_pattern_skips_what_php_skips(string $lead): void
+    public function test_is_laid_out_skips_what_php_skips(string $lead): void
     {
-        $this->assertSame(1, preg_match($lead.'/a b/x', 'ab'));
+        $this->assertSame(1, preg_match($lead."/a\n b/x", 'ab'));
 
-        $this->assertTrue(self::invoke(self::formatter(), 'isExtendedModePattern', $lead.'/a b/x'));
+        $this->assertTrue(self::invoke(self::formatter(), 'isLaidOut', $lead."/a\n b/x"));
     }
 
     #[Test]
-    public function test_is_extended_mode_pattern_refuses_a_nul_byte(): void
+    public function test_is_laid_out_refuses_a_nul_byte(): void
     {
-        $pattern = self::nulByte().'/a b/x';
+        $pattern = self::nulByte()."/a\n b/x";
         $this->assertFalse(@preg_match($pattern, 'ab'));
 
-        $this->assertFalse(self::invoke(self::formatter(), 'isExtendedModePattern', $pattern));
+        $this->assertFalse(self::invoke(self::formatter(), 'isLaidOut', $pattern));
     }
 
     /**

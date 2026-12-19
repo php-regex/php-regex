@@ -239,10 +239,14 @@ final class LinterRulesTest extends TestCase
     }
 
     #[Test]
-    public function test_inline_flag_override_respects_preceding_inline_flag(): void
+    public function test_inline_flag_turned_off_after_a_preceding_inline_flag_is_no_override(): void
     {
-        $issues = $this->lint('/(?i)(?-i:foo)/');
-        $this->assertContains('regex.lint.flag.override', $issues);
+        // Oracle: no modifier is turned off, the flag reads as "(?i:…)".
+        $this->assertSame(1, preg_match('/(?i)X(?-i:foo)/', 'xfoo'));
+        $this->assertSame(0, preg_match('/(?i)X(?-i:foo)/', 'xFOO'));
+
+        $issues = $this->lint('/(?i)X(?-i:foo)/');
+        $this->assertNotContains('regex.lint.flag.override', $issues);
         $this->assertNotContains('regex.lint.flag.redundant', $issues);
     }
 
