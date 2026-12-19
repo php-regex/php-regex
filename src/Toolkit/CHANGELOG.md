@@ -44,3 +44,15 @@ CHANGELOG
    refuses, one edit away from a string it matches, and
    `Regex::generateNearMisses()` as many of those as asked for, no two
    alike. See the changelog of `php-regex/regex-generator`.
+ * The route conflict analysis of `regex:routes` lives in the toolkit, with
+   the report the Symfony commands print: both bridges map their routes to
+   one neutral shape, and the Symfony and the Laravel `regex:routes` find
+   the shadowed and overlapping routes alike, in the same lines, colours
+   and JSON section.
+ * The console commands colour an error line as the error output takes
+   colours, apart from the standard output: a terminal beside a redirected
+   file leaves the file free of escape sequences. An option given from
+   code is read as the command line gives it (a number as its digits, one
+   value of an option that takes several as a list of one), and one no
+   command line gives, a list where one value goes, a boolean, is a usage
+   error naming the option, exit code 2.

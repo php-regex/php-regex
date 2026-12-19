@@ -167,17 +167,17 @@ one.
 | `RegexParser\Automata\Unicode\CodePointHelper` | `PHPRegex\Automata\Unicode\CodePointHelper` |
 | `RegexParser\Bridge\PHPStan\RegexParserRule` | `PHPRegex\PHPStan\RegexPatternRule` |
 | `RegexParser\Bridge\Symfony\Analyzer\AnalysisContext` | `PHPRegex\Symfony\Analyzer\AnalysisContext` |
-| `RegexParser\Bridge\Symfony\Analyzer\AnalysisIssue` | `PHPRegex\Symfony\Analyzer\AnalysisIssue` |
-| `RegexParser\Bridge\Symfony\Analyzer\AnalysisNotice` | `PHPRegex\Symfony\Analyzer\AnalysisNotice` |
-| `RegexParser\Bridge\Symfony\Analyzer\AnalysisReport` | `PHPRegex\Symfony\Analyzer\SecurityReport` |
+| `RegexParser\Bridge\Symfony\Analyzer\AnalysisIssue` | `PHPRegex\Toolkit\Report\AnalysisIssue` |
+| `RegexParser\Bridge\Symfony\Analyzer\AnalysisNotice` | `PHPRegex\Toolkit\Report\AnalysisNotice` |
+| `RegexParser\Bridge\Symfony\Analyzer\AnalysisReport` | `PHPRegex\Toolkit\Report\SectionedReport` |
 | `RegexParser\Bridge\Symfony\Analyzer\AnalyzerInterface` | `PHPRegex\Symfony\Analyzer\AnalyzerInterface` |
-| `RegexParser\Bridge\Symfony\Analyzer\Formatter\ConsoleReportFormatter` | `PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter` |
-| `RegexParser\Bridge\Symfony\Analyzer\Formatter\JsonReportFormatter` | `PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter` |
-| `RegexParser\Bridge\Symfony\Analyzer\IssueDetail` | `PHPRegex\Symfony\Analyzer\IssueDetail` |
-| `RegexParser\Bridge\Symfony\Analyzer\ReportSection` | `PHPRegex\Symfony\Analyzer\ReportSection` |
+| `RegexParser\Bridge\Symfony\Analyzer\Formatter\ConsoleReportFormatter` | `PHPRegex\Toolkit\Report\ConsoleReportFormatter` |
+| `RegexParser\Bridge\Symfony\Analyzer\Formatter\JsonReportFormatter` | `PHPRegex\Toolkit\Report\JsonReportFormatter` |
+| `RegexParser\Bridge\Symfony\Analyzer\IssueDetail` | `PHPRegex\Toolkit\Report\IssueDetail` |
+| `RegexParser\Bridge\Symfony\Analyzer\ReportSection` | `PHPRegex\Toolkit\Report\ReportSection` |
 | `RegexParser\Bridge\Symfony\Analyzer\RoutesAnalyzer` | `PHPRegex\Symfony\Analyzer\RoutesAnalyzer` |
 | `RegexParser\Bridge\Symfony\Analyzer\SecurityAnalyzer` | `PHPRegex\Symfony\Analyzer\SecurityAnalyzer` |
-| `RegexParser\Bridge\Symfony\Analyzer\Severity` | `PHPRegex\Symfony\Analyzer\CheckOutcome` |
+| `RegexParser\Bridge\Symfony\Analyzer\Severity` | `PHPRegex\Toolkit\Report\CheckOutcome` |
 | `RegexParser\Bridge\Symfony\Command\CompareCommand` | `PHPRegex\Symfony\Command\CompareCommand` |
 | `RegexParser\Bridge\Symfony\Command\RegexAnalyzeCommand` | `PHPRegex\Symfony\Command\AnalyzeCommand` |
 | `RegexParser\Bridge\Symfony\Command\RegexLintCommand` | `PHPRegex\Symfony\Command\LintCommand` |
@@ -189,8 +189,8 @@ one.
 | `RegexParser\Bridge\Symfony\Output\SymfonyConsoleFormatter` | `PHPRegex\Linter\Formatter\ConsoleTagFormatter` |
 | `RegexParser\Bridge\Symfony\RegexParserBundle` | `PHPRegex\Symfony\PHPRegexSymfonyBundle` |
 | `RegexParser\Bridge\Symfony\Routing\RouteConflictAnalyzer` | `PHPRegex\Symfony\Routing\RouteConflictAnalyzer` |
-| `RegexParser\Bridge\Symfony\Routing\RouteConflictReport` | `PHPRegex\Symfony\Routing\RouteConflictReport` |
-| `RegexParser\Bridge\Symfony\Routing\RouteConflictSuggestionBuilder` | `PHPRegex\Symfony\Routing\RouteConflictSuggestionBuilder` |
+| `RegexParser\Bridge\Symfony\Routing\RouteConflictReport` | `PHPRegex\Toolkit\Routing\RouteConflictReport` |
+| `RegexParser\Bridge\Symfony\Routing\RouteConflictSuggestionBuilder` | `PHPRegex\Toolkit\Routing\RouteConflictSuggestionBuilder` |
 | `RegexParser\Bridge\Symfony\Routing\RouteRequirementNormalizer` | `PHPRegex\Symfony\Routing\RouteRequirementNormalizer` |
 | `RegexParser\Bridge\Symfony\Security\SecurityAccessControlAnalyzer` | `PHPRegex\Symfony\Security\SecurityAccessControlAnalyzer` |
 | `RegexParser\Bridge\Symfony\Security\SecurityAccessControlReport` | `PHPRegex\Symfony\Security\SecurityAccessControlReport` |
@@ -962,15 +962,17 @@ gone: import the new ones.
 
 `RegexParser\Bridge\Symfony\Analyzer\Severity` said `pass`, `warn`, `fail`
 and `critical` — the outcome of a check, not the severity of a lint issue,
-which is what `PHPRegex\Linter\LintSeverity` means. It is now `PHPRegex\Symfony\Analyzer\CheckOutcome`.
+which is what `PHPRegex\Linter\LintSeverity` means. It is now `PHPRegex\Toolkit\Report\CheckOutcome`.
 
 `RegexParser\Bridge\Symfony\Analyzer\AnalysisReport` is the sectioned
 report of the `regex:security` command and has nothing in common with
 `PHPRegex\Toolkit\AnalysisReport`, the result of `Regex::analyze()`. It is now
-`PHPRegex\Symfony\Analyzer\SecurityReport`.
+`PHPRegex\Toolkit\Report\SectionedReport`.
 
 Both are marked `@internal`; the commands that build them are the only
-callers.
+callers. They live in the toolkit, with the rest of the report the
+`regex:routes` commands of both bridges print and the route conflict
+analysis they share.
 
 #### The lint CLI command moved to the CLI namespace
 

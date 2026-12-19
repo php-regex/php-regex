@@ -1092,9 +1092,13 @@ The entries of `summary` and of `warnings`.
 ## Laravel Routes
 
 Laravel's `php artisan regex:routes --format=json` lists the routes that have
-a regex constraint, with `--validate` a verdict on each. It ships in
-`php-regex/regex-laravel` ([Laravel guide](../guides/laravel.md)). With
-`--validate`, the exit code is 1 when a constraint is invalid:
+a regex constraint, with `--validate` a verdict on each, and the routes an
+earlier route shadows, with `--show-overlaps` those it overlaps, in the
+section Symfony's `regex:routes` writes. It ships in
+`php-regex/regex-laravel` ([Laravel guide](../guides/laravel.md)). The exit
+code is 1 when a constraint is invalid (with `--validate`) or the section
+lists a route, 0 otherwise; an option it cannot use prints the
+[error envelope](#the-error-envelope), stage `usage`, and exits with 2:
 
 ```json
 {
@@ -1110,7 +1114,21 @@ a regex constraint, with `--validate` a verdict on each. It ships in
         }
     ],
     "issues": [],
-    "summary": {"total_routes": 1, "routes_with_constraints": 1, "total_issues": 0}
+    "summary": {"total_routes": 1, "routes_with_constraints": 1, "total_issues": 0},
+    "conflicts": {
+        "id": "routes",
+        "title": "Routes",
+        "meta": [
+            {"label": "Routes", "value": 1},
+            {"label": "Mode", "value": "Shadowed only"},
+            {"label": "Shadowed", "value": 0},
+            {"label": "Overlaps", "value": 0}
+        ],
+        "summary": [{"severity": "pass", "message": "No route conflicts detected."}],
+        "warnings": [],
+        "issues": [],
+        "suggestions": []
+    }
 }
 ```
 
@@ -1121,6 +1139,7 @@ a regex constraint, with `--validate` a verdict on each. It ships in
 | `routes` | list | Every route of the application, the objects below |
 | `issues` | list | One entry per invalid constraint, the objects below; empty without `--validate` |
 | `summary` | object | The counts below |
+| `conflicts` | object | The shadowed routes, and the overlapping ones under `--show-overlaps`, in the order the router tries the routes: a section as [Symfony's `regex:analyze`](#symfony-analyze) writes it, id `routes`, its `debug` rows under `-v` |
 
 ### Route: `laravel_routes.routes[]`
 

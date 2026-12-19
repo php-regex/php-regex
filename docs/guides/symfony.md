@@ -583,8 +583,16 @@ and check switches, and the commands that read one pattern a target
 project's. `regex:lint` takes the options of the Laravel package's command
 of the same name, under the same names and short forms. What stays the
 bundle's own: `regex:routes`, `regex:security`
-and `regex:analyze` read Symfony's router and security configuration, where
-Laravel's `regex:routes` lists and validates route constraints.
+and `regex:analyze` read Symfony's router and security configuration;
+Laravel's `regex:routes` finds the shadowed and overlapping routes with the
+same analysis, and also lists and validates route constraints. An option
+given from code, through an `ArrayInput`, is read as the command line gives
+it: a number as its digits (`'--jobs' => 4`), a single value of an option
+that takes several as a list of one; a list where one value goes, or a
+boolean, is refused with exit code 2 and a message naming the option
+(`The "--format" option takes a string, array given.`). An error line takes
+the colours of the error output it is written to, not those of the
+standard output.
 
 Their console reports print what the configuration holds, paths, roles,
 patterns and the attacks drawn from them, in display form: a line break, a

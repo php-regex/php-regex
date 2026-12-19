@@ -16,12 +16,13 @@ namespace PHPRegex\Symfony\Command;
 use PHPRegex\Linter\Console\ConsoleWriter;
 use PHPRegex\Parser\Json\JsonDocument;
 use PHPRegex\Symfony\Analyzer\AnalysisContext;
-use PHPRegex\Symfony\Analyzer\CheckOutcome;
-use PHPRegex\Symfony\Analyzer\Formatter\ConsoleReportFormatter;
-use PHPRegex\Symfony\Analyzer\Formatter\JsonReportFormatter;
-use PHPRegex\Symfony\Analyzer\SecurityReport;
 use PHPRegex\Symfony\Analyzer\ValidatorAnalyzer;
 use PHPRegex\Symfony\Validator\ValidatedClassLocator;
+use PHPRegex\Toolkit\Console\ConsoleIo;
+use PHPRegex\Toolkit\Report\CheckOutcome;
+use PHPRegex\Toolkit\Report\ConsoleReportFormatter;
+use PHPRegex\Toolkit\Report\JsonReportFormatter;
+use PHPRegex\Toolkit\Report\SectionedReport;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -85,6 +86,10 @@ final class ValidatorCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (null !== $refused = ConsoleIo::options($input, $this->getDefinition(), $output)) {
+            return $refused;
+        }
+
         $io = new SymfonyStyle($input, $output);
         $format = $input->getOption('format');
         $json = 'json' === $format;
@@ -108,7 +113,7 @@ final class ValidatorCommand extends Command
         /** @var list<string> $classes */
         $classes = array_values(array_filter((array) $input->getArgument('classes'), \is_string(...)));
         $context = new AnalysisContext($this->kernel?->getProjectDir() ?? (getcwd() ?: null), $this->kernel?->getEnvironment(), debug: $output->isVerbose());
-        $report = new SecurityReport((new ValidatorAnalyzer($this->locator, classes: $classes))->analyze($context));
+        $report = new SectionedReport((new ValidatorAnalyzer($this->locator, classes: $classes))->analyze($context));
 
         if ($json) {
             ConsoleWriter::document($output, $this->jsonFormatter->format($report, $context->debug));
