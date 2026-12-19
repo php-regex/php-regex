@@ -42,7 +42,7 @@ final class RouteTableReaderTest extends TestCase
     public function test_the_cached_routes_take_the_schemes_their_compiled_routes_hold(bool $compilesSchemes, string $cachedMatch, array $httpSchemes, array $secureSchemes): void
     {
         $container = new Container();
-        $router = $compilesSchemes ? new Router(new Dispatcher($container), $container) : self::routerCompilingNoScheme($container);
+        $router = self::routerCompiling($container, $compilesSchemes);
         $router->get('/users/{id}', ['http', 'uses' => static fn (): string => ''])->name('users.show');
         $router->get('/users/create', ['https', 'uses' => static fn (): string => ''])->name('users.create');
         $routes = $router->getRoutes();
@@ -70,12 +70,99 @@ final class RouteTableReaderTest extends TestCase
     }
 
     /**
-     * A router whose routes compile as Laravel's did before 13: with no
-     * scheme.
+     * Laravel 10 keys its list of routes by the last method and the path:
+     * a later route with that key takes the slot of the earlier one, which
+     * the list no longer holds. The router still tries each method in the
+     * order of its own table, where the later route answers GET in the
+     * place of the earlier one and POST after the route that takes it.
      */
-    private static function routerCompilingNoScheme(Container $container): Router
+    #[Test]
+    public function test_a_route_taking_the_slot_of_another_keeps_the_place_of_each_method(): void
     {
-        return new class(new Dispatcher($container), $container) extends Router {
+        $container = new Container();
+        $router = new Router(new Dispatcher($container), $container);
+        $collection = self::collectionKeyedByTheLastMethod();
+        $router->setRoutes($collection);
+        $router->get('/c', static fn (): string => '')->name('c.get');
+        $router->post('/{z}', static fn (): string => '')->name('any.post');
+        $router->match(['GET', 'POST'], '/c', static fn (): string => '')->name('c.both');
+
+        // Oracle: the list lost c.get, and the router answers GET in its
+        // place and POST after the route with a variable.
+        $this->assertSame(['c.both', 'any.post'], array_map(static fn (Route $route): ?string => $route->getName(), $collection->getRoutes()));
+        $this->assertSame('c.both', $collection->match(Request::create('/c'))->getName());
+        $this->assertSame('any.post', $collection->match(Request::create('/c', 'POST'))->getName());
+
+        $read = array_map(static fn (RouteDefinition $route): array => [$route->name, $route->methods], RouteTableReader::read($collection)->routes);
+        $this->assertSame([['c.both', ['GET', 'HEAD']], ['any.post', ['POST']], ['c.both', ['POST']]], $read);
+    }
+
+    /**
+     * Laravel 10 drops from its list a route whose last method and path a
+     * later route shares, though the table of its other methods keeps it:
+     * the router answers GET with it.
+     */
+    #[Test]
+    public function test_a_route_the_list_lost_is_read_from_the_table_of_its_methods(): void
+    {
+        $container = new Container();
+        $router = new Router(new Dispatcher($container), $container);
+        $collection = self::collectionKeyedByTheLastMethod();
+        $router->setRoutes($collection);
+        $router->get('/a', static fn (): string => '')->name('a.get');
+        $router->match(['POST', 'HEAD'], '/a', static fn (): string => '')->name('a.other');
+
+        // Oracle: the list holds a.other alone, and the router answers GET
+        // with a.get.
+        $this->assertSame(['a.other'], array_map(static fn (Route $route): ?string => $route->getName(), $collection->getRoutes()));
+        $this->assertSame('a.get', $collection->match(Request::create('/a'))->getName());
+        $this->assertSame('a.other', $collection->match(Request::create('/a', 'HEAD'))->getName());
+
+        $read = array_map(static fn (RouteDefinition $route): array => [$route->name, $route->methods], RouteTableReader::read($collection)->routes);
+        $this->assertSame([['a.other', ['POST', 'HEAD']], ['a.get', ['GET']]], $read);
+    }
+
+    /**
+     * A collection keyed as Laravel 10 keys its list: by the last method
+     * of a route and its path.
+     */
+    private static function collectionKeyedByTheLastMethod(): RouteCollection
+    {
+        return new class extends RouteCollection {
+            /**
+             * @param Route $route
+             */
+            protected function addToCollections($route): void
+            {
+                $domainAndUri = ($route->getDomain() ?? '').$route->uri();
+                $last = '';
+                foreach ($route->methods() as $method) {
+                    if (\is_string($method)) {
+                        $table = $this->routes[$method] ?? [];
+                        $table = \is_array($table) ? $table : [];
+                        $table[$domainAndUri] = $route;
+                        $this->routes[$method] = $table;
+                        $last = $method;
+                    }
+                }
+                $this->allRoutes[$last.$domainAndUri] = $route;
+            }
+        };
+    }
+
+    /**
+     * A router whose routes compile as Laravel 13 does, with the scheme of
+     * an http or a secure route, or as Laravel did before, with none: the
+     * test reads both whatever release is installed.
+     */
+    private static function routerCompiling(Container $container, bool $compilesSchemes): Router
+    {
+        return new class($compilesSchemes, new Dispatcher($container), $container) extends Router {
+            public function __construct(private readonly bool $compilesSchemes, Dispatcher $events, Container $container)
+            {
+                parent::__construct($events, $container);
+            }
+
             /**
              * @param list<string>|string    $methods
              * @param string                 $uri
@@ -83,10 +170,24 @@ final class RouteTableReaderTest extends TestCase
              */
             public function newRoute($methods, $uri, $action)
             {
-                $route = new class($methods, $uri, $action) extends Route {
+                $route = new class($this->compilesSchemes, $methods, $uri, $action) extends Route {
+                    /**
+                     * @param list<string>|string    $methods
+                     * @param string                 $uri
+                     * @param array<mixed>|\Closure $action
+                     */
+                    public function __construct(private readonly bool $compilesSchemes, $methods, $uri, $action)
+                    {
+                        parent::__construct($methods, $uri, $action);
+                    }
+
                     public function toSymfonyRoute()
                     {
-                        return parent::toSymfonyRoute()->setSchemes([]);
+                        return parent::toSymfonyRoute()->setSchemes($this->compilesSchemes ? match (true) {
+                            $this->httpOnly() => ['http'],
+                            $this->secure() => ['https'],
+                            default => [],
+                        } : []);
                     }
                 };
 
