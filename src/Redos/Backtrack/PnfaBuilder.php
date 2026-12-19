@@ -1580,11 +1580,18 @@ final class PnfaBuilder
 
         $min = $bounds->min;
         $max = $bounds->max;
-        // An exact count of a body that reads no character, "(?=\w){2}",
-        // tests one place as many times: its copies share no input, and
-        // stand one after the other as written. A loop in the body, which
-        // may run once or not at all at that place, is left out.
-        $tests = null !== $max && $max > 1 && $min === $max && Nullability::readsNoCharacter($node->node) && !self::holdsUnboundedRepeat($node->node);
+        // PCRE2 repeats a lookaround at most once past its minimum: "(?=a)+"
+        // is "(?=a){1,2}", two ways on to what follows at one place.
+        if (null === $max && $node->node instanceof GroupNode && \in_array($node->node->type, [GroupType::LookaheadPositive, GroupType::LookaheadNegative, GroupType::LookbehindPositive, GroupType::LookbehindNegative], true)) {
+            $max = $min + 1;
+        }
+
+        // A count of a body that reads no character, "(?=\w){2}", tests one
+        // place as many times: its copies share no input, and stand one
+        // after the other as written, the optional ones each one more way
+        // on. A loop in the body, which may run once or not at all at that
+        // place, is left out.
+        $tests = null !== $max && $max > 1 && ($min === $max || $max <= $this->boundedRepeatCutoff) && Nullability::readsNoCharacter($node->node) && !self::holdsUnboundedRepeat($node->node);
         if (null !== $max && $max > 1 && !$tests) {
             // The copies of a bounded repeat each may match empty: PCRE tries
             // every way to share the input among them, outside the model.
