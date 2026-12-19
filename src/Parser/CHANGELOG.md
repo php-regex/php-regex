@@ -137,6 +137,16 @@ CHANGELOG
    with no brackets around them: a run of more than 4,680 `[[:<:]]` was
    refused as too large where PCRE2 compiles 8,191, and a count on an edge
    before the last one PCRE2 compiles.
+ * Under `(?aW)`, or `(?a)`, with `u` or `(*UCP)`, the look of `[[:<:]]` and
+   `[[:>:]]` is at a word character of Unicode, as PCRE2 reads it: the
+   option keeps their `\b` to ASCII, and not the `\p{Xwd}` PCRE2 writes for
+   the look. `/(?aW)a[[:<:]]é/u` matches `aé`, where the library read
+   nothing there, and the edge spelled out from the tree looks at
+   `\p{Xwd}`. Under Unicode properties `\d`, `\s` and `\w` are as large as
+   PCRE2 compiles them, the ASCII option of each read where it is set,
+   turned off or ended with its group: `/(?aW)[[:<:]]{7281}a/u` and
+   `/(?aD)\b(?=\w){7281}a/u` are too large, where any inline `a` made them
+   valid up to 9,360.
  * No printer writes `[[:<:]]`, `[[:>:]]` or the start of a POSIX class for
    a class that is none: `/[[:<:\E]]*a/`, a class of three characters then
    a `]`, was printed `/[[:<:]]*a/`, the start of a word, and `compact()`
