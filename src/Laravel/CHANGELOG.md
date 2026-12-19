@@ -223,8 +223,9 @@ CHANGELOG
  * `regex:routes` finds the routes an earlier route shadows, and with
    `--show-overlaps` those it overlaps, with the analysis and the report of
    the Symfony bundle's `regex:routes`: the routes read in the order the
-   router tries them, the fallback last, the path with its trailing
-   slashes trimmed off, under their methods, schemes, domains and `where()`
+   router tries them, the fallback last, the path with its written
+   trailing slashes trimmed off before it is decoded (an encoded slash,
+   `%2F`, still ends it), under their methods, schemes, domains and `where()`
    constraints. A route a later one replaced for a method, domain and path
    is read for the methods it keeps, the later route in its place; under
    `route:cache`, a route is read on the schemes its compiled route holds,

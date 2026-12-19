@@ -524,11 +524,10 @@ final class RouteConflictAnalyzer
             return null;
         }
 
+        // A router that trims the written trailing slashes off decodes the
+        // path after: an encoded slash, %2F, still ends it, and the route
+        // keeps every path its regex matches.
         $pathRegex = $route->regex;
-        if (!$this->table->readsTheSlash) {
-            $end = strrpos($pathRegex, '$');
-            $pathRegex = false === $end ? $pathRegex : substr_replace($pathRegex, '(?<!./)', $end, 0);
-        }
 
         try {
             $pathNormalization = $this->normalizePattern($pathRegex);

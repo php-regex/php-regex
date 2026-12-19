@@ -24,9 +24,9 @@ namespace PHPRegex\Toolkit\Routing;
  * symfony/routing differ on (the three flags read on the release
  * installed). It sorts the routes by their host, and gives the matcher
  * the reachability analysis checks its examples on. Laravel's router
- * trims every trailing slash off the path before it matches a route, and
- * redirects none: a path ending on the slash never reaches a route but as
- * the path it is trimmed to, "/" aside.
+ * trims every written trailing slash off the path, then decodes it and
+ * matches a route, and redirects none: a path ending on an encoded slash,
+ * %2F, reaches a route that matches the slash.
  *
  * @internal
  */

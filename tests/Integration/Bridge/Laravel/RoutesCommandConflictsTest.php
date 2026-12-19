@@ -148,24 +148,29 @@ final class RoutesCommandConflictsTest extends LaravelTestCase
     }
 
     /**
-     * Laravel trims the trailing slashes off the path before it matches a
-     * route: a path a later route matches only with its slash never comes,
-     * and the earlier route takes the path it is trimmed to.
+     * Laravel trims the trailing slashes off the path before it decodes it
+     * and matches a route: a path ending on a written slash goes to the
+     * route of the path it is trimmed to, and one ending on an encoded
+     * slash, %2F, reaches a route that matches the slash. The later route
+     * keeps that path, and takes every path of the earlier one: no conflict.
      */
     #[Test]
-    public function test_the_trailing_slash_is_trimmed_off_before_a_route_is_matched(): void
+    public function test_a_slash_decoded_after_the_trim_reaches_the_route(): void
     {
         Route::get('/g/{x}', static fn (): string => '')->where('x', '[a-z]+')->name('g.word');
         Route::get('/g/{y}', static fn (): string => '')->where('y', '[a-z]+/?')->name('g.slash');
 
-        // Oracle: the path with the slash goes to the earlier route too.
+        // Oracle: the written slash goes to the earlier route, the encoded
+        // one to the later.
         $this->assertSame('g.word', $this->matched('GET', '/g/abc/'));
         $this->assertSame('g.word', $this->matched('GET', '/g/abc'));
+        $this->assertSame('g.slash', $this->matched('GET', '/g/abc%2F'));
 
-        [$exitCode, $output] = $this->runCommand('regex:routes');
+        [$exitCode, $output] = $this->runCommand('regex:routes', ['--show-overlaps' => true]);
 
-        $this->assertSame(1, $exitCode, $output);
-        $this->assertStringContainsString('FAIL  g.word (#1) ↳ g.slash (#2)', $output);
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString('shadowed routes detected', $output);
+        $this->assertStringContainsString('PASS  No route conflicts detected.', $output);
     }
 
     /**
