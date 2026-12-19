@@ -23,7 +23,7 @@
     ],
     "require": {
         "php": "^8.2",
-        "laravel/framework": "^11.31",
+        "laravel/framework": "^12.74",
         "laravel/tinker": "^2.9",
         "php-regex/php-regex": "2.x-dev"
     },
