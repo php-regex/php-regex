@@ -978,6 +978,42 @@ final class PatternFunctionPrescanTest extends TestCase
         $this->assertSame(['/b02(/'], self::patterns($occurrences));
     }
 
+    /**
+     * The same holds across the library paths: one that links to a package
+     * another reaches without a link leaves the package read whole,
+     * whichever of the two paths is given first.
+     */
+    #[Test]
+    #[DataProvider('provideRootOrders')]
+    public function test_a_composer_installation_reached_directly_from_another_library_path_is_read(bool $linkFirst): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => self::CALLER,
+            'aliases/.keep' => '',
+            'vendor/acme/bundler/vendor/autoload.php' => "<?php\n",
+            'vendor/acme/bundler/vendor/composer/installed.json' => '{"packages": []}',
+            'vendor/acme/bundler/vendor/acme/grep/functions.php' => self::HELPER,
+        ]);
+        $this->assertTrue(symlink($project.'/vendor/acme/bundler', $project.'/aliases/lib'));
+        $roots = $linkFirst ? [$project.'/aliases', $project.'/vendor'] : [$project.'/vendor', $project.'/aliases'];
+        $progress = new RecordingLintProgress();
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], ['vendor'], $progress, vendorPaths: $roots);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+        $this->assertSame([
+            [LintProgress::STEP_FILES, null, 1],
+            [LintProgress::STEP_DECLARATIONS, 3, 3],
+            [LintProgress::STEP_PATTERNS, 1, 1],
+        ], $progress->stepSums());
+    }
+
+    public static function provideRootOrders(): iterable
+    {
+        yield 'the linking path first' => ['linkFirst' => true];
+        yield 'the linking path last' => ['linkFirst' => false];
+    }
+
     public static function provideLinkNames(): iterable
     {
         foreach (self::provideStrategies() as $name => ['strategy' => $strategy]) {
