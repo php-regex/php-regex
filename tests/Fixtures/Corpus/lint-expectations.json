@@ -1800,7 +1800,8 @@
     {
         "pattern": "/[^a-zA-Z0-9.-_:]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -2110,7 +2111,8 @@
     {
         "pattern": "/(^|\\s|,)application\\/([\\w!#\\$&-\\^\\.\\+]+\\+)?json(\\+oembed)?($|\\s|;|,)/i",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -3577,7 +3579,8 @@
     {
         "pattern": "/[^\\%\\w\\s+*^\\/()\\.,-<>=]/",
         "issues": [
-            "regex.lint.charclass.redundant"
+            "regex.lint.charclass.redundant",
+            "regex.lint.charclass.suspiciousRange"
         ]
     },
     {
@@ -7580,6 +7583,7 @@
     {
         "pattern": "/([ ,-:;\\x{2013}\\x{2014}]+$)/us",
         "issues": [
+            "regex.lint.charclass.suspiciousRange",
             "regex.lint.flag.useless.s"
         ]
     },
@@ -8707,6 +8711,7 @@
     {
         "pattern": "/^([12345]{1}\\d{2})|([12345]{1}XX)$/",
         "issues": [
+            "regex.lint.anchor.alternationPrecedence",
             "regex.lint.quantifier.useless"
         ]
     },

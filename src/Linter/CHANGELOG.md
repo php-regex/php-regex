@@ -6,6 +6,21 @@ CHANGELOG
 
  * First release as its own package, split from `yoeunes/regex-parser`;
    see the [main changelog](https://github.com/php-regex/php-regex/blob/2.x/CHANGELOG.md).
+ * `regex.lint.charclass.suspiciousRange` reads more than a range of two
+   letters. It reports a range from a digit to a letter, `[0-z]`, which
+   takes in the punctuation between them, and a range with a punctuation
+   end that takes in digits or letters neither end is: `[\w!#$&.+-^_]`,
+   where `+-^` is meant as three characters, matches `:` and `@`. A range
+   from punctuation over every digit and letter or from or to the edge of
+   the printable characters, `[ -~]` or `[@-~]`, a range in a class that
+   writes another range with a punctuation end, `[!#$&-;=?-\[\]_a-z~]`,
+   and a range written with an escape meant as a code point,
+   `[\x00-\x1F]`, stay silent.
+ * `regex.lint.anchor.alternationPrecedence` reports two alternatives
+   anchored on one side each, `/^([12345]{1}\d{2})|([12345]{1}XX)$/`, which
+   matches `123abc` and `abc123XX`. It still leaves alone the trim idiom
+   `/^\s+|\s+$/`, whose two alternatives are the same piece apart from the
+   anchor.
  * The rewrite suggested for a route requirement, which keeps the flags the
    router adds, no longer names a flag removed: `{^[0-9]+$}sD` is offered
    `{^\d+$}sD` with `RewriteKind::Digits` alone in its kinds, and its

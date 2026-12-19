@@ -31,8 +31,10 @@ use PHPRegex\Parser\Token\TokenType;
  * An anchor binds tighter than "|": "/^a|b|c$/" is "^a" or "b" or "c$".
  * A rule about intent, never a claim the pattern is wrong: it speaks when
  * the first or the last alternative of the pattern is anchored and some
- * alternative is anchored on neither side, and leaves alone an alternation
- * whose every alternative is anchored on one side, as the trim idiom
+ * alternative is anchored on neither side, or when the first opens with an
+ * anchor and the last closes with one, "/^a|b$/", each piece free on its
+ * other side. It leaves alone two such alternatives that are the same
+ * piece written the same way apart from the anchor, as the trim idiom
  * "/^\s+|\s+$/".
  *
  * An alternative is anchored when it opens with "^", "\A" or "\G", past
@@ -120,12 +122,29 @@ final class AlternationPrecedenceRule extends AbstractLintRule
             }
         }
 
-        if (null === $bare) {
+        // With no bare alternative, the first opens with an anchor and the
+        // last closes with one: two pieces, each free on its other side.
+        if (null === $bare && (null === $start || null === $end)) {
             return [];
         }
 
         $source = $context->pattern->source;
         $quotes = self::quotes($source, $context->pattern->flags);
+        if (null === $bare) {
+            // The trim idiom "^\s+|\s+$" anchors one piece at either end.
+            if (self::branchText($first, $start, true, $source, $quotes) === self::branchText($last, $end, false, $source, $quotes)) {
+                return [];
+            }
+
+            $message = \sprintf(
+                'An anchor holds for its own alternative only: "%s" matches whatever follows it, and "%s" whatever precedes it.',
+                self::branchText($first, null, true, $source, $quotes),
+                self::branchText($last, null, true, $source, $quotes),
+            );
+        } else {
+            $message = \sprintf('An anchor holds for its own alternative only: "%s" matches anywhere in the subject.', self::branchText($bare, null, true, $source, $quotes));
+        }
+
         $texts = [];
         foreach ($alternatives as $index => $alternative) {
             $opening = 0 === $index && null !== $start;
@@ -139,7 +158,7 @@ final class AlternationPrecedenceRule extends AbstractLintRule
 
         return [new RuleViolation(
             self::ID,
-            \sprintf('An anchor holds for its own alternative only: "%s" matches anywhere in the subject.', self::branchText($bare, null, true, $source, $quotes)),
+            $message,
             $node->getStartPosition(),
             \sprintf('If the anchors are meant for every alternative, group them: "%s".', $grouped),
             end: $node->getEndPosition(),
