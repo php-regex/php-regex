@@ -1098,6 +1098,37 @@ final class PatternFunctionPrescanTest extends TestCase
         $this->assertSame($expected, self::patterns($occurrences));
     }
 
+    /**
+     * An "exclude-from-classmap" pattern is read as Composer reads it,
+     * whichever separators spell it, repeated or not.
+     */
+    #[Test]
+    #[DataProvider('provideExclusionSpellings')]
+    public function test_an_exclusion_leaves_out_what_it_names_however_it_is_spelled(string $pattern): void
+    {
+        $project = $this->makeProject([
+            'app/caller.php' => "<?php\n\\App\\grep('/b02(/', 'x');\n\\App\\fixture('/fixture(/');\n",
+            'packages/lib/composer.json' => json_encode(['autoload' => ['classmap' => ['src/'], 'exclude-from-classmap' => [$pattern]]], \JSON_THROW_ON_ERROR),
+            'packages/lib/src/Helpers.php' => self::HELPER,
+            'packages/lib/src/Tests/Fixture.php' => self::marked('fixture'),
+            'vendor/acme/.keep' => '',
+        ]);
+        $this->assertTrue(symlink($project.'/packages/lib', $project.'/vendor/acme/lib'));
+
+        $occurrences = (new PatternExtractor(new TokenBasedExtractionStrategy()))->extract([$project.'/app'], ['vendor'], vendorPaths: [$project.'/vendor']);
+
+        $this->assertSame(['/b02(/'], self::patterns($occurrences));
+    }
+
+    public static function provideExclusionSpellings(): iterable
+    {
+        yield 'one separator' => ['pattern' => 'src/Tests/'];
+        yield 'repeated separators' => ['pattern' => 'src//Tests//'];
+        yield 'a backslash' => ['pattern' => 'src\\Tests'];
+        yield 'doubled backslashes' => ['pattern' => 'src\\\\Tests'];
+        yield 'leading dot and slashes' => ['pattern' => './/src///Tests'];
+    }
+
     public static function provideManifests(): iterable
     {
         yield 'no autoload' => ['manifest' => '{"name": "acme/lib"}', 'expected' => []];

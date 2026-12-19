@@ -128,12 +128,16 @@ final class AutoloadPaths
     }
 
     /**
-     * The path with "/", without the "./" that leads it nor the "/" that
-     * bound it.
+     * The path with one "/" between its names, as Composer spells it,
+     * without the "./" that leads it nor the "/" that bound it.
      */
     private static function relative(string $path): string
     {
-        $relative = trim(strtr($path, '\\', '/'), '/');
+        $relative = strtr($path, '\\', '/');
+        while (str_contains($relative, '//')) {
+            $relative = str_replace('//', '/', $relative);
+        }
+        $relative = trim($relative, '/');
         while ('.' === $relative || str_starts_with($relative, './')) {
             $relative = ltrim(substr($relative, 1), '/');
         }
